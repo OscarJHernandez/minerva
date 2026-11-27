@@ -258,6 +258,21 @@ def _corrupt(result: Any) -> Any:
         updates["covariance_text"] = [
             [f"{t} + 1/1000" for t in row] for row in result.covariance_text
         ]
+    curves = getattr(result, "curves", None)
+    if curves and hasattr(
+        curves[0], "excluded"
+    ):  # plots: gaps moved, mass and window shifted by 1/1000
+        updates["curves"] = [
+            c.model_copy(
+                update={
+                    "excluded": [e.model_copy(update={"x": e.x + 1e-3}) for e in c.excluded],
+                    "mass": [(k, p * 1.001) for k, p in c.mass],
+                    "lower": c.lower + 1e-3 * max(1.0, abs(c.lower)),
+                    "upper": c.upper + 1e-3 * max(1.0, abs(c.upper)),
+                }
+            )
+            for c in curves
+        ]
     if getattr(result, "frequency_latex", None):
         updates["frequency_latex"] = "\\omega = 2"
     if getattr(result, "restrictions_latex", None):

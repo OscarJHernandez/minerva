@@ -14,6 +14,7 @@ from . import (
     mechanics,
     mvn,
     ode,
+    plot,
     series,
     statmech,
     substitution,
@@ -34,6 +35,7 @@ PROBLEMS: list[Problem] = [
     *statmech.PROBLEMS,
     *variational.PROBLEMS,
     *ode.PROBLEMS,
+    *plot.PROBLEMS,
     *vector.PROBLEMS,
 ]
 
