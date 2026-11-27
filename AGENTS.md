@@ -1215,6 +1215,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   are `dimension_unsupported`: the nested quadrature took minutes per integral in 3-D (measured); do not raise the cap
   without an independent check that fits the time limit. Wrong twins (dropped off-diagonal term, missing determinant,
   1e-6 factors, Sigma_11 for the Schur complement, the other variance, `A Sigma A`) are in `tests/test_mvn.py`.
+- Plots (`plot/`, operation `plot`, endpoint `POST /v1/compute/plot`, `docs/plot.md`, issue #235): an expression of one
+  variable over a window the user gives (`window_missing` otherwise; every other symbol must be a number:
+  `not_numeric`), or a registry family with numeric parameters (read by `statmodel.read_model`; an unestablished
+  condition travels as a premise). A plot shows samples and is never a proof. Every sample is evaluated in floating
+  point and with mpmath at 30 digits; a disagreement is decided at 60 digits or left a gap (`evaluators_disagree`).
+  Non-finite and non-real values are gaps, never joined across, and are listed (`pole`, `undefined`, `non_real`); a jump
+  refinement cannot resolve is a pole only if the function leaves the range of its neighbours in between. Only a
+  registry family is a density (or mass points if discrete); an expression is never normalised; outside its support a
+  density is 0 whatever its formula gives. A window the engine chooses for a family holds all but 1e-6 of the
+  probability, and the tail is measured and reported; a window the user gives is used as is.
 - Statistical mechanics (`statmech/`, tool `statistical_mechanics`, endpoint `POST /v1/compute/statmech`, docs
   `docs/statistical-mechanics.md`) builds a canonical partition function and derives every thermodynamic quantity by
   one generic route: differentiate ln Z with the other state variables held fixed. Do not add a per-system or
