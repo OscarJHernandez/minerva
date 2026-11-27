@@ -367,6 +367,13 @@ def op_multivariate_normal(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_plot(payload: dict[str, Any]) -> dict[str, Any]:
+    from .plot import PlotInput, plot
+
+    result = plot(PlotInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_statmech(payload: dict[str, Any]) -> dict[str, Any]:
     from .statmech.models import StatMechInput
     from .statmech.operation import statmech
@@ -985,6 +992,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "expectation": op_expectation,
     "statistical_model": op_statistical_model,
     "multivariate_normal": op_multivariate_normal,
+    "plot": op_plot,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,
