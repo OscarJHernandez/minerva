@@ -27,6 +27,7 @@ from minerva_engine import (
     GeometryInput,
     Limits,
     MvnInput,
+    PlotInput,
     StatMechInput,
     StatModelInput,
     SumsInput,
@@ -2172,6 +2173,47 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    r = engine.plot(
+        PlotInput.model_validate({"curves": spec["curves"], "window": spec.get("window")})
+    )
+    inputs = [
+        {
+            "label": "Curve",
+            "source": c.get("expression")
+            or f"{c['family']}({', '.join(f'{k} = {v}' for k, v in c.get('parameters', {}).items())})",
+        }
+        for c in spec["curves"]
+    ]
+    if spec.get("window"):
+        inputs.append(
+            {"label": "Window", "source": f"[{spec['window']['lower']}, {spec['window']['upper']}]"}
+        )
+    outputs: list[dict[str, str]] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        for c in r.curves:
+            outputs.append(
+                {"label": f"{c.kind} on [{c.lower:.6g}, {c.upper:.6g}]", "latex": c.latex}
+            )
+            gaps = ", ".join(f"{e.reason} at {e.x:.6g}" for e in c.excluded)
+            notes.append(
+                f"{c.points} samples, {len(c.segments)} segment(s)"
+                + (f", {len(c.mass)} mass points" if c.mass else "")
+                + (f"; gaps: {gaps}" if gaps else "")
+                + (
+                    f"; probability outside the chosen window {c.tail_mass:.2g}"
+                    if c.tail_mass is not None
+                    else ""
+                )
+            )
+    elif r.reason:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, [], notes)
+
+
 RUNNERS = {
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
@@ -2188,6 +2230,7 @@ RUNNERS = {
     "expectation": run_expectation,
     "statistics": run_statistics,
     "mvn": run_mvn,
+    "plot": run_plot,
     "geometry": run_geometry,
     "vector": run_vector,
     "electromagnetism": run_electromagnetism,

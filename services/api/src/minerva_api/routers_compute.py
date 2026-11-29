@@ -32,6 +32,8 @@ from minerva_engine import (
     OdeNumericReport,
     OdeSolution,
     OdeSolveInput,
+    PlotInput,
+    PlotResult,
     SeriesResult,
     StatMechInput,
     StatMechResult,
@@ -1042,6 +1044,26 @@ def multivariate_normal(
     _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
     result = engine.multivariate_normal(body)
     _log("multivariate_normal", result, user)
+    return result
+
+
+@router.post("/plot", response_model=PlotResult)
+def plot(
+    body: PlotInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> PlotResult:
+    """Sampled curves for a plot (issue #235). Nothing is stored: a plot is a picture of samples, not a result."""
+    texts = [
+        *(c.expression or "" for c in body.curves),
+        *(v for c in body.curves for v in c.parameters.values()),
+        *((body.window.lower, body.window.upper) if body.window else ()),
+    ]
+    _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
+    result = engine.plot(body)
+    _log("plot", result, user)
     return result
 
 

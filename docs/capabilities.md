@@ -3761,6 +3761,35 @@ Give the mean and covariance of a Normal distribution of two components and Mine
 - Refused (singular_covariance).
 - the covariance matrix is singular (its determinant is zero): the distribution has no density, and Minerva does not use a pseudoinverse
 
+### Plots of functions and densities
+
+*Available in:* HTTP API.
+
+Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. The chat tool and the card come next.
+
+**Limits**
+
+- A plot shows samples; it is not a proof.
+- Every symbol but the variable must be a number, and an expression needs an interval you give.
+- Several variables, parametric and implicit curves are not covered yet.
+
+#### The poles of tan are gaps, not vertical lines
+
+- **Curve:** `tan(x)`
+- **Window:** `[-3, 3]`
+- **Status:** `ok`
+- **function on [-3, 3]:** $\tan{\left(x \right)}$
+- 1833 samples, 3 segment(s); gaps: pole at -1.5708, pole at 1.5708
+- sampled at the points listed; a plot shows samples, it is not a proof
+
+#### A Gamma density with its window chosen and the tail measured
+
+- **Curve:** `gamma(alpha = 2, beta = 1)`
+- **Status:** `ok`
+- **density on [0.00100033, 17.4222]:** $x \mathrm{e}^{- x}$
+- 258 samples, 1 segment(s); probability outside the chosen window 1e-06
+- sampled at the points listed; a plot shows samples, it is not a proof
+
 ### Gradients, Jacobians and Hessians of matrix functions
 
 *Available in:* workbench, chat, HTTP API.

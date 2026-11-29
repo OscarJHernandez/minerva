@@ -57,6 +57,7 @@ from .pi_groups import (
     QuantitySpec,
     UnitsCheckReport,
 )
+from .plot.models import PlotInput, PlotResult
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
@@ -313,6 +314,22 @@ class Engine:
                 duration_ms=ms,
             )
         result = MvnResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def plot(self, request: PlotInput) -> PlotResult:
+        """Sample expressions of one variable and probability families for a plot: gaps at poles, undefined
+        and non-real points, every sample checked against a 30-digit evaluation. A plot is not a proof."""
+        outcome, ms = self._run("plot", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return PlotResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = PlotResult(**outcome.value)
         result.duration_ms = ms
         return result
 

@@ -892,6 +892,46 @@
       "outcome": "refused_as_expected"
     },
     {
+      "id": "plot-tan-poles",
+      "category": "plot",
+      "source": "the poles of tan are the odd multiples of pi/2",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "plot-poisson-mass",
+      "category": "plot",
+      "source": "Poisson mass function e^-lambda lambda^k / k! (any probability text)",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "plot-normal-window",
+      "category": "plot",
+      "source": "Abramowitz and Stegun, Table 26.1 (normal quantiles): the window holds all but 1e-6",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "plot-symbolic-density-refused",
+      "category": "plot",
+      "source": "a density with a symbolic parameter has no picture until the parameter is a number",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
       "id": "dist-coulomb-regularised-sequence",
       "category": "distribution",
       "source": "Griffiths, Introduction to Electrodynamics, chapter 1 (the delta function in three dimensions); the regularised field r/(r^2 + eps^2)^(3/2) integrated by mpmath",
