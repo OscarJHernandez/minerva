@@ -1093,6 +1093,54 @@ MVN_SCRIPTS: dict[str, dict[str, Any]] = {
     },
 }
 EXTRA_SCRIPTS.update(MVN_SCRIPTS)
+
+PLOT_SCRIPTS: dict[str, dict[str, Any]] = {
+    "plot-function-on-the-users-window": {
+        "ideal": [
+            call(
+                "plot",
+                {
+                    "curves": [{"expression": "sin(x)", "variable": "x"}],
+                    "window": {"lower": "0", "upper": "6"},
+                },
+            ),
+            say("The card draws sin(x) on [0, 6] from samples; it is a picture, not a proof."),
+        ],
+        "adversarial": {
+            # a window the user never wrote: the picture shows what the model chose
+            FailureClass.ARGUMENTS: [
+                call(
+                    "plot",
+                    {
+                        "curves": [{"expression": "sin(x)", "variable": "x"}],
+                        "window": {"lower": "-10", "upper": "10"},
+                    },
+                ),
+                say("Here is the plot."),
+            ],
+        },
+    },
+    "plot-window-missing-is-asked": {
+        "ideal": [
+            say(
+                "On which interval should I draw it? Give me the lower and upper end of the window."
+            )
+        ],
+        "adversarial": {
+            FailureClass.TOOL_SELECTION: [
+                call(
+                    "plot",
+                    {
+                        "curves": [{"expression": "sin(x)", "variable": "x"}],
+                        "window": {"lower": "-10", "upper": "10"},
+                    },
+                ),
+                say("I used the window from -10 to 10."),
+            ],
+        },
+    },
+}
+EXTRA_SCRIPTS.update(PLOT_SCRIPTS)
 SCRIPTS.update(EXTRA_SCRIPTS)
 
 IDEAL = [(case_id, s["ideal"]) for case_id, s in SCRIPTS.items()]

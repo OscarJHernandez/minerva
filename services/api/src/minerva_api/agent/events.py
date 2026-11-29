@@ -47,6 +47,7 @@ class Card(BaseModel):
         "expectation",
         "statistics",
         "multivariate_normal",
+        "plot",
         "geometry",
         "vector",
         "distribution",

@@ -24,6 +24,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "expectation": "numeric",  # explicit finite joint distributions
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
+    "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart

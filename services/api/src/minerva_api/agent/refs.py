@@ -62,6 +62,8 @@ REFERENCEABLE_TOOLS = frozenset(
 # `multivariate_normal` is NOT referenceable: it has no single result expression (a mean vector, a covariance matrix
 # and a density) and a bare `@rN` would drop the model it was computed under; a follow-up re-sends the model the
 # card returned (`mvn_tools.MODEL_LINE`) instead.
+# `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
+# nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
 # Arguments that may contain references (the ones that hold a mathematical expression).
 EXPRESSION_ARGUMENTS = MATH_FIELDS
 

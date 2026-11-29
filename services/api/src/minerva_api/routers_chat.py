@@ -44,6 +44,7 @@ from .agent.llm import LLMClient, LLMError
 from .agent.loop import AgentLimits, TurnInfo, TurnSnapshot, prompt_sha, run_agent
 from .agent.openrouter import check_connection
 from .agent.params import ParamError, ParamOverrides, describe, resolve
+from .agent.plot_tools import PlotArgs
 from .agent.segments import normalize, split_segments
 from .agent.statmech_tools import StatMechArgs
 from .agent.tools import (
@@ -944,6 +945,36 @@ def statmech_directly(
         limiter,
         settings,
         answers=answers,
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id}/tools/plot",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def plot_directly(
+    conversation_id: uuid.UUID,
+    body: PlotArgs,
+    user: UserDep,
+    db: DbDep,
+    engine: EngineDep,
+    kb: KbDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> MessageOut:
+    """Draw with the window and numbers the user typed on a card (or a statistics card's own family and
+    parameters): the model is not involved, the result is a plot card in this conversation."""
+    return _run_tool_directly(
+        "plot",
+        body.model_dump(mode="json"),
+        conversation_id,
+        user,
+        db,
+        engine,
+        kb,
+        limiter,
+        settings,
     )
 
 

@@ -1,0 +1,247 @@
+"""The `plot` tool (issue #235, part 2): schema, results, refusals, provenance, a chat turn and the direct route.
+
+A plot shows samples: no formula of it is ever verified or quoted, the window and every number are the user's,
+a refusal carries its reason and the question the model must ask, and the card's range form posts through a
+route that never involves the model and never reaches another user's conversation.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from minerva_api.agent.plot_tools import ASSUMED_LABEL, DELEGATED_LABEL, NOT_A_PROOF
+from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
+from minerva_api.agent.refs import REFERENCEABLE_TOOLS
+from minerva_api.agent.tools import TOOLS, ToolContext, execute
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+from .conftest import build_app, register
+from .test_chat import cards_of, chat_client, sse  # noqa: F401
+
+SIN: dict[str, Any] = {
+    "curves": [{"expression": "sin(x)", "variable": "x"}],
+    "window": {"lower": "0", "upper": "6"},
+}
+NORMAL: dict[str, Any] = {"curves": [{"family": "normal", "parameters": {"mu": "0", "sigma": "1"}}]}
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+def with_messages(ctx: ToolContext, *messages: str) -> ToolContext:
+    return ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=list(messages))
+
+
+# ---------------------------------------------------------------------------------- schema
+
+
+def test_the_window_and_the_numbers_have_no_default() -> None:
+    schema = TOOLS["plot"].schema()["function"]["parameters"]
+    assert schema["required"] == ["curves"]
+    assert schema["properties"]["window"]["default"] is None
+    assert schema["properties"]["curves"]["maxItems"] == 4
+    assert "ask" in schema["properties"]["window"]["description"]
+    curve = schema["$defs"]["PlotCurveArgs"]["properties"]
+    assert (
+        "USER" in curve["parameters"]["description"]
+        and "Never invent" in curve["parameters"]["description"]
+    )
+    assert "source" not in curve  # the model cannot call a picture a verified result
+
+
+def test_it_has_its_own_group_and_is_not_core_and_has_no_handle() -> None:
+    assert GROUP_TOOLS["plot"] == ("plot",)
+    for phrase in ("plot sin(x)", "graph it", "sketch the curve", "draw the density of a normal"):
+        assert re.search(GROUP_KEYWORDS["plot"], phrase), phrase
+    assert "plot" not in REFERENCEABLE_TOOLS
+
+
+# ---------------------------------------------------------------------------------- results
+
+
+def test_a_function_is_drawn_and_nothing_is_a_formula(ctx: ToolContext) -> None:
+    out = execute("plot", SIN, ctx)
+    assert out.status == "ok" and out.card.type == "plot"
+    assert out.known_latex == [] and out.quoted_latex == []
+    assert out.evidence is not None and out.evidence.check == "none"
+    (curve,) = out.card.data["result"]["curves"]
+    assert curve["kind"] == "function" and curve["segments"] and curve["lower"] == 0.0
+    assert NOT_A_PROOF in out.for_model and "curve 1: function of x on [0, 6]" in out.for_model
+    assert "verified" not in out.for_model.replace("no formula of a plot is verified", "")
+    assert out.card.data["provenance"]["who"] == "user"
+
+
+def test_a_pole_is_named_with_its_reason(ctx: ToolContext) -> None:
+    out = execute(
+        "plot",
+        {
+            "curves": [{"expression": "1/x", "variable": "x"}],
+            "window": {"lower": "-1", "upper": "1"},
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert "(pole)" in out.for_model
+    assert out.known_latex == [] and out.quoted_latex == []
+
+
+def test_a_density_with_an_engine_window_reports_the_tail(ctx: ToolContext) -> None:
+    out = execute("plot", NORMAL, ctx)
+    assert out.status == "ok"
+    (curve,) = out.card.data["result"]["curves"]
+    assert curve["kind"] == "density" and curve["window_chosen_by_engine"] is True
+    assert curve["tail_mass"] is not None
+    assert "window chosen by Minerva, not by the user; probability outside it:" in out.for_model
+    assert out.known_latex == [] and out.quoted_latex == []
+
+
+def test_numbers_where_the_schema_wants_text_are_the_same_thing(ctx: ToolContext) -> None:
+    out = execute(
+        "plot",
+        {
+            "curves": [{"family": "normal", "parameters": {"mu": 0, "sigma": 1}}],
+            "window": {"lower": -3, "upper": 3},
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert out.card.data["request"]["window"] == {"lower": "-3", "upper": "3"}
+
+
+# ---------------------------------------------------------------------------------- refusals
+
+
+def test_a_missing_window_makes_the_text_tell_the_model_to_ask(ctx: ToolContext) -> None:
+    out = execute("plot", {"curves": SIN["curves"]}, ctx)
+    assert out.status != "ok" and out.card.type == "plot"
+    assert "reason=window_missing" in out.for_model
+    assert (
+        "Ask the user for the lower and upper end of the window; do not choose one" in out.for_model
+    )
+    assert out.known_latex == [] and out.quoted_latex == []
+    assert out.card.data["result"]["curves"] == []
+
+
+def test_a_symbol_without_a_number_is_a_question_not_a_default(ctx: ToolContext) -> None:
+    out = execute(
+        "plot",
+        {
+            "curves": [{"expression": "a*x", "variable": "x"}],
+            "window": {"lower": "0", "upper": "1"},
+        },
+        ctx,
+    )
+    assert out.status != "ok" and "reason=not_numeric" in out.for_model
+    assert "Ask the user for the value" in out.for_model
+    assert out.known_latex == [] and out.quoted_latex == []
+
+
+def test_a_missing_parameter_and_an_unknown_family_are_refused_with_reasons(
+    ctx: ToolContext,
+) -> None:
+    missing = execute("plot", {"curves": [{"family": "normal", "parameters": {"mu": "0"}}]}, ctx)
+    assert missing.status != "ok" and "reason=parameter_missing" in missing.for_model
+    unknown = execute("plot", {"curves": [{"family": "zipf7", "parameters": {"s": "2"}}]}, ctx)
+    assert unknown.status != "ok" and "reason=unsupported_family" in unknown.for_model
+    assert "No picture is made" in unknown.for_model
+
+
+def test_too_many_curves_are_refused_before_any_work(ctx: ToolContext) -> None:
+    curves = [{"expression": "x", "variable": "x"}] * 5
+    out = execute("plot", {"curves": curves, **{"window": SIN["window"]}}, ctx)
+    assert out.status == "error" and out.arguments_valid is False
+
+
+def test_a_declared_matrix_is_never_sampled_as_a_number(ctx: ToolContext) -> None:
+    declared = ToolContext(engine=ctx.engine, kb=ctx.kb, matrices=frozenset({"A"}))
+    out = execute(
+        "plot",
+        {"curves": [{"expression": "A**2", "variable": "A"}], "window": SIN["window"]},
+        declared,
+    )
+    assert out.status != "ok" and "declared as a matrix" in out.for_model
+    assert out.known_latex == []
+
+
+# ---------------------------------------------------------------------------------- provenance
+
+
+def test_a_window_the_user_never_wrote_is_labelled_as_assumed(ctx: ToolContext) -> None:
+    out = execute("plot", SIN, with_messages(ctx, "Plot sin(x) for me."))
+    assert out.card.data["provenance"]["who"] == "assistant"
+    assert set(out.card.data["provenance"]["values"]) == {"0", "6"}
+    assert ASSUMED_LABEL in out.for_model
+
+
+def test_a_window_the_user_wrote_is_theirs(ctx: ToolContext) -> None:
+    out = execute("plot", SIN, with_messages(ctx, "Plot sin(x) from 0 to 6."))
+    assert out.card.data["provenance"]["who"] == "user"
+    assert ASSUMED_LABEL not in out.for_model
+
+
+def test_a_hand_over_in_words_is_labelled_as_chosen_by_the_assistant(ctx: ToolContext) -> None:
+    out = execute("plot", SIN, with_messages(ctx, "Plot sin(x); you choose the window."))
+    assert out.card.data["provenance"]["who"] == "assistant_delegated"
+    assert DELEGATED_LABEL in out.for_model
+
+
+# ---------------------------------------------------------------------------------- a chat and the direct route
+
+
+def test_the_scripted_model_plots_sin_on_the_users_window(
+    chat_client: tuple[TestClient, str],  # noqa: F811
+) -> None:
+    client, cid = chat_client
+    message = next(d for e, d in sse(client, cid, "Plot sin(x) from 0 to 6.") if e == "message")
+    (card,) = cards_of(message)
+    assert card["type"] == "plot" and card["data"]["result"]["status"] == "ok"
+    assert card["data"]["request"]["window"] == {"lower": "0", "upper": "6"}
+    assert card["data"]["provenance"]["who"] == "user"
+    assert message["trace"][0]["verified_latex"] == [] and message["trace"][0]["quoted"] == {}
+    assert card.get("numbers", {}) == {}  # a picture is not numbered
+
+
+def test_the_scripted_model_asks_for_the_window_instead_of_choosing_one(
+    chat_client: tuple[TestClient, str],  # noqa: F811
+) -> None:
+    client, cid = chat_client
+    message = next(d for e, d in sse(client, cid, "Plot sin(x) please.") if e == "message")
+    assert cards_of(message) == []
+
+
+def test_the_card_form_posts_a_new_window_without_the_model() -> None:
+    app = build_app(llm_mode="scripted")
+    with TestClient(app) as client:
+        register(client)
+        cid = client.post("/v1/chat/conversations", json={}).json()["id"]
+        r = client.post(f"/v1/chat/conversations/{cid}/tools/plot", json=SIN)
+        assert r.status_code == 201
+        (card,) = cards_of(r.json()["content"])
+        assert card["type"] == "plot" and card["data"]["result"]["status"] == "ok"
+        assert r.json()["content"]["debug"]["mode"] == "direct"
+        # a statistics card's family and numbers
+        r = client.post(f"/v1/chat/conversations/{cid}/tools/plot", json=NORMAL)
+        (card,) = cards_of(r.json()["content"])
+        assert card["data"]["result"]["curves"][0]["kind"] == "density"
+        # a refusal is a stored card, not a server error
+        r = client.post(f"/v1/chat/conversations/{cid}/tools/plot", json={"curves": SIN["curves"]})
+        assert r.status_code == 201
+        (card,) = cards_of(r.json()["content"])
+        assert card["data"]["result"]["reason"] == "window_missing"
+        assert client.post(f"/v1/chat/conversations/{cid}/tools/plot", json={}).status_code == 422
+
+
+def test_another_users_conversation_is_not_found() -> None:
+    app = build_app(llm_mode="scripted")
+    with TestClient(app) as a, TestClient(app) as b:
+        register(a, "a@example.com")
+        register(b, "b@example.com")
+        cid = a.post("/v1/chat/conversations", json={}).json()["id"]
+        assert b.post(f"/v1/chat/conversations/{cid}/tools/plot", json=SIN).status_code == 404
