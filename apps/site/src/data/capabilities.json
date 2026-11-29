@@ -10847,6 +10847,76 @@
       ]
     },
     {
+      "id": "plots",
+      "title": "Plots of functions and densities",
+      "status": "available",
+      "group": "statistics",
+      "where": [
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. The chat tool and the card come next.",
+      "limits": [
+        "A plot shows samples; it is not a proof.",
+        "Every symbol but the variable must be a number, and an expression needs an interval you give.",
+        "Several variables, parametric and implicit curves are not covered yet."
+      ],
+      "examples": [
+        {
+          "id": "plot-tan-poles",
+          "title": "The poles of tan are gaps, not vertical lines",
+          "op": "plot",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Curve",
+              "source": "tan(x)"
+            },
+            {
+              "label": "Window",
+              "source": "[-3, 3]"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "function on [-3, 3]",
+              "latex": "\\tan{\\left(x \\right)}"
+            }
+          ],
+          "checks": [],
+          "notes": [
+            "1833 samples, 3 segment(s); gaps: pole at -1.5708, pole at 1.5708",
+            "sampled at the points listed; a plot shows samples, it is not a proof"
+          ]
+        },
+        {
+          "id": "plot-gamma-density",
+          "title": "A Gamma density with its window chosen and the tail measured",
+          "op": "plot",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Curve",
+              "source": "gamma(alpha = 2, beta = 1)"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "density on [0.00100033, 17.4222]",
+              "latex": "x \\mathrm{e}^{- x}"
+            }
+          ],
+          "checks": [],
+          "notes": [
+            "258 samples, 1 segment(s); probability outside the chosen window 1e-06",
+            "sampled at the points listed; a plot shows samples, it is not a proof"
+          ]
+        }
+      ]
+    },
+    {
       "id": "matrix-gradients",
       "title": "Gradients, Jacobians and Hessians of matrix functions",
       "status": "available",

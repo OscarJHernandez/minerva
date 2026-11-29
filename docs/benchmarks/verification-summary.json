@@ -136,6 +136,19 @@
       },
       {
         "source": "reference",
+        "domain": "plot",
+        "problems": 4,
+        "correct": 3,
+        "refused_as_expected": 1,
+        "false_accepts": 0,
+        "incorrect_accepted": 0,
+        "false_rejects": 0,
+        "pending": 0,
+        "known_open": 0,
+        "counterexamples": 0
+      },
+      {
+        "source": "reference",
         "domain": "series",
         "problems": 5,
         "correct": 3,
@@ -331,9 +344,9 @@
       }
     ],
     "totals": {
-      "problems": 257,
-      "correct": 145,
-      "refused_as_expected": 109,
+      "problems": 261,
+      "correct": 148,
+      "refused_as_expected": 110,
       "false_accepts": 0,
       "incorrect_accepted": 0,
       "false_rejects": 0,
@@ -343,10 +356,10 @@
     },
     "evidence_of_accepted_reference_results": {
       "symbolic_proof": 8,
-      "numeric_agreement": 58,
+      "numeric_agreement": 61,
       "structural": 9,
       "conditional": 3,
-      "refusal": 34,
+      "refusal": 35,
       "unrecorded": 0
     },
     "counterexamples_by_probe": {
@@ -380,10 +393,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 1.47,
-    "adversarial_median_ms": 13.5,
-    "adversarial_max_ms": 120.3,
-    "report_wall_s": 4.48,
-    "peak_rss_mb": 200.6
+    "adversarial_total_s": 1.45,
+    "adversarial_median_ms": 12.5,
+    "adversarial_max_ms": 117.4,
+    "report_wall_s": 4.51,
+    "peak_rss_mb": 198.5
   }
 }

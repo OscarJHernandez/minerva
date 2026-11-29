@@ -33,6 +33,7 @@
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
+#   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -3225,6 +3226,32 @@ capabilities:
         covariance: [["1", "1"], ["1", "1"]]
         variables: [x, y]
         action: density
+
+  - id: plots
+    title: Plots of functions and densities
+    status: available
+    group: statistics
+    where: [api]
+    summary: >-
+      Sample an expression of one variable over an interval you give, or a probability family with numeric
+      parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles,
+      holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a
+      family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is
+      measured and reported. The chat tool and the card come next.
+    limits:
+      - A plot shows samples; it is not a proof.
+      - Every symbol but the variable must be a number, and an expression needs an interval you give.
+      - Several variables, parametric and implicit curves are not covered yet.
+    examples:
+      - id: plot-tan-poles
+        title: The poles of tan are gaps, not vertical lines
+        op: plot
+        curves: [{expression: "tan(x)", variable: x}]
+        window: {lower: "-3", upper: "3"}
+      - id: plot-gamma-density
+        title: A Gamma density with its window chosen and the tail measured
+        op: plot
+        curves: [{family: gamma, parameters: {alpha: "2", beta: "1"}}]
 
   - id: matrix-gradients
     title: Gradients, Jacobians and Hessians of matrix functions
