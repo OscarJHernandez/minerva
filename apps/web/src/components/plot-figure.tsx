@@ -3,8 +3,16 @@
 import { useRef } from "react";
 import { CopyMath as Formula } from "@/components/copyable-math";
 import type { ExcludedReason, PlotCurve, PlotResult } from "@/lib/plot-types";
-import { curvePoints, downloadText, formatValue, plotCsv, serializeSvg } from "@/lib/plot-export";
+import {
+  curvePoints,
+  downloadText,
+  formatProbability,
+  formatValue,
+  plotCsv,
+  serializeSvg,
+} from "@/lib/plot-export";
 import { plotView } from "@/lib/plot-view";
+import { ContourFigure } from "./contour-figure";
 import { LinePlot, seriesColor, type PlotSeries } from "./chat/line-plot";
 
 /** The first rows of each curve in the accessible table (the CSV has all of them). */
@@ -41,16 +49,12 @@ function uniqueNames(curves: PlotCurve[]): string[] {
  * point as an open circle on the axis) and listed with its reason; a window Minerva chose says so and says
  * how much probability lies outside it; and the picture is never called a proof.
  */
-/** A small probability with two significant digits: 1e-6, 1.4e-6, 0.012 (never 1.0000e-6). */
-function formatProbability(p: number): string {
-  if (!Number.isFinite(p)) return "";
-  if (p === 0) return "0";
-  return p < 1e-3 ? Number(p.toPrecision(2)).toExponential() : String(Number(p.toPrecision(2)));
-}
-
 export function PlotFigure({ result }: { result: PlotResult }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const curves = result.curves;
+  if (result.contour_view && (result.contours ?? []).length > 0) {
+    return <ContourFigure result={result} />;
+  }
   if (curves.length === 0) return null;
   const names = uniqueNames(curves);
   const view = plotView(curves);

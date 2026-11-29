@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { CopyMath as Formula } from "@/components/copyable-math";
+import { contourRequestFromMvn, parseProbabilities } from "@/lib/plot-request";
 import type { MvnProvenance, MvnReason, MvnResult } from "@/lib/chat-types";
+import type { PlotToolArgs } from "@/lib/plot-types";
 import { StatusPill } from "../result-panel";
+import { useMotionRunner } from "./motion-runner";
 
 /** A refusal in plain words, one sentence for each reason the engine can give. */
 export const MVN_REASON_TEXT: Record<MvnReason, string> = {
@@ -73,6 +77,8 @@ export function MvnCard({
   const oneDimensional = result.mean_latex.length === 1;
   const reason = result.reason ? MVN_REASON_TEXT[result.reason] : null;
   const label = provenance && provenance.who !== "user" ? provenance.label : null;
+  const run = useMotionRunner()?.plot;
+  const model = shown ? contourRequestFromMvn(result) : null;
 
   return (
     <section aria-labelledby={headingId} className="rounded-lg border border-rule bg-raised p-5">
@@ -168,6 +174,8 @@ export function MvnCard({
         </div>
       )}
 
+      {shown && model && run && <ContoursForm run={run} model={model} />}
+
       {shown && (
         <div className="mt-3 text-xs text-muted" data-testid="checks">
           <p>Checked numerically by quadrature of the printed result: evidence, not a proof.</p>
@@ -181,5 +189,79 @@ export function MvnCard({
         </div>
       )}
     </section>
+  );
+}
+
+/** Asks which probabilities the contours should enclose: nothing is prefilled, and nothing is sent without them. */
+function ContoursForm({
+  run,
+  model,
+}: {
+  run: (request: PlotToolArgs) => Promise<void>;
+  model: { mean: string[]; covariance: string[][] };
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const probabilities = parseProbabilities(text);
+    if (typeof probabilities === "string") {
+      setError(probabilities);
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      await run({ contour: { ...model, probabilities } });
+    } catch {
+      setError("The contours could not be drawn.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="rounded border border-accent px-3 py-1 text-sm font-medium text-accent hover:bg-accent-soft"
+        >
+          Contours
+        </button>
+        <span className="ml-2 text-xs text-muted">
+          Draws the ellipses that enclose probabilities you choose.
+        </span>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3" aria-label="Contours">
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
+        Probabilities to enclose
+        <input
+          value={text}
+          placeholder="e.g. 0.5, 0.9"
+          onChange={(e) => setText(e.target.value)}
+          className="w-40 rounded border border-rule bg-raised px-2 py-1.5 font-mono text-sm text-ink"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={busy}
+        className="rounded bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink disabled:opacity-50"
+      >
+        {busy ? "Drawing…" : "Draw contours"}
+      </button>
+      {error && (
+        <p role="alert" className="w-full text-sm text-bad">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
