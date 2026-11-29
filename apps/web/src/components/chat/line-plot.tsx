@@ -1,5 +1,7 @@
 /** A small dependency-free SVG line chart: several series, axes with round ticks, a legend. */
 
+import { useId, type ReactNode, type Ref } from "react";
+
 export interface PlotSeries {
   label: string;
   x: number[];
@@ -43,7 +45,19 @@ export function formatTick(v: number): string {
   return String(Number(v.toPrecision(4)));
 }
 
-function extent(values: number[]): [number, number] {
+/** Where the plot area is, for an overlay drawn in the chart's own coordinates. */
+export interface PlotGeometry {
+  px: (x: number) => number;
+  py: (y: number) => number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  xDomain: [number, number];
+  yDomain: [number, number];
+}
+
+export function extent(values: number[]): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;
   for (const v of values) {
@@ -66,6 +80,10 @@ export function LinePlot({
   yLabel,
   label,
   yFloor,
+  xDomain,
+  yDomain,
+  overlay,
+  svgRef,
 }: {
   series: PlotSeries[];
   xLabel: string;
@@ -74,15 +92,29 @@ export function LinePlot({
   label: string;
   /** Start the y axis here (for quantities that cannot be negative, such as a drift). */
   yFloor?: number;
+  /** Fix the x axis (for example the window the user asked for) instead of reading it from the data. */
+  xDomain?: [number, number];
+  /**
+   * Fix the y axis. Series are then clipped to the plot area, so a curve that leaves the view runs off the
+   * edge instead of over the axes.
+   */
+  yDomain?: [number, number];
+  /** Extra marks (bars, markers) drawn over the series in the chart's coordinates. */
+  overlay?: (g: PlotGeometry) => ReactNode;
+  /** The chart's `<svg>`, for exporting it. */
+  svgRef?: Ref<SVGSVGElement>;
 }) {
-  const [x0, x1] = extent(
-    series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[0])) : s.x)),
-  );
+  const clipId = useId();
+  const [x0, x1] =
+    xDomain ??
+    extent(
+      series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[0])) : s.x)),
+    );
   const [lo, hi] = extent(
     series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[1])) : s.y)),
   );
-  const y0 = yFloor ?? lo;
-  const y1 = yFloor === undefined ? hi : hi > yFloor ? hi : yFloor + 1;
+  const y0 = yDomain ? yDomain[0] : (yFloor ?? lo);
+  const y1 = yDomain ? yDomain[1] : yFloor === undefined ? hi : hi > yFloor ? hi : yFloor + 1;
   const px = (x: number) => M.l + ((x - x0) / (x1 - x0)) * (W - M.l - M.r);
   const py = (y: number) => H - M.b - ((y - y0) / (y1 - y0)) * (H - M.t - M.b);
   const xt = niceTicks(x0, x1);
@@ -92,6 +124,7 @@ export function LinePlot({
     <figure className="mt-2">
       <div className="overflow-x-auto">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label={label}
@@ -99,6 +132,11 @@ export function LinePlot({
           style={{ minWidth: 380, maxWidth: 640 }}
         >
           <title>{label}</title>
+          {yDomain && (
+            <clipPath id={clipId}>
+              <rect x={M.l} y={M.t} width={W - M.l - M.r} height={H - M.t - M.b} />
+            </clipPath>
+          )}
           {yt.map((v) => (
             <g key={`y${v}`}>
               <line x1={M.l} x2={W - M.r} y1={py(v)} y2={py(v)} stroke="var(--rule)" />
@@ -142,44 +180,56 @@ export function LinePlot({
           >
             {yLabel}
           </text>
-          {series.map((s, i) => {
-            if (s.segments) {
-              return s.segments.map((run, r) => (
+          <g clipPath={yDomain ? `url(#${clipId})` : undefined}>
+            {series.map((s, i) => {
+              if (s.segments) {
+                return s.segments.map((run, r) => (
+                  <path
+                    key={`${s.label}-${r}`}
+                    d={run
+                      .filter(([, y]) => Number.isFinite(y))
+                      .map(
+                        ([x, y], k) =>
+                          `${k === 0 ? "M" : "L"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`,
+                      )
+                      .join(" ")}
+                    fill="none"
+                    stroke={seriesColor(i)}
+                    strokeWidth={1.8}
+                    strokeDasharray={DASHES[i % DASHES.length]}
+                    strokeLinejoin="round"
+                  />
+                ));
+              }
+              const d = s.x
+                .map((x, k) => ({ x, y: s.y[k] }))
+                .filter(
+                  (p): p is { x: number; y: number } => p.y !== undefined && Number.isFinite(p.y),
+                )
+                .map((p, k) => `${k === 0 ? "M" : "L"}${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)}`)
+                .join(" ");
+              return (
                 <path
-                  key={`${s.label}-${r}`}
-                  d={run
-                    .filter(([, y]) => Number.isFinite(y))
-                    .map(
-                      ([x, y], k) =>
-                        `${k === 0 ? "M" : "L"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`,
-                    )
-                    .join(" ")}
+                  key={s.label}
+                  d={d}
                   fill="none"
                   stroke={seriesColor(i)}
                   strokeWidth={1.8}
                   strokeDasharray={DASHES[i % DASHES.length]}
                   strokeLinejoin="round"
                 />
-              ));
-            }
-            const d = s.x
-              .map((x, k) => ({ x, y: s.y[k] }))
-              .filter(
-                (p): p is { x: number; y: number } => p.y !== undefined && Number.isFinite(p.y),
-              )
-              .map((p, k) => `${k === 0 ? "M" : "L"}${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)}`)
-              .join(" ");
-            return (
-              <path
-                key={s.label}
-                d={d}
-                fill="none"
-                stroke={seriesColor(i)}
-                strokeWidth={1.8}
-                strokeDasharray={DASHES[i % DASHES.length]}
-                strokeLinejoin="round"
-              />
-            );
+              );
+            })}
+          </g>
+          {overlay?.({
+            px,
+            py,
+            left: M.l,
+            right: W - M.r,
+            top: M.t,
+            bottom: H - M.b,
+            xDomain: [x0, x1],
+            yDomain: [y0, y1],
           })}
         </svg>
       </div>

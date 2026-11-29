@@ -136,3 +136,52 @@ describe("LinePlot segments", () => {
     expect(labels).toContain("5");
   });
 });
+
+describe("LinePlot domains and overlay", () => {
+  it("uses the given domains, clips the series to the plot area and draws the overlay", () => {
+    render(
+      <LinePlot
+        label="fixed view"
+        xLabel="x"
+        yLabel="y"
+        xDomain={[0, 10]}
+        yDomain={[-1, 1]}
+        series={[
+          {
+            label: "s",
+            x: [],
+            y: [],
+            segments: [
+              [
+                [0, 0],
+                [5, 100],
+              ],
+            ],
+          },
+        ]}
+        overlay={(g) => (
+          <line data-testid="mark" x1={g.px(5)} x2={g.px(5)} y1={g.top} y2={g.bottom} />
+        )}
+      />,
+    );
+    const chart = screen.getByRole("img", { name: "fixed view" });
+    expect(chart.querySelector("clipPath")).not.toBeNull();
+    expect(chart.querySelector("g[clip-path]")).not.toBeNull();
+    expect(screen.getByTestId("mark")).toBeInTheDocument();
+    const labels = Array.from(chart.querySelectorAll("text")).map((t) => t.textContent);
+    expect(labels).toContain("10");
+    expect(labels).not.toContain("100");
+  });
+
+  it("adds no clip path when no y domain is given (the default drawing)", () => {
+    render(
+      <LinePlot
+        label="default"
+        xLabel="x"
+        yLabel="y"
+        series={[{ label: "s", x: [0, 1], y: [0, 1] }]}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "default" }).querySelector("clipPath")).toBeNull();
+  });
+});
