@@ -74,12 +74,13 @@ export function ContourFigure({ result }: { result: PlotResult }) {
                     const opacity = peak > 0 ? Math.min(1, v / peak) * 0.8 : 0;
                     if (opacity < 0.01) return null;
                     return (
+                      // exact cells: semi-transparent cells that overlap are drawn twice, darker, as a mesh
                       <rect
                         key={`${i}-${j}`}
                         x={px(gx[i]!) - cw / 2}
                         y={py(gy[j]!) - ch / 2}
-                        width={cw + 0.5}
-                        height={ch + 0.5}
+                        width={cw}
+                        height={ch}
                         fill="var(--accent)"
                         fillOpacity={opacity}
                         shapeRendering="crispEdges"
