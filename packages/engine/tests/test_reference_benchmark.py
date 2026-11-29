@@ -273,6 +273,20 @@ def _corrupt(result: Any) -> Any:
             )
             for c in curves
         ]
+    contours = getattr(result, "contours", None)
+    if contours:  # contours: every ellipse 1/1000 too large (c, its axes and its vertices)
+        updates["contours"] = [
+            c.model_copy(
+                update={
+                    "c": c.c * 1.001**2,
+                    "polyline": [(x * 1.001, y * 1.001) for x, y in c.polyline],
+                    "axes": [
+                        a.model_copy(update={"half_length": a.half_length * 1.001}) for a in c.axes
+                    ],
+                }
+            )
+            for c in contours
+        ]
     if getattr(result, "frequency_latex", None):
         updates["frequency_latex"] = "\\omega = 2"
     if getattr(result, "restrictions_latex", None):

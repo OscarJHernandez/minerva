@@ -3765,13 +3765,14 @@ Give the mean and covariance of a Normal distribution of two components and Mine
 
 *Available in:* chat, workbench, HTTP API.
 
-Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified.
+Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified. A bivariate Normal with a numeric mean and covariance can be drawn as contours: the ellipses that enclose the probabilities you name (the probability inside Q <= c is exactly 1 - exp(-c/2)), over a heatmap of the density, shown only if three independent checks agree (the vertices, the enclosed probability by quadrature, the grid).
 
 **Limits**
 
 - A plot shows samples; it is not a proof.
 - Every symbol but the variable must be a number, and an expression needs an interval you give.
-- Several variables, parametric and implicit curves are not covered yet.
+- Contours are for the bivariate Normal only, with numbers, and you name the probabilities (no default).
+- Other surfaces, parametric and implicit curves are not covered yet.
 
 #### The poles of tan are gaps, not vertical lines
 
@@ -3789,6 +3790,17 @@ Sample an expression of one variable over an interval you give, or a probability
 - **density on [0.00100033, 17.4222]:** $x \mathrm{e}^{- x}$
 - 258 samples, 1 segment(s); probability outside the chosen window 1e-06
 - sampled at the points listed; a plot shows samples, it is not a proof
+
+#### Contours of a correlated bivariate Normal that enclose 50% and 90%
+
+- **Mean:** `(0, 0)`
+- **Covariance:** `[[2, 1], [1, 2]]`
+- **Probabilities:** `1/2, 9/10`
+- **Status:** `ok`
+- **contour enclosing 1/2:** $Q = 1.38629,\ f = 0.0459441,\ \text{half-lengths } 2.03933,\ 1.17741$
+- **contour enclosing 9/10:** $Q = 4.60517,\ f = 0.00918881,\ \text{half-lengths } 3.71692,\ 2.14597$
+- checks passed: vertices, enclosed probability, grid
+- a plot shows samples; the contours are checked against the exact ellipse; the window was chosen by Minerva to hold the largest contour
 
 ### Gradients, Jacobians and Hessians of matrix functions
 

@@ -2173,8 +2173,44 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def _run_contour(spec: dict[str, Any], engine: Engine) -> dict[str, Any]:
+    c = spec["contour"]
+    r = engine.plot(PlotInput.model_validate({"contour": c}))
+    inputs = [
+        {"label": "Mean", "source": f"({', '.join(c['mean'])})"},
+        {"label": "Covariance", "source": str(c["covariance"]).replace("'", "")},
+        {"label": "Probabilities", "source": ", ".join(c["probabilities"])},
+    ]
+    outputs: list[dict[str, str]] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        for k in r.contours:
+            major, minor = k.axes
+            outputs.append(
+                {
+                    "label": f"contour enclosing {k.probability_text}",
+                    "latex": (
+                        f"Q = {k.c:.6g},\\ f = {k.level:.6g},\\ "
+                        f"\\text{{half-lengths }} {major.half_length:.6g},\\ {minor.half_length:.6g}"
+                    ),
+                }
+            )
+        view = r.contour_view
+        if view is not None:
+            notes.append(
+                "checks passed: "
+                + ", ".join(k.kind.replace("_", " ") for k in view.checks if k.passed)
+            )
+    elif r.reason:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, [], notes)
+
+
 def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
+    if spec.get("contour"):
+        return _run_contour(spec, engine)
     r = engine.plot(
         PlotInput.model_validate({"curves": spec["curves"], "window": spec.get("window")})
     )

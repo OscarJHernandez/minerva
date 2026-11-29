@@ -80,7 +80,7 @@ from .pi_groups import (
     QuantitySpec,
     UnitsCheckReport,
 )
-from .plot.models import PlotCurveIn, PlotInput, PlotResult, PlotWindow
+from .plot.models import PlotContourIn, PlotCurveIn, PlotInput, PlotResult, PlotWindow
 from .series import SeriesResult, SeriesTerm, SeriesVerification
 from .service import Engine
 from .solve import SolveReport
@@ -163,6 +163,7 @@ __all__ = [
     "ParseError",
     "PerturbationReport",
     "Pins",
+    "PlotContourIn",
     "PlotCurveIn",
     "PlotInput",
     "PlotResult",

@@ -1230,6 +1230,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `sampled` (never `verified`, never accepted). The window and numbers are the user's (a missing window is asked); a
   value no user message wrote is labelled "assumed by the assistant". `LinePlot` draws optional segments as separate
   paths; a caller that passes none draws as before.
+  Contours (`plot/contour.py`, `PlotInput.contour`, part 3 of #235): a numeric mean and covariance (read by `stats/mvn.py`'s
+  `_Model`, so the same refusals) and the probabilities the USER names (no default: `probability_missing`; the tool and the
+  card ask). The ellipse enclosing p is Q = c_p = -2 ln(1 - p) at density level (1 - p)/(2 pi sqrt(det S)), axes
+  sqrt(c_p lambda_i). It is shown only if three checks independent of the eigen-decomposition pass (vertices have Q = c_p to
+  1e-9 by NumPy's inverse; the enclosed probability by quadrature over the periodic spline through the vertices agrees with
+  p to 1e-7; the grid equals SciPy's density and peaks at the smallest-Q cell), else `not_verified` and nothing is drawn.
+  Do not replace the spline by chords (1e-5 off) or loosen the tolerances; wrong twins are in `test_plot_contours.py`.
 - Statistical mechanics (`statmech/`, tool `statistical_mechanics`, endpoint `POST /v1/compute/statmech`, docs
   `docs/statistical-mechanics.md`) builds a canonical partition function and derives every thermodynamic quantity by
   one generic route: differentiate ln Z with the other state variables held fixed. Do not add a per-system or

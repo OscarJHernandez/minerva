@@ -1,7 +1,8 @@
 # Plots
 
 Operation `plot` (engine `plot/`, endpoint `POST /v1/compute/plot`, chat tool `plot` in its own tool group `plot`, card
-`plot`, a workbench mode "Plots"; issue #235). Contours of the bivariate Normal come in a later pull request.
+`plot`, a workbench mode "Plots"; issue #235).
+Contours of the bivariate Normal are part of the same operation (below).
 
 A request is a list of curves and, for expressions, a window:
 
@@ -57,6 +58,44 @@ claimed.
   numeric parameters has a Plot button.
 * The workbench has a "Plots" mode with an expression, its variable and a window (no default window).
 
+## Contours of the bivariate Normal
+
+A request has curves or one `contour` (`PlotInput.contour`): a numeric `mean`, a numeric 2 x 2 `covariance`, the
+`probabilities` to enclose (no default, at most 6, each strictly between 0 and 1: `probability_missing` /
+`probability_invalid`) and optionally a `window` with an x and a y range. The mean and covariance are read by the
+bivariate Normal's own reader (`stats/mvn.py`), so an asymmetric, singular or indefinite covariance is refused with the
+same reasons (`not_symmetric`, `singular_covariance`, `not_positive_definite`, `dimension_unsupported`); a symbol is
+`not_numeric`. Without a window the engine takes the box that holds the largest contour with a 15% margin and says so
+(`window_chosen_by_engine`).
+
+For a mean m and covariance S the density is constant on the ellipses Q(x) = (x - m)^T S^-1 (x - m) = c, with value
+exp(-c/2) / (2 pi sqrt(det S)). Q is chi-squared with two degrees of freedom, so the ellipse Q <= c encloses probability
+exactly 1 - exp(-c/2). The contour for probability p is therefore Q = c_p with **c_p = -2 ln(1 - p)**, at density
+level **(1 - p) / (2 pi sqrt(det S))**, with axes along the eigenvectors of S and half-lengths **sqrt(c_p lambda_i)**
+(S = I, p = 1/2: a circle of radius sqrt(2 ln 2)). The result lists, per probability, p, c_p, the level, a closed polyline
+of 256 vertices and the axes (major first), and an 81 x 81 grid of the density over the window for a heatmap.
+
+The ellipse comes from the eigen-decomposition. It is shown only if three checks that do not use it agree; otherwise
+the status is `not_verified` and nothing is drawn:
+
+* every vertex, read back, has Q = c_p to 1e-9 (relative) with Q from NumPy's inverse of S, and SciPy's density at the
+  vertex equals the level;
+* the probability enclosed by the curve through the vertices, by quadrature of the density (a sector integral about the
+  mean, Gauss-Legendre from SciPy, repeated with more nodes until it has converged), agrees with p to 1e-7. The curve is
+  a periodic cubic spline through the vertices, not the chords: 256 chords miss p by about 1e-5, the spline by
+  4e-10 at any eccentricity (a spline in the polar angle was tried first and failed for a ratio of axes of 10);
+* the grid equals SciPy's `multivariate_normal` density at every cell (1e-9 of the peak) and its maximum is at the cell
+  with the smallest Q, which is the cell closest to the mean in the metric of the density (when the mean is in the
+  window).
+
+A covariance whose eigenvalues differ by more than 1e8 is refused (`singular_covariance`): the checks cannot be made at
+that conditioning. Wrong twins (a dropped off-diagonal term, swapped half-lengths, `c = -ln(1 - p)`, a 1e-6 scale, a
+scaled grid, a peak elsewhere) are in `tests/test_plot_contours.py`. In the chat the probabilities are the user's: a
+missing one is a question, and one no user message wrote is labelled "assumed by the assistant". The card draws the
+heatmap with a theme colour ramp, the ellipses as closed paths labelled with their probability at an equal x and y
+scale, the axes as thin lines, an accessible list (p, level, half-lengths, directions) and a CSV of the polylines. The
+bivariate Normal card has a "Contours" button that asks for the probabilities (none is prefilled).
+
 ## Checks
 
 `packages/engine/tests/test_plot.py` compares samples with closed forms written by hand (a polynomial, `sin(x)/x`,
@@ -67,5 +106,5 @@ masses, the normal quantile 4.8916385), and the wrong-result meta-test shifts ea
 
 ## Not covered
 
-Plots of several variables (contours come next, for the bivariate Normal), parametric and implicit curves, log axes,
+Surfaces other than the bivariate Normal's contours, parametric and implicit curves, log axes,
 and anything chosen for the user: no window for an expression, no parameter value.

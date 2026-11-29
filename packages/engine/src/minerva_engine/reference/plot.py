@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
-from ..plot.models import PlotCurveIn, PlotInput, PlotWindow
+from ..plot.models import PlotContourIn, PlotCurveIn, PlotInput, PlotWindow
 from ..service import Engine
 from .core import Problem, verdict
 
@@ -53,6 +53,28 @@ def _normal_window(engine: Engine) -> tuple[str, str]:
     return verdict("correct", True, agrees, f"window [{c.lower}, {c.upper}]")
 
 
+def _contour_radius(engine: Engine) -> tuple[str, str]:
+    """S = I, p = 1/2: Q = x^2 + y^2 is chi-squared with 2 degrees of freedom, P(Q <= c) = 1 - exp(-c/2) = 1/2
+    at c = 2 ln 2, so the contour is the circle of radius sqrt(2 ln 2) = 1.17741."""
+    r = engine.plot(
+        PlotInput(
+            contour=PlotContourIn(
+                mean=["0", "0"], covariance=[["1", "0"], ["0", "1"]], probabilities=["1/2"]
+            )
+        )
+    )
+    if r.status.value != "ok":
+        return verdict("correct", False, None, f"status {r.status.value}")
+    contour = r.contours[0]
+    radius = math.sqrt(2 * math.log(2))
+    agrees = (
+        abs(contour.axes[0].half_length - radius) < 1e-9
+        and abs(contour.c - 2 * math.log(2)) < 1e-9
+        and all(abs(math.hypot(x, y) - radius) < 1e-9 for x, y in contour.polyline)
+    )
+    return verdict("correct", True, agrees, f"radius {contour.axes[0].half_length}")
+
+
 def _refused(request: dict[str, object]) -> Callable[[Engine], tuple[str, str]]:
     def judge(engine: Engine) -> tuple[str, str]:
         r = engine.plot(PlotInput.model_validate(request))
@@ -85,6 +107,23 @@ PROBLEMS: list[Problem] = [
         "correct",
         _normal_window,
         oracle="closed_form",
+    ),
+    Problem(
+        "plot-contour-circle-radius",
+        "plot",
+        "the contour of the standard bivariate Normal enclosing 1/2 is the circle of radius sqrt(2 ln 2) "
+        "(Q is chi-squared with two degrees of freedom: P(Q <= c) = 1 - exp(-c/2))",
+        "correct",
+        _contour_radius,
+        oracle="closed_form",
+    ),
+    Problem(
+        "plot-contour-without-probabilities-refused",
+        "plot",
+        "contours enclose the probabilities the user names: with none there is nothing to draw",
+        "refused",
+        _refused({"contour": {"mean": ["0", "0"], "covariance": [["1", "0"], ["0", "1"]]}}),
+        evidence="refusal",
     ),
     Problem(
         "plot-symbolic-density-refused",

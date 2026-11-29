@@ -44,7 +44,7 @@ def with_messages(ctx: ToolContext, *messages: str) -> ToolContext:
 
 def test_the_window_and_the_numbers_have_no_default() -> None:
     schema = TOOLS["plot"].schema()["function"]["parameters"]
-    assert schema["required"] == ["curves"]
+    assert "required" not in schema  # curves or one contour: checked by the arguments' validator
     assert schema["properties"]["window"]["default"] is None
     assert schema["properties"]["curves"]["maxItems"] == 4
     assert "ask" in schema["properties"]["window"]["description"]
@@ -192,6 +192,78 @@ def test_a_hand_over_in_words_is_labelled_as_chosen_by_the_assistant(ctx: ToolCo
     out = execute("plot", SIN, with_messages(ctx, "Plot sin(x); you choose the window."))
     assert out.card.data["provenance"]["who"] == "assistant_delegated"
     assert DELEGATED_LABEL in out.for_model
+
+
+# ---------------------------------------------------------------------------------- contours
+
+CONTOUR: dict[str, Any] = {
+    "contour": {
+        "mean": ["0", "0"],
+        "covariance": [["2", "1"], ["1", "2"]],
+        "probabilities": ["0.5", "0.9"],
+    }
+}
+
+
+def test_contours_are_drawn_with_their_levels_and_axes_and_nothing_is_a_formula(
+    ctx: ToolContext,
+) -> None:
+    out = execute("plot", CONTOUR, ctx)
+    assert out.status == "ok", out.for_model
+    assert "contours=2" in out.for_model and "contour p=0.5" in out.for_model
+    assert "the contours are checked against the exact ellipse" in out.for_model
+    assert out.known_latex == [] and out.quoted_latex == [] and NOT_A_PROOF in out.for_model
+    result = out.card.data["result"]
+    assert len(result["contours"]) == 2 and result["contour_view"]["grid"]["x"]
+    assert out.card.data["request"]["contour"]["probabilities"] == ["0.5", "0.9"]
+
+
+def test_the_probabilities_have_no_default_and_the_model_is_told_to_ask(ctx: ToolContext) -> None:
+    schema = TOOLS["plot"].schema()["function"]["parameters"]
+    contour = schema["$defs"]["PlotContourArgs"]["properties"]
+    assert (
+        "No default" in contour["probabilities"]["description"]
+        and "ask" in contour["probabilities"]["description"]
+    )
+    none = {"contour": {**CONTOUR["contour"], "probabilities": []}}
+    out = execute("plot", none, ctx)
+    assert out.status != "ok" and "reason=probability_missing" in out.for_model
+    assert "do not choose them" in out.for_model
+
+
+def test_numbers_sent_as_numbers_are_read_as_text(ctx: ToolContext) -> None:
+    sent = {"contour": {"mean": [0, 1], "covariance": [[2, 1], [1, 2]], "probabilities": [0.5]}}
+    assert execute("plot", sent, ctx).status == "ok"
+
+
+def test_a_bad_covariance_is_refused_with_the_question(ctx: ToolContext) -> None:
+    bad = {"contour": {**CONTOUR["contour"], "covariance": [["1", "2"], ["2", "1"]]}}
+    out = execute("plot", bad, ctx)
+    assert "reason=not_positive_definite" in out.for_model and "No picture is made" in out.for_model
+
+
+def test_curves_and_a_contour_together_are_refused_as_arguments(ctx: ToolContext) -> None:
+    out = execute("plot", {**SIN, **CONTOUR}, ctx)
+    assert out.status == "error" and out.arguments_valid is False
+    assert execute("plot", {}, ctx).arguments_valid is False
+
+
+def test_a_contour_number_no_user_message_wrote_is_labelled_as_assumed(ctx: ToolContext) -> None:
+    said = "Draw contours of a bivariate normal with mean 0, 0 and covariance 2, 1, 1, 2."
+    out = execute("plot", CONTOUR, with_messages(ctx, said))
+    # the user named a mean and a covariance but no probability: 0.5 and 0.9 are the assistant's
+    assert out.card.data["provenance"]["who"] == "assistant"
+    assert set(out.card.data["provenance"]["values"]) == {"0.5", "0.9"}
+    assert ASSUMED_LABEL in out.for_model
+    wrote = execute("plot", CONTOUR, with_messages(ctx, said + " Enclose 0.5 and 0.9."))
+    assert wrote.card.data["provenance"]["who"] == "user"
+    different = {"contour": {**CONTOUR["contour"], "mean": ["3", "0"]}}
+    other = execute("plot", different, with_messages(ctx, said + " Enclose 0.5 and 0.9."))
+    assert set(other.card.data["provenance"]["values"]) == {"3"}
+
+
+def test_contour_keywords_load_the_plot_group() -> None:
+    assert re.search(GROUP_KEYWORDS["plot"], "draw the contours of this normal")
 
 
 # ---------------------------------------------------------------------------------- a chat and the direct route

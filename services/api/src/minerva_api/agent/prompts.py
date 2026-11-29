@@ -436,7 +436,9 @@ Plots. `plot` draws samples of an expression of one variable or of a probability
    and never default to "-10 to 10". For "plot the density of a normal with mu 0 and sigma 1" send the family
    and those numbers as parameters, never a formula as an expression (that would be a function, not a density);
    to plot a density an earlier statistics or multivariate_normal result found, send its family and the same
-   numeric parameters. Say that a plot shows samples and is not a proof: describe only what the card and the
+   numeric parameters. Contours of a bivariate Normal (`contour`: numeric mean and covariance) enclose the
+   probabilities the user names (0.5, 0.9): ask for them, never pick them; the ellipse for probability p is
+   the one the tool returns, never one you work out. Say that a plot shows samples and is not a proof: describe only what the card and the
    tool text report (gaps at poles, the window Minerva chose and the probability outside it, refinement that
    stopped at its limits), and write no formula about the curve that a tool did not return.\
 """,
@@ -524,7 +526,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "approximation": "approximat|pad[eé]|chebyshev|fourier|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (parameter|x|angle)|residue|\\bpole\\b|\\blimit\\b|expansion|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|tolerance|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (every|all|any)\\b|\\b(right|correct|true)\\?",
     "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
-    "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
+    "plot": "\\bcontours?\\b|\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
 }
 

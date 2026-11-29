@@ -33,7 +33,8 @@
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
-#   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}
+#   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}, or
+#                contour {mean [2], covariance [[2 x 2]], probabilities [text], window {x, y}}
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -3238,10 +3239,14 @@ capabilities:
       holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a
       family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is
       measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified.
+      A bivariate Normal with a numeric mean and covariance can be drawn as contours: the ellipses that enclose the
+      probabilities you name (the probability inside Q <= c is exactly 1 - exp(-c/2)), over a heatmap of the density,
+      shown only if three independent checks agree (the vertices, the enclosed probability by quadrature, the grid).
     limits:
       - A plot shows samples; it is not a proof.
       - Every symbol but the variable must be a number, and an expression needs an interval you give.
-      - Several variables, parametric and implicit curves are not covered yet.
+      - Contours are for the bivariate Normal only, with numbers, and you name the probabilities (no default).
+      - Other surfaces, parametric and implicit curves are not covered yet.
     examples:
       - id: plot-tan-poles
         title: The poles of tan are gaps, not vertical lines
@@ -3252,6 +3257,13 @@ capabilities:
         title: A Gamma density with its window chosen and the tail measured
         op: plot
         curves: [{ family: gamma, parameters: { alpha: "2", beta: "1" } }]
+      - id: plot-correlated-contours
+        title: Contours of a correlated bivariate Normal that enclose 50% and 90%
+        op: plot
+        contour:
+          mean: ["0", "0"]
+          covariance: [["2", "1"], ["1", "2"]]
+          probabilities: ["1/2", "9/10"]
 
   - id: matrix-gradients
     title: Gradients, Jacobians and Hessians of matrix functions
