@@ -3763,9 +3763,9 @@ Give the mean and covariance of a Normal distribution of two components and Mine
 
 ### Plots of functions and densities
 
-*Available in:* HTTP API.
+*Available in:* chat, workbench, HTTP API.
 
-Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. The chat tool and the card come next.
+Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified.
 
 **Limits**
 
