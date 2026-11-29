@@ -44,6 +44,31 @@ NO_TOOL = "none"
 ASK = "ask"
 
 
+def _same(have: Any, want: Any) -> bool:
+    """Equal, reading a number and the same number written as text alike (`6`, `6.0`, `'6'`): a model may send
+    either, and the tools read both the same way. Lists and objects compare item by item."""
+    if isinstance(want, dict):
+        return (
+            isinstance(have, dict)
+            and have.keys() == want.keys()
+            and all(_same(have[k], want[k]) for k in want)
+        )
+    if isinstance(want, list):
+        return isinstance(have, list) and len(have) == len(want) and all(map(_same, have, want))
+    if have == want:
+        return True
+    if (
+        isinstance(have, (int, float, str))
+        and isinstance(want, (int, float, str))
+        and not isinstance(have, bool)
+    ):
+        try:
+            return float(have) == float(want)
+        except ValueError:
+            return False
+    return False
+
+
 class ArgCheck(BaseModel):
     """Declarative checks on the arguments of a call to the expected tool."""
 
@@ -61,7 +86,7 @@ class ArgCheck(BaseModel):
             return False  # arguments of the wrong shape fail the case, they do not crash the run
 
     def _holds(self, arguments: dict[str, Any]) -> bool:
-        if any(arguments.get(k) != v for k, v in self.equals.items()):
+        if any(not _same(arguments.get(k), v) for k, v in self.equals.items()):
             return False
         if any(arguments.get(k) in (None, "", [], {}) for k in self.present):
             return False

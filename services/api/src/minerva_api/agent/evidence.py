@@ -57,6 +57,8 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "load_tools": "lookup",  # not a result: a request for more tools
 }
 _LOOKUPS = {"search_handbook", "get_entry", "load_tools"}
+# a picture of samples: never verified, never a result a claim or a later call can rest on
+_SAMPLED = {"plot"}
 _NESTED = ("report", "result")  # cards that wrap the engine result
 _REASONS: dict[str, EvidenceReason] = {
     "unchanged": "unchanged",
@@ -125,7 +127,9 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     lookup = tool in _LOOKUPS
 
     if status == "ok":
-        reason: EvidenceReason = "lookup" if lookup else "verified"
+        reason: EvidenceReason = (
+            "lookup" if lookup else "sampled" if tool in _SAMPLED else "verified"
+        )
     else:
         reason = _REASONS.get(status, "error")
 
@@ -158,7 +162,7 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     complete = data.get("restrictions_complete")
     return Evidence(
         check=check,
-        accepted=status == "ok",
+        accepted=status == "ok" and tool not in _SAMPLED,
         reason=reason,
         points_checked=checked,
         points_agreed=agreed,

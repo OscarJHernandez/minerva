@@ -71,6 +71,8 @@ def test_a_function_is_drawn_and_nothing_is_a_formula(ctx: ToolContext) -> None:
     assert out.status == "ok" and out.card.type == "plot"
     assert out.known_latex == [] and out.quoted_latex == []
     assert out.evidence is not None and out.evidence.check == "none"
+    # a picture of samples: never "verified", never counted as an accepted result
+    assert out.evidence.reason == "sampled" and out.evidence.accepted is False
     (curve,) = out.card.data["result"]["curves"]
     assert curve["kind"] == "function" and curve["segments"] and curve["lower"] == 0.0
     assert NOT_A_PROOF in out.for_model and "curve 1: function of x on [0, 6]" in out.for_model
@@ -245,3 +247,14 @@ def test_another_users_conversation_is_not_found() -> None:
         register(b, "b@example.com")
         cid = a.post("/v1/chat/conversations", json={}).json()["id"]
         assert b.post(f"/v1/chat/conversations/{cid}/tools/plot", json=SIN).status_code == 404
+
+
+def test_the_evaluation_window_check_reads_numbers_and_numeric_text_alike() -> None:
+    from minerva_api.agent.evaluation.cases import ArgCheck
+
+    check = ArgCheck(equals={"window": {"lower": "0", "upper": "6"}})
+    assert check.holds({"window": {"lower": 0, "upper": 6}})
+    assert check.holds({"window": {"lower": "0", "upper": "6.0"}})
+    assert not check.holds({"window": {"lower": "0", "upper": "7"}})
+    assert not check.holds({"window": {"lower": "-10", "upper": "10"}})
+    assert not ArgCheck(equals={"x": "abc"}).holds({"x": "abd"})
