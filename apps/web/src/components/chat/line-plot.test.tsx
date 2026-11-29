@@ -76,3 +76,63 @@ describe("LinePlot yFloor", () => {
     expect(labels).not.toContain("-1");
   });
 });
+
+describe("LinePlot segments", () => {
+  it("draws each run as its own path, so a gap is not drawn across", () => {
+    render(
+      <LinePlot
+        label="one over x"
+        xLabel="x"
+        yLabel="y"
+        series={[
+          {
+            label: "1/x",
+            x: [],
+            y: [],
+            segments: [
+              [
+                [-2, -0.5],
+                [-1, -1],
+              ],
+              [
+                [1, 1],
+                [2, 0.5],
+              ],
+            ],
+          },
+        ]}
+      />,
+    );
+    const paths = screen.getByRole("img", { name: "one over x" }).querySelectorAll("path");
+    expect(paths).toHaveLength(2);
+    for (const p of Array.from(paths)) expect(p.getAttribute("d")?.match(/M/g)).toHaveLength(1);
+  });
+
+  it("reads the axes from the runs", () => {
+    render(
+      <LinePlot
+        label="runs"
+        xLabel="x"
+        yLabel="y"
+        series={[
+          {
+            label: "s",
+            x: [],
+            y: [],
+            segments: [
+              [
+                [0, 0],
+                [10, 5],
+              ],
+            ],
+          },
+        ]}
+      />,
+    );
+    const labels = Array.from(
+      screen.getByRole("img", { name: "runs" }).querySelectorAll("text"),
+    ).map((t) => t.textContent);
+    expect(labels).toContain("10");
+    expect(labels).toContain("5");
+  });
+});

@@ -4,6 +4,12 @@ export interface PlotSeries {
   label: string;
   x: number[];
   y: number[];
+  /**
+   * Optional: separate runs of points, each drawn as its own path, so a gap (a pole, a point where the
+   * curve is undefined) is never drawn across. When given, the runs are drawn and extents are read from
+   * them instead of `x` and `y`, which stay as the series' own data (use `[]`).
+   */
+  segments?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
 }
 
 const W = 520;
@@ -69,8 +75,12 @@ export function LinePlot({
   /** Start the y axis here (for quantities that cannot be negative, such as a drift). */
   yFloor?: number;
 }) {
-  const [x0, x1] = extent(series.flatMap((s) => s.x));
-  const [lo, hi] = extent(series.flatMap((s) => s.y));
+  const [x0, x1] = extent(
+    series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[0])) : s.x)),
+  );
+  const [lo, hi] = extent(
+    series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[1])) : s.y)),
+  );
   const y0 = yFloor ?? lo;
   const y1 = yFloor === undefined ? hi : hi > yFloor ? hi : yFloor + 1;
   const px = (x: number) => M.l + ((x - x0) / (x1 - x0)) * (W - M.l - M.r);
@@ -133,6 +143,25 @@ export function LinePlot({
             {yLabel}
           </text>
           {series.map((s, i) => {
+            if (s.segments) {
+              return s.segments.map((run, r) => (
+                <path
+                  key={`${s.label}-${r}`}
+                  d={run
+                    .filter(([, y]) => Number.isFinite(y))
+                    .map(
+                      ([x, y], k) =>
+                        `${k === 0 ? "M" : "L"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`,
+                    )
+                    .join(" ")}
+                  fill="none"
+                  stroke={seriesColor(i)}
+                  strokeWidth={1.8}
+                  strokeDasharray={DASHES[i % DASHES.length]}
+                  strokeLinejoin="round"
+                />
+              ));
+            }
             const d = s.x
               .map((x, k) => ({ x, y: s.y[k] }))
               .filter(
