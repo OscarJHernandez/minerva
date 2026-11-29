@@ -3246,12 +3246,12 @@ capabilities:
       - id: plot-tan-poles
         title: The poles of tan are gaps, not vertical lines
         op: plot
-        curves: [{expression: "tan(x)", variable: x}]
-        window: {lower: "-3", upper: "3"}
+        curves: [{ expression: "tan(x)", variable: x }]
+        window: { lower: "-3", upper: "3" }
       - id: plot-gamma-density
         title: A Gamma density with its window chosen and the tail measured
         op: plot
-        curves: [{family: gamma, parameters: {alpha: "2", beta: "1"}}]
+        curves: [{ family: gamma, parameters: { alpha: "2", beta: "1" } }]
 
   - id: matrix-gradients
     title: Gradients, Jacobians and Hessians of matrix functions
