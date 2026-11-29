@@ -65,7 +65,7 @@ describe("PlotCard", () => {
   it("says when Minerva chose the window and how much probability lies outside it", () => {
     render(<PlotCard result={normalResult} />);
     expect(screen.getByTestId("chosen-window")).toHaveTextContent(
-      /Window chosen by Minerva; probability outside: 0\.000001/,
+      /Window chosen by Minerva; probability outside: 1e-6\./,
     );
   });
 

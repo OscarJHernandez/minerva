@@ -41,6 +41,13 @@ function uniqueNames(curves: PlotCurve[]): string[] {
  * point as an open circle on the axis) and listed with its reason; a window Minerva chose says so and says
  * how much probability lies outside it; and the picture is never called a proof.
  */
+/** A small probability with two significant digits: 1e-6, 1.4e-6, 0.012 (never 1.0000e-6). */
+function formatProbability(p: number): string {
+  if (!Number.isFinite(p)) return "";
+  if (p === 0) return "0";
+  return p < 1e-3 ? Number(p.toPrecision(2)).toExponential() : String(Number(p.toPrecision(2)));
+}
+
 export function PlotFigure({ result }: { result: PlotResult }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const curves = result.curves;
@@ -149,7 +156,7 @@ export function PlotFigure({ result }: { result: PlotResult }) {
         <p className="mt-2 text-sm" data-testid="chosen-window">
           Window chosen by Minerva; probability outside:{" "}
           {chosen
-            .map((c) => (c.tail_mass === null ? "not reported" : formatValue(c.tail_mass)))
+            .map((c) => (c.tail_mass === null ? "not reported" : formatProbability(c.tail_mass)))
             .join(", ")}
           .
         </p>
