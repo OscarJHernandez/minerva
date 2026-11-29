@@ -17,6 +17,7 @@ A plot is not a proof and makes no claim beyond the samples. What it must not do
 
 from __future__ import annotations
 
+import itertools
 import math
 import time
 from collections.abc import Callable
@@ -121,10 +122,47 @@ class _Sampler:
 # ----------------------------------------------------------------------------------------- sampling
 
 
+def _critical_points(expr: sp.Expr, var: sp.Symbol, lo: float, hi: float) -> list[float]:
+    """Where the expression can stop being drawable, found exactly: real zeros, inside the window, of its
+    denominator and of the arguments of roots, fractional powers and logarithms. They are sampled (with points
+    just beside them and between them), so a pole or a non-real stretch between two equal grid values is not
+    stepped over. Only what SymPy returns as a finite set is used; anything else is left to the sampler."""
+    if sp.count_ops(expr) > 300:
+        return []
+    targets = [sp.denom(sp.together(expr))]
+    for node in sp.preorder_traversal(expr):
+        if isinstance(node, sp.Pow) and not node.exp.is_integer:
+            targets.append(node.base)
+        elif isinstance(node, sp.log):
+            targets.append(node.args[0])
+    found: set[float] = set()
+    window = sp.Interval(sp.nsimplify(lo), sp.nsimplify(hi))
+    for target in targets:
+        if not target.has(var):
+            continue
+        try:
+            roots = sp.solveset(target, var, domain=window)
+        except Exception:  # noqa: S112 - an unsolvable target is left to the sampler
+            continue
+        if isinstance(roots, sp.FiniteSet) and len(roots) <= 200:
+            for r in roots:
+                value = complex(sp.N(r, 20))
+                if value.imag == 0 and lo <= value.real <= hi:
+                    found.add(value.real)
+    points = sorted(found)
+    width = hi - lo
+    extra: list[float] = []
+    for r in points:
+        extra += [r, r - width * 1e-9, r + width * 1e-9]
+    extra += [(a + b) / 2 for a, b in itertools.pairwise(points)]
+    return [t for t in extra if lo <= t <= hi]
+
+
 def _sample(
-    sampler: _Sampler, lo: float, hi: float, deadline: float
+    sampler: _Sampler, lo: float, hi: float, deadline: float, extra: list[float] | None = None
 ) -> tuple[list[tuple[float, float | None, str | None]], bool]:
-    xs = [lo + (hi - lo) * k / (INITIAL - 1) for k in range(INITIAL)]
+    grid = [lo + (hi - lo) * k / (INITIAL - 1) for k in range(INITIAL)]
+    xs = sorted(set(grid) | set(extra or []))
     pts = [(t, *sampler(t)) for t in xs]
     complete = True
     finite = [y for _, y, _ in pts if y is not None]
@@ -225,7 +263,10 @@ def _number(text: str, limits: Limits, what: str) -> float:
         raise PlotRefusal(
             Status.PARSE_ERROR, "window_invalid", f"{what} must be a finite real number"
         )
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):  # 10^309 is a finite integer, but not a finite float
+        raise PlotRefusal(Status.PARSE_ERROR, "window_invalid", f"{what} is too large to draw")
+    return number
 
 
 def _expression_curve(
@@ -263,7 +304,8 @@ def _expression_curve(
     var = names.get(curve.variable, sp.Symbol(curve.variable, real=True))
     lo, hi = window
     sampler = _Sampler(expr, var)
-    pts, complete = _sample(sampler, lo, hi, deadline)
+    extra = _critical_points(expr, var, lo, hi)
+    pts, complete = _sample(sampler, lo, hi, deadline, extra)
     finite = [y for _, y, _ in pts if y is not None]
     span = (max(finite) - min(finite)) if finite else 1.0
     scale = max((abs(y) for y in finite), default=1.0)
@@ -316,7 +358,8 @@ def _family_curve(
             reason = "parameter_missing"
         raise PlotRefusal(exc.status, reason, str(exc)) from exc
     swap = {family.symbols[n]: e for n, e in reading.exprs.items()}
-    t = sp.Symbol(curve.variable or "x", real=True)
+    name = curve.variable or "x"
+    t = sp.Dummy(name, real=True)  # never the same object as a parameter named alike
     density = family.density(family.symbols, t).xreplace(swap)
     lo_s, hi_s = (b.xreplace(swap) for b in family.support(family.symbols))
     free = sorted(
@@ -335,7 +378,7 @@ def _family_curve(
     common = dict(
         label=label,
         source=source,
-        variable=t.name,
+        variable=name,
         conditions=reading.conditions,
         premises=premises,
         latex=to_latex(density),
@@ -394,50 +437,84 @@ def _mass(
 def _cdf_window(
     density: sp.Expr, t: sp.Symbol, support: tuple[float, float]
 ) -> tuple[float, float, float]:
-    """A window holding all but about TAIL of the probability: grown until it holds 1 - TAIL, then each end moved
-    in to its TAIL/2 quantile (piecewise quadrature of the density itself, then bisection inside the piece where
-    the cumulative mass crosses). The probability left outside is measured at the end."""
-    fn = sp.lambdify(t, density, modules=["mpmath"])
+    """A window holding all but about TAIL of the probability. A support finite at both ends is the window (nothing
+    left out). Otherwise each end is the TAIL/2 quantile measured from that end of the support: bisection on a log
+    scale of the distance from the mode, with quadrature of the tail only (it never crosses the peak, so a narrow
+    peak cannot be stepped over). The probability left outside is measured on the result."""
     lo_s, hi_s = support
-    pieces = 128
+    if math.isfinite(lo_s) and math.isfinite(hi_s):
+        return lo_s, hi_s, 0.0
+    anchor = _mode(density, t, support)
+    fn = sp.lambdify(t, density, modules=["mpmath"])
 
     def mass(a: float, b: float) -> float:
-        with mp.workdps(18):
+        if not a < b:
+            return 0.0
+        with mp.workdps(20):
             return float(mp.quad(lambda u: mp.re(fn(u)), [a, b]))
 
-    def total(a: float, b: float) -> float:
-        return math.fsum(mass(a + (b - a) * k / 16, a + (b - a) * (k + 1) / 16) for k in range(16))
+    def end(direction: int) -> float:
+        edge = lo_s if direction < 0 else hi_s
 
-    a = lo_s if math.isfinite(lo_s) else (min(-1.0, hi_s - 2.0) if math.isfinite(hi_s) else -1.0)
-    b = hi_s if math.isfinite(hi_s) else max(1.0, a + 2.0)
-    for _ in range(80):
-        if total(a, b) >= 1 - TAIL:
-            break
-        width = b - a
-        a = max(lo_s, a - width) if math.isfinite(lo_s) else a - width
-        b = min(hi_s, b + width) if math.isfinite(hi_s) else b + width
-    nodes = [a + (b - a) * k / pieces for k in range(pieces + 1)]
-    parts = [mass(nodes[k], nodes[k + 1]) for k in range(pieces)]
+        def tail(u: float) -> float:
+            q = anchor + direction * 10.0**u
+            if (direction < 0 and q <= lo_s) or (direction > 0 and q >= hi_s):
+                return 0.0
+            return mass(edge, q) if direction < 0 else mass(q, edge)
 
-    def quantile(from_left: bool) -> float:
-        acc = 0.0
-        order = range(pieces) if from_left else range(pieces - 1, -1, -1)
-        for k in order:
-            if acc + parts[k] > TAIL / 2:
-                lo_q, hi_q = nodes[k], nodes[k + 1]
-                for _ in range(40):
-                    mid = (lo_q + hi_q) / 2
-                    piece = mass(nodes[k], mid) if from_left else mass(mid, nodes[k + 1])
-                    if (acc + piece <= TAIL / 2) == from_left:
-                        lo_q = mid
-                    else:
-                        hi_q = mid
-                return lo_q if from_left else hi_q
-            acc += parts[k]
-        return nodes[0] if from_left else nodes[-1]
+        if tail(-300) <= TAIL / 2:  # nothing on this side: a finite support end at the mode
+            return edge if math.isfinite(edge) else anchor
+        lo_u, hi_u = -300.0, 300.0
+        for _ in range(70):
+            mid = (lo_u + hi_u) / 2
+            if tail(mid) <= TAIL / 2:
+                hi_u = mid
+            else:
+                lo_u = mid
+        q = anchor + direction * 10.0**hi_u
+        return float(max(q, lo_s) if direction < 0 else min(q, hi_s))
 
-    left, right = quantile(True), quantile(False)
-    return left, right, max(0.0, 1.0 - total(left, right))
+    left, right = end(-1), end(1)
+    outside = mass(lo_s, left) + mass(right, hi_s)
+    if not math.isfinite(outside) or outside > 0.5 or not left < right:
+        raise PlotRefusal(
+            Status.PARSE_ERROR,
+            "window_missing",
+            "the window for this density could not be found reliably: give the interval to draw",
+        )
+    return left, right, max(0.0, outside)
+
+
+def _mode(density: sp.Expr, t: sp.Symbol, support: tuple[float, float]) -> float:
+    """Where the density peaks: a real zero of d/dt log f inside the support at which log f is concave, else a
+    finite end of the support (a density decreasing from it). Refused when neither is found."""
+    lo_s, hi_s = support
+    slope = sp.diff(sp.expand_log(sp.log(density), force=True), t)
+    try:
+        roots = sp.solveset(slope, t, domain=sp.Interval(lo_s, hi_s))
+    except Exception:
+        roots = sp.EmptySet
+    if isinstance(roots, sp.FiniteSet):
+        curvature = sp.diff(slope, t)
+        best: tuple[float, float] | None = None
+        for r in roots:
+            value = complex(sp.N(r, 20))
+            if value.imag != 0 or not lo_s <= value.real <= hi_s:
+                continue
+            c = complex(sp.N(curvature.subs(t, r), 20))
+            height = complex(sp.N(density.subs(t, r), 20)).real
+            if c.real < 0 and (best is None or height > best[1]):
+                best = (value.real, height)
+        if best is not None:
+            return float(best[0])
+    for edge in (lo_s, hi_s):
+        if math.isfinite(edge):
+            return edge
+    raise PlotRefusal(
+        Status.PARSE_ERROR,
+        "window_missing",
+        "the peak of this density could not be located: give the interval to draw",
+    )
 
 
 def _density(
@@ -456,13 +533,25 @@ def _density(
         lo, hi = window
         chosen, tail_mass = False, None
     sampler = _Sampler(density, t)
-    pts, complete = _sample(sampler, lo, hi, deadline)
-    # outside the support the density is 0, whatever its formula gives there (x e^(-x) is -e at x = -1)
-    pts = [(u, 0.0, None) if u < support[0] or u > support[1] else (u, y, w) for u, y, w in pts]
-    finite = [y for _, y, _ in pts if y is not None]
+    edges = [e for e in support if math.isfinite(e) and lo <= e <= hi]
+    pts, complete = _sample(sampler, lo, hi, deadline, edges)
+    # Outside the support the density is 0, whatever its formula gives there (x e^(-x) is -e at x = -1), and it is
+    # drawn as its own pieces: a line never joins the outside to the inside across a support edge.
+    finite = [y for u, y, _ in pts if y is not None and support[0] <= u <= support[1]]
     span = (max(finite) - min(finite)) if finite else 1.0
     scale = max((abs(y) for y in finite), default=1.0)
-    segments, excluded = _segments(pts, max(span, 1e-6 * scale, 1e-300) * 0.05, sampler)
+    threshold = max(span, 1e-6 * scale, 1e-300) * 0.05
+    Sample = tuple[float, float | None, str | None]
+    below: list[Sample] = [(u, 0.0, None) for u, _, _ in pts if u < support[0]]
+    inside = [p for p in pts if support[0] <= p[0] <= support[1]]
+    above: list[Sample] = [(u, 0.0, None) for u, _, _ in pts if u > support[1]]
+    segments: list[list[tuple[float, float]]] = []
+    excluded: list[Excluded] = []
+    for piece in (below, inside, above):
+        if piece:
+            seg, exc = _segments(piece, threshold, sampler)
+            segments += seg
+            excluded += exc
     return PlotCurveOut(
         kind="density",
         lower=lo,

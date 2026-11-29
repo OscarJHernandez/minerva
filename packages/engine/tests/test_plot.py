@@ -140,7 +140,7 @@ def test_a_discrete_family_is_mass_points_with_their_closed_form(engine) -> None
 
 def test_a_density_outside_its_support_is_zero_not_a_gap(engine) -> None:
     c = one(engine, W("-1", "3"), family="gamma", parameters={"alpha": "2", "beta": "1"})
-    assert len(c.segments) == 1
+    assert len(c.segments) == 2  # outside the support, then inside: never one line across the edge
     for x, y in points(c):
         assert abs(y - (x * math.exp(-x) if x > 0 else 0.0)) < 1e-12
 
@@ -180,3 +180,73 @@ def test_what_cannot_be_drawn_is_refused_with_a_reason(engine, request_, reason)
     r = engine.plot(PlotInput(**request_))
     assert r.status is not Status.OK and r.reason == reason, r.message
     assert not r.curves
+
+
+# ------------------------------------------------------------------------ review findings (Grok, #235)
+
+
+def test_a_pole_between_two_equal_grid_values_is_found(engine) -> None:
+    # on [0, 240] the grid holds the integers: 1/(x-1/2)^2 is 4 at both 0 and 1
+    c = one(engine, W("0", "240"), expression="1/(x-1/2)^2", variable="x")
+    assert any(abs(e.x - 0.5) < 1e-6 and e.reason == "pole" for e in c.excluded), c.excluded
+    for segment in c.segments:
+        xs = [x for x, _ in segment]
+        assert not (min(xs) < 0.5 < max(xs))
+
+
+def test_a_narrow_non_real_stretch_between_equal_grid_values_is_a_gap(engine) -> None:
+    c = one(engine, W("0", "240"), expression="sqrt((x-1/2)^2 - 1/10000)", variable="x")
+    for segment in c.segments:
+        xs = [x for x, _ in segment]
+        assert not (min(xs) < 0.5 < max(xs))
+    assert any(e.reason == "non_real" for e in c.excluded)
+
+
+@pytest.mark.parametrize(
+    ("family", "parameters", "window", "edge"),
+    [
+        ("uniform_0_theta", {"theta": "1"}, W("-1", "2"), (0.0, 1.0)),
+        ("gamma", {"alpha": "1", "beta": "1"}, W("-1", "1"), (0.0, None)),
+    ],
+)
+def test_no_segment_joins_the_outside_of_the_support_to_the_inside(
+    engine, family, parameters, window, edge
+) -> None:
+    c = one(engine, window, family=family, parameters=parameters)
+    for segment in c.segments:
+        xs = [x for x, _ in segment]
+        for e in edge:
+            if e is not None:  # a point on the edge belongs to either side; none strictly on both
+                assert not (any(x < e for x in xs) and any(x > e for x in xs)), (family, e)
+
+
+def test_a_variable_named_like_a_parameter_is_still_the_variable(engine) -> None:
+    c = one(engine, family="normal", parameters={"mu": "0", "sigma": "1"}, variable="mu")
+    ys = [y for _, y in points(c)]
+    assert max(ys) - min(ys) > 0.3  # not the constant 1/sqrt(2 pi)
+    assert c.variable == "mu"
+
+
+def test_the_cauchy_window_is_its_quantile_from_minus_infinity(engine) -> None:
+    c = one(engine, family="cauchy", parameters={"loc": "0", "scale": "1"})
+    # the 5e-7 quantile of the standard Cauchy is -cot(pi * 5e-7) = -636619.77...
+    assert c.lower == pytest.approx(-636619.77, rel=1e-4) and c.upper == pytest.approx(
+        636619.77, rel=1e-4
+    )
+    assert c.tail_mass == pytest.approx(1e-6, rel=1e-3)
+
+
+def test_a_very_narrow_normal_gets_its_own_window(engine) -> None:
+    c = one(engine, family="normal", parameters={"mu": "1/10", "sigma": "10^(-8)"})
+    assert c.lower == pytest.approx(0.1 - 4.8916385e-8, abs=1e-12)
+    assert c.upper == pytest.approx(0.1 + 4.8916385e-8, abs=1e-12)
+    assert c.tail_mass == pytest.approx(1e-6, rel=1e-3)
+
+
+def test_a_window_too_large_for_a_float_is_refused_not_a_crash(engine) -> None:
+    for curve in (
+        {"family": "poisson", "parameters": {"lam": "1"}},
+        {"expression": "1/(1+x^2)", "variable": "x"},
+    ):
+        r = engine.plot(PlotInput(curves=[curve], window=W("0", "10^309")))
+        assert (r.status, r.reason) == (Status.PARSE_ERROR, "window_invalid"), r.message

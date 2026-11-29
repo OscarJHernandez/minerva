@@ -393,10 +393,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 1.45,
-    "adversarial_median_ms": 12.5,
-    "adversarial_max_ms": 117.4,
-    "report_wall_s": 4.51,
-    "peak_rss_mb": 198.5
+    "adversarial_total_s": 1.44,
+    "adversarial_median_ms": 12.1,
+    "adversarial_max_ms": 118.1,
+    "report_wall_s": 4.6,
+    "peak_rss_mb": 197.0
   }
 }
