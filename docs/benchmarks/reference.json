@@ -922,6 +922,26 @@
       "outcome": "correct"
     },
     {
+      "id": "plot-contour-circle-radius",
+      "category": "plot",
+      "source": "the contour of the standard bivariate Normal enclosing 1/2 is the circle of radius sqrt(2 ln 2) (Q is chi-squared with two degrees of freedom: P(Q <= c) = 1 - exp(-c/2))",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "plot-contour-without-probabilities-refused",
+      "category": "plot",
+      "source": "contours enclose the probabilities the user names: with none there is nothing to draw",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
       "id": "plot-symbolic-density-refused",
       "category": "plot",
       "source": "a density with a symbolic parameter has no picture until the parameter is a number",
