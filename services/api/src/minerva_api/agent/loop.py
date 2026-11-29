@@ -1538,7 +1538,12 @@ async def _run_turn(
                 # An answer is not a stuck loop: "unchanged", "unsupported" and "conditions not
                 # satisfied" are what the engine established. Only errors, refused or invalid calls
                 # and unverified candidates count towards the limit.
-                answered = output.status in ANSWER_STATUSES
+                # A plot that drew is an answer, though never an accepted result (evidence reason `sampled`).
+                answered = output.status in ANSWER_STATUSES or (
+                    output.status == "ok"
+                    and output.evidence is not None
+                    and output.evidence.reason == "sampled"
+                )
                 new_code = fresh_signature or (
                     bool(output.reason_code)
                     and (call.name, output.reason_code or "") not in codes_seen

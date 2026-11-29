@@ -6,7 +6,10 @@ export function curvePoints(curve: PlotCurve): [number, number][] {
 }
 
 function field(text: string): string {
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  // A cell starting with = + - @ (or a tab/carriage return) is a formula to a spreadsheet: prefix a quote so it
+  // is read as text (a label is the model's or the user's text, e.g. "- \\frac{1}{x}").
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 /** The whole result as CSV: one row per sampled point (curve, x, y), a gap is not a row. */

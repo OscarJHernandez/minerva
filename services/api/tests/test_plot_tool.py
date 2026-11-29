@@ -258,3 +258,56 @@ def test_the_evaluation_window_check_reads_numbers_and_numeric_text_alike() -> N
     assert not check.holds({"window": {"lower": "0", "upper": "7"}})
     assert not check.holds({"window": {"lower": "-10", "upper": "10"}})
     assert not ArgCheck(equals={"x": "abc"}).holds({"x": "abd"})
+
+
+def test_several_plots_in_one_turn_do_not_stop_it_as_repeated_calls(ctx: ToolContext) -> None:
+    """Review finding: a plot is never an accepted result, so the loop counted every one as unproductive."""
+    import asyncio
+
+    from minerva_api.agent.loop import AgentLimits, run_agent
+    from minerva_api.agent.replay import ReplayLLM, call, say
+
+    replies = [
+        call(
+            "plot",
+            {
+                "curves": [{"expression": f, "variable": "x"}],
+                "window": {"lower": "0", "upper": "1"},
+            },
+        )
+        for f in ("sin(x)", "cos(x)", "x**2", "x**3")
+    ]
+    messages = [{"role": "user", "content": "plot sin(x), cos(x), x^2 and x^3 from 0 to 1"}]
+
+    async def go() -> list[dict]:  # type: ignore[type-arg]
+        llm = ReplayLLM([*replies, say("Done.")])
+        return [e async for e in run_agent(llm, messages, ctx, AgentLimits(retry_delay_seconds=0))]
+
+    message = next(e["data"] for e in asyncio.run(go()) if e["event"] == "message")
+    assert [t["status"] for t in message["trace"]] == ["ok"] * 4
+    assert message["stop_reason"] == "completed"
+
+
+@pytest.mark.parametrize(
+    ("message", "window", "expression", "assumed"),
+    [
+        ("Plot sin(x) over one period", ("-pi", "pi"), "sin(x)", ["-pi", "pi"]),
+        ("Plot sin(x)", ("-1e1", "1e1"), "sin(x)", ["-1e1", "1e1"]),
+        ("Plot sin(a x)", ("0", "1"), "sin(3*x)", ["0", "1", "3 (in sin(3*x))"]),
+        ("Plot sin(x) from -pi to pi", ("-pi", "pi"), "sin(x)", []),
+        ("Plot x^2 + 3x from 0 to 2", ("0", "2"), "x^2 + 3*x", []),
+    ],
+)
+def test_a_value_no_user_message_wrote_is_labelled_whatever_its_form(
+    ctx: ToolContext, message: str, window: tuple[str, str], expression: str, assumed: list[str]
+) -> None:
+    """Review finding: pi, 1e1 and a number put into the expression were never labelled."""
+    from minerva_api.agent.plot_tools import PlotArgs, provenance
+
+    args = PlotArgs(
+        curves=[{"expression": expression, "variable": "x"}],
+        window={"lower": window[0], "upper": window[1]},
+    )
+    context = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[message])
+    who, values = provenance(args, context)
+    assert values == assumed and who == ("assistant" if assumed else "user")

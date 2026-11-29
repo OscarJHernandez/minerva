@@ -149,7 +149,8 @@ def _scripted_mvn(
 
 
 _PLOT_WORDS = re.compile(r"\b(plot|graph|sketch)\b")
-_PLOT_NUMBER = r"-?(?:\d+(?:\.\d+)?|\d*\*?pi)"
+# multiples of pi first (else "2pi" reads as 2), then numbers with an optional exponent ("1.5e3")
+_PLOT_NUMBER = r"-?(?:\d*(?:\.\d+)?\*?pi|\d+(?:\.\d+)?(?:e[+-]?\d+)?)"
 _PLOT_WINDOW = re.compile(
     rf"\b(?:from|between|on)\s+(?:\w\s*=\s*)?\[?\s*({_PLOT_NUMBER})\s*(?:to|and|,)\s*({_PLOT_NUMBER})"
 )
@@ -164,7 +165,9 @@ def _scripted_plot(user: str, lower: str) -> dict[str, Any] | None:
     """Development stand-in for a model asked to plot: the window and every number are read from the user's
     own message, nothing is defaulted, and a missing piece is a question (None)."""
     window = _PLOT_WINDOW.search(lower)
-    bounds = {"lower": window.group(1), "upper": window.group(2)} if window else None
+    # text syntax reads no juxtaposition: "2pi" is sent as "2*pi"
+    ends = [re.sub(r"(\d)pi", r"\1*pi", g) for g in window.groups()] if window else []
+    bounds = {"lower": ends[0], "upper": ends[1]} if window else None
     family = _PLOT_FAMILY.search(lower)
     if family:
         curve: dict[str, Any] = {"family": family.group(1)}

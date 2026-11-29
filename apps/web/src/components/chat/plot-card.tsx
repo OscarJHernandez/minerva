@@ -43,8 +43,10 @@ export function PlotCard({
 }) {
   const run = useMotionRunner()?.plot;
   const first = result.curves[0];
-  const [lower, setLower] = useState(first ? formatValue(first.lower) : "");
-  const [upper, setUpper] = useState(first ? formatValue(first.upper) : "");
+  // Empty, with the current window as a placeholder: a redraw sends only what the user typed, so an engine
+  // window (and its measured tail) or an assistant's window is never passed off as the user's.
+  const [lower, setLower] = useState("");
+  const [upper, setUpper] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const shown = result.status === "ok";
@@ -109,6 +111,7 @@ export function PlotCard({
             {chosen ? "Lower end (chosen by Minerva)" : "Lower end"}
             <input
               value={lower}
+              placeholder={first ? formatValue(first.lower) : ""}
               onChange={(e) => setLower(e.target.value)}
               inputMode="decimal"
               className="w-28 rounded border border-rule bg-raised px-2 py-1.5 font-mono text-sm text-ink"
@@ -118,6 +121,7 @@ export function PlotCard({
             {chosen ? "Upper end (chosen by Minerva)" : "Upper end"}
             <input
               value={upper}
+              placeholder={first ? formatValue(first.upper) : ""}
               onChange={(e) => setUpper(e.target.value)}
               inputMode="decimal"
               className="w-28 rounded border border-rule bg-raised px-2 py-1.5 font-mono text-sm text-ink"

@@ -185,3 +185,46 @@ describe("LinePlot domains and overlay", () => {
     expect(screen.getByRole("img", { name: "default" }).querySelector("clipPath")).toBeNull();
   });
 });
+
+describe("LinePlot segments: single samples and non-finite values", () => {
+  it("draws a run of one sample as a dot, not as nothing", () => {
+    const { container } = render(
+      <LinePlot
+        label="isolated"
+        xLabel="x"
+        yLabel="y"
+        series={[{ label: "s", x: [], y: [], segments: [[[0, 0]]] }]}
+      />,
+    );
+    expect(container.querySelectorAll("circle")).toHaveLength(1);
+  });
+  it("splits a run at a non-finite value instead of joining across it", () => {
+    const { container } = render(
+      <LinePlot
+        label="split"
+        xLabel="x"
+        yLabel="y"
+        series={[
+          {
+            label: "s",
+            x: [],
+            y: [],
+            segments: [
+              [
+                [0, 0],
+                [1, 1],
+                [2, Number.NaN],
+                [3, 1],
+                [4, 0],
+              ],
+            ],
+          },
+        ]}
+      />,
+    );
+    const drawn = [...container.querySelectorAll("path")].filter((p) =>
+      (p.getAttribute("d") ?? "").startsWith("M"),
+    );
+    expect(drawn.length).toBeGreaterThanOrEqual(2);
+  });
+});

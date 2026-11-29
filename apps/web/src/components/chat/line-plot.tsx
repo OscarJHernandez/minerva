@@ -183,23 +183,50 @@ export function LinePlot({
           <g clipPath={yDomain ? `url(#${clipId})` : undefined}>
             {series.map((s, i) => {
               if (s.segments) {
-                return s.segments.map((run, r) => (
-                  <path
-                    key={`${s.label}-${r}`}
-                    d={run
-                      .filter(([, y]) => Number.isFinite(y))
-                      .map(
-                        ([x, y], k) =>
-                          `${k === 0 ? "M" : "L"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`,
-                      )
-                      .join(" ")}
-                    fill="none"
-                    stroke={seriesColor(i)}
-                    strokeWidth={1.8}
-                    strokeDasharray={DASHES[i % DASHES.length]}
-                    strokeLinejoin="round"
-                  />
-                ));
+                // Each run is its own path; a non-finite value splits a run instead of being joined across,
+                // and a piece of a single sample is drawn as a dot (a path of one point draws nothing).
+                const pieces: Array<Array<readonly [number, number]>> = [];
+                for (const run of s.segments) {
+                  let current: Array<readonly [number, number]> = [];
+                  for (const p of run) {
+                    if (Number.isFinite(p[0]) && Number.isFinite(p[1])) current.push(p);
+                    else if (current.length > 0) {
+                      pieces.push(current);
+                      current = [];
+                    }
+                  }
+                  if (current.length > 0) pieces.push(current);
+                }
+                return pieces.map((piece, r) => {
+                  const only = piece.length === 1 ? piece[0] : undefined;
+                  if (only !== undefined) {
+                    return (
+                      <circle
+                        key={`${s.label}-${r}`}
+                        cx={px(only[0])}
+                        cy={py(only[1])}
+                        r={2.5}
+                        fill={seriesColor(i)}
+                      />
+                    );
+                  }
+                  return (
+                    <path
+                      key={`${s.label}-${r}`}
+                      d={piece
+                        .map(
+                          ([x, y], k) =>
+                            `${k === 0 ? "M" : "L"}${px(x).toFixed(1)} ${py(y).toFixed(1)}`,
+                        )
+                        .join(" ")}
+                      fill="none"
+                      stroke={seriesColor(i)}
+                      strokeWidth={1.8}
+                      strokeDasharray={DASHES[i % DASHES.length]}
+                      strokeLinejoin="round"
+                    />
+                  );
+                });
               }
               const d = s.x
                 .map((x, k) => ({ x, y: s.y[k] }))

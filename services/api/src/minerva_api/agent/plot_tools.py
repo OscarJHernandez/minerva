@@ -12,6 +12,7 @@ Provenance (`assumed_values`): a window end or a parameter that no message of th
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Sequence
 from typing import Any, Literal
@@ -22,7 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from .choice import delegation_active, numbers_in
 from .events import Card
-from .mvn_tools import _as_number, _segments, _written
+from .mvn_tools import _segments, _written
 from .tools import ToolContext, ToolOutput, _error
 
 ASSUMED_LABEL = "window or numbers assumed by the assistant"
@@ -124,11 +125,21 @@ class PlotArgs(BaseModel):
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
+        max_length=32,
         description='Properties of symbols in the expressions, e.g. {"x": ["real"]}.',
     )
 
 
 # ---------------------------------------------------------------------------------- provenance
+
+
+def _in_words(entry: str, texts: list[str]) -> bool:
+    """The entry, spaces removed, written as a word of the user's text (spaces kept as boundaries)."""
+    needle = re.sub(r"\s+", "", entry)
+    if not needle:
+        return True
+    pattern = re.compile(rf"(?<![A-Za-z0-9_]){re.escape(needle)}(?![A-Za-z0-9_])")
+    return any(pattern.search(t) for t in texts)
 
 
 def provenance(args: PlotArgs, ctx: ToolContext) -> tuple[str, list[str]]:
@@ -145,12 +156,19 @@ def provenance(args: PlotArgs, ctx: ToolContext) -> tuple[str, list[str]]:
         return "assistant_delegated", entries
     segments = _segments(messages)
     numbers = [n for m in messages for n in numbers_in(m)]
+    # every entry, numeric or not (pi, 2*pi, 1e1): text no user message wrote is the assistant's
+    spaced = [re.sub(r"[${}\\]", " ", m) for m in messages]  # words kept apart: "from -pi to pi"
     mine = [
         e
         for e in dict.fromkeys(entries)
-        if not _written(e, segments, numbers) and _as_number(e) is not None
+        if not _written(e, segments, numbers) and not _in_words(e, spaced)
     ]
-    return ("assistant" if mine else "user"), mine
+    # a number inside an expression ("sin(a x)" sent as sin(3*x)) is a value too; errs towards "assumed"
+    for curve in args.curves:
+        for value in numbers_in(curve.expression or ""):
+            if not any(abs(value - n) <= 1e-12 * max(1.0, abs(n)) for n in numbers):
+                mine.append(f"{value:g} (in {(curve.expression or '')[:40]})")
+    return ("assistant" if mine else "user"), list(dict.fromkeys(mine))
 
 
 # ---------------------------------------------------------------------------------- the tool

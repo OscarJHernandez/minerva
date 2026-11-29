@@ -178,7 +178,9 @@ describe("PlotCard", () => {
   it("redraws on the window the user types, through the direct route", async () => {
     const plot = mount(sinResult);
     const form = within(screen.getByRole("form", { name: "Window" }));
-    expect(form.getByLabelText(/Lower end/)).toHaveValue("0");
+    // empty, with the current window as a placeholder: an untouched redraw sends nothing as the user's
+    expect(form.getByLabelText(/Lower end/)).toHaveValue("");
+    expect(form.getByLabelText(/Lower end/)).toHaveAttribute("placeholder", "0");
     await userEvent.clear(form.getByLabelText(/Lower end/));
     await userEvent.type(form.getByLabelText(/Lower end/), "-2");
     await userEvent.clear(form.getByLabelText(/Upper end/));
@@ -186,6 +188,13 @@ describe("PlotCard", () => {
     await userEvent.click(form.getByRole("button", { name: /Redraw/ }));
     expect(plot).toHaveBeenCalledOnce();
     expect(plot.mock.calls[0]![0]).toEqual({ ...request, window: { lower: "-2", upper: "9" } });
+  });
+
+  it("does not resend the shown window as the user's when nothing was typed", async () => {
+    const plot = mount(sinResult);
+    const form = within(screen.getByRole("form", { name: "Window" }));
+    await userEvent.click(form.getByRole("button", { name: /Redraw/ }));
+    expect(plot).not.toHaveBeenCalled();
   });
 
   it("refuses an empty window end without calling the server", async () => {
