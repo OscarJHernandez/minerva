@@ -1,0 +1,79 @@
+import type { PlotCurve, PlotResult } from "./plot-types";
+
+/** The points of a curve as (x, y) rows: a function or density along its runs, a mass function by value. */
+export function curvePoints(curve: PlotCurve): [number, number][] {
+  return curve.kind === "mass" ? curve.mass : curve.segments.flat();
+}
+
+function field(text: string): string {
+  // A cell starting with = + - @ (or a tab/carriage return) is a formula to a spreadsheet: prefix a quote so it
+  // is read as text (a label is the model's or the user's text, e.g. "- \\frac{1}{x}").
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** The whole result as CSV: one row per sampled point (curve, x, y), a gap is not a row. */
+export function plotCsv(result: PlotResult): string {
+  const rows = ["curve,kind,x,y"];
+  for (const curve of result.curves) {
+    for (const [x, y] of curvePoints(curve)) {
+      rows.push([field(curve.label), curve.kind, String(x), String(y)].join(","));
+    }
+  }
+  return rows.join("\n") + "\n";
+}
+
+/** A number in a table: short, exact enough to read off, never "NaN". */
+export function formatValue(v: number): string {
+  if (!Number.isFinite(v)) return "";
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  return a >= 1e5 || a < 1e-4 ? v.toExponential(4) : String(Number(v.toPrecision(6)));
+}
+
+const VAR_USE = /var\((--[a-z0-9-]+)\)/g;
+
+/**
+ * The chart's `<svg>` as a stand-alone file: the theme's custom properties and `currentColor` are replaced by
+ * the colours they have on the page, because a downloaded file has no theme to resolve them.
+ */
+export function serializeSvg(svg: SVGSVGElement): string {
+  const style = getComputedStyle(svg);
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  const resolve = (value: string): string =>
+    value
+      .replace(VAR_USE, (_, name: string) => style.getPropertyValue(name).trim() || "currentColor")
+      .replace(/currentColor/g, style.color || "#000");
+  for (const el of [clone, ...Array.from(clone.querySelectorAll("*"))]) {
+    for (const attr of ["stroke", "fill"]) {
+      const value = el.getAttribute(attr);
+      if (value && (value.includes("var(") || value.includes("currentColor"))) {
+        el.setAttribute(attr, resolve(value));
+      }
+    }
+  }
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.removeAttribute("style");
+  const [, , w, h] = (clone.getAttribute("viewBox") ?? "0 0 520 300").split(/\s+/);
+  clone.setAttribute("width", w ?? "520");
+  clone.setAttribute("height", h ?? "300");
+  const background = style.getPropertyValue("--paper-raised").trim() || "#ffffff";
+  const rect = clone.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
+  rect.setAttribute("width", "100%");
+  rect.setAttribute("height", "100%");
+  rect.setAttribute("fill", background);
+  clone.insertBefore(rect, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+/** Offers `content` as a download in the browser (a Blob and a temporary link: no dependency). */
+export function downloadText(filename: string, content: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

@@ -1,8 +1,7 @@
 # Plots
 
-Operation `plot` (engine `plot/`, endpoint `POST /v1/compute/plot`; issue #235). This first part is the engine and
-the API only: the chat tool, the card and the workbench mode come in the next pull request, and contours of the
-bivariate Normal after it.
+Operation `plot` (engine `plot/`, endpoint `POST /v1/compute/plot`, chat tool `plot` in its own tool group `plot`, card
+`plot`, a workbench mode "Plots"; issue #235). Contours of the bivariate Normal come in a later pull request.
 
 A request is a list of curves and, for expressions, a window:
 
@@ -41,6 +40,23 @@ reported as `tail_mass`, and `window_chosen_by_engine` says the window was not y
 summed from the bottom of its support until 1 - 1e-6 is reached. A window you give is used as is, and no tail is
 claimed.
 
+## In the chat and the workbench
+
+* The chat tool `plot` takes the same request. The window and every number are the user's: a missing window is a
+  question, never a default (an evaluation case pins that the assistant asks). To plot a density from an earlier
+  statistics or bivariate Normal result, the assistant re-sends the family and the same numbers. A window end or a
+  parameter no user message wrote is labelled "assumed by the assistant" on the card and in the tool text.
+* Nothing a plot shows is evidence: the tool registers no formula (`known_latex` and `quoted_latex` stay empty), its
+  card has no equation number and no `@rN`, and its evidence reason is `sampled`, never `verified`, and never an
+  accepted result.
+* The card draws each segment as its own path (the shared `LinePlot` learned segments; its other callers are
+  unchanged), mass points as bars, a dashed line at a pole and an open circle at another gap, lists every excluded
+  point with its reason, says when the window was chosen by Minerva and how much probability it leaves out, and has
+  a data table, CSV and SVG downloads and a form to redraw on another window (posted through
+  `POST /v1/chat/conversations/{id}/tools/plot`, the same engine). A statistics card for a `moments` result with
+  numeric parameters has a Plot button.
+* The workbench has a "Plots" mode with an expression, its variable and a window (no default window).
+
 ## Checks
 
 `packages/engine/tests/test_plot.py` compares samples with closed forms written by hand (a polynomial, `sin(x)/x`,
@@ -51,5 +67,5 @@ masses, the normal quantile 4.8916385), and the wrong-result meta-test shifts ea
 
 ## Not covered
 
-Plots of several variables (contours come with the bivariate Normal), parametric and implicit curves, log axes,
+Plots of several variables (contours come next, for the bivariate Normal), parametric and implicit curves, log axes,
 and anything chosen for the user: no window for an expression, no parameter value.

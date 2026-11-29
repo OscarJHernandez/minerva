@@ -4885,6 +4885,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
@@ -5214,6 +5215,21 @@ TOOLS["multivariate_normal"] = Tool(
     "that condition.",
     MvnArgs,
     run_multivariate_normal,
+)
+
+
+from .plot_tools import PlotArgs, run_plot  # noqa: E402
+
+TOOLS["plot"] = Tool(
+    "plot",
+    "Draw curves: expressions of one variable on a window, or probability densities (mass points for a "
+    "discrete family). A plot shows samples; it is not a proof and nothing in it is a verified formula. The "
+    "WINDOW, every number of a family and the value of every symbol other than the variable are the USER's: "
+    "never invent one, ask. A window is required for an expression; for a family Minerva proposes one and "
+    "reports the probability left outside it. Poles, undefined points and non-real values are shown as gaps, "
+    "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
+    PlotArgs,
+    run_plot,
 )
 
 

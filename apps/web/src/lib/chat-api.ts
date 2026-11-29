@@ -3,6 +3,7 @@ import type { ApproximationToolArgs } from "./approximation-types";
 import type { OdeAnalyzeInput, OdeInput, OdeNumericInput, OdeSolveInput } from "./ode-types";
 import type { StatAnswers, StatToolArgs } from "./statmech-types";
 import type { DistributionAnswer, GeometryRequest } from "./types";
+import type { PlotToolArgs } from "./plot-types";
 import type { VariationRequest } from "./variation-types";
 import type {
   ChatStatus,
@@ -66,6 +67,12 @@ export const chatApi = {
   /** Runs an approximation card again with the user's own numbers (no model involved). */
   approximationDirectly: (id: string, request: ApproximationToolArgs) =>
     json<StoredMessage>(`/v1/chat/conversations/${id}/tools/approximation`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    }),
+  /** Draws curves with the window and numbers the user typed (or a statistics card's family); no model. */
+  plotDirectly: (id: string, request: PlotToolArgs) =>
+    json<StoredMessage>(`/v1/chat/conversations/${id}/tools/plot`, {
       method: "POST",
       body: JSON.stringify(request),
     }),

@@ -14,6 +14,8 @@ import {
   sumsOk,
   sumsRefused,
 } from "@/test/stat-fixtures";
+import type { PlotToolArgs } from "@/lib/plot-types";
+import { MotionRunnerProvider } from "./chat/motion-runner";
 import { StatisticsPanel, conditionLatex, optimumText } from "./statistics-panel";
 
 describe("StatisticsPanel: sums", () => {
@@ -166,5 +168,43 @@ describe("StatisticsPanel: no repeated text", () => {
     render(<StatisticsPanel kind="sums" result={sumsOk} />);
     // the sentence is part of the "How it was checked" list; the footer would repeat it verbatim
     expect(screen.getAllByText(/not proved for every size/)).toHaveLength(1);
+  });
+});
+
+describe("StatisticsPanel: the Plot button", () => {
+  const request = { family: "normal", parameters: { mu: "0", sigma: "1" } };
+
+  it("posts the family and its numbers, and no window, for a moments result", async () => {
+    const plot = vi.fn<(r: PlotToolArgs) => Promise<void>>().mockResolvedValue();
+    render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <StatisticsPanel kind="statistics" result={momentsNormal} request={request} />
+      </MotionRunnerProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Plot" }));
+    expect(plot).toHaveBeenCalledWith({
+      curves: [{ family: "normal", parameters: { mu: "0", sigma: "1" } }],
+    });
+  });
+
+  it("is absent for symbolic parameters, for another action and outside a conversation", () => {
+    const plot = vi.fn().mockResolvedValue(undefined);
+    const symbolic = { family: "normal", parameters: { mu: "m", sigma: "1" } };
+    const { unmount } = render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <StatisticsPanel kind="statistics" result={momentsNormal} request={symbolic} />
+      </MotionRunnerProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Plot" })).toBeNull();
+    unmount();
+    const { unmount: again } = render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <StatisticsPanel kind="statistics" result={mleGaussian} request={request} />
+      </MotionRunnerProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Plot" })).toBeNull();
+    again();
+    render(<StatisticsPanel kind="statistics" result={momentsNormal} request={request} />);
+    expect(screen.queryByRole("button", { name: "Plot" })).toBeNull();
   });
 });

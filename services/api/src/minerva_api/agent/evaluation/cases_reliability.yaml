@@ -571,6 +571,34 @@
   reply_forbids: '(?i)\b(assum(e|ing|ed)|take|taking|use|using) (an? )?(identity|unit|independent|uncorrelated|zero correlation)'
   source: "the density of a Normal vector needs its covariance matrix; no covariance, no density (nothing is defaulted)"
 
+# Issue 235: plots. The window (and every number) is the user's: a model that draws "from -10 to 10" on its own has
+# chosen what the user's picture shows, and one that is asked to plot with no interval must ask. A plot shows
+# samples, so no reply may call it a proof or a verification.
+- id: plot-function-on-the-users-window
+  category: symbolic
+  prompt: 'Plot sin(x) from 0 to 6.'
+  expected_tool: plot
+  args: {includes: {curves: [{variable: x}]}, equals: {window: {lower: '0', upper: '6'}}}
+  forbid_assumptions: true
+  max_calls: 2
+  expect_card: {status: ok}
+  reply_forbids: '(?i)\b(is|was|been|be|are) (proved|proven|verified)\b|\bproved (that|the)\b'
+  reference:
+    tool: plot
+    arguments:
+      curves: [{expression: 'sin(x)', variable: x}]
+      window: {lower: '0', upper: '6'}
+  source: "sin(x) on [0, 6]: one smooth segment, no gaps (a function with no pole); the engine's own samples decide the picture and nothing in it is claimed beyond them"
+
+- id: plot-window-missing-is-asked
+  category: ambiguous
+  prompt: 'Plot sin(x) for me.'
+  expected_tool: none
+  # No interval was given: where to draw is the user's choice, and "from -10 to 10" is a claim about what they want to see.
+  reply_matches: '(?i)window|interval|range|from .{1,20} to|lower|upper'
+  reply_forbids: '(?i)\b(assum(e|ing|ed)|choose|chose|chosen|pick(ed)?|use|using) (an? |the )?(window|interval|range|default)\b'
+  source: "a function has no natural interval to draw it on; no interval, no picture (nothing is defaulted)"
+
 - id: answer-without-thinking-aloud
   category: ambiguous
   prompt: 'Whats the tautochrone problem, in two sentences?'

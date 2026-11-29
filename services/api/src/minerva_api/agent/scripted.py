@@ -148,6 +148,56 @@ def _scripted_mvn(
     return args
 
 
+_PLOT_WORDS = re.compile(r"\b(plot|graph|sketch)\b")
+# multiples of pi first (else "2pi" reads as 2), then numbers with an optional exponent ("1.5e3")
+_PLOT_NUMBER = r"-?(?:\d*(?:\.\d+)?\*?pi|\d+(?:\.\d+)?(?:e[+-]?\d+)?)"
+_PLOT_WINDOW = re.compile(
+    rf"\b(?:from|between|on)\s+(?:\w\s*=\s*)?\[?\s*({_PLOT_NUMBER})\s*(?:to|and|,)\s*({_PLOT_NUMBER})"
+)
+_PLOT_FAMILY = re.compile(r"density of (?:an? |the )?([a-z]+)")
+_PLOT_PARAMETER = re.compile(
+    r"\b(mu|sigma|lambda|lam|alpha|beta|p|n|k|theta)\s*(?:=|is|of)?\s*(-?\d+(?:\.\d+)?)"
+)
+_PLOT_KNOWN = {"sin", "cos", "tan", "exp", "log", "ln", "sqrt", "abs", "pi", "sinh", "cosh", "tanh"}
+
+
+def _scripted_plot(user: str, lower: str) -> dict[str, Any] | None:
+    """Development stand-in for a model asked to plot: the window and every number are read from the user's
+    own message, nothing is defaulted, and a missing piece is a question (None)."""
+    window = _PLOT_WINDOW.search(lower)
+    # text syntax reads no juxtaposition: "2pi" is sent as "2*pi"
+    ends = [re.sub(r"(\d)pi", r"\1*pi", g) for g in window.groups()] if window else []
+    bounds = {"lower": ends[0], "upper": ends[1]} if window else None
+    family = _PLOT_FAMILY.search(lower)
+    if family:
+        curve: dict[str, Any] = {"family": family.group(1)}
+        params = dict(
+            _PLOT_PARAMETER.findall(lower.split("with", 1)[-1] if "with" in lower else "")
+        )
+        if not params:
+            return None
+        curve["parameters"] = params
+        args: dict[str, Any] = {"curves": [curve]}
+        if bounds:
+            args["window"] = bounds
+        return args
+    found = re.search(
+        r"\b(?:plot|graph|sketch)\s+(?:the function\s+)?\$?([^$]+?)\$?\s+(?:from|between|on)\b",
+        user,
+        re.I,
+    )
+    if found is None or bounds is None:
+        return None
+    expression = found.group(1).strip().rstrip(",")
+    letters = set(re.findall(r"[A-Za-z]+", expression)) - _PLOT_KNOWN
+    if len(letters) != 1:
+        return None
+    return {
+        "curves": [{"expression": expression, "variable": letters.pop()}],
+        "window": bounds,
+    }
+
+
 _APPROXIMATION = re.compile(
     r"pad[eé]|chebyshev|fourier|legendre|laurent|spline|continued fraction|euler.?maclaurin|asymptotic|approximat"
 )
@@ -249,6 +299,18 @@ class ScriptedLLM:
                 async for c in self._say("I will compute it and check it by quadrature. "):
                     yield c
                 yield Chunk(tool_calls=[ToolCall("multivariate_normal", mvn_args)])
+        elif _PLOT_WORDS.search(lower):
+            plot_args = _scripted_plot(user, lower)
+            if plot_args is None:
+                async for c in self._say(
+                    "I need the expression and the window (where to draw it), or the family and its numbers, "
+                    "from you. I will not choose them."
+                ):
+                    yield c
+            else:
+                async for c in self._say("I will draw it. "):
+                    yield c
+                yield Chunk(tool_calls=[ToolCall("plot", plot_args)])
         elif "substitut" in lower and len(_DOLLAR.findall(user)) >= 2:
             # Development stand-in: the first formula is the expression, the others are the user's relations.
             formulas = [f.strip() for f in _DOLLAR.findall(user)]
@@ -1101,6 +1163,16 @@ class ScriptedLLM:
                 )
             else:
                 text = f"I could not complete that ({status}). The card gives the reason."
+        elif tool == "plot":
+            found = re.search(r"status=(\w+)", content)
+            status = found.group(1) if found else "failed"
+            if status == "ok":
+                text = (
+                    "The card draws the curve from samples. A plot shows samples; it is not a proof, and "
+                    "the gaps it marks are points the curve does not pass through."
+                )
+            else:
+                text = f"I could not draw that ({status}). The card gives the reason; I will not choose a window or a number for you."
         elif tool == "multivariate_normal":
             found = re.search(r"status=(\w+)", content)
             status = found.group(1) if found else "failed"

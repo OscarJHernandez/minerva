@@ -26,6 +26,7 @@ import type { FunctionalRequest, VariationReport } from "./variation-types";
 import type { StatAnswers, StatMechResult, StatToolArgs } from "./statmech-types";
 import type { ApproximationReport, ApproximationToolArgs } from "./approximation-types";
 import type { TelescopingResult } from "./telescoping-types";
+import type { PlotProvenance, PlotResult, PlotToolArgs } from "./plot-types";
 
 /** Who chose the numbers of a numerical run (`motion`, `ode_numeric`). */
 export type ValuesChosenBy = "user" | "assistant_delegated" | "assistant";
@@ -736,6 +737,13 @@ type CardBody =
       type: "multivariate_normal";
       title: string;
       data: { result: MvnResult; request: Record<string, unknown>; provenance?: MvnProvenance };
+    }
+  | {
+      id: string;
+      tool: string;
+      type: "plot";
+      title: string;
+      data: { result: PlotResult; request: PlotToolArgs; provenance?: PlotProvenance };
     }
   | { id: string; tool: string; type: "identities"; title: string; data: IdentitiesResult }
   | {

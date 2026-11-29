@@ -41,6 +41,7 @@ export const STOP_EXPLANATION: Record<string, string> = {
 export const REASON_EXPLANATION: Record<string, string> = {
   verified: "the engine verified it",
   lookup: "a handbook record was retrieved (not computed)",
+  sampled: "a curve was sampled for a plot; nothing was verified and a plot is not a proof",
   unchanged:
     "nothing verified was found, so the input stands (this is not a proof that none exists)",
   not_verified: "a candidate was found but did not pass the verification, so it is not shown",

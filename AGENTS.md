@@ -1225,6 +1225,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   registry family is a density (or mass points if discrete); an expression is never normalised; outside its support a
   density is 0 whatever its formula gives. A window the engine chooses for a family holds all but 1e-6 of the
   probability, and the tail is measured and reported; a window the user gives is used as is.
+  In the chat (tool `plot`, its own group `plot`; card `plot`; direct route `/v1/chat/conversations/{id}/tools/plot`)
+  nothing a plot shows is evidence: no `known_latex`/`quoted_latex`, no equation number, no `@rN`, evidence reason
+  `sampled` (never `verified`, never accepted). The window and numbers are the user's (a missing window is asked); a
+  value no user message wrote is labelled "assumed by the assistant". `LinePlot` draws optional segments as separate
+  paths; a caller that passes none draws as before.
 - Statistical mechanics (`statmech/`, tool `statistical_mechanics`, endpoint `POST /v1/compute/statmech`, docs
   `docs/statistical-mechanics.md`) builds a canonical partition function and derives every thermodynamic quantity by
   one generic route: differentiate ln Z with the other state variables held fixed. Do not add a per-system or

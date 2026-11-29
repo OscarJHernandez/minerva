@@ -428,6 +428,19 @@ Whether a stated equation is true. `check_identity` judges ONE equation the user
    never decide it from memory. A definition, an equation of motion, or a matrix statement is refused: say so.\
 """,
     ),
+    "plot": (
+        """\
+Plots. `plot` draws samples of an expression of one variable or of a probability density; it never computes
+   or verifies anything. The window (lower and upper end) of an expression, every number of a family and the
+   value of every other symbol are the user's: ask for what is missing, never pick a window or a parameter,
+   and never default to "-10 to 10". For "plot the density of a normal with mu 0 and sigma 1" send the family
+   and those numbers as parameters, never a formula as an expression (that would be a function, not a density);
+   to plot a density an earlier statistics or multivariate_normal result found, send its family and the same
+   numeric parameters. Say that a plot shows samples and is not a proof: describe only what the card and the
+   tool text report (gaps at poles, the window Minerva chose and the probability outside it, refinement that
+   stopped at its limits), and write no formula about the curve that a tool did not return.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -452,6 +465,7 @@ GROUP_ROUTER: dict[str, str] = {
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
     "identity": "`check_identity`: is A = B true?",
+    "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
 }
 
@@ -468,6 +482,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "identity": "is an equation an identity",
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
+    "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
 }
 
@@ -493,6 +508,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "approximation": ("approximation",),
     "identity": ("check_identity",),
     "reduction": ("routh_reduce", "effective_potential"),
+    "plot": ("plot",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
@@ -508,6 +524,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "approximation": "approximat|pad[eé]|chebyshev|fourier|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (parameter|x|angle)|residue|\\bpole\\b|\\blimit\\b|expansion|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|tolerance|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (every|all|any)\\b|\\b(right|correct|true)\\?",
     "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
+    "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
 }
 

@@ -47,6 +47,7 @@ class Card(BaseModel):
         "expectation",
         "statistics",
         "multivariate_normal",
+        "plot",
         "geometry",
         "vector",
         "distribution",
@@ -97,6 +98,7 @@ CheckKind = Literal[
 EvidenceReason = Literal[
     "verified",
     "lookup",
+    "sampled",  # a plot: samples were drawn, nothing was verified, not a result
     "unchanged",
     "not_verified",
     "conditions_not_satisfied",

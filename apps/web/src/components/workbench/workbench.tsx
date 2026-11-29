@@ -58,13 +58,20 @@ import type { OdeInput } from "@/lib/ode-types";
 import { VariationalWorkbench, type VariationRestore } from "./variational-workbench";
 import type { VariationRequest } from "@/lib/variation-types";
 import { StatMechWorkbench } from "./statmech-workbench";
+import { PlotWorkbench } from "./plot-workbench";
 import { IdentityPicker } from "./identity-picker";
 import { OperationBar } from "./operation-bar";
 import { PartPicker, type PartAction } from "./part-picker";
 import { SavedPanel } from "./saved-panel";
 
 const MODE_GROUPS = [
-  { label: "Algebra and calculus", modes: [["expression", "Expression"]] },
+  {
+    label: "Algebra and calculus",
+    modes: [
+      ["expression", "Expression"],
+      ["plot", "Plots"],
+    ],
+  },
   {
     label: "Matrices and vectors",
     modes: [
@@ -180,6 +187,7 @@ export function Workbench() {
     | "statmech"
     | "ode"
     | "variational"
+    | "plot"
   >("expression");
   const [modeQuery, setModeQuery] = useState("");
   const [visitedModes, setVisitedModes] = useState<Set<typeof mode>>(new Set());
@@ -1294,6 +1302,11 @@ export function Workbench() {
               onUnauthorized={() => router.push("/login")}
               onSaved={() => void refreshSaved()}
             />
+          </div>
+        )}
+        {(mode === "plot" || visitedModes.has("plot")) && (
+          <div hidden={mode !== "plot"}>
+            <PlotWorkbench onUnauthorized={() => router.push("/login")} />
           </div>
         )}
         {(mode === "geometry" || visitedModes.has("geometry")) && (

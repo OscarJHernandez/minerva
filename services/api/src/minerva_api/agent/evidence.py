@@ -24,6 +24,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "expectation": "numeric",  # explicit finite joint distributions
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
+    "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart
@@ -56,6 +57,8 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "load_tools": "lookup",  # not a result: a request for more tools
 }
 _LOOKUPS = {"search_handbook", "get_entry", "load_tools"}
+# a picture of samples: never verified, never a result a claim or a later call can rest on
+_SAMPLED = {"plot"}
 _NESTED = ("report", "result")  # cards that wrap the engine result
 _REASONS: dict[str, EvidenceReason] = {
     "unchanged": "unchanged",
@@ -124,7 +127,9 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     lookup = tool in _LOOKUPS
 
     if status == "ok":
-        reason: EvidenceReason = "lookup" if lookup else "verified"
+        reason: EvidenceReason = (
+            "lookup" if lookup else "sampled" if tool in _SAMPLED else "verified"
+        )
     else:
         reason = _REASONS.get(status, "error")
 
@@ -157,7 +162,7 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     complete = data.get("restrictions_complete")
     return Evidence(
         check=check,
-        accepted=status == "ok",
+        accepted=status == "ok" and tool not in _SAMPLED,
         reason=reason,
         points_checked=checked,
         points_agreed=agreed,

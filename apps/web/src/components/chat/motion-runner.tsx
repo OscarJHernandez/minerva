@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { ApproximationToolArgs } from "@/lib/approximation-types";
 import type { MotionRequest, PerturbationRequest } from "@/lib/chat-types";
+import type { PlotToolArgs } from "@/lib/plot-types";
 import type { OdeAnalyzeInput, OdeInput, OdeNumericInput, OdeSolveInput } from "@/lib/ode-types";
 import type { StatAnswers, StatToolArgs } from "@/lib/statmech-types";
 import type { DistributionAnswer, GeometryRequest } from "@/lib/types";
@@ -22,6 +23,8 @@ export interface MotionRunner {
   variation?: (request: VariationRequest) => Promise<void>;
   /** Runs an approximation card again with the numbers the user typed (interval, tolerance, ...). */
   approximation?: (request: ApproximationToolArgs) => Promise<void>;
+  /** Draws curves on the window the user typed, or a statistics card's density (no model involved). */
+  plot?: (request: PlotToolArgs) => Promise<void>;
   /** Runs a delta card again with the user's answer to "is that a Dirac delta?". */
   distribution?: (request: DistributionAnswer) => Promise<void>;
   /** Starts a closed-form or numerical solution from an analysis card, with the user's own numbers. */
