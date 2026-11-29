@@ -29,6 +29,7 @@ import { OdeAnalysisCard, OdeNumericCard, OdeSolutionCard } from "./ode-card";
 import { PerturbationCard } from "./perturbation-card";
 import { EffectivePotentialCard } from "./effective-potential-card";
 import { MvnCard } from "./mvn-card";
+import { PlotCard } from "./plot-card";
 import { RouthCard } from "./routh-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
@@ -141,7 +142,17 @@ function CardContent({ card }: { card: Card }) {
         <StatisticsPanel
           kind="statistics"
           result={card.data.result}
+          request={card.data.request}
           headingId={`stat-${card.id}`}
+        />
+      );
+    case "plot":
+      return (
+        <PlotCard
+          result={card.data.result}
+          request={card.data.request}
+          provenance={card.data.provenance}
+          headingId={`plot-${card.id}`}
         />
       );
     case "multivariate_normal":

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { ApproximationToolArgs } from "@/lib/approximation-types";
+import type { PlotToolArgs } from "@/lib/plot-types";
 import { chatApi, sendMessage } from "@/lib/chat-api";
 import { buildDebugReport, buildTurnReport, type LastError } from "@/lib/debug-report";
 import { useDebugMode } from "@/lib/debug-mode";
@@ -613,6 +614,24 @@ export function ChatApp({
     [activeId, refreshList, router],
   );
 
+  /** The plot card's window form and the statistics card's Plot button: run without the model. */
+  const runPlot = useCallback(
+    async (request: PlotToolArgs) => {
+      if (!activeId) throw new ApiError(400, "Open a conversation first.");
+      const generation = viewGeneration.current;
+      try {
+        const message = await chatApi.plotDirectly(activeId, request);
+        if (generation === viewGeneration.current && activeIdRef.current === activeId)
+          setMessages((m) => [...m, message]);
+        await refreshList();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) router.push("/login");
+        throw e;
+      }
+    },
+    [activeId, refreshList, router],
+  );
+
   const busy = pending !== null;
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf("user");
 
@@ -676,6 +695,7 @@ export function ChatApp({
           ode: runOde,
           variation: runVariation,
           approximation: runApproximation,
+          plot: runPlot,
           statmech: runStatMech,
         }}
       >

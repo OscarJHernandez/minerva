@@ -42,6 +42,7 @@ import type {
   SumsResult,
   User,
 } from "./types";
+import type { PlotResult, PlotToolArgs } from "./plot-types";
 import type { VariationReport, VariationRequest } from "./variation-types";
 
 export class ApiError extends Error {
@@ -214,6 +215,11 @@ export const api = {
     }),
   approximation: (req: ApproximationRequest) =>
     request<ApproximationReport>("/v1/compute/approximation", {
+      method: "POST",
+      body: JSON.stringify(req),
+    }),
+  plot: (req: PlotToolArgs) =>
+    request<PlotResult>("/v1/compute/plot", {
       method: "POST",
       body: JSON.stringify(req),
     }),

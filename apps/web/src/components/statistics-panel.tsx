@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CopyMath as Math } from "@/components/copyable-math";
 import { instanceWording } from "@/lib/derivation";
 import type {
@@ -12,6 +13,9 @@ import type {
   SumsResult,
 } from "@/lib/types";
 import { Numbered } from "./chat/equation-number";
+import { useMotionRunner } from "./chat/motion-runner";
+import { plotRequestFromStatistics } from "@/lib/plot-request";
+import type { PlotToolArgs } from "@/lib/plot-types";
 import { StatusPill } from "./result-panel";
 
 export type StatisticsKind = "sums" | "expectation" | "statistics";
@@ -253,6 +257,7 @@ export function StatisticsPanel({
   headingId = "statistics-heading",
   continuations,
   onContinue,
+  request,
 }: {
   kind: StatisticsKind;
   result: SumsResult | ExpectationResult | StatModelResult;
@@ -260,7 +265,14 @@ export function StatisticsPanel({
   /** For a statistical step: the expressions it can be continued from. */
   continuations?: { label: string }[];
   onContinue?: (index: number) => void;
+  /** The call that made a statistics result, for a conversation card: a `moments` result with numeric parameters can be plotted. */
+  request?: Record<string, unknown>;
 }) {
+  const runner = useMotionRunner();
+  const plotArgs =
+    kind === "statistics" && runner?.plot
+      ? plotRequestFromStatistics(request, (result as StatModelResult).action, result.status)
+      : null;
   const shown = result.status === "ok" || result.status === "unchanged";
   const evidence = "evidence" in result ? result.evidence : null;
   const premises: string[] =
@@ -360,6 +372,8 @@ export function StatisticsPanel({
           <p className="mt-3 text-sm text-muted">{result.message}</p>
         )}
 
+      {shown && plotArgs && runner?.plot && <PlotButton run={runner.plot} args={plotArgs} />}
+
       {shown && continuations && continuations.length > 0 && onContinue && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted">Continue from</span>
@@ -376,6 +390,48 @@ export function StatisticsPanel({
         </div>
       )}
     </section>
+  );
+}
+
+/** Draws the family of a moments result with the numbers it used: no window is chosen here (Minerva proposes one). */
+function PlotButton({
+  run,
+  args,
+}: {
+  run: (request: PlotToolArgs) => Promise<void>;
+  args: PlotToolArgs;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await run(args);
+          } catch {
+            setError("The plot could not be drawn.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="rounded border border-accent px-3 py-1 text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50"
+      >
+        {busy ? "Drawing…" : "Plot"}
+      </button>
+      <span className="ml-2 text-xs text-muted">
+        Draws this family with the numbers above; a plot shows samples and is not a proof.
+      </span>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-bad">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
