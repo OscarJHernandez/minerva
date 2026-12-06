@@ -46,6 +46,7 @@ REFERENCEABLE_TOOLS = frozenset(
         "rewrite_part",
         "routh_reduce",
         "effective_potential",
+        "solve_recurrence",
     }
 )
 # `substitute` and `rewrite_part` keep their result under `data["result"]` (`card_equations.result_formula`); the id
@@ -67,6 +68,9 @@ REFERENCEABLE_TOOLS = frozenset(
 # `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name
 # when it is an evaluation, `card_equations.SINGLE_RESULT`), and the tool's `values` take plain numbers, not
 # references; a follow-up quotes the value or re-sends the numbers.
+# `solve_recurrence`: the id names the closed form `P_{m} = ...` (`result_latex`) with its restrictions (`p != q`);
+# a special case (`p = q`) has no id. A relation the user gave in `given` was substituted before solving: the
+# formula no longer contains its symbol, and the card and tool text name it as a premise.
 # Arguments that may contain references (the ones that hold a mathematical expression).
 EXPRESSION_ARGUMENTS = MATH_FIELDS
 

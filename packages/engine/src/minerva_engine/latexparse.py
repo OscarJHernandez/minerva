@@ -949,9 +949,15 @@ def parse_latex(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
+    indexed_bases: Iterable[str] = (),
 ) -> sp.Expr:
-    """Read `source`; a real or imaginary part is written out and checked (`complex_parts.resolve`), the change
-    appended to `normalizations` when the caller reports it."""
+    """Read LaTeX into a SymPy tree through `Builder`.
+
+    A real or imaginary part is written out and checked (`complex_parts.resolve`), the change appended to
+    `normalizations` when the caller reports it. `indexed_bases` (with `allow_sums`) names sequences whose
+    subscript is always an index expression, `P_{m+1}` being the element `P[m + 1]` whether or not a sum binds
+    the index (the recurrence reader, `recurrence.py`).
+    """
     limits = limits or Limits()
     if len(source) > limits.max_input_chars:
         raise LimitError("input is too long")
@@ -973,6 +979,9 @@ def parse_latex(
     if jets is not None:
         source = _primes_to_dots(source, jets)
     parser = _Parser(_tokenize(source), builder)
+    if indexed_bases:
+        builder.require_sums()
+        parser._indexed_bases = parser._indexed_bases | frozenset(indexed_bases)
     try:
         expr = parser.parse()
     except RecursionError as exc:

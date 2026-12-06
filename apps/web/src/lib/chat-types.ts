@@ -215,6 +215,61 @@ export interface EffectivePotentialReport {
   duration_ms: number;
 }
 
+/** Checks of a `solve_recurrence` result: the iterated recurrence decides, the symbolic legs are reported. */
+export interface RecurrenceChecks {
+  iteration: Verification | null;
+  samples: number;
+  method: "iteration" | "boundary_system" | "family_iteration" | null;
+  first_index: number | null;
+  independent_constants: boolean | null;
+  symbolic_recurrence: boolean | null;
+  symbolic_conditions: boolean | null;
+  note: string;
+}
+
+/**
+ * A linear recurrence with constant coefficients (`solve_recurrence`): `result_latex` is the single result, shown
+ * only when the recurrence iterated at sampled parameters agreed. A special case (`p = q`) is the recurrence on a
+ * relation where the main form does not apply, solved and checked the same way; it is not numbered.
+ */
+export interface RecurrenceReport {
+  status: Status;
+  reason: string | null;
+  reading?: InputReading | null;
+  sequence: string;
+  index: string;
+  equation_latex: string | null;
+  given_latex: string[];
+  recurrence_latex: string | null;
+  order: number;
+  homogeneous: boolean | null;
+  characteristic_latex: string | null;
+  roots_latex: string[];
+  conditions_latex: string[];
+  kind: "particular" | "family" | null;
+  constants: string[];
+  result_latex: string | null;
+  restrictions_latex: string[];
+  restrictions_complete: boolean;
+  special_cases: {
+    relation_latex: string;
+    status: Status;
+    reason: string | null;
+    kind: "particular" | "family" | null;
+    result_latex: string | null;
+    constants: string[];
+    restrictions_latex: string[];
+    checks: RecurrenceChecks;
+    verification: Verification | null;
+    message: string;
+  }[];
+  checks: RecurrenceChecks;
+  verification: Verification | null;
+  convention: string;
+  message: string;
+  duration_ms: number;
+}
+
 /** Routh reduction of cyclic coordinates (`routh_reduce`): R is the single result; the rows are names only. */
 export interface RouthReport {
   status: Status;
@@ -832,6 +887,13 @@ type CardBody =
       type: "effective_potential";
       title: string;
       data: EffectivePotentialReport;
+    }
+  | {
+      id: string;
+      tool: string;
+      type: "recurrence";
+      title: string;
+      data: RecurrenceReport;
     }
   | {
       id: string;

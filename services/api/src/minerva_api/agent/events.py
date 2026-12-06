@@ -63,6 +63,7 @@ class Card(BaseModel):
         "perturbation",
         "routh",
         "effective_potential",
+        "recurrence",
         "invariants",
         "discovery",
         "motion",

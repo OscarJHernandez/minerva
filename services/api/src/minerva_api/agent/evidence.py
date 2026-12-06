@@ -29,6 +29,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart
+    "solve_recurrence": "numeric",  # the recurrence iterated at sampled parameters; a symbolic zero is reported apart
     "routh_reduce": "numeric",  # Euler-Lagrange residual of R on motions of L; a symbolic zero is reported apart
     "expand_motion": "series_checks",
     "perturbation_solve": "numeric",

@@ -4873,6 +4873,8 @@ SCALAR_TOOLS = frozenset(
         "approximation",
         # evaluates its `latex` with every symbol replaced by a number: a declared matrix would be read as one
         "evaluate_numeric",
+        # samples parameters as commuting numbers to check the closed form against the iterated recurrence
+        "solve_recurrence",
     }
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
@@ -5249,6 +5251,21 @@ TOOLS["evaluate_numeric"] = Tool(
     "(division by zero): never report NaN or a value there.",
     NumericArgs,
     run_evaluate_numeric,
+)
+
+from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402
+
+TOOLS["solve_recurrence"] = Tool(
+    "solve_recurrence",
+    "Solve a LINEAR recurrence with constant coefficients in one integer index (difference equation), such as "
+    "gambler's ruin `P_{m} = p P_{m+1} + q P_{m-1}` or Fibonacci, homogeneous or with a polynomial or "
+    "exponential right side, with the user's initial or two-point boundary conditions. Without conditions it "
+    "returns the general solution with arbitrary constants C_1, C_2 (a family): never invent conditions. A "
+    "closed form is shown only after iterating the recurrence at sampled parameters agrees; it reports where "
+    "the formula is valid (p != q) and solves the excluded case (p = q) separately. Nonlinear, "
+    "variable-coefficient or several-index recurrences are refused with a reason.",
+    SolveRecurrenceArgs,
+    run_solve_recurrence,
 )
 
 

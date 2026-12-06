@@ -906,6 +906,24 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (a log or exponential gives a family in an integer `k_1`); assumptions on the unknown are not used to choose among them. Do not
   weaken `back_substitute`, `forward_probe` or `count_roots`: their tests include a dropped root, an extraneous root, a missing
   branch, a missing integer family and a wrong formula.
+- Linear recurrences (`recurrence.py`, tool `solve_recurrence` in the group `recurrence`, card `recurrence`, endpoint
+  `POST /v1/compute/recurrence`): constant coefficients, one sequence in one integer index, order at most 4. The recurrence
+  is LaTeX with subscripted terms read by the Builder through `parse_latex(indexed_bases=...)` (`P_{m+1}` is `P[m + 1]`;
+  never sympified); the sequence, the index, the conditions and any parameter relation (`given`, `r = 1 - p - q`) are the
+  USER's and none is invented: no conditions is the general solution, a `family` in `C_1, C_2, ...`, and fewer than the
+  order leaves the rest arbitrary. `sympy.rsolve` only proposes. A closed form is shown only if `verify_candidate`, which
+  shares no code with rsolve, passes: at parameters sampled as exact rationals that respect the declared assumptions (and
+  the assumptions of the symbols a relation eliminated), the recurrence is iterated from the conditions, or its linear
+  system is solved on the window for two-point conditions (`P_{0}`, `P_{N}` with `N` sampled), and compared with the formula
+  at 80 digits (relative 1e-40) for 31 consecutive indices; a family's constants are sampled too and must be independent
+  (rank of dF/dC at the first values). The substituted-back residual and conditions are reported apart and are the only
+  "proved". Zeros of the formula's denominators, of the leading and trailing coefficients and coinciding characteristic
+  roots are `restrictions_latex` (never a silent division by zero); a relation solved from them (`p = q`) is solved again
+  as a `special_cases` entry and verified the same way (no number, no handle). The user's relations are premises (the
+  card's `evidence: conditional` / `given`, carried by the result id). Nonlinear, variable-coefficient, scaled-index
+  (`P_{2m}`), several-index and sum-containing recurrences are `unsupported` with a closed `reason`; unreadable terms and
+  conditions are `sequence_term_unreadable` / `condition_unreadable`. Wrong twins (a root's sign, 1e-6, a missing
+  particular solution, `m/N` at `p != q`) are in `test_recurrence.py`. No benchmark case yet (`corruption.EXEMPT`).
 - Substitution and restrictions of earlier steps (`substitute._carry_restrictions`): a continued `substitute` receives the
   restrictions of its parent chain (e.g. `x - y \neq 0` after cancelling `(x^3-y^3)/(x-y)`). The user's premises never remove
   one (no "discharge": Minerva does not check them), so each is carried on unchanged and named in the message. A premise

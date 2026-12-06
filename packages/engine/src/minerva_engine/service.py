@@ -59,6 +59,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotInput, PlotResult
+from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
@@ -902,6 +903,17 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return EffectivePotentialReport(status=status, message=message, duration_ms=ms)
         report = EffectivePotentialReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def solve_recurrence(self, request: RecurrenceInput) -> RecurrenceReport:
+        """A linear recurrence with constant coefficients: rsolve proposes, the recurrence iterated at sampled
+        parameters decides; restrictions and the cases where the characteristic roots coincide are reported."""
+        outcome, ms = self._run("solve_recurrence", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return RecurrenceReport(status=status, message=message, duration_ms=ms)
+        report = RecurrenceReport(**outcome.value)
         report.duration_ms = ms
         return report
 
