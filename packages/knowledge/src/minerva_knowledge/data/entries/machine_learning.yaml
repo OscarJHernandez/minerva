@@ -10,7 +10,7 @@
   section: logistic
   verification: stated
   validity: "z real. The inverse function is the logit, log(p/(1-p)) for 0 < p < 1."
-  statement_latex: '\sigma(z) = \frac{1}{1+e^{-z}},\qquad \sigma(-z) = 1-\sigma(z),\qquad \sigma(z) = \frac{1}{2}\left(1+\tanh\frac{z}{2}\right)'
+  statement_latex: '\sigma(z) = \frac{1}{1+\mathrm{e}^{-z}},\qquad \sigma(-z) = 1-\sigma(z),\qquad \sigma(z) = \frac{1}{2}\left(1+\tanh\frac{z}{2}\right)'
   tags: [machine learning, logistic regression, activation function]
   keywords: [sigmoid, logistic function, logistic sigmoid, logit, inverse logit, squashing function, probability from log-odds]
   notes: "Definition and two standard equivalent forms. The sigmoid maps a score (log-odds) to a probability in (0, 1)."
@@ -20,7 +20,7 @@
   chapter: math.machine_learning
   section: logistic
   verification: symbolic
-  statement_latex: '\sigma^{\prime}(z) = \sigma(z)\,\bigl(1-\sigma(z)\bigr),\qquad \sigma(z)=\frac{1}{1+e^{-z}}'
+  statement_latex: '\sigma^{\prime}(z) = \sigma(z)\,\bigl(1-\sigma(z)\bigr),\qquad \sigma(z)=\frac{1}{1+\mathrm{e}^{-z}}'
   check:
     kind: derivative
     function: "1/(1 + exp(-z))"
@@ -77,7 +77,7 @@
   section: softmax
   verification: stated
   validity: "Logits z in R^K; y a one-hot (or probability) vector with sum y_k = 1."
-  statement_latex: 'p_k = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}},\qquad \ell(z) = -\sum_{k=1}^{K} y_k\ln p_k = \ln\sum_j e^{z_j} - \sum_k y_k z_k,\qquad p_k(z + c\mathbf 1) = p_k(z)'
+  statement_latex: 'p_k = \frac{e^{z_k}}{\sum_{j=1}^{K} \mathrm{e}^{z_j}},\qquad \ell(z) = -\sum_{k=1}^{K} y_k\ln p_k = \ln\sum_j \mathrm{e}^{z_j} - \sum_k y_k z_k,\qquad p_k(z + c\mathbf 1) = p_k(z)'
   tags: [machine learning, classification, multiclass]
   keywords: [softmax, softmax function, categorical cross-entropy, multiclass cross-entropy, log-sum-exp, shift invariance, numerical stability, multinomial logistic regression]
   notes: "Subtracting max_j z_j before exponentiating changes nothing (shift invariance) and avoids overflow."
@@ -173,7 +173,7 @@
     result: "(s + 1)/(s + f + 2)"
     params: {s: {min: 0.5, max: 6}, f: {min: 0.5, max: 6}}
   tags: [machine learning, naive Bayes, smoothing]
-  keywords: [Laplace smoothing, add-one smoothing, additive smoothing, rule of succession, naive Bayes smoothing, zero-frequency problem, Bernoulli naive Bayes, alpha equals beta equals 1]
+  keywords: [Laplace smoothing, add-one smoothing, additive smoothing, rule of succession, naive Bayes smoothing, zero counts, Bernoulli naive Bayes, alpha equals beta equals 1]
   notes: "Generalised add-lambda smoothing is the Beta(alpha, beta) posterior mean of ml.beta_bernoulli_posterior_mean."
 - id: ml.naive_bayes_posterior
   title: Bernoulli naive Bayes posterior with Beta priors

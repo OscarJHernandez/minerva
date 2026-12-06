@@ -1,0 +1,23 @@
+# Text-search cases for the machine-learning chapter: a realistic student query, the entry that must
+# be found, and the worst rank it may have. Hand-written; do not derive them from the entries.
+- {query: "logistic regression negative log-likelihood gradient L2 penalty", expect: ml.logistic_l2_gradient, max_rank: 1}
+- {query: "naive Bayes Bernoulli Beta prior posterior probability", expect: ml.naive_bayes_posterior, max_rank: 2}
+- {query: "derivative of the sigmoid", expect: ml.sigmoid_derivative, max_rank: 1}
+- {query: "binary cross-entropy gradient", expect: ml.logistic_nll_logit_gradient, max_rank: 1}
+- {query: "logistic loss derivative with respect to logit", expect: ml.logistic_nll_logit_gradient, max_rank: 3}
+- {query: "softmax cross-entropy gradient", expect: ml.softmax_cross_entropy_gradient, max_rank: 1}
+- {query: "softmax derivative", expect: ml.softmax_jacobian, max_rank: 1}
+- {query: "ridge regression closed form", expect: ml.ridge_closed_form, max_rank: 1}
+- {query: "ridge regression normal equations", expect: ml.ridge_closed_form, max_rank: 2}
+- {query: "Laplace smoothing naive Bayes", expect: ml.laplace_smoothing, max_rank: 1}
+- {query: "posterior mean Beta prior Bernoulli", expect: ml.beta_bernoulli_posterior_mean, max_rank: 1}
+- {query: "MLE of the variance of a Gaussian", expect: ml.gaussian_mle, max_rank: 2}
+- {query: "bias variance decomposition", expect: ml.bias_variance, max_rank: 1}
+- {query: "KL divergence between two Gaussians", expect: ml.kl_gaussians, max_rank: 1}
+- {query: "intercept not penalised", expect: ml.logistic_l2_gradient, max_rank: 1}
+- {query: "Chebyshev inequality bound on tail probability variance", expect: ml.chebyshev_inequality, max_rank: 1}
+- {query: "Cantelli inequality one-sided Chebyshev bound", expect: ml.cantelli_inequality, max_rank: 1}
+- {query: "Markov inequality probability tail bound", expect: ml.markov_inequality, max_rank: 1}
+- {query: "block matrix inverse Schur complement partitioned matrix", expect: ml.block_matrix_inverse, max_rank: 1}
+- {query: "Gaussian marginal conditional precision canonical parameters information form", expect: ml.gaussian_information_form, max_rank: 1}
+- {query: "multivariate Gaussian conditional mean and covariance", expect: ml.gaussian_conditional_moment, max_rank: 1}

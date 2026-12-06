@@ -75,6 +75,8 @@
     - {id: bayes, title: Naive Bayes and Beta priors}
     - {id: likelihood, title: Maximum likelihood and divergences}
     - {id: generalisation, title: Bias and variance}
+    - {id: inequalities, title: Tail-probability inequalities}
+    - {id: gaussian, title: Multivariate Gaussian and block matrices}
 - id: math.special_functions
   book: mathematics
   title: Special functions

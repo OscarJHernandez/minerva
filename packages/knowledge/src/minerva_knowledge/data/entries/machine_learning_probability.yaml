@@ -1,0 +1,69 @@
+# Tail-probability inequalities, the 2x2 block-matrix inverse and the multivariate Gaussian in moment
+# and information form. All `stated`: inequalities and matrix identities with noncommuting blocks are
+# outside what the checkers establish. Written from scratch.
+- id: ml.markov_inequality
+  title: Markov's inequality
+  kind: theorem
+  chapter: math.machine_learning
+  section: inequalities
+  verification: stated
+  validity: "X >= 0 almost surely with finite mean, a > 0."
+  statement_latex: 'P(X \ge a) \le \frac{\mathbb E[X]}{a}'
+  tags: [probability, concentration, inequality]
+  keywords: [Markov inequality, probability tail bound, tail probability, nonnegative random variable, bound on the probability of exceeding a, concentration inequality]
+  notes: "Proof idea: a * 1{X >= a} <= X pointwise for X >= 0; take expectations. Applied to (X - mean)^2 it gives Chebyshev's inequality."
+- id: ml.chebyshev_inequality
+  title: Chebyshev's inequality
+  kind: theorem
+  chapter: math.machine_learning
+  section: inequalities
+  verification: stated
+  validity: "X with finite mean mu and finite variance sigma^2, k > 0."
+  statement_latex: 'P\bigl(\lvert X-\mu\rvert \ge k\sigma\bigr) \le \frac{1}{k^2},\qquad P\bigl(\lvert X-\mu\rvert \ge t\bigr) \le \frac{\sigma^2}{t^2}'
+  tags: [probability, concentration, inequality]
+  keywords: [Chebyshev inequality, Chebyshev bound, tail probability variance, probability tail bound, deviation from the mean, weak law of large numbers, variance bound, concentration inequality]
+  notes: "Proof idea: Markov's inequality (ml.markov_inequality) applied to the nonnegative variable (X - mu)^2 and the level t^2. The one-sided sharpening is ml.cantelli_inequality."
+- id: ml.cantelli_inequality
+  title: Cantelli's (one-sided Chebyshev) inequality
+  kind: theorem
+  chapter: math.machine_learning
+  section: inequalities
+  verification: stated
+  validity: "X with finite mean mu and finite variance sigma^2 > 0, t > 0."
+  statement_latex: 'P(X-\mu \ge t) \le \frac{\sigma^2}{\sigma^2 + t^2},\qquad P(X-\mu \le -t) \le \frac{\sigma^2}{\sigma^2 + t^2}'
+  tags: [probability, concentration, inequality]
+  keywords: [Cantelli inequality, one-sided Chebyshev, one sided Chebyshev bound, one-sided tail bound]
+  notes: "For one tail this is smaller than the two-sided Chebyshev bound sigma^2/t^2, and it is attained by a suitable two-point distribution."
+- id: ml.block_matrix_inverse
+  title: Inverse of a 2x2 block matrix via the Schur complement
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "M = [[A, B], [C, D]] with square blocks A and D. The formula needs A invertible and the Schur complement S = D - C A^{-1} B invertible (then M is invertible). A symmetric version exchanges the roles of A and D."
+  statement_latex: 'M=\begin{pmatrix}A&B\\C&D\end{pmatrix},\ S = D - CA^{-1}B,\qquad M^{-1} = \begin{pmatrix}A^{-1}+A^{-1}BS^{-1}CA^{-1} & -A^{-1}BS^{-1}\\ -S^{-1}CA^{-1} & S^{-1}\end{pmatrix},\qquad \det M = \det A\,\det S'
+  tags: [linear algebra, block matrix, matrix inverse]
+  keywords: [block matrix inverse, Schur complement, partitioned matrix, partitioned matrix inverse, inverse of a block matrix, block determinant, matrix inversion lemma]
+  notes: "Derivation: block Gaussian elimination, M = L diag(A, S) U with L and U block unit triangular. Blocks do not commute: keep the order of every factor."
+- id: ml.gaussian_conditional_moment
+  title: Multivariate Gaussian marginal and conditional, moment form
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "x = (x_1, x_2) jointly Gaussian with mean (mu_1, mu_2) and covariance blocks Sigma_11, Sigma_12, Sigma_21 = Sigma_12^T, Sigma_22; Sigma_22 positive definite."
+  statement_latex: 'x_1\sim\mathcal N(\mu_1,\Sigma_{11}),\qquad x_1\mid x_2\sim\mathcal N(\mu_{1|2},\Sigma_{1|2}),\quad \mu_{1|2}=\mu_1+\Sigma_{12}\Sigma_{22}^{-1}(x_2-\mu_2),\quad \Sigma_{1|2}=\Sigma_{11}-\Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}'
+  tags: [probability, Gaussian, conditioning, machine learning]
+  keywords: [multivariate Gaussian conditional, Gaussian marginal, conditional distribution of a Gaussian, Gaussian conditioning, Schur complement of the covariance, conditional mean, conditional covariance, Gaussian process regression, Kalman filter update]
+  notes: "The conditional covariance is the Schur complement of Sigma_22 in the joint covariance and does not depend on the observed x_2. Marginals read off the blocks directly."
+- id: ml.gaussian_information_form
+  title: Multivariate Gaussian in information (precision) form
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "Lambda = Sigma^{-1} positive definite, eta = Lambda mu (canonical parameters). Blocks Lambda_11, Lambda_12, Lambda_21, Lambda_22 and eta_1, eta_2 follow the partition of x."
+  statement_latex: 'p(x)\propto\exp\bigl(\eta^{\top}x-\tfrac12x^{\top}\Lambda x\bigr),\ \Lambda=\Sigma^{-1},\ \eta=\Lambda\mu;\qquad x_1\mid x_2:\ \Lambda_{1|2}=\Lambda_{11},\ \eta_{1|2}=\eta_1-\Lambda_{12}x_2;\qquad x_1:\ \Lambda^{m}_{1}=\Lambda_{11}-\Lambda_{12}\Lambda_{22}^{-1}\Lambda_{21},\ \eta^{m}_{1}=\eta_1-\Lambda_{12}\Lambda_{22}^{-1}\eta_2'
+  tags: [probability, Gaussian, conditioning, machine learning]
+  keywords: [Gaussian information form, precision matrix, canonical parameters, canonical form, natural parameters, marginal and conditional in precision form, information matrix, Gaussian marginal conditional precision, precision form conditioning]
+  notes: "In information form conditioning is cheap (drop the blocks, shift eta) and marginalising needs a Schur complement; in moment form it is the other way round (ml.gaussian_conditional_moment). The two forms agree by ml.block_matrix_inverse."
