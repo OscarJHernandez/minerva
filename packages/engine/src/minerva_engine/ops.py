@@ -374,6 +374,13 @@ def op_plot(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_numeric(payload: dict[str, Any]) -> dict[str, Any]:
+    from .numeric import NumericInput, numeric
+
+    result = numeric(NumericInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_statmech(payload: dict[str, Any]) -> dict[str, Any]:
     from .statmech.models import StatMechInput
     from .statmech.operation import statmech
@@ -993,6 +1000,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "statistical_model": op_statistical_model,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
+    "numeric": op_numeric,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,

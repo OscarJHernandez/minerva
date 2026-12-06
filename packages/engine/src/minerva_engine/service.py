@@ -39,6 +39,7 @@ from .models import (
     TransformResult,
 )
 from .motion import MotionReport, MotionRequest
+from .numeric.models import NumericInput, NumericResult
 from .observe import Observer, SandboxCall, current_trace_id
 from .ode import (
     OdeAnalysis,
@@ -330,6 +331,23 @@ class Engine:
                 duration_ms=ms,
             )
         result = PlotResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def numeric(self, request: NumericInput) -> NumericResult:
+        """Exact evaluation of an expression at the user's numbers, and small data summaries (mean, variances,
+        median, distances, precision/recall/F1), each confirmed by an independent second implementation."""
+        outcome, ms = self._run("numeric", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return NumericResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = NumericResult(**outcome.value)
         result.duration_ms = ms
         return result
 
