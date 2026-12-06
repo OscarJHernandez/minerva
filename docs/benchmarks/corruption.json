@@ -421,6 +421,7 @@
     "shape:number_as_string": 167,
     "shape:redundant_size": 176,
     "syntax:braced_exponent": 171,
+    "syntax:transpose_notation": 177,
     "transport:code_fence": 31,
     "transport:dollar_wrapper": 31,
     "transport:doubled_backslash": 72,
