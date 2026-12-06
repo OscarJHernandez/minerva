@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from ..models import Status
+from ..notation.models import InputDiagnostic
 
 MAX_DATA = 500  # numbers in one list
 MAX_POINTS = 50  # points for distances (1225 pairs at most)
@@ -157,6 +158,9 @@ class NumericResult(BaseModel):
     status: Status
     action: NumericAction
     reason: NumericReason | None = None
+    diagnostic: InputDiagnostic | None = (
+        None  # why an input could not be read, when it carries a typed code
+    )
     message: str = ""
     input_latex: str | None = None  # the expression as read (evaluate)
     values_read: dict[str, str] = Field(

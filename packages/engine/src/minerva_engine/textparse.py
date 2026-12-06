@@ -25,6 +25,7 @@ from .build import (
     COMPLEX_PARTS,
     CONSTANTS,
     FUNCTIONS,
+    FUNCTIONS_2,
     TEXT_FUNCTION_ALIASES,
     Builder,
     JetBinding,
@@ -110,6 +111,7 @@ _TOKEN = re.compile(
 _CALLABLE = frozenset(
     {
         *FUNCTIONS,
+        *FUNCTIONS_2,
         *TEXT_FUNCTION_ALIASES,
         *COMPLEX_PARTS,
         "sqrt",
@@ -294,7 +296,7 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         if name == "log" and len(args) == 2:
             return b.log_base(args[0], args[1])
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
-        if b.strict_calls and canonical not in FUNCTIONS:
+        if b.strict_calls and canonical not in FUNCTIONS and canonical not in FUNCTIONS_2:
             raise ParseError(f"{name}(…) is not a known function: declare {name} as a function")
         return b.function(canonical, args)
 

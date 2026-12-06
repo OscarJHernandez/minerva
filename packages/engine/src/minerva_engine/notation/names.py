@@ -8,9 +8,29 @@ name is read as a different symbol, under the narrow conditions it states.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Iterable
 
 from .models import Normalization, NormalizationKind
+from .transport import GREEK
+
+# The LaTeX commands the parser reads as one plain symbol, and the name it gives each (`\varepsilon` is `epsilon`).
+# `\Gamma` is the Gamma function, not a letter, so it is not here. The one list: `latexparse` reads its commands from it.
+GREEK_COMMANDS = frozenset(
+    {
+        "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta",
+        "vartheta", "iota", "kappa", "lambda", "mu", "nu", "xi", "rho", "sigma", "tau",
+        "upsilon", "phi", "varphi", "chi", "psi", "omega",
+        "Delta", "Theta", "Lambda", "Xi", "Sigma", "Upsilon", "Phi", "Psi", "Omega",
+    }
+)  # fmt: skip
+GREEK_COMMAND_NAME = {"varepsilon": "epsilon", "vartheta": "theta", "varphi": "phi"}
+# Letters spelt as a command that are not Greek (`\hbar`, `\ell`).
+LETTER_COMMANDS = frozenset({"ell", "hbar"})
+
+_COMMAND_NAME = re.compile(
+    r"^\\(?P<cmd>[A-Za-z]+)(?:_(?:\{(?P<sub>[A-Za-z0-9]+)\}|(?P<sub1>[A-Za-z0-9])))?$"
+)
 
 _DERIVATIVE_SUFFIXES = ("_ddot", "_dot")
 
@@ -80,3 +100,44 @@ def alias_in_latex(
         for name, target in aliases.items()
     ]
     return aliases, notes
+
+
+def read_command_name(name: str) -> str | None:
+    """The bare name a field means by `\\nu`, a Unicode Greek letter, `\\theta_{1}` or `\\hbar` (`nu`, `theta_1`, `hbar`).
+
+    A declared name is a bare name; a model that writes the LaTeX command (or the Unicode letter) for it means
+    the symbol the parser reads that command as, so this is a spelling and not a reading: only a closed list of
+    commands (`GREEK_COMMANDS`, `LETTER_COMMANDS`, one optional subscript of letters and digits) and the Unicode
+    letters of `transport.GREEK` are read. None: not such a spelling (a plain name, `\\Gamma`, `\\dot{x}`...).
+    """
+    text = name.strip()
+    if text and text[0] in GREEK:  # a Unicode Greek letter, with or without a subscript
+        head, rest = GREEK[text[0]], text[1:]
+        if rest == "" or re.fullmatch(r"_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9])", rest):
+            return head + rest.replace("{", "").replace("}", "")
+        return None
+    match = _COMMAND_NAME.match(text)
+    if match is None:
+        return None
+    command = match.group("cmd")
+    if command in GREEK_COMMANDS:
+        base = GREEK_COMMAND_NAME.get(command, command)
+    elif command in LETTER_COMMANDS:
+        base = command
+    else:
+        return None
+    sub = match.group("sub") or match.group("sub1")
+    return f"{base}_{sub}" if sub else base
+
+
+def spell_as_command(name: str) -> str | None:
+    """The inverse of `read_command_name`, for the corruption test: `nu` is `\\nu`, `theta_1` is `\\theta_{1}`.
+
+    None when `name` is not a Greek name (or `hbar`/`ell`) with at most one subscript.
+    """
+    head, _, sub = name.partition("_")
+    if head not in GREEK_COMMANDS and head not in LETTER_COMMANDS:
+        return None
+    if head in GREEK_COMMAND_NAME or (sub and not re.fullmatch(r"[A-Za-z0-9]+", sub)):
+        return None
+    return f"\\{head}_{{{sub}}}" if sub else f"\\{head}"

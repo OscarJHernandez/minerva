@@ -35,10 +35,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from minerva_engine.notation.models import Normalization
+from minerva_engine.notation.names import spell_as_command
 from minerva_engine.notation.transport import DAMAGE
 
 from ..arguments import repair_arguments
-from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, prepare_arguments
+from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, map_names, prepare_arguments
 from ..tools import ToolContext, ToolOutput, execute
 from .cases import load_suite
 
@@ -67,7 +68,7 @@ EXEMPT: dict[str, str] = {
     "solve_recurrence": "no benchmark case yet; its equation field is LaTeX read through the same transport cleaning and Builder as `isolate_variable`, and its conditions are refused with a typed code when unreadable",
     "search_invariants": "no benchmark case yet; shares the Lagrangian reader with analyze_lagrangian",
     "sums": "no benchmark case yet; shares the parser with expectation",
-    "evaluate_numeric": "no benchmark case yet; its one formula field `latex` goes through the same cleaning and LaTeX parser as `simplify`, and every number is read by the engine's strict reader, which refuses anything but an integer, a decimal or a fraction with the typed reason `invalid_number` (test_numeric.py), never as another number",
+    "evaluate_numeric": "no benchmark case yet; its one formula field `latex` goes through the same cleaning and LaTeX parser as `simplify`, and every number is read by the engine's strict reader, which refuses anything but an integer, a decimal, a fraction or an exact product of those with the typed reason `invalid_number` (test_numeric.py, test_everyday_notation.py), never as another number",
 }
 
 _VELOCITY = re.compile(r"\b([A-Za-z][A-Za-z0-9]*)_dot\b")
@@ -143,6 +144,13 @@ def _braced_exponent(tool: str, arguments: Arguments) -> Arguments | None:
             if new != value:
                 out[key], changed = new, True
     return out if changed else None
+
+
+def _latex_greek_names(tool: str, arguments: Arguments) -> Arguments | None:
+    """A Greek declared name written as the LaTeX command (`nu` -> `\\nu`, `theta_1` -> `\\theta_{1}`) in a field
+    that holds a bare name. The inverse of `names.read_command_name`, which `mathinput` applies to those fields."""
+    out, changes = map_names(arguments, spell_as_command)
+    return out if changes else None
 
 
 def _transpose_notation(tool: str, arguments: Arguments) -> Arguments | None:
@@ -342,6 +350,7 @@ OPERATORS: dict[str, Operator] = {
     **{f"transport:{name}": _damage(name) for name in sorted(DAMAGE)},
     "syntax:braced_exponent": _braced_exponent,
     "syntax:transpose_notation": _transpose_notation,
+    "names:latex_greek": _latex_greek_names,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,
     "shape:json_as_string": _json_as_string,

@@ -1,5 +1,5 @@
 {
-  "applied": 1029,
+  "applied": 1039,
   "by_operator": {
     "derivative:joined": {
       "diagnosed": 0,
@@ -34,6 +34,13 @@
       "different_verified_result": 0,
       "same": 3,
       "same_after_cleaning": 0,
+      "untyped_failure": 0
+    },
+    "names:latex_greek": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 10,
       "untyped_failure": 0
     },
     "shape:assignment_prefix": {
@@ -196,7 +203,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 30,
+      "same_after_cleaning": 31,
       "untyped_failure": 0
     },
     "electromagnetism": {
@@ -210,7 +217,7 @@
       "diagnosed": 1,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 29,
+      "same_after_cleaning": 31,
       "untyped_failure": 0
     },
     "expectation": {
@@ -336,7 +343,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 22,
+      "same_after_cleaning": 24,
       "untyped_failure": 0
     },
     "simplify": {
@@ -357,14 +364,14 @@
       "diagnosed": 2,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 12,
+      "same_after_cleaning": 15,
       "untyped_failure": 0
     },
     "statistical_model": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 4,
+      "same_after_cleaning": 5,
       "untyped_failure": 0
     },
     "substitute": {
@@ -399,7 +406,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 90,
+      "same_after_cleaning": 91,
       "untyped_failure": 0
     }
   },
@@ -412,6 +419,7 @@
     "derivative:leibniz": 171,
     "derivative:spaced": 171,
     "derivative:upper": 171,
+    "names:latex_greek": 167,
     "shape:assignment_prefix": 154,
     "shape:flat_entries": 176,
     "shape:formula_alias": 69,
@@ -429,15 +437,15 @@
     "transport:trailing_period": 59,
     "transport:unicode_look_alikes": 65
   },
-  "recovered_without_a_model_call": 1016,
-  "recovery_rate": 0.9874,
+  "recovered_without_a_model_call": 1026,
+  "recovery_rate": 0.9875,
   "references": 177,
   "tools_covered": 39,
   "totals": {
     "diagnosed": 13,
     "different_verified_result": 0,
     "same": 17,
-    "same_after_cleaning": 999,
+    "same_after_cleaning": 1009,
     "untyped_failure": 0
   }
 }

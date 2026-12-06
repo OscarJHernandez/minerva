@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from ..differentiate import DerivativeVerification
 from ..distributions.models import Condition
 from ..models import ExpressionInput, Status
+from ..notation.models import InputAware
 
 
 class InstanceVerification(BaseModel):
@@ -70,7 +71,7 @@ class SumStep(BaseModel):
     evidence: Literal["identity", "conditional"] = "identity"
 
 
-class SumsResult(BaseModel):
+class SumsResult(InputAware):
     status: Status
     action: SumAction
     reason: SumReason | None = None
