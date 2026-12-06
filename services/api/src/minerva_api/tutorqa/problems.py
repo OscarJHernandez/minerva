@@ -48,10 +48,6 @@ API_SUBJECTS: dict[Subject, str] = {
 FOUNDATIONS = "services/practice/data/data_science_foundations.json"
 STATS_EXPLANATION = "services/practice/data/data_science_statistics_explanation.json"
 LIVE_CODING = "services/web/src/content/live-coding/problems"
-# ML debugging and coding exercises (planted-bug hunts and blank-page implementations in NumPy).
-MLCODE = "services/web/src/content/mlcode/exercises"
-# The starter files a student would have open, at most this many characters in all.
-STARTER_CAP = 6000
 # Topics of the foundations bank that are statistics or probability questions with a definite answer.
 STAT_TOPICS = frozenset(
     {
@@ -73,7 +69,7 @@ class Problem:
 
     id: str  # stable across runs: "<source>:<id in that source>"
     subject: Subject
-    source: str  # "problems-api" | "bank:foundations" | "bank:stats-explanation" | "bank:live-coding" | "bank:mlcode" | "file"
+    source: str  # "problems-api" | "bank:foundations" | "bank:stats-explanation" | "bank:live-coding" | "file"
     text: str | None = None
     image: bytes | None = field(default=None, repr=False)
     image_media_type: str = "image/png"
@@ -216,8 +212,7 @@ def _load_json(path: Path) -> Any:
 
 
 class LocalBankSource:
-    """Text problems from an Apollo Lyceum checkout: statistics, probability and computer science (live-coding
-    problems and the ML debugging and coding exercises)."""
+    """Text problems from an Apollo Lyceum checkout: statistics, probability and computer science."""
 
     def __init__(self, repo: str | Path) -> None:
         self.repo = Path(repo)
@@ -289,18 +284,6 @@ class LocalBankSource:
                         meta={"topic": item.get("category"), "difficulty": item.get("difficulty")},
                     )
                 )
-            mlcode = self.repo / MLCODE
-            for path in sorted(mlcode.glob("*/exercise.json")) if mlcode.exists() else []:
-                item = _load_json(path)
-                self._pool["computer-science"].append(
-                    Problem(
-                        id=f"bank:mlcode:{item['id']}",
-                        subject="computer-science",
-                        source="bank:mlcode",
-                        text=mlcode_statement(item, path.parent / "files"),
-                        meta={"topic": item.get("module"), "difficulty": item.get("level")},
-                    )
-                )
         return self._pool
 
     def draw(self, subject: Subject, count: int, seed: int) -> list[Problem]:
@@ -317,33 +300,6 @@ def coding_statement(item: dict[str, Any]) -> str:
         lines += ["", f"Signature: {signature}"]
     for example in item.get("examples") or []:
         lines += ["", f"Example: {example.get('input')} -> {example.get('output')}"]
-    return "\n".join(lines).strip()
-
-
-def mlcode_statement(item: dict[str, Any], files: Path) -> str:
-    """An ML coding exercise as a student would paste it: title, goal, brief, tasks and the starter code they
-    have open. The hints, debrief, expert notes, hidden tests and model solutions are left out."""
-
-    def text(value: Any) -> str:
-        return "\n".join(str(v) for v in value) if isinstance(value, list) else str(value or "")
-
-    lines = [
-        str(item.get("title", "")).strip(),
-        "",
-        text(item.get("goal")),
-        "",
-        text(item.get("brief")),
-    ]
-    if tasks := text(item.get("tasks")):
-        lines += ["", "Tasks:", tasks]
-    budget = STARTER_CAP
-    for path in sorted(files.rglob("*.py")) if files.exists() else []:
-        code = path.read_text(encoding="utf-8").strip()
-        if not code or budget <= 0:
-            continue
-        code = code[:budget]
-        budget -= len(code)
-        lines += ["", f"File {path.relative_to(files).as_posix()}:", "```python", code, "```"]
     return "\n".join(lines).strip()
 
 

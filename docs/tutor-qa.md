@@ -27,7 +27,6 @@ Each session runs like this:
 | physics, mathematics, probability, machine learning | Apollo Lyceum's problems API (`/api/problems/random`; see `docs/problems-api.md` in that repository) | book problems as images; the student transcribes them |
 | statistics, probability | an Apollo Lyceum checkout: `services/practice/data/data_science_foundations.json`, `data_science_statistics_explanation.json` | text, with sample answers for the judge |
 | computer science | the same checkout: `services/web/src/content/live-coding/problems/` (data-engineering problems skipped) | text: statement, signature, examples |
-| computer science | the same checkout: `services/web/src/content/mlcode/exercises/` (ML debugging and blank-page NumPy exercises) | text: title, goal, brief, tasks and the starter files (hints, debrief, hidden tests and solutions left out) |
 
 For each subject, the first source that serves it is used. The default order is the problems API, then the
 checkout. A subject that no configured source serves is listed in the report instead of being silently

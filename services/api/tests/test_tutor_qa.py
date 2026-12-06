@@ -151,30 +151,6 @@ def build_checkout(root: Path) -> Path:
             }
         )
     )
-    ml = root / "services/web/src/content/mlcode/exercises/softmax-overflow"
-    (ml / "files/sm").mkdir(parents=True)
-    (ml / "checks").mkdir()
-    (ml / "exercise.json").write_text(
-        json.dumps(
-            {
-                "id": "softmax-overflow",
-                "module": "bug-hunt",
-                "title": "Softmax overflows",
-                "level": "core",
-                "goal": "Find the overflow.",
-                "brief": ["The loss is nan for large logits."],
-                "tasks": ["Fix sm/softmax.py."],
-                "hints": ["SECRET_HINT"],
-                "debrief": "SECRET_DEBRIEF",
-                "expert": "SECRET_EXPERT",
-            }
-        )
-    )
-    (ml / "files/sm/softmax.py").write_text(
-        "def softmax(x):\n    return np.exp(x) / np.exp(x).sum()\n"
-    )
-    (ml / "files/sm/__init__.py").write_text("")
-    (ml / "checks/test_hidden.py").write_text("HIDDEN_CHECK")
     (coding / "etl.json").write_text(
         json.dumps({"id": "etl", "title": "ETL", "category": "data engineering", "statement": "x"})
     )
@@ -192,8 +168,7 @@ def test_local_bank_source(tmp_path: Path) -> None:
         "bank:stats-explanation:s1",
     ]
     assert [p.id for p in pool["computer-science"]] == [
-        "bank:live-coding:two-sum",
-        "bank:mlcode:softmax-overflow",
+        "bank:live-coding:two-sum"
     ]  # data engineering skipped
     assert pool["probability"][0].reference == "A1"
     assert src.subjects() == {"probability", "statistics", "computer-science"}
@@ -1135,17 +1110,3 @@ def test_previous_run_must_share_the_mode() -> None:
     b = {"backend": "m", "run_id": "2", "started": "2", "outcomes": {"p": 1}, "mode": "assist"}
     assert metrics.previous_of([a, b], b) is None
     assert metrics.previous_of([a, b], {**b, "mode": "tutor"}) == a
-
-
-def test_mlcode_statement_shows_the_starter_and_hides_the_answers(tmp_path: Path) -> None:
-    src = prob.LocalBankSource(build_checkout(tmp_path))
-    ml = next(p for p in src.pool()["computer-science"] if p.source == "bank:mlcode")
-    assert (
-        "Softmax overflows" in ml.text
-        and "The loss is nan" in ml.text
-        and "Fix sm/softmax.py." in ml.text
-    )
-    assert "File sm/softmax.py:" in ml.text and "np.exp(x)" in ml.text
-    for secret in ("SECRET_HINT", "SECRET_DEBRIEF", "SECRET_EXPERT", "HIDDEN_CHECK"):
-        assert secret not in ml.text
-    assert ml.meta == {"topic": "bug-hunt", "difficulty": "core"}
