@@ -249,6 +249,7 @@ Differentiates symbolically with respect to one or more variables, to any order 
 **Limits**
 
 - Where no complex derivative exists (`|x|`, real and imaginary parts, conjugates) the answer is "unsupported" unless the variable is declared real.
+- Real and imaginary parts are read as `\operatorname{Re}(...)`, `\Re(...)`, `\operatorname{Im}(...)`, `\Im(...)` (text `re(...)`, `im(...)`, `conjugate(...)`). When every symbol inside is declared real they are written out as explicit real expressions before the operation runs, checked numerically against the written form, and the rewrite is shown as an input line. The conjugate is read in text syntax only (`\bar` and `\overline` also mean a mean).
 - The notation `\frac{d}{dx}` and undefined functions `f(x)` are not accepted in the input yet.
 
 #### Product rule
@@ -279,8 +280,18 @@ Differentiates symbolically with respect to one or more variables, to any order 
 
 - **Input:** `abs(x)` (plain text), read as $\left|{x}\right|$
 - **Status:** `unsupported`
-- This expression has no complex derivative with respect to x (for example |z|, re z, im z or conjugates). If the variable is real, declare it real and try again.
+- This expression has no complex derivative with respect to x (for example |z|, re z, im z or conjugates). If the variable is real, declare it real and try again (for z = x + iy with x and y declared real, Re and Im are written out and differentiated as real functions).
 - Declare x real to differentiate |x|.
+
+#### Partial derivative of a real part
+
+- **Input:** `\operatorname{Re}\left((1+2\mathrm{i})(x+\mathrm{i}y)^2+(3-\mathrm{i})(x+\mathrm{i}y)\right)` (LaTeX)
+- **Assumptions:** x real; y real
+- **Status:** `ok`
+- **Derivative:** $\frac{\partial}{\partial x} \left(x^{2} - 4 x y + 3 x - y^{2} + y\right) = 2 x - 4 y + 3$
+- **Check:** 1 step(s) checked against a numerical derivative; agreed at 12 of 12 points
+- Differentiated with SymPy; every step was verified numerically.
+- With x and y declared real, Re((1+2i)(x+iy)^2 + (3-i)(x+iy)) is written out as a real polynomial and differentiated; with a complex z the same derivative is "unsupported".
 
 ### Verified Taylor series
 

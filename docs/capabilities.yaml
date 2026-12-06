@@ -278,6 +278,11 @@ capabilities:
     limits:
       - Where no complex derivative exists (`|x|`, real and imaginary parts, conjugates) the answer is
         "unsupported" unless the variable is declared real.
+      - Real and imaginary parts are read as `\operatorname{Re}(...)`, `\Re(...)`, `\operatorname{Im}(...)`, `\Im(...)`
+        (text `re(...)`, `im(...)`, `conjugate(...)`). When every symbol inside is declared real they are written
+        out as explicit real expressions before the operation runs, checked numerically against the written form,
+        and the rewrite is shown as an input line. The conjugate is read in text syntax only (`\bar` and
+        `\overline` also mean a mean).
       - The notation `\frac{d}{dx}` and undefined functions `f(x)` are not accepted in the input yet.
     examples:
       - id: diff-product
@@ -304,6 +309,15 @@ capabilities:
         op: differentiate
         format: text
         input: "abs(x)"
+        variables: [{ name: x }]
+      - id: diff-real-part
+        title: Partial derivative of a real part
+        note: >-
+          With x and y declared real, Re((1+2i)(x+iy)^2 + (3-i)(x+iy)) is written out as a real polynomial and
+          differentiated; with a complex z the same derivative is "unsupported".
+        op: differentiate
+        input: '\operatorname{Re}\left((1+2\mathrm{i})(x+\mathrm{i}y)^2+(3-\mathrm{i})(x+\mathrm{i}y)\right)'
+        assumptions: { x: [real], y: [real] }
         variables: [{ name: x }]
 
   - id: series
