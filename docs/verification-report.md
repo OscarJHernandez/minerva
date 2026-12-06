@@ -54,4 +54,4 @@ Counterexamples found by probe family: boundary 8, branch 2, extremum 5, scale 3
 
 ## Measurements (not gated)
 
-Adversarial corpus: 1.4 s in total, median 11.9 ms and maximum 113.5 ms per case. Report wall time 3.91 s; peak memory 200.9 MB.
+Adversarial corpus: 1.43 s in total, median 12.6 ms and maximum 115.3 ms per case. Report wall time 4.31 s; peak memory 201.3 MB.
