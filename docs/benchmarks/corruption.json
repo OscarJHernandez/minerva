@@ -1,5 +1,5 @@
 {
-  "applied": 1023,
+  "applied": 1025,
   "by_operator": {
     "derivative:joined": {
       "diagnosed": 0,
@@ -43,6 +43,13 @@
       "same_after_cleaning": 23,
       "untyped_failure": 0
     },
+    "shape:flat_entries": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 1,
+      "untyped_failure": 0
+    },
     "shape:formula_alias": {
       "diagnosed": 0,
       "different_verified_result": 0,
@@ -76,6 +83,13 @@
       "different_verified_result": 0,
       "same": 5,
       "same_after_cleaning": 0,
+      "untyped_failure": 0
+    },
+    "shape:redundant_size": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 1,
       "untyped_failure": 0
     },
     "syntax:braced_exponent": {
@@ -252,7 +266,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 38,
+      "same_after_cleaning": 40,
       "untyped_failure": 0
     },
     "multivariate_normal": {
@@ -392,11 +406,13 @@
     "derivative:spaced": 170,
     "derivative:upper": 170,
     "shape:assignment_prefix": 153,
+    "shape:flat_entries": 175,
     "shape:formula_alias": 68,
     "shape:json_as_string": 67,
     "shape:kind_wrapped": 167,
     "shape:list_as_string": 126,
     "shape:number_as_string": 166,
+    "shape:redundant_size": 175,
     "syntax:braced_exponent": 170,
     "transport:code_fence": 31,
     "transport:dollar_wrapper": 31,
@@ -405,7 +421,7 @@
     "transport:trailing_period": 59,
     "transport:unicode_look_alikes": 64
   },
-  "recovered_without_a_model_call": 1010,
+  "recovered_without_a_model_call": 1012,
   "recovery_rate": 0.9873,
   "references": 176,
   "tools_covered": 38,
@@ -413,7 +429,7 @@
     "diagnosed": 13,
     "different_verified_result": 0,
     "same": 17,
-    "same_after_cleaning": 993,
+    "same_after_cleaning": 995,
     "untyped_failure": 0
   }
 }
