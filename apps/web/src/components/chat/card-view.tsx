@@ -30,6 +30,7 @@ import { PerturbationCard } from "./perturbation-card";
 import { EffectivePotentialCard } from "./effective-potential-card";
 import { MvnCard } from "./mvn-card";
 import { PlotCard } from "./plot-card";
+import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
@@ -243,6 +244,8 @@ function CardContent({ card }: { card: Card }) {
       return <RouthCard report={card.data} />;
     case "effective_potential":
       return <EffectivePotentialCard report={card.data} />;
+    case "recurrence":
+      return <RecurrenceCard report={card.data} />;
     case "invariants":
       return <InvariantsCard report={card.data.report} />;
     case "discovery":
