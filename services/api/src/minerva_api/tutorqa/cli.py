@@ -78,6 +78,12 @@ def _parser() -> argparse.ArgumentParser:
         help="problems per subject (default 2; with --problems-file, every problem in the file)",
     )
     src.add_argument("--difficulty", help="problems API difficulty filter, e.g. 2-4")
+    src.add_argument(
+        "--quantitative",
+        action="store_true",
+        help="text banks: only questions with something to compute or derive (no coding, concept or "
+        "design questions): what Minerva's symbolic engine is for",
+    )
     src.add_argument("--seed", type=int, default=7)
 
     tgt = run.add_argument_group("Minerva under test (one or both)")
@@ -154,7 +160,9 @@ def _sources(args: argparse.Namespace) -> list[ProblemSource]:
         sources.append(ProblemsApiSource(args.problems_api, difficulty=args.difficulty))
     if args.apollo_repo:
         try:
-            sources.append(LocalBankSource(Path(args.apollo_repo).expanduser()))
+            sources.append(
+                LocalBankSource(Path(args.apollo_repo).expanduser(), quantitative=args.quantitative)
+            )
         except ProblemSourceError as exc:
             print(f"warning: {exc}", file=sys.stderr)
     return sources

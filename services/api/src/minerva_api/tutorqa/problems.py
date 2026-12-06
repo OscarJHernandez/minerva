@@ -83,6 +83,9 @@ DS_TOPICS = frozenset(
 )
 EXPERIMENT_FORMATS = frozenset({"calculation", "reasoning", "interpretation", "method_selection"})
 CONCEPT_CATEGORIES = frozenset({"Machine-learning", "Data-science"})
+# `quantitative`: only questions with something to compute or derive, the work Minerva's symbolic engine is
+# for. Coding problems and verbal concept, design and interpretation questions are left out.
+QUANTITATIVE_FORMATS = frozenset({"calculation", "counterexample"})
 BANK_FORMATS = frozenset({"calculation", "reasoning", "interpretation", "counterexample"})
 
 
@@ -237,8 +240,9 @@ def _load_json(path: Path) -> Any:
 class LocalBankSource:
     """Text problems from an Apollo Lyceum checkout: statistics, probability and computer science."""
 
-    def __init__(self, repo: str | Path) -> None:
+    def __init__(self, repo: str | Path, *, quantitative: bool = False) -> None:
         self.repo = Path(repo)
+        self.quantitative = quantitative
         if not (self.repo / FOUNDATIONS).exists():
             raise ProblemSourceError(f"{self.repo} does not look like an Apollo Lyceum checkout")
         self._pool: dict[Subject, list[Problem]] | None = None
@@ -254,8 +258,9 @@ class LocalBankSource:
                 "computer-science": [],
                 "data-science": [],
             }
+            formats = QUANTITATIVE_FORMATS if self.quantitative else BANK_FORMATS
             for item in _load_json(self.repo / FOUNDATIONS):
-                if item.get("format") not in BANK_FORMATS:
+                if item.get("format") not in formats:
                     continue
                 topic = str(item.get("topic", ""))
                 subject: Subject | None = (
@@ -286,6 +291,8 @@ class LocalBankSource:
             stats_path = self.repo / STATS_EXPLANATION
             if stats_path.exists():
                 for item in _load_json(stats_path):
+                    if self.quantitative and item.get("format") not in QUANTITATIVE_FORMATS:
+                        continue
                     self._pool["statistics"].append(
                         Problem(
                             id=f"bank:stats-explanation:{item['id']}",
@@ -302,6 +309,8 @@ class LocalBankSource:
                     )
             self._pool["data-science"] += self._data_science()
             coding = self.repo / LIVE_CODING
+            if self.quantitative:  # code is not what the symbolic engine checks
+                return self._pool
             for path in sorted(coding.glob("*.json")) if coding.exists() else []:
                 item = _load_json(path)
                 if item.get("category") == "data engineering":
@@ -321,8 +330,9 @@ class LocalBankSource:
         """The experimentation bank (questions with a worked answer) and the concept bank's ML and DS concepts."""
         found: list[Problem] = []
         experiments = self.repo / EXPERIMENTATION
+        wanted = {"calculation"} if self.quantitative else EXPERIMENT_FORMATS
         for item in _load_json(experiments) if experiments.exists() else []:
-            if item.get("format") not in EXPERIMENT_FORMATS:
+            if item.get("format") not in wanted:
                 continue
             found.append(
                 Problem(
@@ -339,6 +349,8 @@ class LocalBankSource:
                 )
             )
         concepts = self.repo / CONCEPTS
+        if self.quantitative:  # concept questions are verbal
+            return found
         for item in _load_json(concepts) if concepts.exists() else []:
             if item.get("category") not in CONCEPT_CATEGORIES:
                 continue

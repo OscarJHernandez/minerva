@@ -1179,3 +1179,24 @@ def test_data_science_subject_reads_the_ds_experimentation_and_concept_banks(
     ]  # a design question without a worked answer and a tools concept are left out
     assert pool["data-science"][1].reference == "A"
     assert "data-science" in prob.SUBJECTS
+
+
+def test_quantitative_banks_keep_only_questions_to_compute(tmp_path: Path) -> None:
+    root = build_checkout(tmp_path)
+    data = root / "services/practice/data"
+    (data / "product_data_science_experimentation.json").write_text(
+        json.dumps(
+            [
+                {"id": "e1", "format": "calculation", "text": "Power?", "answer": "A"},
+                {"id": "e2", "format": "reasoning", "text": "Why?", "answer": "B"},
+            ]
+        )
+    )
+    (data / "concept_bank.json").write_text(
+        json.dumps([{"id": "c1", "category": "Machine-learning", "text": "Bias-variance?"}])
+    )
+    pool = prob.LocalBankSource(root, quantitative=True).pool()
+    assert [p.id for p in pool["probability"]] == ["bank:foundations:f1"]  # a calculation
+    assert pool["statistics"] == []  # reasoning and explanation questions are left out
+    assert pool["computer-science"] == []
+    assert [p.id for p in pool["data-science"]] == ["bank:experimentation:e1"]
