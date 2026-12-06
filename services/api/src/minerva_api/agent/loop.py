@@ -317,6 +317,10 @@ DROPPED_ASSUMPTIONS_NOTE = (
 MAX_UNPRODUCTIVE = 3  # consecutive executed calls that established nothing
 MAX_REPEATS = 2  # identical calls in one turn before the turn is wrapped up
 MIN_WRAP_UP_SECONDS = 3.0
+# A model call with thinking on is made only while at least this much of the turn is left; later calls in the
+# turn answer without thinking (a thinking call took 70-135 s in the tutor QA benchmark, and one started with
+# too little time left was cut by the time limit with nothing written).
+THINKING_MIN_SECONDS = 75.0
 
 
 def prompt_sha() -> str:
@@ -1020,6 +1024,12 @@ async def _run_turn(
                 result = _Step(calls=[routed_now.call])
             else:
                 client, once = (once or llm), None
+                if client is llm and remaining() < THINKING_MIN_SECONDS:
+                    # Too little of the turn is left for a thinking call (60-135 s on a hard problem in the
+                    # tutor QA runs): this one answers without thinking rather than be cut with nothing.
+                    switch = getattr(llm, "without_thinking", None)
+                    if callable(switch) and getattr(llm, "think", False):
+                        client = switch()
                 async for ev in _model_step(client, messages, tools_now, remaining()):
                     if ev["event"] == "_step":
                         result = ev["data"]

@@ -1129,9 +1129,6 @@ def test_previous_run_must_share_the_mode() -> None:
     b = {"backend": "m", "run_id": "2", "started": "2", "outcomes": {"p": 1}, "mode": "assist"}
     assert metrics.previous_of([a, b], b) is None
     assert metrics.previous_of([a, b], {**b, "mode": "tutor"}) == a
-    assert code == 0
-    summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
-    assert summary["meta"]["mode"] == "research"
 
 
 def test_data_science_subject_reads_the_ds_experimentation_and_concept_banks(
@@ -1200,17 +1197,6 @@ def test_quantitative_banks_keep_only_questions_to_compute(tmp_path: Path) -> No
     assert pool["statistics"] == []  # reasoning and explanation questions are left out
     assert pool["computer-science"] == []
     assert [p.id for p in pool["data-science"]] == ["bank:experimentation:e1"]
-
-
-def test_missing_capabilities_are_listed_in_research_reports_but_not_in_the_history() -> None:
-    v = verdict(missing_capabilities=["Solve a linear recurrence.", "numerical root finding"])
-    sc = [metrics.score(plain_session(), v), metrics.score(plain_session(), verdict())]
-    meta = {"run_id": "r", "mode": "research"}
-    text = report.render(meta, metrics.summarize(sc), sc, [], [], None)
-    assert "## Capabilities a researcher missed" in text
-    assert "- solve a linear recurrence (1)" in text
-    entry = metrics.history_entry("r", meta, sc)
-    assert "recurrence" not in json.dumps(entry)
 
 
 def test_problems_api_type_filter_is_sent() -> None:

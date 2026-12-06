@@ -230,7 +230,9 @@ def _bound(text: str, data: ExpressionInput, limits: Limits) -> sp.Expr:
     if value.free_symbols or value.is_real is not True:
         raise ParseError(
             "A bound must be a real number or infinity (write oo or \\infty); in LaTeX use "
-            "\\exponentialE and \\pi for the constants."
+            "\\exponentialE and \\pi for the constants. A symbolic bound such as L is not "
+            "supported: integrate without bounds for a verified antiderivative and evaluate it at "
+            "the bounds with `substitute`, or give the bounds as numbers."
         )
     return value
 

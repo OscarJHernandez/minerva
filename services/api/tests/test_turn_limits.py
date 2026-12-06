@@ -270,3 +270,17 @@ def test_the_wrap_up_is_written_with_thinking_off(ctx: ToolContext) -> None:
     assert msg["stop_reason"] in {"repeated_calls", "step_limit", "tool_call_limit"}
     assert log[-1] == "plain:0"  # the wrap-up: no tools, thinking off
     assert msg["debug"]["closing"] == "model_wrap_up"
+
+
+def test_a_call_late_in_the_turn_answers_without_thinking(ctx: ToolContext) -> None:
+    from minerva_api.agent.loop import THINKING_MIN_SECONDS
+
+    llm = Thinker()
+    msg = play(
+        llm, ctx, limits=AgentLimits(retry_delay_seconds=0, max_seconds=THINKING_MIN_SECONDS - 5)
+    )
+    assert msg["stop_reason"] == "completed"
+    assert [entry.split(":")[0] for entry in llm.log] == ["plain"]  # no time for a thinking call
+    early = Thinker()
+    play(early, ctx, limits=AgentLimits(retry_delay_seconds=0, max_seconds=180))
+    assert next(entry.split(":")[0] for entry in early.log) == "think"
