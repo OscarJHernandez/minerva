@@ -1039,7 +1039,8 @@ def _matrix_text(m: dict[str, Any]) -> str:
     if m.get("entries"):
         return f"{m['name']} = [" + "; ".join(", ".join(row) for row in m["entries"]) + "]"
     rows = m["rows"]
-    return f"{m['name']}: {rows} by {m.get('cols') or rows}, entries not given"
+    suffix = f", {m['structure']}" if m.get("structure") else ""
+    return f"{m['name']}: {rows} by {m.get('cols') or rows}{suffix}, entries not given"
 
 
 def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
@@ -1070,6 +1071,7 @@ def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
             "gradient": "Gradient",
             "jacobian": "Jacobian",
             "hessian": "Hessian",
+            "identity": "Equation checked",
         }[r.result_kind or "expression"]
         if r.result_latex:
             outputs.append({"label": heading, "latex": r.result_latex})

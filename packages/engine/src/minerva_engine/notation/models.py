@@ -70,6 +70,14 @@ class InputCode(StrEnum):
     # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
     SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
     CONDITION_UNREADABLE = "condition_unreadable"
+    # `matrix_calculus`: an inverse, transpose, trace or determinant written where the action cannot read one
+    # (the product of letters `i n v` is never what was meant), a name the call did not declare (a matrix
+    # declared in an earlier call is not remembered), a structure given to an action that ignores it, and
+    # an inverse of a matrix nobody declared invertible. Each says which spelling or declaration to send.
+    MATRIX_FUNCTION_UNSUPPORTED = "matrix_function_unsupported"
+    UNDECLARED_MATRIX_NAME = "undeclared_matrix_name"
+    MATRIX_STRUCTURE_UNSUPPORTED = "matrix_structure_unsupported"
+    INVERTIBILITY_NOT_DECLARED = "invertibility_not_declared"
 
 
 class NormalizationKind(StrEnum):

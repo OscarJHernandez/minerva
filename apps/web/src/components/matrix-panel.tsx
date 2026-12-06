@@ -35,6 +35,8 @@ function okLabel(kind: MatrixResultKind | null, exact: boolean | null | undefine
       return "Jacobian, checked against the numerical derivative";
     case "hessian":
       return "Hessian, checked against the numerical derivative";
+    case "identity":
+      return "Identity, checked at random matrices of the declared sizes";
     default:
       return "Checked numerically";
   }
@@ -49,6 +51,7 @@ const RESULT_HEADING: Record<MatrixResultKind, string> = {
   gradient: "Gradient",
   jacobian: "Jacobian",
   hessian: "Hessian",
+  identity: "Equation checked",
 };
 
 /** Why a gradient, Jacobian or Hessian was refused, in plain words. */
@@ -80,6 +83,9 @@ function notEvaluatedText(kind: MatrixResultKind, action: MatrixCalculusResult["
   const what = action === "integrate" ? "The integral" : "The result";
   if (kind === "equation") {
     return `${what} was not evaluated. This is an equation that it satisfies, checked, but not entries.`;
+  }
+  if (kind === "identity") {
+    return "The equation was checked numerically at random real matrices of the declared sizes. This is evidence for those declarations, not a proof.";
   }
   if (kind === "numeric") {
     return `${what} was not evaluated in closed form. This is a numerical approximation on the stated span: a measurement checked by independent methods, not a closed form and not a proof for all times.`;

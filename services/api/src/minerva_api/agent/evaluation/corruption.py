@@ -146,12 +146,13 @@ def _braced_exponent(tool: str, arguments: Arguments) -> Arguments | None:
 
 
 def _transpose_notation(tool: str, arguments: Arguments) -> Arguments | None:
-    """`transpose(m)` written `m^T`, `transpose(x - m)` written `(x - m)^T` in a gradient expression.
-    The inverse of `matrix.transpose_notation.read_transpose`, which the gradient actions apply."""
+    """`transpose(m)` written `m^T`, `transpose(x - m)` written `(x - m)^T` in a gradient or identity
+    expression. The inverse of `matrix.transpose_notation.read_transpose`, which those actions apply."""
     if tool != "matrix_calculus" or arguments.get("action") not in {
         "gradient",
         "jacobian",
         "hessian",
+        "identity",
     }:
         return None
 
