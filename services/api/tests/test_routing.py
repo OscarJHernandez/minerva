@@ -117,7 +117,7 @@ def test_a_route_the_engine_declines_is_dropped_and_the_model_plans(ctx: ToolCon
     message = run(
         llm,
         ctx,
-        r"Find the equations of motion for $L = \frac12 m \dot{x}^2 + \operatorname{erf}(x)$",
+        r"Find the equations of motion for $L = \frac12 m \dot{x}^2 + \operatorname{zeta}(x)$",
     )
     assert message["trace"] == []  # the refused call is not shown as the model's
     assert message["debug"]["routing"]["decision"] == "declined"
