@@ -1,6 +1,8 @@
 """Exact numbers from the user's numbers, each confirmed by a second implementation (operation `numeric`).
 
-Four actions, all about numbers the USER gave; none states an identity:
+Six actions, all about numbers the USER gave; none states an identity (`regression` and `evaluate_rows` are in
+`regression.py`: ordinary least squares on data columns, exact normal equations against an mpmath QR, and one
+expression for each row with its sum or sum of squares):
 
 * `evaluate`: an expression at given values. Exact route: the values as exact rationals put into the parsed tree
   (`xreplace`, SymPy's exact arithmetic, a bounded tidy). Independent route: the ORIGINAL parsed expression run
@@ -649,6 +651,14 @@ def numeric(data: NumericInput, limits: Limits) -> NumericResult:
             result = _summary(data)
         elif data.action == "distances":
             result = _distances(data)
+        elif data.action == "regression":
+            from .regression import regression
+
+            result = regression(data)
+        elif data.action == "evaluate_rows":
+            from .regression import evaluate_rows
+
+            result = evaluate_rows(data, limits)
         else:
             result = _classification(data)
     except NumericRefusal as exc:
