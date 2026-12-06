@@ -36,7 +36,7 @@ turn started, from a monotonic clock) and `step` (the model call it belongs to).
 | `verification.completed` | for a tool: the kind of check (`symbolic_zero`, `numeric`, `quadrature`, `series_checks`, `structural`, `dimensional`, `lookup`), sample points agreed, restrictions, whether the result was accepted and why, and `verify_ms`: the time the engine measured for its own verification step (`StepDiagnostics.verify_ms`, reported by the transformation tools) or `null` where the operation reports none, never the whole operation's time. For the model's own formulas: how many hold, are conditional, contradicted or unchecked; when the check could not run, `reason` is `timeout` or `error` and, for an error, `error_type`/`error_module`/`error_line` say where our code raised it (never the message) |
 | `agent.routed` | a rule chose the first tool without asking the model (`routed`) or its result was not verified so the model plans (`declined`): decision, tool, and a fixed reason (see `docs/agent-reliability.md`) |
 | `agent.retry` | reason, attempt number |
-| `agent.stopped` | stop reason, `steps` (model calls made, wrap-up and retried calls included), `tool_calls` (all, routed ones included), `routed_calls` (tool calls with no model call before them) |
+| `agent.stopped` | stop reason, `steps` (model calls made, wrap-up and retried calls included), `tool_calls` (all, routed ones included), `routed_calls` (tool calls with no model call before them), `stop_trigger` and `closing` (fixed words) |
 | `agent.completed` | total latency, model, tool, sandbox and claim-check time, tokens, tool calls and errors, repeated calls, formulas with engine evidence, equation numbering counts (`equation_labels_removed`, `equations_reused`, `equation_aliases_resolved`; counts only: the removed labels themselves are `debug.removed_labels`, stored with the message, shown in debug mode, never logged) |
 
 Stop reasons: `completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`
@@ -205,8 +205,15 @@ loop was cancelled); the prose that arrived is stored unchecked. Same access rul
 
 - **Repeated calls.** A call identical to one that already ran in the turn is not run again; the model is
   told, and the step is recorded as `repeated`. After two repeats, or three calls in a row that establish
-  nothing, the turn is wrapped up: one last model call with no tools asks for a summary of what was and
-  was not established, and the stop reason is `repeated_calls`. The same last call is made when the turn
+  nothing, the turn is wrapped up: one last model call with no tools asks the model to answer the question
+  from the results so far, saying once which steps a tool verified, and the stop reason is `repeated_calls`
+  (`debug.stop_trigger`: `identical_repeat` or `unproductive_streak`; `debug.closing`: `model_wrap_up`,
+  `server_summary` or `none`, also on `agent.stopped`). An honest answer that establishes nothing new
+  (`unchanged`, `unsupported`, `conditions_not_satisfied`, an empty handbook search) is not an unproductive
+  call, but a tool that gives one twice in a row is not run again in the turn (`policy: dead_end`,
+  `debug.dead_end_tools`) and the model is told to answer. Each model call records its `purpose` (`step` or
+  `wrap_up`) and `tools_offered`; `debug.group_causes` says why each tool group was loaded (`earlier`,
+  `keyword:<keyword>`, `tool_used`, `load_tools`, `direct_call`, `route`). The same last call is made when the turn
   ends at `step_limit` or `tool_call_limit` (a turn that spent every step on tool calls used to end with
   the stop sentence alone, issue 137). Its formulas go through the usual claim check; any tool call it
   returns is dropped. When that call cannot be made (no time left) or gives nothing usable (empty, a

@@ -625,6 +625,12 @@ class _Parser:
             )
         if name in {"sum", "prod", "lim", "partial", "nabla", "infty", "frac"}:
             raise ParseError(f"\\{name} is not supported in this operation")
+        if name in {"Re", "Im"}:
+            raise ParseError(
+                f"\\{name} (real or imaginary part) is not supported: with the variables declared real, "
+                "expand the expression into its real and imaginary parts and send each part as its own "
+                "formula"
+            )
         raise ParseError(f"unsupported LaTeX command \\{name}")
 
     def _moment(self, word: str) -> sp.Expr:

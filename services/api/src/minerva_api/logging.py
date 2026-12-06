@@ -165,6 +165,8 @@ ALLOWED_FIELDS = frozenset(
         "equation_aliases_resolved",
         "evidence_pct",
         "stop_reason",
+        "stop_trigger",
+        "closing",
         "events_dropped",
         # variation (functionals): the action name from a fixed set and counters only
         "action",

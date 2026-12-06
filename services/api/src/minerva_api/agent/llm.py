@@ -155,6 +155,21 @@ class OllamaClient:
             options=options,
         )
 
+    def without_thinking(self) -> OllamaClient:
+        """The same client with thinking off: for one re-ask after the reasoning used the whole reply."""
+        client = OllamaClient(
+            self.base_url,
+            self.model,
+            self._timeout_seconds,
+            think=False,
+            strip_thinking=True,  # a reasoning model may still write its thoughts into the reply
+            transport=self._transport,
+            temperature=self.temperature,
+            seed=self.seed,
+            options=self.extra_options,
+        )
+        return client
+
     async def chat(
         self, messages: Sequence[dict[str, Any]], tools: Sequence[dict[str, Any]]
     ) -> AsyncIterator[Chunk]:

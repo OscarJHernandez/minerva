@@ -605,6 +605,7 @@ def run_trajectory(trajectory: Trajectory, ctx: ToolContext) -> dict[str, Any]:
         "format_switches": sum(1 for s in trace if s.get("policy") == "format_switch"),
         "refused_equivalent": sum(1 for s in trace if s.get("policy") == "refused_equivalent"),
         "budget_exhausted": sum(1 for s in trace if s.get("policy") == "budget_exhausted"),
+        "dead_end": sum(1 for s in trace if s.get("policy") == "dead_end"),
         "input_adjusted": sum(1 for s in trace if "input cleaned:" in (s.get("for_model") or "")),
         "est_tokens_in": tokens_in,
         "est_tokens_out": tokens_out,

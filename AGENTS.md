@@ -28,6 +28,7 @@ packages/engine/      Symbolic engine (Python). Parsers, sandbox, simplify, rule
 packages/knowledge/   Handbook: YAML entries, schema, checkers, SQLite FTS5 retrieval, identity finder
 services/api/         FastAPI: auth (Argon2id, server-side sessions), compute, history, reference, chat
   agent/              LLM clients (Ollama, OpenRouter), tool registry, agent loop, formula marking, scripted test model
+  tutorqa/            Tutoring QA harness: simulated students (a cheap Claude model) ask Minerva about Apollo Lyceum problems; judged, scored, tracked over runs (docs/tutor-qa.md)
 deploy/               Dockerfiles and Helm chart (`docker/runner.Dockerfile`: the CI runner image, `runner-image.yml`). No secrets, no hostnames
 docs/                 architecture, licensing, roadmap, security/publication notes, reliability/ (overview, evaluation matrix, triage playbook)
 .agents/skills/       Project skills, shared by all agents (.claude/skills is a symlink to it)
@@ -96,6 +97,7 @@ uv run python scripts/eval_offline.py [--check|--compare docs/benchmarks/orchest
 uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a,b --repeat 3 --seed 7 --label NAME \
     --json-out docs/benchmarks/NAME.json --out docs/benchmarks/NAME.md   # real-model run; --compare BASE.json to compare
 uv run python scripts/replay_trace.py report.md [--llm]   # re-run the tool calls (or a whole turn) of a chat debug report
+uv run --with anthropic python scripts/tutor_qa.py run --minerva-url URL | --ollama-url URL --models a,b [--problems-api URL --apollo-repo PATH | --problems-file qa-runs/<run>/problems.jsonl]   # simulated students (Claude through `anthropic`, added with `--with`, not a workspace dependency) work through problems with Minerva; transcripts in git-ignored qa-runs/, aggregates in qa-runs/history.jsonl, report with a fix list (docs/tutor-qa.md); `make tutor-qa-dry` runs it offline; `trend` prints solve rates over time
 MINERVA_LLM_MODE=scripted ...             # run the API with the deterministic stand-in model (dev only)
 
 pnpm install                              # JS workspace
@@ -422,13 +424,21 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`. An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
   message has no stored reply. A turn that ends at `step_limit`, `tool_call_limit` or `repeated_calls` gets one last model
-  call with no tools to say what was and was not established; if that gives nothing usable the server writes a fixed
-  closing from the turn's own trace (`loop.closing_summary`: counts and statuses only, no formula). A tool result of
+  call with no tools that answers the question from the results so far and says once which steps a tool verified (it
+  used to ask for an 80-word status note, which left a model that calls tools first and writes last with no answer:
+  `docs/benchmarks/tutor-qa-2026-12-06.md`); its formulas go through the claim check as always; if that gives nothing
+  usable the server writes a fixed closing from the turn's own trace (`loop.closing_summary`: counts and statuses only,
+  no formula). `debug.stop_trigger` says which rule ended a `repeated_calls` turn and `debug.closing` how a cut turn
+  closed. An answer that establishes nothing new (`unchanged`, `unsupported`, `conditions_not_satisfied`, an empty
+  handbook search `no_results`) never counts towards the unproductive-call stop, but a tool that gives one
+  `AgentLimits.max_dead_ends_per_tool` (2) times in a row is not run again that turn (`policy: dead_end`) and the model
+  is told to answer (for the handbook: that it does not cover the question); the last tool step carries a note that it
+  is the last. A tool result of
   `resource_limit` carries a fixed hint not to repeat the call and to make a smaller one only if it is what the user asked
   for (`tools.RESOURCE_LIMIT_HINTS`). Differential equations: when `ode_analyze` lists two or more applicable methods and the
   user's message names none (`agent/choice.py`: closed form, numerically, series, perturbation, phase plane, equilibria;

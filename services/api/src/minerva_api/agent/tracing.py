@@ -86,6 +86,8 @@ class RetryReason(StrEnum):
     MODEL_HOST = "model_host"
     MALFORMED_MODEL_OUTPUT = "malformed_model_output"
     EMPTY_REPLY = "empty_reply"
+    # The reply budget went on reasoning and no answer was written: asked once more with thinking off.
+    THINKING_EXHAUSTED = "thinking_exhausted"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout"]
@@ -369,6 +371,9 @@ class AgentStopped(TraceEvent, ErrorSite):
     tool_calls: int = 0  # of which `routed_calls` ran with no model call before them
     routed_calls: int = 0
     error_category: ErrorCategory | None = None
+    # Which rule ended a `repeated_calls` turn, and how a turn that stopped early closed (TurnDebug).
+    stop_trigger: Literal["identical_repeat", "unproductive_streak"] | None = None
+    closing: Literal["model_wrap_up", "server_summary", "none"] | None = None
 
 
 class AgentCompleted(TraceEvent, ErrorSite):
