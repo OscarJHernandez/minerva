@@ -80,6 +80,9 @@ class NormalizationKind(StrEnum):
     # A declared name spelt otherwise in a LaTeX input (`x1` for `x_1`), read as the one symbol it can mean
     # (`notation.names.alias_in_latex`).
     DECLARED_NAME = "declared_name"
+    # `m^T`, `(x - m)^\\top` of a declared matrix, read as `transpose(...)` in the gradient actions
+    # (`matrix.transpose_notation`).
+    TRANSPOSE_NOTATION = "transpose_notation"
 
 
 class Normalization(BaseModel):

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 import time
 from dataclasses import dataclass
 
@@ -30,6 +31,7 @@ import sympy as sp
 from ..errors import LimitError, MinervaMathError, UnsupportedInput
 from ..latexparse import parse_latex
 from ..models import Limits, Status
+from ..notation.models import InputReading
 from . import mexpr as mx
 from .models import (
     MatrixAlternative,
@@ -40,6 +42,7 @@ from .models import (
     MatrixStep,
     MatrixVerification,
 )
+from .transpose_notation import read_transpose
 
 DPS = 40
 SAMPLES = 4  # usable random points required
@@ -664,7 +667,10 @@ def run_gradient(
     data: MatrixCalculusInput, limits: Limits, deadline: float
 ) -> MatrixCalculusResult:
     try:
-        return _run(data, limits, deadline)
+        data, reading = _read_input(data)
+        result = _run(data, limits, deadline)
+        result.reading = reading
+        return result
     except mx.MatrixExprError as exc:
         status = (
             Status.CONDITIONS_NOT_SATISFIED
@@ -694,12 +700,61 @@ TITLES = {
 }
 
 
+_DEFINITION = re.compile(r"(?<![=<>!])=(?!=)")
+
+
+def _check_one_expression(data: MatrixCalculusInput) -> None:
+    """One expression is differentiated: a definition list (`Sigma = ..., m = ...`) or an equation is not one."""
+    text = data.expression.input
+    if not _DEFINITION.search(text):
+        return
+    names: list[str] = []
+    for part in re.split(r"[,;]|\\\\", text):
+        left, sign, _ = part.partition("=")
+        name = re.sub(r"[\\\s{}]", "", left)
+        if sign and name and name not in names:
+            names.append(name)
+    named = " and ".join(names) if names else "the names on the left"
+    raise mx.MatrixExprError(
+        f"send one expression, not a definition list or an equation; define {named} as "
+        f"{'matrices' if len(names) != 1 else 'a matrix'} in `matrices` or substitute "
+        f"{'them' if len(names) != 1 else 'it'} into the expression"
+    )
+
+
+def _check_scalar_assumptions(data: MatrixCalculusInput) -> None:
+    for d in data.matrices:
+        flags = [a for a in data.expression.assumptions.get(d.name, []) if a != "noncommutative"]
+        if flags:
+            raise mx.MatrixExprError(
+                f"{d.name} is declared in `matrices`, so it is a matrix and cannot carry the scalar "
+                f"assumptions {flags}: if it is a scalar, remove it from `matrices` and keep the "
+                f"assumption; if it is a 1x1 matrix, drop the assumption"
+            )
+
+
+def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputReading | None]:
+    """The checks that hold for every spelling, then `m^T` as `transpose(m)` where it can mean nothing else."""
+    _check_one_expression(data)
+    _check_scalar_assumptions(data)
+    if data.expression.format != "text":
+        return data, None
+    text, notes = read_transpose(
+        data.expression.input,
+        {d.name for d in data.matrices},
+        set(data.expression.assumptions),
+    )
+    if not notes:
+        return data, None
+    changed = data.model_copy(
+        update={"expression": data.expression.model_copy(update={"input": text})}
+    )
+    return changed, InputReading(format="text", normalizations=list(notes))
+
+
 def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCalculusResult:
     if data.expression.format != "text":
-        raise UnsupportedInput(
-            "gradient, jacobian and hessian read the plain-text syntax "
-            "(transpose(X), inv(S), tr(A*X), logdet(S), x - mu): write the expression in that form"
-        )
+        raise UnsupportedInput(mx.not_plain_text_message(data.expression.input))
     var = data.variable
     if var is None:
         raise mx.MatrixExprError("name the matrix to differentiate with respect to")
