@@ -414,6 +414,7 @@
     "shape:number_as_string": 166,
     "shape:redundant_size": 175,
     "syntax:braced_exponent": 170,
+    "syntax:transpose_notation": 176,
     "transport:code_fence": 31,
     "transport:dollar_wrapper": 31,
     "transport:doubled_backslash": 72,

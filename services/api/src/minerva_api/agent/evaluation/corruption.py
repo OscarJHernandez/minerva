@@ -143,6 +143,35 @@ def _braced_exponent(tool: str, arguments: Arguments) -> Arguments | None:
     return out if changed else None
 
 
+def _transpose_notation(tool: str, arguments: Arguments) -> Arguments | None:
+    """`transpose(m)` written `m^T`, `transpose(x - m)` written `(x - m)^T` in a gradient expression.
+    The inverse of `matrix.transpose_notation.read_transpose`, which the gradient actions apply."""
+    if tool != "matrix_calculus" or arguments.get("action") not in {
+        "gradient",
+        "jacobian",
+        "hessian",
+    }:
+        return None
+
+    def spell(text: str) -> str:
+        found = re.compile(r"transpose\(").search(text)
+        if found is None:
+            return text
+        depth, j = 0, found.end() - 1
+        while j < len(text):
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        if depth != 0:
+            return text
+        inner = spell(text[found.end() : j])
+        operand = inner if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", inner) else f"({inner})"
+        return text[: found.start()] + operand + "^T" + spell(text[j + 1 :])
+
+    return _map_fields(arguments, lambda key, text: spell(text) if key == "latex" else None)
+
+
 def _assignment(tool: str, arguments: Arguments) -> Arguments | None:
     letters = {"lagrangian": "L", "hamiltonian": "H"}
     return _map_fields(
@@ -309,6 +338,7 @@ def _formula_alias(tool: str, arguments: Arguments) -> Arguments | None:
 OPERATORS: dict[str, Operator] = {
     **{f"transport:{name}": _damage(name) for name in sorted(DAMAGE)},
     "syntax:braced_exponent": _braced_exponent,
+    "syntax:transpose_notation": _transpose_notation,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,
     "shape:json_as_string": _json_as_string,

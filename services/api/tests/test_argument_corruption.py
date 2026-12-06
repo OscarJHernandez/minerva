@@ -108,3 +108,53 @@ def test_an_operator_that_does_not_apply_is_skipped_not_counted(ctx: ToolContext
     only = {"derivative:joined": OPERATORS["derivative:joined"]}
     one = run_corruptions(ctx, operators=only, refs=[_SIMPLIFY])
     assert one["applied"] == 0 and one["not_applicable"] == {"derivative:joined": 1}
+
+
+_GRADIENTS = [
+    Reference(
+        "gradient-quadratic-form",
+        "matrix_calculus",
+        {
+            "latex": "transpose(x)*A*x",
+            "matrices": [{"name": "x", "rows": 3, "cols": 1}, {"name": "A", "rows": 3}],
+            "action": "gradient",
+            "variable": "x",
+        },
+    ),
+    Reference(
+        "gradient-centred-form",
+        "matrix_calculus",
+        {
+            "latex": "transpose(x - m)*A*(x - m)",
+            "matrices": [
+                {"name": "x", "rows": 3, "cols": 1},
+                {"name": "m", "rows": 3, "cols": 1},
+                {"name": "A", "rows": 3},
+            ],
+            "action": "gradient",
+            "variable": "m",
+        },
+    ),
+    Reference(
+        "gradient-gram",
+        "matrix_calculus",
+        {
+            "latex": "tr(transpose(X)*X)",
+            "matrices": [{"name": "X", "rows": 3, "cols": 2}],
+            "action": "gradient",
+            "variable": "X",
+        },
+    ),
+]
+
+
+def test_the_transpose_suffix_is_harmless_on_gradient_calls(ctx: ToolContext) -> None:
+    """`syntax:transpose_notation` is the inverse of `matrix.transpose_notation.read_transpose`. The PR-tier
+    benchmark has no gradient reference call (the gradient cases are in the held-out suites, which are not
+    part of it), so the operator is run here on gradient calls of its own, each corrupted call through the
+    engine: the verified result must be the clean call's."""
+    only = {"syntax:transpose_notation": OPERATORS["syntax:transpose_notation"]}
+    report = run_corruptions(ctx, operators=only, refs=_GRADIENTS, per_pair=None)
+    assert report["applied"] == 3 and report["defects"] == []
+    assert report["totals"][DIFFERENT] == 0 and report["totals"][UNTYPED] == 0
+    assert report["totals"][SAME] == 3
