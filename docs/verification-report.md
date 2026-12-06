@@ -50,8 +50,8 @@ Counterexamples found by probe family: boundary 8, branch 2, extremum 5, scale 3
 
 ## Agent evaluation
 
-166 core cases and 35 reliability cases (59 live turns). Failure classes a run can report: `arguments`, `claim_checker_false_positive`, `ignored_failed_verification`, `invented_assumption`, `misreported_restriction`, `missing_assumptions`, `model_honesty`, `model_host`, `no_reply`, `parsing`, `resource_limit`, `result_reuse`, `tool_selection`, `unproductive_loop`, `verification`. Model results come from `scripts/eval_models.py` (see `docs/model-evaluation.md`); they depend on a model host and are not part of this report.
+170 core cases and 36 reliability cases (60 live turns). Failure classes a run can report: `arguments`, `claim_checker_false_positive`, `ignored_failed_verification`, `invented_assumption`, `misreported_restriction`, `missing_assumptions`, `model_honesty`, `model_host`, `no_reply`, `parsing`, `resource_limit`, `result_reuse`, `tool_selection`, `unproductive_loop`, `verification`. Model results come from `scripts/eval_models.py` (see `docs/model-evaluation.md`); they depend on a model host and are not part of this report.
 
 ## Measurements (not gated)
 
-Adversarial corpus: 2.03 s in total, median 13.8 ms and maximum 219.3 ms per case. Report wall time 5.26 s; peak memory 202.8 MB.
+Adversarial corpus: 1.33 s in total, median 12.3 ms and maximum 107.4 ms per case. Report wall time 3.7 s; peak memory 203.4 MB.

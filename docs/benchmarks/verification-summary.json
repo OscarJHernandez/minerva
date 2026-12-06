@@ -370,9 +370,9 @@
       "special": 4
     },
     "agent_suite": {
-      "core_cases": 166,
-      "reliability_cases": 35,
-      "reliability_turns": 59,
+      "core_cases": 170,
+      "reliability_cases": 36,
+      "reliability_turns": 60,
       "failure_classes": [
         "arguments",
         "claim_checker_false_positive",
@@ -393,10 +393,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 2.03,
-    "adversarial_median_ms": 13.8,
-    "adversarial_max_ms": 219.3,
-    "report_wall_s": 5.26,
-    "peak_rss_mb": 202.8
+    "adversarial_total_s": 1.33,
+    "adversarial_median_ms": 12.3,
+    "adversarial_max_ms": 107.4,
+    "report_wall_s": 3.7,
+    "peak_rss_mb": 203.4
   }
 }
