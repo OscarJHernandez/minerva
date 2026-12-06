@@ -504,7 +504,7 @@ GROUP_ROUTER: dict[str, str] = {
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "numeric": "arithmetic on given numbers, least squares: `evaluate_numeric`.",
+    "numeric": "arithmetic on given data: `evaluate_numeric`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
@@ -524,8 +524,8 @@ GROUP_SUMMARY: dict[str, str] = {
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on the user's numbers (values, means, variances, distances, F1, least squares)",
-    "algebraic": "algebraic numbers and their minimal polynomials",
+    "numeric": "exact arithmetic on given data (means, fits, distances)",
+    "algebraic": "minimal polynomials of algebraic numbers",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
