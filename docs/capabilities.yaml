@@ -310,12 +310,12 @@ capabilities:
       - id: inequality-square-strict
         title: Strictly positive? Not where the square vanishes
         op: inequality
-        input: 'x^2 - 2x + 1 > 0'
+        input: "x^2 - 2x + 1 > 0"
         domain: [{ variable: x }]
       - id: inequality-boundary
         title: Strict and non-strict differ on a closed interval
         op: inequality
-        input: 'x(1 - x) > 0'
+        input: "x(1 - x) > 0"
         domain: [{ variable: x, lower: "0", upper: "1", lower_closed: true, upper_closed: true }]
       - id: inequality-supported
         title: Evidence without a proof
