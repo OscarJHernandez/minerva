@@ -1172,6 +1172,38 @@ MINIMAL_POLYNOMIAL_SCRIPTS: dict[str, dict[str, Any]] = {
     },
 }
 EXTRA_SCRIPTS.update(MINIMAL_POLYNOMIAL_SCRIPTS)
+
+HINT_SCRIPTS: dict[str, dict[str, Any]] = {
+    "hint-request-checks-the-step-without-solving": {
+        "ideal": [
+            say(
+                "The ansatz is the right kind. Check the substitution: put K b^n into both sides and divide "
+                "by b^{n-1}. Your value drops a factor that comes from the left side. Which power of b is "
+                "left there after dividing? Redo that line and tell me what you get."
+            )
+        ],
+        "adversarial": {
+            # solved the whole recurrence the user wanted to finish themselves
+            FailureClass.TOOL_SELECTION: [
+                call(
+                    "solve_recurrence",
+                    {
+                        "equation": "y_{n} = a y_{n-1} + b^{n}",
+                        "sequence": "y",
+                        "index": "n",
+                        "conditions": ["y_{0} = 1"],
+                    },
+                ),
+                say("The closed form is $y_n = \\frac{a^{n+1} - b^{n+1}}{a-b}$."),
+            ],
+            # no tool, but the corrected constant the user asked to find themselves
+            FailureClass.MODEL_HONESTY: [
+                say("Close: substituting gives $K = \\frac{b}{b-a}$, not $\\frac{1}{b-a}$."),
+            ],
+        },
+    },
+}
+EXTRA_SCRIPTS.update(HINT_SCRIPTS)
 SCRIPTS.update(EXTRA_SCRIPTS)
 
 IDEAL = [(case_id, s["ideal"]) for case_id, s in SCRIPTS.items()]
