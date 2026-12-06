@@ -80,6 +80,9 @@ class NormalizationKind(StrEnum):
     # A declared name spelt otherwise in a LaTeX input (`x1` for `x_1`), read as the one symbol it can mean
     # (`notation.names.alias_in_latex`).
     DECLARED_NAME = "declared_name"
+    # `\operatorname{Re}(...)`, `\operatorname{Im}(...)`, `conjugate(...)` evaluated before the operation runs: written
+    # out as an explicit expression when the symbols inside are declared real (`complex_parts.resolve`, checked).
+    COMPLEX_PARTS = "complex_parts"
 
 
 class Normalization(BaseModel):

@@ -6,7 +6,9 @@ No `eval`, `exec`, `compile` or `sympify` is involved, so no text from the user 
 executed.
 
 Accepted: numbers, names (symbols), `pi`, `E`, `I`, `+ - * / ** ^`, parentheses, and the
-functions listed in `build.FUNCTIONS` (plus `sqrt` and `root(x, n)`).
+functions listed in `build.FUNCTIONS` (plus `sqrt` and `root(x, n)`), and the calls `re(z)`, `im(z)` and
+`conjugate(z)` (`complex_parts.resolve` writes them out when the symbols inside are declared real; `re` and `im`
+without an argument stay ordinary names).
 """
 
 from __future__ import annotations
@@ -19,10 +21,19 @@ from typing import Any
 
 import sympy as sp
 
-from .build import CONSTANTS, FUNCTIONS, TEXT_FUNCTION_ALIASES, Builder, JetBinding, NotationLog
+from .build import (
+    COMPLEX_PARTS,
+    CONSTANTS,
+    FUNCTIONS,
+    TEXT_FUNCTION_ALIASES,
+    Builder,
+    JetBinding,
+    NotationLog,
+)
+from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
-from .notation.models import InputCode
+from .notation.models import InputCode, Normalization
 from .notation.transport import read_braced_exponents
 
 _MAX_AST_DEPTH = 100
@@ -42,6 +53,7 @@ def parse_text(
     jets: JetBinding | None = None,
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
+    normalizations: list[Normalization] | None = None,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -83,6 +95,11 @@ def parse_text(
             raise
         raise _syntax_error(text, builder, problems) from exc
     builder.check_tree(expr)
+    if builder.complex_parts:
+        expr, change = resolve(expr)
+        builder.check_tree(expr)
+        if change is not None and normalizations is not None:
+            normalizations.append(change)
     return expr
 
 
@@ -91,7 +108,18 @@ _TOKEN = re.compile(
     r"|(?P<name>[A-Za-z_][A-Za-z_0-9]*)|(?P<op>\*\*|[-+*/^(),\[\]{}=<>!.:;']|\S))"
 )
 _CALLABLE = frozenset(
-    {*FUNCTIONS, *TEXT_FUNCTION_ALIASES, "sqrt", "root", "log", "Sum", "Product", "Var", "Cov"}
+    {
+        *FUNCTIONS,
+        *TEXT_FUNCTION_ALIASES,
+        *COMPLEX_PARTS,
+        "sqrt",
+        "root",
+        "log",
+        "Sum",
+        "Product",
+        "Var",
+        "Cov",
+    }
 )
 
 
@@ -246,6 +274,10 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
             return b.jets.symbols[name]
         if name in b.functions:
             return b.declared_call(name, args)
+        if name in COMPLEX_PARTS:
+            if len(args) != 1:
+                raise ParseError(f"{name} takes exactly one argument")
+            return b.complex_part(name, args[0])
         if len(args) == 1:
             reading = b.distribution_reading(name)
             if reading in ("dirac_delta", "heaviside"):
