@@ -1216,3 +1216,54 @@ def test_derivations_only_skips_the_text_banks(tmp_path: Path) -> None:
         ["run", "--type", "derivation", "--apollo-repo", str(root), "--dry-run"]
     )
     assert cli._sources(args) == []  # the banks have no derivations
+
+
+# --- several hosts for one model ----------------------------------------------------------------------------
+
+
+class FakeMember:
+    def __init__(self, digest: str, label: str = "m") -> None:
+        self.label, self.identity = label, {"digest": digest}
+        self.started: list[str] = []
+        self.sent: list[tuple[str, str]] = []
+
+    async def start(self) -> str:
+        self.started.append(f"c{len(self.started) + 1}")
+        return self.started[-1]
+
+    async def send(self, conversation: str, text: str) -> Reply:
+        self.sent.append((conversation, text))
+        return Reply(text="ok", message={}, error="", seconds=0.0, model=dict(self.identity))
+
+    params = None
+    limits = None
+
+    async def close(self) -> None:
+        return None
+
+
+def test_a_pool_spreads_sessions_and_keeps_a_conversation_on_its_host() -> None:
+    a, b = FakeMember("d1"), FakeMember("d1")
+    pool = minerva.PooledMinerva([a, b])  # type: ignore[list-item]
+
+    async def go() -> None:
+        c1, c2 = await pool.start(), await pool.start()
+        await pool.send(c1, "hi")
+        await pool.send(c2, "there")
+        pool.finished(c1)
+        c3 = await pool.start()  # host 0 is free again
+        assert c3.startswith("h0:")
+
+    asyncio.run(go())
+    assert a.sent == [("c1", "hi")] and b.sent == [("c1", "there")]
+    assert pool.hosts == 2
+
+
+def test_a_pool_refuses_hosts_with_different_weights() -> None:
+    with pytest.raises(ValueError, match="same, known model digest"):
+        minerva.PooledMinerva([FakeMember("d1"), FakeMember("d2")])  # type: ignore[list-item]
+
+
+def test_turn_seconds_follow_the_server_default() -> None:
+    args = cli._parser().parse_args(["run", "--think", "--dry-run"])
+    assert args.turn_seconds is None  # resolved to 420 with --think, 180 without, in _backends

@@ -124,6 +124,11 @@ async def run_session(
             session.end_reason = "student_solved" if said.done == "solved" else "student_gave_up"
             break
     session.seconds = time.monotonic() - started
+    release = getattr(
+        minerva, "finished", None
+    )  # a pool of hosts frees the host for the next session
+    if release is not None:
+        release(conversation)
     return session
 
 

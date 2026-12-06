@@ -384,3 +384,62 @@ def inprocess_ollama(
         params=params,
         identity=identity,
     )
+
+
+class PooledMinerva:
+    """One model served by several hosts with the same weights: each session runs on the least busy host.
+
+    The sessions of one run are spread over the hosts so `--parallel N` can use them all; every member must
+    report the same digest (checked when the pool is built), so the results are one model's. A conversation
+    stays on the host it started on (its earlier turns live there).
+    """
+
+    def __init__(self, members: Sequence[InProcessMinerva]) -> None:
+        if not members:
+            raise ValueError("a pool needs at least one host")
+        digests = {str(m.identity.get("digest") or "") for m in members}
+        if len(digests) != 1 or "" in digests:
+            raise ValueError(
+                "every host of a pool must report the same, known model digest; got "
+                + ", ".join(sorted(d or "unknown" for d in digests))
+            )
+        self.members = list(members)
+        self.label = members[0].label
+        self.identity = dict(members[0].identity)
+        self._owner: dict[str, InProcessMinerva] = {}
+        self._active = [0] * len(self.members)
+
+    async def start(self) -> str:
+        index = min(range(len(self.members)), key=lambda i: self._active[i])
+        member = self.members[index]
+        conversation = f"h{index}:{await member.start()}"
+        self._owner[conversation] = member
+        self._active[index] += 1
+        return conversation
+
+    async def send(self, conversation: str, text: str) -> Reply:
+        member = self._owner[conversation]
+        return await member.send(conversation.split(":", 1)[1], text)
+
+    def finished(self, conversation: str) -> None:
+        member = self._owner.pop(conversation, None)
+        if member is not None:
+            self._active[self.members.index(member)] -= 1
+
+    @property
+    def params(
+        self,
+    ) -> Any:  # the run settings the report shows: every member runs with the same ones
+        return self.members[0].params
+
+    @property
+    def limits(self) -> Any:
+        return self.members[0].limits
+
+    @property
+    def hosts(self) -> int:
+        return len(self.members)
+
+    async def close(self) -> None:
+        for member in self.members:
+            await member.close()

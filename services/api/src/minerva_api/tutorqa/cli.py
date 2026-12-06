@@ -35,7 +35,13 @@ from .actors import (
     anthropic_client,
 )
 from .metrics import read_history
-from .minerva import HttpMinerva, InProcessMinerva, MinervaBackend, inprocess_ollama
+from .minerva import (
+    HttpMinerva,
+    InProcessMinerva,
+    MinervaBackend,
+    PooledMinerva,
+    inprocess_ollama,
+)
 from .problems import (
     SUBJECTS,
     FileSource,
@@ -105,7 +111,8 @@ def _parser() -> argparse.ArgumentParser:
     tgt.add_argument(
         "--ollama-url",
         default=os.environ.get("MINERVA_EVAL_BASE_URL"),
-        help="Ollama host for in-process models (env MINERVA_EVAL_BASE_URL)",
+        help="Ollama host(s) for in-process models, comma-separated to spread one model's sessions over "
+        "several hosts with the same weights (env MINERVA_EVAL_BASE_URL)",
     )
     tgt.add_argument(
         "--models", default="", help="comma-separated Ollama tags to run in process, side by side"
@@ -120,8 +127,9 @@ def _parser() -> argparse.ArgumentParser:
     tgt.add_argument(
         "--turn-seconds",
         type=float,
-        default=180.0,
-        help="time limit of one Minerva turn (in process)",
+        default=None,
+        help="time limit of one Minerva turn (in process); default as the server: 420 with --think, "
+        "else 180",
     )
 
     act = run.add_argument_group("student and judge")
@@ -189,18 +197,28 @@ def _backends(args: argparse.Namespace) -> list[MinervaBackend]:
         if not email or not password:
             raise SystemExit("set MINERVA_QA_EMAIL and MINERVA_QA_PASSWORD for the HTTP backend")
         backends.append(HttpMinerva(args.minerva_url, email, password, register=args.register))
+    hosts = [h.strip() for h in (args.ollama_url or "").split(",") if h.strip()]
+    seconds = args.turn_seconds or (420.0 if args.think else 180.0)
     for model in [m.strip() for m in args.models.split(",") if m.strip()]:
-        if not args.ollama_url:
+        if not hosts:
             raise SystemExit("--ollama-url is required for --models")
-        backends.append(
+        members = [
             inprocess_ollama(
-                args.ollama_url,
+                host,
                 model,
                 think=args.think,
                 num_predict=args.num_predict,
-                max_seconds=args.turn_seconds,
+                max_seconds=seconds,
             )
-        )
+            for host in hosts
+        ]
+        if len(members) == 1:
+            backends.append(members[0])
+            continue
+        try:
+            backends.append(PooledMinerva(members))
+        except ValueError as exc:
+            raise SystemExit(f"{model}: {exc}") from exc
     return backends
 
 
