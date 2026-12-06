@@ -27,7 +27,7 @@ git status --short && git diff --stat
 | anything | `make check` runs all of the above except Helm and images |
 
 `make check` is the same set as the CI jobs `python`, `tests`, `tests-api` and `web`. CI splits the pytest run over
-runner pods with `MINERVA_TEST_SHARD=i/n` (engine, handbook and scripts in 5 shards, API tests in 3, `-n 3`); unset runs everything.
+runner pods with `MINERVA_TEST_SHARD=i/n` (engine, handbook and scripts in 5 shards, API tests in 5, `-n 3`); unset runs everything.
 Heavy corpora are gated (`scripts/test_gates.json`): CI runs them only when the change can affect them, the nightly workflow
 runs them all, and a local run (`MINERVA_TEST_GATES` unset) runs them all. After touching engine or handbook source, run the gated
 modules of that area locally.

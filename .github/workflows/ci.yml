@@ -194,7 +194,7 @@ jobs:
           uv run pytest -n 3 --dist loadfile --durations=15 $(uv run python scripts/test_gates.py --modules "$GATE")
 
   tests-api:
-    name: Tests (API) ${{ matrix.shard }}/3
+    name: Tests (API) ${{ matrix.shard }}/5
     needs: changes
     if: ${{ needs.changes.outputs.python == 'true' }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'minerva-runners' }}
@@ -202,7 +202,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     env:
       # Forks have no PostgreSQL sidecar: the tests then use in-memory SQLite.
       MINERVA_TEST_DATABASE_URL: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'sqlite+pysqlite:///:memory:' || 'postgresql+psycopg://postgres@127.0.0.1:5432/postgres' }}
@@ -216,9 +216,9 @@ jobs:
       - run: uv sync --frozen
       # 3 workers, one PostgreSQL database each (`database_url_for_tests` in services/api/tests/conftest.py, created
       # on first use); `loadfile` keeps every test file on one worker. Each pod has its own PostgreSQL sidecar.
-      - name: API tests, shard ${{ matrix.shard }} of 3
+      - name: API tests, shard ${{ matrix.shard }} of 5
         env:
-          MINERVA_TEST_SHARD: ${{ matrix.shard }}/3
+          MINERVA_TEST_SHARD: ${{ matrix.shard }}/5
         run: uv run pytest -n 3 --dist loadfile --durations=15 services/api
 
   web:
