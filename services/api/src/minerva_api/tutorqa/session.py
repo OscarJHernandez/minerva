@@ -134,7 +134,10 @@ def counters(session: Session) -> dict[str, Any]:
     tools: Counter[str] = Counter()
     marks: Counter[str] = Counter()
     stops: Counter[str] = Counter()
-    accepted = tool_calls = 0
+    triggers: Counter[str] = Counter()
+    closings: Counter[str] = Counter()
+    cut_reply_chars: list[int] = []  # length of each reply whose turn stopped early
+    accepted = tool_calls = empty_searches = dead_end_refusals = 0
     errors: list[str] = []
     seconds: list[float] = []
     for turn in session.minerva_turns():
@@ -144,8 +147,19 @@ def counters(session: Session) -> dict[str, Any]:
         message = turn.message or {}
         if stop := message.get("stop_reason"):
             stops[str(stop)] += 1
+            if stop in EARLY_STOPS:
+                cut_reply_chars.append(len(str(message.get("text") or "")))
+        debug = message.get("debug") or {}
+        if debug.get("stop_trigger"):
+            triggers[str(debug["stop_trigger"])] += 1
+        if debug.get("closing"):
+            closings[str(debug["closing"])] += 1
         for step in message.get("trace") or []:
             tool_calls += 1
+            if step.get("status") == "no_results":
+                empty_searches += 1
+            if step.get("policy") == "dead_end":
+                dead_end_refusals += 1
             tools[str(step.get("name"))] += 1
             status = str(step.get("status") or "unknown")
             statuses[status] += 1
@@ -176,6 +190,11 @@ def counters(session: Session) -> dict[str, Any]:
         "contradicted_formulas": marks.get("contradicted", 0),
         "stop_reasons": dict(stops),
         "early_stops": sum(n for s, n in stops.items() if s in EARLY_STOPS),
+        "stop_triggers": dict(triggers),
+        "closings": dict(closings),
+        "cut_reply_chars": cut_reply_chars,
+        "empty_searches": empty_searches,
+        "dead_end_refusals": dead_end_refusals,
         "errors": errors,
     }
 

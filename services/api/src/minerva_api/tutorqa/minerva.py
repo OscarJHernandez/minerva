@@ -367,6 +367,14 @@ def inprocess_ollama(
     ctx.engine.warm_up()
     identity = model_identity("ollama", model, base_url) or {"name": model, "known": False}
     identity = {k: v for k, v in identity.items() if "url" not in k and "host" not in k}
+    # The parameters the turns are sent with (thinking, reply budget, window): a run with other settings
+    # than the deployed chart measures another configuration, and the report says which was used.
+    identity["settings"] = {
+        "think": bool(params.think),
+        "num_predict": params.num_predict,
+        "num_ctx": params.num_ctx,
+        "temperature": getattr(params, "temperature", None),
+    }
     label = f"{model}{' (thinking)' if params.think else ''}"
     return InProcessMinerva(
         llm,

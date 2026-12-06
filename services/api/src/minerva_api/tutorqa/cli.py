@@ -27,6 +27,7 @@ from typing import Any
 from .actors import (
     DEFAULT_JUDGE_MODEL,
     DEFAULT_STUDENT_MODEL,
+    MODES,
     ClaudeJudge,
     ClaudeStudent,
     ScriptedJudge,
@@ -113,6 +114,13 @@ def _parser() -> argparse.ArgumentParser:
     act = run.add_argument_group("student and judge")
     act.add_argument("--student-model", default=DEFAULT_STUDENT_MODEL)
     act.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
+    act.add_argument(
+        "--mode",
+        choices=MODES,
+        default="tutor",
+        help="tutor: a student who wants to reach the answer; assist: a graduate student who wants help, "
+        "not the solution, and the judge also grades whether Minerva left the work to them",
+    )
     act.add_argument("--max-turns", type=int, default=6, help="student messages per session")
     act.add_argument("--parallel", type=int, default=2, help="sessions at once")
     act.add_argument(
@@ -221,8 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         judge: Any = ScriptedJudge()
     else:
         client = anthropic_client()
-        student = ClaudeStudent(client, args.student_model, seed=args.seed)
-        judge = ClaudeJudge(client, args.judge_model)
+        student = ClaudeStudent(client, args.student_model, seed=args.seed, mode=args.mode)
+        judge = ClaudeJudge(client, args.judge_model, mode=args.mode)
     out = Path(args.out)
     history = Path(args.history) if args.history else out / "history.jsonl"
     print(
@@ -240,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
             max_turns=args.max_turns,
             parallel=args.parallel,
             missing=missing,
+            mode=args.mode,
         )
     )
     return 0

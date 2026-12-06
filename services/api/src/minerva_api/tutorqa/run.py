@@ -73,6 +73,7 @@ async def run_all(
     parallel: int = 2,
     missing: dict[str, str] | None = None,
     progress: Progress = print,
+    mode: str = "tutor",
 ) -> dict[str, Any]:
     started = datetime.now(UTC)
     run_id = started.strftime("%Y%m%d-%H%M%S")
@@ -128,6 +129,7 @@ async def run_all(
         "judge_model": judge.model,
         "seed": seed,
         "max_turns": max_turns,
+        "mode": mode,
         "subjects": sorted({p.subject for p in problems}),
         "problems": len(problems),
         "backends": identities,

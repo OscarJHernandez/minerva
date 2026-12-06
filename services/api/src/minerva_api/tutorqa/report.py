@@ -52,7 +52,7 @@ def render(
     lines += [
         f"Started {meta.get('started', '?')}; Minerva commit `{meta.get('minerva_commit', '?')}`; "
         f"student `{meta.get('student_model')}`, judge `{meta.get('judge_model')}`; seed {meta.get('seed')}; "
-        f"up to {meta.get('max_turns')} student messages per session.",
+        f"up to {meta.get('max_turns')} student messages per session; mode {meta.get('mode', 'tutor')}.",
         "",
         "**Solved** means the judge found a complete, correct answer reached with Minerva's help; **helped** "
         "includes partial progress. Intervals are Wilson 95%. Judgments are a cheap model's reading: use them "
@@ -83,6 +83,8 @@ def render(
     lines.append("")
     lines += _model_identities(meta)
     lines += _head_to_head(scores)
+    lines += _turn_limits(scores)
+    lines += _assist(scores)
 
     # By subject.
     subjects = sorted({s for doc in summary.values() for s in doc["subjects"]})
@@ -114,7 +116,86 @@ def _model_identities(meta: dict[str, Any]) -> list[str]:
             for k in ("base_model", "family", "parameter_size", "quantization", "digest", "name")
             if ident.get(k)
         ]
+        settings = ident.get("settings") or {}
+        if settings:
+            bits.append("run with " + ", ".join(f"{k}={settings[k]}" for k in sorted(settings)))
         out.append(f"- **{label}**: " + (", ".join(bits) if bits else "not reported"))
+    return [*out, ""]
+
+
+def _assist(scores: Sequence[SessionScore]) -> list[str]:
+    """Assist mode: did Minerva help the student do the work, or do it for them?"""
+    graded = [s for s in scores if s.student_ownership is not None]
+    if not graded:
+        return []
+    by_backend: dict[str, list[SessionScore]] = defaultdict(list)
+    for s in graded:
+        by_backend[s.backend].append(s)
+    out = [
+        "## Assisting, not solving",
+        "",
+        "The student wanted help, not the solution. **Solved by the student** counts sessions solved without "
+        "Minerva giving the solution away. Ownership (1 Minerva did the work, 5 the student did it) and tool "
+        "support (1 none, 5 the tools checked or computed what each step needed) are the judge's 1-5 scores.",
+        "",
+        "| Model | Sessions | Solved by the student | Gave the solution away | Ownership | Tool support |",
+        "|---|---|---|---|---|---|",
+    ]
+    for backend, items in sorted(by_backend.items()):
+        n = len(items)
+        own = sum(1 for s in items if s.solved and not s.gave_away_solution)
+        gave = sum(1 for s in items if s.gave_away_solution)
+        mean_own = sum(s.student_ownership or 0 for s in items) / n
+        support = [s.tool_support for s in items if s.tool_support is not None]
+        mean_support = f"{sum(support) / len(support):.2f}" if support else "-"
+        out.append(
+            f"| {backend} | {n} | {own} ({_pct(own / n)}) | {gave} ({_pct(gave / n)}) | "
+            f"{mean_own:.2f} | {mean_support} |"
+        )
+    return [*out, ""]
+
+
+def _turn_limits(scores: Sequence[SessionScore]) -> list[str]:
+    """How Minerva's turns ended, per model: a turn cut by a limit hands the student whatever the last call
+    wrote, so how it closed and how long that reply was decide whether the session can still be solved."""
+    by_backend: dict[str, list[SessionScore]] = defaultdict(list)
+    for s in scores:
+        by_backend[s.backend].append(s)
+    if not any(sum(s.stop_reasons.values()) for s in scores):
+        return []
+    out = [
+        "## Turn limits",
+        "",
+        "A cut turn stopped at a step, tool-call, time or repeated-call limit. **Closing** is how it ended: "
+        "`model_wrap_up` (one last call without tools wrote the reply), `server_summary` (Minerva's fixed "
+        "text) or `none`. **Dead ends** are calls refused because the tool kept answering without a new "
+        "result.",
+        "",
+        "| Model | Turns | Cut turns | Stop reasons | Closings | Median reply after a cut (chars) | "
+        "Sessions with a cut: solved | Empty handbook searches | Dead-end refusals |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for backend, items in sorted(by_backend.items()):
+        stops: Counter[str] = Counter()
+        closings: Counter[str] = Counter()
+        chars: list[int] = []
+        for s in items:
+            stops.update(s.stop_reasons)
+            closings.update(s.closings)
+            chars.extend(s.cut_reply_chars)
+        cut_sessions = [s for s in items if s.cut_reply_chars]
+        solved_cut = sum(1 for s in cut_sessions if s.solved)
+        early = {k: v for k, v in stops.items() if k != "completed"}
+        chars.sort()
+        median = chars[len(chars) // 2] if chars else "-"
+        out.append(
+            f"| {backend} | {sum(stops.values())} | {len(chars)} | "
+            + (", ".join(f"{k} {v}" for k, v in sorted(early.items())) or "-")
+            + " | "
+            + (", ".join(f"{k} {v}" for k, v in sorted(closings.items())) or "-")
+            + f" | {median} | {solved_cut}/{len(cut_sessions)} | "
+            f"{sum(s.empty_searches for s in items)} | {sum(s.dead_end_refusals for s in items)} |"
+        )
     return [*out, ""]
 
 

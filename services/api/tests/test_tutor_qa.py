@@ -1041,3 +1041,72 @@ def test_a_replay_takes_every_problem_of_the_file_unless_asked_for_fewer(tmp_pat
 
     assert problems_run() == 5
     assert problems_run("--per-subject", "2") == 2
+
+
+# --- assist mode and turn limits ----------------------------------------------------------------------------
+
+
+def test_assist_mode_student_and_judge_prompts() -> None:
+    client = fake_client(text_response("my step"))
+    student = ClaudeStudent(client, mode="assist")
+    asyncio.run(student.next_message(text_problem(), [], last=False))
+    system = client.messages.calls[0]["system"]
+    assert system == actors.ASSIST_STUDENT_SYSTEM and "not the solution" in system
+    assert "\\int_0^1" in system  # one backslash reaches the model, as in tutor mode
+    v = verdict()
+    jclient = fake_client(
+        SimpleNamespace(parsed_output=v, usage=SimpleNamespace(input_tokens=1, output_tokens=1))
+    )
+    asyncio.run(
+        ClaudeJudge(jclient, mode="assist").grade(JudgeInput(problem=text_problem(), transcript=""))
+    )
+    assert jclient.messages.calls[0]["system"].endswith(actors.ASSIST_JUDGE_RULES)
+    assert "solved_for_student" in actors.JUDGE_CATEGORIES
+    assert v.gave_away_solution is None and v.student_ownership is None  # tutor-mode defaults
+
+
+def test_counters_read_how_cut_turns_closed() -> None:
+    s = session.Session(problem=text_problem(), backend="m")
+    s.turns = [
+        session.Turn("student", "q"),
+        session.Turn(
+            "minerva",
+            "r",
+            seconds=1.0,
+            message={
+                "stop_reason": "repeated_calls",
+                "text": "x" * 120,
+                "debug": {"stop_trigger": "unproductive_streak", "closing": "model_wrap_up"},
+                "trace": [
+                    {"name": "search_handbook", "status": "no_results"},
+                    {"name": "search_handbook", "status": "skipped", "policy": "dead_end"},
+                ],
+            },
+        ),
+    ]
+    c = session.counters(s)
+    assert c["stop_triggers"] == {"unproductive_streak": 1}
+    assert c["closings"] == {"model_wrap_up": 1} and c["cut_reply_chars"] == [120]
+    assert c["empty_searches"] == 1 and c["dead_end_refusals"] == 1
+    sc = metrics.score(s, verdict(gave_away_solution=True, student_ownership=2, tool_support=4))
+    assert sc.cut_reply_chars == [120] and sc.gave_away_solution is True
+    meta = {"run_id": "r", "backends": {}, "mode": "assist"}
+    text = report.render(meta, metrics.summarize([sc]), [sc], [], [], None)
+    assert "## Turn limits" in text and "model_wrap_up 1" in text and "| 120 |" in text
+    assert (
+        "## Assisting, not solving" in text
+        and "| m | 1 | 0 (0%) | 1 (100%) | 2.00 | 4.00 |" in text
+    )
+    assert "mode assist" in text
+
+
+def test_report_has_no_assist_or_limit_sections_without_their_data() -> None:
+    text = render_for(("alpha",))
+    assert "## Assisting, not solving" not in text
+
+
+def test_previous_run_must_share_the_mode() -> None:
+    a = {"backend": "m", "run_id": "1", "started": "1", "outcomes": {"p": 1}, "mode": "tutor"}
+    b = {"backend": "m", "run_id": "2", "started": "2", "outcomes": {"p": 1}, "mode": "assist"}
+    assert metrics.previous_of([a, b], b) is None
+    assert metrics.previous_of([a, b], {**b, "mode": "tutor"}) == a

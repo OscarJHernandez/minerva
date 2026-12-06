@@ -49,6 +49,17 @@ class SessionScore:
     contradicted_formulas: int
     end_reason: str
     categories: list[str] = field(default_factory=list)  # judge's and deterministic, de-duplicated
+    # How turns ended (stop reason and how a cut turn closed) and what a cut left the student; added after
+    # the first runs, so older score files load with the defaults.
+    stop_reasons: dict[str, int] = field(default_factory=dict)
+    closings: dict[str, int] = field(default_factory=dict)
+    cut_reply_chars: list[int] = field(default_factory=list)
+    empty_searches: int = 0
+    dead_end_refusals: int = 0
+    # Assist mode only (None in tutor mode): the judge's reading of who did the work.
+    gave_away_solution: bool | None = None
+    student_ownership: int | None = None
+    tool_support: int | None = None
     summary: str = ""  # judge's words: kept in the run folder, never in the history
     fix_suggestion: str = ""
 
@@ -89,6 +100,14 @@ def score(session: Session, verdict: Verdict | None) -> SessionScore:
         contradicted_formulas=c["contradicted_formulas"],
         end_reason=c["end_reason"],
         categories=cats,
+        stop_reasons=dict(c["stop_reasons"]),
+        closings=dict(c["closings"]),
+        cut_reply_chars=list(c["cut_reply_chars"]),
+        empty_searches=c["empty_searches"],
+        dead_end_refusals=c["dead_end_refusals"],
+        gave_away_solution=verdict.gave_away_solution if verdict else None,
+        student_ownership=verdict.student_ownership if verdict else None,
+        tool_support=verdict.tool_support if verdict else None,
         summary=verdict.summary if verdict else "",
         fix_suggestion=verdict.fix_suggestion if verdict else "",
     )
@@ -273,6 +292,8 @@ def previous_of(history: Sequence[dict[str, Any]], entry: dict[str, Any]) -> dic
         h
         for h in history
         if h.get("backend") == entry.get("backend")
+        and h.get("mode", "tutor")
+        == entry.get("mode", "tutor")  # assist and tutor runs are not a trend
         and h.get("run_id") != entry.get("run_id")
         and str(h.get("started", "")) < str(entry.get("started", "~"))
         and set(h.get("outcomes", {})) & set(entry.get("outcomes", {}))

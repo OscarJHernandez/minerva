@@ -52,7 +52,15 @@ What a live run needs, all from the environment or the command line and never fr
     and retries on 429.
   - `--ollama-url` with `--models a,b,...`, to run the real agent loop, tools and checks in this process on
     each named Ollama model. This is how models are compared without redeploying. `--think` and
-    `--num-predict` apply to all of them.
+    `--num-predict` apply to all of them. Match the deployed chart's settings (the deployment runs with
+    thinking on and a reply budget): a run without them measures another configuration. The report lists
+    the settings each model ran with.
+- **The mode**, `--mode tutor` (default: a student who wants to reach the answer) or `--mode assist`: a
+  graduate student who wants help exploring the problem, not its solution, and does each step themselves.
+  Minerva is meant to assist, not to solve everything for them, so the judge also grades whether it gave the
+  solution away (`gave_away_solution`, category `solved_for_student`), who did the work
+  (`student_ownership`, 1-5) and how well the tools supported each step (`tool_support`, 1-5). The report
+  adds an "Assisting, not solving" table. Runs of different modes are never compared as a trend.
 
 ```bash
 # The deployed Minerva, two problems per subject
@@ -62,6 +70,11 @@ uv run --with anthropic python scripts/tutor_qa.py run --minerva-url "$MINERVA_Q
 # Several models side by side, on the problems of an earlier run
 uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
     --models qwen3.5:35b,qwen4:35b-a3b --problems-file qa-runs/<run>/problems.jsonl
+
+# A graduate student who wants help, not the solution: ten problems per subject, one model, production settings
+uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
+    --models qwen4:35b-a3b --think --num-predict 4096 --mode assist --per-subject 10 --parallel 1 \
+    --problems-api "$APOLLO_PROBLEMS_API" --apollo-repo ~/Projects/apollo-lyceum
 
 uv run python scripts/tutor_qa.py trend              # every model's solve rate over time
 uv run python scripts/tutor_qa.py report qa-runs/<run>   # rebuild a report (refreshes the trends)
@@ -95,8 +108,14 @@ stronger judge (`--judge-model claude-sonnet-5-5`) is more reliable, at about 20
     sign test on the problems that changed. It says "better", "worse" or "within noise".
   - A rate that moves on a different problem set is not progress. Rerun the same `problems.jsonl` to measure
     a change.
+- **Turn limits** shows, per model, how Minerva's turns ended: the stop reasons, how a cut turn closed
+  (`model_wrap_up`, `server_summary`, `none`, from `debug.closing`), the median length of the reply after a
+  cut, how many sessions with a cut were still solved, the empty handbook searches and the calls refused as
+  dead ends. A model that calls tools first and writes its answer last depends on how a cut turn closes.
 - **What to fix** ranks categories by how many sessions they appeared in. For each one it gives where in
   Minerva to look, the judge's most frequent fix suggestions, and example sessions to open.
+
+Results of past runs: [2026-12-06, Qwen 3.5 against Qwen 4](benchmarks/tutor-qa-2026-12-06.md).
 
 ## Limits
 

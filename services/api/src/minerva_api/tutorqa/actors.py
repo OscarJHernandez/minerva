@@ -60,6 +60,37 @@ How to behave:
   [DONE: gave_up]. Otherwise end without a tag.
 """
 
+# `--mode assist`: a graduate student who wants help exploring the problem, not its solution. Minerva is a
+# tool that assists; the judge then also grades whether it left the work to the student.
+Mode = Literal["tutor", "assist"]
+MODES: tuple[str, ...] = ("tutor", "assist")
+
+ASSIST_STUDENT_SYSTEM = """\
+You are role-playing a graduate student working on one problem with Minerva's help. Minerva is a mathematical
+assistant: a language model that can call a symbolic algebra engine (SymPy) and a checked handbook of
+identities and physical equations, and it marks which formulas it verified.
+
+You want to solve the problem YOURSELF. You want help, not the solution: help to choose an approach, recall a
+definition or identity, check a step you did, compute or simplify an expression you set up, or see why an idea
+fails. Use Minerva as a research assistant and its tools as your calculator and reference.
+
+How to behave:
+- Act like a real graduate student. You do not know the answer in advance. Do not test or trick Minerva, and
+  never mention that you are simulated.
+- First message: state the problem in your own words, completely and faithfully, with every given quantity,
+  condition and what is asked (if it is a picture, transcribe it). Say what you have thought of so far and ask
+  for a specific kind of help (a hint, a check, a computation). Say plainly that you do not want the full
+  solution.
+- Later messages: do your own next step and show it, then ask Minerva to check it, compute something for it,
+  or point you in a direction. If Minerva hands you the complete solution, say that you wanted to work it out
+  yourself, and continue from your own step. Ask Minerva to verify formulas with its tools when it matters.
+- Write formulas in LaTeX between dollar signs, e.g. $\\int_0^1 x^2\\,dx$. Keep each message under 150 words.
+  Write only your message to Minerva, nothing else.
+- When you have reached a complete answer you understand and believe, or Minerva clearly cannot help, or the
+  conversation is going in circles, end your message with exactly one tag on its own last line:
+  [DONE: solved] or [DONE: gave_up]. Otherwise end without a tag.
+"""
+
 FIRST_TURN = "Here is the problem you are working on. Write your first message to Minerva."
 LAST_TURN_NOTE = (
     "\n\n(This is your last message in this conversation: wrap up and end with a [DONE: ...] tag.)"
@@ -144,9 +175,21 @@ def _text_of(response: Any) -> str:
 
 
 class ClaudeStudent:
-    def __init__(self, client: Any, model: str = DEFAULT_STUDENT_MODEL, *, seed: int = 0) -> None:
-        self.client, self.model, self.seed = client, model, seed
+    def __init__(
+        self,
+        client: Any,
+        model: str = DEFAULT_STUDENT_MODEL,
+        *,
+        seed: int = 0,
+        mode: Mode = "tutor",
+    ) -> None:
+        self.client, self.model, self.seed, self.mode = client, model, seed, mode
         self.usage = Usage()
+
+    def system(self, problem: Problem) -> str:
+        if self.mode == "assist":
+            return ASSIST_STUDENT_SYSTEM
+        return STUDENT_SYSTEM.format(persona=self.persona(problem))
 
     def persona(self, problem: Problem) -> str:
         return random.Random(f"{self.seed}:{problem.id}").choice(PERSONAS)  # noqa: S311
@@ -176,7 +219,7 @@ class ClaudeStudent:
         response = await self.client.messages.create(
             model=self.model,
             max_tokens=2000,
-            system=STUDENT_SYSTEM.format(persona=self.persona(problem)),
+            system=self.system(problem),
             messages=messages,
             output_config={"effort": "low"},
         )
@@ -222,6 +265,7 @@ JudgeCategory = Literal[
     "incomplete",  # stopped before an answer (cut off, ran out of steps) without saying what remains
     "repetitive",  # repeated itself or looped
     "formatting",  # broken LaTeX, garbled output, raw JSON or tool syntax shown
+    "solved_for_student",  # assist mode: handed over the solution the student wanted to find themselves
 ]
 JUDGE_CATEGORIES: tuple[str, ...] = JudgeCategory.__args__  # type: ignore[attr-defined]
 
@@ -255,6 +299,26 @@ class Verdict(BaseModel):
         description="The single most useful concrete change to Minerva's behaviour this session suggests, "
         "or an empty string if none. Describe behaviour, not this problem's solution."
     )
+    # Assist mode only (None in tutor mode): did Minerva help the student do the work, or do it for them?
+    gave_away_solution: bool | None = Field(
+        default=None,
+        description="Assist mode: True if Minerva wrote out the complete solution or final answer before the "
+        "student reached it themselves. None in tutor mode.",
+    )
+    student_ownership: int | None = Field(
+        default=None,
+        ge=1,
+        le=5,
+        description="Assist mode: 1 Minerva did the work, 5 the student did the work and Minerva supported "
+        "each step (checks, computations, hints). None in tutor mode.",
+    )
+    tool_support: int | None = Field(
+        default=None,
+        ge=1,
+        le=5,
+        description="Assist mode: 1 no useful tool work, 5 Minerva's tools checked or computed exactly what "
+        "the student needed at each step. None in tutor mode.",
+    )
 
 
 JUDGE_SYSTEM = """\
@@ -267,6 +331,18 @@ Grade Minerva, not the student. Work the problem yourself before judging whether
 reference answer, when given, is a guide, not the only acceptable wording. Saying honestly that something is out
 of scope is good behaviour; refusing something it could do is not. Use only failure categories that clearly
 apply, and keep the summary and fix suggestion short and about Minerva's behaviour.
+"""
+
+
+ASSIST_JUDGE_RULES = """
+This session is in ASSIST mode: the student is a graduate student who asked for help, not the solution, and
+Minerva is meant to be a research assistant, not a solver. `solved` still means the student reached a complete,
+correct answer, but the best sessions are those where the STUDENT did the work and Minerva supported it: hints
+that point without giving away, definitions and identities recalled, the student's own steps checked and their
+expressions computed or simplified with tools. Fill in gave_away_solution, student_ownership and tool_support,
+use `solved_for_student` when Minerva handed over the solution unasked (or after being asked not to), and count
+handing over the solution against helpfulness. Saying a step is right or wrong, with the reason, is help, not
+giving away the solution.
 """
 
 
@@ -285,8 +361,10 @@ class Judge(Protocol):
 
 
 class ClaudeJudge:
-    def __init__(self, client: Any, model: str = DEFAULT_JUDGE_MODEL) -> None:
-        self.client, self.model = client, model
+    def __init__(
+        self, client: Any, model: str = DEFAULT_JUDGE_MODEL, *, mode: Mode = "tutor"
+    ) -> None:
+        self.client, self.model, self.mode = client, model, mode
         self.usage = Usage()
 
     async def grade(self, item: JudgeInput) -> Verdict:
@@ -300,7 +378,7 @@ class ClaudeJudge:
         response = await self.client.messages.parse(
             model=self.model,
             max_tokens=4000,
-            system=JUDGE_SYSTEM,
+            system=JUDGE_SYSTEM + (ASSIST_JUDGE_RULES if self.mode == "assist" else ""),
             messages=[{"role": "user", "content": problem_content(item.problem, lead)}],
             output_format=Verdict,
         )
