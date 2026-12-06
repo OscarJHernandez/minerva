@@ -240,4 +240,23 @@
   statement_latex: 'Z_N = \lambda_{+}^{N} + \lambda_{-}^{N},\quad \lambda_{\pm} = \mathrm{e}^{\beta J}\cosh\beta h \pm \sqrt{\mathrm{e}^{2\beta J}\sinh^{2}\beta h + \mathrm{e}^{-2\beta J}}'
   validity: "Ring of N spins with H = -J sum s_i s_{i+1} - h sum s_i. The matrix has positive entries, so lambda_+ is simple and dominant: f = -(1/beta) ln lambda_+ per site as N grows, analytic in beta."
   keywords: [ising, transfer matrix, one dimension, thermodynamic limit]
+- id: statmech.ising_energy
+  title: Ising model energy (Hamiltonian) on a graph
+  kind: equation
+  chapter: physics.thermodynamics
+  section: lattice
+  verification: stated
+  statement_latex: 'H(\mathbf{s}) = -J\sum_{\langle ij\rangle} s_i s_j - h\sum_{i} s_i,\quad s_i \in \{-1, +1\}'
+  validity: "Spins s_i = +1 or -1 on the vertices of a graph G = (V, E). The first sum runs once over each edge <ij> of E (nearest neighbours on a lattice), the second over the vertices. J > 0 is ferromagnetic (aligned neighbours have lower energy), J < 0 antiferromagnetic; h is an external field in energy units. Conventions differ: some texts give each edge its own coupling J_ij, or sum over ordered pairs with a factor 1/2. A configuration has Boltzmann weight exp(-beta H)."
+  keywords: [ising model, energy, hamiltonian, spins, graph, edges, nearest neighbours, coupling, external field, ferromagnet, antiferromagnet, lattice]
+  notes: "See statmech.ising_chain_partition_function for the chain on a ring and statmech.potts_energy for q states."
+- id: statmech.potts_energy
+  title: Potts model energy (Hamiltonian) on a graph
+  kind: equation
+  chapter: physics.thermodynamics
+  section: lattice
+  verification: stated
+  statement_latex: 'H(\boldsymbol{\sigma}) = -J\sum_{\langle ij\rangle} \delta_{\sigma_i \sigma_j},\quad \sigma_i \in \{1, \dots, q\}'
+  validity: "q-state Potts model on a graph G = (V, E): each vertex takes one of q states and every edge <ij> whose two ends are in the same state lowers the energy by J (Kronecker delta of the two states). For q = 2, writing s_i = +1 or -1, the delta equals (1 + s_i s_j)/2, so the two-state Potts model is the Ising model with coupling J/2 and no field, shifted by the constant -J |E|/2. An external field adds -h sum over i of the delta of sigma_i and one chosen state."
+  keywords: [potts model, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
 

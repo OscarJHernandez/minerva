@@ -117,3 +117,22 @@
   statement_latex: '\int \sin^2 x\,dx = \frac{x}{2} - \frac{\sin 2x}{4} + C'
   check: {kind: antiderivative, integrand: "sin(x)**2", antiderivative: "x/2 - sin(2*x)/4", variable: x}
   keywords: [integral, sine, square, power reduction]
+- id: deriv.implicit_function
+  title: Implicit function theorem (one equation)
+  kind: theorem
+  chapter: math.derivatives
+  section: implicit
+  verification: stated
+  statement_latex: 'F(x_0, y_0) = 0,\ \ \frac{\partial F}{\partial y}(x_0, y_0) \neq 0 \;\Rightarrow\; y = y(x)\ \text{near}\ x_0,\quad y''(x) = -\frac{\partial F / \partial x}{\partial F / \partial y}'
+  validity: "F continuously differentiable near (x_0, y_0). If the partial derivative with respect to y is nonzero there, F(x, y) = 0 defines y as a unique continuously differentiable function of x near x_0, and implicit differentiation gives its derivative. A zero partial derivative does not prove that no such function exists: the theorem then says nothing."
+  keywords: [implicit function theorem, implicit differentiation, nonzero partial derivative, condition, local solvability]
+  notes: "See deriv.implicit_function_2x2 for two equations in two unknowns."
+- id: deriv.implicit_function_2x2
+  title: Implicit function theorem for two equations (Jacobian condition)
+  kind: theorem
+  chapter: math.derivatives
+  section: implicit
+  verification: stated
+  statement_latex: '\frac{\partial(F,G)}{\partial(u,v)} = \begin{vmatrix} F_u & F_v \\ G_u & G_v \end{vmatrix} \neq 0 \;\Rightarrow\; \frac{\partial u}{\partial x} = -\frac{\partial(F,G)/\partial(x,v)}{\partial(F,G)/\partial(u,v)},\quad \frac{\partial v}{\partial x} = -\frac{\partial(F,G)/\partial(u,x)}{\partial(F,G)/\partial(u,v)}'
+  validity: "F(x, y, u, v) = 0 and G(x, y, u, v) = 0 with F and G continuously differentiable near a point where both vanish. If the Jacobian determinant of (F, G) with respect to the unknowns (u, v) is nonzero at that point, the two equations define u(x, y) and v(x, y) uniquely near it, continuously differentiable; their partial derivatives follow from Cramer's rule applied to the differentiated equations (for y, replace x by y). A zero Jacobian does not prove that no solution functions exist: the theorem then says nothing. In general: n equations in n unknowns with an invertible Jacobian matrix."
+  keywords: [implicit function theorem, jacobian, jacobian determinant, jacobian condition, nonzero determinant, two equations, cramer rule, implicit differentiation, partial derivatives, local solvability]
