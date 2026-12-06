@@ -112,6 +112,61 @@ def test_a_nonlinear_recurrence_is_refused_with_its_reason(ctx: ToolContext) -> 
     assert out.evidence is not None and not out.evidence.accepted
 
 
+BENCHMARK: dict[str, Any] = {
+    "equation": r"(n+1)(n+2) x_{n} = 4(n+1)(n+3) x_{n-1} - 4(n+2)(n+3) x_{n-2}",
+    "sequence": "x",
+    "index": "n",
+    "conditions": ["x_{0} = 3", "x_{1} = 4"],
+}
+
+
+def test_polynomial_coefficients_give_a_verified_closed_form_that_says_where_it_starts(
+    ctx: ToolContext,
+) -> None:
+    out = execute("solve_recurrence", BENCHMARK, ctx)
+    assert out.status == "ok", out.for_model
+    assert out.known_latex and out.known_latex[0].startswith("x_{n} = ")
+    assert "the formula holds from index 0 on" in out.for_model
+    assert r"n \geq 0" in out.for_model
+    assert out.card.data["valid_from"] == 0
+    assert out.evidence is not None and out.evidence.accepted
+
+
+def test_a_recurrence_with_no_closed_form_found_is_not_shown_and_never_says_none_exists(
+    ctx: ToolContext,
+) -> None:
+    out = execute(
+        "solve_recurrence",
+        {
+            "equation": "y_{n} = n y_{n-1} + 1",
+            "sequence": "y",
+            "index": "n",
+            "conditions": ["y_{0} = 1"],
+        },
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert "reason: no_closed_form" in out.for_model
+    assert "does not mean none exists" in out.for_model
+    assert out.known_latex == []
+
+
+def test_a_vanishing_leading_coefficient_is_refused_with_its_typed_reason(ctx: ToolContext) -> None:
+    out = execute(
+        "solve_recurrence",
+        {
+            "equation": r"(n-1) y_{n+2} = (n^2+3n-2) y_{n+1} - 2n(n+1) y_{n}",
+            "sequence": "y",
+            "index": "n",
+            "conditions": ["y_{0} = 2", "y_{1} = 3"],
+        },
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert "reason: singular_index" in out.for_model
+    assert out.known_latex == []
+
+
 def test_an_unreadable_condition_carries_its_typed_code(ctx: ToolContext) -> None:
     out = execute("solve_recurrence", {**GAMBLER, "conditions": ["P_{m} = 1"]}, ctx)
     assert out.status == "parse_error"

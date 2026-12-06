@@ -5239,13 +5239,14 @@ from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa:
 
 TOOLS["solve_recurrence"] = Tool(
     "solve_recurrence",
-    "Solve a LINEAR recurrence with constant coefficients in one integer index (difference equation), such as "
-    "gambler's ruin `P_{m} = p P_{m+1} + q P_{m-1}` or Fibonacci, homogeneous or with a polynomial or "
+    "Solve a LINEAR recurrence with constant or polynomial coefficients in one integer index (difference "
+    "equation), such as gambler's ruin `P_{m} = p P_{m+1} + q P_{m-1}`, Fibonacci or `n x_{n} = (n+1) x_{n-1}` "
+    "(polynomial coefficients: orders 1 and 2), homogeneous or with a polynomial or "
     "exponential right side, with the user's initial or two-point boundary conditions. Without conditions it "
     "returns the general solution with arbitrary constants C_1, C_2 (a family): never invent conditions. A "
     "closed form is shown only after iterating the recurrence at sampled parameters agrees; it reports where "
     "the formula is valid (p != q) and solves the excluded case (p = q) separately. Nonlinear, "
-    "variable-coefficient or several-index recurrences are refused with a reason.",
+    "other variable-coefficient or several-index recurrences are refused with a reason.",
     SolveRecurrenceArgs,
     run_solve_recurrence,
 )

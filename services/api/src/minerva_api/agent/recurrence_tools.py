@@ -1,4 +1,4 @@
-"""Agent tool `solve_recurrence`: a linear recurrence with constant coefficients in one integer index.
+"""Agent tool `solve_recurrence`: a linear recurrence with constant or polynomial coefficients in one integer index.
 
 The recurrence, the sequence and index names, the conditions and any relation between parameters are the USER's:
 the schema has no default for a condition and the tool text tells the model never to invent one. Without
@@ -117,6 +117,11 @@ def run_solve_recurrence(args: SolveRecurrenceArgs, ctx: ToolContext) -> ToolOut
                     given=len(report.conditions_latex),
                     order=report.order,
                 )
+            )
+        if report.valid_from is not None:
+            lines.append(
+                f"the coefficients depend on the index: the formula holds from index {report.valid_from} on "
+                "(earlier terms, if any, are the user's conditions); say so with the result"
             )
         if report.roots_latex:
             lines.append("characteristic roots: " + ", ".join(f"${r}$" for r in report.roots_latex))
