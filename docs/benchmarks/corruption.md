@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1029 corrupted calls over 177 reference calls (39 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1016 recovered without a model call (98.7%), 13 diagnosed.
+1039 corrupted calls over 177 reference calls (39 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1026 recovered without a model call (98.8%), 13 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | derivative:leibniz | 3 | 0 | 0 | 3 | 0 | 0 |
 | derivative:spaced | 3 | 3 | 0 | 0 | 0 | 0 |
 | derivative:upper | 3 | 3 | 0 | 0 | 0 | 0 |
+| names:latex_greek | 10 | 0 | 10 | 0 | 0 | 0 |
 | shape:assignment_prefix | 23 | 0 | 23 | 0 | 0 | 0 |
 | shape:flat_entries | 1 | 0 | 1 | 0 | 0 | 0 |
 | shape:formula_alias | 108 | 0 | 108 | 0 | 0 | 0 |

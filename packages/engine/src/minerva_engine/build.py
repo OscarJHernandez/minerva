@@ -18,6 +18,7 @@ from .errors import LimitError, ParseError, RangeNotProvable, UnsupportedInput
 from .indexed.guard import SUMS_REFUSAL
 from .indexed.randoms import Covariance, Expectation, Variance
 from .models import ALLOWED_ASSUMPTIONS, SYMBOL_NAME_MAX, Limits
+from .notation.models import InputCode
 
 # Whitelisted functions: canonical name -> constructor taking one argument.
 FUNCTIONS: dict[str, Callable[[sp.Expr], sp.Expr]] = {
@@ -43,13 +44,27 @@ FUNCTIONS: dict[str, Callable[[sp.Expr], sp.Expr]] = {
     "abs": sp.Abs,
     "gamma": sp.gamma,
     "factorial": sp.factorial,
+    "factorial2": sp.factorial2,
+    "floor": sp.floor,
+    "ceiling": sp.ceiling,
+    "erf": sp.erf,
+    "erfc": sp.erfc,
     # Distributions: only the `distribution` operation may work with these (see distributions/).
     "DiracDelta": sp.DiracDelta,
     "Heaviside": sp.Heaviside,
 }
 
+# Whitelisted functions of two arguments (`\\binom{n}{k}`, `\\operatorname{B}(a, b)`, `binomial(n, k)`): name -> constructor.
+# `Beta` has a capital: a bare `beta` is a symbol (an inverse temperature) in both syntaxes.
+FUNCTIONS_2: dict[str, Callable[[sp.Expr, sp.Expr], sp.Expr]] = {
+    "binomial": sp.binomial,
+    "Beta": sp.beta,
+    "polygamma": sp.polygamma,
+}
+
 # Aliases accepted by the text parser.
 TEXT_FUNCTION_ALIASES: dict[str, str] = {
+    "ceil": "ceiling",
     "asin": "arcsin",
     "acos": "arccos",
     "atan": "arctan",
@@ -70,6 +85,7 @@ COMPLEX_PARTS: dict[str, type[sp.Function]] = {"re": sp.re, "im": sp.im, "conjug
 CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "I": sp.I, "oo": sp.oo}
 RESERVED_NAMES = (
     frozenset(FUNCTIONS)
+    | frozenset(FUNCTIONS_2)
     | frozenset(TEXT_FUNCTION_ALIASES)
     | frozenset(CONSTANTS)
     | {
@@ -336,13 +352,27 @@ class Builder:
 
     def function(self, name: str, args: Iterable[sp.Expr]) -> sp.Expr:
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
+        argv = list(args)
+        if canonical in FUNCTIONS_2:
+            if len(argv) != 2:
+                raise ParseError(f"{name} takes exactly two arguments")
+            # SymPy evaluates these at integer arguments eagerly; bound the work up front.
+            if any(a.is_Integer and abs(a) > 3000 for a in argv):
+                raise LimitError("argument too large")
+            try:
+                return FUNCTIONS_2[canonical](argv[0], argv[1])
+            except (ValueError, TypeError) as exc:
+                raise ParseError(f"{name} needs numeric arguments") from exc
         if canonical not in FUNCTIONS:
             raise ParseError(f"unsupported function {name!r}")
-        argv = list(args)
         if len(argv) != 1:
             raise ParseError(f"{name} takes exactly one argument")
         # SymPy evaluates factorial/gamma of integers eagerly; bound the work up front.
-        if canonical in {"factorial", "gamma"} and argv[0].is_Integer and argv[0] > 3000:
+        if (
+            canonical in {"factorial", "factorial2", "gamma"}
+            and argv[0].is_Integer
+            and argv[0] > 3000
+        ):
             raise LimitError("argument too large")
         try:
             return FUNCTIONS[canonical](argv[0])
@@ -398,7 +428,11 @@ class Builder:
         if name in self._assumptions and name not in self.symbols:
             raise ParseError(
                 f"the index {name!r} is declared in the assumptions: a sum binds its own index (always an "
-                "integer), so remove it from the assumptions"
+                "integer), so remove it from the assumptions",
+                code=InputCode.BOUND_INDEX_DECLARED,
+                symbols=[name],
+                suggestions=[f"remove {name} from the assumptions"],
+                recoverable=True,
             )
         if (
             name in self.symbols

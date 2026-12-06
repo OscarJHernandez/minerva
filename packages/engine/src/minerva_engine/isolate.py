@@ -39,7 +39,7 @@ import mpmath
 import sympy as sp
 
 from .claims import split_equation
-from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
+from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput, diagnostic_of
 from .latexprint import to_latex
 from .models import (
     ExpressionInput,
@@ -863,4 +863,13 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
         reason = Reason.FORM if isinstance(exc, UnsupportedInput) else None
         if reason is not None:
             diag.reject(reason)
-        return _finish(IsolateResult(status=status, message=message, reason=reason), diag, started)
+        return _finish(
+            IsolateResult(
+                status=status,
+                message=message,
+                reason=reason,
+                diagnostic=diagnostic_of(exc, "equation"),
+            ),
+            diag,
+            started,
+        )

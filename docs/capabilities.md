@@ -190,6 +190,7 @@ Decides whether one stated equation holds as an identity under the declared assu
 
 - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).
 - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
+- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`. A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
 
 #### A true identity
@@ -239,6 +240,87 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Equation:** `F = ma` (LaTeX)
 - **Status:** `unsupported`
 - Not decided: a definition or a value for one symbol; not tested as an identity. This is not called true or false: sampling numbers cannot settle it.
+
+#### Binomial coefficients and factorials
+
+- **Equation:** `\binom{n}{k} = \frac{n!}{k!\,(n-k)!}` (LaTeX)
+- **Assumptions:** n integer, positive; k integer, nonnegative
+- **Status:** `ok`
+- **Equation as read:** ${\binom{n}{k}} = \frac{n!}{k! \left(- k + n\right)!}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- **Check:** equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0
+- The symbolic zero test found zero and the sampled points agree. equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0.
+
+#### A double factorial, with a wrong twin rejected below
+
+- **Equation:** `\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,(n!)^{2}}` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\frac{\left(2 n - 1\right)!!}{\left(2 n\right)!!} = \frac{4^{- n} \left(2 n\right)!}{n!^{2}}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### The same with a factorial dropped
+
+- **Equation:** `\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,n!}` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\frac{\left(2 n - 1\right)!!}{\left(2 n\right)!!} = \frac{4^{- n} \left(2 n\right)!}{n!}$
+- **A point where the sides differ:** $n = 2$
+- **Left side there:** $0.375$
+- **Right side there:** $0.75$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all.
+
+#### A ceiling and a floor, true for integers
+
+- **Equation:** `\left\lceil \frac{n}{2} \right\rceil = \left\lfloor \frac{n+1}{2} \right\rfloor` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\left\lceil{\frac{n}{2}}\right\rceil = \left\lfloor{\frac{n}{2} + \frac{1}{2}}\right\rfloor$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 20/20
+- No disagreement was found at random points or at targeted probes (boundaries, branch cuts, large integers). That is numerical evidence, not a proof.
+
+#### A floor is not the number itself
+
+- **Equation:** `\lfloor x \rfloor = x` (LaTeX)
+- **Assumptions:** x real
+- **Status:** `ok`
+- **Equation as read:** $\left\lfloor{x}\right\rfloor = x$
+- **A point where the sides differ:** $x = - \frac{16}{5}$
+- **Left side there:** $-4.0$
+- **Right side there:** $-3.2$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all.
+
+#### The reduced Planck constant is an ordinary symbol
+
+- **Equation:** `\frac{\hbar^2 k^2}{2m}\cdot\frac{2m}{\hbar k} = \hbar k` (LaTeX)
+- **Assumptions:** hbar positive; k positive; m positive
+- **Status:** `ok`
+- **Equation as read:** $\hbar k = \hbar k$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### The Beta function through Gamma
+
+- **Equation:** `\operatorname{B}(a, b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}` (LaTeX)
+- **Assumptions:** a positive; b positive
+- **Status:** `ok`
+- **Equation as read:** $\operatorname{B}\left(a, b\right) = \frac{\Gamma\left(a\right) \Gamma\left(b\right)}{\Gamma\left(a + b\right)}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### A sum is sent to the finite-sums tool, never sampled here
+
+- **Equation:** `\sum_{i=1}^{4} i = 10` (LaTeX)
+- **Status:** `parse_error`
+- \sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out
 
 ### Verified differentiation
 
@@ -3741,6 +3823,14 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 - **Status:** `not_verified`
 - Refused (verification_failed).
 - the result did not agree with the original on explicit instances; not shown
+
+#### A numeric sum with a binomial coefficient and a factorial
+
+- **Expression:** `\sum_{k=0}^{4} (-1)^k \binom{4}{k} (4-k)!` (LaTeX)
+- **Status:** `ok`
+- **Result:** $9$
+- **Check:** 1 of 1 explicit instances agree; checked on explicit instances
+- checked on explicit instances
 
 #### A range that cannot be shown non-empty is declined
 

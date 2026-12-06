@@ -539,6 +539,7 @@
       "limits": [
         "Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).",
         "A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.",
+        "Read in LaTeX: `\\binom{n}{k}`, `n!` and `n!!`, `\\lfloor x \\rfloor`, `\\lceil x \\rceil`, `\\hbar`, `\\operatorname{B}(a, b)`, `\\operatorname{erf}`, `\\operatorname{erfc}` and `\\operatorname{polygamma}(k, x)`. A sum (`\\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\\frac{dn}{dy}`) are refused with the spellings that are read.",
         "Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions."
       ],
       "examples": [
@@ -690,6 +691,237 @@
           "checks": [],
           "notes": [
             "Not decided: a definition or a value for one symbol; not tested as an identity. This is not called true or false: sampling numbers cannot settle it."
+          ]
+        },
+        {
+          "id": "identity-binomial-factorial",
+          "title": "Binomial coefficients and factorials",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "n integer, positive; k integer, nonnegative",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "{\\binom{n}{k}} = \\frac{n!}{k! \\left(- k + n\\right)!}"
+            }
+          ],
+          "checks": [
+            "verdict: proved equal",
+            "sampled points 20/20; symbolic zero found",
+            "equal as functions, but not defined at the same points: valid only where \\left(- k + n\\right)! \\neq 0"
+          ],
+          "notes": [
+            "The symbolic zero test found zero and the sampled points agree. equal as functions, but not defined at the same points: valid only where \\left(- k + n\\right)! \\neq 0."
+          ]
+        },
+        {
+          "id": "identity-double-factorial",
+          "title": "A double factorial, with a wrong twin rejected below",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\frac{(2n-1)!!}{(2n)!!} = \\frac{(2n)!}{4^{n}\\,(n!)^{2}}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "n integer, positive",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\frac{\\left(2 n - 1\\right)!!}{\\left(2 n\\right)!!} = \\frac{4^{- n} \\left(2 n\\right)!}{n!^{2}}"
+            }
+          ],
+          "checks": [
+            "verdict: proved equal",
+            "sampled points 20/20; symbolic zero found"
+          ],
+          "notes": [
+            "The symbolic zero test found zero and the sampled points agree."
+          ]
+        },
+        {
+          "id": "identity-double-factorial-wrong",
+          "title": "The same with a factorial dropped",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\frac{(2n-1)!!}{(2n)!!} = \\frac{(2n)!}{4^{n}\\,n!}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "n integer, positive",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\frac{\\left(2 n - 1\\right)!!}{\\left(2 n\\right)!!} = \\frac{4^{- n} \\left(2 n\\right)!}{n!}"
+            },
+            {
+              "label": "A point where the sides differ",
+              "latex": "n = 2"
+            },
+            {
+              "label": "Left side there",
+              "latex": "0.375"
+            },
+            {
+              "label": "Right side there",
+              "latex": "0.75"
+            }
+          ],
+          "checks": [
+            "verdict: not identity"
+          ],
+          "notes": [
+            "Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all."
+          ]
+        },
+        {
+          "id": "identity-ceiling-floor",
+          "title": "A ceiling and a floor, true for integers",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\left\\lceil \\frac{n}{2} \\right\\rceil = \\left\\lfloor \\frac{n+1}{2} \\right\\rfloor",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "n integer, positive",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\left\\lceil{\\frac{n}{2}}\\right\\rceil = \\left\\lfloor{\\frac{n}{2} + \\frac{1}{2}}\\right\\rfloor"
+            }
+          ],
+          "checks": [
+            "verdict: numerically equal",
+            "sampled points 20/20"
+          ],
+          "notes": [
+            "No disagreement was found at random points or at targeted probes (boundaries, branch cuts, large integers). That is numerical evidence, not a proof."
+          ]
+        },
+        {
+          "id": "identity-floor-wrong",
+          "title": "A floor is not the number itself",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\lfloor x \\rfloor = x",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "x real",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\left\\lfloor{x}\\right\\rfloor = x"
+            },
+            {
+              "label": "A point where the sides differ",
+              "latex": "x = - \\frac{16}{5}"
+            },
+            {
+              "label": "Left side there",
+              "latex": "-4.0"
+            },
+            {
+              "label": "Right side there",
+              "latex": "-3.2"
+            }
+          ],
+          "checks": [
+            "verdict: not identity"
+          ],
+          "notes": [
+            "Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all."
+          ]
+        },
+        {
+          "id": "identity-hbar",
+          "title": "The reduced Planck constant is an ordinary symbol",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\frac{\\hbar^2 k^2}{2m}\\cdot\\frac{2m}{\\hbar k} = \\hbar k",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "hbar positive; k positive; m positive",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\hbar k = \\hbar k"
+            }
+          ],
+          "checks": [
+            "verdict: proved equal",
+            "sampled points 20/20; symbolic zero found"
+          ],
+          "notes": [
+            "The symbolic zero test found zero and the sampled points agree."
+          ]
+        },
+        {
+          "id": "identity-beta-function",
+          "title": "The Beta function through Gamma",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\operatorname{B}(a, b) = \\frac{\\Gamma(a)\\,\\Gamma(b)}{\\Gamma(a+b)}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "a positive; b positive",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\operatorname{B}\\left(a, b\\right) = \\frac{\\Gamma\\left(a\\right) \\Gamma\\left(b\\right)}{\\Gamma\\left(a + b\\right)}"
+            }
+          ],
+          "checks": [
+            "verdict: proved equal",
+            "sampled points 20/20; symbolic zero found"
+          ],
+          "notes": [
+            "The symbolic zero test found zero and the sampled points agree."
+          ]
+        },
+        {
+          "id": "identity-sum-refused",
+          "title": "A sum is sent to the finite-sums tool, never sampled here",
+          "op": "identity",
+          "status": "parse_error",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\sum_{i=1}^{4} i = 10",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "\\sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out"
           ]
         }
       ]
@@ -10821,6 +11053,32 @@
           "notes": [
             "Refused (verification_failed).",
             "the result did not agree with the original on explicit instances; not shown"
+          ]
+        },
+        {
+          "id": "sum-binomial-derangements",
+          "title": "A numeric sum with a binomial coefficient and a factorial",
+          "op": "sums",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{k=0}^{4} (-1)^k \\binom{4}{k} (4-k)!",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "9"
+            }
+          ],
+          "checks": [
+            "1 of 1 explicit instances agree; checked on explicit instances"
+          ],
+          "notes": [
+            "checked on explicit instances"
           ]
         },
         {

@@ -209,7 +209,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   groups handled; a group with a top-level comma, an empty or unbalanced one stays refused and no set literal is ever accepted.
   The text parser applies the same rule itself, because geometry metric entries reach it without this layer; its inverse is the
   corruption operator `syntax:braced_exponent`, not a `DAMAGE` row, because `clean_transport` is format-independent and in LaTeX
-  the braces are syntax), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
+  the braces are syntax), then the name reader (`notation/names.read_command_name`, the fields of `mathinput.NAME_*`: a Greek
+  name written `\nu`, `\theta_{1}` or as a Unicode letter in `variable`, `constants`, the keys of `assumptions`... is the name
+  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
   `dX_dt`, `x dot` are the velocity of a *declared* coordinate; the keyword is case-insensitive and the stem exact). A
   name with two readings, two spellings of one derivative in the same expression, a declared name, or a velocity of an
   undeclared coordinate is **refused with a typed `InputCode`** and the candidates, never guessed; a LaTeX letter run
@@ -1393,6 +1395,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.
 - LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
+  `\hbar` and `\ell` are plain symbols too. Everyday notation read in LaTeX: `\binom{n}{k}`, the postfix factorial `n!` and
+  double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
+  `\operatorname{floor}`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and
+  `\operatorname{polygamma}(k, x)`; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
+  `polygamma(k, x)`. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
+  `sums` operation are refused with `InputCode.SUM_NOT_READ_HERE` (suggestion `sums`: a pointwise check would give
+  every term one value), a prime (`x'`) with `PRIME_NOTATION` (the names that are read, `x_{p}`: a primed letter is
+  never guessed to be a new symbol, because it may be a derivative), a Leibniz fraction outside `variation` with
+  `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
+  `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
+  exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
   `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)

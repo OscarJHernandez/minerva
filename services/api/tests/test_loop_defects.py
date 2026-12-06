@@ -48,7 +48,7 @@ def test_a_routed_call_reports_what_it_cost(ctx: ToolContext) -> None:
 
 
 def test_a_declined_route_has_a_duration_and_uses_the_tool_call_budget(ctx: ToolContext) -> None:
-    declined = r"Find the equations of motion for $L = \frac12 m \dot{x}^2 + \operatorname{erf}(x)$"
+    declined = r"Find the equations of motion for $L = \frac12 m \dot{x}^2 + \operatorname{zeta}(x)$"
     llm = ReplayLLM([say("That function is not supported here.")])
     message = run(llm, ctx, declined)
     assert message["debug"]["routing"]["decision"] == "declined"
