@@ -704,6 +704,37 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   remainder. Poles, branch points, logarithms and `|x|` are `unsupported`; there are no Laurent, Puiseux or
   asymptotic fallbacks. The error table is a measurement, never a bound. Do not loosen `check_series` (its
   tests include wrong candidates that differ by 1e-9).
+- Limits (`limit.py`, operation `limit`, tool `limit` in its own group `limit`, card `limit`, `POST /v1/compute/limit`:
+  the tutoring benchmark's asymptotic claims as s -> 0 / n -> infinity and Riemann sums): the tool takes only the
+  expression (a `\lim` in it is the typed refusal `limit_in_expression`), the variable, the point (a finite real constant,
+  `\infty` or `-\infty`, never a symbol; an integer variable tends only to infinity), a `direction` and an optional
+  `claimed` value that only the USER states. It has its own group, not the core (the prompt budget has no room) and not an
+  existing one (no group holds calculus: `differentiate`, `series` and `integrate` are core tools). SymPy (`limit`, then the
+  leading term of a series) and, for a Riemann sum, the integral of the summand's limit shape
+  (`lim N * prefactor * body(k = uN)` over the range of `u = k/N`) only **propose**; a candidate is shown only if the
+  ORIGINAL parsed expression, evaluated with mpmath, agrees, never the route that proposed it. A finite value: at 12 scales
+  (10^-2 ... 10^-24 from the point, or 10^2 ... 10^24 out) the worst error over a fixed window of 24 golden-ratio points
+  (so `sin(pi/x)` cannot agree on round points `10^-j`) must shrink at a measured decay rate (per decade) of at least 0.2,
+  consistent across the last five stable scales, with the values stable between 150 and 250 digits; an error that stalls
+  (a candidate off by 1e-6, a wrong sign) is rejected. An infinite value: the worst signed value over the window must
+  increase at every scale with increments that do not shrink (a convergent sequence has shrinking increments) and end above
+  10. A Riemann sum with symbolic N (the sums machinery: it opts into `allow_sums`, the variable is read as a positive
+  integer when it bounds a sum and the result says so; `Sum.doit` is never called, the partial sums are evaluated term by
+  term at N = 25, 50, ..., 3200 at 30 and 50 digits and at parameters sampled from the assumptions) is extrapolated by
+  Richardson elimination with the exponents measured from the data; the candidate must agree within the measured
+  uncertainty, which must itself be below 1e-9 (relative). A two-sided limit is stated only if both one-sided limits were
+  verified and agree; both verified and different is "the limit does not exist" (`unsupported`,
+  `one_sided_limits_differ`; the verified one-sided values are shown); if either side is not verified, so is the two-sided
+  limit. Oscillation (`sin(1/x)`, `x sin x`) has no candidate and is never verified, a slowly convergent or divergent
+  limit (`1/ln x`, `ln ln x`) fails the rate or growth test and is `not_verified` even when true, and a sum that is not
+  one Riemann-shaped sum is `unsupported`. A claim is `confirmed` only by the same check, `differs` when the verified limit
+  differs (the verified limit is shown, never the claim) and `not_confirmed` when nothing was verified (never "wrong").
+  Wording is "checked numerically", never "proved": `verification.symbolic_zero` is always false, the measured rate and
+  the error at the closest scale are measurements, not bounds, and `Evidence.check` is `numeric`. The card is excluded
+  from equation numbering (a bare `1/2` loses its variable and point) and the tool is not referenceable. Wrong twins
+  (off by 1e-6, wrong sign, one side given as both, `sin(1/x)`, `sin(pi/x)`, wrong Riemann scaling, `sum 1/k^2` whose Riemann
+  reading would say 0) are in `packages/engine/tests/test_limit.py`. Do not loosen the rate, spread, growth or
+  uncertainty thresholds, and do not add a symbolic-only path.
 - Routh reduction (`routh.py`, tool `routh_reduce`, card `routh`, issue #153): the caller names the cyclic coordinates;
   the arguments are the Lagrangian, coordinates, time, format, assumptions and `cyclic`, and there is **no field for a
   constant, a value or a name** (a test pins the schema). The constant held fixed is the momentum the tool itself shows

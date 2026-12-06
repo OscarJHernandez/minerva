@@ -70,6 +70,9 @@ class InputCode(StrEnum):
     # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
     SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
     CONDITION_UNREADABLE = "condition_unreadable"
+    # `limit` takes the expression only: the variable and the point are separate arguments, never a `\\lim` in
+    # the formula (`limit.py`).
+    LIMIT_IN_EXPRESSION = "limit_in_expression"
 
 
 class NormalizationKind(StrEnum):

@@ -370,7 +370,7 @@
       "special": 4
     },
     "agent_suite": {
-      "core_cases": 163,
+      "core_cases": 167,
       "reliability_cases": 35,
       "reliability_turns": 59,
       "failure_classes": [
@@ -393,10 +393,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 1.43,
-    "adversarial_median_ms": 12.6,
-    "adversarial_max_ms": 115.3,
-    "report_wall_s": 4.31,
-    "peak_rss_mb": 201.3
+    "adversarial_total_s": 1.52,
+    "adversarial_median_ms": 13.8,
+    "adversarial_max_ms": 125.8,
+    "report_wall_s": 4.24,
+    "peak_rss_mb": 205.2
   }
 }

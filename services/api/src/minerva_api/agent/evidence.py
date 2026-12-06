@@ -27,6 +27,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
+    "limit": "numeric",  # the original expression at points approaching the target at two precisions; partial sums for a Riemann sum; no symbolic zero
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart

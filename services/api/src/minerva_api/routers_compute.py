@@ -21,6 +21,8 @@ from minerva_engine import (
     GeometryResult,
     IntegrateResult,
     IsolateResult,
+    LimitInput,
+    LimitResult,
     MatrixCalculusInput,
     MatrixCalculusResult,
     MvnInput,
@@ -1067,6 +1069,28 @@ def plot(
     _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
     result = engine.plot(body)
     _log("plot", result, user)
+    return result
+
+
+@router.post("/limit", response_model=LimitResult)
+def limit(
+    body: LimitInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> LimitResult:
+    """The limit of an expression at a point or of a Riemann sum with symbolic size N. A value is shown only if an
+    independent numerical check of the original expression agrees ("checked numerically", never proved); a
+    two-sided limit needs both sides verified. Nothing is stored; logged: status, duration, reason."""
+    _guard(
+        user,
+        limiter,
+        settings,
+        max(len(body.expression.input), len(body.point), len(body.claimed or "")),
+    )
+    result = engine.limit(body)
+    _log("limit", result, user)
     return result
 
 

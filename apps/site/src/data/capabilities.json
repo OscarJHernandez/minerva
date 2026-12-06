@@ -7838,6 +7838,213 @@
       ]
     },
     {
+      "id": "limits",
+      "title": "Limits",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "The limit of an expression as a variable tends to a finite point (two-sided, or from one side) or to plus or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic size, such as (1/N) sum of f(k/N). SymPy (or a leading term of a series, or the integral of the sum's limit shape) only proposes a value. It is shown only if the original expression, evaluated by mpmath at points approaching the target at two precisions, agrees with it: the error shrinks at a measured, consistent rate, a divergent value grows monotonically without slowing, and a Riemann sum's partial sums at explicit sizes extrapolate to it within a measured uncertainty. A two-sided limit is stated only if both sides were verified and agree; if both were verified and differ it does not exist. An oscillating expression such as sin(1/x) is never verified. A value a student claims can be checked: it is confirmed, shown to differ (a limit wrong by 1e-6 is caught), or reported as unconfirmed.",
+      "limits": [
+        "The check is numerical evidence (\"checked numerically\"), never a proof; the measured rate and the error at the closest scale are measurements, not bounds.",
+        "A slowly convergent limit (an error that shrinks like 1/ln x) or a slowly divergent one (ln ln x) is not verified, even when it is true, rather than guessed.",
+        "The point is a finite real number, infinity or minus infinity, never a symbol. An integer variable tends only to infinity. Parameters are sampled from their declared assumptions (complex when none are declared).",
+        "A sum is supported only as a Riemann sum with its size N tending to infinity (one sum over k from a constant to a multiple of N, times a factor in N). Other sums, products, indexed data and infinite sums are refused with a reason.",
+        "Limits of functions of several variables, limits of sequences defined by recurrences, and limit superior or inferior are not covered."
+      ],
+      "examples": [
+        {
+          "id": "limit-two-sided",
+          "title": "A two-sided limit at a point, checked on both sides",
+          "op": "limit",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\frac{1-\\cos x}{x^2}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "x -> 0",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Limit",
+              "latex": "\\frac{1}{2}"
+            }
+          ],
+          "checks": [
+            "from the right: $\\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)",
+            "from the left: $\\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)"
+          ],
+          "notes": [
+            "Checked numerically against the original expression (evidence, not a proof)."
+          ]
+        },
+        {
+          "id": "limit-at-infinity",
+          "title": "A limit at infinity",
+          "op": "limit",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\left(1+\\frac{1}{n}\\right)^n",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "n -> \\infty",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Limit",
+              "latex": "\\mathrm{e}"
+            }
+          ],
+          "checks": [
+            "along the variable: $\\mathrm{e}$ (sequence; error ~ distance^1.00, 1.038e-24 at 1e-24)"
+          ],
+          "notes": [
+            "Checked numerically against the original expression (evidence, not a proof)."
+          ]
+        },
+        {
+          "id": "limit-riemann-sum",
+          "title": "A Riemann sum with symbolic N, checked by partial sums at explicit sizes",
+          "op": "limit",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\frac{1}{N}\\sum_{k=1}^{N}\\frac{k^2}{N^2}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "N -> \\infty",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Limit",
+              "latex": "\\frac{1}{3}"
+            }
+          ],
+          "checks": [
+            "along the variable: $\\frac{1}{3}$ (partial sums; error ~ distance^1.00, 4.009e-51 at N=3200)"
+          ],
+          "notes": [
+            "Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).",
+            "N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers"
+          ]
+        },
+        {
+          "id": "limit-claimed-value-off-by-one-in-a-million",
+          "title": "A claimed value that is off by 1e-6 does not match",
+          "op": "limit",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\frac{1-\\cos x}{x^2}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "x -> 0",
+              "syntax": "latex"
+            },
+            {
+              "label": "Claimed value",
+              "source": "\\frac{1}{2}+\\frac{1}{1000000}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Limit",
+              "latex": "\\frac{1}{2}"
+            }
+          ],
+          "checks": [
+            "from the right: $\\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)",
+            "from the left: $\\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)"
+          ],
+          "notes": [
+            "the claimed value does not match what was verified",
+            "Checked numerically against the original expression (evidence, not a proof)."
+          ]
+        },
+        {
+          "id": "limit-one-sided-limits-differ",
+          "title": "Two verified one-sided limits that differ, so the two-sided limit does not exist",
+          "op": "limit",
+          "status": "unsupported",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\frac{|x|}{x}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "x -> 0",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "from the right: $1$ (sequence; agrees, below 1e-125 at 1e-24)",
+            "from the left: $-1$ (sequence; agrees, below 1e-125 at 1e-24)"
+          ],
+          "notes": [
+            "The two-sided limit does not exist: the limit from the right and the limit from the left were each verified numerically and they differ."
+          ]
+        },
+        {
+          "id": "limit-oscillation",
+          "title": "An oscillating expression has no limit and is never verified",
+          "op": "limit",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sin\\left(\\frac{1}{x}\\right)",
+              "syntax": "latex"
+            },
+            {
+              "label": "Variable and point",
+              "source": "x -> 0",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "from the right: not verified (no_candidate)",
+            "from the left: not verified (no_candidate)",
+            "No single value was found (the values may oscillate, or approach different values); nothing is claimed."
+          ]
+        }
+      ]
+    },
+    {
       "id": "unit-finding",
       "title": "Units of a quantity",
       "status": "available",

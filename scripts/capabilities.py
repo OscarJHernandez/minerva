@@ -27,6 +27,7 @@ from minerva_engine import (
     Engine,
     ExpectationInput,
     GeometryInput,
+    LimitInput,
     Limits,
     MvnInput,
     NumericInput,
@@ -2405,8 +2406,66 @@ def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_limit(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    r = engine.limit(
+        LimitInput(
+            expression=_expr(spec),
+            variable=spec["variable"],
+            point=str(spec["point"]),
+            direction=spec.get("direction", "both"),
+            claimed=spec.get("claimed"),
+        )
+    )
+    inputs = [
+        {"label": "Expression", "source": spec["input"], "syntax": _syntax(spec)},
+        {
+            "label": "Variable and point",
+            "source": f"{spec['variable']} -> {spec['point']}",
+            "syntax": "latex",
+        },
+    ]
+    if spec.get("claimed"):
+        inputs.append(
+            {"label": "Claimed value", "source": spec["claimed"], "syntax": _syntax(spec)}
+        )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok" and r.limit_latex:
+        outputs.append({"label": "Limit", "latex": r.limit_latex})
+    for side in r.sides:
+        label = {
+            "right": "from the right",
+            "left": "from the left",
+            "infinity": "along the variable",
+        }[side.side]
+        if side.status.value == "ok" and side.limit_latex and side.check:
+            c = side.check
+            detail = (
+                f"error ~ distance^{c.rate}, {c.closest_error} at {c.closest_scale}"
+                if c.rate
+                else f"{c.verdict}, {c.closest_error} at {c.closest_scale}"
+                if c.closest_scale
+                else str(c.verdict)
+            )
+            checks.append(f"{label}: ${side.limit_latex}$ ({c.method.replace('_', ' ')}; {detail})")
+        else:
+            notes.append(f"{label}: not verified ({side.reason})")
+    if r.claim_verdict:
+        claim_words = {
+            "confirmed": "the claimed value was confirmed by the same check",
+            "differs": "the claimed value does not match what was verified",
+            "not_confirmed": "the claimed value was not confirmed (nothing was verified)",
+        }
+        notes.append(claim_words[r.claim_verdict])
+    notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
     "algebraic": run_algebraic,
+    "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
     "ode_numeric": run_ode_numeric,
