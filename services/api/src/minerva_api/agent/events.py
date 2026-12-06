@@ -164,7 +164,8 @@ class TraceStep(BaseModel):
     alias_kind: str | None = None
     # What the recovery policy did with this call (`recovery.py`): `format_switch` (re-run with the other
     # strict parser after the first reading failed), `refused_equivalent` (an equivalent call had already
-    # failed or run) or `budget_exhausted` (the tool had failed too often this turn).
+    # failed or run), `budget_exhausted` (the tool had failed too often this turn) or `dead_end` (the tool
+    # had answered `unchanged`, `unsupported`, `no_results`... too often in a row this turn).
     policy: str | None = None
     # What each verified formula is and the coordinates of the system, so a later equation of the model
     # can be compared with this result (see `claim_evidence.py`).
@@ -204,6 +205,8 @@ class LLMCallDebug(BaseModel):
     ms: int
     text_chars: int
     tool_calls: int
+    # `step` (a call that may call tools) or `wrap_up` (the last call without tools after an early stop).
+    purpose: str = "step"
     first_token_ms: int | None = None
     finish_reason: str | None = None  # stop | length | tool_calls | other | error | timeout
     prompt_tokens: int | None = None  # as reported by the provider, when it reports them
@@ -219,6 +222,7 @@ class LLMCallDebug(BaseModel):
         None  # fingerprint of the system prompt and tool schemas this call sent
     )
     groups: list[str] = Field(default_factory=list)  # tool groups loaded for this call
+    tools_offered: int | None = None  # tool schemas sent with this call (0 for the wrap-up call)
     # The model's reasoning for this call, when thinking was requested and the host returned it. Conversation
     # content like the tool arguments next to it: stored only in this assistant message, never logged, never
     # replayed. `thinking_chars` is the full length; `thinking` is cut at THINKING_CAP.
@@ -268,6 +272,15 @@ class TurnDebug(BaseModel):
         ""  # one per agent request; joins the stored trace, the events and the log lines
     )
     stop_reason: str | None = None
+    # Which rule ended a `repeated_calls` turn: `identical_repeat` or `unproductive_streak`; None otherwise.
+    stop_trigger: str | None = None
+    # How a turn that stopped early closed: `model_wrap_up` (one last call without tools answered),
+    # `server_summary` (the fixed text from the trace) or `none`; empty for a turn that completed.
+    closing: str = ""
+    # Tools not run again this turn because they kept answering without a new result (`policy: dead_end`).
+    dead_end_tools: list[str] = Field(default_factory=list)
+    # Model calls whose reply budget went on reasoning with nothing written (re-asked once with thinking off).
+    thinking_exhausted: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0
@@ -292,6 +305,10 @@ class TurnDebug(BaseModel):
     # settings produced an answer. Absent on messages stored before they existed.
     params: dict[str, Any] = Field(default_factory=dict)
     groups: list[str] = Field(default_factory=list)
+    # Why each loaded group was loaded (`toolsets.group_causes`): `earlier`, `keyword:<keyword>`, `tool_used`,
+    # `load_tools`, `direct_call` (the model called a tool of a group not loaded yet) or `route`. A keyword is
+    # the part of the user's message that matched the group's pattern: conversation content, debug only.
+    group_causes: dict[str, str] = Field(default_factory=dict)
     # Which subsystem the first failure points at (`diagnosis.diagnose`); empty before it was added.
     diagnosis: dict[str, Any] = Field(default_factory=dict)
     context_window: int = 0

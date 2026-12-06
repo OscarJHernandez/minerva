@@ -106,7 +106,7 @@ def test_an_unchanged_result_says_it_is_the_answer(ctx: ToolContext) -> None:
 
 
 def test_definite_answers_are_not_a_stuck_loop(ctx: ToolContext) -> None:
-    assert {"unchanged", "unsupported", "conditions_not_satisfied"} == ANSWER_STATUSES
+    assert {"unchanged", "unsupported", "conditions_not_satisfied", "no_results"} == ANSWER_STATUSES
     # Four different inputs that all come back `unchanged`: the model may explain what it found.
     inputs = ["x", "y", "z", "w"]
     llm = ReplayLLM(
@@ -114,7 +114,10 @@ def test_definite_answers_are_not_a_stuck_loop(ctx: ToolContext) -> None:
     )
     msg = play(llm, ctx)
     assert msg["stop_reason"] == "completed"
-    assert [t["status"] for t in msg["trace"]] == ["unchanged"] * 4
+    # Two in a row are answers; after them the tool is not run again in this turn (`dead_end`, see
+    # test_turn_limits.py), and the refusals do not end the turn either.
+    assert [t["status"] for t in msg["trace"]][:2] == ["unchanged"] * 2
+    assert [t.get("policy") for t in msg["trace"]][2:] == ["dead_end"] * 2
 
 
 def test_errors_still_end_the_turn(ctx: ToolContext) -> None:

@@ -625,7 +625,12 @@ class ClaimChecker:
         # as one. Use what the conversation stated about the symbols instead.
         kind = _not_an_identity_kind(parsed)
         if kind is None and len({frozenset(p.free_symbols) for p in parsed}) > 1:
-            kind = "a relation between quantities"
+            every = set().union(*(p.free_symbols for p in parsed))
+            common = set.intersection(*(set(p.free_symbols) for p in parsed))
+            lone = ", ".join(sorted(s.name for s in every - common))
+            # Name the symbols that make it a relation, so a caller can substitute them (`r = 1 - p - q`)
+            # and ask again: the names are the caller's own, returned to the caller only.
+            kind = f"a relation between quantities ({lone} on one side only)"
         if kind is not None:
             return self._check_relation(parsed, kind, latex)
         # A claim that is false for complex symbols may be the usual real-variable statement whose

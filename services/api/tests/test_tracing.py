@@ -584,13 +584,21 @@ def test_the_trace_has_no_home_but_the_message_row() -> None:
     writers = [
         p.name
         for p in src.rglob("*.py")
-        if "evaluation"
-        not in p.parts  # the benchmark CLI writes its own report, never a chat trace
+        # The benchmark CLI and the tutoring QA CLI write their own reports, never a chat trace,
+        # and the server never imports them (checked below).
+        if not {"evaluation", "tutorqa"} & set(p.parts)
         and re.search(r"open\([^)]*[\"']w|write_text|FileHandler|\.dump\(", p.read_text())
     ]
     assert (
         writers == []
     )  # nothing in the server writes files: traces cannot end up on disk elsewhere
+    importers = [
+        p.name
+        for p in src.rglob("*.py")
+        if "tutorqa" not in p.parts
+        and re.search(r"minerva_api\.tutorqa|from \. import tutorqa", p.read_text())
+    ]
+    assert importers == []  # the QA harness is a separate CLI, never loaded by the server
 
 
 def test_the_direct_tool_and_stream_paths_store_traces_only_in_messages() -> None:

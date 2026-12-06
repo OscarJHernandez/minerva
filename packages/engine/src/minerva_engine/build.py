@@ -395,6 +395,11 @@ class Builder:
             raise ParseError(
                 f"sums and products nested deeper than {MAX_SUM_DEPTH} are not supported"
             )
+        if name in self._assumptions and name not in self.symbols:
+            raise ParseError(
+                f"the index {name!r} is declared in the assumptions: a sum binds its own index (always an "
+                "integer), so remove it from the assumptions"
+            )
         if (
             name in self.symbols
             or name in self._bases

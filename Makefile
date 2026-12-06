@@ -1,7 +1,7 @@
 # Shortcuts for humans and agents. CI calls the underlying commands directly (see .github/workflows/ci.yml);
 # `make check` runs the same set. Run `make help` for the list.
 .DEFAULT_GOAL := help
-.PHONY: help setup check check-py check-web test handbook matrix-benchmark stat-benchmark statmech-benchmark bench fmt dev bench-geometry bench-variational bench-approximation eval-check eval-reliability eval-offline eval-corruptions reference reference-extended test-extended verification-report verification-compare eval bench-telescoping
+.PHONY: help setup check check-py check-web test handbook matrix-benchmark stat-benchmark statmech-benchmark bench fmt dev bench-geometry bench-variational bench-approximation eval-check eval-reliability eval-offline eval-corruptions reference reference-extended test-extended verification-report verification-compare eval bench-telescoping tutor-qa-dry
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -26,6 +26,9 @@ eval-offline: ## Orchestration suite with a replayed model (tool names, notation
 
 eval-corruptions: ## Every known model mistake applied to every benchmark reference call; must be harmless (docs/benchmarks/corruption.md)
 	uv run python scripts/eval_corruptions.py --check
+
+tutor-qa-dry: ## Tutoring QA pipeline with a scripted student, judge and model (no network); live runs: docs/tutor-qa.md
+	uv run python scripts/tutor_qa.py run --dry-run --problems-file services/api/tests/fixtures/tutor_qa_problems.jsonl --out /tmp/tutor-qa-dry --max-turns 3
 
 statmech-benchmark: ## Statistical mechanics corpus (answers from closed forms); fails on a wrong answer or a lost refusal
 	uv run python -m minerva_engine.statmech.benchmark --check

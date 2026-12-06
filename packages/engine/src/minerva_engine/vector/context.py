@@ -201,6 +201,14 @@ def build_context(inp: VectorInput, limits: Limits, started: float) -> Context:
     pending: list[tuple[Declared, FieldDecl]] = []
     vector_names: list[str] = []
     for decl in inp.fields:
+        if decl.name in inp.constants:
+            raise Refused(
+                Status.PARSE_ERROR,
+                f"the name {decl.name!r} is both a field and a constant: give them different names "
+                f"(for example the field {decl.name} and its magnitude {decl.name}0), and rename it "
+                "in the field's components too",
+                "bad_declaration",
+            )
         if decl.name in taken:
             raise Refused(
                 Status.PARSE_ERROR,

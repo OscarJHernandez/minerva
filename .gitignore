@@ -68,3 +68,6 @@ review/
 
 # Local evaluation traces (hold prompts and model output; see agent/evaluation/traces.py)
 /eval-traces/
+
+# Tutor QA runs: transcripts can hold copyrighted problem text and images
+qa-runs/

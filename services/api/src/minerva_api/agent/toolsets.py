@@ -109,6 +109,27 @@ def grow(active: Sequence[str], new: Iterable[str]) -> list[str]:
     return out
 
 
+def group_causes(events: Iterable[tuple[str, Any]], earlier: Sequence[str] = ()) -> dict[str, str]:
+    """Why each group of `conversation_groups(events)` (and `earlier`) was loaded, for the debug trace:
+    `earlier` (handed in by the route), `keyword:<the keyword that matched>` (a user message), `tool_used`
+    (a tool of the group was called) or `load_tools`. The first cause wins, as in `conversation_groups`."""
+    causes: dict[str, str] = {g: "earlier" for g in earlier if g in GROUP_RULES}
+    for kind, payload in events:
+        if kind == "user":
+            lowered = str(payload).lower()
+            for group in GROUPS:
+                if group not in causes and (m := _PATTERNS[group].search(lowered)):
+                    causes[group] = f"keyword:{m.group(0).strip()[:40]}"
+        elif kind == "tool":
+            name, arguments = payload
+            if name == LOAD_TOOLS:
+                for group in requested_groups(arguments if isinstance(arguments, dict) else {}):
+                    causes.setdefault(group, "load_tools")
+            elif (used := group_of(str(name))) is not None:
+                causes.setdefault(used, "tool_used")
+    return causes
+
+
 def conversation_groups(events: Iterable[tuple[str, Any]]) -> list[str]:
     """Groups a conversation has needed so far, in the order it needed them.
 
