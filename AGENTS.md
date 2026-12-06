@@ -653,6 +653,24 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   geodesic equations. The symbolic leg is reported apart; "proved" needs it and the symbolic plane check. Momenta keep their
   names (`E = -p_t` is the user's `substitute`); restrictions are about coordinates, never singularities; the radial equation is
   the single result (`@rN`), `veff` and `held:<c>` are rows. Wrong twins (a dropped `1 - 2M/r`, a sign, 1e-6) are in the tests.
+- Algebraic numbers (`algebraic.py`, operation `algebraic`, tool `minimal_polynomial` in the group `algebraic`, card `algebraic`):
+  the minimal polynomial over the rationals of an exact number with no free symbol (integers, fractions, radicals, sums and
+  products of those, `\cos`/`\sin`/`\tan` of a rational multiple of pi), and the expanded `prod (x - a_k)` with each coefficient
+  classified (integer, rational, irrational). It is a new tool and not an action of `solve_polynomial` because that tool's field is
+  an equation (`FIELD_POLICY` `equation_required`) and takes a polynomial, while this one takes a number (`expression_only`); its
+  card is a single result numbered through `result_latex` (the polynomial, or a product whose coefficients are all rational; one with
+  an irrational coefficient has no number). `sympy.minimal_polynomial` only proposes. A polynomial is shown only if it vanishes at the
+  number evaluated by mpmath from the parsed tree at 60 and at 120 digits (relative `1e-40` / `1e-100`, `NOISE`), is irreducible by
+  `sympy.factor_list` and primitive with a positive leading coefficient, and `minimal_polynomial(compose=False)` does not differ (when
+  it cannot run the leg says `not_run`, never agreement); a product's coefficients are compared with the elementary symmetric
+  functions of the numbers computed numerically, so a wrong expansion cannot agree. The vanishing is numerical evidence: no exact zero
+  test is run (`symbolic_zero` stays None) and nothing is called proved. A number that is not of the supported kind (a symbol, a decimal,
+  `pi` outside a trig argument, `\cos 1`, `e`, a logarithm) is `unsupported` with a reason, never a guess; a degree above 48, radicals that
+  may span a field above degree 32, an angle denominator above 360, more than 8 distinct radicals or 12 numbers are `resource_limit`.
+  "No polynomial of degree n with rational coefficients has these n numbers as roots" is said only when they are distinct (separated
+  at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
+  Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
+  `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the

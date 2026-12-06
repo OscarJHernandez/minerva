@@ -34,6 +34,7 @@
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
 #   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}
+#   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -2133,6 +2134,46 @@ capabilities:
         op: solve
         equation: "x^5 - x - 1 = 0"
         variable: x
+
+  - id: algebraic-numbers
+    title: Minimal polynomials of algebraic numbers
+    status: available
+    group: math
+    where: [chat]
+    summary: >-
+      The minimal polynomial over the rationals (integer coefficients, degree, irreducible) of an exact algebraic
+      number written in LaTeX: integers, fractions, radicals, sums and products of those, and cosine, sine and
+      tangent of a rational multiple of pi. For several such numbers it expands the product of (x - a) and says,
+      coefficient by coefficient, whether each is an integer, a rational number or irrational, so "are these the
+      roots of an integer polynomial of this degree?" gets an answer from the numbers rather than from memory.
+      A polynomial is shown only if it vanishes at the number to 120 digits (evaluated from the expression itself,
+      stable at 60 and 120 digits) and is irreducible by a separate test; a second algorithm is named when it runs.
+    limits:
+      - The vanishing at 120 digits is numerical evidence, not a proof; no exact zero test is run.
+      - A number must have no free symbol. Decimals, e, pi on its own, logarithms and trigonometric functions of an argument that is not a rational multiple of pi are refused with a reason, never guessed.
+      - At most 12 numbers, a minimal polynomial of degree 48 at most, angles with denominator at most 360 and radicals that span a field of degree at most 32; larger inputs are refused as too large.
+      - Complex algebraic numbers are accepted only through the imaginary unit and radicals; roots of unity as exp(2 pi i / n) are written with cos and sin.
+    examples:
+      - id: minimal-polynomial-cos-pi-over-5
+        title: The minimal polynomial of cos(pi/5)
+        op: algebraic
+        action: minimal_polynomial
+        input: "\\cos(\\pi/5)"
+      - id: product-four-cosines
+        title: Four of the eight conjugates of cos(pi/20) are not the roots of a rational quartic
+        op: algebraic
+        action: product
+        roots: ["\\cos(\\pi/20)", "\\cos(3\\pi/20)", "\\cos(7\\pi/20)", "\\cos(9\\pi/20)"]
+      - id: product-integer-quartic
+        title: Two conjugate pairs give an integer quartic
+        op: algebraic
+        action: product
+        roots: ["\\sqrt{2}", "-\\sqrt{2}", "\\sqrt{3}", "-\\sqrt{3}"]
+      - id: algebraic-refusal-pi
+        title: pi is not an algebraic number, and cos 1 is not decided
+        op: algebraic
+        action: minimal_polynomial
+        input: "\\cos(1)"
 
   - id: unit-finding
     title: Units of a quantity

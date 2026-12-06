@@ -2214,7 +2214,39 @@ def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
     return _example(spec, r.status.value, inputs, outputs, [], notes)
 
 
+def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    action = spec["action"]
+    r = engine.algebraic(
+        action,
+        expression=spec.get("input"),
+        roots=spec.get("roots") or [],
+        variable=spec.get("variable", "x"),
+    )
+    numbers = [spec["input"]] if action == "minimal_polynomial" else list(spec["roots"])
+    inputs = [{"label": "Number", "source": n, "syntax": "latex"} for n in numbers]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        if r.polynomial_latex:
+            outputs.append({"label": "Minimal polynomial", "latex": r.polynomial_latex})
+        if r.product_latex:
+            outputs.append({"label": "Expanded product", "latex": r.product_latex})
+        for c in r.product_coefficients:
+            kind = "integer" if c.integer else "rational" if c.rational else "irrational"
+            notes.append(f"coefficient of x^{c.power}: {kind}, about {c.value}")
+        if r.check is not None:
+            checks.append(
+                "vanishes at the number to 60 and 120 digits; irreducible over the rationals; "
+                f"second algorithm {r.check.second_algorithm.replace('_', ' ')}"
+            )
+    notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
+    "algebraic": run_algebraic,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
     "ode_numeric": run_ode_numeric,
