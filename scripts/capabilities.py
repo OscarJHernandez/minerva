@@ -27,6 +27,7 @@ from minerva_engine import (
     GeometryInput,
     Limits,
     MvnInput,
+    NumericInput,
     PlotInput,
     StatMechInput,
     StatModelInput,
@@ -2173,6 +2174,73 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    fields = (
+        "action",
+        "expression",
+        "format",
+        "values",
+        "assumptions",
+        "digits",
+        "data",
+        "variance",
+        "points",
+        "centers",
+        "counts",
+    )
+    r = engine.numeric(NumericInput.model_validate({k: spec[k] for k in fields if k in spec}))
+    inputs: list[dict[str, str]] = [{"label": "Action", "source": spec["action"]}]
+    if spec.get("expression"):
+        inputs.append({"label": "Expression", "source": spec["expression"]})
+    if spec.get("values"):
+        inputs.append(
+            {
+                "label": "Values",
+                "source": ", ".join(f"{k} = {v}" for k, v in spec["values"].items()),
+            }
+        )
+    if spec.get("data"):
+        inputs.append({"label": "Data", "source": ", ".join(spec["data"])})
+    for key, label in (("points", "Points"), ("centers", "Centers")):
+        if spec.get(key):
+            inputs.append(
+                {"label": label, "source": "; ".join(f"({', '.join(p)})" for p in spec[key])}
+            )
+    if spec.get("counts"):
+        inputs.append(
+            {
+                "label": "Counts",
+                "source": ", ".join(f"{k} = {v}" for k, v in spec["counts"].items()),
+            }
+        )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        for v in r.values:
+            if v.undefined:
+                notes.append(f"{v.label}: {v.undefined}.")
+            else:
+                outputs.append(
+                    {"label": v.label, "latex": f"{v.exact_latex} \\approx {v.decimal}"}
+                    if v.decimal != v.exact_latex
+                    else {"label": v.label, "latex": v.exact_latex or ""}
+                )
+        for a in r.assignments:
+            notes.append(
+                f"Nearest center of p{a.point}: {', '.join(f'c{k}' for k in a.nearest)}"
+                + (" (tie)." if len(a.nearest) > 1 else ".")
+            )
+        if r.check is not None:
+            checks.append(f"{r.check.route}: {r.check.agreed} of {r.check.compared} agree")
+        notes += r.notes
+    elif r.reason:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     r = engine.plot(
@@ -2231,6 +2299,7 @@ RUNNERS = {
     "statistics": run_statistics,
     "mvn": run_mvn,
     "plot": run_plot,
+    "numeric": run_numeric,
     "geometry": run_geometry,
     "vector": run_vector,
     "electromagnetism": run_electromagnetism,

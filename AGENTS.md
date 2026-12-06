@@ -1272,6 +1272,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   Sample points are generic (never exactly zero): closed forms from eigenvalues and derivatives are 0/0 at special
   points. Not supported yet (reported by `analyze`, never guessed): saddle-point and Laplace methods, Legendre
   transforms, mean field, quantum systems beyond 4x4, interacting classical systems and open boundaries.
+- Exact numbers from the user's numbers (`numeric/`, operation `numeric`, tool `evaluate_numeric` alone in the group
+  `numeric`, card `numeric`): an expression at given values, list summaries, distances and nearest centers, and
+  precision/recall/F1/accuracy of a binary confusion matrix. Numbers are integers, decimals (read exactly: 0.1 is
+  1/10) or fractions, bounded in count and size by the schema. Every value is exact and shown only if an independent
+  second implementation agrees (mpmath at 80 digits on the ORIGINAL parsed expression, never the simplified one; a
+  two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
+  otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the
+  parser cancelled while reading) is `undefined_at_values`, never NaN; a value that contradicts a declared assumption
+  is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
+  given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
+  metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.

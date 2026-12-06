@@ -3790,6 +3790,86 @@ Sample an expression of one variable over an interval you give, or a probability
 - 258 samples, 1 segment(s); probability outside the chosen window 1e-06
 - sampled at the points listed; a plot shows samples, it is not a proof
 
+### Exact arithmetic on your numbers
+
+*Available in:* chat.
+
+Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts. Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean). These are numerical facts about your numbers, not identities.
+
+**Limits**
+
+- A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.
+- At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.
+- Binary confusion matrices only; accuracy needs the true negatives.
+
+#### pi r^2 / h at r = 6/5 and h = 3/2, exactly
+
+- **Action:** `evaluate`
+- **Expression:** `\frac{\pi r^2}{h}`
+- **Values:** `r = 6/5, h = 3/2`
+- **Status:** `ok`
+- **value:** $\frac{24 \pi}{25} \approx 3.0159289474462015089$
+- **Check:** mpmath at 80 digits on the original expression (no simplification): 1 of 1 agree
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### 1/(x - 1) at x = 1 has no value
+
+- **Action:** `evaluate`
+- **Expression:** `\frac{1}{x - 1}`
+- **Values:** `x = 1`
+- **Status:** `unsupported`
+- Refused (undefined_at_values).
+- the expression is not defined at these values (a division by zero, a logarithm of zero or similar); there is no number to give
+
+#### Population and sample variance of a list
+
+- **Action:** `summary`
+- **Data:** `2, 4, 4, 4, 5, 5, 7, 9`
+- **Status:** `ok`
+- **n:** $8$
+- **sum:** $40$
+- **mean:** $5$
+- **median:** $\frac{9}{2} \approx 4.5$
+- **minimum:** $2$
+- **maximum:** $9$
+- **population variance (divides by n):** $4$
+- **population standard deviation (divides by n):** $2$
+- **sample variance (divides by n - 1):** $\frac{32}{7} \approx 4.57142857142857$
+- **sample standard deviation (divides by n - 1):** $\frac{4 \sqrt{14}}{7} \approx 2.13808993529940$
+- **Check:** mpmath at 80 digits (two-pass variance) and NumPy float64 (median, min, max): 9 of 9 agree
+- both variances are given because the kind was not specified: population divides by n, sample (unbiased) by n - 1
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Precision, recall and F1 from 40 TP, 10 FP, 20 FN
+
+- **Action:** `classification`
+- **Counts:** `tp = 40, fp = 10, fn = 20`
+- **Status:** `ok`
+- **precision = TP / (TP + FP):** $\frac{4}{5} \approx 0.8$
+- **recall = TP / (TP + FN):** $\frac{2}{3} \approx 0.666666666666667$
+- **F1 = 2 TP / (2 TP + FP + FN):** $\frac{8}{11} \approx 0.727272727272727$
+- **Check:** mpmath at 80 digits (F1 as the harmonic mean of precision and recall): 4 of 4 agree
+- accuracy = (TP + TN) / (TP + FP + FN + TN): not computed: the number of true negatives was not given.
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Nearest cluster center, with a tie
+
+- **Action:** `distances`
+- **Points:** `(0, 0); (3, 4); (1, 1)`
+- **Centers:** `(0, 0); (2, 2)`
+- **Status:** `ok`
+- **d(p1, c1):** $0$
+- **d(p1, c2):** $2 \sqrt{2} \approx 2.82842712474619$
+- **d(p2, c1):** $5$
+- **d(p2, c2):** $\sqrt{5} \approx 2.23606797749979$
+- **d(p3, c1):** $\sqrt{2} \approx 1.41421356237310$
+- **d(p3, c2):** $\sqrt{2} \approx 1.41421356237310$
+- **Check:** mpmath at 80 digits (square root of a floating sum): 9 of 9 agree
+- Nearest center of p1: c1.
+- Nearest center of p2: c2.
+- Nearest center of p3: c1, c2 (tie).
+- a numerical fact about the given numbers, computed exactly; not an identity
+
 ### Gradients, Jacobians and Hessians of matrix functions
 
 *Available in:* workbench, chat, HTTP API.
