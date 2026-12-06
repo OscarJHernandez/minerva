@@ -254,7 +254,8 @@ export type MatrixAction =
   | "evolve"
   | "gradient"
   | "jacobian"
-  | "hessian";
+  | "hessian"
+  | "identity";
 
 /** The actions that read the plain-text syntax (transpose(x), inv(S), tr(A*X), logdet(S)). */
 export const GRADIENT_ACTIONS: readonly MatrixAction[] = ["gradient", "jacobian", "hessian"];
@@ -266,7 +267,8 @@ export type MatrixResultKind =
   | "numeric"
   | "gradient"
   | "jacobian"
-  | "hessian";
+  | "hessian"
+  | "identity";
 
 /** A declared matrix: a size (abstract) or explicit entries (LaTeX expressions). */
 export interface MatrixDecl {
@@ -280,6 +282,8 @@ export interface MatrixDecl {
   symmetric?: boolean;
   /** Symmetric positive definite (implies symmetric and invertible). */
   positive_definite?: boolean;
+  /** An abstract square matrix that is the identity, diagonal or orthogonal (action identity only). */
+  structure?: "identity" | "diagonal" | "orthogonal" | null;
 }
 
 export interface MatrixRequest {

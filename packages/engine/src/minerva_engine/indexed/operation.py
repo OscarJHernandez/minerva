@@ -12,9 +12,16 @@ import time
 import sympy as sp
 
 from ..distributions.models import Condition
-from ..errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput
+from ..errors import (
+    LimitError,
+    MinervaMathError,
+    RangeNotProvable,
+    UnsupportedInput,
+    diagnostic_of,
+)
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
+from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
 from . import rewrite
 from .instantiate import InstanceError, check_derivative_indexed, verify_equal_indexed
@@ -31,13 +38,19 @@ TITLES = {
 
 
 def _fail(
-    data: SumsInput, status: Status, reason: SumReason | None, message: str, started: float
+    data: SumsInput,
+    status: Status,
+    reason: SumReason | None,
+    message: str,
+    started: float,
+    diagnostic: InputDiagnostic | None = None,
 ) -> SumsResult:
     return SumsResult(
         status=status,
         action=data.action,
         reason=reason,
         message=message,
+        diagnostic=diagnostic,
         duration_ms=(time.monotonic() - started) * 1000,
     )
 
@@ -71,7 +84,7 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
     except UnsupportedInput as exc:
         return _fail(data, Status.UNSUPPORTED, "unsupported_form", str(exc), started)
     except MinervaMathError as exc:
-        return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started)
+        return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started, diagnostic_of(exc))
 
     conditions: list[Condition] = []
     try:

@@ -70,6 +70,28 @@ class InputCode(StrEnum):
     # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
     SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
     CONDITION_UNREADABLE = "condition_unreadable"
+    # `matrix_calculus`: an inverse, transpose, trace or determinant written where the action cannot read one
+    # (the product of letters `i n v` is never what was meant), a name the call did not declare (a matrix
+    # declared in an earlier call is not remembered), a structure given to an action that ignores it, and
+    # an inverse of a matrix nobody declared invertible. Each says which spelling or declaration to send.
+    MATRIX_FUNCTION_UNSUPPORTED = "matrix_function_unsupported"
+    UNDECLARED_MATRIX_NAME = "undeclared_matrix_name"
+    MATRIX_STRUCTURE_UNSUPPORTED = "matrix_structure_unsupported"
+    INVERTIBILITY_NOT_DECLARED = "invertibility_not_declared"
+    # Notation that is real mathematics but is read by another operation, or by none yet: a finite sum or product
+    # outside `sums`, a prime (`x'`), a Leibniz derivative (`\frac{dn}{dy}`) outside the tools that read it, and
+    # a sum's own index declared in the assumptions. Nothing is rewritten; the diagnostic names the form or the tool.
+    SUM_NOT_READ_HERE = "sum_not_read_here"
+    PRIME_NOTATION = "prime_notation"
+    DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
+    BOUND_INDEX_DECLARED = "bound_index_declared"
+    # `check_inequality`: the domain of every symbol is the user's (an interval or a sign assumption); a symbol with
+    # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
+    INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"
+    INEQUALITY_DOMAIN_UNREADABLE = "inequality_domain_unreadable"
+    # `limit` takes the expression only: the variable and the point are separate arguments, never a `\\lim` in
+    # the formula (`limit.py`).
+    LIMIT_IN_EXPRESSION = "limit_in_expression"
 
 
 class NormalizationKind(StrEnum):
@@ -85,6 +107,9 @@ class NormalizationKind(StrEnum):
     # A declared name spelt otherwise in a LaTeX input (`x1` for `x_1`), read as the one symbol it can mean
     # (`notation.names.alias_in_latex`).
     DECLARED_NAME = "declared_name"
+    # A declared name written as the LaTeX command or the Unicode letter (`\nu`, a Unicode Greek letter, `\theta_{1}`) where the
+    # field holds a bare name: read as the name the parser gives that command (`nu`, `theta_1`), never another.
+    NAME_SPELLING = "name_spelling"
     # `\operatorname{Re}(...)`, `\operatorname{Im}(...)`, `conjugate(...)` evaluated before the operation runs: written
     # out as an explicit expression when the symbols inside are declared real (`complex_parts.resolve`, checked).
     COMPLEX_PARTS = "complex_parts"

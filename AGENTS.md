@@ -209,7 +209,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   groups handled; a group with a top-level comma, an empty or unbalanced one stays refused and no set literal is ever accepted.
   The text parser applies the same rule itself, because geometry metric entries reach it without this layer; its inverse is the
   corruption operator `syntax:braced_exponent`, not a `DAMAGE` row, because `clean_transport` is format-independent and in LaTeX
-  the braces are syntax), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
+  the braces are syntax), then the name reader (`notation/names.read_command_name`, the fields of `mathinput.NAME_*`: a Greek
+  name written `\nu`, `\theta_{1}` or as a Unicode letter in `variable`, `constants`, the keys of `assumptions`... is the name
+  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
   `dX_dt`, `x dot` are the velocity of a *declared* coordinate; the keyword is case-insensitive and the stem exact). A
   name with two readings, two spellings of one derivative in the same expression, a declared name, or a velocity of an
   undeclared coordinate is **refused with a typed `InputCode`** and the candidates, never guessed; a LaTeX letter run
@@ -560,6 +562,41 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   identity; it may still hold for some values". It gates on the claim checker, so a relation, matrix, vector, distribution or
   sum is `unsupported` (never true or false), and a disagreement it cannot confirm is `not_verified`. The claim checker on the
   model's own prose is unchanged. A `Counterexample` stays out of logs and events; the card shows it to its owner only.
+- Inequalities (`inequality_check.py`, `Engine.check_inequality`, tool `check_inequality` in the group `identity` (not the core:
+  the prompt grows only by a few words of the router line), card `inequality`, `POST /v1/compute/inequality`,
+  `inequality_tools.py`): it is a separate tool, not a mode of `check_identity`, because its input (one relation and a
+  domain), its outcomes and its card differ and a mode would put fields in the equation tool's schema that mean nothing
+  for an equation. One relation `<`, `\le`, `>`, `\ge` or `\neq` (a chain or an `=` is `parse_error`); every symbol is
+  real. **The domain is the user's**: an interval per variable (`domain`: numeric bounds, open or closed, an end left out
+  is unbounded; a bound that is not a number is `inequality_domain_unreadable`) or a stated sign (`real`, `positive`,
+  `negative`, `nonnegative`, `nonpositive`, intersected with the interval when both are given); a symbol covered by
+  neither is `not_verified` with the typed code `inequality_domain_missing` naming it, never a default; `integer`,
+  `rational`, `nonzero` and matrices are `unsupported`, at most four variables. Outcomes (`verdict` of an `ok` result): `proved`
+  only with a symbolic proof whose `method` the result names: `real_roots` (one variable, rational difference: exact
+  real-root isolation of numerator and denominator, an exact sign check at a rational point of every interval between
+  the roots, a pole inside the domain stops it), `monotone_pieces` (one variable, rational functions, `log` and `atan` of
+  rational functions with a positive-on-the-domain `log` argument: the roots of the derivative cut the domain into
+  strictly monotone pieces, the sign follows from the exact values at the roots and the SymPy limits at the ends, each
+  limit compared with a numerical evaluation near the end; `\log x \le x - 1` for `x > 0` is proved this way),
+  `sum_of_squares` (a polynomial of degree at most 2 on all of R^n: `z^T G z` with an exact rational Gram matrix that is positive
+  semidefinite, strictly positive when no null vector has a nonzero first entry, the identity checked by expansion),
+  `positive_coefficients` (the box mapped onto positive symbols, a ratio of polynomials with coefficients of one sign) and
+  `sympy_assumptions` (SymPy proves the sign after that map). A closed end is checked separately by exact substitution (a
+  strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
+  end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)
+  where the difference is negative at 60 and 120 digits with a stable value above the noise floor, or exactly zero
+  against a strict inequality (`kind: "equal"`); a pole or a non-real value (`log` of a negative number) is skipped and
+  counted (`points_skipped`), never reported; a strict inequality that fails only at an irrational point is
+  `not_verified` and says so. `numerically_supported` is worded "No violation found; evidence, not proof." after a
+  dense sample (a grid, points approaching each end from inside, large magnitudes up to 10^60, the points beside the
+  critical points of the difference found numerically). The sampler also runs after a proof as an independent cross-check:
+  a proof and a counterexample together is `not_verified`, and a sampler the clock cut short is `not_verified`
+  with `incomplete` (V-017), never support. The card shows the domain with where each interval came from, the method or the
+  point or the sample size; nothing is numbered, there is no result id and no `known_latex` (the inequality is the user's
+  statement: only the counterexample's exact values are repeatable). The claim checker on the model's prose is unchanged:
+  inequalities there stay unchecked. Not covered: integer or discrete domains, bounds in symbols (a parameter gets its own
+  interval), several variables mixing the whole line with other intervals (sampled only), exponentials and roots in a
+  proof (sampled only), and a failure at an irrational point as a witness. Wrong twins: `test_inequality_check.py`.
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.
@@ -704,6 +741,37 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   remainder. Poles, branch points, logarithms and `|x|` are `unsupported`; there are no Laurent, Puiseux or
   asymptotic fallbacks. The error table is a measurement, never a bound. Do not loosen `check_series` (its
   tests include wrong candidates that differ by 1e-9).
+- Limits (`limit.py`, operation `limit`, tool `limit` in its own group `limit`, card `limit`, `POST /v1/compute/limit`:
+  the tutoring benchmark's asymptotic claims as s -> 0 / n -> infinity and Riemann sums): the tool takes only the
+  expression (a `\lim` in it is the typed refusal `limit_in_expression`), the variable, the point (a finite real constant,
+  `\infty` or `-\infty`, never a symbol; an integer variable tends only to infinity), a `direction` and an optional
+  `claimed` value that only the USER states. It has its own group, not the core (the prompt budget has no room) and not an
+  existing one (no group holds calculus: `differentiate`, `series` and `integrate` are core tools). SymPy (`limit`, then the
+  leading term of a series) and, for a Riemann sum, the integral of the summand's limit shape
+  (`lim N * prefactor * body(k = uN)` over the range of `u = k/N`) only **propose**; a candidate is shown only if the
+  ORIGINAL parsed expression, evaluated with mpmath, agrees, never the route that proposed it. A finite value: at 12 scales
+  (10^-2 ... 10^-24 from the point, or 10^2 ... 10^24 out) the worst error over a fixed window of 24 golden-ratio points
+  (so `sin(pi/x)` cannot agree on round points `10^-j`) must shrink at a measured decay rate (per decade) of at least 0.2,
+  consistent across the last five stable scales, with the values stable between 150 and 250 digits; an error that stalls
+  (a candidate off by 1e-6, a wrong sign) is rejected. An infinite value: the worst signed value over the window must
+  increase at every scale with increments that do not shrink (a convergent sequence has shrinking increments) and end above
+  10. A Riemann sum with symbolic N (the sums machinery: it opts into `allow_sums`, the variable is read as a positive
+  integer when it bounds a sum and the result says so; `Sum.doit` is never called, the partial sums are evaluated term by
+  term at N = 25, 50, ..., 3200 at 30 and 50 digits and at parameters sampled from the assumptions) is extrapolated by
+  Richardson elimination with the exponents measured from the data; the candidate must agree within the measured
+  uncertainty, which must itself be below 1e-9 (relative). A two-sided limit is stated only if both one-sided limits were
+  verified and agree; both verified and different is "the limit does not exist" (`unsupported`,
+  `one_sided_limits_differ`; the verified one-sided values are shown); if either side is not verified, so is the two-sided
+  limit. Oscillation (`sin(1/x)`, `x sin x`) has no candidate and is never verified, a slowly convergent or divergent
+  limit (`1/ln x`, `ln ln x`) fails the rate or growth test and is `not_verified` even when true, and a sum that is not
+  one Riemann-shaped sum is `unsupported`. A claim is `confirmed` only by the same check, `differs` when the verified limit
+  differs (the verified limit is shown, never the claim) and `not_confirmed` when nothing was verified (never "wrong").
+  Wording is "checked numerically", never "proved": `verification.symbolic_zero` is always false, the measured rate and
+  the error at the closest scale are measurements, not bounds, and `Evidence.check` is `numeric`. The card is excluded
+  from equation numbering (a bare `1/2` loses its variable and point) and the tool is not referenceable. Wrong twins
+  (off by 1e-6, wrong sign, one side given as both, `sin(1/x)`, `sin(pi/x)`, wrong Riemann scaling, `sum 1/k^2` whose Riemann
+  reading would say 0) are in `packages/engine/tests/test_limit.py`. Do not loosen the rate, spread, growth or
+  uncertainty thresholds, and do not add a symbolic-only path.
 - Routh reduction (`routh.py`, tool `routh_reduce`, card `routh`, issue #153): the caller names the cyclic coordinates;
   the arguments are the Lagrangian, coordinates, time, format, assumptions and `cyclic`, and there is **no field for a
   constant, a value or a name** (a test pins the schema). The constant held fixed is the momentum the tool itself shows
@@ -1268,7 +1336,28 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `test_argument_corruption.py` because the PR-tier benchmark has no gradient reference call); any other `^T` is refused with "write
   transpose(m)". LaTeX in a gradient call is refused with the plain-text form (`mexpr.plain_text_form`, a hint, never run), and a definition list
   or an equation (`Sigma = ..., m = ...`) with "send one expression; define Sigma as a matrix or substitute it". `logdet` means log |det|. The symbolic leg is not run.
-  Matrix-valued functions have no gradient here (`non_scalar_gradient`).
+  Matrix-valued functions have no gradient here (`non_scalar_gradient`). Python reserved words are names here (`lambda`,
+  `in`: `mexpr._KEYWORD`), `eye(n)` is the identity, and text that does not read says where a `*` is missing (`unreadable_message`).
+  `assumptions: {"X": ["real"]}` for a declared matrix of a gradient/jacobian/hessian/identity call is dropped by
+  `arguments._real_matrices` (a shown normalization: those actions are real already); any other assumption on a matrix stays refused.
+- Matrix identities (`matrix/identity.py`, action `identity` of `matrix_calculus`, plain text, one equation `lhs = rhs`):
+  whether an equation with `inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)` holds at random real matrices of the declared
+  sizes and structure (`symmetric`, `positive_definite`, `structure` identity/diagonal/orthogonal for an abstract square matrix, or explicit
+  entries with symbolic parameters sampled as nonzero reals), at 40 digits, six usable points; a disagreement counts only if it
+  survives 80 digits (`not_an_identity`), a point where an inverse does not exist is skipped and never counted (fewer than six:
+  `too_few_points`, never agreement), and the result is `evaluated=false`, `result_kind: identity`, never numbered or reused. It is evidence for
+  the declared sizes and structure, not a proof (`symbolic_zero` None); 1x1 matrices behave as numbers and the result says so. **A name
+  that is neither a declared matrix, a parameter of an explicit entry nor a scalar with an assumption is refused
+  (`undeclared_matrix_name`)**: reading an undeclared matrix as a number accepts `S A S = A S S`. An inverse of a declared matrix
+  needs it in `invertible` (or positive definite/orthogonal/identity, or numeric entries that show it); a sum or product inside `inv` is checked where it exists.
+  `commuting`, `self_commuting` and `depends_on` are refused, not ignored. `structure` is read by `identity` only: every other
+  action refuses it (`matrix_structure_unsupported`), and the actions that read LaTeX (`evaluate`, `simplify`, `differentiate`, `integrate`,
+  `evolve`) refuse `inv(`, `transpose(`, `\operatorname{inv}`, `^T`, `^{-1}` of a matrix and `\mathbf` with a typed diagnostic
+  (`matrix_function_unsupported`) naming `identity` and `gradient`: before this, `inv(Q)*Q` was read as the letters i, n, v and Q and shown
+  as "verified". `matrix_calculus` keeps no declaration between calls: a name the conversation declared as a matrix and this call uses
+  without declaring is refused (`tools._redeclare_refusal`, `undeclared_matrix_name`) with the matrix to add. A 1x1 product (`H Q H^T`) plus a
+  declared 1x1 matrix (`R`) is one number, and `inv`/`transpose`/`tr`/`det` of such a number is read as that number's reciprocal or itself.
+  Wrong twins (a sign, a missing inverse, a reordered product, a generic matrix where orthogonal is needed) are in `test_matrix_identity.py`.
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
   `integrate`/`summation` (a size parameter is fitted from exact sums and verified at further sizes) and are shown only if
@@ -1393,6 +1482,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.
 - LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
+  `\hbar` and `\ell` are plain symbols too. Everyday notation read in LaTeX: `\binom{n}{k}`, the postfix factorial `n!` and
+  double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
+  `\operatorname{floor}`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and
+  `\operatorname{polygamma}(k, x)`; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
+  `polygamma(k, x)`. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
+  `sums` operation are refused with `InputCode.SUM_NOT_READ_HERE` (suggestion `sums`: a pointwise check would give
+  every term one value), a prime (`x'`) with `PRIME_NOTATION` (the names that are read, `x_{p}`: a primed letter is
+  never guessed to be a new symbol, because it may be a derivative), a Leibniz fraction outside `variation` with
+  `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
+  `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
+  exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
   `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)

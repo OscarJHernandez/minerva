@@ -25,7 +25,7 @@ from typing import Any
 import sympy as sp
 
 from .claims import split_equation
-from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
+from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput, diagnostic_of
 from .latexprint import to_latex
 from .models import (
     ExpressionInput,
@@ -227,6 +227,7 @@ def _error(
         status=status,
         operation=operation,
         message=message,
+        diagnostic=diagnostic_of(exc),
         diagnostics=diag,
         duration_ms=int((time.monotonic() - started) * 1000),
     ).model_dump(mode="json")

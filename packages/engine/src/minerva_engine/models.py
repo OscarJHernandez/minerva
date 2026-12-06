@@ -422,7 +422,7 @@ class Subterm(BaseModel):
     blocked: bool = False  # a rule matches here but its conditions are not provable
 
 
-class StepResult(BaseModel):
+class StepResult(InputAware):
     status: Status
     operation: Literal["rewrite", "substitute", "subterms"]
     input_latex: str | None = None
@@ -463,7 +463,7 @@ class Solution(BaseModel):
     verification: Verification | None = None
 
 
-class IsolateResult(BaseModel):
+class IsolateResult(InputAware):
     """The solutions of an equation for one variable, with the conditions under which each holds.
 
     Solutions are over the complex numbers: declared assumptions on the unknown are not used to select

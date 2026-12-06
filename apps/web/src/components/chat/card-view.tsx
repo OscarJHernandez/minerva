@@ -34,8 +34,10 @@ import { PlotCard } from "./plot-card";
 import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
 import { AlgebraicCard } from "./algebraic-card";
+import { LimitCard } from "./limit-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
+import { InequalityCard } from "./inequality-card";
 import { UnitsCard } from "./units-card";
 import { VariationCard } from "./variation-card";
 import { ResultPanel, StatusPill } from "../result-panel";
@@ -120,6 +122,8 @@ function CardContent({ card }: { card: Card }) {
       return <ResultPanel result={card.data} />;
     case "identity":
       return <IdentityCard report={card.data} />;
+    case "inequality":
+      return <InequalityCard report={card.data} />;
     case "differentiate":
       return <DerivativePanel result={card.data} />;
     case "series":
@@ -238,6 +242,8 @@ function CardContent({ card }: { card: Card }) {
       );
     case "algebraic":
       return <AlgebraicCard report={card.data} />;
+    case "limit":
+      return <LimitCard report={card.data} />;
     case "solve":
       return <SolveCard report={card.data.report} methods={card.data.methods} />;
     case "lagrangian":

@@ -52,7 +52,7 @@ from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
 from minerva_engine.models import Verification
-from minerva_engine.notation.models import InputDiagnostic, Normalization
+from minerva_engine.notation.models import InputCode, InputDiagnostic, Normalization
 from minerva_engine.vector import Curve, FieldDecl, Premise, Region, Surface
 from minerva_knowledge import KnowledgeBase, SearchQuery
 from minerva_knowledge.identities import (
@@ -245,7 +245,7 @@ class SeriesArgs(SimplifyArgs):
 class MatrixCalculusArgs(SimplifyArgs):
     latex: str = Field(
         max_length=MAX_INPUT,
-        description="Expression in LaTeX (text syntax for the gradient actions) in the declared matrices. Write exponentials as \\exp(tA), never as e^{tA} "
+        description="Expression in LaTeX (plain text for gradient, jacobian, hessian and identity) in the declared matrices. Write exponentials as \\exp(tA), never as e^{tA} "
         "(a bare e is an ordinary symbol). Products keep their order. Matrices are constant unless "
         "declared with depends_on; a matrix that depends on the variable is written A(t), and tA "
         "always means t times A. For action evolve this is the generator A(t) of dU/dt = A(t)U.",
@@ -266,9 +266,14 @@ class MatrixCalculusArgs(SimplifyArgs):
         "gradient",
         "jacobian",
         "hessian",
+        "identity",
     ] = Field(
         default="simplify",
-        description="gradient / jacobian / hessian: derivative of a scalar (or vector) function with "
+        description="identity: is `lhs = rhs` (one equation, plain text, as for gradient) true for random real "
+        "matrices of the declared sizes? For inverses, transposes, traces and determinants. Every name must be "
+        "declared in `matrices` or have an assumption (a scalar); `structure` (identity, diagonal, orthogonal), "
+        "symmetric, positive_definite and `invertible` only if the USER says so; evidence, not a proof. "
+        "gradient / jacobian / hessian: derivative of a scalar (or vector) function with "
         "respect to a MATRIX or VECTOR `variable`, over the reals. For these three actions write the "
         "expression in the PLAIN-TEXT syntax in `latex`: tr(A*X*B), transpose(x), inv(S), det(X), "
         "logdet(S) (= log|det|), `*` for the matrix product, e.g. "
@@ -2353,7 +2358,7 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
 
 def run_matrix_calculus(args: MatrixCalculusArgs, ctx: ToolContext) -> ToolOutput:
     # gradients, Jacobians and Hessians read the plain-text syntax (transpose, inv, tr, det, logdet)
-    plain = args.action in {"gradient", "jacobian", "hessian"}
+    plain = args.action in {"gradient", "jacobian", "hessian", "identity"}
     request = MatrixCalculusInput(
         expression=ExpressionInput(
             input=args.latex, format="text" if plain else "latex", assumptions=args.assumptions
@@ -4214,7 +4219,8 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "matrix_calculus",
             "Calculus with noncommuting matrices and their exponentials: evaluate (explicit entries), "
-            "simplify, differentiate, integrate or evolve. Differentiate \\exp(X(t)) for noncommuting "
+            "simplify, differentiate, integrate or evolve; identity checks a stated equation with "
+            "inverses and transposes on random matrices of the declared sizes.Differentiate \\exp(X(t)) for noncommuting "
             "X and X' (the Frechet derivative integral, never assumed to equal X' exp(X)), including "
             "time-dependent matrices A(t); integrate products such as \\exp(wA)\\exp(-wB) and Duhamel "
             "integrals \\exp((t-s)A) B \\exp(sA); evolve dU/dt = A(t)U with U(0)=I (closed form "
@@ -4912,6 +4918,8 @@ SCALAR_TOOLS = frozenset(
         # decides whether one stated equation holds by sampling commuting numbers: on `(A+B)^2 = A^2 + 2AB + B^2`
         # with A and B matrices it "proved" a false identity and the loop marked it verified (A-009)
         "check_identity",
+        # an inequality on a stated domain: sampling commuting numbers decides nothing for a declared matrix
+        "check_inequality",
         "distribution",
         "ode_analyze",
         "ode_solve_symbolic",
@@ -4921,6 +4929,8 @@ SCALAR_TOOLS = frozenset(
         "approximation",
         # evaluates its `latex` with every symbol replaced by a number: a declared matrix would be read as one
         "evaluate_numeric",
+        # samples parameters as commuting numbers to check the candidate limit against the original expression
+        "limit",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
     }
@@ -5039,11 +5049,42 @@ def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> T
             if aware
             else ". "
         )
-        + "Use `matrix_calculus` for a matrix (it needs its size or entries), `vector_calculus` for a "
+        + "Use `matrix_calculus` for a matrix (it needs its size or entries; action `identity` checks an "
+        "equation between matrix expressions on random matrices of the declared sizes), `vector_calculus` for a "
         "vector field, or say that this is not supported. If it is only a scalar, tell the user the "
         'name was read as a matrix or vector and that saying "<name> is a scalar" clears it (so does '
         "defining it as a norm, `r = |\\mathbf{r}|`); do not compute it yourself.",
         "unsupported",
+    )
+
+
+def _redeclare_refusal(name: str, args: Any, ctx: ToolContext) -> ToolOutput | None:
+    """`matrix_calculus` remembers no declaration between calls (every call is replayable on its own): a name
+    the conversation declared as a matrix, used here without being declared here, would be read as a scalar
+    by the gradient actions, and a gradient or identity of the wrong object would be "verified"."""
+    if name != "matrix_calculus" or not ctx.matrices:
+        return None
+    here = {d.name for d in args.matrices}
+    used = sorted(
+        n for n in ctx.matrices - ctx.vector_names - here if mentions_name(args.latex, {n})
+    )
+    if not used:
+        return None
+    message = (
+        f"{', '.join(used)} was declared as a matrix earlier in this conversation but not in this call: "
+        "`matrix_calculus` keeps no declaration between calls, so each call lists every matrix it uses "
+        "with its size or entries (ask the user if a size was never given)"
+    )
+    return reference_refusal(
+        name,
+        message,
+        InputDiagnostic(
+            code=InputCode.UNDECLARED_MATRIX_NAME,
+            field="matrices",
+            symbols=used,
+            suggestions=[f"add {n} to matrices with rows and cols (or entries)" for n in used],
+            recoverable=True,
+        ),
     )
 
 
@@ -5071,7 +5112,7 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         return invalid
     except TypeError:
         return _error(name, "invalid arguments", "invalid_arguments", arguments_valid=False)
-    refused = _matrix_refusal(name, arguments, ctx)
+    refused = _matrix_refusal(name, arguments, ctx) or _redeclare_refusal(name, args, ctx)
     if refused is not None:
         return refused
     try:
@@ -5289,6 +5330,26 @@ TOOLS["minimal_polynomial"] = Tool(
 )
 
 
+from .limit_tools import LimitArgs, run_limit  # noqa: E402
+
+TOOLS["limit"] = Tool(
+    "limit",
+    "The limit of an expression as a variable tends to a finite point (two-sided, or from the right or left) "
+    "or to infinity or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic "
+    "size, such as (1/N) sum_{k=1}^{N} f(k/N). Send only the expression in `latex` (no \\lim), the variable and "
+    "the point. A value is shown only if an independent numerical check of the ORIGINAL expression agrees "
+    "(the error shrinks at a measured rate at two precisions; a divergent limit grows monotonically; a "
+    "Riemann sum's partial sums at explicit sizes extrapolate to it): word it 'checked numerically', never "
+    "'proved'. A two-sided limit is stated only if both one-sided limits were verified and agree; if both "
+    "were verified and differ it does not exist. An oscillating expression (sin(1/x)) is never verified, and "
+    "a slowly convergent one may not be. `claimed` is a value the USER stated, to be checked: never invent "
+    "one. Refuses (with a reason) a point that is not a number or infinity, a sum that is not a Riemann "
+    "sum, and a candidate the check did not confirm.",
+    LimitArgs,
+    run_limit,
+)
+
+
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -5319,6 +5380,22 @@ TOOLS["evaluate_numeric"] = Tool(
     "(division by zero): never report NaN or a value there.",
     NumericArgs,
     run_evaluate_numeric,
+)
+
+from .inequality_tools import CheckInequalityArgs, run_check_inequality  # noqa: E402
+
+TOOLS["check_inequality"] = Tool(
+    "check_inequality",
+    'Is ONE inequality or sign condition the user stated true on the domain THE USER stated? For "is it '
+    'positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound or a tail estimate. The domain '
+    "(an interval per variable, or a stated sign) is the user's: ask if it is missing, never choose one. Returns "
+    "proved (a symbolic proof, with its method), a counterexample (an exact rational point inside the domain "
+    "where it fails, or where a strict inequality becomes an equality), or numerically supported (no violation "
+    "found; evidence, not proof). A pole or a point where the expression is not real is never a counterexample. "
+    "Refuses a symbol with no stated domain, bounds that are not numbers, an equation (use check_identity), "
+    "integers and matrices.",
+    CheckInequalityArgs,
+    run_check_inequality,
 )
 
 from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402

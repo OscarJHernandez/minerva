@@ -20,6 +20,7 @@ from ..build import Builder
 from ..errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
+from ..notation.models import InputCode, InputDiagnostic
 from .expressions import (
     Commutation,
     Exp,
@@ -30,6 +31,7 @@ from .expressions import (
     to_terms,
 )
 from .gradient import run_gradient
+from .identity import run_identity
 from .methods import Outcome, Problem, matrices_in, select
 from .models import (
     GRADIENT_ACTIONS,
@@ -41,6 +43,7 @@ from .models import (
     MatrixStage,
     MatrixVerification,
 )
+from .transpose_notation import operand_before
 from .verify import Evaluator, Setup, Telemetry, start_telemetry
 
 DEADLINE_FRACTION = 0.8
@@ -66,15 +69,24 @@ def matrix_calculus(data: MatrixCalculusInput, limits: Limits) -> MatrixCalculus
     deadline = started + DEADLINE_FRACTION * limits.timeout_seconds
     try:
         if data.action in GRADIENT_ACTIONS:
+            _refuse_structure(data)
             result = run_gradient(data, limits, deadline)
+        elif data.action == "identity":
+            result = run_identity(data, limits, deadline)
         else:
+            _refuse_structure(data)
+            _refuse_matrix_notation(data)
             result = _run(data, limits, deadline, trace)
     except LimitError as exc:
         result = _fail(data, Status.RESOURCE_LIMIT, str(exc))
     except (UnsupportedMatrixExpression, UnsupportedInput) as exc:
         result = _fail(data, Status.UNSUPPORTED, str(exc))
+        if isinstance(exc, _UnsupportedNotation):
+            result.diagnostic = exc.diagnostic
     except MinervaMathError as exc:
         result = _fail(data, Status.PARSE_ERROR, str(exc))
+        if isinstance(exc, ParseError):
+            result.diagnostic = exc.diagnostic("latex")
     except RecursionError:
         result = _fail(data, Status.RESOURCE_LIMIT, "The expression is nested too deeply.")
     result.diagnostics = _diagnostics(data, result, trace)
@@ -83,6 +95,77 @@ def matrix_calculus(data: MatrixCalculusInput, limits: Limits) -> MatrixCalculus
 
 def _fail(data: MatrixCalculusInput, status: Status, message: str) -> MatrixCalculusResult:
     return MatrixCalculusResult(status=status, action=data.action, message=message)
+
+
+# -- spellings the exponential, product and integral actions do not read ---------------------------
+_CALL = re.compile(r"(?<![A-Za-z0-9_\\])(inv|transpose|trace|tr|det|logdet|diag|eye)\s*\(")
+_OPERATOR = re.compile(
+    r"\\(?:operatorname|mathrm|text)\{(inv|transpose|trace|tr|det|logdet|diag)\}|\\det\b"
+)
+_BOLD = re.compile(r"\\(?:mathbf|boldsymbol|bm)\b")
+_POWER = re.compile(
+    r"\^\s*(?:\{\s*(?:T|\\top|\\intercal|-\s*1)\s*\}|\\top\b|\\intercal\b|T(?![A-Za-z0-9_])|\(\s*-\s*1\s*\))"
+)
+
+
+class _UnsupportedNotation(UnsupportedInput):
+    """A valid spelling this action does not read, with the typed reason and what to send instead."""
+
+    def __init__(self, message: str, diagnostic: InputDiagnostic) -> None:
+        super().__init__(message)
+        self.diagnostic = diagnostic
+
+
+def _refuse_structure(data: MatrixCalculusInput) -> None:
+    named = [d.name for d in data.matrices if d.structure is not None]
+    if named:
+        raise ParseError(
+            f"structure ({', '.join(named)}) is read by action identity only; this action would "
+            "treat the matrix as a generic one and could show a result that is wrong for it",
+            code=InputCode.MATRIX_STRUCTURE_UNSUPPORTED,
+            symbols=named,
+            suggestions=["action identity", "declare the matrix with explicit entries"],
+        )
+
+
+def _refuse_matrix_notation(data: MatrixCalculusInput) -> None:
+    """`inv(Q)` in LaTeX is the product of the letters i, n, v and Q: a verified answer about another
+    expression. Inverses, transposes, traces and determinants are refused here with where they are read."""
+    text = data.expression.input
+    names = {d.name for d in data.matrices}
+    found: list[str] = [m.group(0).strip(" (") for m in _CALL.finditer(text)]
+    found += [m.group(0) for m in _OPERATOR.finditer(text)]
+    for caret in _POWER.finditer(text):
+        if operand_before(text, caret.start(), names) is not None:
+            found.append(caret.group(0))
+    if found:
+        spelled = ", ".join(dict.fromkeys(found))
+        message = (
+            f"{spelled} is not read by action {data.action}: this action reads sums, ordered "
+            "products, integer powers and exponentials of declared matrices. To check an equation "
+            "with inverses, transposes, traces or determinants send action identity with the "
+            "plain-text syntax (inv(A), transpose(B), tr(M), det(M), eye(n), `lhs = rhs`); "
+            "for a derivative send gradient, jacobian or hessian"
+        )
+        raise _UnsupportedNotation(
+            message,
+            InputDiagnostic(
+                code=InputCode.MATRIX_FUNCTION_UNSUPPORTED,
+                field="latex",
+                symbols=list(dict.fromkeys(found)),
+                suggestions=["action identity", "action gradient"],
+                recoverable=True,
+            ),
+        )
+    if _BOLD.search(text):
+        raise ParseError(
+            "bold letters (\\mathbf, \\boldsymbol, \\bm) are not read: write each declared matrix by "
+            "its plain name (W, S_B)",
+            code=InputCode.UNKNOWN_COMMAND,
+            symbols=sorted(names),
+            suggestions=["write the plain name of the matrix"],
+            recoverable=True,
+        )
 
 
 # -- diagnostics ------------------------------------------------------------------------------
@@ -99,6 +182,7 @@ VERIFICATION_IDS = {
     "sylvester_equation": "quadrature+series",
     "evolution_commuting": "central_difference+initial_condition+series",
     "evolution_numeric": "rk4+backward+liouville",
+    "identity_check": "random_real_matrices",
     "gradient_differential": "central_difference_real",
     "hessian_differential": "central_difference_real",
     "jacobian_differential": "central_difference_real",

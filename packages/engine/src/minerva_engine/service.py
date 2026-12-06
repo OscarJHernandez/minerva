@@ -20,9 +20,11 @@ from .expansion import ExpansionReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
+from .inequality_check import DomainInterval, InequalityResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
+from .limit import LimitInput, LimitResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDiagnostics, MatrixStage
 from .models import (
     ExpressionInput,
@@ -776,6 +778,31 @@ class Engine:
         result.duration_ms = ms
         return result
 
+    def check_inequality(
+        self,
+        latex: str,
+        domain: list[DomainInterval] | None = None,
+        assumptions: dict[str, list[str]] | None = None,
+    ) -> InequalityResult:
+        """Is the one stated inequality true on the stated domain? Proved, a counterexample, or evidence only
+        (see `inequality_check.py`); the domain is the caller's, never defaulted."""
+        clean, noncommutative = clean_assumptions(assumptions or {})
+        outcome, ms = self._run(
+            "check_inequality",
+            {
+                "latex": latex,
+                "domain": [d.model_dump() for d in domain or []],
+                "assumptions": clean,
+                "matrices": sorted(noncommutative),
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return InequalityResult(status=status, message=message, duration_ms=ms)
+        result = InequalityResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def check_claims(
         self,
         formulas: list[str],
@@ -841,6 +868,22 @@ class Engine:
         report = SolveReport(**outcome.value)
         report.duration_ms = ms
         return report
+
+    def limit(self, request: LimitInput) -> LimitResult:
+        """The limit of an expression (or of a Riemann sum with symbolic size) at a point, shown only if an
+        independent numerical check of the original expression agrees; sandboxed."""
+        outcome, ms = self._run("limit", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LimitResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = LimitResult(**outcome.value)
+        result.duration_ms = ms
+        return result
 
     def algebraic(
         self,

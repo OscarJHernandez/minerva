@@ -25,6 +25,8 @@ Repairs, in this order, each only when the schema decides the target:
   come with no size) is reshaped into rows; a size given together with entries of exactly that shape is dropped
   (it says nothing the entries do not). A flat list of the wrong length, or a size that contradicts the entries,
   is not touched and is refused with both shapes named.
+* `assumptions: {"X": ["real"]}` for a declared matrix of a gradient, Jacobian, Hessian or identity call is dropped
+  (those actions are over the reals already); any other assumption on a matrix stays refused.
 * in the unit tools, a quantity name written in LaTeX (`\dot{r}`, `\theta`) becomes the symbol the parser
   reads it as (`r_dot`, `theta`), by the engine's closed grammar (`plain_quantity_name`).
 
@@ -163,6 +165,7 @@ def repair_arguments(
     _theorem_expression(fields, out, notes)
     _item_keys(fields, out, notes)
     _matrix_shapes(fields, out, notes)
+    _real_matrices(fields, out, notes)
     _unit_null_is_unknown(fields, out, notes)
     _default_assumption(fields, out, notes)
     _nested_numbers(fields, out, notes)
@@ -476,6 +479,49 @@ def _matrix_shapes(
         fixed.append(item if item != original else original)
     if any(a is not b for a, b in zip(fixed, items, strict=True)):
         out["matrices"] = fixed
+
+
+# Actions whose matrices are real by definition: `real` said of one of them changes nothing.
+_REAL_FIELD_ACTIONS = {"gradient", "jacobian", "hessian", "identity"}
+
+
+def _real_matrices(
+    fields: Mapping[str, Any], out: dict[str, Any], notes: list[Normalization]
+) -> None:
+    """`assumptions: {"X": ["real"]}` for a declared matrix of a gradient, Jacobian, Hessian or identity call:
+    those actions work over the reals, so the assumption is already the case and is dropped (the engine
+    refuses a scalar assumption on a matrix). Any other assumption on a matrix (`positive`) is left to the
+    refusal, which says what to do; a matrix is never read as a scalar here."""
+    items, assumptions = out.get("matrices"), out.get("assumptions")
+    if (
+        "matrices" not in fields
+        or "assumptions" not in fields
+        or out.get("action") not in _REAL_FIELD_ACTIONS
+        or not isinstance(items, list)
+        or not isinstance(assumptions, dict)
+    ):
+        return
+    declared = {i["name"] for i in items if isinstance(i, dict) and isinstance(i.get("name"), str)}
+    cleaned: dict[str, Any] = {}
+    dropped: list[str] = []
+    for symbol, flags in assumptions.items():
+        if symbol in declared and isinstance(flags, list) and "real" in flags:
+            dropped.append(symbol)
+            kept = [f for f in flags if f != "real"]
+            if kept:
+                cleaned[symbol] = kept
+        else:
+            cleaned[symbol] = flags
+    if dropped:
+        out["assumptions"] = cleaned
+        notes.append(
+            _note(
+                "assumptions",
+                "real for " + ", ".join(dropped),
+                "nothing",
+                "a declared matrix is real in this action, so the assumption is already the case",
+            )
+        )
 
 
 def _unit_null_is_unknown(

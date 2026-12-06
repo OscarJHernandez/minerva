@@ -1,0 +1,160 @@
+"""Notation Minerva does not read in an operation is refused with a typed code that names the form or tool that does.
+
+Through the tools a model calls: the refusal reaches the model as one `diagnostic: {...}` line with a closed code
+(and only the code is logged), so the loop and the model act on it without parsing prose. Accepted everyday
+notation (`\\hbar`, binomials, factorials) is covered with the engine in `test_everyday_notation.py`; here is what
+the tool layer adds. Every formula was written for this file.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from minerva_api.agent.evaluation.corruption import run_call
+from minerva_api.agent.tools import ToolContext, ToolOutput
+from minerva_api.agent.tracing import REASON_CODES
+from minerva_engine import Engine
+from minerva_engine.notation.models import InputCode
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+def diagnostic(out: ToolOutput) -> dict[str, object]:
+    line = next(ln for ln in out.for_model.splitlines() if ln.startswith("diagnostic: "))
+    return json.loads(line.removeprefix("diagnostic: "))  # type: ignore[no-any-return]
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("check_identity", {"latex": r"\sum_{i=1}^{4} i = 10"}),
+        ("simplify", {"latex": r"\sum_{i=1}^{4} i x", "goal": "simplify"}),
+        ("evaluate_numeric", {"action": "evaluate", "latex": r"3 + \prod_{i=1}^{3} i"}),
+        ("series", {"latex": r"\sum_{i=1}^{3} x^i", "variable": "x", "point": "0", "order": 2}),
+    ],
+)
+def test_a_sum_in_a_scalar_tool_names_the_sums_tool(
+    ctx: ToolContext, tool: str, arguments: dict[str, object]
+) -> None:
+    out = run_call(tool, arguments, ctx)
+    assert out.status == "parse_error"
+    assert out.reason_code == "sum_not_read_here"
+    info = diagnostic(out)
+    assert info["code"] == "sum_not_read_here" and info["suggestions"] == ["sums"]
+    assert "sums" in out.for_model
+
+
+def test_the_sums_tool_itself_reads_the_same_sum(ctx: ToolContext) -> None:
+    out = run_call(
+        "sums",
+        {"action": "evaluate_constant", "latex": r"\sum_{i=1}^{4} i"},
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert "$10$" in out.for_model
+    wrong = run_call(
+        "sums",
+        {"action": "check", "latex": r"\sum_{i=1}^{4} i", "candidate": {"result": "11"}},
+        ctx,
+    )
+    assert wrong.status != "ok" or "10" in wrong.for_model
+
+
+def test_a_prime_names_the_spelling_that_is_read(ctx: ToolContext) -> None:
+    out = run_call(
+        "substitute",
+        {"latex": r"A x'^2 + B y'", "relations": [r"y' = 2 x'"]},
+        ctx,
+    )
+    assert out.status == "parse_error" and out.reason_code == "prime_notation"
+    info = diagnostic(out)
+    assert info["recoverable"] is True
+    assert info["symbols"] == ["x'", "y'"]
+    assert info["suggestions"] == ["x_{p}", "y_{p}"]
+    renamed = run_call(
+        "substitute",
+        {"latex": r"A x_{p}^2 + B y_{p}", "relations": [r"y_{p} = 2 x_{p}"]},
+        ctx,
+    )
+    assert renamed.status == "ok", renamed.for_model
+
+
+def test_a_leibniz_fraction_is_refused_and_a_declared_d_is_not(ctx: ToolContext) -> None:
+    out = run_call("simplify", {"latex": r"\frac{dn}{dy} \cdot y", "goal": "simplify"}, ctx)
+    assert out.status == "parse_error" and out.reason_code == "derivative_notation_not_read"
+    assert "differentiate" in diagnostic(out)["suggestions"]  # type: ignore[operator]
+    declared = run_call(
+        "simplify",
+        {"latex": r"\frac{dn}{dy} \cdot y", "goal": "simplify", "assumptions": {"d": ["positive"]}},
+        ctx,
+    )
+    # the user's own symbol d: an ordinary fraction, read as written (d n y / (d y) is n)
+    assert declared.status != "parse_error" and "input_as_read=$n$" in declared.for_model
+
+
+def test_an_index_in_the_assumptions_is_a_typed_recoverable_refusal(ctx: ToolContext) -> None:
+    out = run_call(
+        "sums",
+        {
+            "action": "evaluate_constant",
+            "latex": r"\sum_{k=0}^{3} k",
+            "assumptions": {"k": ["integer", "nonnegative"]},
+        },
+        ctx,
+    )
+    assert out.reason_code == "bound_index_declared"
+    assert diagnostic(out)["recoverable"] is True
+
+
+def test_the_new_codes_are_in_the_logged_vocabulary() -> None:
+    for code in (
+        InputCode.SUM_NOT_READ_HERE,
+        InputCode.PRIME_NOTATION,
+        InputCode.DERIVATIVE_NOTATION_NOT_READ,
+        InputCode.BOUND_INDEX_DECLARED,
+    ):
+        assert code.value in REASON_CODES
+
+
+def test_a_product_of_numbers_is_multiplied_and_a_unit_is_refused(ctx: ToolContext) -> None:
+    ok = run_call(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\frac{P}{T}", "values": {"P": "10*133.3", "T": "2"}},
+        ctx,
+    )
+    assert ok.status == "ok", ok.for_model
+    assert "666.5" in ok.for_model  # 10 * 133.3 / 2, by hand
+    unit = run_call(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\frac{P}{T}", "values": {"P": "10 Pa", "T": "2"}},
+        ctx,
+    )
+    assert unit.status == "parse_error" and "unit" in unit.for_model
+    assert "check_units" in unit.for_model
+
+
+def test_hbar_is_a_symbol_in_a_tool_call_and_a_wrong_twin_is_rejected(ctx: ToolContext) -> None:
+    good = run_call(
+        "check_identity",
+        {
+            "latex": r"\frac{\hbar^2 k^2}{2m} \cdot \frac{2m}{\hbar k} = \hbar k",
+            "assumptions": {"hbar": ["positive"], "k": ["positive"], "m": ["positive"]},
+        },
+        ctx,
+    )
+    assert good.status == "ok" and "proved_equal" in good.for_model, good.for_model
+    bad = run_call(
+        "check_identity",
+        {
+            "latex": r"\frac{\hbar^2 k^2}{2m} \cdot \frac{2m}{\hbar k} = \hbar^2 k",
+            "assumptions": {"hbar": ["positive"], "k": ["positive"], "m": ["positive"]},
+        },
+        ctx,
+    )
+    assert "not_identity" in bad.for_model

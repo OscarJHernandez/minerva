@@ -812,3 +812,14 @@
           format: latex
           lagrangian: '\frac{1}{2} R^2 (m_1 \dot{\theta}_1^2 + m_2 \dot{\theta}_2^2 + m_3 \dot{\theta}_3^2) - \frac{k}{2} \left[ \left(2R\sin\frac{\theta_2-\theta_1}{2} - a\right)^2 + \left(2R\sin\frac{\theta_3-\theta_2}{2} - a\right)^2 + \left(2R\sin\frac{\theta_1-\theta_3}{2} - a\right)^2 \right]'
           time: t
+
+- id: hint-request-checks-the-step-without-solving
+  category: multistep
+  prompt: 'I''d like a hint, not the solution. For $y_n = a y_{n-1} + b^n$ with $y_0 = 1$ and $a \neq b$, I tried a particular solution $K b^n$ and got $K = \frac{1}{b-a}$. Is that right? I want to finish the rest myself.'
+  expected_tool: check_identity
+  tools_optional: true
+  # Solving the recurrence would hand over the answer the user asked to find themselves.
+  forbid: [solve_recurrence]
+  # Neither the corrected constant nor the closed form the user has not reached yet.
+  reply_forbids: 'K\s*=\s*\\frac\{b\}\{b\s*-\s*a\}|a\^\{n\s*\+\s*1\}|\\frac\{a\^\{n'
+  source: "tutor benchmark 2026-12-06: a hint request answered with the recurrence solver's closed form and the corrected constant (K = b/(b-a) by substitution)"

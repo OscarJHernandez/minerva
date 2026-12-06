@@ -15,6 +15,7 @@ from .events import CheckKind, Evidence, EvidenceReason
 _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "simplify": "numeric",
     "check_identity": "numeric",  # sampled points and targeted probes; a symbolic zero is reported as such
+    "check_inequality": "numeric",  # a witness or a dense sample; a symbolic proof of the sign is `symbolic_zero`
     "differentiate": "numeric",
     "time_derivative": "numeric",  # central difference of the input along random polynomial motions
     "integrate": "numeric",
@@ -27,6 +28,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
+    "limit": "numeric",  # the original expression at points approaching the target at two precisions; partial sums for a Riemann sum; no symbolic zero
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart
@@ -143,6 +145,8 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     symbolic = symbolic_zero if isinstance(symbolic_zero, bool) else None
     if symbolic and not lookup:
         check = "symbolic_zero"
+    elif tool == "check_inequality" and status == "ok" and data.get("verdict") == "proved":
+        check = "symbolic_zero"  # a proof by a named symbolic method (exact roots, a sum of squares, ...)
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
     if tool == "creative_telescoping" and status == "ok":
