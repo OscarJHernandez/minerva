@@ -79,6 +79,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     src.add_argument("--difficulty", help="problems API difficulty filter, e.g. 2-4")
     src.add_argument(
+        "--type",
+        dest="kind",
+        choices=("proof", "calculation", "derivation", "conceptual", "computational"),
+        help="problems API: only problems of this type (e.g. derivation); the text banks have no "
+        "derivations, so subjects served only by them are skipped",
+    )
+    src.add_argument(
         "--quantitative",
         action="store_true",
         help="text banks: only questions with something to compute or derive (no coding, concept or "
@@ -157,8 +164,10 @@ def _sources(args: argparse.Namespace) -> list[ProblemSource]:
         return [FileSource(args.problems_file)]
     sources: list[ProblemSource] = []
     if args.problems_api:
-        sources.append(ProblemsApiSource(args.problems_api, difficulty=args.difficulty))
-    if args.apollo_repo:
+        sources.append(
+            ProblemsApiSource(args.problems_api, difficulty=args.difficulty, kind=args.kind)
+        )
+    if args.apollo_repo and args.kind not in ("derivation", "proof"):
         try:
             sources.append(
                 LocalBankSource(Path(args.apollo_repo).expanduser(), quantitative=args.quantitative)

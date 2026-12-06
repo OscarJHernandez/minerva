@@ -162,9 +162,12 @@ class ProblemsApiSource:
         *,
         client: httpx.Client | None = None,
         difficulty: str | None = None,
+        kind: str | None = None,
         headers: dict[str, str] | None = None,
     ) -> None:
         self.base = base.rstrip("/")
+        # The API's problem type (`proof`, `calculation`, `derivation`, `conceptual`, `computational`).
+        self.kind = kind
         parts = urlsplit(self.base)
         self.origin = f"{parts.scheme}://{parts.netloc}"
         self.difficulty = difficulty
@@ -191,6 +194,8 @@ class ProblemsApiSource:
         params: dict[str, Any] = {"subject": API_SUBJECTS[subject], "count": count, "seed": seed}
         if self.difficulty:
             params["difficulty"] = self.difficulty
+        if self.kind:
+            params["type"] = self.kind
         response = self.client.get(f"{self.base}/api/problems/random", params=params)
         if response.status_code in (301, 302, 303, 307, 308):
             raise ProblemSourceError(

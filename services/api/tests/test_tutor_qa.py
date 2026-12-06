@@ -1200,3 +1200,33 @@ def test_quantitative_banks_keep_only_questions_to_compute(tmp_path: Path) -> No
     assert pool["statistics"] == []  # reasoning and explanation questions are left out
     assert pool["computer-science"] == []
     assert [p.id for p in pool["data-science"]] == ["bank:experimentation:e1"]
+
+
+def test_missing_capabilities_are_listed_in_research_reports_but_not_in_the_history() -> None:
+    v = verdict(missing_capabilities=["Solve a linear recurrence.", "numerical root finding"])
+    sc = [metrics.score(plain_session(), v), metrics.score(plain_session(), verdict())]
+    meta = {"run_id": "r", "mode": "research"}
+    text = report.render(meta, metrics.summarize(sc), sc, [], [], None)
+    assert "## Capabilities a researcher missed" in text
+    assert "- solve a linear recurrence (1)" in text
+    entry = metrics.history_entry("r", meta, sc)
+    assert "recurrence" not in json.dumps(entry)
+
+
+def test_problems_api_type_filter_is_sent() -> None:
+    seen: list[httpx.Request] = []
+    src = prob.ProblemsApiSource(
+        "https://apollo.example/books-api",
+        client=httpx.Client(transport=api_transport(seen)),
+        kind="derivation",
+    )
+    src.draw("physics", 1, seed=2)
+    assert dict(seen[0].url.params)["type"] == "derivation"
+
+
+def test_derivations_only_skips_the_text_banks(tmp_path: Path) -> None:
+    root = build_checkout(tmp_path)
+    args = cli._parser().parse_args(
+        ["run", "--type", "derivation", "--apollo-repo", str(root), "--dry-run"]
+    )
+    assert cli._sources(args) == []  # the banks have no derivations

@@ -29,6 +29,8 @@ Each session runs like this:
 | computer science | the same checkout: `services/web/src/content/live-coding/problems/` (data-engineering problems skipped) | text: statement, signature, examples |
 | data science | the same checkout: the foundations bank's modelling, evaluation and causal topics, `product_data_science_experimentation.json` (calculation, reasoning, interpretation and method-selection questions, with worked answers) and `concept_bank.json` (machine-learning and data-science concepts) | text, with answers for the judge |
 
+`--type derivation` (or `proof`, `calculation`, ...) asks the problems API for that problem type only; the text banks have no derivations, so with `--type derivation` or `proof` they are not used and only physics, mathematics, probability and machine learning are drawn. The research benchmark uses `--type derivation`: problems where a symbolic engine can check steps.
+
 `--quantitative` keeps only text-bank questions with something to compute or derive (formats `calculation` and `counterexample`; the experimentation bank's calculations), and leaves out the coding, concept and design questions: Minerva is a symbolic assistant, and a research benchmark of it should ask what its engine can check.
 
 For each subject, the first source that serves it is used. The default order is the problems API, then the
