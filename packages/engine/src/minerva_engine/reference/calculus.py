@@ -100,6 +100,61 @@ def _derivative_refused(source: str, why: str) -> Judge:
     return run
 
 
+def _symbolic_bound(
+    source: str,
+    lower: str,
+    upper: str,
+    assumptions: dict[str, list[str]],
+    at: list[dict[str, float]],
+    truth: Callable[[dict[str, float]], mp.mpf],
+    parameter: str | None = None,
+) -> Judge:
+    """A result in parameters (a value, or with `parameter` a derivative) against the oracle at hand-picked points."""
+
+    def run(engine: Engine) -> tuple[str, str]:
+        result = engine.integrate(
+            text(source, **assumptions), "x", lower, upper, parameter=parameter
+        )
+        if result.status.value != "ok" or not result.result_text:
+            return verdict("correct", False, None, f"status {result.status.value}")
+        found = parse_text(result.result_text)
+        if any(s.name not in at[0] for s in found.free_symbols):  # e.g. the integration variable
+            return verdict("correct", True, False, "the result has a symbol it cannot depend on")
+        agrees = True
+        for point in at:
+            values = {s: sp.Float(point[s.name], 30) for s in found.free_symbols}
+            got = mp.mpmathify(complex(found.xreplace(values).evalf(30)))
+            want = truth(point)
+            agrees = agrees and abs(got - want) <= mp.mpf("1e-12") * max(1, abs(want))
+        return verdict("correct", True, agrees, "result at hand-picked points vs the oracle")
+
+    return run
+
+
+def _symbolic_bound_refused(
+    source: str,
+    lower: str,
+    upper: str,
+    assumptions: dict[str, list[str]],
+    parameter: str | None,
+    why: str,
+) -> Judge:
+    def run(engine: Engine) -> tuple[str, str]:
+        result = engine.integrate(
+            text(source, **assumptions), "x", lower, upper, parameter=parameter
+        )
+        return verdict(
+            "refused", result.status.value == "ok", None, f"{why}: {result.status.value}"
+        )
+
+    return run
+
+
+def _moving_bound_integral(t: mp.mpf) -> mp.mpf:
+    """I(t) = integral of x t from 0 to t^2, by quadrature."""
+    return mp.quad(lambda x: x * t, [0, t**2])
+
+
 def _diverges_at_zero() -> bool:
     """The integral of 1/x from eps to 1 grows without bound as eps -> 0: no value, only a principal value."""
     small = mp.quad(lambda x: 1 / x, [mp.mpf("1e-12"), 1])
@@ -223,6 +278,48 @@ PROBLEMS: list[Problem] = [
         "refused",
         _refused_integral("sin(x)", "0", "oo", _oscillates, "oscillation"),
         oracle="mpmath_quad",
+        evidence="refusal",
+    ),
+    Problem(
+        "integral-symbolic-upper-bound",
+        "calculus",
+        "a rod of length L rotating at omega in a field B: the integral of B omega r dr from 0 to L",
+        "correct",
+        _symbolic_bound(
+            "B*omega*x",
+            "0",
+            "L",
+            {"B": ["positive"], "omega": ["positive"], "L": ["positive"]},
+            [{"B": 0.7, "omega": 2.5, "L": 1.3}, {"B": 3.0, "omega": 0.4, "L": 2.9}],
+            lambda p: mp.quad(lambda x: p["B"] * p["omega"] * x, [0, p["L"]]),
+        ),
+        oracle="mpmath_quad",
+    ),
+    Problem(
+        "leibniz-moving-upper-bound",
+        "calculus",
+        "differentiation under the integral sign (Leibniz rule), d/dt of the integral of x t from 0 to t^2",
+        "correct",
+        _symbolic_bound(
+            "x*t",
+            "0",
+            "t**2",
+            {"t": ["positive"]},
+            [{"t": 0.8}, {"t": 1.9}],
+            lambda p: mp.diff(_moving_bound_integral, mp.mpf(p["t"])),
+            parameter="t",
+        ),
+        oracle="mpmath_diff",
+    ),
+    Problem(
+        "leibniz-bound-order-undecided-refused",
+        "calculus",
+        "the Leibniz rule needs the interval: with a and t only real, a <= t is not decided",
+        "refused",
+        _symbolic_bound_refused(
+            "x*t", "a", "t", {"a": ["real"], "t": ["real"]}, "t", "order of the bounds"
+        ),
+        oracle="closed_form",
         evidence="refusal",
     ),
 ]
