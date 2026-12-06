@@ -140,7 +140,9 @@ jobs:
       - name: Tests, shard ${{ matrix.shard }} of 5
         env:
           MINERVA_TEST_SHARD: ${{ matrix.shard }}/5
-        run: uv run pytest -n 3 --dist loadfile --durations=15 --ignore=services/api
+        # A test that hangs (shard 3 stalled at 92% until the job limit, twice) dumps every thread's stack
+        # after 300 s, so the log names it instead of ending in a bare cancellation.
+        run: uv run pytest -n 3 --dist loadfile --durations=15 -o faulthandler_timeout=300 --ignore=services/api
 
   tests-api:
     name: Tests (API)
