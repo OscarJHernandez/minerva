@@ -21,6 +21,10 @@ Repairs, in this order, each only when the schema decides the target:
 * a theorem (`gradient_theorem`, `divergence_theorem`, `stokes_theorem`) sent with no `expression` and exactly one
   declared field of the kind the theorem takes (a scalar for the gradient theorem, a vector for the others)
   gets that field's name as its expression: the theorem is about that field and there is no other reading.
+* a declared matrix whose `entries` is one flat row-major list (sized `rows` x `cols`, or n x n when n^2 entries
+  come with no size) is reshaped into rows; a size given together with entries of exactly that shape is dropped
+  (it says nothing the entries do not). A flat list of the wrong length, or a size that contradicts the entries,
+  is not touched and is refused with both shapes named.
 * in the unit tools, a quantity name written in LaTeX (`\dot{r}`, `\theta`) becomes the symbol the parser
   reads it as (`r_dot`, `theta`), by the engine's closed grammar (`plain_quantity_name`).
 
@@ -158,6 +162,7 @@ def repair_arguments(
     _kind_wrapper(fields, out, notes)
     _theorem_expression(fields, out, notes)
     _item_keys(fields, out, notes)
+    _matrix_shapes(fields, out, notes)
     _unit_null_is_unknown(fields, out, notes)
     _default_assumption(fields, out, notes)
     _nested_numbers(fields, out, notes)
@@ -399,6 +404,78 @@ def _item_keys(fields: Mapping[str, Any], out: dict[str, Any], notes: list[Norma
                 "the one listed unknown is the one every condition is about",
             )
         )
+
+
+def _matrix_shapes(
+    fields: Mapping[str, Any], out: dict[str, Any], notes: list[Normalization]
+) -> None:
+    """Two closed shape repairs on `matrices: [{"name", "entries", "rows", "cols"}]`, each with one reading.
+
+    * `entries` as one flat list of entry texts, whose length is exactly rows x cols (cols defaults to rows; with
+      no size, a perfect square n x n): the entries read row-major. Any other length is left to the refusal.
+    * a size (`rows` and/or `cols`) next to entries of exactly that shape: the size is redundant, dropped.
+      A size that contradicts the entries is left to the refusal, which names both shapes."""
+    items = out.get("matrices")
+    if "matrices" not in fields or not isinstance(items, list):
+        return
+    fixed: list[Any] = []
+    for item in items:
+        if not isinstance(item, dict) or not isinstance(item.get("entries"), list):
+            fixed.append(item)
+            continue
+        original, item = item, dict(item)
+        name = item.get("name", "matrix")
+        entries = item["entries"]
+        rows, cols = item.get("rows"), item.get("cols")
+        sizes = [v for v in (rows, cols) if v is not None]
+        if (
+            all(type(v) is int and v >= 1 for v in sizes)
+            and entries
+            and not any(isinstance(e, (list, dict)) for e in entries)
+        ):
+            count = len(entries)
+            if rows is None and cols is None:
+                side = int(count**0.5)
+                shape = (side, side) if side * side == count else None
+            elif rows is not None:
+                shape = (rows, cols if cols is not None else rows)
+            else:
+                shape = None  # a column count alone does not say the rows
+            if shape is not None and shape[0] * shape[1] == count:
+                item["entries"] = [
+                    list(entries[r * shape[1] : (r + 1) * shape[1]]) for r in range(shape[0])
+                ]
+                notes.append(
+                    _note(
+                        f"matrices.{name}.entries",
+                        f"a flat list of {count}",
+                        f"{shape[0]}x{shape[1]} rows",
+                        f"entries reshaped to {shape[0]}x{shape[1]} row-major",
+                    )
+                )
+                entries = item["entries"]
+        if (
+            sizes
+            and entries
+            and all(isinstance(r, list) for r in entries)
+            and all(type(v) is int for v in sizes)
+        ):
+            actual = (len(entries), len(entries[0]))
+            if (rows is None or rows == actual[0]) and (
+                (cols if cols is not None else rows) in (None, actual[1])
+            ):
+                dropped = ", ".join(f"{k}={item.pop(k)}" for k in ("rows", "cols") if k in item)
+                notes.append(
+                    _note(
+                        f"matrices.{name}",
+                        f"entries {actual[0]}x{actual[1]} and also {dropped}",
+                        "entries only",
+                        "the entries already give the size",
+                    )
+                )
+        fixed.append(item if item != original else original)
+    if any(a is not b for a, b in zip(fixed, items, strict=True)):
+        out["matrices"] = fixed
 
 
 def _unit_null_is_unknown(

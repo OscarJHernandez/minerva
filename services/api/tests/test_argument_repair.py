@@ -300,3 +300,104 @@ def test_a_list_encoded_twice_is_read_once_and_still_validated() -> None:
     # not JSON even then: left as it was, for the schema to refuse
     out, notes = repair_arguments(model, {"coordinates": '[\\"t\\", \\"r'})
     assert out["coordinates"] == '[\\"t\\", \\"r' and notes == ()
+
+
+# -- matrix shapes: a flat entries list, and a size next to entries ------------------------------------
+
+MATRIX = TOOLS["matrix_calculus"].args_model
+S4 = [
+    ["4", "1", "0.5", "0.2"],
+    ["1", "3", "0.1", "0"],
+    ["0.5", "0.1", "2", "0.3"],
+    ["0.2", "0", "0.3", "1"],
+]
+
+
+def _matrix_call(**decl):  # type: ignore[no-untyped-def]
+    return {"latex": "S^2", "matrices": [{"name": "S", **decl}], "action": "evaluate"}
+
+
+def _run(arguments, ctx):  # type: ignore[no-untyped-def]
+    from minerva_api.agent.evaluation.corruption import _signature, run_call
+
+    output = run_call("matrix_calculus", arguments, ctx)
+    return _signature(output)
+
+
+def _refusal(arguments, ctx):  # type: ignore[no-untyped-def]
+    from minerva_api.agent.evaluation.corruption import run_call
+
+    output = run_call("matrix_calculus", arguments, ctx)
+    assert output.status != "ok"
+    return output.for_model
+
+
+@pytest.mark.parametrize(
+    "size", [{}, {"rows": 4, "cols": 4}, {"rows": 4}], ids=["no_size", "rows_cols", "rows_only"]
+)
+def test_flat_entries_are_reshaped_row_major_and_give_the_same_result(
+    ctx: ToolContext,
+    size: dict,  # type: ignore[type-arg]
+) -> None:
+    flat = [e for row in S4 for e in row]
+    repaired, notes = repair_arguments(MATRIX, _matrix_call(entries=flat, **size))
+    assert repaired["matrices"][0] == {"name": "S", "entries": S4}
+    assert notes[0].note == "entries reshaped to 4x4 row-major"
+    assert all(n.kind.value == "shape" for n in notes)
+    right = _run(_matrix_call(entries=S4), ctx)
+    assert right[0] == "ok" and right[1]
+    assert _run(_matrix_call(entries=flat, **size), ctx) == right
+
+
+def test_a_size_next_to_entries_of_that_shape_is_dropped(ctx: ToolContext) -> None:
+    for size in ({"rows": 4, "cols": 4}, {"rows": 4}, {"cols": 4}):
+        repaired, notes = repair_arguments(MATRIX, _matrix_call(entries=S4, **size))
+        assert repaired["matrices"][0] == {"name": "S", "entries": S4}
+        assert len(notes) == 1 and "entries already give the size" in notes[0].note
+    right = _run(_matrix_call(entries=S4), ctx)
+    assert _run(_matrix_call(entries=S4, rows=4, cols=4), ctx) == right
+
+
+def test_a_rectangular_size_next_to_matching_entries_is_dropped() -> None:
+    entries = [["1", "2", "3"], ["4", "5", "6"]]
+    repaired, _ = repair_arguments(MATRIX, _matrix_call(entries=entries, rows=2, cols=3))
+    assert repaired["matrices"][0] == {"name": "S", "entries": entries}
+
+
+@pytest.mark.parametrize(
+    ("decl", "message"),
+    [
+        ({"entries": ["1"] * 15, "rows": 4, "cols": 4}, "got a flat list of 15"),
+        ({"entries": ["1"] * 12, "rows": 4, "cols": 4}, "4x4 matrix (16 entries)"),
+        ({"entries": ["1"] * 5}, "list of rows"),  # not a square, no size
+        ({"entries": ["1"] * 8, "cols": 4}, "list of rows"),  # a column count alone
+    ],
+)
+def test_flat_entries_of_the_wrong_length_are_refused_with_the_expected_shape(
+    ctx: ToolContext,
+    decl: dict,  # type: ignore[type-arg]
+    message: str,
+) -> None:
+    repaired, notes = repair_arguments(MATRIX, _matrix_call(**decl))
+    assert notes == () and repaired["matrices"][0]["entries"] == decl["entries"]
+    assert not check_arguments("matrix_calculus", _matrix_call(**decl))
+    assert message in _refusal(_matrix_call(**decl), ctx)
+
+
+@pytest.mark.parametrize(
+    ("size", "message"),
+    [
+        ({"rows": 3, "cols": 3}, "entries are 4x4 and the size says 3x3"),
+        ({"rows": 4, "cols": 3}, "entries are 4x4 and the size says 4x3"),
+        ({"rows": 3}, "entries are 4x4 and the size says 3x3"),
+    ],
+)
+def test_a_size_that_contradicts_the_entries_is_refused_naming_both_shapes(
+    ctx: ToolContext,
+    size: dict,  # type: ignore[type-arg]
+    message: str,
+) -> None:
+    repaired, notes = repair_arguments(MATRIX, _matrix_call(entries=S4, **size))
+    assert notes == () and repaired["matrices"][0]["rows"] == size["rows"]
+    assert not check_arguments("matrix_calculus", _matrix_call(entries=S4, **size))
+    assert message in _refusal(_matrix_call(entries=S4, **size), ctx)

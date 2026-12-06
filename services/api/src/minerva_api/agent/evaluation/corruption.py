@@ -248,6 +248,48 @@ def _kind_wrapped(tool: str, arguments: Arguments) -> Arguments | None:
     return _shaped(tool, arguments, change)
 
 
+def _matrices_with_entries(
+    arguments: Arguments, change: Callable[[dict[str, Any]], dict[str, Any]]
+) -> Arguments | None:
+    """Apply `change` to each declared matrix that has explicit entries; None if there is no such matrix."""
+    items = arguments.get("matrices")
+    if not isinstance(items, list):
+        return None
+    new = [
+        change(copy.deepcopy(m))
+        if isinstance(m, dict) and isinstance(m.get("entries"), list)
+        else m
+        for m in items
+    ]
+    if new == items:
+        return None
+    return {**arguments, "matrices": new}
+
+
+def _flat_entries(tool: str, arguments: Arguments) -> Arguments | None:
+    """Entries sent as one flat row-major list (a size is kept when given, as a model sends it)."""
+
+    def flatten(matrix: dict[str, Any]) -> dict[str, Any]:
+        rows = matrix["entries"]
+        if rows and all(isinstance(r, list) for r in rows):
+            matrix["entries"] = [e for r in rows for e in r]
+        return matrix
+
+    return _matrices_with_entries(arguments, flatten)
+
+
+def _redundant_size(tool: str, arguments: Arguments) -> Arguments | None:
+    """A size (`rows`, `cols`) written next to entries that already have that shape."""
+
+    def add(matrix: dict[str, Any]) -> dict[str, Any]:
+        rows = matrix["entries"]
+        if rows and all(isinstance(r, list) and r for r in rows):
+            matrix["rows"], matrix["cols"] = len(rows), len(rows[0])
+        return matrix
+
+    return _matrices_with_entries(arguments, add)
+
+
 def _formula_alias(tool: str, arguments: Arguments) -> Arguments | None:
     from ..tools import TOOLS
 
@@ -275,6 +317,8 @@ OPERATORS: dict[str, Operator] = {
     "shape:number_as_string": _number_as_string,
     "shape:formula_alias": _formula_alias,
     "shape:kind_wrapped": _kind_wrapped,
+    "shape:flat_entries": _flat_entries,
+    "shape:redundant_size": _redundant_size,
     "derivative:joined": _velocity(lambda m: f"{m.group(1)}dot"),
     "derivative:leibniz": _velocity(lambda m: f"d{m.group(1)}_dt"),
     "derivative:spaced": _velocity(lambda m: f"{m.group(1)} dot"),
