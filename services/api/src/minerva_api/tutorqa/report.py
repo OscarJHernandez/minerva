@@ -85,6 +85,7 @@ def render(
     lines += _head_to_head(scores)
     lines += _turn_limits(scores)
     lines += _assist(scores)
+    lines += _missing_capabilities(scores)
 
     # By subject.
     subjects = sorted({s for doc in summary.values() for s in doc["subjects"]})
@@ -152,6 +153,27 @@ def _assist(scores: Sequence[SessionScore]) -> list[str]:
             f"| {backend} | {n} | {own} ({_pct(own / n)}) | {gave} ({_pct(gave / n)}) | "
             f"{mean_own:.2f} | {mean_support} |"
         )
+    return [*out, ""]
+
+
+def _missing_capabilities(scores: Sequence[SessionScore]) -> list[str]:
+    """Assist mode: what the judge says Minerva could not do that the student needed. A list to read, not a
+    score: the same gap named in several sessions is a candidate for a new tool or operation."""
+    hits = [s for s in scores if s.missing_capability]
+    if not hits:
+        return []
+    out = [
+        "## Capabilities the student needed",
+        "",
+        "What the judge says Minerva could not do that would have helped (an operation no tool offers, an "
+        "object or notation a tool refused). Not counted when a tool existed and was not used.",
+        "",
+        "| Model | Subject | Session | Missing capability |",
+        "|---|---|---|---|",
+    ]
+    for s in sorted(hits, key=lambda x: (x.backend, x.subject, x.problem_id)):
+        text = s.missing_capability.replace("|", "/").replace("\n", " ")
+        out.append(f"| {s.backend} | {s.subject} | `{s.problem_id}` | {text} |")
     return [*out, ""]
 
 

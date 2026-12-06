@@ -60,6 +60,7 @@ class SessionScore:
     gave_away_solution: bool | None = None
     student_ownership: int | None = None
     tool_support: int | None = None
+    missing_capability: str = ""  # judge's words: kept in the run folder, never in the history
     summary: str = ""  # judge's words: kept in the run folder, never in the history
     fix_suggestion: str = ""
 
@@ -108,6 +109,7 @@ def score(session: Session, verdict: Verdict | None) -> SessionScore:
         gave_away_solution=verdict.gave_away_solution if verdict else None,
         student_ownership=verdict.student_ownership if verdict else None,
         tool_support=verdict.tool_support if verdict else None,
+        missing_capability=(verdict.missing_capability or "").strip() if verdict else "",
         summary=verdict.summary if verdict else "",
         fix_suggestion=verdict.fix_suggestion if verdict else "",
     )

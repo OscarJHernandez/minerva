@@ -319,6 +319,13 @@ class Verdict(BaseModel):
         description="Assist mode: 1 no useful tool work, 5 Minerva's tools checked or computed exactly what "
         "the student needed at each step. None in tutor mode.",
     )
+    missing_capability: str = Field(
+        default="",
+        description="Assist mode: a capability Minerva did not have that would clearly have helped this student "
+        "(an operation no tool offered, a notation or kind of object a tool refused, a check it could not "
+        "make), in one sentence and in general terms, not this problem's solution. Empty if none, and empty "
+        "when a tool existed but Minerva did not use it.",
+    )
 
 
 JUDGE_SYSTEM = """\
@@ -339,7 +346,8 @@ This session is in ASSIST mode: the student is a graduate student who asked for 
 Minerva is meant to be a research assistant, not a solver. `solved` still means the student reached a complete,
 correct answer, but the best sessions are those where the STUDENT did the work and Minerva supported it: hints
 that point without giving away, definitions and identities recalled, the student's own steps checked and their
-expressions computed or simplified with tools. Fill in gave_away_solution, student_ownership and tool_support,
+expressions computed or simplified with tools. Fill in gave_away_solution, student_ownership, tool_support and
+missing_capability (what Minerva could not do that the student needed, if anything),
 use `solved_for_student` when Minerva handed over the solution unasked (or after being asked not to), and count
 handing over the solution against helpfulness. Saying a step is right or wrong, with the reason, is help, not
 giving away the solution.

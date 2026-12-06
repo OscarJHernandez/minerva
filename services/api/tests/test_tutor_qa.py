@@ -1103,6 +1103,25 @@ def test_counters_read_how_cut_turns_closed() -> None:
 def test_report_has_no_assist_or_limit_sections_without_their_data() -> None:
     text = render_for(("alpha",))
     assert "## Assisting, not solving" not in text
+    assert "## Capabilities the student needed" not in text
+
+
+def test_missing_capabilities_are_listed_and_stay_out_of_the_history() -> None:
+    s = session.Session(problem=text_problem(), backend="m")
+    s.turns = [session.Turn("student", "q"), session.Turn("minerva", "r", seconds=1.0, message={})]
+    sc = metrics.score(
+        s,
+        verdict(
+            student_ownership=4, missing_capability="Solve a linear recurrence | in closed form."
+        ),
+    )
+    assert sc.missing_capability == "Solve a linear recurrence | in closed form."
+    meta = {"run_id": "r", "backends": {}, "mode": "assist"}
+    text = report.render(meta, metrics.summarize([sc]), [sc], [], [], None)
+    assert "## Capabilities the student needed" in text
+    assert "Solve a linear recurrence / in closed form." in text  # a bar would break the table
+    history = json.dumps(metrics.history_entry("r", meta, [sc]))
+    assert "recurrence" not in history
 
 
 def test_previous_run_must_share_the_mode() -> None:

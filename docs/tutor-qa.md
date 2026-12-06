@@ -60,7 +60,10 @@ What a live run needs, all from the environment or the command line and never fr
   Minerva is meant to assist, not to solve everything for them, so the judge also grades whether it gave the
   solution away (`gave_away_solution`, category `solved_for_student`), who did the work
   (`student_ownership`, 1-5) and how well the tools supported each step (`tool_support`, 1-5). The report
-  adds an "Assisting, not solving" table. Runs of different modes are never compared as a trend.
+  adds an "Assisting, not solving" table, and a "Capabilities the student needed" list of what the judge
+  says Minerva could not do that would have helped (`missing_capability`: an operation no tool offers, an
+  object or notation a tool refused; kept in the run folder, never in the history). Runs of different modes
+  are never compared as a trend.
 
 ```bash
 # The deployed Minerva, two problems per subject
