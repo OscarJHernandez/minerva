@@ -65,6 +65,19 @@
     - {id: delta, title: Dirac delta}
     - {id: step, title: Heaviside step function}
     - {id: point_sources, title: Point sources in three dimensions}
+- id: math.machine_learning
+  book: mathematics
+  title: Machine learning derivations
+  summary: Standard results met when deriving learning algorithms by hand (logistic regression, softmax, ridge regression, naive Bayes, Gaussian maximum likelihood, bias and variance, KL divergence).
+  sections:
+    - {id: logistic, title: Logistic regression}
+    - {id: softmax, title: Softmax and cross-entropy}
+    - {id: regression, title: Linear and ridge regression}
+    - {id: bayes, title: Naive Bayes and Beta priors}
+    - {id: likelihood, title: Maximum likelihood and divergences}
+    - {id: generalisation, title: Bias and variance}
+    - {id: inequalities, title: Tail-probability inequalities}
+    - {id: gaussian, title: Multivariate Gaussian and block matrices}
 - id: math.special_functions
   book: mathematics
   title: Special functions

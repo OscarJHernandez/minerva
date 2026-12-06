@@ -1,0 +1,258 @@
+# Standard results from machine-learning derivations. Gradients and derivative identities are
+# checked symbolically on a concrete instance (a fixed number of classes, examples or features: the
+# validity text says which); the Beta-Bernoulli and Gaussian-KL formulas are checked by numerical
+# integration at sampled parameters; definitions, vector-form statements and theorems are `stated`
+# (recorded, never applied). Written from scratch; no source text is reproduced.
+- id: ml.sigmoid_definition
+  title: Logistic sigmoid and its symmetry
+  kind: identity
+  chapter: math.machine_learning
+  section: logistic
+  verification: stated
+  validity: "z real. The inverse function is the logit, log(p/(1-p)) for 0 < p < 1."
+  statement_latex: '\sigma(z) = \frac{1}{1+\mathrm{e}^{-z}},\qquad \sigma(-z) = 1-\sigma(z),\qquad \sigma(z) = \frac{1}{2}\left(1+\tanh\frac{z}{2}\right)'
+  tags: [machine learning, logistic regression, activation function]
+  keywords: [sigmoid, logistic function, logistic sigmoid, logit, inverse logit, squashing function, probability from log-odds]
+  notes: "Definition and two standard equivalent forms. The sigmoid maps a score (log-odds) to a probability in (0, 1)."
+- id: ml.sigmoid_derivative
+  title: Derivative of the logistic sigmoid
+  kind: derivative
+  chapter: math.machine_learning
+  section: logistic
+  verification: symbolic
+  statement_latex: '\sigma^{\prime}(z) = \sigma(z)\,\bigl(1-\sigma(z)\bigr),\qquad \sigma(z)=\frac{1}{1+\mathrm{e}^{-z}}'
+  check:
+    kind: derivative
+    function: "1/(1 + exp(-z))"
+    variable: z
+    result: "(1/(1 + exp(-z)))*(1 - 1/(1 + exp(-z)))"
+  tags: [machine learning, logistic regression, backpropagation]
+  keywords: [sigmoid, sigmoid derivative, derivative of the logistic function, logistic function, sigma prime, activation function derivative]
+- id: ml.logistic_nll_logit_gradient
+  title: Logistic negative log-likelihood (binary cross-entropy) and its derivative in the logit
+  kind: derivative
+  chapter: math.machine_learning
+  section: logistic
+  verification: symbolic
+  validity: "One example with label y (0 or 1; the algebra holds for any real y) and logit z; p = sigma(z)."
+  statement_latex: '\ell(z) = -y\ln\sigma(z) - (1-y)\ln\bigl(1-\sigma(z)\bigr),\qquad \frac{d\ell}{dz} = \sigma(z) - y'
+  check:
+    kind: derivative
+    function: "-y*log(1/(1 + exp(-z))) - (1 - y)*log(1 - 1/(1 + exp(-z)))"
+    variable: z
+    result: "1/(1 + exp(-z)) - y"
+  tags: [machine learning, logistic regression, loss function, gradient]
+  keywords: [binary cross-entropy, logistic loss, log loss, negative log-likelihood, logistic regression negative log-likelihood, Bernoulli log-likelihood, gradient of the loss, error times input, prediction minus label]
+  notes: "With logit z = w.x + b the chain rule gives the gradient in w as (sigma(z) - y) x and in b as sigma(z) - y; summing over examples gives the vector form in ml.logistic_l2_gradient."
+- id: ml.logistic_l2_gradient
+  title: Gradient of the L2-regularised logistic negative log-likelihood
+  kind: theorem
+  chapter: math.machine_learning
+  section: logistic
+  verification: stated
+  validity: "X is the n-by-d design matrix, y in {0,1}^n, sigma applied componentwise, objective J(w) = sum_i NLL_i(w) + (lambda/2)||w||^2. The Hessian X^T S X + lambda I (S = diag(sigma_i(1-sigma_i))) is positive definite for lambda > 0, so J is strictly convex. Checked per component on an instance in ml.logistic_l2_gradient_component."
+  statement_latex: 'J(w) = -\sum_{i=1}^{n}\bigl[y_i\ln\sigma(x_i^{\top}w) + (1-y_i)\ln(1-\sigma(x_i^{\top}w))\bigr] + \frac{\lambda}{2}\lVert w\rVert^2,\qquad \nabla_w J = X^{\top}\bigl(\sigma(Xw) - y\bigr) + \lambda w'
+  tags: [machine learning, logistic regression, regularisation, ridge penalty, weight decay]
+  keywords: [logistic regression gradient, L2 penalty, L2 regularisation, regularised logistic regression, negative log-likelihood gradient, ridge logistic regression, weight decay, gradient descent, Hessian, intercept not penalised, bias term not regularised, X transpose sigma Xw minus y]
+  notes: "The intercept (bias) is usually left out of the penalty: with an intercept column in X, penalise only the other coordinates, i.e. replace lambda w by lambda D w with D the identity with a zero in the intercept position. The penalty is (lambda/2)||w||^2 so that its gradient is lambda w; with penalty lambda||w||^2 the term becomes 2 lambda w."
+- id: ml.logistic_l2_gradient_component
+  title: Logistic regression L2 gradient, component check (1 example, 2 features)
+  kind: derivative
+  chapter: math.machine_learning
+  section: logistic
+  verification: symbolic
+  validity: "Instance of ml.logistic_l2_gradient with n = 1 example (features x1, x2, label y), d = 2 weights (w1, w2) and the penalty (lam/2)(w1^2 + w2^2); the derivative in w1 is checked, with the negative log-likelihood written in its equivalent softplus form y ln(1+e^{-u}) + (1-y) ln(1+e^{u}), u = x1 w1 + x2 w2 (equal to -y ln sigma(u) - (1-y) ln(1-sigma(u))). Further examples add further terms x_i1 (sigma_i - y_i) by linearity of the derivative."
+  statement_latex: '\frac{\partial J}{\partial w_1} = x_{1}\bigl(\sigma(x_1w_1 + x_2w_2) - y\bigr) + \lambda w_1'
+  check:
+    kind: derivative
+    function: "y*log(1 + exp(-(x1*w1 + x2*w2))) + (1 - y)*log(1 + exp(x1*w1 + x2*w2)) + lam*(w1**2 + w2**2)/2"
+    variable: w1
+    result: "x1*(1/(1 + exp(-(x1*w1 + x2*w2))) - y) + lam*w1"
+  tags: [machine learning, logistic regression, regularisation]
+  keywords: [logistic regression gradient component, L2 penalty, negative log-likelihood, per-weight gradient, chain rule]
+- id: ml.softmax_definition
+  title: Softmax and its cross-entropy loss
+  kind: identity
+  chapter: math.machine_learning
+  section: softmax
+  verification: stated
+  validity: "Logits z in R^K; y a one-hot (or probability) vector with sum y_k = 1."
+  statement_latex: 'p_k = \frac{e^{z_k}}{\sum_{j=1}^{K} \mathrm{e}^{z_j}},\qquad \ell(z) = -\sum_{k=1}^{K} y_k\ln p_k = \ln\sum_j \mathrm{e}^{z_j} - \sum_k y_k z_k,\qquad p_k(z + c\mathbf 1) = p_k(z)'
+  tags: [machine learning, classification, multiclass]
+  keywords: [softmax, softmax function, categorical cross-entropy, multiclass cross-entropy, log-sum-exp, shift invariance, numerical stability, multinomial logistic regression]
+  notes: "Subtracting max_j z_j before exponentiating changes nothing (shift invariance) and avoids overflow."
+- id: ml.softmax_cross_entropy_gradient
+  title: Gradient of softmax cross-entropy with respect to a logit
+  kind: derivative
+  chapter: math.machine_learning
+  section: softmax
+  verification: symbolic
+  validity: "Checked for K = 3 classes in the logit z1 with the label vector constrained to sum 1 (y3 = 1 - y1 - y2). The same algebra gives dl/dz_k = p_k - y_k for every k and every K."
+  statement_latex: '\frac{\partial \ell}{\partial z_k} = p_k - y_k,\qquad \nabla_z\ell = p - y'
+  check:
+    kind: derivative
+    function: "-y1*log(exp(z1)/(exp(z1) + exp(z2) + exp(z3))) - y2*log(exp(z2)/(exp(z1) + exp(z2) + exp(z3))) - (1 - y1 - y2)*log(exp(z3)/(exp(z1) + exp(z2) + exp(z3)))"
+    variable: z1
+    result: "exp(z1)/(exp(z1) + exp(z2) + exp(z3)) - y1"
+  tags: [machine learning, classification, multiclass, gradient]
+  keywords: [softmax cross-entropy gradient, p minus y, softmax derivative, backpropagation, categorical cross-entropy gradient, multinomial logistic regression gradient, prediction minus target]
+- id: ml.softmax_jacobian
+  title: Derivative of a softmax output with respect to its own logit
+  kind: derivative
+  chapter: math.machine_learning
+  section: softmax
+  verification: symbolic
+  validity: "Checked for K = 3 and p1 in z1. In general dp_i/dz_j = p_i(delta_ij - p_j)."
+  statement_latex: '\frac{\partial p_i}{\partial z_j} = p_i(\delta_{ij} - p_j),\qquad \frac{\partial p_1}{\partial z_1} = p_1(1-p_1)'
+  check:
+    kind: derivative
+    function: "exp(z1)/(exp(z1) + exp(z2) + exp(z3))"
+    variable: z1
+    result: "(exp(z1)/(exp(z1) + exp(z2) + exp(z3)))*(1 - exp(z1)/(exp(z1) + exp(z2) + exp(z3)))"
+  tags: [machine learning, classification, backpropagation]
+  keywords: [softmax Jacobian, softmax derivative, derivative of softmax, p_i delta_ij minus p_j]
+- id: ml.ridge_closed_form
+  title: Ridge regression closed form
+  kind: theorem
+  chapter: math.machine_learning
+  section: regression
+  verification: stated
+  validity: "lambda > 0 makes X^T X + lambda I positive definite, hence invertible, for any X. With lambda = 0 it is ordinary least squares and needs X to have full column rank."
+  statement_latex: 'w^{\ast} = \arg\min_w\ \lVert y - Xw\rVert^2 + \lambda\lVert w\rVert^2 = (X^{\top}X + \lambda I)^{-1}X^{\top}y'
+  tags: [machine learning, linear regression, regularisation, ridge penalty]
+  keywords: [ridge regression, Tikhonov regularisation, L2 regularised least squares, normal equations, closed form solution, weight decay, X transpose X plus lambda I, regularised least squares]
+  notes: "Derivation: the gradient of the objective is -2X^T(y - Xw) + 2 lambda w; setting it to zero gives (X^T X + lambda I) w = X^T y, the regularised normal equations. The scalar instance is checked in ml.ridge_normal_equations_scalar. If the intercept is unpenalised, replace I by the identity with a zero in the intercept position."
+- id: ml.ridge_normal_equations_scalar
+  title: Ridge normal equation, one weight and two examples
+  kind: derivative
+  chapter: math.machine_learning
+  section: regression
+  verification: symbolic
+  validity: "Instance of the ridge gradient with d = 1 and n = 2: the derivative of the objective is zero exactly at w = (x1 y1 + x2 y2)/(x1^2 + x2^2 + lam)."
+  statement_latex: '\frac{d}{dw}\Bigl[\sum_{i=1}^{2}(y_i - x_i w)^2 + \lambda w^2\Bigr] = 2\Bigl[(x_1^2 + x_2^2 + \lambda)w - (x_1y_1 + x_2y_2)\Bigr]'
+  check:
+    kind: derivative
+    function: "(y1 - x1*w)**2 + (y2 - x2*w)**2 + lam*w**2"
+    variable: w
+    result: "2*((x1**2 + x2**2 + lam)*w - (x1*y1 + x2*y2))"
+  tags: [machine learning, linear regression, regularisation]
+  keywords: [ridge regression, normal equations, derivation of ridge regression, least squares gradient, set the gradient to zero]
+- id: ml.beta_bernoulli_posterior_mean
+  title: Posterior mean of a Bernoulli parameter under a Beta prior
+  kind: integral
+  chapter: math.machine_learning
+  section: bayes
+  verification: numeric
+  validity: "Beta(alpha, beta) prior with alpha, beta > 0; s successes and f failures observed (n = s + f). The posterior is Beta(alpha + s, beta + f)."
+  statement_latex: '\mathbb E[\theta\mid D] = \frac{n_1 + \alpha}{n + \alpha + \beta},\qquad \theta\mid D\sim\mathrm{Beta}(\alpha + n_1,\ \beta + n - n_1)'
+  check:
+    kind: integral
+    integrand: "t*t**(s + a - 1)*(1 - t)**(f + b - 1)*gamma(s + f + a + b)/(gamma(s + a)*gamma(f + b))"
+    variable: t
+    lower: "0"
+    upper: "1"
+    result: "(s + a)/(s + f + a + b)"
+    params: {s: {min: 1, max: 6}, f: {min: 1, max: 6}, a: {min: 0.5, max: 3}, b: {min: 0.5, max: 3}}
+  tags: [machine learning, naive Bayes, Bayesian inference, conjugate prior]
+  keywords: [Bernoulli, Beta prior, posterior mean, posterior probability, conjugate prior, Beta-Bernoulli, pseudo-counts, naive Bayes Bernoulli Beta prior, smoothing, estimate of the success probability]
+  notes: "The integral is the mean of the Beta(s + a, f + b) density written with its normalising constant; it equals the stated ratio at every sampled parameter point. Reading: the prior acts as alpha extra successes and beta extra failures (pseudo-counts)."
+- id: ml.laplace_smoothing
+  title: Laplace (add-one) smoothing as a Beta(1,1) prior
+  kind: integral
+  chapter: math.machine_learning
+  section: bayes
+  verification: numeric
+  validity: "Uniform prior alpha = beta = 1; n1 successes in n trials (here s successes and f failures). The posterior mean is the add-one estimate (n1 + 1)/(n + 2); the posterior mode (maximum a posteriori) with alpha = beta = 1 is the unsmoothed n1/n."
+  statement_latex: '\hat\theta_{\text{Laplace}} = \frac{n_1 + 1}{n + 2} = \mathbb E[\theta\mid D]\ \text{for}\ \alpha=\beta=1'
+  check:
+    kind: integral
+    integrand: "t*t**s*(1 - t)**f*gamma(s + f + 2)/(gamma(s + 1)*gamma(f + 1))"
+    variable: t
+    lower: "0"
+    upper: "1"
+    result: "(s + 1)/(s + f + 2)"
+    params: {s: {min: 0.5, max: 6}, f: {min: 0.5, max: 6}}
+  tags: [machine learning, naive Bayes, smoothing]
+  keywords: [Laplace smoothing, add-one smoothing, additive smoothing, rule of succession, naive Bayes smoothing, zero counts, Bernoulli naive Bayes, alpha equals beta equals 1]
+  notes: "Generalised add-lambda smoothing is the Beta(alpha, beta) posterior mean of ml.beta_bernoulli_posterior_mean."
+- id: ml.naive_bayes_posterior
+  title: Bernoulli naive Bayes posterior with Beta priors
+  kind: theorem
+  chapter: math.machine_learning
+  section: bayes
+  verification: stated
+  validity: "Binary features x_j in {0,1} conditionally independent given the class c (the naive assumption); each theta_{cj} has an independent Beta(alpha, beta) prior; N_c examples of class c, N_{cj} of them with x_j = 1."
+  statement_latex: 'P(c\mid x) \propto P(c)\prod_{j}\theta_{cj}^{x_j}(1-\theta_{cj})^{1-x_j},\qquad \hat\theta_{cj} = \mathbb E[\theta_{cj}\mid D] = \frac{N_{cj} + \alpha}{N_c + \alpha + \beta}'
+  tags: [machine learning, naive Bayes, classification, Bayesian inference]
+  keywords: [naive Bayes, Bernoulli naive Bayes, Beta prior, posterior probability, class posterior, conditional independence, smoothed estimate, Bayes rule classifier, Beta posterior]
+  notes: "Plugging the posterior mean of each theta_cj into the class-conditional likelihood is the usual smoothed estimate; the fully Bayesian predictive probability of a new binary feature is the same ratio, because the predictive probability of x_j = 1 is the posterior mean. See ml.beta_bernoulli_posterior_mean for the ratio."
+- id: ml.gaussian_mle
+  title: Maximum likelihood for the mean and variance of a Gaussian
+  kind: theorem
+  chapter: math.machine_learning
+  section: likelihood
+  verification: stated
+  validity: "x_1..x_n independent N(mu, sigma^2), n >= 1. The variance estimate divides by n and is biased: E[sigma_hat^2] = (n-1)/n sigma^2; the unbiased version divides by n-1. Stationarity in mu and sigma^2 is checked on n = 3 in the two entries below."
+  statement_latex: '\ln L = -\frac{n}{2}\ln(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_i (x_i-\mu)^2,\qquad \hat\mu = \frac1n\sum_i x_i,\qquad \hat\sigma^2 = \frac1n\sum_i (x_i-\hat\mu)^2'
+  tags: [machine learning, statistics, estimation]
+  keywords: [Gaussian log-likelihood, normal distribution maximum likelihood, MLE of the mean, MLE of the variance, sample mean, sample variance, biased variance estimator, normal log-likelihood]
+- id: ml.gaussian_score_mean
+  title: Gaussian log-likelihood derivative in the mean (n = 3)
+  kind: derivative
+  chapter: math.machine_learning
+  section: likelihood
+  verification: symbolic
+  validity: "Three observations x1, x2, x3, variance v = sigma^2 > 0. Zero exactly at the sample mean."
+  statement_latex: '\frac{\partial \ln L}{\partial\mu} = \frac{1}{\sigma^2}\sum_{i=1}^{3}(x_i - \mu)'
+  check:
+    kind: derivative
+    function: "-(3/2)*log(2*pi*v) - ((x1 - mu)**2 + (x2 - mu)**2 + (x3 - mu)**2)/(2*v)"
+    variable: mu
+    result: "(x1 + x2 + x3 - 3*mu)/v"
+  tags: [machine learning, statistics, estimation]
+  keywords: [Gaussian log-likelihood, score, MLE of the mean, normal distribution, maximum likelihood derivation]
+- id: ml.gaussian_score_variance
+  title: Gaussian log-likelihood derivative in the variance (n = 3)
+  kind: derivative
+  chapter: math.machine_learning
+  section: likelihood
+  verification: symbolic
+  validity: "Three observations, v = sigma^2 > 0 treated as the parameter. Zero at v = (1/3) sum (x_i - mu)^2."
+  statement_latex: '\frac{\partial \ln L}{\partial\sigma^2} = -\frac{n}{2\sigma^2} + \frac{1}{2\sigma^4}\sum_i (x_i-\mu)^2\quad(n=3)'
+  check:
+    kind: derivative
+    function: "-(3/2)*log(2*pi*v) - ((x1 - mu)**2 + (x2 - mu)**2 + (x3 - mu)**2)/(2*v)"
+    variable: v
+    result: "-3/(2*v) + ((x1 - mu)**2 + (x2 - mu)**2 + (x3 - mu)**2)/(2*v**2)"
+  tags: [machine learning, statistics, estimation]
+  keywords: [Gaussian log-likelihood, MLE of the variance, normal distribution, maximum likelihood derivation, score]
+- id: ml.bias_variance
+  title: Bias-variance decomposition of the squared error
+  kind: theorem
+  chapter: math.machine_learning
+  section: generalisation
+  verification: stated
+  validity: "y = f(x) + eps with E[eps] = 0, Var(eps) = sigma^2, eps independent of the training set D; the expectation is over D and eps at a fixed x; f_hat_D is the model fitted on D."
+  statement_latex: '\mathbb E\bigl[(y-\hat f_D(x))^2\bigr] = \bigl(\mathbb E[\hat f_D(x)] - f(x)\bigr)^2 + \mathrm{Var}\bigl(\hat f_D(x)\bigr) + \sigma^2'
+  tags: [machine learning, generalisation, statistics]
+  keywords: [bias variance tradeoff, bias-variance decomposition, expected squared error, irreducible noise, overfitting, underfitting, bias squared plus variance plus noise, expected test error]
+  notes: "Proof idea: add and subtract E[f_hat] and f inside the square; the cross terms vanish because eps has mean zero and is independent of D, and because E[f_hat - E f_hat] = 0."
+- id: ml.kl_gaussians
+  title: KL divergence between two univariate Gaussians
+  kind: integral
+  chapter: math.machine_learning
+  section: likelihood
+  verification: numeric
+  validity: "s1, s2 > 0 standard deviations. KL is not symmetric and is nonnegative, zero only when the two Gaussians coincide."
+  statement_latex: 'D_{\mathrm{KL}}\bigl(\mathcal N(\mu_1,\sigma_1^2)\,\Vert\,\mathcal N(\mu_2,\sigma_2^2)\bigr) = \ln\frac{\sigma_2}{\sigma_1} + \frac{\sigma_1^2 + (\mu_1-\mu_2)^2}{2\sigma_2^2} - \frac12'
+  check:
+    kind: integral
+    integrand: "exp(-(x - m1)**2/(2*s1**2))/(s1*sqrt(2*pi))*(log(s2/s1) - (x - m1)**2/(2*s1**2) + (x - m2)**2/(2*s2**2))"
+    variable: x
+    lower: "-oo"
+    upper: "oo"
+    result: "log(s2/s1) + (s1**2 + (m1 - m2)**2)/(2*s2**2) - 1/2"
+    params: {m1: {min: -1, max: 1}, m2: {min: -2, max: 2}, s1: {min: 0.5, max: 2}, s2: {min: 0.5, max: 2}}
+  tags: [machine learning, information theory, variational inference]
+  keywords: [KL divergence, Kullback-Leibler divergence, relative entropy, Gaussian KL, normal distributions, VAE, variational autoencoder, divergence between two Gaussians]
+  notes: "The integrand is the density of the first Gaussian times the log density ratio ln p1 - ln p2, written out; the integral is the closed form on the right at every sampled parameter point. For a standard normal second argument (mu2 = 0, sigma2 = 1) it reduces to the variational-autoencoder term."
