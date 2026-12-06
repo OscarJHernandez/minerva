@@ -759,22 +759,21 @@ class IntegrateArgs(SimplifyArgs):
         default=None,
         max_length=200,
         description="Lower bound of a definite integral in LaTeX: a real number such as 0, \\pi or "
-        "\\frac{\\pi}{2} (never pi/2), -\\infty for minus infinity, or an expression in parameters "
-        "declared in `assumptions` (e.g. L with L positive). Give both bounds or neither.",
+        "\\frac{\\pi}{2} (never pi/2), -\\infty for minus infinity, or in declared parameters (L). "
+        "Give both bounds or neither.",
     )
     upper: str | None = Field(
         default=None,
         max_length=200,
-        description="Upper bound of a definite integral in LaTeX: a real number such as \\frac{\\pi}{2}, "
-        "\\infty for infinity, or an expression in declared parameters such as L or t^2.",
+        description="Upper bound of a definite integral in LaTeX: a real number such as \\frac{\\pi}{2}, or "
+        "\\infty for infinity, or in declared parameters (t^2).",
     )
     parameter: str | None = Field(
         default=None,
         min_length=1,
         max_length=32,
-        description="Optional, needs both bounds: the result is then the DERIVATIVE of the definite "
-        "integral with respect to this parameter (differentiation under the integral sign, Leibniz "
-        "rule), e.g. t for d/dt of the integral from 0 to t^2. Declare its sign in `assumptions`.",
+        description="Optional, with both bounds: differentiate the definite integral by this "
+        "parameter (Leibniz rule). Declare its sign.",
     )
     strategy: StrategyName | None = Field(
         default=None,
@@ -1624,7 +1623,7 @@ def _result_word(result: IntegrateResult) -> str:
 def _leibniz_text(result: IntegrateResult) -> str:
     """Differentiation under the integral sign: the parts and the check, only what the engine reported."""
     lz = result.leibniz
-    if lz is None:
+    if lz is None or result.status.value != "ok":
         return ""
     parts = [
         f"Leibniz rule: boundary terms f(b)b' = ${lz.upper_term_latex}$, f(a)a' = ${lz.lower_term_latex}$ "
@@ -4204,14 +4203,12 @@ TOOLS: dict[str, Tool] = {
             "integrate",
             "Integrate an expression in one variable. Without bounds: an antiderivative, shown only "
             "if an independent numerical derivative of it matches the integrand. With both bounds "
-            "(numbers, oo / -oo, or expressions in declared parameters): a definite integral, shown "
-            "only if independent numerical quadrature agrees at sampled parameter values. With "
-            "`parameter` too: the derivative of that definite integral with respect to the parameter "
-            "(Leibniz rule), checked against a finite difference of the original integral; an "
-            "integral it cannot evaluate stays an integral, a representation. Reports "
-            "'conditions_not_satisfied' when convergence, the order of the bounds or continuity "
-            "needs assumptions that were not declared (ask the user), and 'unsupported' when no "
-            "closed form is found (that does not prove none exists).",
+            "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
+            "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
+            "its derivative by it (Leibniz rule). Reports "
+            "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
+            "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
+            "none exists).",
             IntegrateArgs,
             run_integrate,
         ),
