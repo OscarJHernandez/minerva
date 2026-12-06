@@ -62,7 +62,8 @@ may not cover the question, and the model says so instead of retrying with synon
 ```bash
 uv sync                                   # Python workspace (3.13), creates .venv
 uv run pytest                             # all Python tests (SQLite). MINERVA_TEST_DATABASE_URL=postgresql+psycopg://... for Postgres
-MINERVA_TEST_SHARD=2/5 uv run pytest      # one disjoint slice of the tests (root conftest.py); CI runs 5 shards plus one API pod (`-n 3`, one database per worker)
+MINERVA_TEST_SHARD=2/5 uv run pytest      # one disjoint slice of the tests (root conftest.py; modules in scripts/shard_weights.json are dealt whole by measured seconds); CI runs 5 shards plus 3 API pods (`-n 3`, one database per worker)
+MINERVA_TEST_GATES=vector,geometry uv run pytest   # heavy corpora run only for the named gates of scripts/test_gates.json (empty: none; unset: all, as locally); CI sets it from the changed paths (scripts/test_gates.py), the nightly workflow runs every gate
 uv run ruff check . && uv run ruff format --check .
 uv run mypy packages/engine/src packages/knowledge/src services/api/src
 uv run python -m minerva_knowledge verify # check every handbook entry at its declared level

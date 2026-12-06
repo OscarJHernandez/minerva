@@ -85,15 +85,25 @@ Noncommuting symbols and distributions are `unsupported` there: use `ncverify` a
 
 | Tier | Runs | Command | Time |
 | --- | --- | --- | --- |
-| Pull request | every pull request, in the existing test shards | `make check-py` (or `uv run pytest`) | the suite is within noise of before (measured: 6:18 against 6:31 wall) |
+| Pull request | every pull request, in the test shards; heavy corpora (benchmarks, property suites, the capability record) only when the change can affect them (`scripts/test_gates.json`) | `make check-py` (or `uv run pytest`) | the suite is within noise of before (measured: 6:18 against 6:31 wall) |
 | Extended | nightly and on demand ([extended.yml](../.github/workflows/extended.yml)) | `make test-extended`, `make reference-extended` | tens of minutes |
 | Model evaluation | by hand, when a model host is configured ([model-eval.yml](../.github/workflows/model-eval.yml)) | `make eval`, `scripts/eval_models.py` | hours |
 
-`MINERVA_TEST_TIER=extended` runs tests marked `extended` (skipped otherwise, before sharding);
+`MINERVA_TEST_TIER=extended` runs tests marked `extended` (skipped otherwise, before sharding) and every gated module;
 `MINERVA_HYPOTHESIS_PROFILE=extended` runs property tests at 100 random examples with a printed reproduction blob
 instead of 8 derandomized ones. A failure found in the extended tier is **pinned**: add the minimal example with
 `@example(...)` (or the seed triple to `FOUND` in `test_properties_extended.py`) so the pull-request tier keeps it, and add a
-row to the adversarial corpus or a problem to the reference corpus. Reproduce a nightly failure with
+row to the adversarial corpus or a problem to the reference corpus.
+
+**Gated corpora.** The heaviest modules are listed in `scripts/test_gates.json` with the source they depend on
+(`scripts/test_gates.py`: the subpackages a gate's roots import; a change to engine or handbook code that no gate imports,
+such as `ops.py`, triggers every gate). On a pull request, and on the commit that lands on main, `ci.yml` runs a gated module
+only when the paths changed can affect it, and always runs every one in the nightly workflow, so a change that slipped past
+a gate is found the next night. Locally nothing is gated (`MINERVA_TEST_GATES` unset runs everything);
+`MINERVA_TEST_GATES=a,b` (or empty for none) reproduces what CI selects. A new heavy module goes into the table with the
+subpackage it exercises; `test_test_gates.py` fails if an entry is stale or a source file would trigger nothing.
+The capability record has a cheap tier on every pull request (the Markdown is the rendering of the stored JSON, the JSON
+follows the YAML) and the full re-run of every example as the `capabilities` gate. Reproduce a nightly failure with
 `--hypothesis-seed=<seed printed in the job>`.
 
 Reference problems have two tiers (`tier` on the problem). The pull-request tier is also what
