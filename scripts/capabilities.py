@@ -27,6 +27,7 @@ from minerva_engine import (
     Engine,
     ExpectationInput,
     GeometryInput,
+    LimitInput,
     Limits,
     MvnInput,
     NumericInput,
@@ -41,6 +42,7 @@ from minerva_engine import (
 from minerva_engine.differentiate import DiffVariable
 from minerva_engine.discovery import Pins
 from minerva_engine.effective_potential import EffectivePotentialInput
+from minerva_engine.inequality_check import DomainInterval
 from minerva_engine.matrix import MatrixCalculusInput
 from minerva_engine.models import ExpressionInput, TensorInput
 from minerva_engine.ode import OdeAnalyzeInput, OdeNumericInput, OdeSolveInput
@@ -235,6 +237,42 @@ def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dic
         spec,
         r.status.value,
         [_source_line(spec, "Equation", engine)],
+        outputs,
+        checks,
+        [r.message] if r.message else [],
+    )
+
+
+def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    r = engine.check_inequality(
+        spec["input"],
+        [DomainInterval(**d) for d in spec.get("domain", [])],
+        spec.get("assumptions") or {},
+    )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.lhs_latex and r.rhs_latex and r.relation:
+        outputs.append(
+            {"label": "Inequality as read", "latex": f"{r.lhs_latex} {r.relation} {r.rhs_latex}"}
+        )
+    for d in r.domain:
+        outputs.append(
+            {"label": f"Domain of {d.variable}", "latex": f"{d.variable} \\in {d.interval_latex}"}
+        )
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
+    if r.method and r.method_text:
+        checks.append(f"method, {r.method.replace('_', ' ')}: {r.method_text}")
+    cx = r.counterexample
+    if cx is not None:
+        point = ", \\; ".join(f"{k} = {v}" for k, v in cx.substitution.items())
+        outputs.append({"label": "A point where it fails", "latex": point})
+        outputs.append({"label": "Left side there", "latex": cx.lhs_value})
+        outputs.append({"label": "Right side there", "latex": cx.rhs_value})
+    return _example(
+        spec,
+        r.status.value,
+        [_source_line(spec, "Inequality", engine)],
         outputs,
         checks,
         [r.message] if r.message else [],
@@ -1039,7 +1077,8 @@ def _matrix_text(m: dict[str, Any]) -> str:
     if m.get("entries"):
         return f"{m['name']} = [" + "; ".join(", ".join(row) for row in m["entries"]) + "]"
     rows = m["rows"]
-    return f"{m['name']}: {rows} by {m.get('cols') or rows}, entries not given"
+    suffix = f", {m['structure']}" if m.get("structure") else ""
+    return f"{m['name']}: {rows} by {m.get('cols') or rows}{suffix}, entries not given"
 
 
 def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
@@ -1070,6 +1109,7 @@ def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
             "gradient": "Gradient",
             "jacobian": "Jacobian",
             "hessian": "Hessian",
+            "identity": "Equation checked",
         }[r.result_kind or "expression"]
         if r.result_latex:
             outputs.append({"label": heading, "latex": r.result_latex})
@@ -2405,13 +2445,72 @@ def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_limit(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    r = engine.limit(
+        LimitInput(
+            expression=_expr(spec),
+            variable=spec["variable"],
+            point=str(spec["point"]),
+            direction=spec.get("direction", "both"),
+            claimed=spec.get("claimed"),
+        )
+    )
+    inputs = [
+        {"label": "Expression", "source": spec["input"], "syntax": _syntax(spec)},
+        {
+            "label": "Variable and point",
+            "source": f"{spec['variable']} -> {spec['point']}",
+            "syntax": "latex",
+        },
+    ]
+    if spec.get("claimed"):
+        inputs.append(
+            {"label": "Claimed value", "source": spec["claimed"], "syntax": _syntax(spec)}
+        )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok" and r.limit_latex:
+        outputs.append({"label": "Limit", "latex": r.limit_latex})
+    for side in r.sides:
+        label = {
+            "right": "from the right",
+            "left": "from the left",
+            "infinity": "along the variable",
+        }[side.side]
+        if side.status.value == "ok" and side.limit_latex and side.check:
+            c = side.check
+            detail = (
+                f"error ~ distance^{c.rate}, {c.closest_error} at {c.closest_scale}"
+                if c.rate
+                else f"{c.verdict}, {c.closest_error} at {c.closest_scale}"
+                if c.closest_scale
+                else str(c.verdict)
+            )
+            checks.append(f"{label}: ${side.limit_latex}$ ({c.method.replace('_', ' ')}; {detail})")
+        else:
+            notes.append(f"{label}: not verified ({side.reason})")
+    if r.claim_verdict:
+        claim_words = {
+            "confirmed": "the claimed value was confirmed by the same check",
+            "differs": "the claimed value does not match what was verified",
+            "not_confirmed": "the claimed value was not confirmed (nothing was verified)",
+        }
+        notes.append(claim_words[r.claim_verdict])
+    notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
     "algebraic": run_algebraic,
+    "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
     "ode_numeric": run_ode_numeric,
     "simplify": run_simplify,
     "identity": run_identity,
+    "inequality": run_inequality,
     "differentiate": run_differentiate,
     "time_derivative": run_time_derivative,
     "expand_motion": run_expand_motion,

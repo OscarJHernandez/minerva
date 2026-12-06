@@ -13,6 +13,7 @@ suggestions are the user's names and live only in the stored message.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from typing import Any, Literal
 
 from minerva_engine.notation.models import (
@@ -21,6 +22,7 @@ from minerva_engine.notation.models import (
     Normalization,
     NormalizationKind,
 )
+from minerva_engine.notation.names import read_command_name
 from minerva_engine.notation.syntax import choose_syntax
 from minerva_engine.notation.transport import (
     clean_transport,
@@ -36,6 +38,28 @@ MATH_LIST_FIELDS = ("equations", "roots")
 # Arguments that are grids of entries (a metric; tensor components), read by the engine under `format: auto`
 # one syntax for the whole grid when that reads every entry, otherwise entry by entry where unambiguous.
 GRID_FIELDS = ("metric",)
+
+# Arguments that hold a bare name (never a formula), and how: one name, a list of names, a mapping keyed by name, or
+# a list of objects with a `name`. A model that writes the LaTeX command or the Unicode letter for a Greek name
+# (`\nu`, a Unicode Greek letter, `\theta_{1}`, `\hbar`) means the symbol the parser reads that as; `read_command_name` is the one
+# closed reading and its inverse is the corruption operator `names:latex_greek`. `coordinates` and the Lagrangian
+# tools clean their own declared names (`names.clean_name`), so they are not here.
+NAME_FIELDS = ("variable", "parameter", "unknown", "small_parameter", "time")
+NAME_LIST_FIELDS = (
+    "constants",
+    "unknowns",
+    "unknown",
+    "random",
+    "cyclic",
+    "momenta",
+    "invertible",
+    "self_commuting",
+    "repeating",
+    "functions",
+    "variables",
+)
+NAME_KEY_FIELDS = ("assumptions", "values", "parameters", "fixed", "equilibrium")
+NAMED_OBJECT_FIELDS = ("fields", "matrices", "variables")
 
 SyntaxChoice = Literal["auto", "latex", "text"]
 FORMAT_DESCRIPTION = (
@@ -130,7 +154,65 @@ def prepare_arguments(
                 cleaned.append(text)
                 notes.extend(found)
             out[key] = cleaned
+    out, name_notes = _clean_names(out)
+    notes.extend(name_notes)
     return (out if notes else arguments), tuple(dict.fromkeys(notes))
+
+
+def _name_note(source: str, target: str) -> Normalization:
+    return Normalization(
+        kind=NormalizationKind.NAME_SPELLING,
+        source=source,
+        target=target,
+        note="a declared name is written without the backslash: the command is the symbol of that name",
+    )
+
+
+def map_names(
+    arguments: dict[str, Any], change: Callable[[str], str | None]
+) -> tuple[dict[str, Any], list[tuple[str, str]]]:
+    """A copy of `arguments` with `change(name)` applied to every declared name of the closed field lists above
+    (None: leave the name), and the (before, after) of each change. Keys of a mapping are changed only when the
+    result collides with no other key, so two names never merge. Used by the cleaning and by its inverse."""
+    out = dict(arguments)
+    changes: list[tuple[str, str]] = []
+
+    def one(name: str) -> str:
+        new = change(name)
+        if new is None or new == name:
+            return name
+        changes.append((name, new))
+        return new
+
+    for key in NAME_FIELDS:
+        value = arguments.get(key)
+        if isinstance(value, str):
+            out[key] = one(value)
+    for key in NAME_LIST_FIELDS:
+        value = arguments.get(key)
+        if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
+            out[key] = [one(v) for v in value]
+    for key in NAME_KEY_FIELDS:
+        value = arguments.get(key)
+        if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+            renamed = {k: change(k) or k for k in value}
+            if len(set(renamed.values())) == len(renamed):
+                out[key] = {renamed[k]: v for k, v in value.items()}
+                changes.extend((k, renamed[k]) for k in value if renamed[k] != k)
+    for key in NAMED_OBJECT_FIELDS:
+        value = arguments.get(key)
+        if isinstance(value, list) and value and all(isinstance(v, dict) for v in value):
+            items = []
+            for item in value:
+                name = item.get("name")
+                items.append({**item, "name": one(name)} if isinstance(name, str) else item)
+            out[key] = items
+    return out, changes
+
+
+def _clean_names(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[Normalization]]:
+    out, changes = map_names(arguments, read_command_name)
+    return out, [_name_note(before, after) for before, after in changes]
 
 
 def transport_line(notes: tuple[Normalization, ...]) -> str | None:

@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import ast
 import itertools
+import keyword
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import sympy as sp
@@ -26,7 +28,14 @@ from ..errors import MinervaMathError
 MAX_NODES = 400
 MAX_POWER = 6
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
-FUNCTIONS = {"tr", "det", "logdet", "transpose", "inv"}
+FUNCTIONS = {"tr", "det", "logdet", "transpose", "inv", "eye"}
+# Python reserved words that are ordinary names in mathematics (`lambda` above all): read as names, never as syntax
+_KEYWORD = re.compile(
+    r"(?<![A-Za-z0-9_.\\])("
+    + "|".join(sorted(keyword.kwlist, key=len, reverse=True))
+    + r")(?![A-Za-z0-9_(])"
+)
+_KEYWORD_SUFFIX = "_kw__"
 TRANSPOSE_HINT = (
     "^T is read as the transpose only directly after a declared matrix or vector, inv(...) or a "
     "parenthesised matrix expression, and only when T is not a declared symbol; here it is not: "
@@ -72,6 +81,32 @@ def not_plain_text_message(text: str) -> str:
         "gradient, jacobian and hessian read the plain-text syntax only, not LaTeX: write "
         "logdet(Sigma), tr(A*B), inv(S), transpose(X), x - mu" + form
     )
+
+
+_JUXTAPOSITION = re.compile(r"(?<=[A-Za-z0-9_)])\s+(?=[A-Za-z(])|(?<=\))(?=[A-Za-z0-9_(])")
+
+
+def unreadable_message(text: str, names: Iterable[str] = ()) -> str:
+    """Why plain text could not be read, with the spelling that would be when the fix is one `*` per product
+    (`w^T A w`), the transpose written as `transpose(...)`. A hint only: the corrected text is never run here."""
+    from .transpose_notation import (
+        read_transpose,
+    )  # local import: it needs nothing from this module
+
+    hint: str | None = None
+    guess = _JUXTAPOSITION.sub("*", text.strip())
+    guess = read_transpose(guess, set(names))[0]
+    if guess != text.strip():
+        try:
+            ast.parse(
+                _KEYWORD.sub(lambda m: m.group(1) + _KEYWORD_SUFFIX, guess).replace("^", "**"),
+                mode="eval",
+            )
+            hint = guess
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            hint = None
+    base = "could not read the expression: write every product with `*` (A*B, never A B or A(B))"
+    return base + (f"; this one would be `{hint}`" if hint else "")
 
 
 class MatrixExprError(MinervaMathError):
@@ -329,12 +364,13 @@ def parse(text: str, ctx: Context) -> MNode | SNode:
     """Read an expression. Names that are not declared matrices are scalar symbols."""
     if len(text) > 2000:
         raise MatrixExprError("the expression is too long", "resource_limit")
+    protected = _KEYWORD.sub(lambda m: m.group(1) + _KEYWORD_SUFFIX, text.strip())
     try:
-        tree = ast.parse(text.strip().replace("^", "**"), mode="eval")
+        tree = ast.parse(protected.replace("^", "**"), mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         if "\\" in text or "{" in text:
             raise MatrixExprError(not_plain_text_message(text)) from exc
-        raise MatrixExprError("could not read the expression") from exc
+        raise MatrixExprError(unreadable_message(text, ctx.shapes)) from exc
     if sum(1 for _ in ast.walk(tree)) > MAX_NODES:
         raise MatrixExprError("the expression is too large", "resource_limit")
     return _convert(tree.body, ctx)
@@ -354,9 +390,10 @@ def _convert(node: ast.expr, ctx: Context) -> MNode | SNode:
             raise MatrixExprError("only numbers are allowed as literals")
         return Num(sp.Rational(str(node.value)))
     if isinstance(node, ast.Name):
-        if node.id in FUNCTIONS or not _NAME.match(node.id):
-            raise MatrixExprError(f"{node.id!r} is a function name here; write {node.id}(…)")
-        return Var(node.id) if node.id in ctx.shapes else Sym(node.id)
+        name = node.id.removesuffix(_KEYWORD_SUFFIX)
+        if name in FUNCTIONS or not _NAME.match(name):
+            raise MatrixExprError(f"{name!r} is a function name here; write {name}(…)")
+        return Var(name) if name in ctx.shapes else Sym(name)
     if isinstance(node, ast.UnaryOp):
         operand = _convert(node.operand, ctx)
         if isinstance(node.op, ast.UAdd):
@@ -391,6 +428,12 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
     if isinstance(op, ast.Add | ast.Sub):
         sign = ONE if isinstance(op, ast.Add) else MINUS_ONE
         right = _scale(sign, right) if sign != ONE else right
+        if _is_s(left) != _is_s(right):
+            # a 1 x 1 product (a quadratic form, H Q H^T) plus a declared 1 x 1 matrix (R): both are one number
+            scalar, other = (left, right) if _is_s(left) else (right, left)
+            if _from_matrices(scalar) and shape_of(other, ctx) == (1, 1):  # type: ignore[arg-type]
+                other = AsScalar(other)  # type: ignore[arg-type]
+                left, right = (scalar, other) if _is_s(left) else (other, scalar)
         if _is_s(left) and _is_s(right):
             return s_add(left, right)  # type: ignore[arg-type]
         if _is_s(left) or _is_s(right):
@@ -418,6 +461,26 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
     raise MatrixExprError("unsupported operator")
 
 
+def _from_matrices(node: MNode | SNode) -> bool:
+    """A scalar that is a 1 x 1 matrix expression somewhere in it (not a number or a named scalar)."""
+    return any(isinstance(n, AsScalar | Tr | Det | LogDet) for n in _nodes(node))
+
+
+def _nodes(node: object):  # type: ignore[no-untyped-def]
+    yield node
+    match node:
+        case T(a) | Inv(a) | DiagPart(a) | Tr(a) | Det(a) | LogDet(a) | AsScalar(a):
+            yield from _nodes(a)
+        case Prod(fs) | SMul(fs) | Add(fs) | SAdd(fs):
+            for f in fs:
+                yield from _nodes(f)
+        case Scale(c, a):
+            yield from _nodes(c)
+            yield from _nodes(a)
+        case SPow(b, _):
+            yield from _nodes(b)
+
+
 def _inverse(m: MNode, ctx: Context) -> MNode:
     rows, cols = shape_of(m, ctx)
     if rows != cols:
@@ -431,7 +494,19 @@ def _call(node: ast.Call, ctx: Context) -> MNode | SNode:
     name = node.func.id
     if name not in FUNCTIONS:
         raise MatrixExprError(f"unsupported function {name!r}")
+    if name == "eye":
+        size = node.args[0]
+        if not (
+            isinstance(size, ast.Constant) and type(size.value) is int and 1 <= size.value <= 8
+        ):
+            raise MatrixExprError(
+                "eye(n) is the n x n identity matrix: n is a whole number from 1 to 8"
+            )
+        return Ident(size.value)
     arg = _convert(node.args[0], ctx)
+    if _is_s(arg) and _from_matrices(arg) and name in {"inv", "transpose", "tr", "det"}:
+        # a 1 x 1 matrix expression is a number: its inverse is the reciprocal, its transpose, trace and det itself
+        return s_pow(arg, -1) if name == "inv" else arg  # type: ignore[arg-type]
     if _is_s(arg):
         raise MatrixExprError(f"{name} needs a matrix")
     m: MNode = arg  # type: ignore[assignment]

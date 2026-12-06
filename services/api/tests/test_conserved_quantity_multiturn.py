@@ -422,7 +422,9 @@ def test_claim_marks_change_the_digest_only_where_a_case_uses_them() -> None:
     """Adding the field to the schema left every existing case-set digest alone; a case that pins a mark has its own."""
     from minerva_api.agent.evaluation.cases import cases_digest, load_cases, load_suite
 
-    assert cases_digest(load_cases()) == "b7d2202c3d87"  # the pinned core digest
+    assert (
+        cases_digest(load_cases()) == "837c62c7cf08"
+    )  # the pinned core digest (b7d2202c3d87 before the limit cases)
     cases = load_suite("reliability")
     plain = cases_digest(cases)
     marked = [c.model_copy(deep=True) for c in cases]

@@ -256,6 +256,14 @@ def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- limits ------------------------------------------------------------------------------
+def op_limit(payload: dict[str, Any]) -> dict[str, Any]:
+    from .limit import LimitInput
+    from .limit import limit as run
+
+    return run(LimitInput(**payload["input"]), Limits(**payload["limits"])).model_dump(mode="json")
+
+
 # --- differentiate ---------------------------------------------------------------------
 def op_differentiate(payload: dict[str, Any]) -> dict[str, Any]:
     from .differentiate import DiffVariable, differentiate
@@ -638,6 +646,13 @@ def op_check_identity(payload: dict[str, Any]) -> dict[str, Any]:
         [str(m) for m in payload.get("matrices", [])],
     )
     return result.model_dump(mode="json")
+
+
+# --- is a stated inequality true on the stated domain? --------------------------------
+def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
+    from .inequality_check import op_check_inequality as run
+
+    return run(payload)
 
 
 # --- formulas transcribed from an image ----------------------------------------------
@@ -1046,10 +1061,12 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "features": op_features,
     "check_claims": op_check_claims,
     "check_identity": op_check_identity,
+    "check_inequality": op_check_inequality,
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,
     "algebraic": op_algebraic,
+    "limit": op_limit,
     "differentiate": op_differentiate,
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,

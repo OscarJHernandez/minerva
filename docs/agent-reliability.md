@@ -210,6 +210,14 @@ Everything is a closed list with a test and an inverse; nothing rewrites a meani
    metric entries and the workbench reach it without this layer (issue 131: `(1-2*M/r)^{-1}` was `unsupported syntax: Set`).
    It is not in `clean_transport` (that one is format-independent and `^{12}` is the syntax in LaTeX), so its inverse is
    the corruption operator `syntax:braced_exponent`, not a `DAMAGE` row.
+   **Names** (`notation/names.py`, `agent/mathinput.py` `NAME_FIELDS`, `NAME_LIST_FIELDS`, `NAME_KEY_FIELDS`,
+   `NAMED_OBJECT_FIELDS`): in the arguments that hold a bare name (`variable`, `parameter`, `unknown`, `constants`,
+   `unknowns`, the keys of `assumptions` and `values`, the `name` of a `fields` or `variables` entry...) a Greek name
+   written as the LaTeX command or the Unicode letter (`\nu`, `\theta_{1}`, `\hbar`) is the name the parser gives that
+   command (`nu`, `theta_1`, `hbar`): `read_command_name`, one closed list (the commands the LaTeX parser reads as one
+   plain symbol, one optional subscript; `\Gamma`, `\dot{x}`, anything else is left alone), shown as a `name_spelling`
+   normalization. Two spellings of one name in one mapping are never merged. The formula fields are not touched by it.
+   The inverse is the corruption operator `names:latex_greek`.
 3. **Shape repair** (`agent/arguments.py`): a list sent as a string, one equation where a list is wanted, JSON sent as
    text, a formula under `expression`, a number where text is wanted.
 4. **Typed diagnostics** (`notation/models.py`): `InputDiagnostic` (closed `code`, `field`, `symbols`, `suggestions`,

@@ -19,6 +19,8 @@
 #                fixed {coordinate: value}, normalisation (g(v, v) = kappa: the user's number, never defaulted), format
 #   recurrence   equation (LaTeX, subscripted terms), sequence, index, conditions [the user's], given [the user's
 #                relations `symbol = expression`], assumptions
+#   inequality   input (one inequality), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
+#                defaulted), assumptions (signs)
 #   series       input, variable, point, order, assumptions
 #   matrix       input, matrices [{name, rows, cols | entries, depends_on}], action (evaluate | simplify |
 #                differentiate | integrate | evolve), variable, lower, upper, commuting [[A, B]],
@@ -41,6 +43,8 @@
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
 #                intercept (default true), show [fitted | residuals | xtx_inverse | rows | sum | sum_of_squares]
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
+#   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
+#                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -252,6 +256,11 @@ capabilities:
         called false (they stay unchecked).
       - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused,
         never called true or false; sampling numbers cannot settle it.
+      - >-
+        Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`,
+        `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`.
+        A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz
+        fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
       - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
     examples:
       - id: identity-pythagoras
@@ -275,6 +284,94 @@ capabilities:
         title: A definition is not judged
         op: identity
         input: "F = ma"
+      - id: identity-binomial-factorial
+        title: Binomial coefficients and factorials
+        op: identity
+        input: '\binom{n}{k} = \frac{n!}{k!\,(n-k)!}'
+        assumptions: { n: [integer, positive], k: [integer, nonnegative] }
+      - id: identity-double-factorial
+        title: A double factorial, with a wrong twin rejected below
+        op: identity
+        input: '\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,(n!)^{2}}'
+        assumptions: { n: [integer, positive] }
+      - id: identity-double-factorial-wrong
+        title: The same with a factorial dropped
+        op: identity
+        input: '\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,n!}'
+        assumptions: { n: [integer, positive] }
+      - id: identity-ceiling-floor
+        title: A ceiling and a floor, true for integers
+        op: identity
+        input: '\left\lceil \frac{n}{2} \right\rceil = \left\lfloor \frac{n+1}{2} \right\rfloor'
+        assumptions: { n: [integer, positive] }
+      - id: identity-floor-wrong
+        title: A floor is not the number itself
+        op: identity
+        input: '\lfloor x \rfloor = x'
+        assumptions: { x: [real] }
+      - id: identity-hbar
+        title: The reduced Planck constant is an ordinary symbol
+        op: identity
+        input: '\frac{\hbar^2 k^2}{2m}\cdot\frac{2m}{\hbar k} = \hbar k'
+        assumptions: { hbar: [positive], k: [positive], m: [positive] }
+      - id: identity-beta-function
+        title: The Beta function through Gamma
+        op: identity
+        input: '\operatorname{B}(a, b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}'
+        assumptions: { a: [positive], b: [positive] }
+      - id: identity-sum-refused
+        title: A sum is sent to the finite-sums tool, never sampled here
+        op: identity
+        input: '\sum_{i=1}^{4} i = 10'
+
+  - id: inequality-check
+    title: Is this inequality true on a domain?
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      Decides whether one stated inequality or sign condition holds on the domain you state (an interval for each
+      variable, or its sign). It is reported as proved, with the method named (exact real-root isolation, a
+      monotone-pieces argument for logarithms, a sum of squares, a positive-coefficient form); as a counterexample,
+      an exact rational point inside the domain where it fails, confirmed at 60 and 120 digits; or as numerically
+      supported: no violation found on a dense sample, at points approaching each end and at large magnitudes
+      (evidence, not proof). The same sample runs after a proof as a cross-check.
+    limits:
+      - The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a
+        bound must be a number (give a parameter its own interval).
+      - A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts
+        as part of the domain, an open end does not.
+      - A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point
+        must be rational; the card says why.
+      - Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of
+        rational functions, quadratics on the whole real line and forms that become positive when the box is
+        mapped onto positive symbols. Anything else is at most numerically supported. Integer variables, matrices
+        and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+    examples:
+      - id: inequality-log-bound
+        title: A bound that needs the domain, proved
+        op: inequality
+        input: '\log x \le x - 1'
+        domain: [{ variable: x, lower: "0" }]
+      - id: inequality-square-strict
+        title: Strictly positive? Not where the square vanishes
+        op: inequality
+        input: "x^2 - 2x + 1 > 0"
+        domain: [{ variable: x }]
+      - id: inequality-boundary
+        title: Strict and non-strict differ on a closed interval
+        op: inequality
+        input: "x(1 - x) > 0"
+        domain: [{ variable: x, lower: "0", upper: "1", lower_closed: true, upper_closed: true }]
+      - id: inequality-supported
+        title: Evidence without a proof
+        op: inequality
+        input: '\exp(x) \ge 1 + x'
+        domain: [{ variable: x }]
+      - id: inequality-domain-missing
+        title: No domain, so a question
+        op: inequality
+        input: 'p(1 - p) \le \frac14'
 
   - id: differentiate
     title: Verified differentiation
@@ -2262,6 +2359,67 @@ capabilities:
         action: minimal_polynomial
         input: "\\cos(1)"
 
+  - id: limits
+    title: Limits
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      The limit of an expression as a variable tends to a finite point (two-sided, or from one side) or to
+      plus or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic size, such as
+      (1/N) sum of f(k/N). SymPy (or a leading term of a series, or the integral of the sum's limit shape) only
+      proposes a value. It is shown only if the original expression, evaluated by mpmath at points approaching the
+      target at two precisions, agrees with it: the error shrinks at a measured, consistent rate, a divergent
+      value grows monotonically without slowing, and a Riemann sum's partial sums at explicit sizes extrapolate
+      to it within a measured uncertainty. A two-sided limit is stated only if both sides were verified and agree;
+      if both were verified and differ it does not exist. An oscillating expression such as sin(1/x) is never
+      verified. A value a student claims can be checked: it is confirmed, shown to differ (a limit wrong by 1e-6 is
+      caught), or reported as unconfirmed.
+    limits:
+      - The check is numerical evidence ("checked numerically"), never a proof; the measured rate and the error at the closest scale are measurements, not bounds.
+      - A slowly convergent limit (an error that shrinks like 1/ln x) or a slowly divergent one (ln ln x) is not verified, even when it is true, rather than guessed.
+      - The point is a finite real number, infinity or minus infinity, never a symbol. An integer variable tends only to infinity. Parameters are sampled from their declared assumptions (complex when none are declared).
+      - A sum is supported only as a Riemann sum with its size N tending to infinity (one sum over k from a constant to a multiple of N, times a factor in N). Other sums, products, indexed data and infinite sums are refused with a reason.
+      - Limits of functions of several variables, limits of sequences defined by recurrences, and limit superior or inferior are not covered.
+    examples:
+      - id: limit-two-sided
+        title: A two-sided limit at a point, checked on both sides
+        op: limit
+        input: "\\frac{1-\\cos x}{x^2}"
+        variable: x
+        point: "0"
+      - id: limit-at-infinity
+        title: A limit at infinity
+        op: limit
+        input: "\\left(1+\\frac{1}{n}\\right)^n"
+        variable: n
+        point: "\\infty"
+      - id: limit-riemann-sum
+        title: A Riemann sum with symbolic N, checked by partial sums at explicit sizes
+        op: limit
+        input: "\\frac{1}{N}\\sum_{k=1}^{N}\\frac{k^2}{N^2}"
+        variable: N
+        point: "\\infty"
+      - id: limit-claimed-value-off-by-one-in-a-million
+        title: A claimed value that is off by 1e-6 does not match
+        op: limit
+        input: "\\frac{1-\\cos x}{x^2}"
+        variable: x
+        point: "0"
+        claimed: "\\frac{1}{2}+\\frac{1}{1000000}"
+      - id: limit-one-sided-limits-differ
+        title: Two verified one-sided limits that differ, so the two-sided limit does not exist
+        op: limit
+        input: "\\frac{|x|}{x}"
+        variable: x
+        point: "0"
+      - id: limit-oscillation
+        title: An oscillating expression has no limit and is never verified
+        op: limit
+        input: "\\sin\\left(\\frac{1}{x}\\right)"
+        variable: x
+        point: "0"
+
   - id: unit-finding
     title: Units of a quantity
     status: available
@@ -3228,6 +3386,11 @@ capabilities:
         assumptions: { n: [integer, positive], x: [real] }
         action: check
         candidate: { result: "Sum(x[i], (i, 1, n))^2/n" }
+      - id: sum-binomial-derangements
+        title: A numeric sum with a binomial coefficient and a factorial
+        op: sums
+        input: '\sum_{k=0}^{4} (-1)^k \binom{4}{k} (4-k)!'
+        action: evaluate_constant
       - id: sum-range-not-provable
         title: A range that cannot be shown non-empty is declined
         op: sums
@@ -3599,6 +3762,57 @@ capabilities:
           - { name: X, rows: 3, cols: 3 }
         action: gradient
         variable: X
+
+  - id: matrix-identities
+    title: Matrix identities with inverses, transposes and determinants
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Whether a stated equation between matrix expressions holds, such as the Woodbury identity or
+      `det(U L U^T) = l_1 l_2 l_3`, checked at random real matrices of the declared sizes and structure (symmetric,
+      positive definite, diagonal, orthogonal, identity, or explicit entries with symbolic parameters) at 40 digits.
+      A disagreement is confirmed at 80 digits before it is reported, and a sign flipped in the identity, a missing
+      inverse or a reordered product is rejected.
+    limits:
+      - Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
+      - Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
+      - An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+      - Evidence for the declared sizes and structure, not a proof; over the real numbers.
+    examples:
+      - id: woodbury-identity
+        title: The Woodbury identity
+        op: matrix
+        format: text
+        input: "inv(A + U*C*V) = inv(A) - inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)"
+        matrices:
+          - { name: A, rows: 3, cols: 3 }
+          - { name: U, rows: 3, cols: 2 }
+          - { name: C, rows: 2, cols: 2 }
+          - { name: V, rows: 2, cols: 3 }
+        invertible: [A, C]
+        action: identity
+      - id: woodbury-wrong-sign
+        title: The same identity with a sign flipped is not one
+        op: matrix
+        format: text
+        input: "inv(A + U*C*V) = inv(A) + inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)"
+        matrices:
+          - { name: A, rows: 3, cols: 3 }
+          - { name: U, rows: 3, cols: 2 }
+          - { name: C, rows: 2, cols: 2 }
+          - { name: V, rows: 2, cols: 3 }
+        invertible: [A, C]
+        action: identity
+      - id: determinant-of-orthogonal-conjugate
+        title: The determinant of U L U^T for an orthogonal U and a diagonal L
+        op: matrix
+        format: text
+        input: "det(U*L*transpose(U)) = l_1*l_2*l_3"
+        matrices:
+          - { name: U, rows: 3, cols: 3, structure: orthogonal }
+          - { name: L, entries: [["l_1", "0", "0"], ["0", "l_2", "0"], ["0", "0", "l_3"]] }
+        action: identity
 
   - id: cadabra
     title: Cadabra integration

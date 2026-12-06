@@ -26,26 +26,25 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from .build import FUNCTIONS, Builder, JetBinding, NotationLog
+from .build import FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
 from .notation.models import InputCode, Normalization
+from .notation.names import GREEK_COMMAND_NAME, GREEK_COMMANDS
 
-_GREEK = {
-    "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta",
-    "vartheta", "iota", "kappa", "lambda", "mu", "nu", "xi", "rho", "sigma", "tau",
-    "upsilon", "phi", "varphi", "chi", "psi", "omega",
-    "Delta", "Theta", "Lambda", "Xi", "Sigma", "Upsilon", "Phi", "Psi", "Omega",
-}  # fmt: skip
-_GREEK_NAME = {"varepsilon": "epsilon", "vartheta": "theta", "varphi": "phi"}
+_GREEK = GREEK_COMMANDS
+_GREEK_NAME = GREEK_COMMAND_NAME
 
 _FUNCTION_COMMANDS = {
     "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth",
     "arcsin", "arccos", "arctan", "arcsinh", "arccosh", "arctanh", "exp", "ln", "log",
 }  # fmt: skip
 _SPACING = {",", ";", ":", "!", " ", "quad", "qquad", "thinspace", "medspace", "thickspace"}
-_IGNORED_SIZERS = {"left", "right", "bigl", "bigr", "Bigl", "Bigr", "biggl", "biggr"}
+_IGNORED_SIZERS = {
+    "left", "right", "big", "Big", "bigg", "Bigg",
+    "bigl", "bigr", "Bigl", "Bigr", "biggl", "biggr", "Biggl", "Biggr",
+}  # fmt: skip
 
 _TOKEN_RE = re.compile(
     r"""
@@ -65,17 +64,53 @@ class Token:
     text: str
 
 
-def _unreadable(source: str, pos: int) -> str:
+_PRIMED = re.compile(
+    r"(?P<base>\\[A-Za-z]+|[A-Za-z])(?P<sub>_\{[^{}]*\}|_[A-Za-z0-9])?(?P<marks>'+)"
+)
+
+
+def _primed_names(source: str) -> tuple[list[str], list[str]]:
+    """Each primed symbol as written (`x'`, `\\rho'`, `x_1'`) and a name that is read: the prime becomes `_{p}`."""
+    written: list[str] = []
+    fixed: list[str] = []
+    for match in _PRIMED.finditer(source):
+        text = match.group(0)
+        if text in written:
+            continue
+        written.append(text)
+        sub = match.group("sub")
+        inner = sub[1:].strip("{}") if sub else ""
+        marks = match.group("marks")
+        tag = "p" if len(marks) == 1 else f"p{len(marks)}"
+        fixed.append(f"{match.group('base')}_{{{inner}{tag}}}")
+    return written, fixed
+
+
+def _unreadable(source: str, pos: int) -> ParseError:
     """Why a character cannot be read, naming the notation it belongs to when that is clear."""
     char = source[pos]
     if char == "'":
-        return (
-            "a prime (as in f') is derivative notation for an unknown function; it is read only by the "
-            "tools for functionals (variation) and for differential equations, not here"
+        written, fixed = _primed_names(source)
+        return ParseError(
+            "a prime (as in x') is not read here: it is derivative notation for an unknown function, which "
+            "only the tools for functionals (variation) and for differential equations read, and Minerva "
+            "does not guess that a primed letter is a new symbol. For a new symbol, write a name without "
+            "the prime ("
+            + ", ".join(f"`{w}` as `{f}`" for w, f in zip(written, fixed, strict=True))
+            + ")"
+            if written
+            else "a prime is not read here: it is derivative notation for an unknown function, which only "
+            "the tools for functionals (variation) and for differential equations read",
+            code=InputCode.PRIME_NOTATION,
+            symbols=written,
+            suggestions=fixed,
+            recoverable=True,
         )
     if char == "." and source[:pos].rstrip().endswith("\\left"):
-        return "an evaluation bar (\\left. ... \\right|_{...}) is not read; substitute the value instead"
-    return f"unexpected character {char!r}"
+        return ParseError(
+            "an evaluation bar (\\left. ... \\right|_{...}) is not read; substitute the value instead"
+        )
+    return ParseError(f"unexpected character {char!r}")
 
 
 def _tokenize(source: str) -> list[Token]:
@@ -84,7 +119,7 @@ def _tokenize(source: str) -> list[Token]:
     while pos < len(source):
         m = _TOKEN_RE.match(source, pos)
         if not m:
-            raise ParseError(_unreadable(source, pos))
+            raise _unreadable(source, pos)
         pos = m.end()
         kind = m.lastgroup or ""
         text = m.group()
@@ -251,6 +286,7 @@ class _Parser:
         if tok.kind == "cmd":
             return tok.text not in {
                 "cdot", "times", "div", "right", "rbrace", "le", "ge", "neq", "to",
+                "rfloor", "rceil",
             }  # fmt: skip
         return False
 
@@ -296,8 +332,26 @@ class _Parser:
         self.i = i + len(shape)
         return order
 
+    def _postfix_factorial(self, base: sp.Expr) -> sp.Expr:
+        """`n!` is the factorial and `n!!` the double factorial of the one factor just read (`k!(5-k)!` is
+        two factorials multiplied). A third `!` is refused: `(n!)!` is written with brackets."""
+        while self.cur.kind == "op" and self.cur.text == "!":
+            self.advance()
+            if self.cur.kind == "op" and self.cur.text == "!":
+                self.advance()
+                name = "factorial2"
+            else:
+                name = "factorial"
+            if self.cur.kind == "op" and self.cur.text == "!":
+                raise ParseError(
+                    "a repeated factorial is ambiguous: n!! is the double factorial; write (n!)! "
+                    "with brackets for the factorial of a factorial"
+                )
+            base = self.b.function(name, [base])
+        return base
+
     def power(self) -> sp.Expr:
-        base = self.atom()
+        base = self._postfix_factorial(self.atom())
         jets = self.b.jets
         if jets is not None and isinstance(base, sp.Symbol) and base.name in jets.dependent:
             order = self._derivative_order()
@@ -515,6 +569,11 @@ class _Parser:
             return int(toks[2].text), toks[4:]
         return None
 
+    def _leibniz_text(self, start: int, end: int) -> str:
+        """The derivative as the user wrote it (`\\frac{dn}{dy}`), for the diagnostic."""
+        parts = [t.text if t.kind != "cmd" else f"\\{t.text}" for t in self.t[start : end + 1]]
+        return "\\frac" + "".join(parts)
+
     def _leibniz(self) -> sp.Expr | None:
         """`\\frac{dX}{dV}`, `\\frac{d^kX}{dV^k}` and the operator form `\\frac{d}{dV}`.
 
@@ -574,7 +633,11 @@ class _Parser:
             "would cancel and give a different expression. A derivative of an expression is the job of "
             "`differentiate` (give the variable), of an unknown function in an equation the differential "
             "equation tools, in a functional `variation`, along a motion `time_derivative`; to use d as "
-            "an ordinary symbol, declare it"
+            "an ordinary symbol, declare it",
+            code=InputCode.DERIVATIVE_NOTATION_NOT_READ,
+            symbols=[self._leibniz_text(i, d_end)],
+            suggestions=["differentiate", "ode_analyze", "variation", "time_derivative"],
+            recoverable=False,
         )
 
     def _frac_argument(self) -> sp.Expr:
@@ -618,8 +681,22 @@ class _Parser:
             return self._symbol_with_subscript_name(_GREEK_NAME.get(name, name))
         if name == "Gamma":
             return self._apply("gamma", None)
-        if name == "ell":  # a letter, as in the semi-latus rectum l = h^2 / (G M)
-            return self._symbol_with_subscript_name("ell")
+        if name in {
+            "ell",
+            "hbar",
+        }:  # letters: the semi-latus rectum l = h^2 / (G M), the reduced Planck constant
+            return self._symbol_with_subscript_name(name)
+        if name in {"binom", "dbinom", "tbinom"}:
+            top = self._frac_argument()
+            bottom = self._frac_argument()
+            return self.b.function("binomial", [top, bottom])
+        if name in {"lfloor", "lceil"}:
+            inner = self.expr()
+            closer = "rfloor" if name == "lfloor" else "rceil"
+            if not (self.cur.kind == "cmd" and self.cur.text == closer):
+                raise ParseError(f"expected '\\{closer}' to close \\{name}")
+            self.advance()
+            return self.b.function("floor" if name == "lfloor" else "ceiling", [inner])
         if name == "frac" or name in {"dfrac", "tfrac"}:
             leibniz = self._leibniz()
             if leibniz is not None:
@@ -647,7 +724,18 @@ class _Parser:
                 "(`integrate` for an explicit integrand, `variation` for a functional of an unknown "
                 "function), not inside this operation"
             )
-        if name in {"sum", "prod", "lim", "partial", "nabla", "infty", "frac"}:
+        if name in {"sum", "prod"}:
+            raise ParseError(
+                f"\\{name} is not read in this operation: a pointwise check would give every term of the "
+                "sum the same value. A finite sum or product is the job of the `sums` tool (its "
+                "`evaluate_constant` action for one with numeric bounds, `expand` or `check` for "
+                "symbolic ones); to use it here, write the terms out",
+                code=InputCode.SUM_NOT_READ_HERE,
+                symbols=[f"\\{name}"],
+                suggestions=["sums"],
+                recoverable=False,
+            )
+        if name in {"lim", "partial", "nabla", "infty", "frac"}:
             raise ParseError(f"\\{name} is not supported in this operation")
         raise ParseError(f"unsupported LaTeX command \\{name}")
 
@@ -745,8 +833,14 @@ class _Parser:
             return self._complex_part(word)
         if self.b.random and self.b.moment_notation and word in _STANDARD_DEVIATION:
             return self._moment("SD")
+        if cmd == "operatorname" and word == "ceil":
+            word = "ceiling"
         if word in FUNCTIONS:
             return self._apply(word, None)
+        if cmd == "operatorname" and word in {"B", "Beta"}:
+            word = "Beta"
+        if cmd == "operatorname" and word in FUNCTIONS_2:
+            return self._apply_two(word)
         raise ParseError(f"unsupported \\{cmd}{{{word}}}")
 
     def _complex_part(self, word: str) -> sp.Expr:
@@ -778,6 +872,23 @@ class _Parser:
         else:
             result = self.b.function(name, [argument])
         return self.b.power(result, power) if power is not None else result
+
+    def _apply_two(self, name: str) -> sp.Expr:
+        """`\\operatorname{B}(a, b)`, `\\operatorname{polygamma}(k, x)`: a function of two arguments, always
+        written with brackets (a bare list of arguments is not a grammar here)."""
+        wrapped = self.accept_op(
+            "{"
+        )  # SymPy prints `\\operatorname{polygamma}{\\left(2, x \\right)}`
+        if not self.accept_op("("):
+            raise ParseError(f"{name} needs its two arguments in brackets: {name}(a, b)")
+        first = self.expr()
+        if not self.accept_op(","):
+            raise ParseError(f"{name} takes exactly two arguments")
+        second = self.expr()
+        self.expect_op(")")
+        if wrapped:
+            self.expect_op("}")
+        return self.b.function(name, [first, second])
 
     def _function_argument(self, name: str) -> sp.Expr:
         tok = self.cur
@@ -828,6 +939,7 @@ _TEXT_COMMANDS = re.compile(
 _SUBSCRIPT_GROUPS = re.compile(r"_\s*\{[^{}]*\}")
 _LETTER_SUBSCRIPT = re.compile(r"(?<!\\)_\s*([A-Za-z]{2,})")
 _BARE_FUNCTION = re.compile(rf"(?<![\\A-Za-z])({_PLAIN_FUNCTIONS})\s*\(")
+_BARE_ROUNDING = re.compile(r"(?<![\\A-Za-z{])(floor|ceil|ceiling)\s*\(")
 _BARE_PART = re.compile(r"(?<![\\A-Za-z{])(Re|Im)\s*\(")
 _BARE_GREEK = re.compile(rf"(?<![\\A-Za-z])({_GREEK_WORDS})(?![A-Za-z])")
 
@@ -876,6 +988,17 @@ def text_syntax_problems(source: str) -> list[TextSyntaxProblem]:
                 f"`\\{name}(…)`, or use format text",
                 f"{name}(",
                 f"\\{name}(…)",
+            )
+        )
+    for match in _BARE_ROUNDING.finditer(text):
+        name = match.group(1)
+        closing = r"\lfloor … \rfloor" if name == "floor" else r"\lceil … \rceil"
+        add(
+            TextSyntaxProblem(
+                f"`{name}(` without a backslash is read as a product of letters in LaTeX: write "
+                f"`{closing}` (or `\\operatorname{{{name}}}(…)`), or use format text ({name}(…))",
+                f"{name}(",
+                closing,
             )
         )
     for match in _BARE_PART.finditer(text):

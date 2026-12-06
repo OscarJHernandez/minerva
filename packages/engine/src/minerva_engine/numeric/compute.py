@@ -37,9 +37,10 @@ import mpmath as mp
 import numpy as np
 import sympy as sp
 
-from ..errors import MinervaMathError
+from ..errors import MinervaMathError, diagnostic_of
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
+from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
 from .models import (
     MAX_EXPONENT,
@@ -81,9 +82,15 @@ _FACTS = (
 
 
 class NumericRefusal(MinervaMathError):
-    def __init__(self, status: Status, reason: NumericReason, message: str) -> None:
+    def __init__(
+        self,
+        status: Status,
+        reason: NumericReason,
+        message: str,
+        diagnostic: InputDiagnostic | None = None,
+    ) -> None:
         super().__init__(message)
-        self.status, self.reason = status, reason
+        self.status, self.reason, self.diagnostic = status, reason, diagnostic
 
 
 class _Undefined:
@@ -96,9 +103,22 @@ UNDEFINED = _Undefined()
 # ------------------------------------------------------------------------------------------- numbers
 
 
+_PRODUCT = re.compile(rf"{_DECIMAL.pattern}(?:\s*[*]\s*{_DECIMAL.pattern}){{1,3}}")
+# A number followed by letters or a symbol that is a unit (`10 Pa`, `473 K`, `5896 \\AA`, `3 m/s`, `2 kg`).
+_WITH_UNIT = re.compile(
+    rf"{_DECIMAL.pattern}\s*(?:\\,|\\ )?\s*(?:\\(?:text|mathrm)\{{)?[A-Za-z\\\u00b0\u00b5\u03a9\u00c5%]"
+)
+
+
 def read_number(text: str, what: str = "a value") -> Fraction:
-    """An integer, a decimal (exactly: 0.1 is 1/10) or a fraction p/q. Anything else is refused."""
+    """An integer, a decimal (exactly: 0.1 is 1/10), a fraction p/q or a product of such numbers (`23*1.66e-27`,
+    multiplied exactly: the value read is shown). Anything else is refused; a number with a unit says so."""
     source = text.strip()
+    if _PRODUCT.fullmatch(source):
+        product = Fraction(1)
+        for factor in source.split("*"):
+            product *= read_number(factor, what)
+        return product
     if _FRACTION.fullmatch(source):
         numerator, denominator = source.split("/")
         if int(denominator) == 0:
@@ -115,6 +135,14 @@ def read_number(text: str, what: str = "a value") -> Fraction:
                 f"{what}: the exponent may be at most {MAX_EXPONENT} in size",
             )
         return Fraction(source)
+    if _WITH_UNIT.match(source):
+        raise NumericRefusal(
+            Status.PARSE_ERROR,
+            "invalid_number",
+            f"{what} is a bare number (got {source[:40]!r}, which has a unit or a word after it): a unit "
+            "is not part of a value, so give the number alone in the unit the formula uses; whether the "
+            "units are consistent is the job of `check_units`",
+        )
     raise NumericRefusal(
         Status.PARSE_ERROR,
         "invalid_number",
@@ -299,7 +327,9 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
             denominators,
         )
     except MinervaMathError as exc:
-        raise NumericRefusal(Status.PARSE_ERROR, "parse_error", str(exc)) from exc
+        raise NumericRefusal(
+            Status.PARSE_ERROR, "parse_error", str(exc), diagnostic_of(exc, "expression")
+        ) from exc
     if not isinstance(expr, sp.Expr):
         raise NumericRefusal(
             Status.PARSE_ERROR, "parse_error", "this takes an expression, not an equation"
@@ -663,7 +693,11 @@ def numeric(data: NumericInput, limits: Limits) -> NumericResult:
             result = _classification(data)
     except NumericRefusal as exc:
         result = NumericResult(
-            status=exc.status, action=data.action, reason=exc.reason, message=str(exc)
+            status=exc.status,
+            action=data.action,
+            reason=exc.reason,
+            message=str(exc),
+            diagnostic=exc.diagnostic,
         )
     result.digits = data.digits
     result.duration_ms = (time.monotonic() - start) * 1000

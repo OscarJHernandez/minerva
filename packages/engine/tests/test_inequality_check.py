@@ -1,0 +1,334 @@
+"""`check_inequality`: an inequality on a stated domain, proved, refuted with an exact point, or only supported.
+
+Every wrong twin the design lists is here: a true inequality that fails at one point, one that fails only on a tiny
+sub-interval beside an endpoint, one that fails only for large |x|, a strict against a non-strict boundary case, and a
+true one whose proof needs the domain. A proof is never shown without its method, a counterexample is re-evaluated here
+with code that shares nothing with the search, and a pole is never a counterexample.
+"""
+
+import mpmath
+import pytest
+import sympy as sp
+from minerva_engine import Engine, inequality_check
+from minerva_engine.claims import check_claim
+from minerva_engine.inequality_check import DomainInterval as Dom
+from minerva_engine.inequality_check import InequalityResult
+from minerva_engine.models import Limits, Status
+from minerva_engine.notation.models import InputCode
+from minerva_engine.testing import budget_limits
+
+
+@pytest.fixture(scope="module")
+def engine() -> Engine:
+    return Engine(budget_limits(max_concurrency=2))
+
+
+def run(engine: Engine, latex: str, *domain: Dom, **assumptions: list[str]) -> InequalityResult:
+    return engine.check_inequality(latex, list(domain), dict(assumptions))
+
+
+def interval(
+    variable: str,
+    lower: str | None = None,
+    upper: str | None = None,
+    closed: tuple[bool, bool] = (False, False),
+) -> Dom:
+    return Dom(
+        variable=variable,
+        lower=lower,
+        upper=upper,
+        lower_closed=closed[0],
+        upper_closed=closed[1],
+    )
+
+
+def value_of(text: str) -> sp.Expr:
+    from minerva_engine.latexparse import parse_latex
+
+    return parse_latex(text, {}, Limits())
+
+
+def reevaluate(latex: str, result: InequalityResult) -> tuple[mpmath.mpf, mpmath.mpf]:
+    """lhs - rhs at the reported point at 60 and 120 digits, by plain SymPy evaluation of the parsed sides."""
+    from minerva_engine.latexparse import parse_latex
+
+    left, _, right = inequality_check._split_relation(latex)  # type: ignore[misc]
+    assert result.counterexample is not None
+    values = {
+        sp.Symbol(name, real=True): value_of(text)
+        for name, text in result.counterexample.substitution.items()
+    }
+    out = []
+    for dps in (60, 120):
+        difference = (
+            parse_latex(left, {k.name: ["real"] for k in values}, Limits())
+            - parse_latex(right, {k.name: ["real"] for k in values}, Limits())
+        ).xreplace(values)
+        value = sp.N(difference, dps)
+        out.append(mpmath.mpf(sp.Float(value, dps)._mpf_))
+    return out[0], out[1]
+
+
+# --- proofs, each with its method ---------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("latex", "domain", "method"),
+    [
+        (r"x^2 - 2x + 1 \ge 0", [interval("x")], "real_roots"),
+        (r"x^2 + 1 > 0", [interval("x")], "real_roots"),
+        (r"x(1-x) > 0", [interval("x", "0", "1")], "real_roots"),
+        (r"x(1-x) \ge 0", [interval("x", "0", "1", (True, True))], "real_roots"),
+        (r"\frac{x}{x^2+1} \le \frac12", [interval("x")], "real_roots"),
+        (r"p^3 + (1-p)^3 \ge \frac14", [interval("p", "0", "1")], "real_roots"),
+        (r"\log x \le x - 1", [interval("x", "0")], "monotone_pieces"),
+        (r"x - \frac{x^3}{6} < \arctan x + 1", [interval("x", "0")], None),
+        (r"a^2 + b^2 \ge 2ab", [interval("a"), interval("b")], "sum_of_squares"),
+        (r"a^2 + b^2 + 1 > 2ab", [interval("a"), interval("b")], "sum_of_squares"),
+        (
+            r"x^2 + 3xy + y^2 + x + y > 0",
+            [interval("x", "0"), interval("y", "0")],
+            "positive_coefficients",
+        ),
+    ],
+)
+def test_a_true_inequality_is_proved_and_the_method_is_named(
+    engine: Engine, latex: str, domain: list[Dom], method: str | None
+) -> None:
+    result = run(engine, latex, *domain)
+    assert result.status is Status.OK
+    if method is None:  # a supported claim whose proof method is not the point of the test
+        assert result.verdict in ("proved", "numerically_supported")
+        return
+    assert result.verdict == "proved" and result.method == method
+    assert result.method_text and result.counterexample is None
+    assert result.message.startswith("Proved")
+
+
+def test_a_sign_assumption_is_a_domain(engine: Engine) -> None:
+    result = run(engine, r"p(1-p) \le \frac14", interval("p", "0", "1"))
+    assert result.verdict == "proved"
+    assert run(engine, r"x + \frac1x \ge 2", x=["positive"]).verdict == "proved"
+
+
+def test_the_proof_that_needs_the_domain_is_refused_without_it(engine: Engine) -> None:
+    proved = run(engine, r"\log x \le x - 1", interval("x", "0"))
+    assert proved.verdict == "proved" and proved.method == "monotone_pieces"
+    assumed = run(engine, r"\log x \le x - 1", x=["positive"])
+    assert assumed.verdict == "proved"
+    # the same inequality with no domain is a question, never a verdict
+    unstated = run(engine, r"\log x \le x - 1")
+    assert unstated.status is Status.NOT_VERIFIED and unstated.verdict is None
+    assert unstated.diagnostic is not None
+    assert unstated.diagnostic.code is InputCode.INEQUALITY_DOMAIN_MISSING
+    assert unstated.diagnostic.symbols == ["x"]
+    # on all of R the expression is undefined for x <= 0: those points are skipped, not called violations
+    on_the_line = run(engine, r"\log x \le x - 1", interval("x"))
+    assert on_the_line.verdict == "numerically_supported" and on_the_line.points_skipped > 0
+    assert on_the_line.counterexample is None
+
+
+# --- wrong twins: a counterexample with an exact point ---------------------------------------------------
+def test_a_square_is_not_strictly_positive_where_it_vanishes(engine: Engine) -> None:
+    result = run(engine, r"x^2 - 2x + 1 > 0", interval("x"))
+    assert result.verdict == "counterexample" and result.counterexample is not None
+    assert result.counterexample.substitution == {"x": "1"}
+    assert result.counterexample.kind == "equal"
+    assert "checked at 60 and 120 digits" in result.message
+
+
+@pytest.mark.parametrize(
+    ("latex", "domain"),
+    [
+        # fails only on a tiny sub-interval next to an endpoint
+        (r"1000x^2 - x \ge 0", interval("x", "0", "1")),
+        (r"\log x + 7 \ge 0", interval("x", "0", "1")),
+        # fails only for large |x|
+        (r"10^{6} - x^2 > 0", interval("x")),
+        (r"\log x < 30", interval("x", "0")),
+        # fails in the interior of a two-variable box
+        (r"x^2 + y^2 > 2", interval("x", "0", "1")),
+        # a rational root is a counterexample to a strict inequality
+        (r"p^3 + (1-p)^3 > \frac14", interval("p", "0", "1")),
+    ],
+)
+def test_a_counterexample_is_an_exact_point_confirmed_at_two_precisions(
+    engine: Engine, latex: str, domain: Dom
+) -> None:
+    extra = [interval("y", "0", "1")] if "y" in latex else []
+    result = run(engine, latex, domain, *extra)
+    assert result.status is Status.OK and result.verdict == "counterexample"
+    cx = result.counterexample
+    assert cx is not None
+    for text in cx.substitution.values():  # exact rational values
+        assert value_of(text).is_Rational
+    low, high = reevaluate(latex, result)
+    swapped = (r"\le" in latex or "<" in latex) and ">" not in latex
+    sign = -1 if swapped else 1  # the reported violation is on the failing side at both precisions
+    assert (sign * low <= 0) and (sign * high <= 0)
+    if cx.kind == "fails":
+        assert abs(high) > mpmath.mpf(10) ** -30
+
+
+def test_the_witness_lies_inside_the_domain_and_never_on_an_open_boundary(engine: Engine) -> None:
+    # at x = 0 the open end gives 0 >= 0 trivially and 0 > 0 would "fail": the end is not in the domain
+    result = run(engine, r"x(1-x) > 0", interval("x", "0", "1"))
+    assert result.verdict == "proved"
+    closed = run(engine, r"x(1-x) > 0", interval("x", "0", "1", (True, True)))
+    assert closed.verdict == "counterexample"
+    assert closed.counterexample is not None and closed.counterexample.substitution == {"x": "0"}
+    half_open = run(engine, r"x(1-x) > 0", interval("x", "0", "1", (False, True)))
+    assert half_open.counterexample is not None
+    assert half_open.counterexample.substitution == {"x": "1"}
+
+
+def test_strict_and_non_strict_differ_on_the_boundary(engine: Engine) -> None:
+    on_closed = interval("x", "0", "1", (True, True))
+    assert run(engine, r"x(1-x) \ge 0", on_closed).verdict == "proved"
+    assert run(engine, r"x(1-x) > 0", on_closed).verdict == "counterexample"
+    assert run(engine, r"0 < x(1-x)", on_closed).verdict == "counterexample"
+    assert run(engine, r"x(1-x) \le 0", on_closed).verdict == "counterexample"
+
+
+def test_a_pole_is_not_a_counterexample(engine: Engine) -> None:
+    # 1/x^2 > 0 everywhere it is defined; x = 0 is a pole inside the domain, never reported
+    result = run(engine, r"\frac{1}{x^2} > 0", interval("x", "-1", "1"))
+    assert result.verdict == "numerically_supported" and result.counterexample is None
+    assert result.points_skipped >= 1 or result.points_probed > 0
+    # a real failure beside the pole is still found
+    failing = run(engine, r"\frac{1}{x} > 0", interval("x", "-1", "1"))
+    assert failing.verdict == "counterexample"
+    assert failing.counterexample is not None
+    assert value_of(failing.counterexample.substitution["x"]) < 0
+
+
+def test_an_irrational_failure_is_not_shown_as_a_rational_counterexample(engine: Engine) -> None:
+    result = run(engine, r"(x^2-2)^2 > 0", interval("x"))
+    assert result.status is Status.NOT_VERIFIED and result.counterexample is None
+    assert "irrational" in result.message
+    assert run(engine, r"(x^2-2)^2 \ge 0", interval("x")).verdict == "proved"
+
+
+# --- numerical support is worded as evidence --------------------------------------------------------------
+def test_support_without_a_proof_says_no_violation_found(engine: Engine) -> None:
+    result = run(engine, r"\exp(x) \ge 1 + x", interval("x"))
+    assert result.status is Status.OK and result.verdict == "numerically_supported"
+    assert result.method is None and result.counterexample is None
+    assert result.message.startswith("No violation found; evidence, not proof.")
+    assert result.points_probed > 20 and {"grid", "near_end"} <= set(result.probes) | {"near_end"}
+
+
+def test_probes_approach_each_end_and_reach_large_magnitudes(engine: Engine) -> None:
+    result = run(engine, r"\exp(x) \ge 1 + x", interval("x", "0"))
+    assert "scale" in result.probes and "near_end" in result.probes
+
+
+# --- the domain is the user's -----------------------------------------------------------------------------
+def test_a_symbol_without_a_domain_is_a_question_listing_all_missing_names(engine: Engine) -> None:
+    result = run(engine, r"x + y + z > 0", interval("x", "0"))
+    assert result.status is Status.NOT_VERIFIED
+    assert result.diagnostic is not None
+    assert result.diagnostic.code is InputCode.INEQUALITY_DOMAIN_MISSING
+    assert result.diagnostic.symbols == ["y", "z"]
+    assert result.verdict is None and result.counterexample is None
+
+
+def test_stated_interval_and_assumption_are_intersected(engine: Engine) -> None:
+    result = run(engine, r"x > 0", interval("x", "-1", "1"), x=["nonnegative"])
+    assert result.verdict == "counterexample"  # x = 0 is allowed by the intersection [0, 1)
+    assert result.counterexample is not None and result.counterexample.substitution == {"x": "0"}
+    assert [d.source for d in result.domain] == ["stated_and_assumption"]
+    assert result.domain[0].interval_latex == "[0, 1)"
+
+
+@pytest.mark.parametrize(
+    ("latex", "domain", "assumptions", "status"),
+    [
+        (r"x^2 = 1", [interval("x")], {}, Status.PARSE_ERROR),
+        (r"x^2", [interval("x")], {}, Status.PARSE_ERROR),
+        (r"0 < x < 1", [interval("x")], {}, Status.PARSE_ERROR),
+        (r"x > y", [interval("x", "0", "a"), interval("y")], {}, Status.PARSE_ERROR),
+        (r"x > 1", [interval("x", "2", "1")], {}, Status.PARSE_ERROR),
+        (r"x > 1", [interval("x", "1", "1")], {}, Status.PARSE_ERROR),
+        (r"x > 1", [interval("x")], {"x": ["integer"]}, Status.UNSUPPORTED),
+        (r"A > 0", [interval("A")], {"A": ["noncommutative"]}, Status.UNSUPPORTED),
+    ],
+)
+def test_unreadable_input_is_a_typed_refusal(
+    engine: Engine, latex: str, domain: list[Dom], assumptions: dict[str, list[str]], status: Status
+) -> None:
+    result = engine.check_inequality(latex, domain, assumptions)
+    assert result.status is status and result.verdict is None and result.counterexample is None
+
+
+def test_a_bound_that_is_not_a_number_is_refused_with_its_code(engine: Engine) -> None:
+    result = run(engine, r"x > 1", interval("x", "a"))
+    assert result.status is Status.PARSE_ERROR and result.diagnostic is not None
+    assert result.diagnostic.code is InputCode.INEQUALITY_DOMAIN_UNREADABLE
+
+
+def test_not_equal_is_proved_by_a_strict_sign_or_refuted_by_an_exact_zero(engine: Engine) -> None:
+    assert run(engine, r"x^2 + 1 \neq 0", interval("x")).verdict == "proved"
+    result = run(engine, r"x^2 \neq 4", interval("x", "0"))
+    assert result.verdict == "counterexample" and result.counterexample is not None
+    assert result.counterexample.kind == "equal" and result.counterexample.substitution == {
+        "x": "2"
+    }
+
+
+def test_every_relation_spelling_reads_the_same(engine: Engine) -> None:
+    for text in (
+        r"x^2 \ge 0",
+        r"x^2 \geq 0",
+        r"x^2 \geqslant 0",
+        r"x^2 >= 0",
+        r"0 \le x^2",
+        r"0 \leq x^2",
+    ):
+        assert run(engine, text, interval("x")).verdict == "proved", text
+
+
+# --- the cross-check and the clock -------------------------------------------------------------------------
+def test_a_proof_and_a_witness_that_disagree_are_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        inequality_check,
+        "_prove",
+        lambda h, ivs, strict, depth=0: inequality_check._Outcome(
+            "proved", "real_roots", "injected"
+        ),
+    )
+    result = inequality_check.check_inequality(r"x^2 - 2x + 1 > 0", [interval("x")], {}, Limits())
+    assert result.status is Status.NOT_VERIFIED and result.verdict is None
+    assert result.counterexample is None and "disagree" in result.message
+
+
+def test_a_clock_cut_search_is_incomplete_never_support(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(inequality_check, "PROBE_SECONDS", -1.0)
+    result = inequality_check.check_inequality(r"\exp(x) \ge 1 + x", [interval("x")], {}, Limits())
+    assert result.status is Status.NOT_VERIFIED and result.incomplete
+    assert result.verdict is None and "incomplete" in result.message
+
+
+def test_an_undefined_everywhere_expression_is_not_verified(engine: Engine) -> None:
+    result = run(engine, r"\log x > 0", interval("x", "-2", "-1"))
+    assert result.status is Status.NOT_VERIFIED and result.verdict is None
+
+
+def test_a_wrong_twin_of_a_proved_sign_is_not_proved(engine: Engine) -> None:
+    """A 1e-9 change of the bound flips the verdict: x^2 - 1 + 1e-9 >= 0 on [-1, 1] is false near 0."""
+    close = run(engine, r"x^2 - \frac{1}{1000000000} \ge 0", interval("x", "-1", "1", (True, True)))
+    assert close.verdict == "counterexample"
+    assert (
+        run(
+            engine, r"x^2 + \frac{1}{1000000000} \ge 0", interval("x", "-1", "1", (True, True))
+        ).verdict
+        == "proved"
+    )
+
+
+# --- the claim checker on prose is unchanged ----------------------------------------------------------------
+def test_inequalities_in_prose_stay_unchecked() -> None:
+    for text in (r"x^2 \ge 0", r"x < y", r"\log x \le x - 1"):
+        assert check_claim(text, {}, Limits()).status in (
+            "not_an_equation",
+            "unparsed",
+            "unverified",
+        )

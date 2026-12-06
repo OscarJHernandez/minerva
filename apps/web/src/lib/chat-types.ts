@@ -665,6 +665,57 @@ export interface AlgebraicReport {
   duration_ms: number;
 }
 
+/** `limit`: what the independent numerical check measured for one side (or for the partial sums). */
+export interface LimitCheck {
+  kind: "finite" | "plus_infinity" | "minus_infinity";
+  method: "sequence" | "partial_sums";
+  passed: boolean;
+  verdict: string | null;
+  samples: number;
+  scales: number;
+  parameter_sets: number;
+  precisions: number[];
+  /** Measured decay of the error per decade (a measurement, never a bound). */
+  rate: string | null;
+  rate_spread: string | null;
+  closest_error: string | null;
+  closest_scale: string | null;
+  extrapolated: string | null;
+  sizes: number[];
+}
+
+export interface LimitSide {
+  side: "right" | "left" | "infinity";
+  status: Status;
+  kind: "finite" | "plus_infinity" | "minus_infinity" | null;
+  limit_latex: string | null;
+  source: "sympy_limit" | "series" | "riemann_integral" | "claimed" | null;
+  reason: string | null;
+  check: LimitCheck | null;
+}
+
+export interface LimitReport {
+  status: Status;
+  variable: string | null;
+  point_latex: string | null;
+  direction: "both" | "+" | "-" | null;
+  input_latex: string | null;
+  limit_latex: string | null;
+  limit_text: string | null;
+  kind: "finite" | "plus_infinity" | "minus_infinity" | null;
+  existence: "exists" | "does_not_exist" | null;
+  source: "sympy_limit" | "series" | "riemann_integral" | "claimed" | null;
+  method: "sequence" | "partial_sums" | null;
+  sides: LimitSide[];
+  claimed_latex: string | null;
+  claim_verdict: "confirmed" | "differs" | "not_confirmed" | null;
+  verification: { points_checked: number; points_agreed: number; passed: boolean } | null;
+  reason: string | null;
+  notes: string[];
+  message: string;
+  duration_ms: number;
+}
+
 export interface SolveReport {
   status: Status;
   equation_latex: string | null;
@@ -745,9 +796,44 @@ export interface IdentityReport {
   message: string;
 }
 
+/**
+ * `check_inequality`: a verdict on one stated inequality on the user's domain (see `inequality_check.py`).
+ * `proved` only with a symbolic proof whose `method` is named; `counterexample` is an exact rational point inside the
+ * domain; `numerically_supported` is evidence, never proof.
+ */
+export interface InequalityReport {
+  status: Status;
+  verdict: "proved" | "counterexample" | "numerically_supported" | null;
+  method: string | null;
+  method_text: string | null;
+  input_latex: string | null;
+  lhs_latex: string | null;
+  rhs_latex: string | null;
+  relation: string | null;
+  domain: {
+    variable: string;
+    interval_latex: string;
+    source: "stated" | "assumption" | "stated_and_assumption";
+  }[];
+  counterexample: {
+    substitution: Record<string, string>;
+    lhs_value: string;
+    rhs_value: string;
+    difference: string;
+    kind: "fails" | "equal";
+    probe: string;
+  } | null;
+  points_probed: number;
+  points_skipped: number;
+  probes: string[];
+  incomplete: boolean;
+  message: string;
+}
+
 type CardBody =
   | { id: string; tool: string; type: "simplify"; title: string; data: SimplifyResult }
   | { id: string; tool: string; type: "identity"; title: string; data: IdentityReport }
+  | { id: string; tool: string; type: "inequality"; title: string; data: InequalityReport }
   | { id: string; tool: string; type: "differentiate"; title: string; data: DifferentiateResult }
   | { id: string; tool: string; type: "series"; title: string; data: SeriesResult }
   | { id: string; tool: string; type: "integrate"; title: string; data: IntegrateResult }
@@ -888,6 +974,7 @@ type CardBody =
       data: { report: SolveReport; methods: EntrySummary[] };
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
+  | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
   | {
       id: string;
       tool: string;

@@ -31,11 +31,11 @@ from pydantic import BaseModel
 
 from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
 from .counterexample import Budget, Counterexample, find_counterexample
-from .errors import MinervaMathError
+from .errors import MinervaMathError, diagnostic_of
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status, Verification
-from .notation.models import InputAware, InputReading, Normalization
+from .notation.models import InputAware, InputDiagnostic, InputReading, Normalization
 from .verify import verify_with_witness
 
 INCOMPLETE_MESSAGE = (
@@ -89,6 +89,19 @@ def _witness(found: Counterexample, lhs: sp.Expr, rhs: sp.Expr) -> IdentityCount
     )
 
 
+def _parse_diagnostic(
+    latex: str, assumptions: dict[str, list[str]], limits: Limits
+) -> InputDiagnostic | None:
+    """The typed reason the strict parser gave for a statement the claim checker found unreadable (the claim
+    check reports only the text): read the sides again and keep the first refusal's code."""
+    for side in split_equation(latex) or []:
+        try:
+            parse_latex(side, assumptions, limits)
+        except MinervaMathError as exc:
+            return diagnostic_of(exc)
+    return None
+
+
 def check_identity(
     latex: str,
     assumptions: dict[str, list[str]],
@@ -107,7 +120,12 @@ def check_identity(
             message="Send one equation with a single `=`, for example `\\sin^2 x + \\cos^2 x = 1`.",
         )
     if claim.status == "unparsed":
-        return IdentityResult(status=Status.PARSE_ERROR, input_latex=latex, message=claim.detail)
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message=claim.detail,
+            diagnostic=_parse_diagnostic(latex, clean, limits),
+        )
     if claim.status == "unverified" and claim.detail == INCOMPLETE_DETAIL:
         # The claim checker's own sampling was cut short by the clock (V-017): incomplete, not "unsupported". Its
         # point counts are not returned by the claim checker, so none are stated; the flag is what the card shows.
@@ -138,7 +156,12 @@ def check_identity(
     try:
         parsed = [parse_latex(side, clean, limits, normalizations=changes) for side in sides]
     except MinervaMathError as exc:
-        return IdentityResult(status=Status.PARSE_ERROR, input_latex=latex, message=str(exc))
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message=str(exc),
+            diagnostic=diagnostic_of(exc),
+        )
     lhs_latex, rhs_latex = (
         str(to_latex(parsed[0])),
         " = ".join(str(to_latex(p)) for p in parsed[1:]),

@@ -77,6 +77,11 @@ def _operand(text: str, caret: int, matrices: Collection[str]) -> tuple[int, str
     return (open_at, inner) if mentioned & set(matrices) else None
 
 
+def operand_before(text: str, caret: int, matrices: Collection[str]) -> tuple[int, str] | None:
+    """(start, text) of the declared matrix expression directly left of `caret`, or None (public `_operand`)."""
+    return _operand(text, caret, matrices)
+
+
 def read_transpose(
     text: str, matrices: Collection[str], symbols: Collection[str] = ()
 ) -> tuple[str, tuple[Normalization, ...]]:

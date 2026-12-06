@@ -145,16 +145,25 @@ _GRADIENTS = [
             "variable": "X",
         },
     ),
+    Reference(
+        "identity-transpose-of-a-product",
+        "matrix_calculus",
+        {
+            "latex": "transpose(A*B) = transpose(B)*transpose(A)",
+            "matrices": [{"name": "A", "rows": 3, "cols": 2}, {"name": "B", "rows": 2, "cols": 3}],
+            "action": "identity",
+        },
+    ),
 ]
 
 
 def test_the_transpose_suffix_is_harmless_on_gradient_calls(ctx: ToolContext) -> None:
     """`syntax:transpose_notation` is the inverse of `matrix.transpose_notation.read_transpose`. The PR-tier
     benchmark has no gradient reference call (the gradient cases are in the held-out suites, which are not
-    part of it), so the operator is run here on gradient calls of its own, each corrupted call through the
+    part of it), so the operator is run here on gradient and identity calls of its own, each corrupted call through the
     engine: the verified result must be the clean call's."""
     only = {"syntax:transpose_notation": OPERATORS["syntax:transpose_notation"]}
     report = run_corruptions(ctx, operators=only, refs=_GRADIENTS, per_pair=None)
-    assert report["applied"] == 3 and report["defects"] == []
+    assert report["applied"] == 4 and report["defects"] == []
     assert report["totals"][DIFFERENT] == 0 and report["totals"][UNTYPED] == 0
-    assert report["totals"][SAME] == 3
+    assert report["totals"][SAME] == 4

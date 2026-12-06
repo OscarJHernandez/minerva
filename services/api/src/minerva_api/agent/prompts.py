@@ -73,9 +73,9 @@ Symbols are complex unless declared otherwise. If a formula needs assumptions (f
    positivity), say which, and ask the user whether they hold instead of assuming them.\
 """,
     """\
-When the user asks for hints, says they want to work it out themselves, or asks you to check their own
-   work: check what they did (with a tool where one applies), point to the method, identity or next step,
-   and ask one short question. Do not give the final answer or the decisive step unless they ask for it.\
+When the user wants hints, to work it out themselves, or a check of their work: check only their step
+   (with a tool, never one that solves the whole problem), say if it holds or where it fails (not the fix),
+   point to the next step, ask one short question. No final answer or later step unless they ask.\
 """,
     """\
 If the problem is ambiguous (what are the unknowns, which domain), ask one short clarifying question
@@ -266,7 +266,8 @@ For matrices (noncommuting products, matrix exponentials, matrix derivatives and
    only the user may choose: ask for it, never pick one. If the card says evaluated=NO, the result is an
    equation, a representation or a numerical approximation: say which, say that nothing was evaluated in
    closed form, and do not present it as entries or as a proof. Only `verified` results are shown; a numeric
-   check is evidence, not proof.\
+   check is evidence, not proof. A stated equation with inverses, transposes or determinants (Woodbury,
+   Kalman, det(U L U^T)) is checked with action `identity` (plain text, every matrix declared in this call).\
 """,
     ),
     "vector": (
@@ -431,7 +432,11 @@ Units and dimensions. To find the unit of a quantity (\"what are the units of C_
 Whether a stated equation is true. `check_identity` judges ONE equation the user wrote ("is it true that
    ...", "does ... hold", "confirm that ..."): call it with that equation and report its verdict (proved equal,
    numerically equal, true only under the condition it names, or not an identity with the point it gives);
-   never decide it from memory. A definition, an equation of motion, or a matrix statement is refused: say so.\
+   never decide it from memory. A definition, an equation of motion, or a matrix statement is refused: say so.
+   An inequality or sign condition ("is it positive for 0 < p < 1", "does log x <= x - 1 hold") goes to
+   `check_inequality`, with the domain the USER stated as an interval per variable (or a stated sign); if they gave
+   none, ask, never choose one. Report: proved (name the method), a counterexample (its exact point), or "no
+   violation found; evidence, not proof".\
 """,
     ),
     "plot": (
@@ -464,6 +469,18 @@ Algebraic numbers. "The polynomial with integer coefficients whose roots are ...
    or `product` of several) and report its verdict; never say from memory that numbers are roots of an integer
    polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
    so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
+""",
+    ),
+    "limit": (
+        """\
+Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n -> infinity, the limit of a
+   Riemann sum): call `limit` with only the expression in `latex` (no \\lim), the `variable` and the `point`, and
+   never state a limit from memory. Use `direction` only when the user names a side; a two-sided limit is
+   checked on both. `claimed` is a value the USER stated: never invent one. Word a result as "checked
+   numerically", never proved, and quote the rate or error it reports only as a measurement. If it says the limit
+   does not exist, give the two one-sided values it verified; if it is `not_verified` or `unsupported`, say so and
+   give no value (an oscillating expression such as sin(1/x) has no limit, and a slowly convergent one may not
+   be verified). For a Riemann sum send the sum itself with its size as the variable and the point \\infty.\
 """,
     ),
     "reduction": (
@@ -500,16 +517,17 @@ GROUP_ROUTER: dict[str, str] = {
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
-    "identity": "`check_identity`: is A = B true?",
+    "identity": "`check_identity`/`check_inequality`: is A = B (or A < B) true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "numeric": "arithmetic on given data: `evaluate_numeric`.",
+    "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
-    "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations, perturbation series",
+    "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
     "matrix": "matrices: noncommuting products, exponentials, derivatives, gradients, Jacobians and Hessians",
@@ -520,12 +538,13 @@ GROUP_SUMMARY: dict[str, str] = {
     "distributions": "Dirac delta and Heaviside functions",
     "identity": "is an equation an identity",
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
-    "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
+    "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "numeric": "exact arithmetic on given data (means, fits, distances)",
     "algebraic": "minimal polynomials of algebraic numbers",
+    "limit": "limits, Riemann sums",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -548,12 +567,13 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "distributions": ("distribution",),
     "units": ("check_units", "dimensional_analysis"),
     "approximation": ("approximation",),
-    "identity": ("check_identity",),
+    "identity": ("check_identity", "check_inequality"),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
     "numeric": ("evaluate_numeric",),
+    "limit": ("limit",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
@@ -567,12 +587,13 @@ GROUP_KEYWORDS: dict[str, str] = {
     "statistics": "expectation|variance|covariance|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
-    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?",
+    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
     "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
+    "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 

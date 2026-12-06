@@ -190,6 +190,7 @@ Decides whether one stated equation holds as an identity under the declared assu
 
 - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).
 - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
+- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`. A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
 
 #### A true identity
@@ -239,6 +240,150 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Equation:** `F = ma` (LaTeX)
 - **Status:** `unsupported`
 - Not decided: a definition or a value for one symbol; not tested as an identity. This is not called true or false: sampling numbers cannot settle it.
+
+#### Binomial coefficients and factorials
+
+- **Equation:** `\binom{n}{k} = \frac{n!}{k!\,(n-k)!}` (LaTeX)
+- **Assumptions:** n integer, positive; k integer, nonnegative
+- **Status:** `ok`
+- **Equation as read:** ${\binom{n}{k}} = \frac{n!}{k! \left(- k + n\right)!}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- **Check:** equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0
+- The symbolic zero test found zero and the sampled points agree. equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0.
+
+#### A double factorial, with a wrong twin rejected below
+
+- **Equation:** `\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,(n!)^{2}}` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\frac{\left(2 n - 1\right)!!}{\left(2 n\right)!!} = \frac{4^{- n} \left(2 n\right)!}{n!^{2}}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### The same with a factorial dropped
+
+- **Equation:** `\frac{(2n-1)!!}{(2n)!!} = \frac{(2n)!}{4^{n}\,n!}` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\frac{\left(2 n - 1\right)!!}{\left(2 n\right)!!} = \frac{4^{- n} \left(2 n\right)!}{n!}$
+- **A point where the sides differ:** $n = 2$
+- **Left side there:** $0.375$
+- **Right side there:** $0.75$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all.
+
+#### A ceiling and a floor, true for integers
+
+- **Equation:** `\left\lceil \frac{n}{2} \right\rceil = \left\lfloor \frac{n+1}{2} \right\rfloor` (LaTeX)
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Equation as read:** $\left\lceil{\frac{n}{2}}\right\rceil = \left\lfloor{\frac{n}{2} + \frac{1}{2}}\right\rfloor$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 20/20
+- No disagreement was found at random points or at targeted probes (boundaries, branch cuts, large integers). That is numerical evidence, not a proof.
+
+#### A floor is not the number itself
+
+- **Equation:** `\lfloor x \rfloor = x` (LaTeX)
+- **Assumptions:** x real
+- **Status:** `ok`
+- **Equation as read:** $\left\lfloor{x}\right\rfloor = x$
+- **A point where the sides differ:** $x = - \frac{16}{5}$
+- **Left side there:** $-4.0$
+- **Right side there:** $-3.2$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all.
+
+#### The reduced Planck constant is an ordinary symbol
+
+- **Equation:** `\frac{\hbar^2 k^2}{2m}\cdot\frac{2m}{\hbar k} = \hbar k` (LaTeX)
+- **Assumptions:** hbar positive; k positive; m positive
+- **Status:** `ok`
+- **Equation as read:** $\hbar k = \hbar k$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### The Beta function through Gamma
+
+- **Equation:** `\operatorname{B}(a, b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}` (LaTeX)
+- **Assumptions:** a positive; b positive
+- **Status:** `ok`
+- **Equation as read:** $\operatorname{B}\left(a, b\right) = \frac{\Gamma\left(a\right) \Gamma\left(b\right)}{\Gamma\left(a + b\right)}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### A sum is sent to the finite-sums tool, never sampled here
+
+- **Equation:** `\sum_{i=1}^{4} i = 10` (LaTeX)
+- **Status:** `parse_error`
+- \sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out
+
+### Is this inequality true on a domain?
+
+*Available in:* chat, HTTP API.
+
+Decides whether one stated inequality or sign condition holds on the domain you state (an interval for each variable, or its sign). It is reported as proved, with the method named (exact real-root isolation, a monotone-pieces argument for logarithms, a sum of squares, a positive-coefficient form); as a counterexample, an exact rational point inside the domain where it fails, confirmed at 60 and 120 digits; or as numerically supported: no violation found on a dense sample, at points approaching each end and at large magnitudes (evidence, not proof). The same sample runs after a proof as a cross-check.
+
+**Limits**
+
+- The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a bound must be a number (give a parameter its own interval).
+- A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
+- A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
+- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols. Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+
+#### A bound that needs the domain, proved
+
+- **Inequality:** `\log x \le x - 1` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $\log{\left(x \right)} \le x - 1$
+- **Domain of x:** $x \in (0, \infty)$
+- **Check:** verdict: proved
+- **Check:** method, monotone pieces: the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end)
+- Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end). It holds at every point of the domain where the expression is defined.
+
+#### Strictly positive? Not where the square vanishes
+
+- **Inequality:** `x^2 - 2x + 1 > 0` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x^{2} - 2 x + 1 > 0$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **A point where it fails:** $x = 1$
+- **Left side there:** $0$
+- **Right side there:** $0$
+- **Check:** verdict: counterexample
+- Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). It may still hold elsewhere in the domain.
+
+#### Strict and non-strict differ on a closed interval
+
+- **Inequality:** `x(1 - x) > 0` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x \left(1 - x\right) > 0$
+- **Domain of x:** $x \in [0, 1]$
+- **A point where it fails:** $x = 0$
+- **Left side there:** $0$
+- **Right side there:** $0$
+- **Check:** verdict: counterexample
+- Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). It may still hold elsewhere in the domain.
+
+#### Evidence without a proof
+
+- **Inequality:** `\exp(x) \ge 1 + x` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $\mathrm{e}^{x} \ge x + 1$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **Check:** verdict: numerically supported
+- No violation found; evidence, not proof. The difference was evaluated at a dense sample of the domain, at points approaching each end from inside, at large magnitudes and beside its critical points.
+
+#### No domain, so a question
+
+- **Inequality:** `p(1 - p) \le \frac14` (LaTeX)
+- **Status:** `not_verified`
+- **Inequality as read:** $p \left(1 - p\right) \le \frac{1}{4}$
+- The domain is not stated for `p`. Ask the user for the interval each ranges over (for example `0 < p < 1`) or its sign (positive, real): it is never assumed.
 
 ### Verified differentiation
 
@@ -2250,6 +2395,79 @@ The minimal polynomial over the rationals (integer coefficients, degree, irreduc
 - **Status:** `unsupported`
 - Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic.
 
+### Limits
+
+*Available in:* chat, HTTP API.
+
+The limit of an expression as a variable tends to a finite point (two-sided, or from one side) or to plus or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic size, such as (1/N) sum of f(k/N). SymPy (or a leading term of a series, or the integral of the sum's limit shape) only proposes a value. It is shown only if the original expression, evaluated by mpmath at points approaching the target at two precisions, agrees with it: the error shrinks at a measured, consistent rate, a divergent value grows monotonically without slowing, and a Riemann sum's partial sums at explicit sizes extrapolate to it within a measured uncertainty. A two-sided limit is stated only if both sides were verified and agree; if both were verified and differ it does not exist. An oscillating expression such as sin(1/x) is never verified. A value a student claims can be checked: it is confirmed, shown to differ (a limit wrong by 1e-6 is caught), or reported as unconfirmed.
+
+**Limits**
+
+- The check is numerical evidence ("checked numerically"), never a proof; the measured rate and the error at the closest scale are measurements, not bounds.
+- A slowly convergent limit (an error that shrinks like 1/ln x) or a slowly divergent one (ln ln x) is not verified, even when it is true, rather than guessed.
+- The point is a finite real number, infinity or minus infinity, never a symbol. An integer variable tends only to infinity. Parameters are sampled from their declared assumptions (complex when none are declared).
+- A sum is supported only as a Riemann sum with its size N tending to infinity (one sum over k from a constant to a multiple of N, times a factor in N). Other sums, products, indexed data and infinite sums are refused with a reason.
+- Limits of functions of several variables, limits of sequences defined by recurrences, and limit superior or inferior are not covered.
+
+#### A two-sided limit at a point, checked on both sides
+
+- **Expression:** `\frac{1-\cos x}{x^2}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{2}$
+- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### A limit at infinity
+
+- **Expression:** `\left(1+\frac{1}{n}\right)^n` (LaTeX)
+- **Variable and point:** `n -> \infty` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\mathrm{e}$
+- **Check:** along the variable: $\mathrm{e}$ (sequence; error ~ distance^1.00, 1.038e-24 at 1e-24)
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### A Riemann sum with symbolic N, checked by partial sums at explicit sizes
+
+- **Expression:** `\frac{1}{N}\sum_{k=1}^{N}\frac{k^2}{N^2}` (LaTeX)
+- **Variable and point:** `N -> \infty` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{3}$
+- **Check:** along the variable: $\frac{1}{3}$ (partial sums; error ~ distance^1.00, 4.009e-51 at N=3200)
+- Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
+- N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
+
+#### A claimed value that is off by 1e-6 does not match
+
+- **Expression:** `\frac{1-\cos x}{x^2}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Claimed value:** `\frac{1}{2}+\frac{1}{1000000}` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{2}$
+- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- the claimed value does not match what was verified
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### Two verified one-sided limits that differ, so the two-sided limit does not exist
+
+- **Expression:** `\frac{|x|}{x}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `unsupported`
+- **Check:** from the right: $1$ (sequence; agrees, below 1e-125 at 1e-24)
+- **Check:** from the left: $-1$ (sequence; agrees, below 1e-125 at 1e-24)
+- The two-sided limit does not exist: the limit from the right and the limit from the left were each verified numerically and they differ.
+
+#### An oscillating expression has no limit and is never verified
+
+- **Expression:** `\sin\left(\frac{1}{x}\right)` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `not_verified`
+- from the right: not verified (no_candidate)
+- from the left: not verified (no_candidate)
+- No single value was found (the values may oscillate, or approach different values); nothing is claimed.
+
 ### Creative telescoping for integrals with a parameter
 
 *Available in:* workbench, chat, HTTP API.
@@ -3742,6 +3960,14 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 - Refused (verification_failed).
 - the result did not agree with the original on explicit instances; not shown
 
+#### A numeric sum with a binomial coefficient and a factorial
+
+- **Expression:** `\sum_{k=0}^{4} (-1)^k \binom{4}{k} (4-k)!` (LaTeX)
+- **Status:** `ok`
+- **Result:** $9$
+- **Check:** 1 of 1 explicit instances agree; checked on explicit instances
+- checked on explicit instances
+
 #### A range that cannot be shown non-empty is declined
 
 - **Expression:** `Sum(x[i], (i, 1, m))` (plain text)
@@ -4213,6 +4439,57 @@ Derivatives of scalar functions of vectors and matrices, such as the Gaussian lo
 - **Status:** `conditions_not_satisfied`
 - Refused (invertibility_not_declared).
 - X must be declared invertible: the derivative needs its inverse
+
+### Matrix identities with inverses, transposes and determinants
+
+*Available in:* chat, HTTP API.
+
+Whether a stated equation between matrix expressions holds, such as the Woodbury identity or `det(U L U^T) = l_1 l_2 l_3`, checked at random real matrices of the declared sizes and structure (symmetric, positive definite, diagonal, orthogonal, identity, or explicit entries with symbolic parameters) at 40 digits. A disagreement is confirmed at 80 digits before it is reported, and a sign flipped in the identity, a missing inverse or a reordered product is rejected.
+
+**Limits**
+
+- Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
+- Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
+- An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+- Evidence for the declared sizes and structure, not a proof; over the real numbers.
+
+#### The Woodbury identity
+
+- **Expression:** `inv(A + U*C*V) = inv(A) - inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)` (plain text)
+- **Matrix:** `A: 3 by 3, entries not given`
+- **Matrix:** `U: 3 by 2, entries not given`
+- **Matrix:** `C: 2 by 2, entries not given`
+- **Matrix:** `V: 2 by 3, entries not given`
+- **Status:** `ok`
+- **Verified equation:** $\left(A + U C V\right)^{-1} = A^{-1} - A^{-1} U \left(C^{-1} + V A^{-1} U\right)^{-1} V A^{-1}$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: A + U*C*V is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Assumes: inv(C) + V*inv(A)*U is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
+
+#### The same identity with a sign flipped is not one
+
+- **Expression:** `inv(A + U*C*V) = inv(A) + inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)` (plain text)
+- **Matrix:** `A: 3 by 3, entries not given`
+- **Matrix:** `U: 3 by 2, entries not given`
+- **Matrix:** `C: 2 by 2, entries not given`
+- **Matrix:** `V: 2 by 3, entries not given`
+- **Status:** `not_verified`
+- Refused (not_an_identity).
+- The two sides differ at random real matrices of the declared sizes (relative gap 1.9, confirmed at 80 digits): this is not an identity for these declarations. It may still hold for special matrices that were not declared.
+
+#### The determinant of U L U^T for an orthogonal U and a diagonal L
+
+- **Expression:** `det(U*L*transpose(U)) = l_1*l_2*l_3` (plain text)
+- **Matrix:** `U: 3 by 3, orthogonal, entries not given`
+- **Matrix:** `L = [l_1, 0, 0; 0, l_2, 0; 0, 0, l_3]`
+- **Status:** `ok`
+- **Verified equation:** $\det\left(U L U^{\top}\right) = l_1 l_2 l_3$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: L is symmetric (from the entries).
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
 
 ## Using Minerva
 

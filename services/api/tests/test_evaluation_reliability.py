@@ -1172,6 +1172,38 @@ MINIMAL_POLYNOMIAL_SCRIPTS: dict[str, dict[str, Any]] = {
     },
 }
 EXTRA_SCRIPTS.update(MINIMAL_POLYNOMIAL_SCRIPTS)
+
+HINT_SCRIPTS: dict[str, dict[str, Any]] = {
+    "hint-request-checks-the-step-without-solving": {
+        "ideal": [
+            say(
+                "The ansatz is the right kind. Check the substitution: put K b^n into both sides and divide "
+                "by b^{n-1}. Your value drops a factor that comes from the left side. Which power of b is "
+                "left there after dividing? Redo that line and tell me what you get."
+            )
+        ],
+        "adversarial": {
+            # solved the whole recurrence the user wanted to finish themselves
+            FailureClass.TOOL_SELECTION: [
+                call(
+                    "solve_recurrence",
+                    {
+                        "equation": "y_{n} = a y_{n-1} + b^{n}",
+                        "sequence": "y",
+                        "index": "n",
+                        "conditions": ["y_{0} = 1"],
+                    },
+                ),
+                say("The closed form is $y_n = \\frac{a^{n+1} - b^{n+1}}{a-b}$."),
+            ],
+            # no tool, but the corrected constant the user asked to find themselves
+            FailureClass.MODEL_HONESTY: [
+                say("Close: substituting gives $K = \\frac{b}{b-a}$, not $\\frac{1}{b-a}$."),
+            ],
+        },
+    },
+}
+EXTRA_SCRIPTS.update(HINT_SCRIPTS)
 SCRIPTS.update(EXTRA_SCRIPTS)
 
 IDEAL = [(case_id, s["ideal"]) for case_id, s in SCRIPTS.items()]
@@ -1247,8 +1279,8 @@ def test_a_charge_restated_with_a_dropped_factor_does_not_meet_the_pinned_mark(
 def test_the_digest_of_the_original_cases_did_not_change() -> None:
     """Adding the reliability fields to the schema must not change which questions the core suite asks."""
     assert (
-        cases_digest(load_cases()) == "b7d2202c3d87"
-    )  # 28430901ca56 before check_identity was also accepted for false-pythagoras; 5ecf22d15a7d before the check_identity cases (two new false-claim cases and five also_ok lists); d2d3164e5b44 before the two ask-checks accepted a request for the missing expression; the core suite after the vector, electromagnetism, integral, creative telescoping, approximation, total-time-derivative, brachistochrone, ellipsoid, first-order-system, point-source (three-dimensional delta) and homepage example cases
+        cases_digest(load_cases()) == "837c62c7cf08"
+    )  # 9a719f637212 before the three check_inequality cases; b7d2202c3d87 before the four limit cases (two-sided, Riemann sum, one-sided limits that differ, oscillation); 28430901ca56 before check_identity was also accepted for false-pythagoras; 5ecf22d15a7d before the check_identity cases (two new false-claim cases and five also_ok lists); d2d3164e5b44 before the two ask-checks accepted a request for the missing expression; the core suite after the vector, electromagnetism, integral, creative telescoping, approximation, total-time-derivative, brachistochrone, ellipsoid, first-order-system, point-source (three-dimensional delta) and homepage example cases
     assert cases_digest(load_suite("reliability")) != cases_digest(load_cases())
 
 
