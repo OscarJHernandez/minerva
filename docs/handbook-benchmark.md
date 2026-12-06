@@ -60,6 +60,17 @@ The pool, not the rank, is what matters today: the whole pool goes to the engine
 if the handbook grows enough that the pool must be capped (`test_default_candidate_pool_equals_uncapped_pool`
 guards that). The tests set floors (pool 100%, recall at 10 of 90%, MRR 0.45), not targets.
 
+## Text search
+
+`benchmark` also runs `data/benchmark/search_cases.yaml`: questions in words, as the model types them into
+`search_handbook`, each with the entry that must come back and the worst rank allowed (the test suite runs the
+same file, `test_search_cases_find_their_entry_within_the_rank`). The first eight are verbatim queries that
+returned nothing in a tutoring benchmark, so the model wrote unchecked prose instead (motional emf of a rotating
+rod, Bonferroni and alpha spending, at least one of m independent tests rejecting, the union bound, mutual
+information, Ising and Potts energies on a graph, the implicit function theorem); the others are shorter forms
+and entries that existed before, so new entries cannot crowd them out. All 22 put the expected entry first.
+When a case fails, fix the entry (title, keywords, validity text), never the query.
+
 ## Multi-step transformations
 
 `data/benchmark/transform_cases.yaml`: 32 hand-written cases run through `transform_expression`: chains of
