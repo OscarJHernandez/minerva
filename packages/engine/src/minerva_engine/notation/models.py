@@ -88,6 +88,9 @@ class NormalizationKind(StrEnum):
     # `\operatorname{Re}(...)`, `\operatorname{Im}(...)`, `conjugate(...)` evaluated before the operation runs: written
     # out as an explicit expression when the symbols inside are declared real (`complex_parts.resolve`, checked).
     COMPLEX_PARTS = "complex_parts"
+    # `m^T`, `(x - m)^\\top` of a declared matrix, read as `transpose(...)` in the gradient actions
+    # (`matrix.transpose_notation`).
+    TRANSPOSE_NOTATION = "transpose_notation"
 
 
 class Normalization(BaseModel):

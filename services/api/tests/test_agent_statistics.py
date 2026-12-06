@@ -193,6 +193,67 @@ def test_the_matrix_tool_takes_plain_text_for_gradients(ctx) -> None:
     assert undeclared.status == "conditions_not_satisfied"
 
 
+def test_the_matrix_tool_reads_the_spellings_a_tutoring_session_used(ctx) -> None:
+    """The Bayesian-evidence session: `^T`, a 1x1 `beta`, LaTeX and a definition list (all refused before)."""
+
+    def gradient(expression, matrices, variable, **extra):
+        return execute(
+            "matrix_calculus",
+            {
+                "latex": expression,
+                "matrices": matrices,
+                "action": "gradient",
+                "variable": variable,
+                **extra,
+            },
+            ctx,
+        )
+
+    vec = [{"name": "m", "rows": 3, "cols": 1}, {"name": "A", "rows": 3}]
+    quad = gradient("m^T*A*m", vec, "m")
+    assert quad.status == "ok" and "read `m^T` as `transpose(m)`" in quad.for_model
+    assert quad.card.data["result"]["result_text"] == "A*m + transpose(A)*m"
+    centred = gradient("(x - m)^T*A*(x - m)", [*vec, {"name": "x", "rows": 3, "cols": 1}], "m")
+    assert centred.status == "ok" and "transpose(x - m)" in centred.for_model
+    gram = gradient("tr(X^T*X)", [{"name": "X", "rows": 3, "cols": 2}], "X")
+    assert gram.status == "ok"
+
+    evidence = [{"name": "A", "rows": 3}, {"name": "X", "rows": 2, "cols": 3}]
+    with_beta = gradient(
+        "-logdet(A + beta*transpose(X)*X)",
+        [*evidence, {"name": "beta", "rows": 1}],
+        "A",
+        invertible=["A"],
+    )
+    assert with_beta.status == "ok"
+    scalar_beta = gradient(
+        "logdet(inv(A + beta*transpose(X)*X))",
+        evidence,
+        "A",
+        invertible=["A"],
+        assumptions={"beta": ["positive"]},
+    )
+    assert scalar_beta.status == "ok"
+    matrix_beta = gradient(
+        "-logdet(A + beta*transpose(X)*X)",
+        [*evidence, {"name": "beta", "rows": 1}],
+        "A",
+        invertible=["A"],
+        assumptions={"beta": ["positive"]},
+    )
+    assert (
+        matrix_beta.status == "parse_error" and "remove it from `matrices`" in matrix_beta.for_model
+    )
+    mismatch = gradient("beta*X*X", [evidence[1], {"name": "beta", "rows": 1}], "beta")
+    assert mismatch.status == "parse_error" and "shapes" in mismatch.for_model
+
+    sigma = [{"name": "Sigma", "rows": 3}]
+    latex = gradient(r"\log\det(\Sigma)", sigma, "Sigma", invertible=["Sigma"])
+    assert latex.status == "parse_error" and "logdet(Sigma)" in latex.for_model
+    definitions = gradient(r"\Sigma = A^{-1}, m = x", sigma, "Sigma")
+    assert "send one expression" in definitions.for_model
+
+
 def test_the_tools_are_registered_with_the_card_types_the_ui_renders() -> None:
     assert {"sums", "expectation", "statistical_model"} <= set(TOOLS)
 

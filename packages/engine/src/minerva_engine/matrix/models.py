@@ -7,6 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..models import SYMBOL_NAME_MAX, ExpressionInput, Status
+from ..notation.models import InputReading
 
 MAX_MATRICES = 6
 MAX_ABSTRACT_SIZE = 8
@@ -298,3 +299,5 @@ class MatrixCalculusResult(BaseModel):
     message: str = ""
     duration_ms: int = 0
     diagnostics: MatrixDiagnostics | None = None
+    # what was changed to read the expression (`m^T` as `transpose(m)`), shown to the model and the user
+    reading: InputReading | None = None
