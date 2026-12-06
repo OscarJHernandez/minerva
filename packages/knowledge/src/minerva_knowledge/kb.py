@@ -24,6 +24,8 @@ COMMON_SHARE = 0.25
 COMMON_MIN_ENTRIES = 40
 NO_QUERY_SHARE = 0.4
 STRONG_COLUMNS = "{title keywords tags}"
+# A word kept in its own spelling (not stemmed) is written with this mark in the list of query words.
+LITERAL = "="
 
 
 class Hit(BaseModel):
@@ -72,6 +74,7 @@ class Fts5Retriever:
     def __init__(self, entries: Iterable[Entry]) -> None:
         self._lock = threading.RLock()
         self._words: dict[str, tuple[frozenset[str], frozenset[str]]] = {}
+        self._stems: dict[str, str] = {}
         self._db = sqlite3.connect(":memory:", check_same_thread=False)
         self._db.executescript(
             """
@@ -83,6 +86,14 @@ class Fts5Retriever:
               id UNINDEXED, title, keywords, tags, body, features, rhs_features,
               tokenize = 'porter unicode61'
             );
+            -- The same titles and keywords without stemming. The Porter stemmer turns some names into
+            -- common words ("Ising" is "is"); a query word that is lost that way is searched here.
+            CREATE VIRTUAL TABLE entries_lit USING fts5(
+              id UNINDEXED, title, keywords, tokenize = 'unicode61'
+            );
+            -- Scratch table to ask the index's own stemmer what a word becomes.
+            CREATE VIRTUAL TABLE stem_probe USING fts5(t, tokenize = 'porter unicode61');
+            CREATE VIRTUAL TABLE stem_probe_terms USING fts5vocab(stem_probe, 'row');
             """
         )
         for e in entries:
@@ -105,6 +116,10 @@ class Fts5Retriever:
                     rhs_feats,
                 ),
             )
+            self._db.execute(
+                "INSERT INTO entries_lit(id, title, keywords) VALUES (?,?,?)",
+                (e.id, e.title, " ".join(e.keywords)),
+            )
         self._db.commit()
         self._count = len(self._db.execute("SELECT id FROM entries").fetchall())
 
@@ -114,7 +129,15 @@ class Fts5Retriever:
         keywords or tags. `word` holds letters and digits only."""
         key = word.lower()
         cached = self._words.get(key)
-        if cached is None:
+        if cached is None and key.startswith(LITERAL):
+            with self._lock:
+                rows = self._db.execute(
+                    "SELECT id FROM entries_lit WHERE entries_lit MATCH ?", [f'"{key[1:]}"']
+                ).fetchall()
+            ids = frozenset(r[0] for r in rows)
+            cached = (ids, ids)  # only titles and keywords are indexed unstemmed
+            self._words[key] = cached
+        elif cached is None:
             with self._lock:
                 every = self._db.execute(
                     "SELECT id FROM entries_fts WHERE entries_fts MATCH ?", [f'"{key}"']
@@ -130,9 +153,15 @@ class Fts5Retriever:
     def _content_words(self, text: str) -> list[str]:
         """The words of a query that can tell entries apart, without repeats, at most 12."""
         words = list(dict.fromkeys(w.lower() for w in _TOKEN_RE.findall(text)))[:12]
-        if self._count < COMMON_MIN_ENTRIES or len(words) < 2:
+        if self._count < COMMON_MIN_ENTRIES:
             return words
-        rare = [w for w in words if len(self._word_ids(w)[0]) <= COMMON_SHARE * self._count]
+        limit = COMMON_SHARE * self._count
+        if len(words) < 2:
+            # A lone word is always a query, but one the stemmer made common is looked up as written.
+            rescued = self._rare_form(words[0], limit) if words else None
+            return [rescued] if rescued and rescued.startswith(LITERAL) else words
+        forms = [self._rare_form(w, limit) for w in words]
+        rare = [f for f in forms if f is not None]
         if rare:
             return rare
         # Every word is common ("derivative of the"): keep the rarest, unless even that is in nearly
@@ -140,11 +169,34 @@ class Fts5Retriever:
         rarest = min(words, key=lambda w: len(self._word_ids(w)[0]))
         return [rarest] if len(self._word_ids(rarest)[0]) <= NO_QUERY_SHARE * self._count else []
 
+    def _is_stemmed(self, word: str) -> bool:
+        """Whether the index's Porter stemmer changes `word` ("ising" becomes "is", "of" stays)."""
+        stem = self._stems.get(word)
+        if stem is None:
+            with self._lock:
+                self._db.execute("INSERT INTO stem_probe(t) VALUES (?)", [word])
+                row = self._db.execute("SELECT term FROM stem_probe_terms").fetchone()
+                self._db.execute("DELETE FROM stem_probe")
+            stem = row[0] if row else word
+            self._stems[word] = stem
+        return stem != word
+
+    def _rare_form(self, word: str, limit: float) -> str | None:
+        """`word` if its stem is not common; else, when the word itself (unstemmed, in a title or
+        keywords) is in some but not many entries, its literal form; else None (the word is ignored)."""
+        if len(self._word_ids(word)[0]) <= limit:
+            return word
+        if not self._is_stemmed(word):
+            return None
+        literal = len(self._word_ids(LITERAL + word)[0])
+        return LITERAL + word if 0 < literal <= limit else None
+
     @staticmethod
     def _match_expression(words: list[str], query: SearchQuery) -> str | None:
         clauses: list[str] = []
-        if words:
-            clauses.append("(" + " OR ".join(f'"{w}"' for w in words) + ")")
+        stemmed = [w for w in words if not w.startswith(LITERAL)]
+        if stemmed:
+            clauses.append("(" + " OR ".join(f'"{w}"' for w in stemmed) + ")")
         feats = [feature_token(f) for f in sorted(set(query.features))][:24]
         if feats:
             columns = "{features rhs_features}" if query.sides == "both" else "features"
@@ -178,8 +230,11 @@ class Fts5Retriever:
             where.append("e.has_rule = 1")
         # `where` holds only fixed fragments with `?` placeholders; user values go in `args`.
         extra = (" AND " + " AND ".join(where)) if where else ""
+        literals = [w[len(LITERAL) :] for w in words if w.startswith(LITERAL)]
         with self._lock:
-            if match is None:
+            if match is None and literals:
+                rows = []  # only words kept in their own spelling: nothing to ask the stemmed index
+            elif match is None:
                 rows = self._db.execute(
                     "SELECT e.id, 0.0 FROM entries e WHERE 1=1"  # noqa: S608
                     + extra
@@ -193,8 +248,21 @@ class Fts5Retriever:
                     "WHERE entries_fts MATCH ?" + extra + " ORDER BY score, f.id LIMIT ?",
                     [match, *args, 200 if words else limit],
                 ).fetchall()
+        scores = {r[0]: float(r[1]) for r in rows}
+        if literals:
+            with self._lock:
+                lit_rows = self._db.execute(
+                    "SELECT f.id, bm25(entries_lit, 0.0, 6.0, 4.0) AS score "
+                    "FROM entries_lit f JOIN entries e ON e.id = f.id "
+                    "WHERE entries_lit MATCH ?" + extra + " ORDER BY score, f.id LIMIT 200",
+                    [" OR ".join(f'"{w}"' for w in literals), *args],
+                ).fetchall()
+            for entry_id, score in lit_rows:  # both indexes' scores add up (lower is better)
+                scores[entry_id] = scores.get(entry_id, 0.0) + float(score)
+            ranked = sorted(scores.items(), key=lambda kv: (kv[1], kv[0]))
+            rows = ranked[:200]
         hits = [Hit(entry_id=r[0], score=float(r[1])) for r in rows]
-        if not words or match is None:
+        if not words or (match is None and not literals):
             return hits
         # Entries that matched on structure are hits as they are; the others matched on words alone and
         # must match enough of them.
