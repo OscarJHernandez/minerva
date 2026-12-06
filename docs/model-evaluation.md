@@ -301,3 +301,10 @@ prompt-size guard cost reliability and was partly undone. Identical code scored 
 runs, and one failure was a model-host error: this model is not steady on that prompt, and one 5/5 run is weak evidence. The
 per-card table, the history and the reproduction command are in [benchmarks/homepage-live.md](benchmarks/homepage-live.md).
 This is one model at one temperature: it is the release gate for these six prompts, not a general measure of reliability.
+
+**2026-12-06, after the switch to Qwen 4.** The deployed model changed to `qwen4:35b-a3b` (thinking on, 12288-token reply
+budget, 49152-token window), so the six prompts were run again five times each: **23 of 30 passed**. The delta with two roots and the
+Heaviside derivative passed 5/5 and stay shown. The symmetry integral (4/5), Stokes (4/5), Coulomb (3/5) and the Kepler hidden
+symmetries (2/5) are **not shown**. Every failure was `model_honesty` (a required statement missing, a forbidden one present,
+or a reply over the card's word cap). In all 30 runs the engine returned the expected result, and no run made a false
+verification claim. The landing conversations were recorded again on the same model: Kepler 5/5, Schwarzschild 4/5.
