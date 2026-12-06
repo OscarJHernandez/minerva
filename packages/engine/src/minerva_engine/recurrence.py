@@ -31,6 +31,7 @@ import itertools
 import random
 import re
 from dataclasses import dataclass, field
+from fractions import Fraction
 from typing import Any, Literal
 
 import mpmath
@@ -55,10 +56,14 @@ DPS = 80
 REL_TOL = mpmath.mpf(10) ** -40  # a constant off by 1e-6 is far above it
 SYMBOLIC_MAX_OPS = 800
 MAX_SPECIAL_CASES = 3
+MAX_VARIABLE_ORDER = 2  # orders accepted when a coefficient depends on the index
+MAX_DEGREE = 8  # degree in the index of a cleared coefficient
+LATE_MAX = 5  # a closed form may start this many indices after the first one
 
 Reason = Literal[
     "nonlinear",
     "variable_coefficients",
+    "singular_index",
     "index_not_a_shift",
     "several_indices",
     "not_a_recurrence",
@@ -76,6 +81,13 @@ CONVENTION = (
     "The recurrence holds for every integer index at which all its terms are defined. Conditions and relations "
     "between parameters are the user's; nothing is assumed about them. A family's constants are arbitrary "
     "complex numbers."
+)
+
+VARIABLE_CONVENTION = (
+    " When a coefficient depends on the index, the recurrence is used only at indices where every term is at or "
+    "after the first index given (the first condition, else 0), the closed form is stated from the index named in "
+    "its restrictions on, and the recurrence is never iterated through an index where the coefficient of its "
+    "highest term is zero."
 )
 
 
@@ -143,6 +155,9 @@ class RecurrenceReport(InputAware):
     verification: Verification | None = None
     convention: str = CONVENTION
     message: str = ""
+    valid_from: int | None = (
+        None  # coefficients that depend on the index: the closed form holds from here on
+    )
     duration_ms: int = 0
 
 
@@ -282,6 +297,13 @@ class _Problem:
     conditions: list[tuple[sp.Expr, sp.Expr]]
     # relations substituted (symbol, value): their symbols' assumptions constrain the samples
     given: list[tuple[sp.Symbol, sp.Expr]] = field(default_factory=list)
+    # the polynomial in the index that denominators were multiplied by (1 for a constant-coefficient recurrence)
+    cleared: sp.Expr = field(default_factory=lambda: sp.Integer(1))
+
+    @property
+    def variable(self) -> bool:
+        """A coefficient depends on the index (a polynomial in it, after clearing denominators)."""
+        return any(self.m in c.free_symbols for c in self.coeffs.values())
 
     @property
     def low(self) -> int:
@@ -306,6 +328,7 @@ class _Problem:
             self.rhs.xreplace(rep),
             [(i.xreplace(rep), v.xreplace(rep)) for i, v in self.conditions],
             [*((s, v.xreplace(rep)) for s, v in self.given), (symbol, value)],
+            self.cleared,
         )
 
     def term(self, k: int) -> sp.Expr:
@@ -350,7 +373,9 @@ def _relations(reader: _Reader, texts: list[str], m: sp.Symbol) -> list[tuple[sp
     return out
 
 
-def _build(expr: sp.Expr, base_name: str, m: sp.Symbol) -> tuple[dict[int, sp.Expr], sp.Expr]:
+def _build(
+    expr: sp.Expr, base_name: str, m: sp.Symbol
+) -> tuple[dict[int, sp.Expr], sp.Expr, sp.Expr]:
     """Coefficients by offset and the right side h(m) of `sum c_k y(m+k) = h(m)`, for `expr = 0`."""
     terms = expr.atoms(sp.Indexed)
     if not terms:
@@ -388,11 +413,6 @@ def _build(expr: sp.Expr, base_name: str, m: sp.Symbol) -> tuple[dict[int, sp.Ex
         )
     for k in list(coeffs):
         c = sp.cancel(sp.together(coeffs[k]))
-        if m in c.free_symbols:
-            raise _unsupported(
-                "variable_coefficients",
-                f"A coefficient depends on the index {m.name}: only constant coefficients are supported.",
-            )
         if c == 0:
             del coeffs[k]
         else:
@@ -409,7 +429,65 @@ def _build(expr: sp.Expr, base_name: str, m: sp.Symbol) -> tuple[dict[int, sp.Ex
         )
     if order > MAX_ORDER:
         raise _unsupported("order_too_high", f"Orders above {MAX_ORDER} are not supported.")
-    return coeffs, -rest
+    rhs = -rest
+    cleared = sp.Integer(1)
+    if any(m in c.free_symbols for c in coeffs.values()):
+        coeffs, rhs, cleared = _polynomial_in_index(coeffs, rhs, m, order)
+    return coeffs, rhs, cleared
+
+
+def _polynomial_in_index(
+    coeffs: dict[int, sp.Expr], rhs: sp.Expr, m: sp.Symbol, order: int
+) -> tuple[dict[int, sp.Expr], sp.Expr, sp.Expr]:
+    """Accept coefficients that are polynomials in the index after clearing denominators that contain it.
+
+    Accepted: rational functions of the index (`1/n`, `(n+1)/(n+2)`) whose cleared form is a polynomial of degree at
+    most MAX_DEGREE in the index with coefficients free of it (parameters allowed). The denominators multiplied
+    through are returned (`cleared`) because the cleared equation is the original one only at indices where they
+    are nonzero; `_plan` refuses a range where they vanish. Refused as `variable_coefficients`: anything else
+    (`2^n`, `n!`, `\\sin n`, `\\sqrt{n}`: not rational in the index)."""
+    if order > MAX_VARIABLE_ORDER:
+        raise _unsupported(
+            "order_too_high",
+            f"With coefficients that depend on the index, only orders up to {MAX_VARIABLE_ORDER} are supported.",
+        )
+    for c in coeffs.values():
+        if m in c.free_symbols and not c.is_rational_function(m):
+            raise _unsupported(
+                "variable_coefficients",
+                f"A coefficient is not a polynomial in the index {m.name} (after clearing denominators that "
+                f"contain {m.name}): `2^{{{m.name}}}`, a factorial, a function of {m.name} are not supported. "
+                "Constant and polynomial coefficients are.",
+            )
+    denominators: dict[sp.Expr, int] = {}
+    for c in (*coeffs.values(), rhs):
+        if m not in c.free_symbols or not c.is_rational_function(m):
+            continue
+        for factor, power in sp.factor_list(sp.fraction(sp.cancel(sp.together(c)))[1])[1]:
+            if m in factor.free_symbols:
+                denominators[factor] = max(denominators.get(factor, 0), int(power))
+    cleared = sp.Integer(1)
+    for factor, power in denominators.items():
+        cleared *= factor**power
+    out: dict[int, sp.Expr] = {}
+    for k, c in coeffs.items():
+        cleared_c = sp.cancel(sp.together(c * cleared))
+        num, den = sp.fraction(cleared_c)
+        if m in den.free_symbols or not num.is_polynomial(m):
+            raise _unsupported(
+                "variable_coefficients",
+                f"A coefficient is not a polynomial in the index {m.name} after clearing denominators.",
+            )
+        if sp.degree(num, m) > MAX_DEGREE:
+            raise _unsupported(
+                "variable_coefficients",
+                f"Coefficients of degree above {MAX_DEGREE} in the index are not supported.",
+            )
+        out[k] = cleared_c
+    new_rhs = (
+        sp.cancel(sp.together(rhs * cleared)) if rhs.is_rational_function(m) else rhs * cleared
+    )
+    return out, new_rhs, cleared
 
 
 def _read_conditions(
@@ -549,60 +627,191 @@ def _contradicts(symbol: sp.Symbol, value: sp.Expr) -> bool:
     return False
 
 
+# --- the index range (coefficients that depend on the index) ------------------------------------------------------
+@dataclass
+class _Plan:
+    """Where a recurrence with index-dependent coefficients can be used: from `start` on (the first condition, else
+    the smallest index after the last vanishing coefficient), with the parameter-dependent factors that must not
+    vanish."""
+
+    start: int
+    factors: list[sp.Expr]
+
+
+def _plan(problem: _Problem) -> _Plan:
+    """Integer indices where the coefficient of the highest term (or a denominator that was cleared) is zero
+    cannot be iterated through. Such an index at or after the first usable one is refused (`singular_index`);
+    one before it is harmless and only the closed form's range starts after it. Never divides by zero."""
+    m = problem.m
+    for i, _ in problem.conditions:
+        if not i.is_Integer:
+            raise _unsupported(
+                "variable_coefficients",
+                "With coefficients that depend on the index, the conditions must be at numeric indices "
+                "(`P_{0} = 1`, `P_{3} = 2`).",
+            )
+    roots: list[int] = []
+    factors: list[sp.Expr] = []
+    for expr in (problem.coeffs[problem.high], problem.cleared):
+        for factor, _power in sp.factor_list(expr)[1]:
+            if m not in factor.free_symbols:
+                continue
+            if factor.free_symbols - {m}:
+                if factor not in factors:
+                    factors.append(factor)
+                continue
+            try:
+                found = sp.Poly(factor, m).ground_roots()
+            except (sp.PolynomialError, NotImplementedError, ValueError):
+                found = {}
+            roots += [int(r) for r in found if r.is_integer]
+    low = problem.low
+    if problem.conditions:
+        start = min(int(i) for i, _ in problem.conditions)
+        bad = sorted(r for r in roots if r >= start - low)
+        if bad:
+            r = bad[0]
+            raise _unsupported(
+                "singular_index",
+                f"At {m.name} = {r} the coefficient of {to_latex(problem.term(problem.high))} is zero, so the "
+                f"recurrence cannot be iterated past it from the conditions (the term at index {r + problem.high} "
+                "is not determined by the earlier ones). Give conditions after that index, or ask the user.",
+            )
+    else:
+        start = max([0, *(r + low + 1 for r in roots)])
+    return _Plan(start, factors)
+
+
 # --- proposal (rsolve) --------------------------------------------------------------------------------------
-_FORBIDDEN = (sp.RootOf, sp.Sum, sp.Product, sp.Piecewise, sp.RisingFactorial, sp.FallingFactorial)
+_FORBIDDEN = (sp.RootOf, sp.Sum, sp.Product, sp.Piecewise)
+_FORBIDDEN_CONSTANT = (*_FORBIDDEN, sp.RisingFactorial, sp.FallingFactorial)
+
+NO_CLOSED_FORM_VARIABLE = (
+    "No closed form was found by this method (SymPy's rsolve looks for polynomial, rational and hypergeometric "
+    "solutions, and none of them is the general solution here). This does not mean none exists: the sequence may "
+    "have a closed form of another kind (a harmonic number, a sum)."
+)
 
 
 def _propose(problem: _Problem) -> tuple[sp.Expr, list[sp.Symbol]]:
-    """General solution proposed by `sympy.rsolve`, and its arbitrary constants. Never shown unchecked."""
+    """General solution proposed by `sympy.rsolve`, and its arbitrary constants. Never shown unchecked.
+
+    With coefficients that depend on the index and conditions for every order, a solution that carries fewer
+    constants than the order (only the hypergeometric solutions SymPy found) is still proposed: the deciding check
+    iterates the recurrence from the conditions, so a candidate that does not fit them is dropped."""
     y = sp.Function("y")
     m = problem.m
+    variable = problem.variable
     equation = sum(c * y(m + k) for k, c in problem.coeffs.items()) - problem.rhs
     try:
         solution = sp.rsolve(equation, y(m))
     except (ValueError, NotImplementedError, TypeError, AttributeError, sp.PolynomialError):
         solution = None
-    if solution is None or solution.has(*_FORBIDDEN) or solution.has(y):
-        raise _unsupported(
-            "no_closed_form",
-            "No closed form was found (SymPy's rsolve proposes none of the supported shapes). This does not "
-            "mean none exists.",
-        )
+    forbidden = _FORBIDDEN if variable else _FORBIDDEN_CONSTANT
+    unsolved = _unsupported(
+        "no_closed_form",
+        NO_CLOSED_FORM_VARIABLE
+        if variable
+        else "No closed form was found (SymPy's rsolve proposes none of the supported shapes). This does not "
+        "mean none exists.",
+    )
+    if solution is None or solution.has(*forbidden) or solution.has(y):
+        raise unsolved
     taken = equation.free_symbols
     constants = sorted(
         (s for s in solution.free_symbols - taken if re.fullmatch(r"C\d+", s.name)),
         key=lambda s: int(s.name[1:]),
     )
-    if len(constants) != problem.order:
-        raise _unsupported(
-            "no_closed_form",
-            "The proposed solution does not have one constant per order, so it is not the general solution.",
+    partial = (
+        variable and 0 < len(constants) < problem.order and len(problem.conditions) == problem.order
+    )
+    if len(constants) != problem.order and not partial:
+        raise (
+            unsolved
+            if variable
+            else _unsupported(
+                "no_closed_form",
+                "The proposed solution does not have one constant per order, so it is not the general solution.",
+            )
         )
     return sp.expand(solution), constants
 
 
+def _undefined(expr: sp.Expr) -> bool:
+    return bool(expr.has(sp.zoo, sp.nan, sp.oo, -sp.oo))
+
+
 def _fit(
     problem: _Problem, solution: sp.Expr, constants: list[sp.Symbol]
-) -> tuple[sp.Expr, list[sp.Symbol]]:
-    """Fix the constants the user's conditions determine; the rest stay arbitrary."""
+) -> tuple[sp.Expr, list[sp.Symbol], int | None]:
+    """Fix the constants the user's conditions determine; the rest stay arbitrary. The third value is the index
+    from which a closed form that is undefined at (or does not fit) the first conditions holds, found by
+    iterating the recurrence from them (`None`: it holds from the first condition on)."""
     if not problem.conditions:
-        return solution, constants
+        return solution, constants, None
     m = problem.m
     equations = [solution.xreplace({m: index}) - value for index, value in problem.conditions]
-    try:
-        solved = sp.linsolve(equations, constants)
-    except (ValueError, NotImplementedError, TypeError):
-        solved = sp.EmptySet
-    if not isinstance(solved, sp.FiniteSet) or len(solved) != 1:
+    solved: sp.Basic = sp.EmptySet
+    if not any(_undefined(e) for e in equations):
+        try:
+            solved = sp.linsolve(equations, constants)
+        except (ValueError, NotImplementedError, TypeError):
+            solved = sp.EmptySet
+    if isinstance(solved, sp.FiniteSet) and len(solved) == 1:
+        (values,) = solved.args
+        fitted = solution.xreplace(dict(zip(constants, values, strict=True)))
+        return fitted, [c for c in constants if c in fitted.free_symbols], None
+    if problem.variable and len(problem.conditions) == problem.order:
+        late = _fit_late(problem, solution, constants)
+        if late is not None:
+            return late
+    if problem.variable:
         raise _unsupported(
-            "conditions_not_determining",
-            "The conditions cannot all hold for the general solution (for generic values of the parameters): "
-            "check them with the user.",
+            "no_closed_form",
+            "The closed forms SymPy found do not fit the conditions (or are undefined at them). "
+            + NO_CLOSED_FORM_VARIABLE,
         )
-    (values,) = solved.args
-    fitted = solution.xreplace(dict(zip(constants, values, strict=True)))
-    remaining = [c for c in constants if c in fitted.free_symbols]
-    return fitted, remaining
+    raise _unsupported(
+        "conditions_not_determining",
+        "The conditions cannot all hold for the general solution (for generic values of the parameters): "
+        "check them with the user.",
+    )
+
+
+def _fit_late(
+    problem: _Problem, solution: sp.Expr, constants: list[sp.Symbol]
+) -> tuple[sp.Expr, list[sp.Symbol], int] | None:
+    """Fit the constants to values the recurrence itself produces from the conditions at the first indices where
+    the closed form is defined; the form then holds from that index on, and the earlier values are the conditions."""
+    m = problem.m
+    indices = sorted(int(i) for i, _ in problem.conditions)
+    if indices != list(range(indices[0], indices[0] + problem.order)):
+        return None
+    first = indices[0]
+    values = {int(i): v for i, v in problem.conditions}
+    high = problem.high
+    for j in range(first + problem.order, first + LATE_MAX + problem.order):
+        base = j - high
+        lead = problem.coeffs[high].xreplace({m: base})
+        if lead == 0:
+            return None
+        acc = problem.rhs.xreplace({m: base}) - sum(
+            c.xreplace({m: base}) * values[base + k] for k, c in problem.coeffs.items() if k != high
+        )
+        values[j] = sp.cancel(acc / lead)
+    for n1 in range(first + 1, first + LATE_MAX + 1):
+        equations = [solution.xreplace({m: j}) - values[j] for j in range(n1, n1 + problem.order)]
+        if any(_undefined(e) for e in equations):
+            continue
+        try:
+            solved = sp.linsolve(equations, constants)
+        except (ValueError, NotImplementedError, TypeError):
+            continue
+        if isinstance(solved, sp.FiniteSet) and len(solved) == 1:
+            (found,) = solved.args
+            fitted = solution.xreplace(dict(zip(constants, found, strict=True)))
+            return fitted, [c for c in constants if c in fitted.free_symbols], n1
+    return None
 
 
 def _tidy(expr: sp.Expr) -> sp.Expr:
@@ -729,9 +938,22 @@ def _symbolic_zero(expr: sp.Expr) -> bool | None:
         if simplified == 0:
             return True
         simplified = sp.simplify(sp.expand(sp.powsimp(sp.expand_power_base(simplified))))
-        return True if simplified == 0 else None
+        if simplified == 0:
+            return True
+        if expr.has(sp.factorial, sp.gamma, sp.RisingFactorial, sp.FallingFactorial, sp.binomial):
+            return True if sp.simplify(sp.gammasimp(sp.expand_func(expr))) == 0 else None
+        return None
     except (sp.PolynomialError, NotImplementedError, ValueError, TypeError, RecursionError):
         return None
+
+
+def _without_index(expr: sp.Expr, m: sp.Symbol) -> sp.Expr:
+    """The factors of a polynomial coefficient that do not contain the index (a parameter factor)."""
+    out = sp.Integer(1)
+    for factor, power in sp.factor_list(expr)[1]:
+        if m not in factor.free_symbols:
+            out *= factor**power
+    return out
 
 
 def verify_candidate(
@@ -741,12 +963,186 @@ def verify_candidate(
     nonzero: list[sp.Expr],
     *,
     seed: int = 20261206,
+    valid_from: int | None = None,
+    start: int | None = None,
 ) -> RecurrenceChecks:
     """Check `y(m) = candidate` against the recurrence and the user's conditions, without the route that
     proposed it. Numerical leg (deciding): iterate the recurrence (or solve its linear system on the window) at
-    sampled parameters, 80 digits, indices first..first+30. Symbolic leg: residuals simplified (reported)."""
+    sampled parameters, indices first..first+30, in exact rationals when every value is one (coefficients that
+    depend on the index) and otherwise at 80 digits. Symbolic leg: residuals simplified (reported).
+
+    `valid_from` (a closed form that holds from that index on, the earlier values being the conditions) and
+    `start` (the first index of a family with no conditions) are set only by the solver, never by a caller that
+    wants the form checked from the first condition."""
     with mpmath.workdps(DPS):
-        return _verify(problem, candidate, constants, nonzero, seed)
+        return _verify(problem, candidate, constants, nonzero, seed, valid_from, start)
+
+
+class _Inexact(Exception):
+    """A value of this sample is not a rational number: redo the sample at 80 digits."""
+
+
+def _exact(value: sp.Expr) -> Fraction:
+    if not value.is_Rational:
+        raise _Inexact
+    return Fraction(int(value.p), int(value.q))
+
+
+@dataclass
+class _Sample:
+    skipped: bool = False
+    checked: int = 0
+    agreed: int = 0
+    independent: bool = True
+    method: Literal["iteration", "boundary_system", "family_iteration"] | None = None
+    first: int | None = None
+
+
+def _one_sample(
+    problem: _Problem,
+    candidate: sp.Expr,
+    constants: list[sp.Symbol],
+    values: dict[sp.Symbol, sp.Expr],
+    point: dict[sp.Symbol, sp.Expr],
+    full: bool,
+    exact: bool,
+    valid_from: int | None,
+    start: int | None,
+) -> _Sample:
+    m = problem.m
+    out = _Sample()
+    low, high = problem.low, problem.high
+
+    def num(value: sp.Expr) -> Any:
+        value = sp.sympify(value)
+        return _exact(value) if exact else _mp(value)
+
+    def equal(a: Any, b: Any) -> bool:
+        return bool(a == b) if exact else _agree(a, b)
+
+    constant = (
+        {k: num(c.xreplace(values)) for k, c in problem.coeffs.items()}
+        if not problem.variable
+        else {}
+    )
+
+    def cf(k: int, j: int) -> Any:
+        if not problem.variable:
+            return constant[k]
+        return num(problem.coeffs[k].xreplace({**values, m: j}))
+
+    def h(j: int) -> Any:
+        return num(problem.rhs.xreplace({**values, m: j}))
+
+    def f(j: int) -> Any:
+        return num(candidate.xreplace({**point, m: j}))
+
+    if not problem.variable and any(v is None for v in constant.values()):
+        out.skipped = True
+        return out
+    conds = [(int(i.xreplace(values)), num(v.xreplace(values))) for i, v in problem.conditions]
+    if any(v is None for _, v in conds):
+        out.skipped = True
+        return out
+    known: dict[int, Any] = {}
+    first = min((k for k, _ in conds), default=start or 0)
+    compare_from = first
+    consecutive = _consecutive([k for k, _ in conds])
+    if full:
+        out.method = "iteration" if consecutive else "boundary_system"
+        if exact and not consecutive:
+            raise _Inexact  # a linear system is solved at 80 digits
+        if consecutive:
+            known = dict(conds)
+        else:
+            last = max(max(k for k, _ in conds), first + problem.order - 1)
+            size = last - first + 1
+            rows: list[list[Any]] = []
+            rhs: list[Any] = []
+            for j in range(first - low, last - high + 1):
+                hj = h(j)
+                if hj is None:
+                    out.skipped = True
+                    return out
+                row = [mpmath.mpc(0)] * size
+                for k in problem.coeffs:
+                    ckj = cf(k, j)
+                    if ckj is None:
+                        out.skipped = True
+                        return out
+                    row[j + k - first] += ckj
+                rows.append(row)
+                rhs.append(hj)
+            for k, v in conds:
+                row = [mpmath.mpc(0)] * size
+                row[k - first] = mpmath.mpc(1)
+                rows.append(row)
+                rhs.append(v)
+            if len(rows) != size:
+                out.skipped = True
+                return out
+            try:
+                solved = mpmath.lu_solve(mpmath.matrix(rows), mpmath.matrix(rhs))
+            except ZeroDivisionError:
+                out.skipped = True
+                return out
+            known = {first + i: solved[i] for i in range(size)}
+    else:
+        out.method = "family_iteration"
+        for j in range(first, first + problem.order):
+            value = f(j)
+            if value is None:
+                break
+            known[j] = value
+        if len(known) != problem.order:
+            out.skipped = True
+            return out
+        compare_from = first + problem.order
+        if constants:
+            # the constants are independent: the order x k matrix of dF/dC_j at the first values has rank k
+            # (its Gram determinant is nonzero); for k = order this is the Casoratian
+            casoratian = mpmath.matrix(
+                [
+                    [
+                        _mp(candidate.diff(c).xreplace({**point, m: first + i})) or 0
+                        for c in constants
+                    ]
+                    for i in range(problem.order)
+                ]
+            )
+            gram = casoratian.H * casoratian
+            if abs(mpmath.det(gram)) < mpmath.mpf(10) ** -30:
+                out.independent = False
+        # the conditions the user gave, at this sample
+        for k, v in conds:
+            fk = f(k)
+            out.checked += 1
+            if fk is not None and equal(fk, v):
+                out.agreed += 1
+    # forward iteration to the end of the window
+    for j in range(max(known) + 1, first + WINDOW + 1):
+        base = j - high
+        hj = h(base)
+        lead = cf(high, base)
+        if hj is None or lead is None or lead == 0:  # never divide by zero: this sample is not used
+            out.skipped = True
+            return out
+        terms = [cf(k, base) for k in problem.coeffs if k != high]
+        if any(t is None for t in terms):
+            out.skipped = True
+            return out
+        acc = hj - sum(
+            t * known[base + k]
+            for t, k in zip(terms, (k for k in problem.coeffs if k != high), strict=True)
+        )
+        known[j] = acc / lead
+    for j in range(max(compare_from, valid_from or compare_from), first + WINDOW + 1):
+        fj = f(j)
+        out.checked += 1
+        if fj is not None and equal(fj, known[j]):
+            out.agreed += 1
+    out.first = first
+    return out
 
 
 def _verify(
@@ -755,6 +1151,8 @@ def _verify(
     constants: list[sp.Symbol],
     nonzero: list[sp.Expr],
     seed: int,
+    valid_from: int | None,
+    start: int | None,
 ) -> RecurrenceChecks:
     m = problem.m
     checks = RecurrenceChecks()
@@ -762,7 +1160,10 @@ def _verify(
     checks.iteration = verification
     full = not constants and len(problem.conditions) == problem.order
     leading = problem.coeffs[problem.high]
-    samples = _samples(problem, candidate, [leading, problem.coeffs[problem.low], *nonzero], seed)
+    trailing = problem.coeffs[problem.low]
+    if problem.variable:  # the factors in the index are checked per index, not sampled
+        leading, trailing = _without_index(leading, m), _without_index(trailing, m)
+    samples = _samples(problem, candidate, [leading, trailing, *nonzero], seed)
     rng = random.Random(seed + 1)  # noqa: S311 - deterministic sampling, not cryptographic
     used = 0
     independent = True
@@ -772,112 +1173,24 @@ def _verify(
             for c in constants
         }
         point = {**values, **cvals}
-        coeff = {k: _mp(c.xreplace(values)) for k, c in problem.coeffs.items()}
-        if any(v is None for v in coeff.values()):
-            verification.numeric_points_skipped += 1
-            continue
-
-        def h(j: int, _values: dict[sp.Symbol, sp.Expr] = values) -> mpmath.mpc | None:
-            return _mp(problem.rhs.xreplace({**_values, m: j}))
-
-        def f(j: int, _point: dict[sp.Symbol, sp.Expr] = point) -> mpmath.mpc | None:
-            return _mp(candidate.xreplace({**_point, m: j}))
-
-        conds = [(int(i.xreplace(values)), _mp(v.xreplace(values))) for i, v in problem.conditions]
-        if any(v is None for _, v in conds):
-            verification.numeric_points_skipped += 1
-            continue
-        low, high = problem.low, problem.high
-        known: dict[int, mpmath.mpc] = {}
-        first = min((k for k, _ in conds), default=0)
-        compare_from = first
-        with mpmath.workdps(DPS):
-            if full:
-                checks.method = (
-                    "iteration" if _consecutive([k for k, _ in conds]) else "boundary_system"
+        result: _Sample | None = None
+        for exact in (True, False) if problem.variable else (False,):
+            try:
+                result = _one_sample(
+                    problem, candidate, constants, values, point, full, exact, valid_from, start
                 )
-                last = max(max(k for k, _ in conds), first + problem.order - 1)
-                size = last - first + 1
-                rows: list[list[mpmath.mpc]] = []
-                rhs: list[mpmath.mpc] = []
-                ok = True
-                for j in range(first - low, last - high + 1):
-                    hj = h(j)
-                    if hj is None:
-                        ok = False
-                        break
-                    row = [mpmath.mpc(0)] * size
-                    for k, c in coeff.items():
-                        row[j + k - first] += c
-                    rows.append(row)
-                    rhs.append(hj)
-                for k, v in conds:
-                    row = [mpmath.mpc(0)] * size
-                    row[k - first] = mpmath.mpc(1)
-                    rows.append(row)
-                    rhs.append(v)
-                if not ok or len(rows) != size:
-                    verification.numeric_points_skipped += 1
-                    continue
-                try:
-                    solved = mpmath.lu_solve(mpmath.matrix(rows), mpmath.matrix(rhs))
-                except ZeroDivisionError:
-                    verification.numeric_points_skipped += 1
-                    continue
-                known = {first + i: solved[i] for i in range(size)}
-            else:
-                checks.method = "family_iteration"
-                for j in range(first, first + problem.order):
-                    value = f(j)
-                    if value is None:
-                        break
-                    known[j] = value
-                if len(known) != problem.order:
-                    verification.numeric_points_skipped += 1
-                    continue
-                compare_from = first + problem.order
-                if constants:
-                    # the constants are independent: the order x k matrix of dF/dC_j at the first values has
-                    # rank k (its Gram determinant is nonzero); for k = order this is the Casoratian
-                    casoratian = mpmath.matrix(
-                        [
-                            [
-                                _mp(candidate.diff(c).xreplace({**point, m: first + i})) or 0
-                                for c in constants
-                            ]
-                            for i in range(problem.order)
-                        ]
-                    )
-                    gram = casoratian.H * casoratian
-                    if abs(mpmath.det(gram)) < mpmath.mpf(10) ** -30:
-                        independent = False
-                # the conditions the user gave, at this sample
-                for k, v in conds:
-                    fk = f(k)
-                    verification.numeric_points_checked += 1
-                    if fk is not None and _agree(fk, v):
-                        verification.numeric_points_agreed += 1
-            # forward iteration to the end of the window
-            top = max(known)
-            ok = True
-            for j in range(top + 1, first + WINDOW + 1):
-                base = j - high
-                hj = h(base)
-                if hj is None:
-                    ok = False
-                    break
-                acc = hj - sum(c * known[base + k] for k, c in coeff.items() if k != high)
-                known[j] = acc / coeff[high]
-            if not ok:
-                verification.numeric_points_skipped += 1
+            except _Inexact:
                 continue
-            for j in range(compare_from, first + WINDOW + 1):
-                fj = f(j)
-                verification.numeric_points_checked += 1
-                if fj is not None and _agree(fj, known[j]):
-                    verification.numeric_points_agreed += 1
+            break
+        if result is None or result.skipped:
+            verification.numeric_points_skipped += 1
+            continue
+        verification.numeric_points_checked += result.checked
+        verification.numeric_points_agreed += result.agreed
+        independent = independent and result.independent
+        checks.method = result.method
         used += 1
-        checks.first_index = first
+        checks.first_index = result.first
     checks.samples = used
     if constants:
         checks.independent_constants = independent and used > 0
@@ -893,11 +1206,12 @@ def _verify(
         sum(c * candidate.xreplace({m: m + k}) for k, c in problem.coeffs.items()) - problem.rhs
     )
     checks.symbolic_recurrence = _symbolic_zero(residual)
-    if problem.conditions:
+    if problem.conditions and not valid_from:
         results = [_symbolic_zero(candidate.xreplace({m: i}) - v) for i, v in problem.conditions]
         checks.symbolic_conditions = True if all(r is True for r in results) else None
     verification.symbolic_zero = bool(
-        checks.symbolic_recurrence and (not problem.conditions or checks.symbolic_conditions)
+        checks.symbolic_recurrence
+        and (not problem.conditions or (checks.symbolic_conditions and not valid_from))
     )
     if used < needed:
         checks.note = "too few parameter samples respected the assumptions and restrictions"
@@ -919,17 +1233,23 @@ class _Solved:
     complete: bool
     checks: RecurrenceChecks
     relations: list[tuple[sp.Symbol, sp.Expr]]  # where the form does not apply (special cases)
+    valid_from: int | None = (
+        None  # coefficients that depend on the index: the closed form holds from here on
+    )
+    late: bool = False  # it starts after the first condition, whose earlier values are the user's
 
 
 def _solve(problem: _Problem, taken: set[str], roots: dict[sp.Expr, int] | None) -> _Solved:
+    variable = problem.variable
+    plan = _plan(problem) if variable else None
     general, constants = _propose(problem)
-    fitted, remaining = _fit(problem, general, constants)
+    fitted, remaining, late = _fit(problem, general, constants)
     result = _tidy(fitted)
     result, fresh = _rename(result, remaining, taken)
     kind: Kind = "family" if fresh else "particular"
 
     restrictions: list[str] = []
-    complete = roots is not None
+    complete = roots is not None or variable
     nonzero: list[sp.Expr] = []
     relations: list[tuple[sp.Symbol, sp.Expr]] = []
     index_symbols = {s for i, _ in problem.conditions for s in i.free_symbols}
@@ -941,7 +1261,7 @@ def _solve(problem: _Problem, taken: set[str], roots: dict[sp.Expr, int] | None)
     for c in (problem.coeffs[problem.high], problem.coeffs[problem.low]):
         if c.is_zero is not False:
             for factor in _factors(c):
-                if factor.is_zero is False:
+                if factor.is_zero is False or problem.m in factor.free_symbols:
                     continue
                 nonzero.append(factor)
                 for text in _nonzero_text(factor):
@@ -983,8 +1303,27 @@ def _solve(problem: _Problem, taken: set[str], roots: dict[sp.Expr, int] | None)
         else:
             for text in _nonzero_text(factor):
                 add(text)
-    checks = verify_candidate(problem, result, fresh, nonzero)
-    return _Solved(kind, result, fresh, restrictions, complete, checks, relations)
+    valid_from: int | None = None
+    if plan is not None:
+        # a factor of a coefficient that contains the index and a parameter: sampled indices where it vanishes
+        # are skipped, and the restriction is stated
+        for factor in plan.factors:
+            add(rf"{to_latex(factor)} \neq 0")
+        if problem.conditions:
+            valid_from = late if late is not None else min(int(i) for i, _ in problem.conditions)
+            checks = verify_candidate(problem, result, fresh, nonzero, valid_from=late)
+        else:
+            for valid_from in range(plan.start, plan.start + LATE_MAX + 1):
+                checks = verify_candidate(problem, result, fresh, nonzero, start=valid_from)
+                if checks.iteration is not None and checks.iteration.passed:
+                    break
+        add(rf"{to_latex(problem.m)} \geq {valid_from}")
+    else:
+        checks = verify_candidate(problem, result, fresh, nonzero)
+    late_start = bool(problem.conditions) and late is not None
+    return _Solved(
+        kind, result, fresh, restrictions, complete, checks, relations, valid_from, late_start
+    )
 
 
 def _statement(problem: _Problem, result: sp.Expr) -> str:
@@ -1010,9 +1349,16 @@ def _message(solved: _Solved) -> str:
         if v.symbolic_zero
         else "(numerical evidence: the symbolic residual was not shown to be 0)"
     )
+    where = (
+        f" Valid from index {solved.valid_from} on"
+        + ("; earlier values are the given conditions." if solved.late else ".")
+        if solved.valid_from is not None
+        else ""
+    )
     return (
         f"Checked by {how} at {checks.samples} parameter sample(s): {v.numeric_points_agreed} of "
-        f"{v.numeric_points_checked} values agreeing to 40 digits, {proof}."
+        f"{v.numeric_points_checked} values agreeing to 40 digits (exactly, for rational values), "
+        f"{proof}.{where}"
     )
 
 
@@ -1055,10 +1401,10 @@ def _read(inp: RecurrenceInput, limits: Limits) -> tuple[_Problem, RecurrenceRep
             [index],
         )
     expr = (left - right).xreplace(replace)
-    coeffs, rhs = _build(expr, sequence, m)
+    coeffs, rhs, cleared = _build(expr, sequence, m)
     base = next(iter(expr.atoms(sp.IndexedBase)))
     conditions = _read_conditions(reader, inp.conditions, sequence, m, replace)
-    problem = _Problem(base, m, coeffs, rhs, conditions, given)
+    problem = _Problem(base, m, coeffs, rhs, conditions, given, cleared)
     report.order = problem.order
     report.homogeneous = rhs == 0
     report.recurrence_latex = _equation_latex(problem)
@@ -1085,8 +1431,12 @@ def solve_recurrence(inp: RecurrenceInput, limits: Limits | None = None) -> Recu
                 f"An order-{problem.order} recurrence takes at most {problem.order} conditions; "
                 f"{len(conditions)} were given. Ask the user which ones hold.",
             )
-        chi, _x, roots = _characteristic(problem)
-        report.characteristic_latex = f"{to_latex(chi)} = 0"
+        roots: dict[sp.Expr, int] | None = None
+        if problem.variable:
+            report.convention = CONVENTION + VARIABLE_CONVENTION
+        else:
+            chi, _x, roots = _characteristic(problem)
+            report.characteristic_latex = f"{to_latex(chi)} = 0"
         if roots is not None:
             report.roots_latex = [
                 to_latex(r)
@@ -1098,6 +1448,7 @@ def solve_recurrence(inp: RecurrenceInput, limits: Limits | None = None) -> Recu
         report.restrictions_complete = solved.complete
         report.checks = solved.checks
         report.verification = solved.checks.iteration
+        report.valid_from = solved.valid_from
         if report.verification is None or not report.verification.passed:
             report.status = Status.NOT_VERIFIED
             report.reason = (
@@ -1148,7 +1499,7 @@ def _special(problem: _Problem, symbol: sp.Symbol, value: sp.Expr, taken: set[st
                 "not_a_recurrence",
                 "At this relation the order of the recurrence drops; it is not solved here.",
             )
-        _, _, roots = _characteristic(sub)
+        roots = None if sub.variable else _characteristic(sub)[2]
         solved = _solve(sub, taken, roots)
         case.checks = solved.checks
         case.verification = solved.checks.iteration

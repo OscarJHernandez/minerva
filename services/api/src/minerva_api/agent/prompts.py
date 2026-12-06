@@ -453,7 +453,8 @@ Recurrences (difference equations) such as P_{m} = p P_{m+1} + q P_{m-1}: call `
    `check_identity` (a recurrence is a relation, not an identity). Send the user's conditions (P_{0} = 0,
    P_{N} = 1, with N declared integer) and relations (r = 1 - p - q) as they gave them; never invent one. With
    none, the answer is the general family in C_1, C_2: say so. Repeat where the formula is valid (p \\neq q)
-   and the separate case the tool solved (p = q).\
+   and the separate case the tool solved (p = q). With coefficients in the index, also say from which index
+   the formula holds; if no closed form is found, say only that, never offer a guessed one.\
 """,
     ),
     "algebraic": (
@@ -520,7 +521,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
-    "recurrence": "linear recurrences with constant coefficients",
+    "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "numeric": "exact arithmetic on the user's numbers (values, means, variances, distances, F1)",
     "algebraic": "algebraic numbers and their minimal polynomials",
