@@ -9,6 +9,7 @@ still load any group with `load_tools`; these tests are only about the automatic
 from __future__ import annotations
 
 import pytest
+from minerva_api.agent.tools import TOOLS
 from minerva_api.agent.toolsets import groups_in_text
 
 MUST_LOAD: dict[str, list[str]] = {
@@ -19,6 +20,7 @@ MUST_LOAD: dict[str, list[str]] = {
         "Is the Schwarzschild metric a vacuum solution?",
         "Find the geodesics of the flat metric in polar coordinates",
         "Canonicalize this tensor expression using its index symmetries",
+        "Expand $\\nabla_\\mu V^\\nu$ with the covariant derivative",
     ],
     "variation": [
         "Find the Euler-Lagrange equation of this functional",
@@ -77,6 +79,12 @@ MUST_LOAD: dict[str, list[str]] = {
         "Is this equal to $2\\sin x \\cos x$?",
         "For all real x, is this expression nonnegative?",
     ],
+    "matrix": [
+        "Compute $\\nabla_w$ of the logistic loss with an L2 penalty in w",
+        "Give $\\nabla_{\\theta} L(\\theta)$ for the squared error",
+        "Let A and B be 2x2 matrices that do not commute",
+        "Find the Hessian of this function",
+    ],
     "vector": [
         "Compute the divergence of this vector field",
         "What is the gradient of $r^2$ in spherical coordinates?",
@@ -93,6 +101,8 @@ MUST_NOT_LOAD: dict[str, list[str]] = {
         "Reshape a PyTorch tensor of shape (3, 4) into a vector",
         "Explain manifold learning with t-SNE",
         "Find the angle in a right triangle with sides 3, 4 and 5",
+        "Compute $\\nabla_w$ of the logistic loss with an L2 penalty in w",
+        "Give $\\nabla_{\\theta} L(\\theta)$ for the cross-entropy loss",
     ],
     "variation": [
         "Find an algorithm that maximizes the number of non-overlapping intervals",
@@ -172,3 +182,8 @@ def test_the_group_loads_for_its_own_topic(group: str, text: str) -> None:
 @pytest.mark.parametrize(("group", "text"), NEGATIVES)
 def test_the_group_stays_out_of_unrelated_questions(group: str, text: str) -> None:
     assert group not in groups_in_text(text), text
+
+
+def test_differentiate_points_a_vector_gradient_at_matrix_calculus() -> None:
+    text = TOOLS["differentiate"].description
+    assert "matrix_calculus" in text and "gradient/jacobian/hessian" in text

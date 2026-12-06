@@ -4138,7 +4138,9 @@ TOOLS: dict[str, Tool] = {
             "Differentiate an expression symbolically with respect to one or more variables, to any "
             "order up to 10 (mixed partials too). Every step is checked against an independent "
             "numerical derivative. Reports 'unsupported' where no complex derivative exists (for "
-            "example |x| for a complex x: declare x real).",
+            "example |x| for a complex x: declare x real). A gradient, Jacobian or Hessian with respect "
+            "to a vector or matrix variable: matrix_calculus (action gradient/jacobian/hessian, "
+            "plain-text syntax), not this tool.",
             DifferentiateArgs,
             run_differentiate,
         ),
