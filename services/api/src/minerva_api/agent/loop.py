@@ -216,6 +216,11 @@ EMPTY_REPLY_NOTICE = (
     + "Your last message was empty. Call the next tool through the tool interface, or "
     "answer the user in words."
 )
+THINKING_EXHAUSTED_NOTICE = (
+    NOTICE_PREFIX
+    + "Your reasoning used the whole reply and no answer was written. Do not reason at length again: "
+    "call the next tool through the tool interface, or answer the user now, briefly, from what you have."
+)
 WRAP_UP_NOTICE = (
     NOTICE_PREFIX
     + "Stop calling tools. Answer the user's question now, as completely as you can, using the results "
@@ -893,6 +898,9 @@ async def _run_turn(
     offered: tuple[str, ...] = ()
     host_retried = False
     empty_retried = False
+    thinking_retried = False
+    # A client for the next model call only (thinking off after the reasoning used the whole reply).
+    once: LLMClient | None = None
     step = 0
 
     def remaining() -> float:
@@ -1011,7 +1019,8 @@ async def _run_turn(
             ):  # the call was decided by rule and already ran: no model call
                 result = _Step(calls=[routed_now.call])
             else:
-                async for ev in _model_step(llm, messages, tools_now, remaining()):
+                client, once = (once or llm), None
+                async for ev in _model_step(client, messages, tools_now, remaining()):
                     if ev["event"] == "_step":
                         result = ev["data"]
                     else:
@@ -1031,6 +1040,7 @@ async def _run_turn(
                         request_sha=sent_sha,
                         groups=list(active),
                         tools_offered=len(tools_now),
+                        purpose="step" if client is llm else "no_thinking",
                         **_thinking_fields(result),
                         **breakdown,
                     )
@@ -1111,6 +1121,25 @@ async def _run_turn(
                 empty_retried = True
                 tracer.emit(AgentRetry, step, reason=RetryReason.EMPTY_REPLY, attempt=1)
                 messages.append({"role": "user", "content": EMPTY_REPLY_NOTICE})
+                continue
+            if (
+                not calls
+                and not text
+                and not thinking_retried
+                and _finish(result) == "length"
+                and result.thinking_chars > 0
+                and remaining() > 10
+            ):
+                # The reply budget (num_predict covers reasoning and answer together) went on reasoning and
+                # nothing was written. Not an answer: asked once more with thinking off where the client can
+                # switch it off, with a notice to answer. Nothing mathematical is repeated.
+                thinking_retried = True
+                debug.thinking_exhausted += 1
+                tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                switch = getattr(llm, "without_thinking", None)
+                if callable(switch):
+                    once = switch()
+                messages.append({"role": "user", "content": THINKING_EXHAUSTED_NOTICE})
                 continue
             if text:
                 full_text.append(text)
@@ -1683,7 +1712,11 @@ async def _run_turn(
                 request_sha=request_sha(system_now, []),
             )
             summary = _Step()
-            async for ev in _model_step(llm, messages, [], remaining()):
+            # Thinking off where the client can switch it off: this call only writes the answer from the
+            # results so far, and a reasoning model could spend the whole reply budget before writing it.
+            switch = getattr(llm, "without_thinking", None)
+            closer = switch() if callable(switch) else llm
+            async for ev in _model_step(closer, messages, [], remaining()):
                 if ev["event"] == "_step":
                     summary = ev["data"]
                 else:

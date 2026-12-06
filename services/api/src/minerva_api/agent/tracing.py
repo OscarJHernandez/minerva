@@ -86,6 +86,8 @@ class RetryReason(StrEnum):
     MODEL_HOST = "model_host"
     MALFORMED_MODEL_OUTPUT = "malformed_model_output"
     EMPTY_REPLY = "empty_reply"
+    # The reply budget went on reasoning and no answer was written: asked once more with thinking off.
+    THINKING_EXHAUSTED = "thinking_exhausted"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout"]

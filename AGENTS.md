@@ -424,7 +424,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`. An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last

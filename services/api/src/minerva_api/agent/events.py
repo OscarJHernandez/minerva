@@ -276,6 +276,8 @@ class TurnDebug(BaseModel):
     closing: str = ""
     # Tools not run again this turn because they kept answering without a new result (`policy: dead_end`).
     dead_end_tools: list[str] = Field(default_factory=list)
+    # Model calls whose reply budget went on reasoning with nothing written (re-asked once with thinking off).
+    thinking_exhausted: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0

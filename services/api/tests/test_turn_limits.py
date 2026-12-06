@@ -12,6 +12,7 @@ import asyncio
 from typing import Any
 
 import pytest
+from minerva_api.agent.llm import Chunk, OllamaClient, ToolCall, Usage
 from minerva_api.agent.loop import (
     DEAD_END_REFUSAL,
     HANDBOOK_NOT_COVERED_NOTE,
@@ -173,3 +174,99 @@ def test_the_debug_trace_lists_why_each_group_is_loaded(ctx: ToolContext) -> Non
     causes = msg["debug"]["group_causes"]
     assert set(causes) == set(msg["debug"]["groups"])
     assert all(c != "unknown" for c in causes.values())
+
+
+class Thinker:
+    """A reasoning model whose first reply spends its whole budget on thinking (tutor QA run 2026-12-06,
+    Qwen 4 with think=true and num_predict 4096: four replies in a row with 0 characters of answer).
+
+    `without_thinking()` returns a client that answers; the calls record which client was asked."""
+
+    name = "thinker"
+    provider = "test"
+
+    def __init__(
+        self, think: bool = True, log: list[str] | None = None, answers: bool = True
+    ) -> None:
+        self.think = think
+        self.log = log if log is not None else []
+        self.answers = answers
+
+    def without_thinking(self) -> Thinker:
+        return Thinker(think=False, log=self.log, answers=self.answers)
+
+    async def chat(self, messages: Any, tools: Any) -> Any:
+        self.log.append(("think" if self.think else "plain") + f":{len(tools)}")
+        if self.think or not self.answers:
+            yield Chunk(thinking="hmm " * 3000)
+            yield Chunk(usage=Usage(completion_tokens=4096, finish_reason="length"))
+        else:
+            yield Chunk(text="Try writing the energy balance first; what terms does it have?")
+            yield Chunk(usage=Usage(completion_tokens=40, finish_reason="stop"))
+
+
+def test_a_reply_lost_to_thinking_is_asked_again_with_thinking_off(ctx: ToolContext) -> None:
+    llm = Thinker()
+    msg = play(llm, ctx)
+    assert msg["stop_reason"] == "completed"
+    assert "energy balance" in msg["text"]
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "plain"]
+    debug = msg["debug"]
+    assert debug["thinking_exhausted"] == 1
+    assert [c["purpose"] for c in debug["llm_calls"]] == ["step", "no_thinking"]
+    assert debug["llm_calls"][0]["finish_reason"] == "length"
+    assert debug["llm_calls"][0]["thinking_chars"] > 0
+
+
+def test_the_re_ask_happens_once(ctx: ToolContext) -> None:
+    """If the second call is cut too, the turn ends at the output limit as before (no loop)."""
+    llm = Thinker(answers=False)
+    msg = play(llm, ctx)
+    assert msg["stop_reason"] == "output_limit"
+    assert len(llm.log) == 2
+    assert msg["debug"]["thinking_exhausted"] == 1
+
+
+def test_a_length_cut_with_text_is_not_re_asked(ctx: ToolContext) -> None:
+    """A reply cut mid-answer is a real output limit: only a reply with no text at all is re-asked."""
+    llm = ReplayLLM([say("The answer begins")])
+    original = llm.chat
+
+    async def cut(messages: Any, tools: Any) -> Any:
+        async for chunk in original(messages, tools):
+            if chunk.usage is None:
+                yield chunk
+        yield Chunk(usage=Usage(finish_reason="length"))
+
+    llm.chat = cut  # type: ignore[method-assign]
+    msg = play(llm, ctx)
+    assert msg["stop_reason"] == "output_limit"
+    assert msg["debug"]["thinking_exhausted"] == 0
+
+
+def test_the_ollama_client_switches_thinking_off_for_one_call() -> None:
+    client = OllamaClient(
+        "http://model-host.invalid", "m", think=True, options={"num_predict": 4096}
+    )
+    plain = client.without_thinking()
+    assert client.think is True and plain.think is False
+    assert plain.extra_options == {"num_predict": 4096} and plain.strip_thinking
+
+
+def test_the_wrap_up_is_written_with_thinking_off(ctx: ToolContext) -> None:
+    """The last call without tools only writes the answer; a reasoning model could spend the budget first."""
+    log: list[str] = []
+
+    class Looping(Thinker):
+        def without_thinking(self) -> Thinker:
+            return Thinker(think=False, log=self.log)
+
+        async def chat(self, messages: Any, tools: Any) -> Any:
+            self.log.append(f"think:{len(tools)}")
+            yield Chunk(tool_calls=[ToolCall("simplify", {"latex": "x"})])
+            yield Chunk(usage=Usage(finish_reason="tool_calls"))
+
+    msg = play(Looping(log=log), ctx)
+    assert msg["stop_reason"] in {"repeated_calls", "step_limit", "tool_call_limit"}
+    assert log[-1] == "plain:0"  # the wrap-up: no tools, thinking off
+    assert msg["debug"]["closing"] == "model_wrap_up"
