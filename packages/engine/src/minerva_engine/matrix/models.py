@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..models import SYMBOL_NAME_MAX, ExpressionInput, Status
-from ..notation.models import InputReading
+from ..notation.models import InputDiagnostic, InputReading
 
 MAX_MATRICES = 6
 MAX_ABSTRACT_SIZE = 8
@@ -22,8 +22,10 @@ Action = Literal[
     "gradient",
     "jacobian",
     "hessian",
+    "identity",
 ]
 GRADIENT_ACTIONS = ("gradient", "jacobian", "hessian")
+Structure = Literal["identity", "diagonal", "orthogonal"]
 ResultKind = Literal[
     "explicit",
     "expression",
@@ -33,6 +35,7 @@ ResultKind = Literal[
     "gradient",
     "jacobian",
     "hessian",
+    "identity",
 ]
 
 
@@ -78,6 +81,13 @@ class MatrixDecl(BaseModel):
     positive_definite: bool = Field(
         default=False,
         description="Symmetric positive definite (implies symmetric and invertible)",
+    )
+    structure: Structure | None = Field(
+        default=None,
+        description=(
+            "Square abstract matrix that is the identity, diagonal or orthogonal (Q^T Q = I): only "
+            "for action identity, and only if the USER says so"
+        ),
     )
 
     @model_validator(mode="before")
@@ -138,6 +148,13 @@ class MatrixDecl(BaseModel):
             raise ValueError("give the entries, or at least the number of rows")
         if (self.symmetric or self.positive_definite) and self.shape[0] != self.shape[1]:
             raise ValueError("a symmetric or positive definite matrix is square")
+        if self.structure is not None:
+            if self.entries is not None:
+                raise ValueError(
+                    "structure is for an abstract matrix (a size): explicit entries already show it"
+                )
+            if self.shape[0] != self.shape[1]:
+                raise ValueError(f"a {self.structure} matrix is square")
         return self
 
     def _size_matches(self, actual: tuple[int, int]) -> bool:
@@ -301,3 +318,5 @@ class MatrixCalculusResult(BaseModel):
     diagnostics: MatrixDiagnostics | None = None
     # what was changed to read the expression (`m^T` as `transpose(m)`), shown to the model and the user
     reading: InputReading | None = None
+    # a typed reason for a refusal, with what to send instead (`input_record` shows it to the model)
+    diagnostic: InputDiagnostic | None = None
