@@ -759,13 +759,21 @@ class IntegrateArgs(SimplifyArgs):
         default=None,
         max_length=200,
         description="Lower bound of a definite integral in LaTeX: a real number such as 0, \\pi or "
-        "\\frac{\\pi}{2} (never pi/2), or -\\infty for minus infinity. Give both bounds or neither.",
+        "\\frac{\\pi}{2} (never pi/2), -\\infty for minus infinity, or in declared parameters (L). "
+        "Give both bounds or neither.",
     )
     upper: str | None = Field(
         default=None,
         max_length=200,
         description="Upper bound of a definite integral in LaTeX: a real number such as \\frac{\\pi}{2}, or "
-        "\\infty for infinity.",
+        "\\infty for infinity, or in declared parameters (t^2).",
+    )
+    parameter: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=32,
+        description="Optional, with both bounds: differentiate the definite integral by this "
+        "parameter (Leibniz rule). Declare its sign.",
     )
     strategy: StrategyName | None = Field(
         default=None,
@@ -1549,7 +1557,9 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
 
 
 def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
-    result = ctx.engine.integrate(_expr(args), args.variable, args.lower, args.upper, args.strategy)
+    result = ctx.engine.integrate(
+        _expr(args), args.variable, args.lower, args.upper, args.strategy, args.parameter
+    )
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="integrate",
@@ -1563,11 +1573,8 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     v = result.verification
     text = (
         f"status={result.status.value}; {_as_read(result.input_latex)}"
-        + (
-            f"{'value' if result.definite else 'antiderivative'}=${result.result_latex}$; "
-            if result.result_latex
-            else ""
-        )
+        + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
+        + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
             f"numerically checked: numeric derivative {v.points_agreed}/{v.points_checked} "
@@ -1601,7 +1608,47 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     strategy = result.strategy
     if strategy is not None and result.status.value == "ok" and strategy.technique != "direct":
         known += [step.latex for step in strategy.steps]  # intermediate forms the engine printed
+    # Leibniz rule: the boundary terms and the differentiated integral were checked only as parts of the
+    # whole, so they are not known on their own. A representation (no `result_latex`, so no result id) is
+    # not a closed form and stays quoted.
     return ToolOutput(card, text, known, result.status.value)
+
+
+def _result_word(result: IntegrateResult) -> str:
+    if result.parameter is not None:
+        return f"derivative with respect to {result.parameter}"
+    return "value" if result.definite else "antiderivative"
+
+
+def _leibniz_text(result: IntegrateResult) -> str:
+    """Differentiation under the integral sign: the parts and the check, only what the engine reported."""
+    lz = result.leibniz
+    if lz is None or result.status.value != "ok":
+        return ""
+    parts = [
+        f"Leibniz rule: boundary terms f(b)b' = ${lz.upper_term_latex}$, f(a)a' = ${lz.lower_term_latex}$ "
+        f"(subtracted); remaining integral ${lz.integral_latex}$"
+        + (
+            f" = ${lz.integral_value_latex}$"
+            if lz.integral_evaluated and lz.integral_value_latex
+            else ""
+        )
+        + "; "
+    ]
+    if result.result_kind == "representation" and result.representation_latex:
+        parts.append(
+            f"REPRESENTATION ONLY (the remaining integral was not evaluated; not a closed form, never "
+            f"present it as one): ${result.representation_latex}$; "
+        )
+    parts.extend(f"established: {c}; " for c in lz.established)
+    check = lz.verification
+    if check.passed:
+        parts.append(
+            f"numerically checked: finite difference of quadrature of the original integral "
+            f"{check.points_agreed}/{check.points_checked} parameter values (say 'checked numerically', "
+            "never 'proved'); "
+        )
+    return "".join(parts)
 
 
 def _strategy_text(result: IntegrateResult) -> str:
@@ -4157,10 +4204,12 @@ TOOLS: dict[str, Tool] = {
             "integrate",
             "Integrate an expression in one variable. Without bounds: an antiderivative, shown only "
             "if an independent numerical derivative of it matches the integrand. With both bounds "
-            "(numbers, or oo / -oo): a definite integral, shown only if independent numerical "
-            "quadrature agrees at sampled parameter values. Reports 'conditions_not_satisfied' "
-            "when convergence needs assumptions that were not declared (ask the user), and "
-            "'unsupported' when no closed form is found (that does not prove none exists).",
+            "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
+            "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
+            "its derivative by it (Leibniz rule). Reports "
+            "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
+            "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
+            "none exists).",
             IntegrateArgs,
             run_integrate,
         ),
@@ -4822,10 +4871,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
-            "hint: differentiating an integral with respect to a parameter is not supported. If the "
-            "integrand is explicit, evaluate it with `integrate` first; an integral over an unknown "
-            "function is a functional, and `variation` gives its Euler-Lagrange equation. Say what is "
-            "not supported; do not carry out the differentiation yourself."
+            "hint: `differentiate` does not read an integral. To differentiate a definite integral of an "
+            "explicit integrand with respect to a parameter, call `integrate` with the integrand, both "
+            "bounds and `parameter` (Leibniz rule); an integral over an unknown function is a "
+            "functional, and `variation` gives its Euler-Lagrange equation. Do not carry out the "
+            "differentiation yourself."
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(

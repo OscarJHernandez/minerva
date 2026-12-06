@@ -432,6 +432,7 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         lower=payload.get("lower"),
         upper=payload.get("upper"),
         strategy=payload.get("strategy"),
+        parameter=payload.get("parameter"),
     )
     return result.model_dump(mode="json")
 

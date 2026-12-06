@@ -184,7 +184,10 @@ def test_reversed_bounds_flip_the_sign(engine: Engine) -> None:
 
 
 def test_bad_bounds_are_explicit(engine: Engine) -> None:
-    assert definite(engine, "x", "a", "1").status is Status.PARSE_ERROR  # symbol, not a number
+    # An undeclared parameter is complex: the bound is not known to be real (symbolic bounds are
+    # covered in test_integrate_symbolic_bounds.py).
+    assert definite(engine, "x", "a", "1").status is Status.CONDITIONS_NOT_SATISFIED
+    assert definite(engine, "x", "0", "x").status is Status.PARSE_ERROR  # the variable itself
     assert definite(engine, "x", "I", "1").status is Status.PARSE_ERROR  # not real
     assert definite(engine, "x", "0", "1 +* 2").status is Status.PARSE_ERROR
     half = engine.integrate(ExpressionInput(input="x", format="text"), "x", lower="0")

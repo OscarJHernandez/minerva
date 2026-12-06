@@ -442,6 +442,36 @@
       "outcome": "refused_as_expected"
     },
     {
+      "id": "integral-symbolic-upper-bound",
+      "category": "calculus",
+      "source": "a rod of length L rotating at omega in a field B: the integral of B omega r dr from 0 to L",
+      "expected": "correct",
+      "oracle": "mpmath_quad",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "leibniz-moving-upper-bound",
+      "category": "calculus",
+      "source": "differentiation under the integral sign (Leibniz rule), d/dt of the integral of x t from 0 to t^2",
+      "expected": "correct",
+      "oracle": "mpmath_diff",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "leibniz-bound-order-undecided-refused",
+      "category": "calculus",
+      "source": "the Leibniz rule needs the interval: with a and t only real, a <= t is not decided",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
       "id": "series-sine",
       "category": "series",
       "source": "DLMF \u00a74.19 (Maclaurin series of the sine)",

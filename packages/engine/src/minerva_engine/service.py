@@ -265,17 +265,21 @@ class Engine:
         lower: str | None = None,
         upper: str | None = None,
         strategy: str | None = None,
+        parameter: str | None = None,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
         for one (`auto` or a technique name), deterministic strategies are tried and the result says
-        which one produced it."""
+        which one produced it. With `parameter` (and both bounds), the derivative of the definite
+        integral with respect to that parameter by the Leibniz rule, verified by a finite difference
+        of quadrature of the original integral."""
         payload = {
             "expression": expression.model_dump(),
             "variable": variable,
             "lower": lower,
             "upper": upper,
             "strategy": strategy,
+            "parameter": parameter,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:

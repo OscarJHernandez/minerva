@@ -90,6 +90,30 @@ class QuadratureVerification(BaseModel):
     note: str = ""
 
 
+class FiniteDifferenceVerification(BaseModel):
+    method: str = (
+        "fourth-order central difference in the parameter of adaptive quadrature (mpmath, 40 "
+        "digits) of the original integral, at sampled parameter values"
+    )
+    points_checked: int = 0
+    points_agreed: int = 0
+    passed: bool = False
+    note: str = ""
+
+
+class LeibnizReport(BaseModel):
+    """The parts of the Leibniz form, what was established, and the independent check."""
+
+    parameter: str
+    upper_term_latex: str  # f(b, t) b'(t)
+    lower_term_latex: str  # f(a, t) a'(t), subtracted
+    integral_latex: str  # the integral of df/dt, as notation
+    integral_evaluated: bool = False
+    integral_value_latex: str | None = None
+    established: list[str] = Field(default_factory=list)
+    verification: FiniteDifferenceVerification
+
+
 class IntegrateResult(InputAware):
     status: Status
     input_latex: str | None = None
@@ -109,9 +133,15 @@ class IntegrateResult(InputAware):
     duration_ms: int = 0
     # How the result was reached (`direct` = SymPy's route), what else was suggested, and what was
     # tried. `closed_form` is a formula; `numeric` is an estimate with `numeric_error` and no formula.
-    result_kind: Literal["closed_form", "numeric"] = "closed_form"
+    result_kind: Literal["closed_form", "numeric", "representation"] = "closed_form"
     numeric_error: str | None = None
     strategy: StrategyReport | None = None
+    # Differentiation under the integral sign (`parameter`): the Leibniz form and its own check. A
+    # remaining integral that could not be evaluated makes the result a representation: it is in
+    # `representation_latex` (never `result_latex`) with `result_kind="representation"`.
+    parameter: str | None = None
+    leibniz: LeibnizReport | None = None
+    representation_latex: str | None = None
 
 
 def _fail(status: Status, message: str, **extra: object) -> IntegrateResult:
@@ -219,20 +249,66 @@ BLOW_UP = 1e12
 
 
 def _bound(text: str, data: ExpressionInput, limits: Limits) -> sp.Expr:
+    """A bound: a real number, +-infinity, or an expression in the declared parameters.
+
+    Parsed with the call's assumptions, so a parameter of a bound is the same symbol as in the
+    integrand. Whether a symbolic bound is real and on which side of the other bound it lies is
+    decided later, from the assumptions (`bound_conditions`), never assumed.
+    """
     from .ops import parse_expression
 
     key = text.strip().replace(" ", "")
     if key in _INFINITY:
         return _INFINITY[key]
     value = parse_expression(
-        ExpressionInput(input=text, format=data.format, assumptions={}), limits
+        ExpressionInput(input=text, format=data.format, assumptions=data.assumptions), limits
     )
-    if value.free_symbols or value.is_real is not True:
+    if not value.free_symbols and value.is_real is not True:
         raise ParseError(
-            "A bound must be a real number or infinity (write oo or \\infty); in LaTeX use "
-            "\\exponentialE and \\pi for the constants."
+            "A bound must be a real number, infinity (write oo or \\infty) or an expression in "
+            "declared parameters; in LaTeX use \\exponentialE and \\pi for the constants."
         )
     return value
+
+
+def bound_conditions(
+    lower: sp.Expr, upper: sp.Expr, var: sp.Symbol, *, always: bool = False
+) -> tuple[Status, str, list[str]] | None:
+    """Why symbolic bounds cannot be used as given, or None when they can.
+
+    A bound that depends on parameters must be provably real under the declared assumptions, and
+    the order of the two bounds must be decided by them: the interval is what quadrature samples
+    and what convergence and continuity are judged on. Numeric bounds are not checked here unless
+    `always` (they were accepted as they are before symbolic bounds existed).
+    """
+    if var in lower.free_symbols or var in upper.free_symbols:
+        return (
+            Status.PARSE_ERROR,
+            "A bound cannot contain the variable of integration.",
+            [],
+        )
+    if not always and not (lower.free_symbols or upper.free_symbols):
+        return None
+    unreal = [b for b in (lower, upper) if b.is_extended_real is not True]
+    if unreal:
+        return (
+            Status.CONDITIONS_NOT_SATISFIED,
+            "A bound that depends on parameters must be real, and the declared assumptions do not "
+            "imply that. Declare its parameters real or positive (a bare e or i is a symbol: write "
+            "\\exponentialE or \\imaginaryI for the constants) and try again.",
+            [f"{to_latex(b)} \\in \\mathbb{{R}}" for b in unreal],
+        )
+    gap = upper - lower
+    if not (gap.is_extended_nonnegative or gap.is_extended_nonpositive):
+        gap = sp.simplify(gap)
+    if not (gap.is_extended_nonnegative or gap.is_extended_nonpositive):
+        return (
+            Status.CONDITIONS_NOT_SATISFIED,
+            "The order of the bounds cannot be decided from the declared assumptions. Declare the "
+            "signs of the parameters (for example that one is positive) and try again.",
+            [f"{to_latex(lower)} \\le {to_latex(upper)}"],
+        )
+    return None
 
 
 def _mp(bound: sp.Expr) -> mpmath.mpf:
@@ -258,6 +334,10 @@ def check_definite(
         return QuadratureVerification(
             passed=False,
             note="sums, indexed variables and expectations cannot be checked at sampled numbers",
+        )
+    if lower.free_symbols or upper.free_symbols:
+        return _check_definite_symbolic_bounds(
+            f, var, lower, upper, value, deadline=deadline, seed=seed
         )
     params = sorted((f.free_symbols | value.free_symbols) - {var}, key=lambda s: s.name)
     rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
@@ -295,6 +375,77 @@ def check_definite(
         note = "the quadrature agreed with the symbolic value at every sampled point"
     return QuadratureVerification(
         points_checked=checked, points_agreed=agreed, passed=passed, note=note
+    )
+
+
+def _check_definite_symbolic_bounds(
+    f: sp.Expr,
+    var: sp.Symbol,
+    lower: sp.Expr,
+    upper: sp.Expr,
+    value: sp.Expr,
+    *,
+    deadline: float,
+    seed: int,
+) -> QuadratureVerification:
+    """`check_definite` when a bound depends on parameters: stricter than with numeric bounds.
+
+    The parameters (of the integrand, the value and the bounds) are sampled from their declared
+    assumptions and the bounds evaluated there. With a numeric interval a point where quadrature is
+    unreliable is skipped; here the interval itself moves with the parameters, so such a point (a
+    pole that entered the interval, a bound that is not a real number, a large error estimate) is
+    NO agreement and the value is not verified: the claim covers every allowed parameter value.
+    """
+    params = sorted(
+        (f.free_symbols | value.free_symbols | lower.free_symbols | upper.free_symbols) - {var},
+        key=lambda s: s.name,
+    )
+    rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
+    checked = agreed = unreliable = 0
+    with mpmath.workdps(QUAD_DPS):
+        for _ in range(SAMPLE_ATTEMPTS):
+            if time.monotonic() > deadline or checked + unreliable >= 8:
+                break
+            values = {p: _sample(p, rng) for p in params}
+            try:
+                lo, hi = lower.xreplace(values), upper.xreplace(values)
+                a, b = _mp(lo), _mp(hi)
+                want = complex(value.xreplace(values).evalf(QUAD_DPS))
+                fn = sp.lambdify(var, f.xreplace(values), "mpmath")
+                finite = mpmath.isfinite(a) and mpmath.isfinite(b)
+                if finite and not _grid_is_clean(fn, a, b):
+                    unreliable += 1
+                    continue
+                got, err = mpmath.quad(fn, [a, b], error=True)
+            except (TypeError, ValueError, ZeroDivisionError, OverflowError, AttributeError):
+                unreliable += 1
+                continue
+            if err > QUAD_ERROR_TOL * max(1.0, abs(got)) or got != got or want != want:
+                unreliable += 1
+                continue
+            checked += 1
+            tol = float(QUAD_REL_TOL) * max(1.0, abs(want), abs(complex(got)))
+            agreed += abs(want - complex(got)) <= tol
+    passed = checked >= MIN_VALID_POINTS and agreed == checked and unreliable == 0
+    if unreliable:
+        note = (
+            f"at {unreliable} sampled parameter value(s) the quadrature was not reliable (a "
+            "singularity on the interval, divergence or a bound that is not a real number), which "
+            "counts as no agreement"
+        )
+    elif checked < MIN_VALID_POINTS:
+        note = "too few parameter points where the quadrature was reliable"
+    elif agreed != checked:
+        note = "the quadrature disagrees with the symbolic value"
+    else:
+        note = "the quadrature agreed with the symbolic value at every sampled point"
+    return QuadratureVerification(
+        method="adaptive quadrature (mpmath, 30 digits) at sampled parameter values, with the "
+        "bounds evaluated there",
+        points_checked=checked + unreliable,
+        points_agreed=agreed,
+        passed=passed,
+        note=note,
     )
 
 
@@ -444,6 +595,10 @@ def _integrate_direct(
             **base,
         )
     if low is not None and high is not None:
+        problem = bound_conditions(low, high, symbol)
+        if problem is not None:
+            status, message, conditions = problem
+            return _fail(status, message, conditions_latex=conditions, **base)
         return _definite(
             f,
             symbol,
@@ -577,8 +732,12 @@ def integrate(
     lower: str | None = None,
     upper: str | None = None,
     strategy: str | None = None,
+    parameter: str | None = None,
 ) -> IntegrateResult:
     """Integrate, trying SymPy's route first and the deterministic strategies where it fails.
+
+    With `parameter`, the answer is instead the derivative of the definite integral with respect
+    to that parameter, by the Leibniz rule (`leibniz.differentiate_under_integral`).
 
     The direct route is unchanged and runs first (within a share of the time budget, so that the
     strategies can still run). If it is `unsupported` or `not_verified`, `integration_strategy.explore`
@@ -594,6 +753,16 @@ def integrate(
 
     if strategy is not None and strategy not in STRATEGY_NAMES:
         return _fail(Status.PARSE_ERROR, "Unknown integration strategy.")
+    if parameter is not None:
+        if strategy is not None:
+            return _fail(
+                Status.PARSE_ERROR,
+                "A strategy cannot be combined with `parameter` (differentiation under the "
+                "integral sign).",
+            )
+        from .leibniz import differentiate_under_integral
+
+        return differentiate_under_integral(data, variable, parameter, limits, lower, upper)
     started = time.monotonic()
     deadline = started + 0.8 * limits.timeout_seconds
     if (lower is None) != (upper is None):
@@ -607,6 +776,8 @@ def integrate(
         return _integrate_direct(data, variable, limits, lower, upper)
     if symbol.is_integer or symbol.is_rational:
         return _integrate_direct(data, variable, limits, lower, upper)
+    if low is not None and high is not None and bound_conditions(low, high, symbol) is not None:
+        return _integrate_direct(data, variable, limits, lower, upper)  # it reports the condition
 
     suggestions = suggest(f, symbol, low, high)
     only = None if strategy in (None, "auto") else strategy

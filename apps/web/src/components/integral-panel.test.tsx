@@ -93,4 +93,41 @@ describe("IntegralPanel", () => {
     expect(screen.queryByLabelText("Result")).not.toBeInTheDocument();
     expect(screen.queryByText(/SHOULD-NOT-APPEAR/)).not.toBeInTheDocument();
   });
+
+  it("labels a Leibniz representation and never shows it as the result", () => {
+    render(
+      <IntegralPanel
+        result={{
+          ...okIntegral,
+          definite: true,
+          verification: null,
+          result_latex: null,
+          result_text: null,
+          result_kind: "representation",
+          parameter: "t",
+          representation_latex: "\\int_{0}^{1} x\\, dx",
+          leibniz: {
+            parameter: "t",
+            upper_term_latex: "0",
+            lower_term_latex: "0",
+            integral_latex: "\\int_{0}^{1} x\\, dx",
+            integral_evaluated: false,
+            integral_value_latex: null,
+            established: ["the integrand is continuous"],
+            verification: {
+              method: "finite difference",
+              points_checked: 6,
+              points_agreed: 6,
+              passed: true,
+              note: "",
+            },
+          },
+        }}
+      />,
+    );
+    expect(screen.queryByLabelText("Result")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Representation")).toBeInTheDocument();
+    expect(screen.getByText(/not a closed form/)).toBeInTheDocument();
+    expect(screen.getByText(/6 of 6 parameter values agree/)).toBeInTheDocument();
+  });
 });

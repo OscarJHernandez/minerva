@@ -2135,14 +2135,31 @@ def run_integrate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         spec.get("lower"),
         spec.get("upper"),
         spec.get("strategy"),
+        spec.get("parameter"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     notes: list[str] = []
+    if r.notation_latex and r.parameter is not None:
+        outputs.append({"label": "Taken", "latex": r.notation_latex})
     if r.result_latex:
+        label = "Derivative" if r.parameter else "Value" if r.definite else "Antiderivative"
+        outputs.append({"label": label, "latex": r.result_latex})
+    if r.representation_latex:
         outputs.append(
-            {"label": "Value" if r.definite else "Antiderivative", "latex": r.result_latex}
+            {"label": "Representation (not a closed form)", "latex": r.representation_latex}
         )
+    for c in r.conditions_latex:
+        outputs.append({"label": "Needs", "latex": c})
+    lz = r.leibniz
+    if lz is not None and r.status.value == "ok":
+        outputs.append({"label": "Boundary term f(b) b'", "latex": lz.upper_term_latex})
+        outputs.append({"label": "Boundary term f(a) a'", "latex": lz.lower_term_latex})
+        if lz.verification.passed:
+            checks.append(
+                "finite difference of quadrature of the original integral at "
+                f"{lz.verification.points_agreed}/{lz.verification.points_checked} parameter values"
+            )
     if r.result_kind == "numeric" and r.numeric:
         notes.append(
             f"Numerical estimate {r.numeric} (estimated error {r.numeric_error}); not a formula."

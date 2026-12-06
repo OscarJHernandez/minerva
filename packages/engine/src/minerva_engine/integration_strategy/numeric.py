@@ -33,7 +33,7 @@ def _mp(bound: sp.Expr) -> mpmath.mpf:
 
 def estimate(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> Estimate | str:
     """An `Estimate`, or the reason (a fixed code) why none is given."""
-    if f.free_symbols - {x}:
+    if f.free_symbols - {x} or lower.free_symbols or upper.free_symbols:
         return "free_symbols"
     mpmath.mp.dps = DPS
     fn = sp.lambdify(x, f, "mpmath")

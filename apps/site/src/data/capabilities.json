@@ -9142,6 +9142,220 @@
       ]
     },
     {
+      "id": "definite-integrals",
+      "title": "Definite integrals with symbolic bounds, and their derivatives",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "A definite integral may have bounds that are expressions in declared parameters (from 0 to L, from a to a + L). The value is shown only if independent quadrature agrees at sampled parameter values that respect the declared assumptions, with the bounds evaluated there. With a parameter named, the derivative of the definite integral with respect to it is computed by the Leibniz rule (differentiation under the integral sign): the two boundary terms and the integral of the partial derivative, which is evaluated when the verified route can and otherwise left as an integral, labelled a representation. The derivative is checked against a central difference of quadrature of the original integral.",
+      "limits": [
+        "A bound that depends on parameters must be real and its order with the other bound decided by the declared assumptions; otherwise the answer names the condition.",
+        "A point where quadrature is unreliable (a singularity that enters the interval for some parameter values) counts as no agreement, so no value is shown.",
+        "Differentiating under the integral sign needs a real parameter, the integrand and its partial derivative continuous on the interval for every allowed parameter value, and differentiable bounds; the test is structural, and an undecided condition is reported, never assumed.",
+        "With an infinite bound the derivative is given only when the integral and the differentiated integral both have verified values; convergence is decided for each parameter value, and the interchange is checked numerically, not proved.",
+        "Values and derivatives are checked numerically, never called proved."
+      ],
+      "examples": [
+        {
+          "id": "definite-symbolic-bound",
+          "title": "A rotating rod, integrated to its length L",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "B \\omega r",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "B positive; L positive; omega positive",
+          "outputs": [
+            {
+              "label": "Value",
+              "latex": "\\frac{B L^{2} \\omega}{2}"
+            }
+          ],
+          "checks": [
+            "quadrature at 8/8 parameter points"
+          ],
+          "notes": [
+            "Integrated with SymPy; the value was verified by independent quadrature."
+          ]
+        },
+        {
+          "id": "definite-bound-order-undecided",
+          "title": "The order of the bounds is not assumed",
+          "op": "integrate",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "x^2",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "a real; L real",
+          "outputs": [
+            {
+              "label": "Needs",
+              "latex": "a \\le L"
+            }
+          ],
+          "checks": [],
+          "notes": [
+            "The order of the bounds cannot be decided from the declared assumptions. Declare the signs of the parameters (for example that one is positive) and try again."
+          ]
+        },
+        {
+          "id": "leibniz-moving-bound",
+          "title": "Differentiating under the integral sign with a moving bound",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "x t",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "t positive",
+          "outputs": [
+            {
+              "label": "Taken",
+              "latex": "\\frac{d}{d t} \\int\\limits_{0}^{t^{2}} t x\\, dx"
+            },
+            {
+              "label": "Derivative",
+              "latex": "\\frac{5 t^{4}}{2}"
+            },
+            {
+              "label": "Boundary term f(b) b'",
+              "latex": "2 t^{4}"
+            },
+            {
+              "label": "Boundary term f(a) a'",
+              "latex": "0"
+            }
+          ],
+          "checks": [
+            "finite difference of quadrature of the original integral at 6/6 parameter values"
+          ],
+          "notes": [
+            "The derivative of the integral was verified by an independent finite difference."
+          ]
+        },
+        {
+          "id": "leibniz-infinite-bound",
+          "title": "An infinite bound, convergence established from the assumptions",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{\\exponentialE^{-t x}}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "t positive",
+          "outputs": [
+            {
+              "label": "Taken",
+              "latex": "\\frac{d}{d t} \\int\\limits_{1}^{\\infty} \\frac{\\mathrm{e}^{- t x}}{x}\\, dx"
+            },
+            {
+              "label": "Derivative",
+              "latex": "- \\frac{\\mathrm{e}^{- t}}{t}"
+            },
+            {
+              "label": "Boundary term f(b) b'",
+              "latex": "0"
+            },
+            {
+              "label": "Boundary term f(a) a'",
+              "latex": "0"
+            }
+          ],
+          "checks": [
+            "finite difference of quadrature of the original integral at 6/6 parameter values"
+          ],
+          "notes": [
+            "The derivative of the integral was verified by an independent finite difference."
+          ]
+        },
+        {
+          "id": "leibniz-representation",
+          "title": "An integral that is not evaluated stays an integral",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\exponentialE^{-x^2} \\cos(t x)",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "t positive",
+          "outputs": [
+            {
+              "label": "Taken",
+              "latex": "\\frac{d}{d t} \\int\\limits_{0}^{t} \\mathrm{e}^{- x^{2}} \\cos{\\left(t x \\right)}\\, dx"
+            },
+            {
+              "label": "Representation (not a closed form)",
+              "latex": "\\int\\limits_{0}^{t} \\left(- x \\mathrm{e}^{- x^{2}} \\sin{\\left(t x \\right)}\\right)\\, dx + \\mathrm{e}^{- t^{2}} \\cos{\\left(t^{2} \\right)}"
+            },
+            {
+              "label": "Boundary term f(b) b'",
+              "latex": "\\mathrm{e}^{- t^{2}} \\cos{\\left(t^{2} \\right)}"
+            },
+            {
+              "label": "Boundary term f(a) a'",
+              "latex": "0"
+            }
+          ],
+          "checks": [
+            "finite difference of quadrature of the original integral at 6/6 parameter values"
+          ],
+          "notes": [
+            "Differentiated under the integral sign; the result is a representation."
+          ]
+        },
+        {
+          "id": "leibniz-continuity-undecided",
+          "title": "Continuity is not assumed",
+          "op": "integrate",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x + t}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "t real",
+          "outputs": [
+            {
+              "label": "Taken",
+              "latex": "\\frac{d}{d t} \\int\\limits_{0}^{1} \\frac{1}{t + x}\\, dx"
+            },
+            {
+              "label": "Needs",
+              "latex": "t + x \\neq 0"
+            }
+          ],
+          "checks": [],
+          "notes": [
+            "Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.",
+            "With t only real, x + t may vanish between the bounds; declare t positive to differentiate."
+          ]
+        }
+      ]
+    },
+    {
       "id": "integration-strategies",
       "title": "Integration techniques",
       "status": "available",
