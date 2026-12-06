@@ -1,6 +1,6 @@
 """The simulated student and the judge.
 
-Both are Claude models called through the official SDK (`anthropic`, a development dependency only): a cheap
+Both are Claude models called through the official SDK (`anthropic`, not a workspace dependency: run with `uv run --with anthropic`): a cheap
 model by default (`claude-haiku-5-5`), chosen per run. The API key is read by the SDK from the environment
 (`ANTHROPIC_API_KEY`, or an `ant auth login` profile) and never passes through this code.
 
@@ -339,6 +339,11 @@ class ScriptedJudge:
 
 def anthropic_client() -> Any:
     """The SDK's async client; credentials resolve from the environment as the SDK documents."""
-    import anthropic
+    try:
+        import anthropic  # type: ignore[import-not-found]
+    except ImportError as exc:  # not a workspace dependency, see docs/tutor-qa.md
+        raise SystemExit(
+            "the simulated student and judge need the Anthropic SDK: run with `uv run --with anthropic ...`"
+        ) from exc
 
     return anthropic.AsyncAnthropic(max_retries=4)

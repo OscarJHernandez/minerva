@@ -38,7 +38,8 @@ later, which is what makes a before/after comparison fair. A seed holds only for
 What a live run needs, all from the environment or the command line and never from the repository:
 
 - **Claude credentials** for the student and judge: `ant auth login` or `ANTHROPIC_API_KEY`. The SDK
-  (`anthropic`) is a development dependency only.
+  (`anthropic`) is deliberately not a workspace dependency: it brings `httpx2`, which changes how the test
+  client handles cookies and broke the API tests. Add it for the run with `uv run --with anthropic`.
 - **The problems API base**, with `--problems-api` or `APOLLO_PROBLEMS_API`. Behind Cloudflare Access, set
   `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` to a service token. On the home network, point it at
   the books service directly.
@@ -55,11 +56,11 @@ What a live run needs, all from the environment or the command line and never fr
 
 ```bash
 # The deployed Minerva, two problems per subject
-uv run python scripts/tutor_qa.py run --minerva-url "$MINERVA_QA_URL" \
+uv run --with anthropic python scripts/tutor_qa.py run --minerva-url "$MINERVA_QA_URL" \
     --problems-api "$APOLLO_PROBLEMS_API" --apollo-repo ~/Projects/apollo-lyceum --per-subject 2
 
 # Several models side by side, on the problems of an earlier run
-uv run python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
+uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
     --models gemma4:26b,qwen3.5:35b,<qwen 4 tag> --problems-file qa-runs/<run>/problems.jsonl
 
 uv run python scripts/tutor_qa.py trend              # every model's solve rate over time

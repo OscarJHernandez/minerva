@@ -97,7 +97,7 @@ uv run python scripts/eval_offline.py [--check|--compare docs/benchmarks/orchest
 uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a,b --repeat 3 --seed 7 --label NAME \
     --json-out docs/benchmarks/NAME.json --out docs/benchmarks/NAME.md   # real-model run; --compare BASE.json to compare
 uv run python scripts/replay_trace.py report.md [--llm]   # re-run the tool calls (or a whole turn) of a chat debug report
-uv run python scripts/tutor_qa.py run --minerva-url URL | --ollama-url URL --models a,b [--problems-api URL --apollo-repo PATH | --problems-file qa-runs/<run>/problems.jsonl]   # simulated students (Claude, `anthropic` dev dependency) work through problems with Minerva; transcripts in git-ignored qa-runs/, aggregates in qa-runs/history.jsonl, report with a fix list (docs/tutor-qa.md); `make tutor-qa-dry` runs it offline; `trend` prints solve rates over time
+uv run --with anthropic python scripts/tutor_qa.py run --minerva-url URL | --ollama-url URL --models a,b [--problems-api URL --apollo-repo PATH | --problems-file qa-runs/<run>/problems.jsonl]   # simulated students (Claude through `anthropic`, added with `--with`, not a workspace dependency) work through problems with Minerva; transcripts in git-ignored qa-runs/, aggregates in qa-runs/history.jsonl, report with a fix list (docs/tutor-qa.md); `make tutor-qa-dry` runs it offline; `trend` prints solve rates over time
 MINERVA_LLM_MODE=scripted ...             # run the API with the deterministic stand-in model (dev only)
 
 pnpm install                              # JS workspace
