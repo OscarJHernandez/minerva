@@ -261,7 +261,7 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - **Domain of x:** $x \in (0, \infty)$
 - **Check:** verdict: proved
 - **Check:** method, monotone pieces: the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end)
-- Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end).
+- Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end). It holds at every point of the domain where the expression is defined.
 
 #### Strictly positive? Not where the square vanishes
 

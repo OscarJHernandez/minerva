@@ -740,7 +740,7 @@
             "method, monotone pieces: the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end)"
           ],
           "notes": [
-            "Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end)."
+            "Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end). It holds at every point of the domain where the expression is defined."
           ]
         },
         {
