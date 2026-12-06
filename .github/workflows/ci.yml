@@ -30,6 +30,11 @@ jobs:
       images: ${{ steps.paths.outputs.images }}
       workflows: ${{ steps.paths.outputs.workflows }}
       deps: ${{ steps.paths.outputs.deps }}
+      # Gated test groups (`scripts/test_gates.json`): `gates` run inside the test shards, `heavy` (a JSON list) each get a job.
+      gates: ${{ steps.paths.outputs.gates }}
+      heavy: ${{ steps.paths.outputs.heavy }}
+      # true when every gate was selected: only such a pull-request run may attest its tree for Deploy (`ci-ok`).
+      complete: ${{ steps.paths.outputs.complete }}
       # The git tree this run checked out (on a pull request: the merge of its head into the base). `ci-ok`
       # records it, and the Deploy workflow skips its own CI run when main's tree is exactly this one.
       tree: ${{ steps.paths.outputs.tree }}
@@ -63,6 +68,17 @@ jobs:
             out images '^(deploy/|scripts/build-image\.sh$|pnpm-lock\.yaml$|uv\.lock$|(.*/)?(pyproject\.toml|package\.json)$|\.github/)'
             out deps '^(pnpm-lock\.yaml$|uv\.lock$|(.*/)?(pyproject\.toml|package\.json)$|\.github/)'
             out workflows '^\.github/'
+            # Heavy corpora (benchmarks, property suites, the capability record) run on a pull request only when the
+            # change can affect it. Everything else (a push to main, the Deploy workflow, a manual dispatch, a checkout
+            # without a parent to compare with) runs every one, and so does the nightly workflow.
+            every=$(python3 scripts/test_gates.py --all)
+            if [ "$EVENT" != pull_request ] || ! git rev-parse -q --verify 'HEAD^1' > /dev/null; then
+              selected="$every"
+            else
+              selected=$(git diff --name-only HEAD^1 HEAD | python3 scripts/test_gates.py)
+            fi
+            printf '%s\n' "$selected"
+            if [ "$selected" = "$every" ]; then echo complete=true; else echo complete=false; fi
           } | tee -a "$GITHUB_OUTPUT"
 
   python:
@@ -113,10 +129,18 @@ jobs:
           "$UV_PROJECT_ENVIRONMENT/bin/python" -c "import minerva_api.main"
 
   # The tests are spread over runner pods with MINERVA_TEST_SHARD=i/n (root `conftest.py`: every test belongs to
-  # exactly one shard, an unset variable runs everything). `ci-ok` needs every shard, so a shard that fails or is
-  # cancelled fails the run. The API tests are one more pod (`tests-api`): they drop and recreate the tables of their
-  # database in every test, so each xdist worker there has a database of its own (`services/api/tests/conftest.py`).
+  # exactly one shard, an unset variable runs everything). Test modules with a measured weight (the benchmark corpora and
+  # the slowest property suites, `scripts/shard_weights.json`) are dealt whole, heaviest first, onto the lightest shard;
+  # every other test is dealt by a hash of its id. `ci-ok` needs every shard, so a shard that fails or is cancelled
+  # fails the run. The API tests are spread the same way (`tests-api`): they drop and recreate the tables of their
+  # database in every test, so each xdist worker has a database of its own (`services/api/tests/conftest.py`).
   # `--durations` shows which tests to speed up next.
+  #
+  # Heavy corpora are gated (`scripts/test_gates.json`): on a pull request a gated module runs only when the change can
+  # affect it (`changes` decides, `scripts/test_gates.py`), inside the shards (`MINERVA_TEST_GATES`) or, for the two
+  # that need the whole engine or handbook, in a job of their own (`tests-heavy`, parallel to the shards). A push to
+  # main, the Deploy workflow, a manual dispatch and the nightly workflow (`extended.yml`, `MINERVA_TEST_TIER=extended`)
+  # run every one.
   tests:
     name: Tests (engine, handbook, scripts) ${{ matrix.shard }}/5
     needs: changes
@@ -140,16 +164,52 @@ jobs:
       - name: Tests, shard ${{ matrix.shard }} of 5
         env:
           MINERVA_TEST_SHARD: ${{ matrix.shard }}/5
+          MINERVA_TEST_GATES: ${{ needs.changes.outputs.gates }}
         # A test that hangs (shard 3 stalled at 92% until the job limit, twice) dumps every thread's stack
         # after 300 s, so the log names it instead of ending in a bare cancellation.
         run: uv run pytest -n 3 --dist loadfile --durations=15 -o faulthandler_timeout=300 --ignore=services/api
 
+  # The gated corpora that need the whole engine or handbook (`job: heavy` in `scripts/test_gates.json`): the capability
+  # record re-runs every example (in three processes), the handbook benchmarks run the whole handbook. One job per gate,
+  # started only when the change can affect it, in parallel with the shards.
+  tests-heavy:
+    name: Tests (${{ matrix.gate }})
+    needs: changes
+    if: ${{ needs.changes.outputs.python == 'true' && needs.changes.outputs.heavy != '[]' }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'minerva-runners' }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: ${{ fromJSON(needs.changes.outputs.heavy) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.13"
+      - run: uv sync --frozen
+      - name: Tests, gate ${{ matrix.gate }}
+        env:
+          GATE: ${{ matrix.gate }}
+          MINERVA_TEST_GATES: ${{ matrix.gate }}
+          MINERVA_CAPABILITIES_JOBS: "3"
+        run: |
+          # The gate's modules are plain paths, one word each.
+          # shellcheck disable=SC2046
+          uv run pytest -n 3 --dist loadfile --durations=15 $(uv run python scripts/test_gates.py --modules "$GATE")
+
   tests-api:
-    name: Tests (API)
+    name: Tests (API) ${{ matrix.shard }}/5
     needs: changes
     if: ${{ needs.changes.outputs.python == 'true' }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || 'minerva-runners' }}
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     env:
       # Forks have no PostgreSQL sidecar: the tests then use in-memory SQLite.
       MINERVA_TEST_DATABASE_URL: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'sqlite+pysqlite:///:memory:' || 'postgresql+psycopg://postgres@127.0.0.1:5432/postgres' }}
@@ -162,8 +222,10 @@ jobs:
           python-version: "3.13"
       - run: uv sync --frozen
       # 3 workers, one PostgreSQL database each (`database_url_for_tests` in services/api/tests/conftest.py, created
-      # on first use); `loadfile` keeps every test file on one worker. Serial, the suite took two pods and 6 to 8 minutes each.
-      - name: API tests
+      # on first use); `loadfile` keeps every test file on one worker. Each pod has its own PostgreSQL sidecar.
+      - name: API tests, shard ${{ matrix.shard }} of 5
+        env:
+          MINERVA_TEST_SHARD: ${{ matrix.shard }}/5
         run: uv run pytest -n 3 --dist loadfile --durations=15 services/api
 
   web:
@@ -374,7 +436,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [changes, python, tests, tests-api, web, e2e, lint, images, security]
+    needs: [changes, python, tests, tests-heavy, tests-api, web, e2e, lint, images, security]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -384,10 +446,11 @@ jobs:
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "::error::a required job ended as '$r'"; exit 1;; esac
           done
-      # Only a pull request from a branch of this repository, and only when both test suites ran: a docs-only
-      # change is not attested, so Deploy tests it. Read by `scripts/ci_tested_tree.py` (exact message required).
+      # Only a pull request from a branch of this repository, only when both test suites ran and only when every
+      # gated corpus ran: a docs-only or gated run is not attested, so Deploy runs everything on main's tree.
+      # Read by `scripts/ci_tested_tree.py` (exact message required).
       - name: Record which tree this run tested
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.python == 'true' && needs.changes.outputs.web == 'true' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.python == 'true' && needs.changes.outputs.web == 'true' && needs.changes.outputs.complete == 'true' }}
         env:
           TREE: ${{ needs.changes.outputs.tree }}
         run: |

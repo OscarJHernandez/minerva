@@ -5,9 +5,15 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.23 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
+COPY packages/engine/pyproject.toml packages/engine/pyproject.toml
+COPY packages/knowledge/pyproject.toml packages/knowledge/pyproject.toml
+COPY services/api/pyproject.toml services/api/pyproject.toml
+# The third-party dependencies first, from the manifests only: this layer (the slow one, minutes) is rebuilt only when
+# a dependency changes, and the layer cache serves it for every other commit. The workspace packages are not installed here.
+RUN uv sync --frozen --no-dev --no-editable --no-install-workspace --package minerva-api
 COPY packages packages
 COPY services services
-# Non-editable install of the API and its workspace dependencies, without dev tools.
+# Non-editable install of the API and its workspace packages, without dev tools (the dependencies are already there).
 RUN uv sync --frozen --no-dev --no-editable --package minerva-api
 
 FROM python:3.13-slim AS runtime

@@ -57,9 +57,14 @@ def test_tier_defaults_to_pr_and_rejects_unknown_values() -> None:
 # -- benchmark modules stay together ----------------------------------------------------------------
 BENCH = [
     f"packages/{pkg}/tests/test_{name}_benchmark.py::test_each_case[{i}]"
-    for pkg, name in [("engine", "vector"), ("engine", "geometry"), ("knowledge", "stat")]
+    for pkg, name in [
+        ("engine", "vector"),
+        ("engine", "geometry"),
+        ("knowledge", "stat"),
+        ("engine", "statmech"),
+    ]
     for i in range(40)
-] + [f"scripts/tests/test_capabilities.py::test_{i}" for i in range(4)]
+]
 
 
 @pytest.mark.parametrize("count", [1, 2, 5, 7])
@@ -78,6 +83,8 @@ def test_benchmark_modules_are_dealt_evenly_and_ordinary_modules_are_not_grouped
     assert sorted({shards[n] for n in BENCH}) == [1, 2, 3, 4]  # four modules, four shards
     assert MODULE.is_whole_module("packages/knowledge/tests/test_benchmark.py::test_x")
     assert not MODULE.is_whole_module("packages/engine/tests/test_simplify.py::test_benchmarks[1]")
+    # a module with a measured weight is dealt whole too, whatever its name
+    assert MODULE.is_whole_module("packages/engine/tests/test_vector_properties.py::test_x")
 
 
 def test_the_assignment_does_not_depend_on_collection_order() -> None:

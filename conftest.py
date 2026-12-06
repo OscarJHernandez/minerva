@@ -14,6 +14,11 @@ xdist worker computes the same partition. CI runs `--dist loadfile`, so one work
 owns each file and the corpus runs once per CI run. (`--dist loadgroup` with an `xdist_group` mark would keep the
 other files spread over the workers, but xdist 3.8 sets an attribute that pytest 9 no longer reads, so the mark is
 silently ignored.)
+
+Gated tests (`scripts/test_gates.json`, `scripts/test_gates.py`): heavy corpora that a pull request runs only when its
+change can affect them. CI sets `MINERVA_TEST_GATES` (comma separated names, `all`, or empty for none) and a gated module
+whose gate is not named is deselected; unset, as in a local run, every gated module runs, and so does the `extended`
+tier (the nightly workflow). A gate name that is not in the table is an error, never "run nothing".
 """
 
 from __future__ import annotations
@@ -28,8 +33,10 @@ import pytest
 
 SHARD_ENV = "MINERVA_TEST_SHARD"
 TIER_ENV = "MINERVA_TEST_TIER"
+GATES_ENV = "MINERVA_TEST_GATES"
 TIERS = ("pr", "extended")
 WEIGHTS_FILE = Path(__file__).resolve().parent / "scripts" / "shard_weights.json"
+GATES_FILE = Path(__file__).resolve().parent / "scripts" / "test_gates.json"
 DEFAULT_WEIGHT = 60.0  # seconds assumed for a whole module that has no entry yet
 
 
@@ -64,9 +71,9 @@ def module_of(nodeid: str) -> str:
 
 
 def is_whole_module(nodeid: str) -> bool:
-    """A module whose tests must stay together: benchmark corpora and the capability record."""
-    name = module_of(nodeid).rsplit("/", 1)[-1]
-    return "benchmark" in name or name == "test_capabilities.py"
+    """A module whose tests must stay together: a benchmark corpus, or any module with a measured weight."""
+    module = module_of(nodeid)
+    return "benchmark" in module.rsplit("/", 1)[-1] or module in load_weights()
 
 
 @cache
@@ -74,6 +81,41 @@ def load_weights() -> dict[str, float]:
     """Seconds per whole-module file from `scripts/shard_weights.json` (keys starting with `_` are comments)."""
     data = json.loads(WEIGHTS_FILE.read_text(encoding="utf-8"))
     return {k: float(v) for k, v in data.items() if not k.startswith("_")}
+
+
+@cache
+def load_gates() -> dict[str, list[str]]:
+    """Gate name -> test modules (`path.py`) or single tests (`path.py::test_name`) of `scripts/test_gates.json`."""
+    data = json.loads(GATES_FILE.read_text(encoding="utf-8"))
+    return {name: list(spec["modules"]) for name, spec in data["gates"].items()}
+
+
+def gate_of(nodeid: str) -> str | None:
+    """The gate a test belongs to, or None for a test that always runs."""
+    bare = nodeid.split("[", 1)[0]
+    for name, modules in load_gates().items():
+        for module in modules:
+            if bare == module or bare.startswith(module + "::") or module_of(bare) == module:
+                return name
+    return None
+
+
+def parse_gates(value: str | None) -> set[str]:
+    """`MINERVA_TEST_GATES`: names separated by commas, `all`, empty for none; unset (a local run) is `all`."""
+    known = set(load_gates())
+    if value is None:
+        return known
+    if not value.strip():
+        return set()
+    names = {part.strip() for part in value.split(",") if part.strip()}
+    if "all" in names:
+        return known
+    unknown = names - known
+    if unknown:
+        raise ValueError(
+            f"{GATES_ENV} names unknown gates {sorted(unknown)}; known: {', '.join(sorted(known))}"
+        )
+    return names
 
 
 def assign_shards(
@@ -106,11 +148,22 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         tier = parse_tier(os.environ.get(TIER_ENV))
     except ValueError as exc:
         raise pytest.UsageError(str(exc)) from None
+    try:
+        gates = parse_gates(os.environ.get(GATES_ENV))
+    except ValueError as exc:
+        raise pytest.UsageError(str(exc)) from None
     if tier == "pr":
-        slow = [item for item in items if item.get_closest_marker("extended")]
+
+        def skipped(item: pytest.Item) -> bool:
+            gate = gate_of(item.nodeid)
+            return bool(item.get_closest_marker("extended")) or (
+                gate is not None and gate not in gates
+            )
+
+        slow = [item for item in items if skipped(item)]
         if slow:
             config.hook.pytest_deselected(items=slow)
-            items[:] = [item for item in items if not item.get_closest_marker("extended")]
+            items[:] = [item for item in items if not skipped(item)]
     value = os.environ.get(SHARD_ENV)
     if value is None:
         return

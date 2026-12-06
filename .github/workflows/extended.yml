@@ -43,6 +43,13 @@ jobs:
           echo "hypothesis seed: $SEED"
           uv run pytest packages/engine packages/knowledge -n 3 --dist load --durations=15 \
             --hypothesis-seed="$SEED"
+      - name: Capability record, every example re-run through the engine
+        # Gated on a pull request (`scripts/test_gates.json`): it runs there only when the examples, the generator or
+        # engine and handbook source change. Here the extended tier runs it every night, and the other gated corpora
+        # (benchmarks, property suites) run in the step above for the same reason.
+        env:
+          MINERVA_CAPABILITIES_JOBS: "3"
+        run: uv run pytest scripts -n 0 --durations=5
       - name: Reference problems, every tier
         run: uv run python -m minerva_engine.reference_benchmark --check --tier extended
       - name: Corruption sweep, every corruption on every reference call

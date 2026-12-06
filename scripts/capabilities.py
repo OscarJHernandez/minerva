@@ -13,8 +13,10 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -2451,12 +2453,53 @@ RUNNERS = {
 EXAMPLE_TIMEOUT_SECONDS = 120.0
 
 
-def build() -> dict[str, Any]:
-    spec = yaml.safe_load(SOURCE.read_text())
+def _new_engine() -> tuple[Engine, KnowledgeBase]:
     # Generous on purpose: a result must not depend on how fast the machine is. With the default 10 s, five
     # examples near their limit turned into `resource_limit` on a slow or busy runner and the generated files
     # no longer matched. A call that really cannot finish is still stopped by its own size and step caps.
-    engine = Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS))
+    return Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS)), KnowledgeBase.load()
+
+
+def _worker(specs: list[dict[str, Any]], todo: Any, done: Any) -> None:
+    """A forked process: takes example numbers from `todo` until the sentinel, answers `(number, result | error)`."""
+    engine, kb = _new_engine()
+    while (number := todo.get()) is not None:
+        try:
+            done.put((number, RUNNERS[specs[number]["op"]](specs[number], engine, kb), None))
+        except BaseException as exc:  # reported to the parent, which raises it
+            done.put((number, None, f"{specs[number]['id']}: {type(exc).__name__}: {exc}"))
+
+
+def _run_parallel(specs: list[dict[str, Any]], jobs: int) -> list[dict[str, Any]]:
+    """The examples' results, in order, from `jobs` forked processes (each with an engine of its own)."""
+    context = get_context("fork")
+    todo, done = context.Queue(), context.Queue()
+    for number in range(len(specs)):
+        todo.put(number)
+    for _ in range(jobs):
+        todo.put(None)
+    workers = [context.Process(target=_worker, args=(specs, todo, done)) for _ in range(jobs)]
+    for worker in workers:
+        worker.start()
+    results: dict[int, dict[str, Any]] = {}
+    failure: str | None = None
+    for _ in range(len(specs)):
+        number, result, error = done.get()
+        if error is not None:
+            failure = failure or error
+        else:
+            results[number] = result
+    for worker in workers:
+        worker.join()
+    if failure is not None:
+        raise RuntimeError(failure)
+    return [results[number] for number in range(len(specs))]
+
+
+def build(jobs: int = 1) -> dict[str, Any]:
+    """Run every example and assemble the record. `jobs` > 1 runs the examples in that many processes (they are
+    independent: each has its own engine); the record is the same, in the same order, whatever `jobs` is."""
+    spec = yaml.safe_load(SOURCE.read_text())
     kb = KnowledgeBase.load()
     seen: set[str] = set()
     capabilities: list[dict[str, Any]] = []
@@ -2483,12 +2526,19 @@ def build() -> dict[str, Any]:
         seen.add(cap["id"])
         if cap["status"] == "planned" and cap.get("examples"):
             raise SystemExit(f"{cap['id']}: planned capabilities carry no examples")
-        examples = []
         for ex in cap.get("examples", []):
             if ex["id"] in seen:
                 raise SystemExit(f"duplicate example id {ex['id']}")
             seen.add(ex["id"])
-            examples.append(RUNNERS[ex["op"]](ex, engine, kb))
+    specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
+    if jobs > 1:
+        results = _run_parallel(specs, jobs)
+    else:
+        engine, _ = _new_engine()
+        results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]
+    by_id = {r["id"]: r for r in results}
+    for cap in spec["capabilities"]:
+        examples = [by_id[ex["id"]] for ex in cap.get("examples", [])]
         capabilities.append(
             {
                 "id": cap["id"],
@@ -2601,7 +2651,8 @@ def stale_outputs(data: dict[str, Any]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    data = build()
+    jobs = int(os.environ.get("MINERVA_CAPABILITIES_JOBS", "1"))
+    data = build(jobs)
     if "--check" in argv:
         stale = stale_outputs(data)
         if stale:
