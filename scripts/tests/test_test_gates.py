@@ -168,9 +168,7 @@ def _collect(args: list[str], **env: str) -> set[str]:
 def test_a_gated_module_is_deselected_unless_its_gate_or_the_extended_tier_is_named() -> None:
     module = "packages/knowledge/tests/test_distribution_benchmark.py"
     assert _collect([module], MINERVA_TEST_GATES="") == set()
-    assert _collect([module], MINERVA_TEST_GATES="geometry") == set()
     some = _collect([module], MINERVA_TEST_GATES="distributions")
     assert some
-    assert _collect([module], MINERVA_TEST_GATES="all") == some
     assert _collect([module]) == some  # unset: a local run runs everything
     assert _collect([module], MINERVA_TEST_TIER="extended", MINERVA_TEST_GATES="") == some

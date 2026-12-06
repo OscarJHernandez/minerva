@@ -16,7 +16,6 @@ import json
 import os
 import re
 import sys
-from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
@@ -2262,9 +2261,6 @@ RUNNERS = {
 EXAMPLE_TIMEOUT_SECONDS = 120.0
 
 
-_WORKER: dict[str, Any] = {}
-
-
 def _new_engine() -> tuple[Engine, KnowledgeBase]:
     # Generous on purpose: a result must not depend on how fast the machine is. With the default 10 s, five
     # examples near their limit turned into `resource_limit` on a slow or busy runner and the generated files
@@ -2272,11 +2268,40 @@ def _new_engine() -> tuple[Engine, KnowledgeBase]:
     return Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS)), KnowledgeBase.load()
 
 
-def _run_in_worker(example: dict[str, Any]) -> dict[str, Any]:
-    if not _WORKER:
-        _WORKER["engine"], _WORKER["kb"] = _new_engine()
-    result: dict[str, Any] = RUNNERS[example["op"]](example, _WORKER["engine"], _WORKER["kb"])
-    return result
+def _worker(specs: list[dict[str, Any]], todo: Any, done: Any) -> None:
+    """A forked process: takes example numbers from `todo` until the sentinel, answers `(number, result | error)`."""
+    engine, kb = _new_engine()
+    while (number := todo.get()) is not None:
+        try:
+            done.put((number, RUNNERS[specs[number]["op"]](specs[number], engine, kb), None))
+        except BaseException as exc:  # reported to the parent, which raises it
+            done.put((number, None, f"{specs[number]['id']}: {type(exc).__name__}: {exc}"))
+
+
+def _run_parallel(specs: list[dict[str, Any]], jobs: int) -> list[dict[str, Any]]:
+    """The examples' results, in order, from `jobs` forked processes (each with an engine of its own)."""
+    context = get_context("fork")
+    todo, done = context.Queue(), context.Queue()
+    for number in range(len(specs)):
+        todo.put(number)
+    for _ in range(jobs):
+        todo.put(None)
+    workers = [context.Process(target=_worker, args=(specs, todo, done)) for _ in range(jobs)]
+    for worker in workers:
+        worker.start()
+    results: dict[int, dict[str, Any]] = {}
+    failure: str | None = None
+    for _ in range(len(specs)):
+        number, result, error = done.get()
+        if error is not None:
+            failure = failure or error
+        else:
+            results[number] = result
+    for worker in workers:
+        worker.join()
+    if failure is not None:
+        raise RuntimeError(failure)
+    return [results[number] for number in range(len(specs))]
 
 
 def build(jobs: int = 1) -> dict[str, Any]:
@@ -2315,9 +2340,7 @@ def build(jobs: int = 1) -> dict[str, Any]:
             seen.add(ex["id"])
     specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
     if jobs > 1:
-        # Fork: the workers inherit the loaded modules; each makes its own engine on first use.
-        with ProcessPoolExecutor(max_workers=jobs, mp_context=get_context("fork")) as pool:
-            results = list(pool.map(_run_in_worker, specs, chunksize=1))
+        results = _run_parallel(specs, jobs)
     else:
         engine, _ = _new_engine()
         results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]
