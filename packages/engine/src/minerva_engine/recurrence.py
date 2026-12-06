@@ -1001,7 +1001,7 @@ def _message(solved: _Solved) -> str:
     v = checks.iteration or Verification()
     how = {
         "iteration": "iterating the recurrence from the conditions",
-        "boundary_system": "solving the recurrence with the conditions as a linear system and iterating on",
+        "boundary_system": "solving the recurrence with the conditions as a linear system, then iterating on,",
         "family_iteration": "iterating the recurrence from the formula's first values with sampled constants",
         None: "iteration",
     }[checks.method]
@@ -1011,7 +1011,7 @@ def _message(solved: _Solved) -> str:
         else "(numerical evidence: the symbolic residual was not shown to be 0)"
     )
     return (
-        f"Checked by {how} at {checks.samples} parameter samples, {v.numeric_points_agreed} of "
+        f"Checked by {how} at {checks.samples} parameter sample(s): {v.numeric_points_agreed} of "
         f"{v.numeric_points_checked} values agreeing to 40 digits, {proof}."
     )
 
