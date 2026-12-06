@@ -569,6 +569,14 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   time, and along the imaginary direction too for variables not declared real. A derivative with no
   complex derivative (`|z|`, `re`, `im`, conjugate) is `unsupported`, never a formula. Do not add a
   symbolic fallback or weaken `check_derivative` (its tests include a deliberately wrong candidate).
+  Real and imaginary parts (`complex_parts.py`): the parsers build `re`/`im`/`conjugate` unevaluated and `resolve`
+  evaluates them (SymPy's own rules) once the input is read, before any operation: with every symbol inside declared
+  real they become explicit real expressions (`Re((1+2i)(x+iy)^2)` = `x^2 - 4xy - y^2`), so their derivatives are
+  ordinary verified partial derivatives; a symbol that may be complex keeps `re(u)`, and its derivative stays
+  `unsupported` (never assume a variable real). The rewrite is compared with the written form at sample points
+  (`check_rewrite`: `evalf` of the written part, never `as_real_imag`; wrong twins of Im in `test_complex_parts.py`),
+  refused when it disagrees, and reported as a `complex_parts` normalization on differentiate, simplify, solve and
+  check_identity. Do not let an unevaluated part leave the parser.
   `differentiate` is a *partial* derivative: by `t` of an expression with velocities (`x_dot`, `x_ddot`) it is `unsupported`
   (it used to answer a verified 0) and points to `time_derivative` (`time_derivative.py`, mechanics group): the total
   derivative along a motion (chain rule over coordinates, velocities, time), shown only if a central difference of the
@@ -1293,7 +1301,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
   `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
-  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous.
+  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
+  `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
+  and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
+  The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the
+  conjugate of a real `x` would silently be `x`, so both are refused; a printed conjugate (`\overline{z}`) does not read back.
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants

@@ -60,6 +60,12 @@ TEXT_FUNCTION_ALIASES: dict[str, str] = {
     "Gamma": "gamma",
 }
 
+# Real part, imaginary part and complex conjugate: built unevaluated by `Builder.complex_part`, so that the tree is
+# what the user wrote, and evaluated (and checked) by `complex_parts.resolve` once the whole input is read. They are
+# call forms only (`re(z)` in text, `\operatorname{Re}(z)` / `\Re(z)` in LaTeX): `re` and `im` stay usable as
+# symbol names, so nothing that parsed before changes meaning.
+COMPLEX_PARTS: dict[str, type[sp.Function]] = {"re": sp.re, "im": sp.im, "conjugate": sp.conjugate}
+
 # Constants available by name in text; in LaTeX they come from commands.
 CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "I": sp.I, "oo": sp.oo}
 RESERVED_NAMES = (
@@ -198,6 +204,8 @@ class Builder:
                 raise ParseError(f"unknown assumption(s): {sorted(unknown)}")
             self._assumptions[name] = {item: True for item in items}
         self.symbols: dict[str, sp.Symbol] = {}
+        # Set when the input wrote a real part, imaginary part or conjugate (evaluated after parsing).
+        self.complex_parts = False
         # Denominators met while reading (SymPy may cancel them at once): see restrictions.py
         self.denominators: list[sp.Expr] = []
 
@@ -336,6 +344,15 @@ class Builder:
             return FUNCTIONS[canonical](argv[0])
         except (ValueError, TypeError) as exc:  # e.g. DiracDelta(I): not a real argument
             raise ParseError(f"{name} needs a real argument") from exc
+
+    def complex_part(self, name: str, argument: sp.Expr) -> sp.Expr:
+        """`re`, `im` or `conjugate` of `argument`, unevaluated (see `COMPLEX_PARTS`)."""
+        if not argument.is_commutative:
+            raise UnsupportedInput(
+                "real and imaginary parts of matrices or other noncommuting symbols are not supported"
+            )
+        self.complex_parts = True
+        return COMPLEX_PARTS[name](argument, evaluate=False)
 
     def log_base(self, argument: sp.Expr, base: sp.Expr) -> sp.Expr:
         return sp.log(argument, base)
