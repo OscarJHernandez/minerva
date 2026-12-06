@@ -764,7 +764,7 @@ class IntegrateArgs(SimplifyArgs):
     upper: str | None = Field(
         default=None,
         max_length=200,
-        description="Upper bound in LaTeX, like the lower one (\\infty, t^2).",
+        description="Upper bound in LaTeX: a number, \\infty, or in declared parameters (t^2).",
     )
     parameter: str | None = Field(
         default=None,
@@ -4183,7 +4183,8 @@ TOOLS: dict[str, Tool] = {
             "order up to 10 (mixed partials too). Every step is checked against an independent "
             "numerical derivative. Reports 'unsupported' where no complex derivative exists (for "
             "example |x| for a complex x: declare x real; \\operatorname{Re}/\\operatorname{Im} of real "
-            "variables are written out). By a vector or matrix: matrix_calculus.",
+            "variables are written out). By a vector or matrix: matrix_calculus "
+            "(gradient/jacobian/hessian).",
             DifferentiateArgs,
             run_differentiate,
         ),
