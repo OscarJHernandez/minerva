@@ -101,8 +101,7 @@ Input to tools is LaTeX: \\frac, \\sqrt, \\sin, ^, _ and so on. `e` and `i` are 
 """,
     """\
 For integrals call `integrate`: without bounds it gives an antiderivative, with both bounds a
-   definite integral (bounds may use parameters declared in `assumptions`); with `parameter` too, the
-   derivative of that integral by the parameter. Never substitute bounds into an antiderivative yourself. If the result is
+   definite integral. Never substitute bounds into an antiderivative yourself. If the result is
    `conditions_not_satisfied`, name the conditions and ask whether they hold. For a definite integral that
    depends on a parameter and that `integrate` could not evaluate (unsupported or not verified), see the rule on
    `creative_telescoping` below. The result's `strategy` lists techniques that apply (substitution, parts,

@@ -457,20 +457,19 @@ def differentiate_under_integral(
         if not check.passed and tidy != total:
             check = check_leibniz(f, x, t, low, high, total, None, deadline=deadline)
             tidy = total
+        if not check.passed:  # nothing of the candidate is returned, its parts included
+            return _fail(
+                Status.NOT_VERIFIED,
+                "A derivative was produced but the finite-difference check of the original integral "
+                f"did not confirm it, so it is not shown. {check.note}.",
+                **base,
+            )
         report = LeibnizReport(
             **report_parts,
             integral_evaluated=True,
             integral_value_latex=to_latex(inner_value),
             verification=check,
         )
-        if not check.passed:
-            return _fail(
-                Status.NOT_VERIFIED,
-                "A derivative was produced but the finite-difference check of the original integral "
-                f"did not confirm it, so it is not shown. {check.note}.",
-                leibniz=report.model_copy(update={"integral_value_latex": None}),
-                **base,
-            )
         return IntegrateResult(
             status=Status.OK,
             result_latex=to_latex(tidy),
@@ -485,17 +484,16 @@ def differentiate_under_integral(
         )
 
     check = check_leibniz(f, x, t, low, high, boundary, g, deadline=deadline)
-    report = LeibnizReport(**report_parts, verification=check)
     if not check.passed:
         return _fail(
             Status.NOT_VERIFIED,
             "The Leibniz form could not be confirmed by the finite-difference check of the "
             f"original integral, so it is not shown. {check.note}.",
-            leibniz=report,
             **base,
         )
+    report = LeibnizReport(**report_parts, verification=check)
     representation = (
-        sp.Add(boundary, inner_integral, evaluate=False) if boundary != 0 else (inner_integral)
+        sp.Add(boundary, inner_integral, evaluate=False) if boundary != 0 else inner_integral
     )
     return IntegrateResult(
         status=Status.OK,

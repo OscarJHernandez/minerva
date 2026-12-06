@@ -218,3 +218,13 @@ def test_continuity_condition_ladder() -> None:
     assert continuity_condition(sp.sqrt(X), X, sp.Integer(0), sp.Integer(1)) == "x > 0"
     assert continuity_condition(sp.log(X), X, sp.Integer(1), sp.Integer(2)) is None
     assert continuity_condition(sp.tan(X), X, sp.Integer(0), sp.Integer(1)) is not None
+
+
+def test_a_candidate_that_is_not_verified_shows_nothing(engine: Engine) -> None:
+    # e^{t x^3} up to t: at the larger sampled t the integrand exceeds the quadrature's range, which
+    # counts as no agreement. Neither the derivative nor any part of the Leibniz form is returned.
+    result = leibniz(engine, r"\exponentialE^{t x^3}", "0", "t", t=["positive"])
+    assert result.status is Status.NOT_VERIFIED
+    assert result.result_latex is None and result.representation_latex is None
+    assert result.leibniz is None
+    assert "not reliable" in result.message
