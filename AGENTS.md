@@ -1167,7 +1167,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   symmetric part), and `2G - diag(G)` is a separately verified, labelled alternative; the unconstrained gradient is never
   returned for a symmetric variable. `inv`, `logdet` and the derivative of `det` of a matrix need it declared invertible
   (`invertibility_not_declared`); declarations are checked against explicit entries; products are never reordered; a 1x1
-  product is a scalar factor and an ambiguous grouping is refused. `logdet` means log |det|. The symbolic leg is not run.
+  product is a scalar factor (so is a declared 1x1 matrix such as `beta`, as one factor, when the chain is not conformable with it) and an
+  ambiguous grouping is refused; a product whose shapes fit no grouping is still a shape error. A name that is not in `matrices` is a scalar
+  symbol (assumptions on it are accepted and, over the reals, change nothing); a name in `matrices` that also carries scalar assumptions is refused
+  with the fix (remove it from `matrices`, or drop the assumption), never read as a scalar. `m^T`, `X^{T}`, `(x - m)^\top`, `inv(A)^T` is read as
+  `transpose(...)` only after a declared matrix/vector, `inv(...)`/`transpose(...)` or a parenthesised expression that mentions a declared
+  matrix, and only when `T` is neither a declared matrix nor a symbol with assumptions (`matrix/transpose_notation.py`; a `Normalization` of kind
+  `transpose_notation` on the result's `reading`; inverse: corruption operator `syntax:transpose_notation`, run on gradient calls by
+  `test_argument_corruption.py` because the PR-tier benchmark has no gradient reference call); any other `^T` is refused with "write
+  transpose(m)". LaTeX in a gradient call is refused with the plain-text form (`mexpr.plain_text_form`, a hint, never run), and a definition list
+  or an equation (`Sigma = ..., m = ...`) with "send one expression; define Sigma as a matrix or substitute it". `logdet` means log |det|. The symbolic leg is not run.
   Matrix-valued functions have no gradient here (`non_scalar_gradient`).
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
