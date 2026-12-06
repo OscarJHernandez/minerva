@@ -454,7 +454,8 @@ To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the La
     "numeric": (
         """\
 Arithmetic on given numbers (a value at given numbers, a mean or variance, a distance or nearest center, a
-   precision, recall or F1) is `evaluate_numeric`, never mental arithmetic, however small. Pass only numbers the
+   precision, recall or F1, a least-squares fit, a sum over data rows) is `evaluate_numeric`, never mental
+   arithmetic or one number at a time, however small. Pass only numbers the
    user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
@@ -478,7 +479,7 @@ GROUP_ROUTER: dict[str, str] = {
     "identity": "`check_identity`: is A = B true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "numeric": "arithmetic on the user's numbers (values at given numbers, means, variances, distances, precision/recall/F1): `evaluate_numeric`.",
+    "numeric": "arithmetic on the user's numbers (values at given numbers, means, variances, distances, precision/recall/F1, least squares, row sums): `evaluate_numeric`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -496,7 +497,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on the user's numbers: values at given numbers, mean/variance/median of a list, distances and nearest centers, precision/recall/F1",
+    "numeric": "exact arithmetic on the user's numbers: values at given numbers, mean/variance/median of a list, distances and nearest centers, precision/recall/F1, least-squares regression, row sums",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -540,7 +541,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
     "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
 }
 
 

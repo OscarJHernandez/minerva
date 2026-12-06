@@ -12,7 +12,9 @@ export const NUMERIC_REASON_TEXT: Record<NumericReason, string> = {
     "The expression is not defined at these values (for example a division by zero): there is no number.",
   nothing_to_compute: "The numbers for this computation were not given.",
   dimension_mismatch: "The points do not all have the same number of coordinates.",
-  too_few_data: "There are not enough points for distances.",
+  too_few_data: "There are not enough points or rows for this computation.",
+  rank_deficient:
+    "The predictor columns are linearly dependent, so the least-squares fit is not unique and none is shown.",
   routes_disagree:
     "The exact computation and the independent check did not agree, so no value is shown.",
   resource_limit: "The computation reached a resource limit.",
@@ -23,6 +25,8 @@ const HEADING: Record<NumericResult["action"], string> = {
   summary: "Summary of the data",
   distances: "Distances",
   classification: "Precision, recall and F1",
+  regression: "Least-squares fit",
+  evaluate_rows: "Value for each row",
 };
 
 /**
