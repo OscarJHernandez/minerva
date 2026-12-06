@@ -1151,6 +1151,49 @@ def _title(text: str) -> str:
     return short[: short.rfind("$")] if short.count("$") % 2 else short
 
 
+KEEPALIVE_SECONDS = 15.0
+KEEPALIVE = ": keepalive\n\n"  # an SSE comment: every client ignores it (apps/web/src/lib/sse.ts)
+
+
+async def _with_keepalive(
+    events: AsyncIterator[dict[str, Any]], seconds: float = KEEPALIVE_SECONDS
+) -> AsyncIterator[dict[str, Any] | None]:
+    """The agent's events, with None whenever `seconds` pass without one.
+
+    The agent runs in ONE task that feeds a queue, so its context variables (the tracer, the engine observer)
+    hold across its steps exactly as when it was iterated directly; waiting for the queue never interrupts a
+    slow model call. When the consumer goes away (a closed tab, Stop), the task is cancelled, as before."""
+    queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+
+    async def pump() -> None:
+        try:
+            async for event in events:
+                await queue.put(("event", event))
+        except BaseException as exc:  # handed to the consumer, which re-raises it
+            await queue.put(("error", exc))
+            return
+        await queue.put(("end", None))
+
+    task = asyncio.ensure_future(pump())
+    try:
+        while True:
+            try:
+                kind, item = await asyncio.wait_for(queue.get(), timeout=seconds)
+            except TimeoutError:
+                yield None
+                continue
+            if kind == "end":
+                return
+            if kind == "error":
+                raise item
+            yield item
+    finally:
+        if not task.done():
+            task.cancel()
+            with contextlib.suppress(BaseException):
+                await task
+
+
 def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -1234,7 +1277,9 @@ async def send_message(
     turn.apply_to(ctx)
     limits = AgentLimits(
         max_steps=settings.agent_max_steps,
-        max_seconds=settings.agent_max_seconds,
+        max_seconds=(
+            settings.agent_max_seconds_thinking if params.think else settings.agent_max_seconds
+        ),
         max_tool_calls=settings.agent_max_tool_calls,
     )
     trace_id = (
@@ -1278,15 +1323,22 @@ async def send_message(
                     "user",
                     {"equations": user_equations, "references": shown_references},
                 )
-            async for event in run_agent(
-                llm,
-                history,
-                ctx,
-                limits,
-                **turn.agent_kwargs(),
-                params=params,
-                info=info,
+            async for event in _with_keepalive(
+                run_agent(
+                    llm,
+                    history,
+                    ctx,
+                    limits,
+                    **turn.agent_kwargs(),
+                    params=params,
+                    info=info,
+                )
             ):
+                if event is None:
+                    # Nothing arrived for KEEPALIVE_SECONDS (the model is thinking): an SSE comment keeps
+                    # proxies (Cloudflare closes an idle response after ~100 s) from dropping the reply.
+                    yield KEEPALIVE
+                    continue
                 if event["event"] == "text":
                     if arrived and isinstance(arrived[-1], str):
                         arrived[-1] += event["data"]["delta"]

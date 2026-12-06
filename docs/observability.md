@@ -106,6 +106,7 @@ Settings (see `.env.example`):
 | `MINERVA_AGENT_EVENTS` | `summary` | `off`: only the request lines. `summary`: one `agent.completed` event per request, plus a `tool.failed` or `tool.declined` line for every tool call that did not succeed. `all`: every event |
 | `MINERVA_AGENT_MAX_STEPS` | 6 | model calls per answer |
 | `MINERVA_AGENT_MAX_SECONDS` | 180 | wall clock per answer |
+| `MINERVA_AGENT_MAX_SECONDS_THINKING` | 420 | wall clock per answer when thinking is requested; the chat stream sends an SSE comment every 15 s while nothing else arrives, so a proxy does not drop a reply during a long thinking call |
 | `MINERVA_AGENT_MAX_TOOL_CALLS` | 12 | tool calls per answer |
 
 The stored trace and its events are kept at every setting; the setting only controls the server log.
