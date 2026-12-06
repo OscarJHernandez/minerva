@@ -1069,6 +1069,10 @@ EXCLUDED_WITH_REASON: dict[str, str] = {
     "motion": (
         "a numerical solution of the user's own Lagrangian; the only formula it displays is that input, quoted"
     ),
+    "inequality": (
+        "a verdict on the user's own inequality and domain: it displays no formula of its own to refer to (the "
+        "counterexample is an exact point, the proof a method); nothing is numbered, so no handle, no `@eN` and no `@rN`"
+    ),
     "plot": (
         "a plot is a picture of samples, not an equation, and not proof; nothing in it is numbered, so no "
         "handle, no `@eN` and no `@rN`"

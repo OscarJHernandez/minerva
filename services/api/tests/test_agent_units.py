@@ -237,6 +237,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "load_tools",  # asks for more tools; computes nothing
             "simplify",
             "check_identity",  # a verdict on one stated equation; computes nothing of its own
+            "check_inequality",  # a verdict on one stated inequality on the user's own domain
             "differentiate",
             "time_derivative",
             "series",

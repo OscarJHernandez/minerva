@@ -39,6 +39,7 @@ class Card(BaseModel):
     type: Literal[
         "simplify",
         "identity",
+        "inequality",
         "differentiate",
         "series",
         "integrate",

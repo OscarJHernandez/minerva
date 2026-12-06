@@ -4912,6 +4912,8 @@ SCALAR_TOOLS = frozenset(
         # decides whether one stated equation holds by sampling commuting numbers: on `(A+B)^2 = A^2 + 2AB + B^2`
         # with A and B matrices it "proved" a false identity and the loop marked it verified (A-009)
         "check_identity",
+        # an inequality on a stated domain: sampling commuting numbers decides nothing for a declared matrix
+        "check_inequality",
         "distribution",
         "ode_analyze",
         "ode_solve_symbolic",
@@ -5319,6 +5321,22 @@ TOOLS["evaluate_numeric"] = Tool(
     "(division by zero): never report NaN or a value there.",
     NumericArgs,
     run_evaluate_numeric,
+)
+
+from .inequality_tools import CheckInequalityArgs, run_check_inequality  # noqa: E402
+
+TOOLS["check_inequality"] = Tool(
+    "check_inequality",
+    'Is ONE inequality or sign condition the user stated true on the domain THE USER stated? For "is it '
+    'positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound or a tail estimate. The domain '
+    "(an interval per variable, or a stated sign) is the user's: ask if it is missing, never choose one. Returns "
+    "proved (a symbolic proof, with its method), a counterexample (an exact rational point inside the domain "
+    "where it fails, or where a strict inequality becomes an equality), or numerically supported (no violation "
+    "found; evidence, not proof). A pole or a point where the expression is not real is never a counterexample. "
+    "Refuses a symbol with no stated domain, bounds that are not numbers, an equation (use check_identity), "
+    "integers and matrices.",
+    CheckInequalityArgs,
+    run_check_inequality,
 )
 
 from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402
