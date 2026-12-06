@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1023 corrupted calls over 176 reference calls (38 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1010 recovered without a model call (98.7%), 13 diagnosed.
+1027 corrupted calls over 177 reference calls (39 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1014 recovered without a model call (98.7%), 13 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,9 +18,9 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | shape:list_as_string | 44 | 0 | 42 | 2 | 0 | 0 |
 | shape:number_as_string | 5 | 5 | 0 | 0 | 0 | 0 |
 | syntax:braced_exponent | 3 | 3 | 0 | 0 | 0 | 0 |
-| transport:code_fence | 145 | 0 | 145 | 0 | 0 | 0 |
-| transport:dollar_wrapper | 145 | 0 | 145 | 0 | 0 | 0 |
-| transport:doubled_backslash | 104 | 0 | 104 | 0 | 0 | 0 |
+| transport:code_fence | 146 | 0 | 146 | 0 | 0 | 0 |
+| transport:dollar_wrapper | 146 | 0 | 146 | 0 | 0 | 0 |
+| transport:doubled_backslash | 105 | 0 | 105 | 0 | 0 | 0 |
 | transport:markdown_escape | 89 | 0 | 89 | 0 | 0 | 0 |
-| transport:trailing_period | 117 | 0 | 117 | 0 | 0 | 0 |
+| transport:trailing_period | 118 | 0 | 118 | 0 | 0 | 0 |
 | transport:unicode_look_alikes | 112 | 0 | 112 | 0 | 0 | 0 |

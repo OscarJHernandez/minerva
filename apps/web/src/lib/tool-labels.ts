@@ -30,6 +30,7 @@ export const TOOL_LABEL: Record<string, string> = {
   plot: "Sampling the curve (a plot shows samples, it proves nothing)",
   multivariate_normal: "Computing with the bivariate Normal and checking by quadrature",
   solve_polynomial: "Solving and verifying the roots",
+  minimal_polynomial: "Finding the minimal polynomial and checking it to 120 digits",
   analyze_lagrangian: "Deriving equations of motion and checking symmetries",
   integrate_motion: "Integrating the equations of motion and verifying the run",
   expand_motion: "Expanding the equations of motion about the equilibrium",

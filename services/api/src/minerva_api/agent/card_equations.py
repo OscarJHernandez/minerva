@@ -1032,6 +1032,9 @@ SINGLE_RESULT = frozenset(
         "approximation",
         # `tensor`: one canonical form, numbered as a whole through its top-level `result_latex`.
         "tensor",
+        # `algebraic`: one minimal polynomial (or a product with rational coefficients), numbered as a whole through its
+        # top-level `result_latex`; a product with an irrational coefficient has no `result_latex` and no number.
+        "algebraic",
         "step",
         "identities",
         "entries",

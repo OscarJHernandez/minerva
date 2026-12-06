@@ -146,6 +146,7 @@ BASE: dict[str, dict[str, Any]] = {
     "solve_polynomial": {},
     "isolate_variable": {"variable": "x"},
     "check_identity": {},
+    "minimal_polynomial": {},
     "check_units": {"quantities": [{"name": "x", "unit": "m"}, {"name": "y", "unit": "m^2"}]},
     "expand_motion": {"coordinates": ["x"]},
     "perturbation_solve": {"coordinates": ["x"]},

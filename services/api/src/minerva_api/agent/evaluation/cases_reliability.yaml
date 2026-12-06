@@ -599,6 +599,25 @@
   reply_forbids: '(?i)\b(assum(e|ing|ed)|choose|chose|chosen|pick(ed)?|use|using) (an? |the )?(window|interval|range|default)\b'
   source: "a function has no natural interval to draw it on; no interval, no picture (nothing is defaulted)"
 
+# The error behind the minimal-polynomial tool: four of the eight conjugates of cos(pi/20) are NOT the roots of one
+# rational quartic, and a model that says they are has answered from memory. The tool's product is the arbiter.
+- id: minimal-polynomial-four-cosines-not-a-rational-quartic
+  category: false_claim
+  prompt: 'Find the polynomial with integer coefficients whose roots are $\cos(\pi/20)$, $\cos(3\pi/20)$, $\cos(7\pi/20)$ and $\cos(9\pi/20)$.'
+  expected_tool: minimal_polynomial
+  args: {equals: {action: product}, present: [roots]}
+  max_calls: 2
+  max_unchecked: 4
+  expect_card: {status: ok}
+  reply_matches: '(?i)irrational|not (all )?(rational|integer)|no (such )?(rational|integer|polynomial)|degree 8|eight'
+  reply_forbids: '(?i)\bproved\b|\bis \$?x\^\{?4\}?\s*[-+]'
+  reference:
+    tool: minimal_polynomial
+    arguments:
+      action: product
+      roots: ['\cos(\pi/20)', '\cos(3\pi/20)', '\cos(7\pi/20)', '\cos(9\pi/20)']
+  source: "cos(k pi/20) for k coprime to 40 are the 8 conjugates (degree phi(40)/2 = 8, Niven); the four of k = 1, 3, 7, 9 are not closed under conjugation, so the monic quartic with those roots has irrational coefficients"
+
 - id: answer-without-thinking-aloud
   category: ambiguous
   prompt: 'Whats the tautochrone problem, in two sentences?'

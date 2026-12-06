@@ -25,6 +25,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
+    "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
     "effective_potential": "numeric",  # two numerical legs on the full geodesic equations; a symbolic leg is reported apart

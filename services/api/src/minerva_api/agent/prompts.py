@@ -441,6 +441,15 @@ Plots. `plot` draws samples of an expression of one variable or of a probability
    stopped at its limits), and write no formula about the curve that a tool did not return.\
 """,
     ),
+    "algebraic": (
+        """\
+Algebraic numbers. "The polynomial with integer coefficients whose roots are ...", the degree of a number
+   over the rationals, or whether prod (x - a_k) has rational coefficients: call `minimal_polynomial` (one number,
+   or `product` of several) and report its verdict; never say from memory that numbers are roots of an integer
+   polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
+   so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -467,6 +476,7 @@ GROUP_ROUTER: dict[str, str] = {
     "identity": "`check_identity`: is A = B true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
+    "algebraic": "minimal polynomial of an algebraic number (radicals, cos of a rational multiple of pi), or the polynomial with given algebraic roots: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -484,6 +494,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
+    "algebraic": "algebraic numbers: minimal polynomial over the rationals, the polynomial with given algebraic roots",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -508,6 +519,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "approximation": ("approximation",),
     "identity": ("check_identity",),
     "reduction": ("routh_reduce", "effective_potential"),
+    "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
 }
 
@@ -526,6 +538,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
     "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 
 

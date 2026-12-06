@@ -59,6 +59,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     # Equation required: the tool reads `left = right` and refuses a bare expression.
     ("solve_polynomial", "equation"): ("equation_required", "needs `left = right`"),
     ("isolate_variable", "equation"): ("equation_required", "needs `left = right`"),
+    ("minimal_polynomial", "latex"): (
+        "expression_only",
+        "the number is parsed as an expression; an `=` is a parse error",
+    ),
     ("check_identity", "latex"): ("equation_required", "needs one equation with a single `=`"),
     ("check_units", "equation"): ("equation_required", "needs an equation with an `=` sign"),
     # Not classified: no check. The reason says what was not established.
