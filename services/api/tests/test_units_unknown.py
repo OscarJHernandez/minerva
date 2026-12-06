@@ -184,3 +184,70 @@ def test_the_label_never_changes_the_computation(ctx: ToolContext) -> None:
         == stated_all.card.data["report"]["derived"]
         == none_stated.card.data["report"]["derived"]
     )
+
+
+# --- statistics: a variance written sigma^2, and the moments (tutoring benchmark) ------------------
+def test_a_variance_written_sigma_squared_through_the_tool(ctx: ToolContext) -> None:
+    """The call that failed with "Each unknown must be a distinct name": sigma^2 = Var(X), X in metres.
+    By hand: Var(X) is m^2, so sigma is m."""
+    sent = {
+        "equation": r"\sigma^2 = \operatorname{Var}(X)",
+        "quantities": [{"name": "X", "unit": "m"}],
+        "unknown": [r"\sigma^2"],
+    }
+    fixed, _ = repair_arguments(UnitsCheckArgs, sent)
+    out = execute("check_units", fixed, ctx)
+    assert out.status == "ok" and out.arguments_valid
+    assert "dimension of sigma, given these inputs: [m]" in out.for_model
+    assert "sigma^2 has dimension m^2" in out.for_model
+    assert r"note: The unknown \sigma^2 was read as the name sigma." in out.for_model
+
+
+def test_a_variance_given_the_dimension_of_its_quantity_is_not_consistent(
+    ctx: ToolContext,
+) -> None:
+    out = execute(
+        "check_units",
+        {
+            "equation": r"s = \operatorname{Var}(X)",
+            "quantities": [{"name": "s", "unit": "m"}, {"name": "X", "unit": "m"}],
+        },
+        ctx,
+    )
+    assert out.status == "ok" and "consistent=False" in out.for_model
+
+
+def test_mean_covariance_and_standard_deviation_through_the_tool(ctx: ToolContext) -> None:
+    equation = (
+        r"\rho = \frac{\operatorname{Cov}(X, Y)}{\operatorname{SD}(X)\,\operatorname{SD}(Y)}"
+        r" + \frac{\mathbb{E}[X]}{\mathbb{E}[X]}"
+    )
+    out = execute(
+        "check_units",
+        {
+            "equation": equation,
+            "quantities": [{"name": "X", "unit": "kg"}, {"name": "Y", "unit": "s"}],
+            "unknown": ["rho"],
+        },
+        ctx,
+    )
+    assert out.status == "ok" and "dimension of rho, given these inputs: [1]" in out.for_model
+
+
+@pytest.mark.parametrize(
+    ("query", "entry"),
+    [
+        (
+            "motional emf rod rotating about one end in uniform magnetic field",
+            "em.induction.rotating_rod_emf",
+        ),
+        ("Bonferroni inequality union bound probability", "prob.union_bound"),
+        ("implicit function theorem Jacobian condition", "deriv.implicit_function_2x2"),
+    ],
+)
+def test_the_tutoring_queries_find_handbook_entries(
+    ctx: ToolContext, query: str, entry: str
+) -> None:
+    out = execute("search_handbook", {"query": query}, ctx)
+    assert out.status != "no_results"
+    assert out.card.data["entries"][0]["id"] == entry

@@ -157,6 +157,7 @@ class Builder:
         jets: JetBinding | None = None,
         allow_sums: bool = False,
         random_variables: Iterable[str] = (),
+        moment_notation: bool = False,
     ) -> None:
         self.limits = limits or Limits()
         # Declared dependent functions and their derivatives (operation `variation` only).
@@ -166,6 +167,9 @@ class Builder:
         self.allow_sums = allow_sums
         # Names of random variables (expectation, variance, covariance); empty: E[...] is refused.
         self.random = frozenset(random_variables)
+        # `check_units` only: also read a plain `E[X]` and `SD(X)` / `std(X)` (as the square root of the
+        # variance) among the moments of the random variables.
+        self.moment_notation = moment_notation
         for name in self.random:
             if not _SYMBOL_RE.match(name) or name in RESERVED_NAMES or len(name) > SYMBOL_NAME_MAX:
                 raise ParseError(f"invalid random variable name {name!r}")
@@ -482,6 +486,11 @@ class Builder:
     def covariance(self, a: sp.Expr, b: sp.Expr) -> sp.Expr:
         self._random_arguments("Cov(…)", a, b)
         return Covariance(a, b)
+
+    def standard_deviation(self, arg: sp.Expr) -> sp.Expr:
+        """SD(X), read as sqrt(Var(X)): the same quantity, so nothing about it is assumed."""
+        self._random_arguments("SD(…)", arg)
+        return sp.sqrt(Variance(arg))
 
     # -- final guards ------------------------------------------------------------------
     def check_tree(self, expr: sp.Basic) -> None:

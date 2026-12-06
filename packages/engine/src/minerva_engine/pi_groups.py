@@ -29,6 +29,7 @@ from typing import Literal
 import sympy as sp
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .build import RESERVED_NAMES
 from .claims import split_equation
 from .dimension_solver import Condition, affine_latex, affine_text, solve_unknown_dimensions
 from .dimensions import (
@@ -38,6 +39,7 @@ from .dimensions import (
     DimensionError,
     UnsupportedDimensionConstruct,
     dim_latex,
+    dim_pow,
     dim_text,
     dimension_of,
     is_quantity_kind,
@@ -45,6 +47,7 @@ from .dimensions import (
     read_unit,
 )
 from .errors import MinervaMathError
+from .indexed.randoms import Covariance, Expectation, Variance
 from .latexparse import _GREEK, _GREEK_NAME, parse_latex
 from .latexprint import to_latex
 from .models import SYMBOL_NAME_MAX, Limits, Status
@@ -773,6 +776,32 @@ def _only_function_arguments(name: str, parsed: list[sp.Expr]) -> list[str]:
     return sorted(heads)
 
 
+# An unknown written as a power of a name (`sigma^2`, `\\sigma^{2}`, `sigma**2`): the unknown is the name.
+_UNKNOWN_POWER = re.compile(
+    r"^(?P<base>.+?)\s*(?:\^\s*(?:\{\s*(?P<braced>[0-9]{1,2})\s*\}|(?P<digit>[0-9]))|\*\*\s*(?P<star>[0-9]{1,2}))$"
+)
+
+
+def unknown_name(text: str) -> tuple[str, int] | None:
+    """The name an entry of `unknown` asks about, and the power it was written with: `sigma` and `\\sigma` are
+    (sigma, 1); `sigma^2`, `\\sigma^{2}` and `sigma**2` are (sigma, 2), because a variance is usually written
+    `\\sigma^2` and its dimension fixes that of `sigma`. None when `text` is not one of those spellings (a
+    power below 2, a product, a function). A spelling repair, never a reading of a formula: the equation is
+    parsed as written, and the dimension of `sigma` is found from every place it occurs there."""
+    body = text.strip()
+    if len(body) >= 2 and body[0] == body[-1] == "$":
+        body = body[1:-1].strip()
+    power = 1
+    match = _UNKNOWN_POWER.match(body)
+    if match is not None:
+        power = int(match["braced"] or match["digit"] or match["star"])
+        body = match["base"].strip()
+        if power < 2:
+            return None
+    name = body if _NAME.match(body) and len(body) <= SYMBOL_NAME_MAX else plain_quantity_name(body)
+    return None if name is None else (name, power)
+
+
 def _refusal(code: InputCode, field_name: str, symbols: list[str]) -> InputDiagnostic:
     return InputDiagnostic(code=code, field=field_name, symbols=symbols, recoverable=True)
 
@@ -789,7 +818,13 @@ def check_units(
     shown only if the ordinary check below, which shares no code with the solver, accepts the equation with
     it put in.
     """
-    unknown = list(unknown or [])
+    asked = list(unknown or [])
+    read = [unknown_name(u) for u in asked]
+    unknown = [r[0] if r is not None else u for r, u in zip(read, asked, strict=True)]
+    # Unknowns written as a power or in LaTeX (`\\sigma^2`): the name, the spelling and the power, for the notes.
+    respelled = [
+        (r[0], u, r[1]) for r, u in zip(read, asked, strict=True) if r is not None and r[0] != u
+    ]
 
     def fail(
         status: Status, message: str, diagnostic: InputDiagnostic | None = None
@@ -807,8 +842,8 @@ def check_units(
     if bad or len(set(unknown)) != len(unknown) or set(unknown) & set(names):
         return fail(
             Status.PARSE_ERROR,
-            "Each unknown must be a distinct name (letters, digits, underscores) with no entry in "
-            "quantities.",
+            "Each unknown must be a distinct name (letters, digits, underscores; sigma^2 is read as sigma) "
+            "with no entry in quantities.",
         )
     for q in quantities:
         if q.kind is not None and not is_quantity_kind(q.kind):
@@ -824,7 +859,12 @@ def check_units(
         return fail(Status.PARSE_ERROR, "Write an equation with an = sign.")
     try:
         readings, dims = _read_quantities(quantities)
-        parsed = [parse_latex(s, {}, limits) for s in sides]
+        # Every described name may stand inside E[...], Var(...), Cov(..., ...) or SD(...).
+        moments = [n for n in [*names, *unknown] if n not in RESERVED_NAMES]
+        parsed = [
+            parse_latex(s, {}, limits, random_variables=moments, moment_notation=True)
+            for s in sides
+        ]
     except MinervaMathError as exc:
         return fail(Status.PARSE_ERROR, str(exc))
     units = {n: d for n, d in zip(names, dims, strict=True)}
@@ -860,6 +900,17 @@ def check_units(
             "wrong as written."
         ],
     )
+    for name, spelling, _ in respelled:
+        report.notes.append(f"The unknown {spelling} was read as the name {name}.")
+    if any(
+        isinstance(p, Expectation | Variance | Covariance)
+        for e in parsed
+        for p in sp.preorder_traversal(e)
+    ):
+        report.notes.append(
+            "Moments were read by their dimension: E[X] and SD(X) have the dimension of X, Var(X) its "
+            "square and Cov(X, Y) the product of the two."
+        )
     if unknown:
         if len(parsed) != 2:
             return fail(Status.UNSUPPORTED, "Finding an unknown needs an equation with two sides.")
@@ -952,6 +1003,11 @@ def check_units(
         report.message += (
             " "
             + "; ".join(f"{u} has dimension {dim_text(units[u])}" for u in unknown)
+            + "".join(
+                f" (so {name}^{power} has dimension {dim_text(dim_pow(units[name], Fraction(power)))})"
+                for name, _, power in respelled
+                if power > 1
+            )
             + ", given the dimensions of the other quantities."
         )
     return report

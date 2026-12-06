@@ -19,6 +19,7 @@ from fractions import Fraction
 import sympy as sp
 
 from .errors import MinervaMathError, ParseError
+from .indexed.randoms import Covariance, Expectation, Variance
 from .textparse import parse_text
 
 BASE_UNITS = ("kg", "m", "s", "A", "K", "mol", "cd")
@@ -297,6 +298,14 @@ def dimension_of(expr: sp.Expr, units: dict[str, Dim]) -> Dim:
         return dim_pow(base, _fraction(expr.exp))
     if isinstance(expr, sp.Abs):
         return dimension_of(expr.args[0], units)
+    # Moments of a random quantity (only `check_units` parses them): a mean has the quantity's dimension, a
+    # variance its square, a covariance the product of the two.
+    if isinstance(expr, Expectation):
+        return dimension_of(expr.args[0], units)
+    if isinstance(expr, Variance):
+        return dim_pow(dimension_of(expr.args[0], units), Fraction(2))
+    if isinstance(expr, Covariance):
+        return dim_mul(dimension_of(expr.args[0], units), dimension_of(expr.args[1], units))
     if isinstance(expr, sp.Function) and len(expr.args) == 1:
         arg = dimension_of(expr.args[0], units)
         if arg != ZERO:

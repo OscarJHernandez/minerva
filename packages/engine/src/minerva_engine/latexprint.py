@@ -135,14 +135,18 @@ class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
     def _print_Product(self, expr: sp.Basic) -> str:
         return self._big_operator(expr, r"\prod")
 
-    def _print_Expectation(self, expr: sp.Basic) -> str:
-        return rf"\mathbb{{E}}\left[{self._print(expr.args[0])}\right]"
+    # `exp` is passed when the moment is the base of a power (`E[X]^2`): the bracket closes the base.
+    def _print_Expectation(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\mathbb{{E}}\left[{self._print(expr.args[0])}\right]"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
-    def _print_Variance(self, expr: sp.Basic) -> str:
-        return rf"\operatorname{{Var}}\left({self._print(expr.args[0])}\right)"
+    def _print_Variance(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\operatorname{{Var}}\left({self._print(expr.args[0])}\right)"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
-    def _print_Covariance(self, expr: sp.Basic) -> str:
-        return rf"\operatorname{{Cov}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
+    def _print_Covariance(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\operatorname{{Cov}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
 
 class MinervaTextPrinter(StrPrinter):  # type: ignore[misc]
