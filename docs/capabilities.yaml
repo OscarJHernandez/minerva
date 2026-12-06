@@ -2764,7 +2764,7 @@ capabilities:
       - id: definite-bound-order-undecided
         title: The order of the bounds is not assumed
         op: integrate
-        input: 'x^2'
+        input: "x^2"
         variable: x
         lower: "a"
         upper: "L"
@@ -2772,7 +2772,7 @@ capabilities:
       - id: leibniz-moving-bound
         title: Differentiating under the integral sign with a moving bound
         op: integrate
-        input: 'x t'
+        input: "x t"
         variable: x
         lower: "0"
         upper: "t^2"
@@ -3535,7 +3535,7 @@ capabilities:
         title: The sum of the squared residuals y - (1/2 + 7/5 x), row by row
         op: numeric
         action: evaluate_rows
-        expression: 'y - (a + b x)'
+        expression: "y - (a + b x)"
         columns: { x: ["1", "2", "3", "4"], y: ["2", "3", "5", "6"] }
         values: { a: "1/2", b: "7/5" }
         show: [sum_of_squares]
