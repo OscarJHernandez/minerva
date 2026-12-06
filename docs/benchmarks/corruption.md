@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1027 corrupted calls over 177 reference calls (39 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1014 recovered without a model call (98.7%), 13 diagnosed.
+1029 corrupted calls over 177 reference calls (39 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1016 recovered without a model call (98.7%), 13 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -12,11 +12,13 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | derivative:spaced | 3 | 3 | 0 | 0 | 0 | 0 |
 | derivative:upper | 3 | 3 | 0 | 0 | 0 | 0 |
 | shape:assignment_prefix | 23 | 0 | 23 | 0 | 0 | 0 |
+| shape:flat_entries | 1 | 0 | 1 | 0 | 0 | 0 |
 | shape:formula_alias | 108 | 0 | 108 | 0 | 0 | 0 |
 | shape:json_as_string | 101 | 0 | 99 | 2 | 0 | 0 |
 | shape:kind_wrapped | 9 | 0 | 9 | 0 | 0 | 0 |
 | shape:list_as_string | 44 | 0 | 42 | 2 | 0 | 0 |
 | shape:number_as_string | 5 | 5 | 0 | 0 | 0 | 0 |
+| shape:redundant_size | 1 | 0 | 1 | 0 | 0 | 0 |
 | syntax:braced_exponent | 3 | 3 | 0 | 0 | 0 | 0 |
 | transport:code_fence | 146 | 0 | 146 | 0 | 0 | 0 |
 | transport:dollar_wrapper | 146 | 0 | 146 | 0 | 0 | 0 |
