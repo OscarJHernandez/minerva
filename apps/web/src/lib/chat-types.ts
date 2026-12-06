@@ -26,6 +26,7 @@ import type { FunctionalRequest, VariationReport } from "./variation-types";
 import type { StatAnswers, StatMechResult, StatToolArgs } from "./statmech-types";
 import type { ApproximationReport, ApproximationToolArgs } from "./approximation-types";
 import type { TelescopingResult } from "./telescoping-types";
+import type { NumericProvenance, NumericResult } from "./numeric-types";
 import type { PlotProvenance, PlotResult, PlotToolArgs } from "./plot-types";
 
 /** Who chose the numbers of a numerical run (`motion`, `ode_numeric`). */
@@ -744,6 +745,18 @@ type CardBody =
       type: "plot";
       title: string;
       data: { result: PlotResult; request: PlotToolArgs; provenance?: PlotProvenance };
+    }
+  | {
+      id: string;
+      tool: string;
+      type: "numeric";
+      title: string;
+      data: {
+        result: NumericResult;
+        request: Record<string, unknown>;
+        provenance?: NumericProvenance;
+        result_latex?: string;
+      };
     }
   | { id: string; tool: string; type: "identities"; title: string; data: IdentitiesResult }
   | {

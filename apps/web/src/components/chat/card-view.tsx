@@ -24,6 +24,7 @@ import { ExpansionCard } from "./expansion-card";
 import { InvariantsCard } from "./invariants-card";
 import { LagrangianCard } from "./lagrangian-card";
 import { MotionCard } from "./motion-card";
+import { NumericCard } from "./numeric-card";
 import { ValuesNote } from "./values-note";
 import { OdeAnalysisCard, OdeNumericCard, OdeSolutionCard } from "./ode-card";
 import { PerturbationCard } from "./perturbation-card";
@@ -153,6 +154,14 @@ function CardContent({ card }: { card: Card }) {
           request={card.data.request}
           provenance={card.data.provenance}
           headingId={`plot-${card.id}`}
+        />
+      );
+    case "numeric":
+      return (
+        <NumericCard
+          result={card.data.result}
+          provenance={card.data.provenance}
+          headingId={`numeric-${card.id}`}
         />
       );
     case "multivariate_normal":
