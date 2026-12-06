@@ -758,22 +758,19 @@ class IntegrateArgs(SimplifyArgs):
     lower: str | None = Field(
         default=None,
         max_length=200,
-        description="Lower bound of a definite integral in LaTeX: a real number such as 0, \\pi or "
-        "\\frac{\\pi}{2} (never pi/2), -\\infty for minus infinity, or in declared parameters (L). "
-        "Give both bounds or neither.",
+        description="Lower bound in LaTeX: a number (0, \\frac{\\pi}{2}, never pi/2), -\\infty, or "
+        "in declared parameters (L). Both bounds or neither.",
     )
     upper: str | None = Field(
         default=None,
         max_length=200,
-        description="Upper bound of a definite integral in LaTeX: a real number such as \\frac{\\pi}{2}, or "
-        "\\infty for infinity, or in declared parameters (t^2).",
+        description="Upper bound in LaTeX, like the lower one (\\infty, t^2).",
     )
     parameter: str | None = Field(
         default=None,
         min_length=1,
         max_length=32,
-        description="Optional, with both bounds: differentiate the definite integral by this "
-        "parameter (Leibniz rule). Declare its sign.",
+        description="Optional: d/d(parameter) of the definite integral (Leibniz rule).",
     )
     strategy: StrategyName | None = Field(
         default=None,
@@ -4185,10 +4182,8 @@ TOOLS: dict[str, Tool] = {
             "Differentiate an expression symbolically with respect to one or more variables, to any "
             "order up to 10 (mixed partials too). Every step is checked against an independent "
             "numerical derivative. Reports 'unsupported' where no complex derivative exists (for "
-            "example |x| for a complex x: declare x real). Write \\operatorname{Re}(...), "
-            "\\operatorname{Im}(...): written out when their variables are declared real. A gradient, "
-            "Jacobian or Hessian with respect to a vector or matrix variable: matrix_calculus (action "
-            "gradient/jacobian/hessian, plain-text syntax), not this tool.",
+            "example |x| for a complex x: declare x real; \\operatorname{Re}/\\operatorname{Im} of real "
+            "variables are written out). By a vector or matrix: matrix_calculus.",
             DifferentiateArgs,
             run_differentiate,
         ),

@@ -56,8 +56,7 @@ the model and never verified stays unverified when it is used: say so.\
 CORE_RULES: tuple[str, ...] = (
     """\
 Never compute, simplify, solve, integrate or differentiate in your head. Call a tool. If no tool
-   can do it, say so plainly and describe how the user could proceed. Arithmetic on given numbers, however
-   small, is a tool call too: `evaluate_numeric`.\
+   can do it, say so plainly and describe how the user could proceed. Arithmetic too: `evaluate_numeric`.\
 """,
     """\
 Quote formulas only from tool results or handbook entries, and cite the entry id when you use one.
@@ -495,10 +494,10 @@ GROUP_ROUTER: dict[str, str] = {
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
     "identity": "`check_identity`: is A = B true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
-    "recurrence": "a linear recurrence or difference equation with constant coefficients: `solve_recurrence`.",
+    "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "numeric": "arithmetic on the user's numbers (values at given numbers, means, variances, distances, precision/recall/F1): `evaluate_numeric`.",
-    "algebraic": "minimal polynomial of an algebraic number (radicals, cos of a rational multiple of pi), or the polynomial with given algebraic roots: `minimal_polynomial`.",
+    "numeric": "arithmetic on given numbers: `evaluate_numeric`.",
+    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -515,10 +514,10 @@ GROUP_SUMMARY: dict[str, str] = {
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
-    "recurrence": "linear recurrences with constant coefficients (difference equations), with initial or boundary conditions",
+    "recurrence": "linear recurrences with constant coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on the user's numbers: values at given numbers, mean/variance/median of a list, distances and nearest centers, precision/recall/F1",
-    "algebraic": "algebraic numbers: minimal polynomial over the rationals, the polynomial with given algebraic roots",
+    "numeric": "exact arithmetic on the user's numbers (values, means, variances, distances, F1)",
+    "algebraic": "algebraic numbers and their minimal polynomials",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
