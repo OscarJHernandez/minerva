@@ -79,3 +79,64 @@ def test_structural_hits_are_kept_whatever_the_words_say(kb: KnowledgeBase) -> N
     with_features = [e.id for e in kb.candidate_rules({"f:log"}, text="zzzz of the", limit=50)]
     assert {"log.product", "log.quotient", "log.power"} <= set(with_features)
     assert kb.candidate_rules(set(), text="of the") == []
+
+
+# --- a name the stemmer turns into a common word is searched as written ------------------------
+
+
+def _stated(entry_id: str, title: str, notes: str, keywords: list[str] | None = None):  # type: ignore[no-untyped-def]
+    from minerva_knowledge.models import Entry
+
+    return Entry(
+        id=entry_id,
+        title=title,
+        kind="identity",
+        chapter="test.chapter",
+        verification="stated",
+        statement_latex="a = b",
+        notes=notes,
+        keywords=keywords or [],
+    )
+
+
+def _corpus():  # type: ignore[no-untyped-def]
+    # "is" is in a third of the entries (so the stem of "Ising" is common); "Ising" itself is in the
+    # title or keywords of one entry and in the notes of another.
+    filler = [
+        _stated(
+            f"test.filler_{i}", f"Filler {i} topic{i}", "this is on the list" if i % 2 else "plain"
+        )
+        for i in range(60)
+    ]
+    ising = _stated(
+        "statmech.ising_energy", "Ising model energy on a graph", "Sum over edges.", ["ising"]
+    )
+    potts = _stated(
+        "statmech.potts_energy",
+        "Potts model energy on a graph",
+        "It is a generalisation of the Ising model and the Ising energy.",
+    )
+    return [*filler, ising, potts]
+
+
+def test_a_name_the_stemmer_makes_common_is_searched_unstemmed() -> None:
+    from minerva_knowledge.kb import Fts5Retriever
+
+    retriever = Fts5Retriever(_corpus())
+    assert len(retriever._word_ids("ising")[0]) > 0.25 * retriever._count  # "ising" -> "is"
+    assert "=ising" in retriever._content_words("Ising model energy on a graph")
+    hits = retriever.search(SearchQuery(text="Ising model energy on a graph"))
+    assert hits[0].entry_id == "statmech.ising_energy"
+    assert [h.entry_id for h in retriever.search(SearchQuery(text="Ising"))] == [
+        "statmech.ising_energy"
+    ]
+
+
+def test_genuinely_common_words_are_still_no_query() -> None:
+    from minerva_knowledge.kb import Fts5Retriever
+
+    retriever = Fts5Retriever(_corpus())
+    assert retriever.search(SearchQuery(text="is on")) == []
+    assert retriever.search(SearchQuery(text="is on this")) == []
+    # the unstemmed form is no way back in when it is common too
+    assert not any(w.startswith("=") for w in retriever._content_words("is on"))
