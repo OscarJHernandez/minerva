@@ -65,6 +65,11 @@ class InputCode(StrEnum):
     # normalisation `g(v, v) = kappa` is the user's number, refused when it cannot be read as one.
     RESTRICTION_NOT_CONSISTENT = "restriction_not_consistent"
     NORMALISATION_UNREADABLE = "normalisation_unreadable"
+    # `solve_recurrence`: the named sequence must appear in the recurrence only as subscripted terms
+    # (`P_{m+1}`) of the named index; a condition must read `P_{k} = value` with an index free of it; a relation
+    # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
+    SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
+    CONDITION_UNREADABLE = "condition_unreadable"
 
 
 class NormalizationKind(StrEnum):

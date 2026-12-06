@@ -454,6 +454,12 @@ def op_effective_potential(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+def op_solve_recurrence(payload: dict[str, Any]) -> dict[str, Any]:
+    from .recurrence import op_solve_recurrence as run
+
+    return run(payload)
+
+
 # --- expansion about an equilibrium -------------------------------------------------------
 def op_expand_motion(payload: dict[str, Any]) -> dict[str, Any]:
     from .expansion import expand_motion
@@ -1006,6 +1012,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,
     "effective_potential": op_effective_potential,
+    "solve_recurrence": op_solve_recurrence,
     "series": op_series,
     "integrate": op_integrate,
     "creative_telescoping": op_creative_telescoping,
