@@ -24,7 +24,7 @@ caller and never logged (`test_counterexample_privacy.py`).
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import sympy as sp
 from pydantic import BaseModel
@@ -35,6 +35,7 @@ from .errors import MinervaMathError
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status, Verification
+from .notation.models import InputAware, InputReading, Normalization
 from .verify import verify_with_witness
 
 INCOMPLETE_MESSAGE = (
@@ -56,7 +57,7 @@ class IdentityCounterexample(BaseModel):
     probe: str  # random | boundary | branch | special | scale
 
 
-class IdentityResult(BaseModel):
+class IdentityResult(InputAware):
     status: Status
     verdict: Verdict | None = None
     input_latex: str | None = None
@@ -133,15 +134,19 @@ def check_identity(
             ),
         )
     sides = split_equation(latex) or []
+    changes: list[Normalization] = []
     try:
-        parsed = [parse_latex(side, clean, limits) for side in sides]
+        parsed = [parse_latex(side, clean, limits, normalizations=changes) for side in sides]
     except MinervaMathError as exc:
         return IdentityResult(status=Status.PARSE_ERROR, input_latex=latex, message=str(exc))
     lhs_latex, rhs_latex = (
         str(to_latex(parsed[0])),
         " = ".join(str(to_latex(p)) for p in parsed[1:]),
     )
-    base = {"input_latex": latex, "lhs_latex": lhs_latex, "rhs_latex": rhs_latex}
+    base: dict[str, Any] = {"input_latex": latex, "lhs_latex": lhs_latex, "rhs_latex": rhs_latex}
+    if changes:
+        # Re/Im of symbols declared real were written out (and checked) before the sides were compared.
+        base["reading"] = InputReading(format="latex", normalizations=changes)
 
     if claim.status in ("holds", "supported", "conditional"):
         verifications = []

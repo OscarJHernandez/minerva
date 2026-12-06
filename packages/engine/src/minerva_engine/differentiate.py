@@ -32,7 +32,7 @@ from .errors import LimitError, MinervaMathError, UnsupportedInput, diagnostic_o
 from .indexed.guard import contains_indexed
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
-from .notation.models import InputAware
+from .notation.models import InputAware, InputReading, Normalization
 from .verify import MIN_VALID_POINTS, REL_TOL, SAMPLE_ATTEMPTS, _sample, verify_equal
 
 MAX_ORDER = 10
@@ -188,6 +188,15 @@ _VELOCITY = re.compile(r".+_d?dot$")
 _TIME_NAMES = frozenset({"t", "tau"})
 
 
+_NOT_HOLOMORPHIC = (sp.re, sp.im, sp.conjugate)
+
+
+def _not_holomorphic_in(expr: sp.Expr, symbol: sp.Symbol) -> bool:
+    """A real part, imaginary part or conjugate of something that depends on `symbol` (no complex derivative;
+    SymPy leaves a `Derivative` for them today, this does not rely on it)."""
+    return any(symbol in node.free_symbols for node in expr.atoms(*_NOT_HOLOMORPHIC))
+
+
 def _nodes(expr: sp.Basic) -> int:
     return sum(1 for _ in sp.preorder_traversal(expr))
 
@@ -219,8 +228,9 @@ def differentiate(
             variables=variables,
             total_order=total,
         )
+    changes: list[Normalization] = []
     try:
-        expr = parse_expression(data, limits)
+        expr = parse_expression(data, limits, normalizations=changes)
         builder = Builder(data.assumptions, limits)
         symbols = [(builder.symbol(v.name), v.order) for v in variables]
     except LimitError as exc:
@@ -237,7 +247,14 @@ def differentiate(
         )
 
     input_latex = to_latex(expr)
-    base = {"input_latex": input_latex, "variables": variables, "total_order": total}
+    base: dict[str, object] = {
+        "input_latex": input_latex,
+        "variables": variables,
+        "total_order": total,
+    }
+    if changes:
+        # Re/Im of symbols declared real were written out (and checked) before differentiating: say so.
+        base["reading"] = InputReading(format=data.format, normalizations=changes)
     for symbol, _ in symbols:
         if symbol.is_integer or symbol.is_rational:
             return _fail(
@@ -283,12 +300,15 @@ def differentiate(
                 )
             else:
                 nxt = sp.diff(current, symbol)
-                if nxt.has(sp.Derivative, sp.Subs):
+                if nxt.has(sp.Derivative, sp.Subs) or (
+                    symbol.is_real is not True and _not_holomorphic_in(current, symbol)
+                ):
                     return _fail(
                         Status.UNSUPPORTED,
                         f"This expression has no complex derivative with respect to {symbol.name} "
                         "(for example |z|, re z, im z or conjugates). If the variable is real, "
-                        "declare it real and try again.",
+                        "declare it real and try again (for z = x + iy with x and y declared real, "
+                        "Re and Im are written out and differentiated as real functions).",
                         **base,
                     )
                 if _nodes(nxt) > limits.max_tree_nodes * RESULT_NODE_FACTOR:

@@ -39,6 +39,7 @@ from .models import (
     UnmetCondition,
     Verification,
 )
+from .notation.models import InputReading, Normalization
 from .restrictions import domain_restrictions
 from .tensor import canonicalize
 from .textparse import parse_text
@@ -60,7 +61,10 @@ def parse_expression(
     allow_noncommutative: bool = False,
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
+    normalizations: list[Normalization] | None = None,
 ) -> sp.Expr:
+    """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
+    parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
     if len(data.input) > limits.max_input_chars:
         raise LimitError("input is too long")
     if data.format == "latex":
@@ -76,6 +80,7 @@ def parse_expression(
             allow_noncommutative=allow_noncommutative,
             allow_sums=allow_sums,
             random_variables=random_variables,
+            normalizations=normalizations,
         )
     else:
         expr = parse_text(
@@ -90,6 +95,7 @@ def parse_expression(
             allow_noncommutative=allow_noncommutative,
             allow_sums=allow_sums,
             random_variables=random_variables,
+            normalizations=normalizations,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces
@@ -155,8 +161,9 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
     limits = Limits(**payload["limits"])
     data = ExpressionInput(**payload["expression"])
     denominators: list[sp.Expr] = []
+    changes: list[Normalization] = []
     try:
-        expr = parse_expression(data, limits, denominators)
+        expr = parse_expression(data, limits, denominators, normalizations=changes)
     except MinervaMathError as exc:
         status, message = _failure(exc)
         return SimplifyResult(
@@ -164,23 +171,34 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
         ).model_dump(mode="json")
 
     input_latex = to_latex(expr)
+    reading = InputReading(format=data.format, normalizations=changes) if changes else None
     result = sp.simplify(expr)
     restrictions, complete = domain_restrictions(expr, result, denominators)
     note = _restriction_note(restrictions, complete)
     if result == expr:
         return SimplifyResult(
+            reading=reading,
             status=Status.UNCHANGED,
             input_latex=input_latex,
             result_latex=input_latex,
             result_text=str(expr),
             restrictions_latex=restrictions,
             restrictions_complete=complete,
-            message="No simpler form was found. The expression is returned unchanged." + note,
+            message=(
+                "No simpler form was found. The expression is returned unchanged"
+                + (
+                    " (as read: its real and imaginary parts were written out, see the input line)."
+                    if changes
+                    else "."
+                )
+                + note
+            ),
         ).model_dump(mode="json")
 
     verification = verify_equal(expr, result)
     if not verification.passed:
         return SimplifyResult(
+            reading=reading,
             status=Status.NOT_VERIFIED,
             input_latex=input_latex,
             verification=verification,
@@ -191,6 +209,7 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
         ).model_dump(mode="json")
 
     return SimplifyResult(
+        reading=reading,
         status=Status.OK,
         input_latex=input_latex,
         result_latex=to_latex(result),
