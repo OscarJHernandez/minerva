@@ -55,6 +55,7 @@ from minerva_engine import (
     trace_scope,
 )
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
     EntrySummary,
@@ -1064,6 +1065,24 @@ def plot(
     _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
     result = engine.plot(body)
     _log("plot", result, user)
+    return result
+
+
+@router.post("/recurrence", response_model=RecurrenceReport)
+def recurrence(
+    body: RecurrenceInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> RecurrenceReport:
+    """A linear recurrence with constant coefficients and the caller's own conditions. The closed form is shown
+    only if iterating the recurrence at sampled parameters agrees. Nothing is stored; logged: status, duration,
+    reason."""
+    texts = [body.equation, *body.conditions, *body.given]
+    _guard(user, limiter, settings, max(len(t) for t in texts))
+    result = engine.solve_recurrence(body)
+    _log("solve_recurrence", result, user)
     return result
 
 

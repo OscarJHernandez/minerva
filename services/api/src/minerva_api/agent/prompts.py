@@ -441,6 +441,15 @@ Plots. `plot` draws samples of an expression of one variable or of a probability
    stopped at its limits), and write no formula about the curve that a tool did not return.\
 """,
     ),
+    "recurrence": (
+        """\
+Recurrences (difference equations) such as P_{m} = p P_{m+1} + q P_{m-1}: call `solve_recurrence`, never
+   `check_identity` (a recurrence is a relation, not an identity). Send the user's conditions (P_{0} = 0,
+   P_{N} = 1, with N declared integer) and relations (r = 1 - p - q) as they gave them; never invent one. With
+   none, the answer is the general family in C_1, C_2: say so. Repeat where the formula is valid (p \\neq q)
+   and the separate case the tool solved (p = q).\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -466,6 +475,7 @@ GROUP_ROUTER: dict[str, str] = {
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
     "identity": "`check_identity`: is A = B true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
+    "recurrence": "a linear recurrence or difference equation with constant coefficients: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
 }
 
@@ -483,6 +493,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
+    "recurrence": "linear recurrences with constant coefficients (difference equations), with initial or boundary conditions",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
 }
 
@@ -508,6 +519,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "approximation": ("approximation",),
     "identity": ("check_identity",),
     "reduction": ("routh_reduce", "effective_potential"),
+    "recurrence": ("solve_recurrence",),
     "plot": ("plot",),
 }
 
@@ -525,6 +537,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (every|all|any)\\b|\\b(right|correct|true)\\?",
     "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
     "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
+    "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
 }
 
