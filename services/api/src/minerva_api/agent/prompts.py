@@ -478,7 +478,8 @@ To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the La
     "numeric": (
         """\
 Arithmetic on given numbers (a value at given numbers, a mean or variance, a distance or nearest center, a
-   precision, recall or F1) is `evaluate_numeric`, never mental arithmetic, however small. Pass only numbers the
+   precision, recall or F1, a least-squares fit, a sum over data rows) is `evaluate_numeric`, never mental
+   arithmetic or one number at a time, however small. Pass only numbers the
    user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
@@ -503,7 +504,7 @@ GROUP_ROUTER: dict[str, str] = {
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "numeric": "arithmetic on given numbers: `evaluate_numeric`.",
+    "numeric": "arithmetic on given numbers, least squares: `evaluate_numeric`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
@@ -523,7 +524,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on the user's numbers (values, means, variances, distances, F1)",
+    "numeric": "exact arithmetic on the user's numbers (values, means, variances, distances, F1, least squares)",
     "algebraic": "algebraic numbers and their minimal polynomials",
 }
 
@@ -571,7 +572,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 

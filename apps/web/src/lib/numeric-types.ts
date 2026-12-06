@@ -10,6 +10,7 @@ export type NumericReason =
   | "nothing_to_compute"
   | "dimension_mismatch"
   | "too_few_data"
+  | "rank_deficient"
   | "routes_disagree"
   | "resource_limit";
 
@@ -25,7 +26,7 @@ export interface NumericValue {
 
 export interface NumericResult {
   status: Status;
-  action: "evaluate" | "summary" | "distances" | "classification";
+  action: "evaluate" | "summary" | "distances" | "classification" | "regression" | "evaluate_rows";
   reason: NumericReason | null;
   message: string;
   input_latex: string | null;

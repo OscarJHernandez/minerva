@@ -22,8 +22,14 @@ MAX_EXPONENT = 50  # |e| in 1.5e-50
 MAX_COUNT = 10**12  # one cell of a confusion matrix
 MAX_DIGITS = 50  # significant digits of a decimal
 MAX_VALUES = 32  # symbols given a value
+MAX_ROWS = 500  # rows of the data columns of a regression or a row-wise evaluation
+MAX_PREDICTORS = 8  # predictor columns of a regression
+MAX_COLUMNS = MAX_PREDICTORS + 1  # named data columns (the response and the predictors)
 
-NumericAction = Literal["evaluate", "summary", "distances", "classification"]
+NumericAction = Literal[
+    "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows"
+]
+NumericShow = Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]
 VarianceKind = Literal["population", "sample", "both"]
 
 NumericReason = Literal[
@@ -34,7 +40,8 @@ NumericReason = Literal[
     "undefined_at_values",  # division by zero, log 0, ... at the given values
     "nothing_to_compute",  # the action's input is missing
     "dimension_mismatch",  # points of different lengths
-    "too_few_data",  # e.g. fewer than two points for distances
+    "too_few_data",  # e.g. fewer than two points for distances, or no more rows than fitted parameters
+    "rank_deficient",  # the design matrix of a regression has dependent columns: no unique fit
     "routes_disagree",  # the exact route and the independent route did not agree: nothing is shown
     "resource_limit",
 ]
@@ -71,6 +78,24 @@ class NumericInput(BaseModel):
     centers: list[list[str]] = Field(default_factory=list, max_length=MAX_CENTERS)
     # classification
     counts: Counts | None = None
+    # regression and evaluate_rows: named columns of equal length, as the user gave them
+    columns: dict[str, list[str]] = Field(default_factory=dict, max_length=MAX_COLUMNS)
+    response: str | None = Field(default=None, max_length=32)
+    predictors: list[str] = Field(default_factory=list, max_length=MAX_PREDICTORS)
+    intercept: bool = True  # least squares with a constant term unless the user says otherwise
+    show: list[NumericShow] = Field(default_factory=list, max_length=6)
+
+    @field_validator("columns")
+    @classmethod
+    def _columns(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
+        for name, column in value.items():
+            if not name.strip() or len(name) > 32:
+                raise ValueError("invalid column name")
+            if len(column) > MAX_ROWS:
+                raise ValueError(f"a column has at most {MAX_ROWS} rows")
+            for entry in column:
+                _short(entry)
+        return value
 
     @field_validator("values")
     @classmethod

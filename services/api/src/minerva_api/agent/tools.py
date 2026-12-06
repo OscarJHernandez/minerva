@@ -5311,7 +5311,9 @@ TOOLS["evaluate_numeric"] = Tool(
     "Arithmetic on the USER's own numbers, exactly: an expression at given values (24\\pi/25 and a decimal), "
     "mean, median, min, max, variance and standard deviation of a list (population and/or sample), Euclidean "
     "distances between points or to cluster centers (nearest center, ties listed), and precision, recall, F1 "
-    "and accuracy from confusion-matrix counts. Use it instead of doing any arithmetic yourself. Each value is "
+    "and accuracy from confusion-matrix counts, least-squares regression on data columns (coefficients, RSS, "
+    "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
+    "row of data columns with their sum or sum of squares (a \\sum). Use it instead of doing any arithmetic yourself. Each value is "
     "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
     "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
     "(division by zero): never report NaN or a value there.",

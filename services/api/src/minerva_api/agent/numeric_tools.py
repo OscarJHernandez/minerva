@@ -25,7 +25,16 @@ from fractions import Fraction
 from typing import Any, Literal
 
 from minerva_engine import NumericCounts, NumericInput, NumericResult
-from minerva_engine.numeric.models import MAX_CENTERS, MAX_DATA, MAX_DIGITS, MAX_POINTS, MAX_VALUES
+from minerva_engine.numeric.models import (
+    MAX_CENTERS,
+    MAX_COLUMNS,
+    MAX_DATA,
+    MAX_DIGITS,
+    MAX_POINTS,
+    MAX_PREDICTORS,
+    MAX_ROWS,
+    MAX_VALUES,
+)
 from pydantic import BaseModel, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
@@ -49,6 +58,10 @@ _ASK = {
     "too_few_data": "Ask the user for the missing points",
     "dimension_mismatch": "Tell the user the points have different numbers of coordinates and ask which is meant",
     "value_violates_assumption": "Tell the user the value contradicts the declared assumption and ask which holds",
+    "rank_deficient": (
+        "Tell the user the predictors are linearly dependent (a constant or repeated column, or one a "
+        "combination of the others), so there is no unique fit; ask which columns to use"
+    ),
     "undefined_at_values": (
         "Say the expression is not defined at these values (no number exists); do not give a limit or a value "
         "instead unless the user asks for one"
@@ -78,15 +91,20 @@ class CountsArgs(BaseModel):
 class NumericArgs(BaseModel):
     """Arguments of `evaluate_numeric`. Every number is one the USER gave; nothing is defaulted."""
 
-    action: Literal["evaluate", "summary", "distances", "classification"] = Field(
+    action: Literal[
+        "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows"
+    ] = Field(
         description="evaluate: an expression at given values; summary: mean, median, min, max, variance and "
         "standard deviation of a list; distances: Euclidean distances between points, or from each point to "
-        "each center with the nearest center; classification: precision, recall, F1, accuracy from counts."
+        "each center with the nearest center; classification: precision, recall, F1, accuracy from counts; "
+        "regression: least squares of one data column on others (coefficients, RSS, sigma^2 = RSS/(N - p), "
+        "R^2); evaluate_rows: one expression for each row of data columns, with their sum or sum of squares."
     )
     latex: str | None = Field(
         default=None,
         max_length=2_000,
-        description="evaluate: the expression in LaTeX, e.g. \\frac{\\pi r^2}{h} (not an equation).",
+        description="evaluate, evaluate_rows: the expression in LaTeX, e.g. \\frac{\\pi r^2}{h} or "
+        "y - (a + b x) (not an equation; no \\sum: use evaluate_rows with show).",
     )
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     values: dict[str, str] = Field(
@@ -131,6 +149,37 @@ class NumericArgs(BaseModel):
     counts: CountsArgs | None = Field(
         default=None, description="classification: the confusion-matrix counts the user gave."
     )
+    columns: dict[str, list[str]] = Field(
+        default_factory=dict,
+        max_length=MAX_COLUMNS,
+        description=f"regression, evaluate_rows: named data columns of equal length (at most {MAX_ROWS} rows), "
+        'exactly as the user gave them, e.g. {"x": ["1", "2", "3"], "y": ["2.1", "3.9", "6.2"]}. In '
+        "evaluate_rows a column name is the symbol of the expression; a constant goes in `values`.",
+    )
+    response: str | None = Field(
+        default=None,
+        max_length=32,
+        description="regression: the name of the column to explain (y).",
+    )
+    predictors: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_PREDICTORS,
+        description=f"regression: names of the predictor columns, at most {MAX_PREDICTORS}.",
+    )
+    intercept: bool = Field(
+        default=True,
+        description="regression: include a constant term (the standard model; the result says so). False "
+        "only if the user asked for a fit through the origin / no intercept.",
+    )
+    show: list[Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]] = (
+        Field(
+            default_factory=list,
+            max_length=6,
+            description="regression: also list fitted, residuals, xtx_inverse (the matrix (X^T X)^-1) ONLY if the "
+            "user asked (coefficients, RSS, sigma^2 = RSS/(N - p) and R^2 always come); evaluate_rows: rows "
+            "(each row's value; the default), sum, sum_of_squares.",
+        )
+    )
 
     @field_validator("values", mode="before")
     @classmethod
@@ -141,6 +190,15 @@ class NumericArgs(BaseModel):
     @classmethod
     def _data_text(cls, value: Any) -> Any:
         return [_text(v) for v in value] if isinstance(value, list) else value
+
+    @field_validator("columns", mode="before")
+    @classmethod
+    def _column_text(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                k: [_text(c) for c in v] if isinstance(v, list) else v for k, v in value.items()
+            }
+        return value
 
     @field_validator("points", "centers", mode="before")
     @classmethod
@@ -155,6 +213,7 @@ def _entries(args: NumericArgs) -> list[str]:
     return [
         *args.values.values(),
         *args.data,
+        *(c for column in args.columns.values() for c in column),
         *(c for p in (*args.points, *args.centers) for c in p),
         *(
             str(n)
@@ -193,6 +252,11 @@ def _request(args: NumericArgs) -> NumericInput:
         points=args.points,
         centers=args.centers,
         counts=NumericCounts(**args.counts.model_dump()) if args.counts else None,
+        columns=args.columns,
+        response=args.response,
+        predictors=args.predictors,
+        intercept=args.intercept,
+        show=list(args.show),
     )
 
 
@@ -241,6 +305,11 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         if result.action == "evaluate" and result.input_latex:
             lines.insert(0, f"input_as_read=${result.input_latex}$")
         lines.extend(f"note: {n}" for n in result.notes)
+        if result.action == "regression":
+            lines.append(
+                "State p and N - p as shown, and whether the intercept was included (the default, unless "
+                "the user said otherwise)"
+            )
         if result.action == "summary" and args.variance is None:
             lines.append(
                 "Both variances are shown because the user did not say which; name each as labelled, and "
