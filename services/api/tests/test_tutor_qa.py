@@ -1129,3 +1129,53 @@ def test_previous_run_must_share_the_mode() -> None:
     b = {"backend": "m", "run_id": "2", "started": "2", "outcomes": {"p": 1}, "mode": "assist"}
     assert metrics.previous_of([a, b], b) is None
     assert metrics.previous_of([a, b], {**b, "mode": "tutor"}) == a
+    assert code == 0
+    summary = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
+    assert summary["meta"]["mode"] == "research"
+
+
+def test_data_science_subject_reads_the_ds_experimentation_and_concept_banks(
+    tmp_path: Path,
+) -> None:
+    root = build_checkout(tmp_path)
+    data = root / "services/practice/data"
+    foundations = json.loads((data / "data_science_foundations.json").read_text())
+    foundations.append(
+        {"id": "f5", "format": "reasoning", "topic": "classification_evaluation", "question": "Q5?"}
+    )
+    (data / "data_science_foundations.json").write_text(json.dumps(foundations))
+    (data / "product_data_science_experimentation.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "e1",
+                    "format": "calculation",
+                    "text": "Power?",
+                    "answer": "A",
+                    "topic": "power",
+                },
+                {"id": "e2", "format": "design", "text": "Design a test", "topic": "design"},
+            ]
+        )
+    )
+    (data / "concept_bank.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": "c1",
+                    "category": "Machine-learning",
+                    "text": "Bias-variance?",
+                    "answer": "B",
+                },
+                {"id": "c2", "category": "Tools-and-platforms", "text": "Kubernetes?"},
+            ]
+        )
+    )
+    pool = prob.LocalBankSource(root).pool()
+    assert [p.id for p in pool["data-science"]] == [
+        "bank:foundations:f5",
+        "bank:experimentation:e1",
+        "bank:concepts:c1",
+    ]  # a design question without a worked answer and a tools concept are left out
+    assert pool["data-science"][1].reference == "A"
+    assert "data-science" in prob.SUBJECTS

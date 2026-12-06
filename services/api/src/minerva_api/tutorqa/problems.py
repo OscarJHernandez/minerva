@@ -26,7 +26,13 @@ from urllib.parse import urlsplit
 import httpx
 
 Subject = Literal[
-    "physics", "mathematics", "computer-science", "machine-learning", "statistics", "probability"
+    "physics",
+    "mathematics",
+    "computer-science",
+    "machine-learning",
+    "statistics",
+    "probability",
+    "data-science",
 ]
 SUBJECTS: tuple[Subject, ...] = (
     "physics",
@@ -35,6 +41,7 @@ SUBJECTS: tuple[Subject, ...] = (
     "machine-learning",
     "statistics",
     "probability",
+    "data-science",
 )
 # The problems API's own subject names (its `subjects` route); statistics and computer science are not among them.
 API_SUBJECTS: dict[Subject, str] = {
@@ -48,6 +55,8 @@ API_SUBJECTS: dict[Subject, str] = {
 FOUNDATIONS = "services/practice/data/data_science_foundations.json"
 STATS_EXPLANATION = "services/practice/data/data_science_statistics_explanation.json"
 LIVE_CODING = "services/web/src/content/live-coding/problems"
+EXPERIMENTATION = "services/practice/data/product_data_science_experimentation.json"
+CONCEPTS = "services/practice/data/concept_bank.json"
 # Topics of the foundations bank that are statistics or probability questions with a definite answer.
 STAT_TOPICS = frozenset(
     {
@@ -60,6 +69,20 @@ STAT_TOPICS = frozenset(
     }
 )
 PROB_TOPICS = frozenset({"conditional_probability", "expectation_distributions"})
+# Data science and applied machine learning: the foundations bank's modelling, evaluation and causal topics,
+# the experimentation bank's questions that have a worked answer, and the concept bank's machine-learning and
+# data-science concepts.
+DS_TOPICS = frozenset(
+    {
+        "model_selection_regularization",
+        "classification_evaluation",
+        "causality",
+        "data_preparation_eda",
+        "metrics_communication",
+    }
+)
+EXPERIMENT_FORMATS = frozenset({"calculation", "reasoning", "interpretation", "method_selection"})
+CONCEPT_CATEGORIES = frozenset({"Machine-learning", "Data-science"})
 BANK_FORMATS = frozenset({"calculation", "reasoning", "interpretation", "counterexample"})
 
 
@@ -69,7 +92,7 @@ class Problem:
 
     id: str  # stable across runs: "<source>:<id in that source>"
     subject: Subject
-    source: str  # "problems-api" | "bank:foundations" | "bank:stats-explanation" | "bank:live-coding" | "file"
+    source: str  # "problems-api" | "bank:<name>" (foundations, stats-explanation, live-coding, experimentation, concepts) | "file"
     text: str | None = None
     image: bytes | None = field(default=None, repr=False)
     image_media_type: str = "image/png"
@@ -225,7 +248,12 @@ class LocalBankSource:
 
     def pool(self) -> dict[Subject, list[Problem]]:
         if self._pool is None:
-            self._pool = {"statistics": [], "probability": [], "computer-science": []}
+            self._pool = {
+                "statistics": [],
+                "probability": [],
+                "computer-science": [],
+                "data-science": [],
+            }
             for item in _load_json(self.repo / FOUNDATIONS):
                 if item.get("format") not in BANK_FORMATS:
                     continue
@@ -235,6 +263,8 @@ class LocalBankSource:
                     if topic == "conditional_probability"
                     else "statistics"
                     if topic in STAT_TOPICS
+                    else "data-science"
+                    if topic in DS_TOPICS
                     else None
                 )
                 if subject is None:
@@ -270,6 +300,7 @@ class LocalBankSource:
                             },
                         )
                     )
+            self._pool["data-science"] += self._data_science()
             coding = self.repo / LIVE_CODING
             for path in sorted(coding.glob("*.json")) if coding.exists() else []:
                 item = _load_json(path)
@@ -285,6 +316,43 @@ class LocalBankSource:
                     )
                 )
         return self._pool
+
+    def _data_science(self) -> list[Problem]:
+        """The experimentation bank (questions with a worked answer) and the concept bank's ML and DS concepts."""
+        found: list[Problem] = []
+        experiments = self.repo / EXPERIMENTATION
+        for item in _load_json(experiments) if experiments.exists() else []:
+            if item.get("format") not in EXPERIMENT_FORMATS:
+                continue
+            found.append(
+                Problem(
+                    id=f"bank:experimentation:{item['id']}",
+                    subject="data-science",
+                    source="bank:experimentation",
+                    text=str(item["text"]),
+                    reference=item.get("answer"),
+                    meta={
+                        "topic": item.get("topic"),
+                        "format": item.get("format"),
+                        "difficulty": item.get("difficulty"),
+                    },
+                )
+            )
+        concepts = self.repo / CONCEPTS
+        for item in _load_json(concepts) if concepts.exists() else []:
+            if item.get("category") not in CONCEPT_CATEGORIES:
+                continue
+            found.append(
+                Problem(
+                    id=f"bank:concepts:{item['id']}",
+                    subject="data-science",
+                    source="bank:concepts",
+                    text=str(item["text"]),
+                    reference=item.get("answer"),
+                    meta={"topic": item.get("topic"), "difficulty": item.get("difficulty")},
+                )
+            )
+        return found
 
     def draw(self, subject: Subject, count: int, seed: int) -> list[Problem]:
         items = self.pool().get(subject, [])
