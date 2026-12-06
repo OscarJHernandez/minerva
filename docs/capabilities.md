@@ -3794,13 +3794,14 @@ Sample an expression of one variable over an interval you give, or a probability
 
 *Available in:* chat.
 
-Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts. Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean). These are numerical facts about your numbers, not identities.
+Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR factorisation for the regression). These are numerical facts about your numbers, not identities.
 
 **Limits**
 
 - A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.
 - At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.
 - Binary confusion matrices only; accuracy needs the true negatives.
+- Regression takes at most 500 rows and 8 predictors; N must exceed the number of fitted parameters; a design with linearly dependent columns is refused (no pseudo-inverse); without an intercept R^2 is not reported. Ordinary least squares only (no weights, no standard errors or tests).
 
 #### pi r^2 / h at r = 6/5 and h = 3/2, exactly
 
@@ -3868,6 +3869,53 @@ Small numeric work on numbers you give, so that the assistant never does arithme
 - Nearest center of p1: c1.
 - Nearest center of p2: c2.
 - Nearest center of p3: c1, c2 (tie).
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Least-squares line through four points, with RSS and sigma^2 = RSS / (N - 2)
+
+- **Action:** `regression`
+- **Column x:** `1, 2, 3, 4`
+- **Column y:** `2, 3, 5, 6`
+- **Model:** `y ~ x`
+- **Status:** `ok`
+- **N (rows):** $4$
+- **p (fitted parameters, including the intercept):** $2$
+- **N - p (degrees of freedom):** $2$
+- **intercept:** $\frac{1}{2} \approx 0.5$
+- **coefficient of x:** $\frac{7}{5} \approx 1.4$
+- **RSS (residual sum of squares):** $\frac{1}{5} \approx 0.2$
+- **sigma^2 = RSS / (N - p) = RSS / 2:** $\frac{1}{10} \approx 0.1$
+- **R^2 = 1 - RSS / TSS:** $\frac{49}{50} \approx 0.98$
+- **residual 1:** $\frac{1}{10} \approx 0.1$
+- **residual 2:** $- \frac{3}{10} \approx -0.3$
+- **residual 3:** $\frac{3}{10} \approx 0.3$
+- **residual 4:** $- \frac{1}{10} \approx -0.1$
+- **Check:** mpmath QR factorisation at 80 digits (residuals, RSS, sigma^2, R^2 and (X^T X)^-1 recomputed from it; X^T X is never formed): 9 of 9 agree
+- ordinary least squares with an intercept (the default; say so if you want none); design columns: intercept, x; p = 2 fitted parameters, N = 4 rows, sigma^2 divides by N - p = 2
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### A predictor that is twice another has no unique fit
+
+- **Action:** `regression`
+- **Column x:** `1, 2, 3, 4`
+- **Column z:** `2, 4, 6, 8`
+- **Column y:** `1, 2, 2, 5`
+- **Model:** `y ~ x + z`
+- **Status:** `unsupported`
+- Refused (rank_deficient).
+- the design matrix has linearly dependent columns (a constant or repeated predictor, or one predictor an exact combination of the others), so the least-squares coefficients are not unique; no fit is given (no pseudo-inverse is substituted)
+
+#### The sum of the squared residuals y - (1/2 + 7/5 x), row by row
+
+- **Action:** `evaluate_rows`
+- **Expression:** `y - (a + b x)`
+- **Values:** `a = 1/2, b = 7/5`
+- **Column x:** `1, 2, 3, 4`
+- **Column y:** `2, 3, 5, 6`
+- **Status:** `ok`
+- **sum of squares over the 4 rows:** $\frac{1}{5} \approx 0.2$
+- **Check:** mpmath at 80 digits on the original expression, row by row (no simplification): 5 of 5 agree
+- expression evaluated for each of 4 rows; row values not listed
 - a numerical fact about the given numbers, computed exactly; not an identity
 
 ### Gradients, Jacobians and Hessians of matrix functions

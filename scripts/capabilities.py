@@ -2188,6 +2188,11 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
         "points",
         "centers",
         "counts",
+        "columns",
+        "response",
+        "predictors",
+        "intercept",
+        "show",
     )
     r = engine.numeric(NumericInput.model_validate({k: spec[k] for k in fields if k in spec}))
     inputs: list[dict[str, str]] = [{"label": "Action", "source": spec["action"]}]
@@ -2212,6 +2217,16 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
             {
                 "label": "Counts",
                 "source": ", ".join(f"{k} = {v}" for k, v in spec["counts"].items()),
+            }
+        )
+    for name, column in spec.get("columns", {}).items():
+        inputs.append({"label": f"Column {name}", "source": ", ".join(column)})
+    if spec.get("response"):
+        inputs.append(
+            {
+                "label": "Model",
+                "source": f"{spec['response']} ~ {' + '.join(spec.get('predictors', []))}"
+                + ("" if spec.get("intercept", True) else " (no intercept)"),
             }
         )
     outputs: list[dict[str, str]] = []

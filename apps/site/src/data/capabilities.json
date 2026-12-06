@@ -10927,11 +10927,12 @@
         "chat"
       ],
       "needs_model": false,
-      "summary": "Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts. Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean). These are numerical facts about your numbers, not identities.",
+      "summary": "Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR factorisation for the regression). These are numerical facts about your numbers, not identities.",
       "limits": [
         "A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.",
         "At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.",
-        "Binary confusion matrices only; accuracy needs the true negatives."
+        "Binary confusion matrices only; accuracy needs the true negatives.",
+        "Regression takes at most 500 rows and 8 predictors; N must exceed the number of fitted parameters; a design with linearly dependent columns is refused (no pseudo-inverse); without an intercept R^2 is not reported. Ordinary least squares only (no weights, no standard errors or tests)."
       ],
       "examples": [
         {
@@ -11151,6 +11152,165 @@
             "Nearest center of p1: c1.",
             "Nearest center of p2: c2.",
             "Nearest center of p3: c1, c2 (tie).",
+            "a numerical fact about the given numbers, computed exactly; not an identity"
+          ]
+        },
+        {
+          "id": "numeric-regression-line",
+          "title": "Least-squares line through four points, with RSS and sigma^2 = RSS / (N - 2)",
+          "op": "numeric",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action",
+              "source": "regression"
+            },
+            {
+              "label": "Column x",
+              "source": "1, 2, 3, 4"
+            },
+            {
+              "label": "Column y",
+              "source": "2, 3, 5, 6"
+            },
+            {
+              "label": "Model",
+              "source": "y ~ x"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "N (rows)",
+              "latex": "4"
+            },
+            {
+              "label": "p (fitted parameters, including the intercept)",
+              "latex": "2"
+            },
+            {
+              "label": "N - p (degrees of freedom)",
+              "latex": "2"
+            },
+            {
+              "label": "intercept",
+              "latex": "\\frac{1}{2} \\approx 0.5"
+            },
+            {
+              "label": "coefficient of x",
+              "latex": "\\frac{7}{5} \\approx 1.4"
+            },
+            {
+              "label": "RSS (residual sum of squares)",
+              "latex": "\\frac{1}{5} \\approx 0.2"
+            },
+            {
+              "label": "sigma^2 = RSS / (N - p) = RSS / 2",
+              "latex": "\\frac{1}{10} \\approx 0.1"
+            },
+            {
+              "label": "R^2 = 1 - RSS / TSS",
+              "latex": "\\frac{49}{50} \\approx 0.98"
+            },
+            {
+              "label": "residual 1",
+              "latex": "\\frac{1}{10} \\approx 0.1"
+            },
+            {
+              "label": "residual 2",
+              "latex": "- \\frac{3}{10} \\approx -0.3"
+            },
+            {
+              "label": "residual 3",
+              "latex": "\\frac{3}{10} \\approx 0.3"
+            },
+            {
+              "label": "residual 4",
+              "latex": "- \\frac{1}{10} \\approx -0.1"
+            }
+          ],
+          "checks": [
+            "mpmath QR factorisation at 80 digits (residuals, RSS, sigma^2, R^2 and (X^T X)^-1 recomputed from it; X^T X is never formed): 9 of 9 agree"
+          ],
+          "notes": [
+            "ordinary least squares with an intercept (the default; say so if you want none); design columns: intercept, x; p = 2 fitted parameters, N = 4 rows, sigma^2 divides by N - p = 2",
+            "a numerical fact about the given numbers, computed exactly; not an identity"
+          ]
+        },
+        {
+          "id": "numeric-regression-rank-deficient",
+          "title": "A predictor that is twice another has no unique fit",
+          "op": "numeric",
+          "status": "unsupported",
+          "input": [
+            {
+              "label": "Action",
+              "source": "regression"
+            },
+            {
+              "label": "Column x",
+              "source": "1, 2, 3, 4"
+            },
+            {
+              "label": "Column z",
+              "source": "2, 4, 6, 8"
+            },
+            {
+              "label": "Column y",
+              "source": "1, 2, 2, 5"
+            },
+            {
+              "label": "Model",
+              "source": "y ~ x + z"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Refused (rank_deficient).",
+            "the design matrix has linearly dependent columns (a constant or repeated predictor, or one predictor an exact combination of the others), so the least-squares coefficients are not unique; no fit is given (no pseudo-inverse is substituted)"
+          ]
+        },
+        {
+          "id": "numeric-sum-of-squared-residuals",
+          "title": "The sum of the squared residuals y - (1/2 + 7/5 x), row by row",
+          "op": "numeric",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action",
+              "source": "evaluate_rows"
+            },
+            {
+              "label": "Expression",
+              "source": "y - (a + b x)"
+            },
+            {
+              "label": "Values",
+              "source": "a = 1/2, b = 7/5"
+            },
+            {
+              "label": "Column x",
+              "source": "1, 2, 3, 4"
+            },
+            {
+              "label": "Column y",
+              "source": "2, 3, 5, 6"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "sum of squares over the 4 rows",
+              "latex": "\\frac{1}{5} \\approx 0.2"
+            }
+          ],
+          "checks": [
+            "mpmath at 80 digits on the original expression, row by row (no simplification): 5 of 5 agree"
+          ],
+          "notes": [
+            "expression evaluated for each of 4 rows; row values not listed",
             "a numerical fact about the given numbers, computed exactly; not an identity"
           ]
         }
