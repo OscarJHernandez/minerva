@@ -64,7 +64,9 @@
 #                direction, order, small, variables, points, lower, upper, degree, denominator_degree, period, modes,
 #                segments, kind, tolerance, tolerance_kind, max_terms, methods (every number is the user's: nothing is defaulted;
 #                variables/points only with multivariable or auto, and variable must be a symbol of the expression)
-#   integrate    input, variable, lower, upper, assumptions, strategy (auto | a technique name; leave out for SymPy's route first)
+#   integrate    input, variable, lower, upper (numbers, oo, or expressions in declared parameters), assumptions,
+#                strategy (auto | a technique name; leave out for SymPy's route first), parameter (differentiate the
+#                definite integral with respect to it, Leibniz rule)
 #   entry        entry [handbook entry id]
 #   read_formulas formulas [LaTeX strings, as a vision model would transcribe them]
 #   substitute   input, relations [LaTeX `left = right`], order (given | simultaneous), assumptions
@@ -2597,6 +2599,81 @@ capabilities:
         lower: "0"
         upper: "1"
         assumptions: { a: [positive], x: [real] }
+
+  - id: definite-integrals
+    title: Definite integrals with symbolic bounds, and their derivatives
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      A definite integral may have bounds that are expressions in declared parameters (from 0 to L, from a to
+      a + L). The value is shown only if independent quadrature agrees at sampled parameter values that respect
+      the declared assumptions, with the bounds evaluated there. With a parameter named, the derivative of the
+      definite integral with respect to it is computed by the Leibniz rule (differentiation under the integral
+      sign): the two boundary terms and the integral of the partial derivative, which is evaluated when the
+      verified route can and otherwise left as an integral, labelled a representation. The derivative is
+      checked against a central difference of quadrature of the original integral.
+    limits:
+      - A bound that depends on parameters must be real and its order with the other bound decided by the declared assumptions; otherwise the answer names the condition.
+      - A point where quadrature is unreliable (a singularity that enters the interval for some parameter values) counts as no agreement, so no value is shown.
+      - Differentiating under the integral sign needs a real parameter, the integrand and its partial derivative continuous on the interval for every allowed parameter value, and differentiable bounds; the test is structural, and an undecided condition is reported, never assumed.
+      - With an infinite bound the derivative is given only when the integral and the differentiated integral both have verified values; convergence is decided for each parameter value, and the interchange is checked numerically, not proved.
+      - Values and derivatives are checked numerically, never called proved.
+    examples:
+      - id: definite-symbolic-bound
+        title: A rotating rod, integrated to its length L
+        op: integrate
+        input: 'B \omega r'
+        variable: r
+        lower: "0"
+        upper: "L"
+        assumptions: { B: [positive], L: [positive], omega: [positive] }
+      - id: definite-bound-order-undecided
+        title: The order of the bounds is not assumed
+        op: integrate
+        input: 'x^2'
+        variable: x
+        lower: "a"
+        upper: "L"
+        assumptions: { a: [real], L: [real] }
+      - id: leibniz-moving-bound
+        title: Differentiating under the integral sign with a moving bound
+        op: integrate
+        input: 'x t'
+        variable: x
+        lower: "0"
+        upper: "t^2"
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-infinite-bound
+        title: An infinite bound, convergence established from the assumptions
+        op: integrate
+        input: '\frac{\exponentialE^{-t x}}{x}'
+        variable: x
+        lower: "1"
+        upper: '\infty'
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-representation
+        title: An integral that is not evaluated stays an integral
+        op: integrate
+        input: '\exponentialE^{-x^2} \cos(t x)'
+        variable: x
+        lower: "0"
+        upper: "t"
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-continuity-undecided
+        title: Continuity is not assumed
+        note: >-
+          With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
+        op: integrate
+        input: '\frac{1}{x + t}'
+        variable: x
+        lower: "0"
+        upper: "1"
+        parameter: t
+        assumptions: { t: [real] }
 
   - id: integration-strategies
     title: Integration techniques

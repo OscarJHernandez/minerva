@@ -2203,6 +2203,83 @@ For an integral that depends on a parameter, Minerva searches for a differential
 - **Status:** `unsupported`
 - none: Only products of rational functions, powers and exponentials of rational functions are supported (no sums of such terms, no trigonometric functions).
 
+### Definite integrals with symbolic bounds, and their derivatives
+
+*Available in:* chat, HTTP API.
+
+A definite integral may have bounds that are expressions in declared parameters (from 0 to L, from a to a + L). The value is shown only if independent quadrature agrees at sampled parameter values that respect the declared assumptions, with the bounds evaluated there. With a parameter named, the derivative of the definite integral with respect to it is computed by the Leibniz rule (differentiation under the integral sign): the two boundary terms and the integral of the partial derivative, which is evaluated when the verified route can and otherwise left as an integral, labelled a representation. The derivative is checked against a central difference of quadrature of the original integral.
+
+**Limits**
+
+- A bound that depends on parameters must be real and its order with the other bound decided by the declared assumptions; otherwise the answer names the condition.
+- A point where quadrature is unreliable (a singularity that enters the interval for some parameter values) counts as no agreement, so no value is shown.
+- Differentiating under the integral sign needs a real parameter, the integrand and its partial derivative continuous on the interval for every allowed parameter value, and differentiable bounds; the test is structural, and an undecided condition is reported, never assumed.
+- With an infinite bound the derivative is given only when the integral and the differentiated integral both have verified values; convergence is decided for each parameter value, and the interchange is checked numerically, not proved.
+- Values and derivatives are checked numerically, never called proved.
+
+#### A rotating rod, integrated to its length L
+
+- **Integrand:** `B \omega r` (LaTeX)
+- **Assumptions:** B positive; L positive; omega positive
+- **Status:** `ok`
+- **Value:** $\frac{B L^{2} \omega}{2}$
+- **Check:** quadrature at 8/8 parameter points
+- Integrated with SymPy; the value was verified by independent quadrature.
+
+#### The order of the bounds is not assumed
+
+- **Integrand:** `x^2` (LaTeX)
+- **Assumptions:** a real; L real
+- **Status:** `conditions_not_satisfied`
+- **Needs:** $a \le L$
+- The order of the bounds cannot be decided from the declared assumptions. Declare the signs of the parameters (for example that one is positive) and try again.
+
+#### Differentiating under the integral sign with a moving bound
+
+- **Integrand:** `x t` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{t^{2}} t x\, dx$
+- **Derivative:** $\frac{5 t^{4}}{2}$
+- **Boundary term f(b) b':** $2 t^{4}$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- The derivative of the integral was verified by an independent finite difference.
+
+#### An infinite bound, convergence established from the assumptions
+
+- **Integrand:** `\frac{\exponentialE^{-t x}}{x}` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{1}^{\infty} \frac{\mathrm{e}^{- t x}}{x}\, dx$
+- **Derivative:** $- \frac{\mathrm{e}^{- t}}{t}$
+- **Boundary term f(b) b':** $0$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- The derivative of the integral was verified by an independent finite difference.
+
+#### An integral that is not evaluated stays an integral
+
+- **Integrand:** `\exponentialE^{-x^2} \cos(t x)` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{t} \mathrm{e}^{- x^{2}} \cos{\left(t x \right)}\, dx$
+- **Representation (not a closed form):** $\int\limits_{0}^{t} \left(- x \mathrm{e}^{- x^{2}} \sin{\left(t x \right)}\right)\, dx + \mathrm{e}^{- t^{2}} \cos{\left(t^{2} \right)}$
+- **Boundary term f(b) b':** $\mathrm{e}^{- t^{2}} \cos{\left(t^{2} \right)}$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- Differentiated under the integral sign; the result is a representation.
+
+#### Continuity is not assumed
+
+- **Integrand:** `\frac{1}{x + t}` (LaTeX)
+- **Assumptions:** t real
+- **Status:** `conditions_not_satisfied`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{1} \frac{1}{t + x}\, dx$
+- **Needs:** $t + x \neq 0$
+- Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.
+- With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
+
 ### Integration techniques
 
 *Available in:* workbench, chat, HTTP API.

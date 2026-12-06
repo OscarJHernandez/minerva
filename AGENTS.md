@@ -700,6 +700,19 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   by the fundamental theorem (it would "verify" `\int_{-1}^{1} x^{-2}\,dx = -2`); a quadrature with a large
   error estimate counts as no agreement, and convergence conditions the declared assumptions do not imply
   give `conditions_not_satisfied`. Do not add a symbolic-only path.
+  Bounds may be expressions in declared parameters (`integrate.bound_conditions`): such a bound must be provably
+  real and the order of the bounds decided by the assumptions, else `conditions_not_satisfied` naming the
+  condition; quadrature then samples the parameters of the bounds too, and with a symbolic bound a sampled point
+  where quadrature is unreliable (a pole that enters the interval for some parameter values) is no agreement,
+  never skipped. Numeric bounds keep the old check. `integrate(parameter=t)` (`leibniz.py`) differentiates the
+  definite integral under the integral sign: a real parameter, ordered real bounds, f and df/dt continuous on
+  the interval for every allowed t and C1 bounds are decided from the assumptions (`continuity_condition`, a
+  structural test that errs towards undecided) or reported; an infinite bound needs verified values of both the
+  integral and the differentiated integral. The remaining integral goes through `definite_value`; if it cannot
+  be evaluated the result is a representation (`result_kind="representation"`, `representation_latex`, no
+  `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
+  of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
+  a dropped f(b)b', 1e-6); "checked numerically", never proved.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -1243,8 +1256,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   assumed: an infinite sum needs the ratio test for every beta > 0 (above 1: `divergent`; inconclusive:
   `convergence_not_provable`), an integral must be evaluated by the verified definite integrator under the declared
   assumptions, and the energy must be bounded below so that differentiating under the sum or integral is justified.
-  Parametric integration bounds are mapped exactly onto numeric ones with the Jacobian (the integrator takes numeric
-  bounds only); do not teach the integrator to sample bounds. A classical Hamiltonian is split term by term and a
+  Parametric integration bounds are mapped exactly onto numeric ones with the Jacobian; keep doing that here
+  (the integrator now accepts symbolic bounds, but statmech's own exact mapping is what its checks rely on). A classical Hamiltonian is split term by term and a
   term that couples two variables is `not_separable`; no normal-mode change of variables is attempted. The
   phase-space cell and whether copies are indistinguishable are conventions only the user chooses: they have no
   default and are not arguments of the chat tool (they arrive through the card, `ToolContext.statmech_answers`), a
