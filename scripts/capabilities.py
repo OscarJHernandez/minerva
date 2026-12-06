@@ -13,8 +13,10 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +29,7 @@ from minerva_engine import (
     GeometryInput,
     Limits,
     MvnInput,
+    NumericInput,
     PlotInput,
     StatMechInput,
     StatModelInput,
@@ -41,6 +44,7 @@ from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.matrix import MatrixCalculusInput
 from minerva_engine.models import ExpressionInput, TensorInput
 from minerva_engine.ode import OdeAnalyzeInput, OdeNumericInput, OdeSolveInput
+from minerva_engine.recurrence import RecurrenceInput
 from minerva_knowledge import KnowledgeBase
 from minerva_knowledge.identities import (
     find_identities,
@@ -715,6 +719,63 @@ def run_effective_potential(
         checks,
         notes,
     )
+
+
+def run_recurrence(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    r = engine.solve_recurrence(
+        RecurrenceInput(
+            equation=spec["equation"],
+            sequence=spec["sequence"],
+            index=spec["index"],
+            conditions=spec.get("conditions") or [],
+            given=spec.get("given") or [],
+            assumptions=spec.get("assumptions") or {},
+        )
+    )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok" and r.result_latex:
+        label = "General solution (a family)" if r.kind == "family" else "Solution"
+        outputs.append({"label": label, "latex": r.result_latex})
+        if r.restrictions_latex:
+            outputs.append({"label": "Valid where", "latex": r", \; ".join(r.restrictions_latex)})
+        for case in r.special_cases:
+            if case.status.value == "ok" and case.result_latex:
+                outputs.append(
+                    {
+                        "label": "Special case",
+                        "latex": case.result_latex,
+                        "text": f"where {case.relation_latex}, solved and checked separately",
+                    }
+                )
+        if r.roots_latex:
+            outputs.append({"label": "Characteristic roots", "latex": r", \; ".join(r.roots_latex)})
+        v = r.verification
+        if v is not None:
+            checks.append(
+                f"recurrence iterated at {r.checks.samples} parameter sample(s): "
+                f"{v.numeric_points_agreed} of {v.numeric_points_checked} values agree"
+            )
+        if r.checks.independent_constants is not None:
+            checks.append(f"constants independent: {r.checks.independent_constants}")
+        checks.append(
+            "substituted back (reported, never decides): "
+            + ("simplifies to 0" if v is not None and v.symbolic_zero else "not shown to be 0")
+        )
+    if r.reason:
+        notes.append(f"reason: {r.reason}")
+    if r.message:
+        notes.append(r.message)
+    inputs: list[dict[str, str]] = [
+        {"label": "Recurrence", "source": spec["equation"], "syntax": "latex"},
+        {"label": "Sequence, index", "text": f"{spec['sequence']}, {spec['index']}"},
+    ]
+    for condition in spec.get("conditions") or []:
+        inputs.append({"label": "Condition (the user's)", "source": condition, "syntax": "latex"})
+    for relation in spec.get("given") or []:
+        inputs.append({"label": "Relation (the user's)", "source": relation, "syntax": "latex"})
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
 def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
@@ -2076,14 +2137,31 @@ def run_integrate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         spec.get("lower"),
         spec.get("upper"),
         spec.get("strategy"),
+        spec.get("parameter"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     notes: list[str] = []
+    if r.notation_latex and r.parameter is not None:
+        outputs.append({"label": "Taken", "latex": r.notation_latex})
     if r.result_latex:
+        label = "Derivative" if r.parameter else "Value" if r.definite else "Antiderivative"
+        outputs.append({"label": label, "latex": r.result_latex})
+    if r.representation_latex:
         outputs.append(
-            {"label": "Value" if r.definite else "Antiderivative", "latex": r.result_latex}
+            {"label": "Representation (not a closed form)", "latex": r.representation_latex}
         )
+    for c in r.conditions_latex:
+        outputs.append({"label": "Needs", "latex": c})
+    lz = r.leibniz
+    if lz is not None and r.status.value == "ok":
+        outputs.append({"label": "Boundary term f(b) b'", "latex": lz.upper_term_latex})
+        outputs.append({"label": "Boundary term f(a) a'", "latex": lz.lower_term_latex})
+        if lz.verification.passed:
+            checks.append(
+                "finite difference of quadrature of the original integral at "
+                f"{lz.verification.points_agreed}/{lz.verification.points_checked} parameter values"
+            )
     if r.result_kind == "numeric" and r.numeric:
         notes.append(
             f"Numerical estimate {r.numeric} (estimated error {r.numeric_error}); not a formula."
@@ -2173,6 +2251,88 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    fields = (
+        "action",
+        "expression",
+        "format",
+        "values",
+        "assumptions",
+        "digits",
+        "data",
+        "variance",
+        "points",
+        "centers",
+        "counts",
+        "columns",
+        "response",
+        "predictors",
+        "intercept",
+        "show",
+    )
+    r = engine.numeric(NumericInput.model_validate({k: spec[k] for k in fields if k in spec}))
+    inputs: list[dict[str, str]] = [{"label": "Action", "source": spec["action"]}]
+    if spec.get("expression"):
+        inputs.append({"label": "Expression", "source": spec["expression"]})
+    if spec.get("values"):
+        inputs.append(
+            {
+                "label": "Values",
+                "source": ", ".join(f"{k} = {v}" for k, v in spec["values"].items()),
+            }
+        )
+    if spec.get("data"):
+        inputs.append({"label": "Data", "source": ", ".join(spec["data"])})
+    for key, label in (("points", "Points"), ("centers", "Centers")):
+        if spec.get(key):
+            inputs.append(
+                {"label": label, "source": "; ".join(f"({', '.join(p)})" for p in spec[key])}
+            )
+    if spec.get("counts"):
+        inputs.append(
+            {
+                "label": "Counts",
+                "source": ", ".join(f"{k} = {v}" for k, v in spec["counts"].items()),
+            }
+        )
+    for name, column in spec.get("columns", {}).items():
+        inputs.append({"label": f"Column {name}", "source": ", ".join(column)})
+    if spec.get("response"):
+        inputs.append(
+            {
+                "label": "Model",
+                "source": f"{spec['response']} ~ {' + '.join(spec.get('predictors', []))}"
+                + ("" if spec.get("intercept", True) else " (no intercept)"),
+            }
+        )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        for v in r.values:
+            if v.undefined:
+                notes.append(f"{v.label}: {v.undefined}.")
+            else:
+                outputs.append(
+                    {"label": v.label, "latex": f"{v.exact_latex} \\approx {v.decimal}"}
+                    if v.decimal != v.exact_latex
+                    else {"label": v.label, "latex": v.exact_latex or ""}
+                )
+        for a in r.assignments:
+            notes.append(
+                f"Nearest center of p{a.point}: {', '.join(f'c{k}' for k in a.nearest)}"
+                + (" (tie)." if len(a.nearest) > 1 else ".")
+            )
+        if r.check is not None:
+            checks.append(f"{r.check.route}: {r.check.agreed} of {r.check.compared} agree")
+        notes += r.notes
+    elif r.reason:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     r = engine.plot(
@@ -2214,7 +2374,39 @@ def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
     return _example(spec, r.status.value, inputs, outputs, [], notes)
 
 
+def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    action = spec["action"]
+    r = engine.algebraic(
+        action,
+        expression=spec.get("input"),
+        roots=spec.get("roots") or [],
+        variable=spec.get("variable", "x"),
+    )
+    numbers = [spec["input"]] if action == "minimal_polynomial" else list(spec["roots"])
+    inputs = [{"label": "Number", "source": n, "syntax": "latex"} for n in numbers]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        if r.polynomial_latex:
+            outputs.append({"label": "Minimal polynomial", "latex": r.polynomial_latex})
+        if r.product_latex:
+            outputs.append({"label": "Expanded product", "latex": r.product_latex})
+        for c in r.product_coefficients:
+            kind = "integer" if c.integer else "rational" if c.rational else "irrational"
+            notes.append(f"coefficient of x^{c.power}: {kind}, about {c.value}")
+        if r.check is not None:
+            checks.append(
+                "vanishes at the number to 60 and 120 digits; irreducible over the rationals; "
+                f"second algorithm {r.check.second_algorithm.replace('_', ' ')}"
+            )
+    notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
+    "algebraic": run_algebraic,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
     "ode_numeric": run_ode_numeric,
@@ -2231,6 +2423,7 @@ RUNNERS = {
     "statistics": run_statistics,
     "mvn": run_mvn,
     "plot": run_plot,
+    "numeric": run_numeric,
     "geometry": run_geometry,
     "vector": run_vector,
     "electromagnetism": run_electromagnetism,
@@ -2243,6 +2436,7 @@ RUNNERS = {
     "lagrangian": run_lagrangian,
     "routh": run_routh,
     "effective_potential": run_effective_potential,
+    "recurrence": run_recurrence,
     "variation": run_variation,
     "invariants": run_invariants,
     "discovery": run_discovery,
@@ -2259,12 +2453,53 @@ RUNNERS = {
 EXAMPLE_TIMEOUT_SECONDS = 120.0
 
 
-def build() -> dict[str, Any]:
-    spec = yaml.safe_load(SOURCE.read_text())
+def _new_engine() -> tuple[Engine, KnowledgeBase]:
     # Generous on purpose: a result must not depend on how fast the machine is. With the default 10 s, five
     # examples near their limit turned into `resource_limit` on a slow or busy runner and the generated files
     # no longer matched. A call that really cannot finish is still stopped by its own size and step caps.
-    engine = Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS))
+    return Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS)), KnowledgeBase.load()
+
+
+def _worker(specs: list[dict[str, Any]], todo: Any, done: Any) -> None:
+    """A forked process: takes example numbers from `todo` until the sentinel, answers `(number, result | error)`."""
+    engine, kb = _new_engine()
+    while (number := todo.get()) is not None:
+        try:
+            done.put((number, RUNNERS[specs[number]["op"]](specs[number], engine, kb), None))
+        except BaseException as exc:  # reported to the parent, which raises it
+            done.put((number, None, f"{specs[number]['id']}: {type(exc).__name__}: {exc}"))
+
+
+def _run_parallel(specs: list[dict[str, Any]], jobs: int) -> list[dict[str, Any]]:
+    """The examples' results, in order, from `jobs` forked processes (each with an engine of its own)."""
+    context = get_context("fork")
+    todo, done = context.Queue(), context.Queue()
+    for number in range(len(specs)):
+        todo.put(number)
+    for _ in range(jobs):
+        todo.put(None)
+    workers = [context.Process(target=_worker, args=(specs, todo, done)) for _ in range(jobs)]
+    for worker in workers:
+        worker.start()
+    results: dict[int, dict[str, Any]] = {}
+    failure: str | None = None
+    for _ in range(len(specs)):
+        number, result, error = done.get()
+        if error is not None:
+            failure = failure or error
+        else:
+            results[number] = result
+    for worker in workers:
+        worker.join()
+    if failure is not None:
+        raise RuntimeError(failure)
+    return [results[number] for number in range(len(specs))]
+
+
+def build(jobs: int = 1) -> dict[str, Any]:
+    """Run every example and assemble the record. `jobs` > 1 runs the examples in that many processes (they are
+    independent: each has its own engine); the record is the same, in the same order, whatever `jobs` is."""
+    spec = yaml.safe_load(SOURCE.read_text())
     kb = KnowledgeBase.load()
     seen: set[str] = set()
     capabilities: list[dict[str, Any]] = []
@@ -2291,12 +2526,19 @@ def build() -> dict[str, Any]:
         seen.add(cap["id"])
         if cap["status"] == "planned" and cap.get("examples"):
             raise SystemExit(f"{cap['id']}: planned capabilities carry no examples")
-        examples = []
         for ex in cap.get("examples", []):
             if ex["id"] in seen:
                 raise SystemExit(f"duplicate example id {ex['id']}")
             seen.add(ex["id"])
-            examples.append(RUNNERS[ex["op"]](ex, engine, kb))
+    specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
+    if jobs > 1:
+        results = _run_parallel(specs, jobs)
+    else:
+        engine, _ = _new_engine()
+        results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]
+    by_id = {r["id"]: r for r in results}
+    for cap in spec["capabilities"]:
+        examples = [by_id[ex["id"]] for ex in cap.get("examples", [])]
         capabilities.append(
             {
                 "id": cap["id"],
@@ -2409,7 +2651,8 @@ def stale_outputs(data: dict[str, Any]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    data = build()
+    jobs = int(os.environ.get("MINERVA_CAPABILITIES_JOBS", "1"))
+    data = build(jobs)
     if "--check" in argv:
         stale = stale_outputs(data)
         if stale:

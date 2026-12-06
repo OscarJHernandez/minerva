@@ -113,7 +113,9 @@ def group_causes(events: Iterable[tuple[str, Any]], earlier: Sequence[str] = ())
     """Why each group of `conversation_groups(events)` (and `earlier`) was loaded, for the debug trace:
     `earlier` (handed in by the route), `keyword:<the keyword that matched>` (a user message), `tool_used`
     (a tool of the group was called) or `load_tools`. The first cause wins, as in `conversation_groups`."""
-    causes: dict[str, str] = {g: "earlier" for g in earlier if g in GROUP_RULES}
+    # The conversation's own reason (a keyword of a message, a tool it called) wins; `earlier` is kept only for
+    # a group the route handed in that the conversation does not explain.
+    causes: dict[str, str] = {}
     for kind, payload in events:
         if kind == "user":
             lowered = str(payload).lower()
@@ -127,6 +129,9 @@ def group_causes(events: Iterable[tuple[str, Any]], earlier: Sequence[str] = ())
                     causes.setdefault(group, "load_tools")
             elif (used := group_of(str(name))) is not None:
                 causes.setdefault(used, "tool_used")
+    for group in earlier:
+        if group in GROUP_RULES:
+            causes.setdefault(group, "earlier")
     return causes
 
 

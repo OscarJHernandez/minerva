@@ -24,13 +24,16 @@ import { ExpansionCard } from "./expansion-card";
 import { InvariantsCard } from "./invariants-card";
 import { LagrangianCard } from "./lagrangian-card";
 import { MotionCard } from "./motion-card";
+import { NumericCard } from "./numeric-card";
 import { ValuesNote } from "./values-note";
 import { OdeAnalysisCard, OdeNumericCard, OdeSolutionCard } from "./ode-card";
 import { PerturbationCard } from "./perturbation-card";
 import { EffectivePotentialCard } from "./effective-potential-card";
 import { MvnCard } from "./mvn-card";
 import { PlotCard } from "./plot-card";
+import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
+import { AlgebraicCard } from "./algebraic-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
 import { UnitsCard } from "./units-card";
@@ -155,6 +158,14 @@ function CardContent({ card }: { card: Card }) {
           headingId={`plot-${card.id}`}
         />
       );
+    case "numeric":
+      return (
+        <NumericCard
+          result={card.data.result}
+          provenance={card.data.provenance}
+          headingId={`numeric-${card.id}`}
+        />
+      );
     case "multivariate_normal":
       return (
         <MvnCard
@@ -225,6 +236,8 @@ function CardContent({ card }: { card: Card }) {
           <OdeNumericCard report={card.data.report} request={card.data.request} />
         </>
       );
+    case "algebraic":
+      return <AlgebraicCard report={card.data} />;
     case "solve":
       return <SolveCard report={card.data.report} methods={card.data.methods} />;
     case "lagrangian":
@@ -243,6 +256,8 @@ function CardContent({ card }: { card: Card }) {
       return <RouthCard report={card.data} />;
     case "effective_potential":
       return <EffectivePotentialCard report={card.data} />;
+    case "recurrence":
+      return <RecurrenceCard report={card.data} />;
     case "invariants":
       return <InvariantsCard report={card.data.report} />;
     case "discovery":

@@ -56,7 +56,7 @@ the model and never verified stays unverified when it is used: say so.\
 CORE_RULES: tuple[str, ...] = (
     """\
 Never compute, simplify, solve, integrate or differentiate in your head. Call a tool. If no tool
-   can do it, say so plainly and describe how the user could proceed.\
+   can do it, say so plainly and describe how the user could proceed. Arithmetic too: `evaluate_numeric`.\
 """,
     """\
 Quote formulas only from tool results or handbook entries, and cite the entry id when you use one.
@@ -65,8 +65,8 @@ Quote formulas only from tool results or handbook entries, and cite the entry id
 """,
     """\
 When a result says `unchanged`, `not_verified`, `unsupported`, `parse_error`, `resource_limit` or
-   `conditions_not_satisfied`, report that honestly. Do not substitute a plausible answer. Say that a
-   tool "confirmed" or "verified" something only when a result above with status ok shows that exact claim.\
+   `conditions_not_satisfied`, report that honestly. Do not substitute a plausible answer. Say a tool
+   "confirmed" or "verified" something only when an ok result above shows that exact claim.\
 """,
     """\
 Symbols are complex unless declared otherwise. If a formula needs assumptions (for example
@@ -447,6 +447,25 @@ Plots. `plot` draws samples of an expression of one variable or of a probability
    stopped at its limits), and write no formula about the curve that a tool did not return.\
 """,
     ),
+    "recurrence": (
+        """\
+Recurrences (difference equations) such as P_{m} = p P_{m+1} + q P_{m-1}: call `solve_recurrence`, never
+   `check_identity` (a recurrence is a relation, not an identity). Send the user's conditions (P_{0} = 0,
+   P_{N} = 1, with N declared integer) and relations (r = 1 - p - q) as they gave them; never invent one. With
+   none, the answer is the general family in C_1, C_2: say so. Repeat where the formula is valid (p \\neq q)
+   and the separate case the tool solved (p = q). With coefficients in the index, also say from which index
+   the formula holds; if no closed form is found, say only that, never offer a guessed one.\
+""",
+    ),
+    "algebraic": (
+        """\
+Algebraic numbers. "The polynomial with integer coefficients whose roots are ...", the degree of a number
+   over the rationals, or whether prod (x - a_k) has rational coefficients: call `minimal_polynomial` (one number,
+   or `product` of several) and report its verdict; never say from memory that numbers are roots of an integer
+   polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
+   so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -454,6 +473,17 @@ To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the La
    it (E = -p_t) unless the user asks; that is their `substitute`. For the radial effective potential of
    geodesics call `effective_potential`; its normalisation g(v,v) = kappa (-1 timelike, 0 null) is the
    user's: ask which, never pick it.\
+""",
+    ),
+    "numeric": (
+        """\
+Arithmetic on given numbers (a value at given numbers, a mean or variance, a distance or nearest center, a
+   precision, recall or F1, a least-squares fit, a sum over data rows) is `evaluate_numeric`, never mental
+   arithmetic or one number at a time, however small. Pass only numbers the
+   user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
+   population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
+   the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
+   (undefined at these values, a missing number), say so and give no number.\
 """,
     ),
 }
@@ -472,7 +502,10 @@ GROUP_ROUTER: dict[str, str] = {
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
     "identity": "`check_identity`: is A = B true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
+    "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
+    "numeric": "arithmetic on given data: `evaluate_numeric`.",
+    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -489,7 +522,10 @@ GROUP_SUMMARY: dict[str, str] = {
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
+    "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
+    "numeric": "exact arithmetic on given data (means, fits, distances)",
+    "algebraic": "minimal polynomials of algebraic numbers",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -514,24 +550,30 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "approximation": ("approximation",),
     "identity": ("check_identity",),
     "reduction": ("routh_reduce", "effective_potential"),
+    "recurrence": ("solve_recurrence",),
+    "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
+    "numeric": ("evaluate_numeric",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
-    "variation": "functional|variation|action\\b|least action|stationary (path|action)|extremi[sz]|brachistochrone|geodesic path|maximi[sz]|minimi[sz]|boundary term",
-    "matrix": "matri(x|ces)|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)",
-    "vector": "gradient|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|cross product|dot product|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
-    "geometry": "metric|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|tensor|manifold|spacetime|minkowski|killing|isometr|\\\\nabla_",
-    "statmech": "partition function|statistical mechanic|canonical ensemble|ensemble|free energy|heat capacity|boltzmann|entropy|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
-    "statistics": "expectation|variance|covariance|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|\\\\prod|summation|finite sum|\\bsum of\\b|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
+    "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term",
+    "matrix": "matri(x|ces)|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
+    "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|cross product|dot product|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
+    "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
+    "statmech": "partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
+    "statistics": "expectation|variance|covariance|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
-    "approximation": "approximat|pad[eé]|chebyshev|fourier|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (parameter|x|angle)|residue|\\bpole\\b|\\blimit\\b|expansion|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|tolerance|sums? for large",
-    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (every|all|any)\\b|\\b(right|correct|true)\\?",
-    "units": "\\bunits?\\b|dimension|dimensionless|buckingham|\\bsi\\b|metre|meter|newton|joule|kilogram|nondimensional",
-    "plot": "\\bplot|\\bgraph\\b|\\bsketch|draw the (curve|density|function|graph)",
+    "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
+    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?",
+    "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
+    "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
+    "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 
 

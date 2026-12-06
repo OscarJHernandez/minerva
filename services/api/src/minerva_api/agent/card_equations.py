@@ -122,8 +122,11 @@ def premise_labels(card_type: object, data: dict[str, Any]) -> list[str]:
 
 
 def result_premises(card_type: object, data: dict[str, Any]) -> list[str]:
-    """The relations the user gave that a step result holds *given* (`evidence == "conditional"`), as LaTeX."""
-    inner = _nested(card_type, data)
+    """The relations the user gave that a step result holds *given* (`evidence == "conditional"`), as LaTeX.
+
+    A `recurrence` card keeps them at its top level: the relations substituted before solving (`r = 1 - p - q`).
+    """
+    inner = data if card_type == "recurrence" else _nested(card_type, data)
     if inner is None or inner.get("evidence") != "conditional":
         return []
     given = inner.get("given")
@@ -1032,6 +1035,12 @@ SINGLE_RESULT = frozenset(
         "approximation",
         # `tensor`: one canonical form, numbered as a whole through its top-level `result_latex`.
         "tensor",
+        # `recurrence`: the closed form `P_{m} = ...` (`result_latex`, only when verified). Its special cases (the
+        # relation where the main form does not apply, `p = q`) are shown on the card and not numbered yet.
+        "recurrence",
+        # `algebraic`: one minimal polynomial (or a product with rational coefficients), numbered as a whole through its
+        # top-level `result_latex`; a product with an irrational coefficient has no `result_latex` and no number.
+        "algebraic",
         "step",
         "identities",
         "entries",
@@ -1039,6 +1048,11 @@ SINGLE_RESULT = frozenset(
         "units",
         "note",
         "error",
+        # `numeric`: the value of an `evaluate` (top-level `result_latex`, written by `run_evaluate_numeric` only
+        # for an accepted evaluation) is its one result, numbered as a name: a number computed from the user's
+        # numbers, never an identity. Summary rows, distances and metrics have no `result_latex` and are not
+        # numbered: each is a fact about the given data, not a formula to refer back to by number.
+        "numeric",
     }
 )
 

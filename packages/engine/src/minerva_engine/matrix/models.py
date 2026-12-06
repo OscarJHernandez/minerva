@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..models import SYMBOL_NAME_MAX, ExpressionInput, Status
+from ..notation.models import InputReading
 
 MAX_MATRICES = 6
 MAX_ABSTRACT_SIZE = 8
@@ -79,6 +80,30 @@ class MatrixDecl(BaseModel):
         description="Symmetric positive definite (implies symmetric and invertible)",
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def _flat_entries(cls, data: Any) -> Any:
+        """A flat list of entries is refused with the shape that was expected, not as a type error."""
+        if isinstance(data, dict):
+            entries = data.get("entries")
+            if (
+                isinstance(entries, list)
+                and entries
+                and not any(isinstance(e, list) for e in entries)
+            ):
+                rows = data.get("rows")
+                cols = data.get("cols", rows)
+                want = (
+                    f" for a {rows}x{cols} matrix ({rows * cols} entries)"
+                    if isinstance(rows, int) and isinstance(cols, int)
+                    else ""
+                )
+                raise ValueError(
+                    f"entries must be a list of rows, each row a list of entries{want}, "
+                    f"e.g. [[a, b], [c, d]]; got a flat list of {len(entries)}"
+                )
+        return data
+
     @field_validator("entries")
     @classmethod
     def _entries(cls, value: list[list[str]] | None) -> list[list[str]] | None:
@@ -98,12 +123,26 @@ class MatrixDecl(BaseModel):
     def _one_form(self) -> MatrixDecl:
         if self.entries is not None:
             if self.rows is not None or self.cols is not None:
-                raise ValueError("give either entries or a size, not both")
+                actual = (len(self.entries), len(self.entries[0]))
+                given = f"{self.rows if self.rows is not None else '?'}x" + (
+                    str(self.cols)
+                    if self.cols is not None
+                    else str(self.rows if self.rows is not None else "?")
+                )
+                raise ValueError(
+                    f"give either entries or a size, not both: the entries are "
+                    f"{actual[0]}x{actual[1]} and the size says {given}"
+                    + (" (the entries alone give the size)" if self._size_matches(actual) else "")
+                )
         elif self.rows is None:
             raise ValueError("give the entries, or at least the number of rows")
         if (self.symmetric or self.positive_definite) and self.shape[0] != self.shape[1]:
             raise ValueError("a symmetric or positive definite matrix is square")
         return self
+
+    def _size_matches(self, actual: tuple[int, int]) -> bool:
+        cols = self.cols if self.cols is not None else self.rows
+        return self.rows in (None, actual[0]) and cols in (None, actual[1])
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -260,3 +299,5 @@ class MatrixCalculusResult(BaseModel):
     message: str = ""
     duration_ms: int = 0
     diagnostics: MatrixDiagnostics | None = None
+    # what was changed to read the expression (`m^T` as `transpose(m)`), shown to the model and the user
+    reading: InputReading | None = None

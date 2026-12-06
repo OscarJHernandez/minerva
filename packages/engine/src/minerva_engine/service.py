@@ -7,6 +7,7 @@ import re
 import time
 from typing import Any, Literal
 
+from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
@@ -39,6 +40,7 @@ from .models import (
     TransformResult,
 )
 from .motion import MotionReport, MotionRequest
+from .numeric.models import NumericInput, NumericResult
 from .observe import Observer, SandboxCall, current_trace_id
 from .ode import (
     OdeAnalysis,
@@ -58,6 +60,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotInput, PlotResult
+from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
@@ -263,17 +266,21 @@ class Engine:
         lower: str | None = None,
         upper: str | None = None,
         strategy: str | None = None,
+        parameter: str | None = None,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
         for one (`auto` or a technique name), deterministic strategies are tried and the result says
-        which one produced it."""
+        which one produced it. With `parameter` (and both bounds), the derivative of the definite
+        integral with respect to that parameter by the Leibniz rule, verified by a finite difference
+        of quadrature of the original integral."""
         payload = {
             "expression": expression.model_dump(),
             "variable": variable,
             "lower": lower,
             "upper": upper,
             "strategy": strategy,
+            "parameter": parameter,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:
@@ -330,6 +337,23 @@ class Engine:
                 duration_ms=ms,
             )
         result = PlotResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def numeric(self, request: NumericInput) -> NumericResult:
+        """Exact evaluation of an expression at the user's numbers, and small data summaries (mean, variances,
+        median, distances, precision/recall/F1), each confirmed by an independent second implementation."""
+        outcome, ms = self._run("numeric", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return NumericResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = NumericResult(**outcome.value)
         result.duration_ms = ms
         return result
 
@@ -818,6 +842,30 @@ class Engine:
         report.duration_ms = ms
         return report
 
+    def algebraic(
+        self,
+        action: Literal["minimal_polynomial", "product"],
+        expression: str | None = None,
+        roots: list[str] | None = None,
+        variable: str = "x",
+    ) -> AlgebraicReport:
+        """Minimal polynomial of an exact algebraic number, or the expanded `prod (x - a_k)`, sandboxed."""
+        outcome, ms = self._run(
+            "algebraic",
+            {
+                "action": action,
+                "expression": expression,
+                "roots": roots or [],
+                "variable": variable,
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return AlgebraicReport(status=status, action=action, message=message, duration_ms=ms)
+        report = AlgebraicReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
     def analyze_lagrangian(
         self,
         lagrangian: str,
@@ -884,6 +932,17 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return EffectivePotentialReport(status=status, message=message, duration_ms=ms)
         report = EffectivePotentialReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def solve_recurrence(self, request: RecurrenceInput) -> RecurrenceReport:
+        """A linear recurrence with constant coefficients: rsolve proposes, the recurrence iterated at sampled
+        parameters decides; restrictions and the cases where the characteristic roots coincide are reported."""
+        outcome, ms = self._run("solve_recurrence", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return RecurrenceReport(status=status, message=message, duration_ms=ms)
+        report = RecurrenceReport(**outcome.value)
         report.duration_ms = ms
         return report
 

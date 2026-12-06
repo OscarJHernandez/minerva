@@ -56,8 +56,12 @@ def _param_grid(params: dict[str, ParamRange]) -> list[dict[str, float]]:
     return [dict(zip(names, values, strict=True)) for values in itertools.product(*axes)]
 
 
-def _bound(text: str) -> object:
+def _bound(text: str, point: dict[str, float] | None = None) -> object:
+    """A numeric integration or summation limit. A limit may name parameters of the check (`L`); they
+    are replaced by the values of the parameter point first, and any other free symbol is an error."""
     value = parse_text(text)
+    if point and value.free_symbols:
+        value = value.subs({sp.Symbol(n): sp.Float(str(v), 30) for n, v in point.items()})
     if value == sp.oo:
         return mpmath.inf
     if value == -sp.oo:
@@ -102,9 +106,9 @@ def _check_integral(entry: Entry, c: IntegralCheck) -> CheckReport:
     names = [sp.Symbol(n) for n in c.params]
     f = sp.lambdify([var, *names], parse_text(c.integrand), "mpmath")
     g = sp.lambdify(names, parse_text(c.result), "mpmath")
-    lower, upper = _bound(c.lower), _bound(c.upper)
     points = _param_grid(c.params)
     for point in points:
+        lower, upper = _bound(c.lower, point), _bound(c.upper, point)
         args = [mpmath.mpf(point[n]) for n in c.params]
         got = mpmath.quad(lambda t, args=args: f(t, *args), [lower, upper])
         want = g(*args)

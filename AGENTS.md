@@ -53,7 +53,9 @@ share only a filler word: a query word whose stem is in more than 25% of the ent
 index, no stop-word list; a query of only such words returns nothing), and an entry must match enough of the
 remaining words (one word: one; two: both, or one in the title, keywords or tags; three or more: half). Entries that
 matched on structural features are exempt (identity retrieval). "No entry matched" is a real answer: the handbook
-may not cover the question, and the model says so instead of retrying with synonyms.
+may not cover the question, and the model says so instead of retrying with synonyms. Questions that once found
+nothing are cases in `data/benchmark/search_cases.yaml` (entry and worst rank, run by `benchmark` and the tests):
+a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query.
 
 ## Commands
 
@@ -63,7 +65,8 @@ may not cover the question, and the model says so instead of retrying with synon
 ```bash
 uv sync                                   # Python workspace (3.13), creates .venv
 uv run pytest                             # all Python tests (SQLite). MINERVA_TEST_DATABASE_URL=postgresql+psycopg://... for Postgres
-MINERVA_TEST_SHARD=2/5 uv run pytest      # one disjoint slice of the tests (root conftest.py); CI runs 5 shards plus one API pod (`-n 3`, one database per worker)
+MINERVA_TEST_SHARD=2/5 uv run pytest      # one disjoint slice of the tests (root conftest.py; modules in scripts/shard_weights.json are dealt whole by measured seconds); CI runs 5 shards plus 5 API pods (`-n 3`, one database per worker)
+MINERVA_TEST_GATES=vector,geometry uv run pytest   # heavy corpora run only for the named gates of scripts/test_gates.json (empty: none; unset: all, as locally); CI sets it from the changed paths (scripts/test_gates.py), the nightly workflow runs every gate
 uv run ruff check . && uv run ruff format --check .
 uv run mypy packages/engine/src packages/knowledge/src services/api/src
 uv run python -m minerva_knowledge verify # check every handbook entry at its declared level
@@ -197,7 +200,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - Input layer (`engine notation/`, `agent/mathinput.py`, `agent/arguments.py`; `docs/agent-reliability.md`): what a
   model sends is read by code before a call is keyed or run, from closed lists, never by guessing. In order: shape
   repair (`arguments.repair_arguments`: a list of names sent as one string, one equation where a list is wanted, JSON
-  sent as text, a formula under `expression`, a number where text is wanted), transport cleaning
+  sent as text, a formula under `expression`, a number where text is wanted, a matrix's flat row-major `entries` reshaped to rows when
+  the length is exactly rows x cols (or n x n), a size dropped when it equals the shape of the entries; a mismatch is refused naming both shapes), transport cleaning
   (`mathinput.prepare_arguments` over `MATH_FIELDS`, the one list of formula arguments: markdown escapes `\*`, `$`/code
   fence wrappers, doubled backslashes, Unicode look-alikes, HTML entities, a leading `L =`/`H =`, Greek letters and
   dotted letters in the syntax of the tool; and, in a field read as text syntax only, a braced exponent as the parenthesised one:
@@ -575,10 +579,23 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   and never changes the computation. `{"name": X, "unit": null}` with no kind is repaired to `unknown: [X]`
   (`arguments._unit_null_is_unknown`, shown as a normalization), and a kind outside the table is refused with the typed
   code `unknown_quantity_kind` (its text names both ways out: a unit, or `unknown`). A derived dimension gets no equation number.
+  An entry of `unknown` written as a power or in LaTeX (`\sigma^2`, `sigma**2`, `\sigma`) is the name (`sigma`,
+  `pi_groups.unknown_name`, a note says so; the equation is read as written). Only `check_units` reads moments of the
+  names it was given (`parse_latex(moment_notation=True)`): `\mathbb{E}[X]`, a plain `E[X]` and `SD`/`std` (read as
+  `\sqrt{\operatorname{Var}}`) have dim(X), `\operatorname{Var}(X)` dim(X)^2, `\operatorname{Cov}(X, Y)` dim(X) dim(Y),
+  in both `dimension_of` and the solver, written separately (a test injects Var read as dim(X)).
 - Derivatives (`differentiate.py`) are verified by an independent numerical derivative, one order at a
   time, and along the imaginary direction too for variables not declared real. A derivative with no
   complex derivative (`|z|`, `re`, `im`, conjugate) is `unsupported`, never a formula. Do not add a
   symbolic fallback or weaken `check_derivative` (its tests include a deliberately wrong candidate).
+  Real and imaginary parts (`complex_parts.py`): the parsers build `re`/`im`/`conjugate` unevaluated and `resolve`
+  evaluates them (SymPy's own rules) once the input is read, before any operation: with every symbol inside declared
+  real they become explicit real expressions (`Re((1+2i)(x+iy)^2)` = `x^2 - 4xy - y^2`), so their derivatives are
+  ordinary verified partial derivatives; a symbol that may be complex keeps `re(u)`, and its derivative stays
+  `unsupported` (never assume a variable real). The rewrite is compared with the written form at sample points
+  (`check_rewrite`: `evalf` of the written part, never `as_real_imag`; wrong twins of Im in `test_complex_parts.py`),
+  refused when it disagrees, and reported as a `complex_parts` normalization on differentiate, simplify, solve and
+  check_identity. Do not let an unevaluated part leave the parser.
   `differentiate` is a *partial* derivative: by `t` of an expression with velocities (`x_dot`, `x_ddot`) it is `unsupported`
   (it used to answer a verified 0) and points to `time_derivative` (`time_derivative.py`, mechanics group): the total
   derivative along a motion (chain rule over coordinates, velocities, time), shown only if a central difference of the
@@ -663,6 +680,24 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   geodesic equations. The symbolic leg is reported apart; "proved" needs it and the symbolic plane check. Momenta keep their
   names (`E = -p_t` is the user's `substitute`); restrictions are about coordinates, never singularities; the radial equation is
   the single result (`@rN`), `veff` and `held:<c>` are rows. Wrong twins (a dropped `1 - 2M/r`, a sign, 1e-6) are in the tests.
+- Algebraic numbers (`algebraic.py`, operation `algebraic`, tool `minimal_polynomial` in the group `algebraic`, card `algebraic`):
+  the minimal polynomial over the rationals of an exact number with no free symbol (integers, fractions, radicals, sums and
+  products of those, `\cos`/`\sin`/`\tan` of a rational multiple of pi), and the expanded `prod (x - a_k)` with each coefficient
+  classified (integer, rational, irrational). It is a new tool and not an action of `solve_polynomial` because that tool's field is
+  an equation (`FIELD_POLICY` `equation_required`) and takes a polynomial, while this one takes a number (`expression_only`); its
+  card is a single result numbered through `result_latex` (the polynomial, or a product whose coefficients are all rational; one with
+  an irrational coefficient has no number). `sympy.minimal_polynomial` only proposes. A polynomial is shown only if it vanishes at the
+  number evaluated by mpmath from the parsed tree at 60 and at 120 digits (relative `1e-40` / `1e-100`, `NOISE`), is irreducible by
+  `sympy.factor_list` and primitive with a positive leading coefficient, and `minimal_polynomial(compose=False)` does not differ (when
+  it cannot run the leg says `not_run`, never agreement); a product's coefficients are compared with the elementary symmetric
+  functions of the numbers computed numerically, so a wrong expansion cannot agree. The vanishing is numerical evidence: no exact zero
+  test is run (`symbolic_zero` stays None) and nothing is called proved. A number that is not of the supported kind (a symbol, a decimal,
+  `pi` outside a trig argument, `\cos 1`, `e`, a logarithm) is `unsupported` with a reason, never a guess; a degree above 48, radicals that
+  may span a field above degree 32, an angle denominator above 360, more than 8 distinct radicals or 12 numbers are `resource_limit`.
+  "No polynomial of degree n with rational coefficients has these n numbers as roots" is said only when they are distinct (separated
+  at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
+  Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
+  `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -710,6 +745,19 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   by the fundamental theorem (it would "verify" `\int_{-1}^{1} x^{-2}\,dx = -2`); a quadrature with a large
   error estimate counts as no agreement, and convergence conditions the declared assumptions do not imply
   give `conditions_not_satisfied`. Do not add a symbolic-only path.
+  Bounds may be expressions in declared parameters (`integrate.bound_conditions`): such a bound must be provably
+  real and the order of the bounds decided by the assumptions, else `conditions_not_satisfied` naming the
+  condition; quadrature then samples the parameters of the bounds too, and with a symbolic bound a sampled point
+  where quadrature is unreliable (a pole that enters the interval for some parameter values) is no agreement,
+  never skipped. Numeric bounds keep the old check. `integrate(parameter=t)` (`leibniz.py`) differentiates the
+  definite integral under the integral sign: a real parameter, ordered real bounds, f and df/dt continuous on
+  the interval for every allowed t and C1 bounds are decided from the assumptions (`continuity_condition`, a
+  structural test that errs towards undecided) or reported; an infinite bound needs verified values of both the
+  integral and the differentiated integral. The remaining integral goes through `definite_value`; if it cannot
+  be evaluated the result is a representation (`result_kind="representation"`, `representation_latex`, no
+  `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
+  of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
+  a dropped f(b)b', 1e-6); "checked numerically", never proved.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -908,6 +956,40 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (a log or exponential gives a family in an integer `k_1`); assumptions on the unknown are not used to choose among them. Do not
   weaken `back_substitute`, `forward_probe` or `count_roots`: their tests include a dropped root, an extraneous root, a missing
   branch, a missing integer family and a wrong formula.
+- Linear recurrences (`recurrence.py`, tool `solve_recurrence` in the group `recurrence`, card `recurrence`, endpoint
+  `POST /v1/compute/recurrence`): constant coefficients (order at most 4) or coefficients that are polynomials in the
+  index (order at most 2), one sequence in one integer index. The recurrence
+  is LaTeX with subscripted terms read by the Builder through `parse_latex(indexed_bases=...)` (`P_{m+1}` is `P[m + 1]`;
+  never sympified); the sequence, the index, the conditions and any parameter relation (`given`, `r = 1 - p - q`) are the
+  USER's and none is invented: no conditions is the general solution, a `family` in `C_1, C_2, ...`, and fewer than the
+  order leaves the rest arbitrary. `sympy.rsolve` only proposes. A closed form is shown only if `verify_candidate`, which
+  shares no code with rsolve, passes: at parameters sampled as exact rationals that respect the declared assumptions (and
+  the assumptions of the symbols a relation eliminated), the recurrence is iterated from the conditions, or its linear
+  system is solved on the window for two-point conditions (`P_{0}`, `P_{N}` with `N` sampled), and compared with the formula
+  at 80 digits (relative 1e-40) for 31 consecutive indices; a family's constants are sampled too and must be independent
+  (rank of dF/dC at the first values). The substituted-back residual and conditions are reported apart and are the only
+  "proved". Zeros of the formula's denominators, of the leading and trailing coefficients and coinciding characteristic
+  roots are `restrictions_latex` (never a silent division by zero); a relation solved from them (`p = q`) is solved again
+  as a `special_cases` entry and verified the same way (no number, no handle). The user's relations are premises (the
+  card's `evidence: conditional` / `given`, carried by the result id). Polynomial coefficients
+  (`_polynomial_in_index`: rational functions of the index whose denominators containing it are multiplied through,
+  degree at most 8; `_Problem.cleared` is what was multiplied, and its zeros count for `singular_index`; `2^n`, `\sqrt{n}`, `\sin n`, a higher degree stay
+  `variable_coefficients`, order 3+ is `order_too_high`): `rsolve` proposes (polynomial, rational and hypergeometric
+  solutions, rising factorials allowed), and when the conditions are as many as the order a proposal with fewer constants
+  is still tried, because the deciding leg is the iteration from the conditions and a candidate that does not fit them
+  is dropped. The iteration is done in exact rationals (a sample whose values are not rational is redone at 80 digits)
+  and compared exactly; a coefficient is evaluated at each index, never divided by zero: a zero coefficient of the
+  highest term at an index the recurrence is used at (`m >= first - low`, the first index being the first condition,
+  else 0) is refused as `singular_index` naming it, zeros before it are harmless, and a family starts after the last
+  such zero. The closed form is stated with `valid_from` and the restriction `n \geq k`: it can start later than the
+  first condition only through `_fit_late` (constants fitted to the values the recurrence itself produces from the conditions), and `valid_from` is set by the solver, never by a caller of `verify_candidate` (the
+  default checks from the first condition, so a candidate off at one index is rejected). A factor with the index and a
+  parameter is a restriction and is skipped at the samples where it vanishes. No hypergeometric solution found is
+  `no_closed_form`, worded "not found by this method", never "none exists". Nonlinear, other variable-coefficient,
+  scaled-index
+  (`P_{2m}`), several-index and sum-containing recurrences are `unsupported` with a closed `reason`; unreadable terms and
+  conditions are `sequence_term_unreadable` / `condition_unreadable`. Wrong twins (a root's sign, 1e-6, a missing
+  particular solution, `m/N` at `p != q`; for polynomial coefficients a closed form off at one index, by 1e-6, a wrong factor, one of two solutions) are in `test_recurrence.py`. No benchmark case yet (`corruption.EXEMPT`).
 - Substitution and restrictions of earlier steps (`substitute._carry_restrictions`): a continued `substitute` receives the
   restrictions of its parent chain (e.g. `x - y \neq 0` after cancelling `(x^3-y^3)/(x-y)`). The user's premises never remove
   one (no "discharge": Minerva does not check them), so each is carried on unchanged and named in the message. A premise
@@ -1176,7 +1258,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   symmetric part), and `2G - diag(G)` is a separately verified, labelled alternative; the unconstrained gradient is never
   returned for a symmetric variable. `inv`, `logdet` and the derivative of `det` of a matrix need it declared invertible
   (`invertibility_not_declared`); declarations are checked against explicit entries; products are never reordered; a 1x1
-  product is a scalar factor and an ambiguous grouping is refused. `logdet` means log |det|. The symbolic leg is not run.
+  product is a scalar factor (so is a declared 1x1 matrix such as `beta`, as one factor, when the chain is not conformable with it) and an
+  ambiguous grouping is refused; a product whose shapes fit no grouping is still a shape error. A name that is not in `matrices` is a scalar
+  symbol (assumptions on it are accepted and, over the reals, change nothing); a name in `matrices` that also carries scalar assumptions is refused
+  with the fix (remove it from `matrices`, or drop the assumption), never read as a scalar. `m^T`, `X^{T}`, `(x - m)^\top`, `inv(A)^T` is read as
+  `transpose(...)` only after a declared matrix/vector, `inv(...)`/`transpose(...)` or a parenthesised expression that mentions a declared
+  matrix, and only when `T` is neither a declared matrix nor a symbol with assumptions (`matrix/transpose_notation.py`; a `Normalization` of kind
+  `transpose_notation` on the result's `reading`; inverse: corruption operator `syntax:transpose_notation`, run on gradient calls by
+  `test_argument_corruption.py` because the PR-tier benchmark has no gradient reference call); any other `^T` is refused with "write
+  transpose(m)". LaTeX in a gradient call is refused with the plain-text form (`mexpr.plain_text_form`, a hint, never run), and a definition list
+  or an equation (`Sigma = ..., m = ...`) with "send one expression; define Sigma as a matrix or substitute it". `logdet` means log |det|. The symbolic leg is not run.
   Matrix-valued functions have no gradient here (`non_scalar_gradient`).
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
@@ -1253,8 +1344,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   assumed: an infinite sum needs the ratio test for every beta > 0 (above 1: `divergent`; inconclusive:
   `convergence_not_provable`), an integral must be evaluated by the verified definite integrator under the declared
   assumptions, and the energy must be bounded below so that differentiating under the sum or integral is justified.
-  Parametric integration bounds are mapped exactly onto numeric ones with the Jacobian (the integrator takes numeric
-  bounds only); do not teach the integrator to sample bounds. A classical Hamiltonian is split term by term and a
+  Parametric integration bounds are mapped exactly onto numeric ones with the Jacobian; keep doing that here
+  (the integrator now accepts symbolic bounds, but statmech's own exact mapping is what its checks rely on). A classical Hamiltonian is split term by term and a
   term that couples two variables is `not_separable`; no normal-mode change of variables is attempted. The
   phase-space cell and whether copies are indistinguishable are conventions only the user chooses: they have no
   default and are not arguments of the chat tool (they arrive through the card, `ToolContext.statmech_answers`), a
@@ -1282,6 +1373,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   Sample points are generic (never exactly zero): closed forms from eigenvalues and derivatives are 0/0 at special
   points. Not supported yet (reported by `analyze`, never guessed): saddle-point and Laplace methods, Legendre
   transforms, mean field, quantum systems beyond 4x4, interacting classical systems and open boundaries.
+- Exact numbers from the user's numbers (`numeric/`, operation `numeric`, tool `evaluate_numeric` alone in the group
+  `numeric`, card `numeric`): an expression at given values, list summaries, distances and nearest centers, and
+  precision/recall/F1/accuracy of a binary confusion matrix. Numbers are integers, decimals (read exactly: 0.1 is
+  1/10) or fractions, bounded in count and size by the schema. Every value is exact and shown only if an independent
+  second implementation agrees (mpmath at 80 digits on the ORIGINAL parsed expression, never the simplified one; a
+  two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
+  otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the
+  parser cancelled while reading) is `undefined_at_values`, never NaN; a value that contradicts a declared assumption
+  is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
+  given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
+  metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.
@@ -1292,7 +1394,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - LaTeX conventions: `\gamma` is the Greek letter, a plain symbol (a damping rate); the Gamma function is `\Gamma(x)`, and in
   text syntax `gamma` stays the function (a bare `gamma` there is refused), so a result is re-read from LaTeX, not text.
   `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
-  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous.
+  constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
+  `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
+  and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
+  The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the
+  conjugate of a real `x` would silently be `x`, so both are refused; a printed conjugate (`\overline{z}`) does not read back.
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants

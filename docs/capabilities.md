@@ -249,6 +249,7 @@ Differentiates symbolically with respect to one or more variables, to any order 
 **Limits**
 
 - Where no complex derivative exists (`|x|`, real and imaginary parts, conjugates) the answer is "unsupported" unless the variable is declared real.
+- Real and imaginary parts are read as `\operatorname{Re}(...)`, `\Re(...)`, `\operatorname{Im}(...)`, `\Im(...)` (text `re(...)`, `im(...)`, `conjugate(...)`). When every symbol inside is declared real they are written out as explicit real expressions before the operation runs, checked numerically against the written form, and the rewrite is shown as an input line. The conjugate is read in text syntax only (`\bar` and `\overline` also mean a mean).
 - The notation `\frac{d}{dx}` and undefined functions `f(x)` are not accepted in the input yet.
 
 #### Product rule
@@ -279,8 +280,18 @@ Differentiates symbolically with respect to one or more variables, to any order 
 
 - **Input:** `abs(x)` (plain text), read as $\left|{x}\right|$
 - **Status:** `unsupported`
-- This expression has no complex derivative with respect to x (for example |z|, re z, im z or conjugates). If the variable is real, declare it real and try again.
+- This expression has no complex derivative with respect to x (for example |z|, re z, im z or conjugates). If the variable is real, declare it real and try again (for z = x + iy with x and y declared real, Re and Im are written out and differentiated as real functions).
 - Declare x real to differentiate |x|.
+
+#### Partial derivative of a real part
+
+- **Input:** `\operatorname{Re}\left((1+2\mathrm{i})(x+\mathrm{i}y)^2+(3-\mathrm{i})(x+\mathrm{i}y)\right)` (LaTeX)
+- **Assumptions:** x real; y real
+- **Status:** `ok`
+- **Derivative:** $\frac{\partial}{\partial x} \left(x^{2} - 4 x y + 3 x - y^{2} + y\right) = 2 x - 4 y + 3$
+- **Check:** 1 step(s) checked against a numerical derivative; agreed at 12 of 12 points
+- Differentiated with SymPy; every step was verified numerically.
+- With x and y declared real, Re((1+2i)(x+iy)^2 + (3-i)(x+iy)) is written out as a real polynomial and differentiated; with a complex z the same derivative is "unsupported".
 
 ### Verified Taylor series
 
@@ -2074,6 +2085,82 @@ Write an equation or a system as you would on paper (y'' + 0.2 y' + y + y^3 = 0,
 - **Status:** `unsupported`
 - y(t - 1): only the unknown itself is supported (y(t)); delayed or composed arguments are not. If you meant a product, write y\cdot(t - 1)
 
+### Linear recurrences
+
+*Available in:* chat, HTTP API.
+
+Give a linear recurrence with constant or polynomial coefficients in one integer index, written with subscripts (P_{m} = p P_{m+1} + q P_{m-1}), and your initial or two-point boundary conditions. SymPy proposes a closed form; it is shown only if iterating the recurrence from your conditions (or solving it as a linear system for boundary conditions), at sampled values of the parameters that respect your assumptions and relations, agrees with it for 31 consecutive indices at 80 digits. Substituting it back is reported separately and is the only thing called proved. Where the formula divides by zero or its form changes (the characteristic roots of gambler's ruin coincide at p = q), that is stated as a restriction and the excluded case is solved and checked the same way. Without conditions the answer is the general solution, a family in arbitrary constants. With coefficients that are polynomials in the index ((n+1)(n+2) x_n = 4(n+1)(n+3) x_{n-1} - ...), the recurrence is iterated in exact rationals, the closed form is stated from the index it holds from, and an index where the coefficient of the highest term is zero is refused, never divided by.
+
+**Limits**
+
+- Linear, one sequence in one integer index. Constant coefficients, order at most 4; the right side may be a polynomial or exponential in the index. Coefficients that are polynomials in the index (denominators containing it are cleared; degree at most 8), order at most 2, conditions at numeric indices. Nonlinear, other variable-coefficient (2^n, sqrt n) or several-index recurrences are refused with a reason.
+- With polynomial coefficients only polynomial, rational and hypergeometric solutions are looked for; a recurrence whose coefficient of the highest term is zero at an index the conditions lead through is refused (the sequence is not determined there).
+- Conditions and relations between parameters (r = 1 − p − q) are yours; a relation is substituted and named as a premise, never checked. A symbol in the index of a condition (P_N) must be declared an integer.
+- Not found in closed form is not a claim that none exists.
+
+#### Fibonacci numbers
+
+- **Recurrence:** `F_{n+2} = F_{n+1} + F_{n}` (LaTeX)
+- **Sequence, index:** F, n
+- **Condition (the user's):** `F_{0} = 0` (LaTeX)
+- **Condition (the user's):** `F_{1} = 1` (LaTeX)
+- **Status:** `ok`
+- **Solution:** $F_{n} = \frac{2^{- n} \sqrt{5} \left(- \left(1 - \sqrt{5}\right)^{n} + \left(1 + \sqrt{5}\right)^{n}\right)}{5}$
+- **Characteristic roots:** $\frac{1}{2} - \frac{\sqrt{5}}{2}, \; \frac{1}{2} + \frac{\sqrt{5}}{2}$
+- **Check:** recurrence iterated at 1 parameter sample(s): 31 of 31 values agree
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by iterating the recurrence from the conditions at 1 parameter sample(s): 31 of 31 values agreeing to 40 digits (exactly, for rational values), and proved symbolically (the residual and the conditions simplify to 0).
+
+#### Gambler's ruin, with the case p = q
+
+- **Recurrence:** `P_{m} = p P_{m+1} + q P_{m-1} + r P_{m}` (LaTeX)
+- **Sequence, index:** P, m
+- **Condition (the user's):** `P_{0} = 0` (LaTeX)
+- **Condition (the user's):** `P_{N} = 1` (LaTeX)
+- **Relation (the user's):** `r = 1 - p - q` (LaTeX)
+- **Assumptions:** p positive; q positive; r nonnegative; N integer, positive
+- **Status:** `ok`
+- **Solution:** $P_{m} = \frac{p^{N - m} \left(p^{m} - q^{m}\right)}{p^{N} - q^{N}}$
+- **Valid where:** $p \neq q, \; p^{N} - q^{N} \neq 0$
+- **Special case:** $P_{m} = \frac{m}{N}$ — where p = q, solved and checked separately
+- **Characteristic roots:** $1, \; \frac{q}{p}$
+- **Check:** recurrence iterated at 3 parameter sample(s): 93 of 93 values agree
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by solving the recurrence with the conditions as a linear system, then iterating on, at 3 parameter sample(s): 93 of 93 values agreeing to 40 digits (exactly, for rational values), and proved symbolically (the residual and the conditions simplify to 0).
+
+#### Polynomial coefficients in the index
+
+- **Recurrence:** `(n+1)(n+2) x_{n} = 4(n+1)(n+3) x_{n-1} - 4(n+2)(n+3) x_{n-2}` (LaTeX)
+- **Sequence, index:** x, n
+- **Condition (the user's):** `x_{0} = 3` (LaTeX)
+- **Condition (the user's):** `x_{1} = 4` (LaTeX)
+- **Status:** `ok`
+- **Solution:** $x_{n} = \frac{2^{n} \left(- n^{2} - n + 6\right)}{2}$
+- **Valid where:** $n \geq 0$
+- **Check:** recurrence iterated at 1 parameter sample(s): 31 of 31 values agree
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by iterating the recurrence from the conditions at 1 parameter sample(s): 31 of 31 values agreeing to 40 digits (exactly, for rational values), and proved symbolically (the residual and the conditions simplify to 0). Valid from index 0 on.
+
+#### No conditions given, so a family
+
+- **Recurrence:** `a_{n+2} - 2 a_{n+1} + a_{n} = 1` (LaTeX)
+- **Sequence, index:** a, n
+- **Status:** `ok`
+- **General solution (a family):** $a_{n} = C_{1} + C_{2} n + \frac{n^{2}}{2}$
+- **Characteristic roots:** $1, \; 1$
+- **Check:** recurrence iterated at 3 parameter sample(s): 87 of 87 values agree
+- **Check:** constants independent: True
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by iterating the recurrence from the formula's first values with sampled constants at 3 parameter sample(s): 87 of 87 values agreeing to 40 digits (exactly, for rational values), and proved symbolically (the residual and the conditions simplify to 0).
+
+#### A nonlinear recurrence is refused
+
+- **Recurrence:** `y_{k+1} = y_{k}^2` (LaTeX)
+- **Sequence, index:** y, k
+- **Status:** `unsupported`
+- reason: nonlinear
+- The recurrence is not linear in the terms of the sequence (a product, power or function of them); only linear recurrences are supported.
+
 ### Polynomial equations
 
 *Available in:* chat.
@@ -2102,6 +2189,66 @@ Factors a polynomial equation, says whether a formula in radicals exists (Galois
 - **Numerical roots:** 1.167304; -0.764884 - 0.352472 i; -0.764884 + 0.352472 i; 0.181232 - 1.083954 i; 0.181232 + 1.083954 i
 - **Check:** roots substituted back (largest residual 8.87e-31); root count equals the degree; Vieta's relations hold
 - Degree 5: 5 roots found and verified by substitution and Vieta's relations.
+
+### Minimal polynomials of algebraic numbers
+
+*Available in:* chat.
+
+The minimal polynomial over the rationals (integer coefficients, degree, irreducible) of an exact algebraic number written in LaTeX: integers, fractions, radicals, sums and products of those, and cosine, sine and tangent of a rational multiple of pi. For several such numbers it expands the product of (x - a) and says, coefficient by coefficient, whether each is an integer, a rational number or irrational, so "are these the roots of an integer polynomial of this degree?" gets an answer from the numbers rather than from memory. A polynomial is shown only if it vanishes at the number to 120 digits (evaluated from the expression itself, stable at 60 and 120 digits) and is irreducible by a separate test; a second algorithm is named when it runs.
+
+**Limits**
+
+- The vanishing at 120 digits is numerical evidence, not a proof; no exact zero test is run.
+- A number must have no free symbol. Decimals, e, pi on its own, logarithms and trigonometric functions of an argument that is not a rational multiple of pi are refused with a reason, never guessed.
+- At most 12 numbers, a minimal polynomial of degree 48 at most, angles with denominator at most 360 and radicals that span a field of degree at most 32; larger inputs are refused as too large.
+- Complex algebraic numbers are accepted only through the imaginary unit and radicals; roots of unity as exp(2 pi i / n) are written with cos and sin.
+
+#### The minimal polynomial of cos(pi/5)
+
+- **Number:** `\cos(\pi/5)` (LaTeX)
+- **Status:** `ok`
+- **Minimal polynomial:** $4 x^{2} - 2 x - 1 = 0$
+- **Check:** vanishes at the number to 60 and 120 digits; irreducible over the rationals; second algorithm agrees
+- The minimal polynomial over the rationals has degree 2. Checked: it vanishes at the number to 120 digits (mpmath, from the parsed expression), it is irreducible over the rationals (independent factorisation), and a second algorithm agrees. This is numerical evidence for the vanishing, not a proof.
+
+#### Four of the eight conjugates of cos(pi/20) are not the roots of a rational quartic
+
+- **Number:** `\cos(\pi/20)` (LaTeX)
+- **Number:** `\cos(3\pi/20)` (LaTeX)
+- **Number:** `\cos(7\pi/20)` (LaTeX)
+- **Number:** `\cos(9\pi/20)` (LaTeX)
+- **Status:** `ok`
+- **Expanded product:** $x^{4} + x^{3} \left(- \sqrt{2} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}} - \frac{\sqrt{10}}{4} - \frac{\sqrt{2}}{4}\right) + x^{2} \left(\frac{\sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{2} + \frac{\sqrt{5}}{4} + \frac{\sqrt{5} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{2}\right) + x \left(- \frac{\sqrt{10} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{8} - \frac{3 \sqrt{2}}{16} - \frac{\sqrt{10}}{16} + \frac{\sqrt{2} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{8}\right) + \frac{1}{16}$
+- coefficient of x^4: integer, about 1.0
+- coefficient of x^3: irrational, about -2.48911982956328324912026350493
+- coefficient of x^2: irrational, about 2.0978587629625741253874387052
+- coefficient of x^1: irrational, about -0.670620865594205744195231214373
+- coefficient of x^0: rational, about 0.0625
+- The coefficients of the product are not all rational: x^3, x^2, x^1 are irrational (each is described by its verified minimal polynomial and its value to 30 digits).
+- The 4 numbers are distinct, so no polynomial of degree 4 with rational coefficients has all of them as roots: the monic one with these roots is this product, and it has an irrational coefficient.
+- Coefficients are expanded exactly and checked numerically at 60 and 120 digits against the elementary symmetric functions of the numbers; numerical vanishing is evidence, not a proof.
+
+#### Two conjugate pairs give an integer quartic
+
+- **Number:** `\sqrt{2}` (LaTeX)
+- **Number:** `-\sqrt{2}` (LaTeX)
+- **Number:** `\sqrt{3}` (LaTeX)
+- **Number:** `-\sqrt{3}` (LaTeX)
+- **Status:** `ok`
+- **Expanded product:** $x^{4} - 5 x^{2} + 6$
+- coefficient of x^4: integer, about 1.0
+- coefficient of x^3: integer, about 0.0
+- coefficient of x^2: integer, about -5.0
+- coefficient of x^1: integer, about 0.0
+- coefficient of x^0: integer, about 6.0
+- The product of (x - a) over the 4 numbers has integer coefficients, each checked against the numbers to 120 digits.
+- Coefficients are expanded exactly and checked numerically at 60 and 120 digits against the elementary symmetric functions of the numbers; numerical vanishing is evidence, not a proof.
+
+#### pi is not an algebraic number, and cos 1 is not decided
+
+- **Number:** `\cos(1)` (LaTeX)
+- **Status:** `unsupported`
+- Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic.
 
 ### Creative telescoping for integrals with a parameter
 
@@ -2202,6 +2349,83 @@ For an integral that depends on a parameter, Minerva searches for a differential
 - **Assumptions:** a positive; x real
 - **Status:** `unsupported`
 - none: Only products of rational functions, powers and exponentials of rational functions are supported (no sums of such terms, no trigonometric functions).
+
+### Definite integrals with symbolic bounds, and their derivatives
+
+*Available in:* chat, HTTP API.
+
+A definite integral may have bounds that are expressions in declared parameters (from 0 to L, from a to a + L). The value is shown only if independent quadrature agrees at sampled parameter values that respect the declared assumptions, with the bounds evaluated there. With a parameter named, the derivative of the definite integral with respect to it is computed by the Leibniz rule (differentiation under the integral sign): the two boundary terms and the integral of the partial derivative, which is evaluated when the verified route can and otherwise left as an integral, labelled a representation. The derivative is checked against a central difference of quadrature of the original integral.
+
+**Limits**
+
+- A bound that depends on parameters must be real and its order with the other bound decided by the declared assumptions; otherwise the answer names the condition.
+- A point where quadrature is unreliable (a singularity that enters the interval for some parameter values) counts as no agreement, so no value is shown.
+- Differentiating under the integral sign needs a real parameter, the integrand and its partial derivative continuous on the interval for every allowed parameter value, and differentiable bounds; the test is structural, and an undecided condition is reported, never assumed.
+- With an infinite bound the derivative is given only when the integral and the differentiated integral both have verified values; convergence is decided for each parameter value, and the interchange is checked numerically, not proved.
+- Values and derivatives are checked numerically, never called proved.
+
+#### A rotating rod, integrated to its length L
+
+- **Integrand:** `B \omega r` (LaTeX)
+- **Assumptions:** B positive; L positive; omega positive
+- **Status:** `ok`
+- **Value:** $\frac{B L^{2} \omega}{2}$
+- **Check:** quadrature at 8/8 parameter points
+- Integrated with SymPy; the value was verified by independent quadrature.
+
+#### The order of the bounds is not assumed
+
+- **Integrand:** `x^2` (LaTeX)
+- **Assumptions:** a real; L real
+- **Status:** `conditions_not_satisfied`
+- **Needs:** $a \le L$
+- The order of the bounds cannot be decided from the declared assumptions. Declare the signs of the parameters (for example that one is positive) and try again.
+
+#### Differentiating under the integral sign with a moving bound
+
+- **Integrand:** `x t` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{t^{2}} t x\, dx$
+- **Derivative:** $\frac{5 t^{4}}{2}$
+- **Boundary term f(b) b':** $2 t^{4}$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- The derivative of the integral was verified by an independent finite difference.
+
+#### An infinite bound, convergence established from the assumptions
+
+- **Integrand:** `\frac{\exponentialE^{-t x}}{x}` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{1}^{\infty} \frac{\mathrm{e}^{- t x}}{x}\, dx$
+- **Derivative:** $- \frac{\mathrm{e}^{- t}}{t}$
+- **Boundary term f(b) b':** $0$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- The derivative of the integral was verified by an independent finite difference.
+
+#### An integral that is not evaluated stays an integral
+
+- **Integrand:** `\exponentialE^{-x^2} \cos(t x)` (LaTeX)
+- **Assumptions:** t positive
+- **Status:** `ok`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{t} \mathrm{e}^{- x^{2}} \cos{\left(t x \right)}\, dx$
+- **Representation (not a closed form):** $\int\limits_{0}^{t} \left(- x \mathrm{e}^{- x^{2}} \sin{\left(t x \right)}\right)\, dx + \mathrm{e}^{- t^{2}} \cos{\left(t^{2} \right)}$
+- **Boundary term f(b) b':** $\mathrm{e}^{- t^{2}} \cos{\left(t^{2} \right)}$
+- **Boundary term f(a) a':** $0$
+- **Check:** finite difference of quadrature of the original integral at 6/6 parameter values
+- Differentiated under the integral sign; the result is a representation.
+
+#### Continuity is not assumed
+
+- **Integrand:** `\frac{1}{x + t}` (LaTeX)
+- **Assumptions:** t real
+- **Status:** `conditions_not_satisfied`
+- **Taken:** $\frac{d}{d t} \int\limits_{0}^{1} \frac{1}{t + x}\, dx$
+- **Needs:** $t + x \neq 0$
+- Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.
+- With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
 
 ### Integration techniques
 
@@ -2758,6 +2982,7 @@ Finds the dimension of a quantity from the equation it is in and the units of th
 - A matching dimension does not prove an equation correct. Coherent SI units only, and an unknown in an exponent or a symbolic power is refused.
 - `x_dot` and `x_ddot` are read as the dimension of `x` over s and s^2 unless a unit is given for them.
 - In chat, a quantity named in LaTeX (`\dot{r}`, `\theta`) is read as the symbol the parser makes of it (`r_dot`, `theta`). A symbol that appears only inside sin, cos, exp or log is never assumed dimensionless: the refusal says to list it under `unknown`.
+- An unknown written as a power (`\sigma^2`, `sigma^2`) is the name (`sigma`), said in a note. Moments of described quantities are read by their dimension only, here and nowhere else: `\mathbb{E}[X]`, `E[X]` and `\operatorname{SD}(X)` have the dimension of X, `\operatorname{Var}(X)` its square, `\operatorname{Cov}(X, Y)` the product.
 
 #### The units of a constant of the Kepler problem
 
@@ -2787,6 +3012,16 @@ Finds the dimension of a quantity from the equation it is in and the units of th
 - **Status:** `ok`
 - **Check:** not dimensionally consistent
 - Not dimensionally consistent: no dimensions for the unknowns make this equation consistent; the conditions up to this one cannot all hold (both sides must have one dimension).
+
+#### The units of sigma from a variance
+
+- **Equation:** `\sigma^2 = \operatorname{Var}(X)`
+- **Given:** X: m
+- **Unknown:** \sigma^2
+- **Status:** `ok`
+- **Dimension of sigma:** $\mathrm{m}$ — given these inputs
+- **Check:** dimensionally consistent
+- Both sides have dimension m^2. sigma has dimension m (so sigma^2 has dimension m^2), given the dimensions of the other quantities.
 
 ### Lagrangian mechanics
 
@@ -3789,6 +4024,134 @@ Sample an expression of one variable over an interval you give, or a probability
 - **density on [0.00100033, 17.4222]:** $x \mathrm{e}^{- x}$
 - 258 samples, 1 segment(s); probability outside the chosen window 1e-06
 - sampled at the points listed; a plot shows samples, it is not a proof
+
+### Exact arithmetic on your numbers
+
+*Available in:* chat.
+
+Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR factorisation for the regression). These are numerical facts about your numbers, not identities.
+
+**Limits**
+
+- A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.
+- At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.
+- Binary confusion matrices only; accuracy needs the true negatives.
+- Regression takes at most 500 rows and 8 predictors; N must exceed the number of fitted parameters; a design with linearly dependent columns is refused (no pseudo-inverse); without an intercept R^2 is not reported. Ordinary least squares only (no weights, no standard errors or tests).
+
+#### pi r^2 / h at r = 6/5 and h = 3/2, exactly
+
+- **Action:** `evaluate`
+- **Expression:** `\frac{\pi r^2}{h}`
+- **Values:** `r = 6/5, h = 3/2`
+- **Status:** `ok`
+- **value:** $\frac{24 \pi}{25} \approx 3.0159289474462015089$
+- **Check:** mpmath at 80 digits on the original expression (no simplification): 1 of 1 agree
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### 1/(x - 1) at x = 1 has no value
+
+- **Action:** `evaluate`
+- **Expression:** `\frac{1}{x - 1}`
+- **Values:** `x = 1`
+- **Status:** `unsupported`
+- Refused (undefined_at_values).
+- the expression is not defined at these values (a division by zero, a logarithm of zero or similar); there is no number to give
+
+#### Population and sample variance of a list
+
+- **Action:** `summary`
+- **Data:** `2, 4, 4, 4, 5, 5, 7, 9`
+- **Status:** `ok`
+- **n:** $8$
+- **sum:** $40$
+- **mean:** $5$
+- **median:** $\frac{9}{2} \approx 4.5$
+- **minimum:** $2$
+- **maximum:** $9$
+- **population variance (divides by n):** $4$
+- **population standard deviation (divides by n):** $2$
+- **sample variance (divides by n - 1):** $\frac{32}{7} \approx 4.57142857142857$
+- **sample standard deviation (divides by n - 1):** $\frac{4 \sqrt{14}}{7} \approx 2.13808993529940$
+- **Check:** mpmath at 80 digits (two-pass variance) and NumPy float64 (median, min, max): 9 of 9 agree
+- both variances are given because the kind was not specified: population divides by n, sample (unbiased) by n - 1
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Precision, recall and F1 from 40 TP, 10 FP, 20 FN
+
+- **Action:** `classification`
+- **Counts:** `tp = 40, fp = 10, fn = 20`
+- **Status:** `ok`
+- **precision = TP / (TP + FP):** $\frac{4}{5} \approx 0.8$
+- **recall = TP / (TP + FN):** $\frac{2}{3} \approx 0.666666666666667$
+- **F1 = 2 TP / (2 TP + FP + FN):** $\frac{8}{11} \approx 0.727272727272727$
+- **Check:** mpmath at 80 digits (F1 as the harmonic mean of precision and recall): 4 of 4 agree
+- accuracy = (TP + TN) / (TP + FP + FN + TN): not computed: the number of true negatives was not given.
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Nearest cluster center, with a tie
+
+- **Action:** `distances`
+- **Points:** `(0, 0); (3, 4); (1, 1)`
+- **Centers:** `(0, 0); (2, 2)`
+- **Status:** `ok`
+- **d(p1, c1):** $0$
+- **d(p1, c2):** $2 \sqrt{2} \approx 2.82842712474619$
+- **d(p2, c1):** $5$
+- **d(p2, c2):** $\sqrt{5} \approx 2.23606797749979$
+- **d(p3, c1):** $\sqrt{2} \approx 1.41421356237310$
+- **d(p3, c2):** $\sqrt{2} \approx 1.41421356237310$
+- **Check:** mpmath at 80 digits (square root of a floating sum): 9 of 9 agree
+- Nearest center of p1: c1.
+- Nearest center of p2: c2.
+- Nearest center of p3: c1, c2 (tie).
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### Least-squares line through four points, with RSS and sigma^2 = RSS / (N - 2)
+
+- **Action:** `regression`
+- **Column x:** `1, 2, 3, 4`
+- **Column y:** `2, 3, 5, 6`
+- **Model:** `y ~ x`
+- **Status:** `ok`
+- **N (rows):** $4$
+- **p (fitted parameters, including the intercept):** $2$
+- **N - p (degrees of freedom):** $2$
+- **intercept:** $\frac{1}{2} \approx 0.5$
+- **coefficient of x:** $\frac{7}{5} \approx 1.4$
+- **RSS (residual sum of squares):** $\frac{1}{5} \approx 0.2$
+- **sigma^2 = RSS / (N - p) = RSS / 2:** $\frac{1}{10} \approx 0.1$
+- **R^2 = 1 - RSS / TSS:** $\frac{49}{50} \approx 0.98$
+- **residual 1:** $\frac{1}{10} \approx 0.1$
+- **residual 2:** $- \frac{3}{10} \approx -0.3$
+- **residual 3:** $\frac{3}{10} \approx 0.3$
+- **residual 4:** $- \frac{1}{10} \approx -0.1$
+- **Check:** mpmath QR factorisation at 80 digits (residuals, RSS, sigma^2, R^2 and (X^T X)^-1 recomputed from it; X^T X is never formed): 9 of 9 agree
+- ordinary least squares with an intercept (the default; say so if you want none); design columns: intercept, x; p = 2 fitted parameters, N = 4 rows, sigma^2 divides by N - p = 2
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+#### A predictor that is twice another has no unique fit
+
+- **Action:** `regression`
+- **Column x:** `1, 2, 3, 4`
+- **Column z:** `2, 4, 6, 8`
+- **Column y:** `1, 2, 2, 5`
+- **Model:** `y ~ x + z`
+- **Status:** `unsupported`
+- Refused (rank_deficient).
+- the design matrix has linearly dependent columns (a constant or repeated predictor, or one predictor an exact combination of the others), so the least-squares coefficients are not unique; no fit is given (no pseudo-inverse is substituted)
+
+#### The sum of the squared residuals y - (1/2 + 7/5 x), row by row
+
+- **Action:** `evaluate_rows`
+- **Expression:** `y - (a + b x)`
+- **Values:** `a = 1/2, b = 7/5`
+- **Column x:** `1, 2, 3, 4`
+- **Column y:** `2, 3, 5, 6`
+- **Status:** `ok`
+- **sum of squares over the 4 rows:** $\frac{1}{5} \approx 0.2$
+- **Check:** mpmath at 80 digits on the original expression, row by row (no simplification): 5 of 5 agree
+- expression evaluated for each of 4 rows; row values not listed
+- a numerical fact about the given numbers, computed exactly; not an identity
 
 ### Gradients, Jacobians and Hessians of matrix functions
 

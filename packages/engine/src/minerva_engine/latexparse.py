@@ -12,6 +12,10 @@ Conventions (documented in docs/architecture.md):
   argument such as `\\sin 2x` is rejected as ambiguous, use parentheses.
 * `\\sin^{-1}` is rejected as ambiguous; use `\\arcsin`.
 * Unbraced exponents and subscripts are a single token, as in TeX (`x^23` is `x^2 \\cdot 3`).
+* `\\Re(z)`, `\\Im(z)`, `\\operatorname{Re}(z)` and `\\operatorname{Im}(z)` are the real and imaginary parts
+  (`complex_parts.resolve` writes them out when the symbols inside are declared real). The complex conjugate is
+  not read in LaTeX: `\\bar{x}` and `\\overline{x}` also mean a mean (or a closure), and a mean read as the
+  conjugate of a real `x` would silently be `x`; text syntax has `conjugate(z)`.
 """
 
 from __future__ import annotations
@@ -23,9 +27,10 @@ from dataclasses import dataclass
 import sympy as sp
 
 from .build import FUNCTIONS, Builder, JetBinding, NotationLog
+from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
-from .notation.models import InputCode
+from .notation.models import InputCode, Normalization
 
 _GREEK = {
     "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta",
@@ -97,6 +102,10 @@ def _tokenize(source: str) -> list[Token]:
             tokens.append(Token(kind, text))
     tokens.append(Token("end", ""))
     return tokens
+
+
+# Spellings of the standard deviation read by `check_units` (`moment_notation`).
+_STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
 
 
 class _Parser:
@@ -339,6 +348,14 @@ class _Parser:
             return self.b.decimal(tok.text) if "." in tok.text else self.b.integer(tok.text)
         if tok.kind == "letter":
             self.advance()
+            if (
+                tok.text == "E"
+                and self.b.moment_notation
+                and self.b.random
+                and self.cur.kind == "op"
+                and self.cur.text == "["
+            ):
+                return self._moment("E")  # E[X]: a bare E is reserved, so this is its one reading
             return self._symbol_with_subscript(tok.text)
         if tok.kind == "op":
             if tok.text == "(":
@@ -588,6 +605,13 @@ class _Parser:
             return sp.I
         if name in {"mathrm", "operatorname"}:
             return self._mathrm(name)
+        if name in {"Re", "Im"}:
+            return self._complex_part(name)
+        if name in {"bar", "overline"}:
+            raise ParseError(
+                f"\\{name}{{…}} is ambiguous (a complex conjugate, a mean or a closure) and is not read; for "
+                "the complex conjugate use text syntax conjugate(z), for a mean a plain symbol such as x_{m}"
+            )
         if name in {"dot", "ddot"} or (name in {"dddot", "ddddot"} and self.b.jets is not None):
             return self._time_derivative(name)
         if name in _GREEK:
@@ -625,12 +649,6 @@ class _Parser:
             )
         if name in {"sum", "prod", "lim", "partial", "nabla", "infty", "frac"}:
             raise ParseError(f"\\{name} is not supported in this operation")
-        if name in {"Re", "Im"}:
-            raise ParseError(
-                f"\\{name} (real or imaginary part) is not supported: with the variables declared real, "
-                "expand the expression into its real and imaginary parts and send each part as its own "
-                "formula"
-            )
         raise ParseError(f"unsupported LaTeX command \\{name}")
 
     def _moment(self, word: str) -> sp.Expr:
@@ -654,6 +672,8 @@ class _Parser:
             return self.b.expectation(first)
         if word == "Var":
             return self.b.variance(first)
+        if word == "SD":
+            return self.b.standard_deviation(first)
         if second is None:
             raise ParseError("Cov needs two arguments")
         return self.b.covariance(first, second)
@@ -716,9 +736,28 @@ class _Parser:
             return sp.I
         if self.b.random and word in ("E", "Var", "Cov"):
             return self._moment(word)
+        if word in ("Re", "Im"):
+            if cmd != "operatorname":
+                raise ParseError(
+                    f"\\{cmd}{{{word}}} is not read (it may be a name, such as the Reynolds number): write "
+                    f"\\operatorname{{{word}}}(…) for the {'real' if word == 'Re' else 'imaginary'} part"
+                )
+            return self._complex_part(word)
+        if self.b.random and self.b.moment_notation and word in _STANDARD_DEVIATION:
+            return self._moment("SD")
         if word in FUNCTIONS:
             return self._apply(word, None)
         raise ParseError(f"unsupported \\{cmd}{{{word}}}")
+
+    def _complex_part(self, word: str) -> sp.Expr:
+        """`\\Re`/`\\operatorname{Re}` and `\\Im`/`\\operatorname{Im}` with one argument, as for `\\sin`."""
+        name = "re" if word == "Re" else "im"
+        if self.cur.kind == "op" and self.cur.text in "_^":
+            raise ParseError(
+                f"write a power of the {'real' if name == 're' else 'imaginary'} part with "
+                f"brackets, as in \\left(\\operatorname{{{word}}}(z)\\right)^{{2}}"
+            )
+        return self.b.complex_part(name, self._function_argument(word))
 
     def _apply(self, name: str, _unused: None) -> sp.Expr:
         """Parse `<fn>[_base][^power] argument`."""
@@ -789,6 +828,7 @@ _TEXT_COMMANDS = re.compile(
 _SUBSCRIPT_GROUPS = re.compile(r"_\s*\{[^{}]*\}")
 _LETTER_SUBSCRIPT = re.compile(r"(?<!\\)_\s*([A-Za-z]{2,})")
 _BARE_FUNCTION = re.compile(rf"(?<![\\A-Za-z])({_PLAIN_FUNCTIONS})\s*\(")
+_BARE_PART = re.compile(r"(?<![\\A-Za-z{])(Re|Im)\s*\(")
 _BARE_GREEK = re.compile(rf"(?<![\\A-Za-z])({_GREEK_WORDS})(?![A-Za-z])")
 
 
@@ -836,6 +876,16 @@ def text_syntax_problems(source: str) -> list[TextSyntaxProblem]:
                 f"`\\{name}(…)`, or use format text",
                 f"{name}(",
                 f"\\{name}(…)",
+            )
+        )
+    for match in _BARE_PART.finditer(text):
+        name = match.group(1)
+        add(
+            TextSyntaxProblem(
+                f"`{name}(` without a backslash is read as a product of letters in LaTeX: write "
+                f"`\\operatorname{{{name}}}(…)` (or `\\{name}(…)`), or use format text ({name.lower()}(…))",
+                f"{name}(",
+                f"\\operatorname{{{name}}}(…)",
             )
         )
     for match in _BARE_GREEK.finditer(text):
@@ -914,7 +964,17 @@ def parse_latex(
     jets: JetBinding | None = None,
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
+    normalizations: list[Normalization] | None = None,
+    indexed_bases: Iterable[str] = (),
+    moment_notation: bool = False,
 ) -> sp.Expr:
+    """Read LaTeX into a SymPy tree through `Builder`.
+
+    A real or imaginary part is written out and checked (`complex_parts.resolve`), the change appended to
+    `normalizations` when the caller reports it. `indexed_bases` (with `allow_sums`) names sequences whose
+    subscript is always an index expression, `P_{m+1}` being the element `P[m + 1]` whether or not a sum binds
+    the index (the recurrence reader, `recurrence.py`).
+    """
     limits = limits or Limits()
     if len(source) > limits.max_input_chars:
         raise LimitError("input is too long")
@@ -930,15 +990,24 @@ def parse_latex(
         jets=jets,
         allow_sums=allow_sums,
         random_variables=random_variables,
+        moment_notation=moment_notation,
     )
     if denominators is not None:
         builder.denominators = denominators
     if jets is not None:
         source = _primes_to_dots(source, jets)
     parser = _Parser(_tokenize(source), builder)
+    if indexed_bases:
+        builder.require_sums()
+        parser._indexed_bases = parser._indexed_bases | frozenset(indexed_bases)
     try:
         expr = parser.parse()
     except RecursionError as exc:
         raise LimitError("expression is nested too deeply") from exc
     builder.check_tree(expr)
+    if builder.complex_parts:
+        expr, change = resolve(expr)
+        builder.check_tree(expr)
+        if change is not None and normalizations is not None:
+            normalizations.append(change)
     return expr

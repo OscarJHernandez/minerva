@@ -64,8 +64,10 @@ EXEMPT: dict[str, str] = {
     "effective_potential": "its inputs are a metric grid and role names, not a formula string; the metric cells go through the geometry parser, corrupted by tests of its own",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",
     "load_tools": "takes group names, no mathematics",
+    "solve_recurrence": "no benchmark case yet; its equation field is LaTeX read through the same transport cleaning and Builder as `isolate_variable`, and its conditions are refused with a typed code when unreadable",
     "search_invariants": "no benchmark case yet; shares the Lagrangian reader with analyze_lagrangian",
     "sums": "no benchmark case yet; shares the parser with expectation",
+    "evaluate_numeric": "no benchmark case yet; its one formula field `latex` goes through the same cleaning and LaTeX parser as `simplify`, and every number is read by the engine's strict reader, which refuses anything but an integer, a decimal or a fraction with the typed reason `invalid_number` (test_numeric.py), never as another number",
 }
 
 _VELOCITY = re.compile(r"\b([A-Za-z][A-Za-z0-9]*)_dot\b")
@@ -141,6 +143,35 @@ def _braced_exponent(tool: str, arguments: Arguments) -> Arguments | None:
             if new != value:
                 out[key], changed = new, True
     return out if changed else None
+
+
+def _transpose_notation(tool: str, arguments: Arguments) -> Arguments | None:
+    """`transpose(m)` written `m^T`, `transpose(x - m)` written `(x - m)^T` in a gradient expression.
+    The inverse of `matrix.transpose_notation.read_transpose`, which the gradient actions apply."""
+    if tool != "matrix_calculus" or arguments.get("action") not in {
+        "gradient",
+        "jacobian",
+        "hessian",
+    }:
+        return None
+
+    def spell(text: str) -> str:
+        found = re.compile(r"transpose\(").search(text)
+        if found is None:
+            return text
+        depth, j = 0, found.end() - 1
+        while j < len(text):
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        if depth != 0:
+            return text
+        inner = spell(text[found.end() : j])
+        operand = inner if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", inner) else f"({inner})"
+        return text[: found.start()] + operand + "^T" + spell(text[j + 1 :])
+
+    return _map_fields(arguments, lambda key, text: spell(text) if key == "latex" else None)
 
 
 def _assignment(tool: str, arguments: Arguments) -> Arguments | None:
@@ -246,6 +277,48 @@ def _kind_wrapped(tool: str, arguments: Arguments) -> Arguments | None:
     return _shaped(tool, arguments, change)
 
 
+def _matrices_with_entries(
+    arguments: Arguments, change: Callable[[dict[str, Any]], dict[str, Any]]
+) -> Arguments | None:
+    """Apply `change` to each declared matrix that has explicit entries; None if there is no such matrix."""
+    items = arguments.get("matrices")
+    if not isinstance(items, list):
+        return None
+    new = [
+        change(copy.deepcopy(m))
+        if isinstance(m, dict) and isinstance(m.get("entries"), list)
+        else m
+        for m in items
+    ]
+    if new == items:
+        return None
+    return {**arguments, "matrices": new}
+
+
+def _flat_entries(tool: str, arguments: Arguments) -> Arguments | None:
+    """Entries sent as one flat row-major list (a size is kept when given, as a model sends it)."""
+
+    def flatten(matrix: dict[str, Any]) -> dict[str, Any]:
+        rows = matrix["entries"]
+        if rows and all(isinstance(r, list) for r in rows):
+            matrix["entries"] = [e for r in rows for e in r]
+        return matrix
+
+    return _matrices_with_entries(arguments, flatten)
+
+
+def _redundant_size(tool: str, arguments: Arguments) -> Arguments | None:
+    """A size (`rows`, `cols`) written next to entries that already have that shape."""
+
+    def add(matrix: dict[str, Any]) -> dict[str, Any]:
+        rows = matrix["entries"]
+        if rows and all(isinstance(r, list) and r for r in rows):
+            matrix["rows"], matrix["cols"] = len(rows), len(rows[0])
+        return matrix
+
+    return _matrices_with_entries(arguments, add)
+
+
 def _formula_alias(tool: str, arguments: Arguments) -> Arguments | None:
     from ..tools import TOOLS
 
@@ -267,12 +340,15 @@ def _formula_alias(tool: str, arguments: Arguments) -> Arguments | None:
 OPERATORS: dict[str, Operator] = {
     **{f"transport:{name}": _damage(name) for name in sorted(DAMAGE)},
     "syntax:braced_exponent": _braced_exponent,
+    "syntax:transpose_notation": _transpose_notation,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,
     "shape:json_as_string": _json_as_string,
     "shape:number_as_string": _number_as_string,
     "shape:formula_alias": _formula_alias,
     "shape:kind_wrapped": _kind_wrapped,
+    "shape:flat_entries": _flat_entries,
+    "shape:redundant_size": _redundant_size,
     "derivative:joined": _velocity(lambda m: f"{m.group(1)}dot"),
     "derivative:leibniz": _velocity(lambda m: f"d{m.group(1)}_dt"),
     "derivative:spaced": _velocity(lambda m: f"{m.group(1)} dot"),

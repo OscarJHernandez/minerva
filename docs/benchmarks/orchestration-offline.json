@@ -11,7 +11,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 52129,
+        "est_tokens_in": 52853,
         "est_tokens_out": 234,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -34,9 +34,9 @@
       "id": "wedge-original-failure",
       "pending": "",
       "timing": {
-        "claim_check_ms": 517,
-        "tool_ms": 3151,
-        "total_ms": 3687
+        "claim_check_ms": 425,
+        "tool_ms": 2550,
+        "total_ms": 2993
       }
     },
     {
@@ -49,7 +49,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30678,
+        "est_tokens_in": 31120,
         "est_tokens_out": 119,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -72,9 +72,9 @@
       "id": "wedge-xdot-first-call",
       "pending": "",
       "timing": {
-        "claim_check_ms": 565,
-        "tool_ms": 898,
-        "total_ms": 1482
+        "claim_check_ms": 429,
+        "tool_ms": 833,
+        "total_ms": 1278
       }
     },
     {
@@ -87,7 +87,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30705,
+        "est_tokens_in": 31148,
         "est_tokens_out": 124,
         "evidence_pct": 100.0,
         "format_switches": 1,
@@ -110,9 +110,9 @@
       "id": "wedge-wrong-format-recovered",
       "pending": "",
       "timing": {
-        "claim_check_ms": 573,
-        "tool_ms": 1448,
-        "total_ms": 2040
+        "claim_check_ms": 433,
+        "tool_ms": 1181,
+        "total_ms": 1630
       }
     },
     {
@@ -125,7 +125,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30748,
+        "est_tokens_in": 31190,
         "est_tokens_out": 124,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -148,9 +148,9 @@
       "id": "wedge-shape-errors-repaired",
       "pending": "",
       "timing": {
-        "claim_check_ms": 535,
-        "tool_ms": 952,
-        "total_ms": 1505
+        "claim_check_ms": 422,
+        "tool_ms": 751,
+        "total_ms": 1190
       }
     },
     {
@@ -163,7 +163,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 45326,
+        "est_tokens_in": 45992,
         "est_tokens_out": 73,
         "evidence_pct": null,
         "format_switches": 0,
@@ -187,8 +187,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1139,
-        "total_ms": 1159
+        "tool_ms": 930,
+        "total_ms": 946
       }
     },
     {
@@ -201,7 +201,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 26665,
+        "est_tokens_in": 27329,
         "est_tokens_out": 36,
         "evidence_pct": null,
         "format_switches": 0,
@@ -225,8 +225,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1164,
-        "total_ms": 1181
+        "tool_ms": 846,
+        "total_ms": 861
       }
     },
     {
@@ -239,7 +239,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 26702,
+        "est_tokens_in": 27459,
         "est_tokens_out": 69,
         "evidence_pct": null,
         "format_switches": 0,
@@ -263,8 +263,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 645,
-        "total_ms": 664
+        "tool_ms": 430,
+        "total_ms": 445
       }
     },
     {
@@ -277,7 +277,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 15827,
+        "est_tokens_in": 16049,
         "est_tokens_out": 65,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -300,9 +300,9 @@
       "id": "wedge-routed-xdot",
       "pending": "",
       "timing": {
-        "claim_check_ms": 631,
-        "tool_ms": 1027,
-        "total_ms": 1687
+        "claim_check_ms": 500,
+        "tool_ms": 761,
+        "total_ms": 1278
       }
     },
     {
@@ -315,7 +315,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 62973,
+        "est_tokens_in": 63860,
         "est_tokens_out": 219,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -338,9 +338,9 @@
       "id": "pendulum-original-failure",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1259,
-        "tool_ms": 2090,
-        "total_ms": 3371
+        "claim_check_ms": 1025,
+        "tool_ms": 1825,
+        "total_ms": 2869
       }
     },
     {
@@ -353,7 +353,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 15699,
+        "est_tokens_in": 15920,
         "est_tokens_out": 92,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -376,9 +376,9 @@
       "id": "pendulum-routed-latex",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1321,
-        "tool_ms": 1121,
-        "total_ms": 2462
+        "claim_check_ms": 1054,
+        "tool_ms": 937,
+        "total_ms": 2010
       }
     },
     {
@@ -391,7 +391,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 15689,
+        "est_tokens_in": 15910,
         "est_tokens_out": 92,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -414,9 +414,9 @@
       "id": "pendulum-routed-text-velocities",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1269,
-        "tool_ms": 1205,
-        "total_ms": 2493
+        "claim_check_ms": 1029,
+        "tool_ms": 897,
+        "total_ms": 1944
       }
     },
     {
@@ -429,7 +429,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30498,
+        "est_tokens_in": 30941,
         "est_tokens_out": 131,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -452,9 +452,9 @@
       "id": "pendulum-model-calls-with-text",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1273,
-        "tool_ms": 1144,
-        "total_ms": 2443
+        "claim_check_ms": 1033,
+        "tool_ms": 910,
+        "total_ms": 1960
       }
     },
     {
@@ -467,7 +467,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30525,
+        "est_tokens_in": 30968,
         "est_tokens_out": 133,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -490,9 +490,9 @@
       "id": "pendulum-assignment-and-greek",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1467,
-        "tool_ms": 1088,
-        "total_ms": 2580
+        "claim_check_ms": 984,
+        "tool_ms": 894,
+        "total_ms": 1896
       }
     },
     {
@@ -505,7 +505,7 @@
         "claims": 4,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30511,
+        "est_tokens_in": 30954,
         "est_tokens_out": 138,
         "evidence_pct": 75.0,
         "format_switches": 0,
@@ -528,9 +528,9 @@
       "id": "pendulum-wrong-sign-stays-unbacked",
       "pending": "",
       "timing": {
-        "claim_check_ms": 1985,
-        "tool_ms": 1238,
-        "total_ms": 3247
+        "claim_check_ms": 1549,
+        "tool_ms": 894,
+        "total_ms": 2460
       }
     },
     {
@@ -543,7 +543,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 30180,
+        "est_tokens_in": 30622,
         "est_tokens_out": 45,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -566,9 +566,9 @@
       "id": "cyclic-oscillator",
       "pending": "",
       "timing": {
-        "claim_check_ms": 707,
-        "tool_ms": 705,
-        "total_ms": 1432
+        "claim_check_ms": 500,
+        "tool_ms": 496,
+        "total_ms": 1012
       }
     },
     {
@@ -581,7 +581,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 17831,
+        "est_tokens_in": 18274,
         "est_tokens_out": 26,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -605,8 +605,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1594,
-        "total_ms": 1620
+        "tool_ms": 1085,
+        "total_ms": 1100
       }
     },
     {
@@ -619,7 +619,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 27175,
+        "est_tokens_in": 27840,
         "est_tokens_out": 33,
         "evidence_pct": 100.0,
         "format_switches": 1,
@@ -643,8 +643,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 7988,
-        "total_ms": 8013
+        "tool_ms": 4788,
+        "total_ms": 4804
       }
     },
     {
@@ -657,7 +657,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 17846,
+        "est_tokens_in": 18289,
         "est_tokens_out": 20,
         "evidence_pct": 100.0,
         "format_switches": 1,
@@ -681,8 +681,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 5070,
-        "total_ms": 5106
+        "tool_ms": 2812,
+        "total_ms": 2827
       }
     },
     {
@@ -695,7 +695,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 26716,
+        "est_tokens_in": 27381,
         "est_tokens_out": 24,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -719,8 +719,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 1741,
-        "total_ms": 1767
+        "tool_ms": 1096,
+        "total_ms": 1112
       }
     },
     {
@@ -733,7 +733,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 26622,
+        "est_tokens_in": 27288,
         "est_tokens_out": 57,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -757,8 +757,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 945,
-        "total_ms": 968
+        "tool_ms": 656,
+        "total_ms": 672
       }
     },
     {
@@ -771,7 +771,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 27011,
+        "est_tokens_in": 27708,
         "est_tokens_out": 42,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -795,8 +795,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 857,
-        "total_ms": 890
+        "tool_ms": 648,
+        "total_ms": 665
       }
     },
     {
@@ -809,7 +809,7 @@
         "claims": 0,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 17718,
+        "est_tokens_in": 18161,
         "est_tokens_out": 25,
         "evidence_pct": 100.0,
         "format_switches": 0,
@@ -833,8 +833,8 @@
       "pending": "",
       "timing": {
         "claim_check_ms": null,
-        "tool_ms": 930,
-        "total_ms": 956
+        "tool_ms": 642,
+        "total_ms": 659
       }
     },
     {
@@ -847,7 +847,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 22539,
+        "est_tokens_in": 22983,
         "est_tokens_out": 57,
         "evidence_pct": 0.0,
         "format_switches": 0,
@@ -870,9 +870,9 @@
       "id": "matrix-expansion-noncommuting",
       "pending": "",
       "timing": {
-        "claim_check_ms": 674,
-        "tool_ms": 673,
-        "total_ms": 1376
+        "claim_check_ms": 443,
+        "tool_ms": 456,
+        "total_ms": 916
       }
     },
     {
@@ -885,7 +885,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 27654,
+        "est_tokens_in": 28097,
         "est_tokens_out": 31,
         "evidence_pct": 0.0,
         "format_switches": 0,
@@ -908,9 +908,9 @@
       "id": "ode-first-order",
       "pending": "",
       "timing": {
-        "claim_check_ms": 721,
-        "tool_ms": 744,
-        "total_ms": 1489
+        "claim_check_ms": 534,
+        "tool_ms": 521,
+        "total_ms": 1072
       }
     },
     {
@@ -923,7 +923,7 @@
         "claims": 1,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 32167,
+        "est_tokens_in": 32610,
         "est_tokens_out": 83,
         "evidence_pct": 0.0,
         "format_switches": 0,
@@ -946,9 +946,9 @@
       "id": "vector-divergence-product",
       "pending": "",
       "timing": {
-        "claim_check_ms": 581,
-        "tool_ms": 937,
-        "total_ms": 1540
+        "claim_check_ms": 455,
+        "tool_ms": 631,
+        "total_ms": 1102
       }
     },
     {
@@ -961,7 +961,7 @@
         "claims": 2,
         "contradicted": 0,
         "dead_end": 0,
-        "est_tokens_in": 35961,
+        "est_tokens_in": 33551,
         "est_tokens_out": 110,
         "evidence_pct": 50.0,
         "format_switches": 0,
@@ -984,14 +984,14 @@
       "id": "vector-distributional-divergence",
       "pending": "",
       "timing": {
-        "claim_check_ms": 569,
-        "tool_ms": 950,
-        "total_ms": 1544
+        "claim_check_ms": 473,
+        "tool_ms": 785,
+        "total_ms": 1276
       }
     }
   ],
   "summary": {
-    "est_tokens_in": 754095,
+    "est_tokens_in": 764497,
     "est_tokens_out": 2202,
     "format_switches": 3,
     "input_adjusted": 2,

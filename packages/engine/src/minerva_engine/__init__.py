@@ -1,5 +1,6 @@
 """Minerva symbolic computation engine."""
 
+from .algebraic import AlgebraicReport
 from .approx import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence, SeriesTermEvidence
 from .claims import ClaimCheck, check_claim, check_claims, split_equation
@@ -59,6 +60,8 @@ from .models import (
     Verification,
 )
 from .motion import MotionReport, MotionRequest, Sweep
+from .numeric.models import Counts as NumericCounts
+from .numeric.models import NumericInput, NumericResult, NumericValue
 from .observe import SandboxCall, current_trace_id, trace_scope
 from .ode import (
     MethodSuggestion,
@@ -98,6 +101,7 @@ from .variational import EndpointCondition, VariationInput, VariationReport
 from .vector import FieldDecl, VectorInput, VectorResult
 
 __all__ = [
+    "AlgebraicReport",
     "Applicability",
     "ApproximationInput",
     "ApproximationReport",
@@ -152,6 +156,10 @@ __all__ = [
     "MvnCheck",
     "MvnInput",
     "MvnResult",
+    "NumericCounts",
+    "NumericInput",
+    "NumericResult",
+    "NumericValue",
     "OdeAnalysis",
     "OdeAnalyzeInput",
     "OdeCondition",

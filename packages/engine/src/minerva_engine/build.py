@@ -60,6 +60,12 @@ TEXT_FUNCTION_ALIASES: dict[str, str] = {
     "Gamma": "gamma",
 }
 
+# Real part, imaginary part and complex conjugate: built unevaluated by `Builder.complex_part`, so that the tree is
+# what the user wrote, and evaluated (and checked) by `complex_parts.resolve` once the whole input is read. They are
+# call forms only (`re(z)` in text, `\operatorname{Re}(z)` / `\Re(z)` in LaTeX): `re` and `im` stay usable as
+# symbol names, so nothing that parsed before changes meaning.
+COMPLEX_PARTS: dict[str, type[sp.Function]] = {"re": sp.re, "im": sp.im, "conjugate": sp.conjugate}
+
 # Constants available by name in text; in LaTeX they come from commands.
 CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "I": sp.I, "oo": sp.oo}
 RESERVED_NAMES = (
@@ -157,6 +163,7 @@ class Builder:
         jets: JetBinding | None = None,
         allow_sums: bool = False,
         random_variables: Iterable[str] = (),
+        moment_notation: bool = False,
     ) -> None:
         self.limits = limits or Limits()
         # Declared dependent functions and their derivatives (operation `variation` only).
@@ -166,6 +173,9 @@ class Builder:
         self.allow_sums = allow_sums
         # Names of random variables (expectation, variance, covariance); empty: E[...] is refused.
         self.random = frozenset(random_variables)
+        # `check_units` only: also read a plain `E[X]` and `SD(X)` / `std(X)` (as the square root of the
+        # variance) among the moments of the random variables.
+        self.moment_notation = moment_notation
         for name in self.random:
             if not _SYMBOL_RE.match(name) or name in RESERVED_NAMES or len(name) > SYMBOL_NAME_MAX:
                 raise ParseError(f"invalid random variable name {name!r}")
@@ -198,6 +208,8 @@ class Builder:
                 raise ParseError(f"unknown assumption(s): {sorted(unknown)}")
             self._assumptions[name] = {item: True for item in items}
         self.symbols: dict[str, sp.Symbol] = {}
+        # Set when the input wrote a real part, imaginary part or conjugate (evaluated after parsing).
+        self.complex_parts = False
         # Denominators met while reading (SymPy may cancel them at once): see restrictions.py
         self.denominators: list[sp.Expr] = []
 
@@ -336,6 +348,15 @@ class Builder:
             return FUNCTIONS[canonical](argv[0])
         except (ValueError, TypeError) as exc:  # e.g. DiracDelta(I): not a real argument
             raise ParseError(f"{name} needs a real argument") from exc
+
+    def complex_part(self, name: str, argument: sp.Expr) -> sp.Expr:
+        """`re`, `im` or `conjugate` of `argument`, unevaluated (see `COMPLEX_PARTS`)."""
+        if not argument.is_commutative:
+            raise UnsupportedInput(
+                "real and imaginary parts of matrices or other noncommuting symbols are not supported"
+            )
+        self.complex_parts = True
+        return COMPLEX_PARTS[name](argument, evaluate=False)
 
     def log_base(self, argument: sp.Expr, base: sp.Expr) -> sp.Expr:
         return sp.log(argument, base)
@@ -487,6 +508,11 @@ class Builder:
     def covariance(self, a: sp.Expr, b: sp.Expr) -> sp.Expr:
         self._random_arguments("Cov(…)", a, b)
         return Covariance(a, b)
+
+    def standard_deviation(self, arg: sp.Expr) -> sp.Expr:
+        """SD(X), read as sqrt(Var(X)): the same quantity, so nothing about it is assumed."""
+        self._random_arguments("SD(…)", arg)
+        return sp.sqrt(Variance(arg))
 
     # -- final guards ------------------------------------------------------------------
     def check_tree(self, expr: sp.Basic) -> None:

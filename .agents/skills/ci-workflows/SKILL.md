@@ -30,7 +30,9 @@ uvx zizmor .github/workflows
 actionlint
 ```
 
-Both must report nothing new. The `lint` job in `ci.yml` runs the same tools. Test shards (`tests`, `tests-api`) must all be listed in `ci-ok.needs`
+Both must report nothing new. The `lint` job in `ci.yml` runs the same tools. Test jobs (`tests`, `tests-heavy`, `tests-api`) must all be listed in `ci-ok.needs`
 and keep `fail-fast: false`; a shard count change goes in the matrix and in `MINERVA_TEST_SHARD` together. Each job is
 one runner pod, so the jobs of one run plus an overlapping Deploy must fit `maxRunners` in `homelab-kubernetes`.
-Use `oss-publication-review` before any change that publishes anything.
+`tests-heavy` runs the gates of `scripts/test_gates.json` that need the whole engine; the `changes` job decides which
+gated corpora a change needs (`scripts/test_gates.py`), and the nightly workflow runs all of them: a corpus moved out of the
+pull-request path must stay in the table, never be deleted. Use `oss-publication-review` before any change that publishes anything.

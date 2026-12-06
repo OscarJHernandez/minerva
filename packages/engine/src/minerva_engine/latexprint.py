@@ -105,6 +105,19 @@ class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
             tex = rf"\delta^{{(3)}}\left(\mathbf{{r}}-\left({parts}\right)\right)"
         return str(self._do_exponent(tex, exp))
 
+    # Real and imaginary parts print as `\\operatorname{Re}` / `\\operatorname{Im}`, which the parser reads back (SymPy's
+    # default `\\operatorname{re}` is not read). The conjugate keeps SymPy's `\\overline{z}`: the LaTeX parser does not
+    # read it (a bar is also a mean), so a conjugate is re-entered in text syntax, `conjugate(z)`.
+    def _complex_part(self, word: str, expr: sp.Basic, exp: Any) -> str:
+        tex = rf"\operatorname{{{word}}}\left({self._print(expr.args[0])}\right)"
+        return str(self._do_exponent(tex, exp))
+
+    def _print_re(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._complex_part("Re", expr, exp)
+
+    def _print_im(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._complex_part("Im", expr, exp)
+
     def _print_beta(self, expr: sp.Basic, exp: Any = None) -> str:
         # SymPy prints the arguments of B(a, b) as raw names (alpha, not \\alpha)
         tex = rf"\operatorname{{B}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
@@ -135,14 +148,18 @@ class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
     def _print_Product(self, expr: sp.Basic) -> str:
         return self._big_operator(expr, r"\prod")
 
-    def _print_Expectation(self, expr: sp.Basic) -> str:
-        return rf"\mathbb{{E}}\left[{self._print(expr.args[0])}\right]"
+    # `exp` is passed when the moment is the base of a power (`E[X]^2`): the bracket closes the base.
+    def _print_Expectation(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\mathbb{{E}}\left[{self._print(expr.args[0])}\right]"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
-    def _print_Variance(self, expr: sp.Basic) -> str:
-        return rf"\operatorname{{Var}}\left({self._print(expr.args[0])}\right)"
+    def _print_Variance(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\operatorname{{Var}}\left({self._print(expr.args[0])}\right)"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
-    def _print_Covariance(self, expr: sp.Basic) -> str:
-        return rf"\operatorname{{Cov}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
+    def _print_Covariance(self, expr: sp.Basic, exp: str | None = None) -> str:
+        text = rf"\operatorname{{Cov}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
+        return text if exp is None else f"{text}^{{{exp}}}"
 
 
 class MinervaTextPrinter(StrPrinter):  # type: ignore[misc]

@@ -65,6 +65,11 @@ class InputCode(StrEnum):
     # normalisation `g(v, v) = kappa` is the user's number, refused when it cannot be read as one.
     RESTRICTION_NOT_CONSISTENT = "restriction_not_consistent"
     NORMALISATION_UNREADABLE = "normalisation_unreadable"
+    # `solve_recurrence`: the named sequence must appear in the recurrence only as subscripted terms
+    # (`P_{m+1}`) of the named index; a condition must read `P_{k} = value` with an index free of it; a relation
+    # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
+    SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
+    CONDITION_UNREADABLE = "condition_unreadable"
 
 
 class NormalizationKind(StrEnum):
@@ -80,6 +85,12 @@ class NormalizationKind(StrEnum):
     # A declared name spelt otherwise in a LaTeX input (`x1` for `x_1`), read as the one symbol it can mean
     # (`notation.names.alias_in_latex`).
     DECLARED_NAME = "declared_name"
+    # `\operatorname{Re}(...)`, `\operatorname{Im}(...)`, `conjugate(...)` evaluated before the operation runs: written
+    # out as an explicit expression when the symbols inside are declared real (`complex_parts.resolve`, checked).
+    COMPLEX_PARTS = "complex_parts"
+    # `m^T`, `(x - m)^\\top` of a declared matrix, read as `transpose(...)` in the gradient actions
+    # (`matrix.transpose_notation`).
+    TRANSPOSE_NOTATION = "transpose_notation"
 
 
 class Normalization(BaseModel):

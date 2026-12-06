@@ -1,0 +1,44 @@
+# Probability inequalities, multiple testing and information measures. Literature records (`stated`):
+# none of these is machine-checked or applied. The engine's own probability tools (`stats/`) check every
+# result they return on explicit distributions; these entries only give the definitions and conditions.
+- id: prob.union_bound
+  title: Union bound (Boole's inequality, first Bonferroni inequality)
+  kind: theorem
+  chapter: math.probability
+  section: inequalities
+  verification: stated
+  statement_latex: 'P\left(\bigcup_{i=1}^{m} A_i\right) \le \sum_{i=1}^{m} P(A_i)'
+  validity: "Any events A_1, ..., A_m of one probability space, independent or not; it also holds for countably many events. The probability of a union is at most the sum of the probabilities. The next Bonferroni inequality is a lower bound from inclusion-exclusion: P(union of A_i) >= sum of P(A_i) - sum over i < j of P(A_i and A_j)."
+  keywords: [union bound, boole inequality, bonferroni inequality, probability of a union, events, upper bound, inclusion exclusion]
+
+- id: prob.bonferroni_correction
+  title: Bonferroni correction for multiple tests
+  kind: method
+  chapter: math.probability
+  section: testing
+  verification: stated
+  statement_latex: 'p_i \le \frac{\alpha}{m}\ \text{for each rejected}\ H_i \;\Rightarrow\; P(\text{at least one false rejection}) \le m_0\,\frac{\alpha}{m} \le \alpha'
+  validity: "m hypotheses, m_0 of them true, each test with a valid p-value (under its null, P(p_i <= t) <= t). By the union bound the familywise error rate, the probability of at least one false positive, is at most alpha whatever the dependence between the tests; with independent or positively correlated tests it is conservative. In sequential testing with k planned looks at accumulating data, testing at alpha/k at every look is the Bonferroni form of an alpha-spending plan and keeps the overall false positive rate at most alpha; group-sequential boundaries spend alpha less conservatively by using the correlation between looks. Testing at alpha at every look without a correction inflates the false positive rate."
+  keywords: [bonferroni correction, multiple testing, multiple comparisons, familywise error rate, false positive rate, significance level, alpha, threshold, p value, sequential testing, alpha spending, interim analysis, type i error]
+  notes: "See prob.union_bound for the inequality behind it and prob.at_least_one_rejection for the exact value with independent tests."
+
+- id: prob.at_least_one_rejection
+  title: Probability that at least one of m independent tests rejects
+  kind: theorem
+  chapter: math.probability
+  section: testing
+  verification: stated
+  statement_latex: 'P(\text{at least one of } m \text{ tests rejects}) = 1 - (1-\alpha)^{m} \le m\,\alpha'
+  validity: "m independent tests, each crossing its threshold (rejecting) with probability exactly alpha when its null hypothesis is true, and all null hypotheses true. The complement, that no test rejects, has probability (1 - alpha)^m by independence. Without independence only the union bound m alpha holds. Setting 1 - (1 - alpha_1)^m = alpha gives the Sidak per-test level alpha_1 = 1 - (1 - alpha)^(1/m), slightly above the Bonferroni level alpha/m. For small m alpha the probability is close to m alpha."
+  keywords: [at least one, independent tests, false positive, familywise error rate, crosses threshold, complement rule, sidak correction, multiple testing, significance level]
+  notes: "Not machine-checked: the handbook's checkers cannot sample a probability over m independent events with symbolic m."
+
+- id: info.mutual_information
+  title: Mutual information
+  kind: equation
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I(X;Y) = \sum_{x,y} p(x,y)\,\log\frac{p(x,y)}{p(x)\,p(y)} = H(X) + H(Y) - H(X,Y) = H(X) - H(X \mid Y)'
+  validity: "Definition for discrete random variables X and Y with joint distribution p(x,y) and marginals p(x), p(y); terms with p(x,y) = 0 count as zero. Entropies: H(X) = -sum p(x) log p(x), H(X,Y) = -sum p(x,y) log p(x,y), conditional entropy H(X|Y) = H(X,Y) - H(Y). It is the Kullback-Leibler divergence of p(x,y) from p(x) p(y): symmetric in X and Y, nonnegative, and zero exactly when X and Y are independent. Logarithm base 2 gives bits, the natural logarithm nats. For continuous variables the sums become integrals over densities."
+  keywords: [mutual information, entropy, joint entropy, conditional entropy, kullback leibler divergence, information theory, shannon, independence, definition]

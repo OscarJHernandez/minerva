@@ -26,6 +26,7 @@ import type { FunctionalRequest, VariationReport } from "./variation-types";
 import type { StatAnswers, StatMechResult, StatToolArgs } from "./statmech-types";
 import type { ApproximationReport, ApproximationToolArgs } from "./approximation-types";
 import type { TelescopingResult } from "./telescoping-types";
+import type { NumericProvenance, NumericResult } from "./numeric-types";
 import type { PlotProvenance, PlotResult, PlotToolArgs } from "./plot-types";
 
 /** Who chose the numbers of a numerical run (`motion`, `ode_numeric`). */
@@ -208,6 +209,61 @@ export interface EffectivePotentialReport {
     symbolic: boolean | null;
     symbolic_note: string;
   };
+  verification: Verification | null;
+  convention: string;
+  message: string;
+  duration_ms: number;
+}
+
+/** Checks of a `solve_recurrence` result: the iterated recurrence decides, the symbolic legs are reported. */
+export interface RecurrenceChecks {
+  iteration: Verification | null;
+  samples: number;
+  method: "iteration" | "boundary_system" | "family_iteration" | null;
+  first_index: number | null;
+  independent_constants: boolean | null;
+  symbolic_recurrence: boolean | null;
+  symbolic_conditions: boolean | null;
+  note: string;
+}
+
+/**
+ * A linear recurrence with constant coefficients (`solve_recurrence`): `result_latex` is the single result, shown
+ * only when the recurrence iterated at sampled parameters agreed. A special case (`p = q`) is the recurrence on a
+ * relation where the main form does not apply, solved and checked the same way; it is not numbered.
+ */
+export interface RecurrenceReport {
+  status: Status;
+  reason: string | null;
+  reading?: InputReading | null;
+  sequence: string;
+  index: string;
+  equation_latex: string | null;
+  given_latex: string[];
+  recurrence_latex: string | null;
+  order: number;
+  homogeneous: boolean | null;
+  characteristic_latex: string | null;
+  roots_latex: string[];
+  conditions_latex: string[];
+  kind: "particular" | "family" | null;
+  constants: string[];
+  result_latex: string | null;
+  restrictions_latex: string[];
+  restrictions_complete: boolean;
+  special_cases: {
+    relation_latex: string;
+    status: Status;
+    reason: string | null;
+    kind: "particular" | "family" | null;
+    result_latex: string | null;
+    constants: string[];
+    restrictions_latex: string[];
+    checks: RecurrenceChecks;
+    verification: Verification | null;
+    message: string;
+  }[];
+  checks: RecurrenceChecks;
   verification: Verification | null;
   convention: string;
   message: string;
@@ -564,6 +620,51 @@ export interface UnitsCheckReport {
   duration_ms: number;
 }
 
+/** `minimal_polynomial`: the checks a candidate passed (`null`: the leg could not run). */
+export interface AlgebraicCheck {
+  vanishes_at_60: boolean;
+  vanishes_at_120: boolean;
+  residual_60: string;
+  residual_120: string;
+  irreducible: boolean | null;
+  primitive: boolean;
+  second_algorithm: "agrees" | "not_run" | "differs";
+  symbolic_zero: boolean | null;
+  passed: boolean;
+}
+
+export interface AlgebraicCoefficient {
+  power: number;
+  latex: string | null;
+  rational: boolean;
+  integer: boolean;
+  value: string;
+  minimal_polynomial_latex: string;
+  degree: number;
+  check: AlgebraicCheck;
+}
+
+export interface AlgebraicReport {
+  status: Status;
+  action: "minimal_polynomial" | "product";
+  variable: string;
+  inputs_latex: string[];
+  polynomial_latex: string | null;
+  monic_latex: string | null;
+  degree: number | null;
+  coefficients: string[];
+  check: AlgebraicCheck | null;
+  product_latex: string | null;
+  product_coefficients: AlgebraicCoefficient[];
+  all_rational: boolean | null;
+  all_integer: boolean | null;
+  distinct: boolean | null;
+  notes: string[];
+  features: string[];
+  message: string;
+  duration_ms: number;
+}
+
 export interface SolveReport {
   status: Status;
   equation_latex: string | null;
@@ -745,6 +846,18 @@ type CardBody =
       title: string;
       data: { result: PlotResult; request: PlotToolArgs; provenance?: PlotProvenance };
     }
+  | {
+      id: string;
+      tool: string;
+      type: "numeric";
+      title: string;
+      data: {
+        result: NumericResult;
+        request: Record<string, unknown>;
+        provenance?: NumericProvenance;
+        result_latex?: string;
+      };
+    }
   | { id: string; tool: string; type: "identities"; title: string; data: IdentitiesResult }
   | {
       id: string;
@@ -774,6 +887,7 @@ type CardBody =
       title: string;
       data: { report: SolveReport; methods: EntrySummary[] };
     }
+  | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
   | {
       id: string;
       tool: string;
@@ -819,6 +933,13 @@ type CardBody =
       type: "effective_potential";
       title: string;
       data: EffectivePotentialReport;
+    }
+  | {
+      id: string;
+      tool: string;
+      type: "recurrence";
+      title: string;
+      data: RecurrenceReport;
     }
   | {
       id: string;

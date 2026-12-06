@@ -145,8 +145,8 @@ def test_absolute_value_has_no_taylor_series(engine: Engine) -> None:
 
 @pytest.mark.parametrize("source", ["re(x)", "im(x)", "conjugate(x)", "sign(x)"])
 def test_other_non_analytic_functions_never_give_a_series(engine: Engine, source) -> None:
-    # The parser does not accept these functions at all today; either refusal is acceptable,
-    # a formula is not.
+    # re, im and conjugate are read (sign is not); of a complex x they have no Taylor series. Either
+    # refusal is acceptable, a formula is not.
     result = s(engine, source, 3, "1")
     assert result.status in {Status.PARSE_ERROR, Status.UNSUPPORTED}
     assert result.result_latex is None

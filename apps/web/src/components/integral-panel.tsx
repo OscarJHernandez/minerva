@@ -38,7 +38,7 @@ export function IntegralPanel({ result }: { result: IntegrateResult }) {
       {shown && result.result_latex && (
         <div className="mt-2">
           <div className="text-xs uppercase tracking-wide text-muted">
-            {result.definite ? "Value" : "Antiderivative"}
+            {result.parameter ? "Derivative" : result.definite ? "Value" : "Antiderivative"}
           </div>
           <Math latex={result.result_latex} display className="text-2xl" label="Result" />
           {result.numeric && <p className="text-sm text-muted">≈ {result.numeric}</p>}
@@ -53,6 +53,52 @@ export function IntegralPanel({ result }: { result: IntegrateResult }) {
           >
             {copied ? "Copied" : "Copy LaTeX"}
           </button>
+        </div>
+      )}
+
+      {result.status === "ok" && result.representation_latex && (
+        <div className="mt-2">
+          <div className="text-xs uppercase tracking-wide text-muted">
+            Representation (the remaining integral is not evaluated; not a closed form)
+          </div>
+          <Math latex={result.representation_latex} display label="Representation" />
+        </div>
+      )}
+
+      {result.status === "ok" && result.leibniz && (
+        <div className="mt-2">
+          <div className="text-xs uppercase tracking-wide text-muted">Leibniz rule</div>
+          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted">f(b) b&apos;</dt>
+            <dd>
+              <Math latex={result.leibniz.upper_term_latex} />
+            </dd>
+            <dt className="text-muted">f(a) a&apos; (subtracted)</dt>
+            <dd>
+              <Math latex={result.leibniz.lower_term_latex} />
+            </dd>
+            <dt className="text-muted">Remaining integral</dt>
+            <dd>
+              <Math latex={result.leibniz.integral_latex} />
+              {result.leibniz.integral_value_latex && (
+                <>
+                  {" = "}
+                  <Math latex={result.leibniz.integral_value_latex} />
+                </>
+              )}
+            </dd>
+            <dt className="text-muted">Finite-difference check</dt>
+            <dd>
+              {result.leibniz.verification.points_agreed} of{" "}
+              {result.leibniz.verification.points_checked} parameter values agree with a derivative
+              of quadrature of the original integral
+            </dd>
+          </dl>
+          {result.leibniz.established.map((c) => (
+            <p key={c} className="mt-1 text-sm text-muted">
+              Established: {c}
+            </p>
+          ))}
         </div>
       )}
 

@@ -96,6 +96,9 @@ class Settings(BaseSettings):
     openrouter_timeout_seconds: float = Field(default=120.0, gt=0, le=900)
     agent_max_steps: int = Field(default=6, ge=1, le=12)
     agent_max_seconds: float = Field(default=180.0, gt=0, le=900)
+    # A turn with thinking requested gets this much time instead: a reasoning model spends 60-120 s thinking per
+    # call on a hard problem, and a 180 s turn cut such answers off (tutor QA, 2026-12-06).
+    agent_max_seconds_thinking: float = Field(default=420.0, gt=0, le=900)
     agent_max_tool_calls: int = Field(default=12, ge=1, le=40)
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content

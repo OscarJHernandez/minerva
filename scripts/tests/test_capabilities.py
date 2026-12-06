@@ -2,14 +2,24 @@
 
 If this fails, behaviour changed (or docs/capabilities.yaml did) without regenerating the record:
 run `uv run python scripts/capabilities.py` and review the diff in docs/capabilities.md.
+
+Two tiers. Every pull request runs the cheap tests: the stored record is read, never rebuilt, and checked for
+consistency (the Markdown is the rendering of the stored JSON; the JSON follows the YAML's ids, titles, prose and
+statuses; the structural rules). `test_generated_files_are_up_to_date` runs every example through the engine (minutes)
+and compares the result with the stored record: it is the gate `capabilities` of `scripts/test_gates.json`, so it runs
+on a pull request that changes the examples, the generator or any engine or handbook source, and always in the nightly
+workflow (`MINERVA_TEST_TIER=extended`).
 """
 
 import difflib
 import importlib.util
+import json
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 SPEC = importlib.util.spec_from_file_location(
     "capabilities", Path(__file__).resolve().parents[1] / "capabilities.py"
@@ -21,9 +31,17 @@ SPEC.loader.exec_module(MODULE)
 
 @pytest.fixture(scope="module")
 def data() -> dict[str, Any]:
-    # Every example runs through the engine (minutes): built once for the module, not once per test.
-    built: dict[str, Any] = MODULE.build()
-    return built
+    """The stored record. Not rebuilt: `test_generated_files_are_up_to_date` proves it equals a rebuild."""
+    stored: dict[str, Any] = json.loads(MODULE.JSON_OUT.read_text())
+    return stored
+
+
+@pytest.fixture(scope="module")
+def built() -> dict[str, Any]:
+    # Every example runs through the engine (minutes). CI runs them in several processes (the record is the same).
+    jobs = int(os.environ.get("MINERVA_CAPABILITIES_JOBS", "1"))
+    rebuilt: dict[str, Any] = MODULE.build(jobs)
+    return rebuilt
 
 
 def _stale_report(data: dict[str, Any], stale: list[str]) -> str:
@@ -54,9 +72,45 @@ def _stale_report(data: dict[str, Any], stale: list[str]) -> str:
     return "\n".join(parts)
 
 
-def test_generated_files_are_up_to_date(data: dict[str, Any]) -> None:
+def test_generated_files_are_up_to_date(built: dict[str, Any]) -> None:
+    stale = MODULE.stale_outputs(built)
+    assert stale == [], "run: uv run python scripts/capabilities.py\n" + _stale_report(built, stale)
+
+
+def test_the_markdown_and_the_json_are_the_rendering_of_one_record(data: dict[str, Any]) -> None:
     stale = MODULE.stale_outputs(data)
-    assert stale == [], "run: uv run python scripts/capabilities.py\n" + _stale_report(data, stale)
+    assert stale == [], (
+        "the stored files disagree with each other: run: uv run python scripts/capabilities.py\n"
+        + _stale_report(data, stale)
+    )
+
+
+def test_the_stored_record_follows_the_yaml_it_was_generated_from(data: dict[str, Any]) -> None:
+    """Everything in the record that comes from the YAML, not from running an example (those are the full test's)."""
+    from minerva_knowledge import KnowledgeBase
+
+    spec = yaml.safe_load(MODULE.SOURCE.read_text())
+    assert data["handbook_entries"] == len(KnowledgeBase.load().entries)
+    assert [g["id"] for g in data["groups"]] == [g["id"] for g in spec["groups"]]
+    for group, source in zip(data["groups"], spec["groups"], strict=True):
+        assert group["title"] == source["title"]
+        assert group["summary"] == " ".join(source["summary"].split())
+    assert [c["id"] for c in data["capabilities"]] == [c["id"] for c in spec["capabilities"]]
+    for cap, source in zip(data["capabilities"], spec["capabilities"], strict=True):
+        where = cap["id"]
+        assert cap["title"] == source["title"], where
+        assert cap["status"] == source["status"], where
+        assert cap["group"] == source["group"], where
+        assert cap["where"] == [MODULE.WHERE[w] for w in source.get("where", [])], where
+        assert cap["needs_model"] == bool(source.get("needs_model", False)), where
+        assert cap["summary"] == " ".join(source["summary"].split()), where
+        assert cap["limits"] == [" ".join(i.split()) for i in source.get("limits", [])], where
+        assert [e["id"] for e in cap["examples"]] == [e["id"] for e in source.get("examples", [])]
+        for example, ex in zip(cap["examples"], source.get("examples", []), strict=True):
+            assert (example["title"], example["op"]) == (ex["title"], ex["op"]), ex["id"]
+            assert example["assumptions"] == MODULE._assumptions_text(ex.get("assumptions") or {})
+            if ex.get("note"):
+                assert " ".join(str(ex["note"]).split()) in example["notes"], ex["id"]
 
 
 def test_planned_capabilities_have_no_examples_and_refusals_are_recorded(

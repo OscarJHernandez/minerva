@@ -46,6 +46,7 @@ REFERENCEABLE_TOOLS = frozenset(
         "rewrite_part",
         "routh_reduce",
         "effective_potential",
+        "solve_recurrence",
     }
 )
 # `substitute` and `rewrite_part` keep their result under `data["result"]` (`card_equations.result_formula`); the id
@@ -62,8 +63,16 @@ REFERENCEABLE_TOOLS = frozenset(
 # `multivariate_normal` is NOT referenceable: it has no single result expression (a mean vector, a covariance matrix
 # and a density) and a bare `@rN` would drop the model it was computed under; a follow-up re-sends the model the
 # card returned (`mvn_tools.MODEL_LINE`) instead.
+# `minimal_polynomial` is NOT referenceable: its number is exact input and its result is a polynomial equation `P(x) = 0`
+# that is numbered (`@eN`, a name, no restrictions to carry); a follow-up sends the polynomial or the numbers again.
 # `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
 # nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
+# `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name
+# when it is an evaluation, `card_equations.SINGLE_RESULT`), and the tool's `values` take plain numbers, not
+# references; a follow-up quotes the value or re-sends the numbers.
+# `solve_recurrence`: the id names the closed form `P_{m} = ...` (`result_latex`) with its restrictions (`p != q`);
+# a special case (`p = q`) has no id. A relation the user gave in `given` was substituted before solving: the
+# formula no longer contains its symbol, and the card and tool text name it as a premise.
 # Arguments that may contain references (the ones that hold a mathematical expression).
 EXPRESSION_ARGUMENTS = MATH_FIELDS
 

@@ -85,9 +85,11 @@ def _benchmark(args: list[str] | None = None) -> int:
     from .benchmark import (
         format_report,
         format_retrieval,
+        format_search,
         format_transform_report,
         run_benchmark,
         run_retrieval,
+        run_search_benchmark,
         run_transform_benchmark,
     )
     from .kb import KnowledgeBase
@@ -98,12 +100,16 @@ def _benchmark(args: list[str] | None = None) -> int:
     print(format_report(report))
     print("\n== retrieval quality ==")
     print(format_retrieval(run_retrieval(kb, engine)))
+    print("\n== text search ==")
+    search = run_search_benchmark(kb)
+    print(format_search(search))
     print("\n== multi-step transformations ==")
     chains = run_transform_benchmark(kb, engine)
     print(format_transform_report(chains))
     print("\n== distribution calculus ==")
     distributions = _distribution_benchmark(args or [])
-    return 1 if report.failures or chains.failures or distributions else 0
+    search_failed = any(not r.passed for r in search)
+    return 1 if report.failures or chains.failures or distributions or search_failed else 0
 
 
 def _matrix_benchmark(args: list[str]) -> int:

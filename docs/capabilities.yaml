@@ -17,6 +17,8 @@
 #   routh        input (the Lagrangian), coordinates, cyclic [the coordinates to remove], time, assumptions, format
 #   effective_potential coordinates, metric [[expression]], assumptions, cyclic [held momenta, the energy-like one first], radial,
 #                fixed {coordinate: value}, normalisation (g(v, v) = kappa: the user's number, never defaulted), format
+#   recurrence   equation (LaTeX, subscripted terms), sequence, index, conditions [the user's], given [the user's
+#                relations `symbol = expression`], assumptions
 #   series       input, variable, point, order, assumptions
 #   matrix       input, matrices [{name, rows, cols | entries, depends_on}], action (evaluate | simplify |
 #                differentiate | integrate | evolve), variable, lower, upper, commuting [[A, B]],
@@ -34,6 +36,11 @@
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
 #   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}
+#   numeric      action (evaluate | summary | distances | classification | regression | evaluate_rows), expression, format, values {symbol: number},
+#                assumptions, digits, data [numbers], variance (population | sample | both), points [[numbers]],
+#                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
+#                intercept (default true), show [fitted | residuals | xtx_inverse | rows | sum | sum_of_squares]
+#   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -64,7 +71,9 @@
 #                direction, order, small, variables, points, lower, upper, degree, denominator_degree, period, modes,
 #                segments, kind, tolerance, tolerance_kind, max_terms, methods (every number is the user's: nothing is defaulted;
 #                variables/points only with multivariable or auto, and variable must be a symbol of the expression)
-#   integrate    input, variable, lower, upper, assumptions, strategy (auto | a technique name; leave out for SymPy's route first)
+#   integrate    input, variable, lower, upper (numbers, oo, or expressions in declared parameters), assumptions,
+#                strategy (auto | a technique name; leave out for SymPy's route first), parameter (differentiate the
+#                definite integral with respect to it, Leibniz rule)
 #   entry        entry [handbook entry id]
 #   read_formulas formulas [LaTeX strings, as a vision model would transcribe them]
 #   substitute   input, relations [LaTeX `left = right`], order (given | simultaneous), assumptions
@@ -278,6 +287,11 @@ capabilities:
     limits:
       - Where no complex derivative exists (`|x|`, real and imaginary parts, conjugates) the answer is
         "unsupported" unless the variable is declared real.
+      - Real and imaginary parts are read as `\operatorname{Re}(...)`, `\Re(...)`, `\operatorname{Im}(...)`, `\Im(...)`
+        (text `re(...)`, `im(...)`, `conjugate(...)`). When every symbol inside is declared real they are written
+        out as explicit real expressions before the operation runs, checked numerically against the written form,
+        and the rewrite is shown as an input line. The conjugate is read in text syntax only (`\bar` and
+        `\overline` also mean a mean).
       - The notation `\frac{d}{dx}` and undefined functions `f(x)` are not accepted in the input yet.
     examples:
       - id: diff-product
@@ -304,6 +318,15 @@ capabilities:
         op: differentiate
         format: text
         input: "abs(x)"
+        variables: [{ name: x }]
+      - id: diff-real-part
+        title: Partial derivative of a real part
+        note: >-
+          With x and y declared real, Re((1+2i)(x+iy)^2 + (3-i)(x+iy)) is written out as a real polynomial and
+          differentiated; with a complex z the same derivative is "unsupported".
+        op: differentiate
+        input: '\operatorname{Re}\left((1+2\mathrm{i})(x+\mathrm{i}y)^2+(3-\mathrm{i})(x+\mathrm{i}y)\right)'
+        assumptions: { x: [real], y: [real] }
         variables: [{ name: x }]
 
   - id: series
@@ -2111,6 +2134,71 @@ capabilities:
         format: text
         independent: t
 
+  - id: recurrences
+    title: Linear recurrences
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      Give a linear recurrence with constant or polynomial coefficients in one integer index, written with subscripts
+      (P_{m} = p P_{m+1} + q P_{m-1}), and your initial or two-point boundary conditions. SymPy proposes a closed
+      form; it is shown only if iterating the recurrence from your conditions (or solving it as a linear system for
+      boundary conditions), at sampled values of the parameters that respect your assumptions and relations, agrees
+      with it for 31 consecutive indices at 80 digits. Substituting it back is reported separately and is the only
+      thing called proved. Where the formula divides by zero or its form changes (the characteristic roots of
+      gambler's ruin coincide at p = q), that is stated as a restriction and the excluded case is solved and checked
+      the same way. Without conditions the answer is the general solution, a family in arbitrary constants. With
+      coefficients that are polynomials in the index ((n+1)(n+2) x_n = 4(n+1)(n+3) x_{n-1} - ...), the recurrence
+      is iterated in exact rationals, the closed form is stated from the index it holds from, and an index where
+      the coefficient of the highest term is zero is refused, never divided by.
+    limits:
+      - Linear, one sequence in one integer index. Constant coefficients, order at most 4; the right side may be a
+        polynomial or exponential in the index. Coefficients that are polynomials in the index (denominators
+        containing it are cleared; degree at most 8), order at most 2, conditions at numeric indices. Nonlinear,
+        other variable-coefficient (2^n, sqrt n) or several-index recurrences are refused with a reason.
+      - With polynomial coefficients only polynomial, rational and hypergeometric solutions are looked for; a
+        recurrence whose coefficient of the highest term is zero at an index the conditions lead through is
+        refused (the sequence is not determined there).
+      - Conditions and relations between parameters (r = 1 − p − q) are yours; a relation is substituted and named
+        as a premise, never checked. A symbol in the index of a condition (P_N) must be declared an integer.
+      - Not found in closed form is not a claim that none exists.
+    examples:
+      - id: recurrence-fibonacci
+        title: Fibonacci numbers
+        op: recurrence
+        equation: "F_{n+2} = F_{n+1} + F_{n}"
+        sequence: F
+        index: n
+        conditions: ["F_{0} = 0", "F_{1} = 1"]
+      - id: recurrence-gamblers-ruin
+        title: Gambler's ruin, with the case p = q
+        op: recurrence
+        equation: "P_{m} = p P_{m+1} + q P_{m-1} + r P_{m}"
+        sequence: P
+        index: m
+        conditions: ["P_{0} = 0", "P_{N} = 1"]
+        given: ["r = 1 - p - q"]
+        assumptions: { p: [positive], q: [positive], r: [nonnegative], N: [integer, positive] }
+      - id: recurrence-polynomial-coefficients
+        title: Polynomial coefficients in the index
+        op: recurrence
+        equation: "(n+1)(n+2) x_{n} = 4(n+1)(n+3) x_{n-1} - 4(n+2)(n+3) x_{n-2}"
+        sequence: x
+        index: n
+        conditions: ["x_{0} = 3", "x_{1} = 4"]
+      - id: recurrence-family
+        title: No conditions given, so a family
+        op: recurrence
+        equation: "a_{n+2} - 2 a_{n+1} + a_{n} = 1"
+        sequence: a
+        index: n
+      - id: recurrence-nonlinear
+        title: A nonlinear recurrence is refused
+        op: recurrence
+        equation: "y_{k+1} = y_{k}^2"
+        sequence: y
+        index: k
+
   - id: polynomial-solving
     title: Polynomial equations
     status: available
@@ -2134,6 +2222,46 @@ capabilities:
         equation: "x^5 - x - 1 = 0"
         variable: x
 
+  - id: algebraic-numbers
+    title: Minimal polynomials of algebraic numbers
+    status: available
+    group: math
+    where: [chat]
+    summary: >-
+      The minimal polynomial over the rationals (integer coefficients, degree, irreducible) of an exact algebraic
+      number written in LaTeX: integers, fractions, radicals, sums and products of those, and cosine, sine and
+      tangent of a rational multiple of pi. For several such numbers it expands the product of (x - a) and says,
+      coefficient by coefficient, whether each is an integer, a rational number or irrational, so "are these the
+      roots of an integer polynomial of this degree?" gets an answer from the numbers rather than from memory.
+      A polynomial is shown only if it vanishes at the number to 120 digits (evaluated from the expression itself,
+      stable at 60 and 120 digits) and is irreducible by a separate test; a second algorithm is named when it runs.
+    limits:
+      - The vanishing at 120 digits is numerical evidence, not a proof; no exact zero test is run.
+      - A number must have no free symbol. Decimals, e, pi on its own, logarithms and trigonometric functions of an argument that is not a rational multiple of pi are refused with a reason, never guessed.
+      - At most 12 numbers, a minimal polynomial of degree 48 at most, angles with denominator at most 360 and radicals that span a field of degree at most 32; larger inputs are refused as too large.
+      - Complex algebraic numbers are accepted only through the imaginary unit and radicals; roots of unity as exp(2 pi i / n) are written with cos and sin.
+    examples:
+      - id: minimal-polynomial-cos-pi-over-5
+        title: The minimal polynomial of cos(pi/5)
+        op: algebraic
+        action: minimal_polynomial
+        input: "\\cos(\\pi/5)"
+      - id: product-four-cosines
+        title: Four of the eight conjugates of cos(pi/20) are not the roots of a rational quartic
+        op: algebraic
+        action: product
+        roots: ["\\cos(\\pi/20)", "\\cos(3\\pi/20)", "\\cos(7\\pi/20)", "\\cos(9\\pi/20)"]
+      - id: product-integer-quartic
+        title: Two conjugate pairs give an integer quartic
+        op: algebraic
+        action: product
+        roots: ["\\sqrt{2}", "-\\sqrt{2}", "\\sqrt{3}", "-\\sqrt{3}"]
+      - id: algebraic-refusal-pi
+        title: pi is not an algebraic number, and cos 1 is not decided
+        op: algebraic
+        action: minimal_polynomial
+        input: "\\cos(1)"
+
   - id: unit-finding
     title: Units of a quantity
     status: available
@@ -2150,6 +2278,7 @@ capabilities:
       - A matching dimension does not prove an equation correct. Coherent SI units only, and an unknown in an exponent or a symbolic power is refused.
       - "`x_dot` and `x_ddot` are read as the dimension of `x` over s and s^2 unless a unit is given for them."
       - "In chat, a quantity named in LaTeX (`\\dot{r}`, `\\theta`) is read as the symbol the parser makes of it (`r_dot`, `theta`). A symbol that appears only inside sin, cos, exp or log is never assumed dimensionless: the refusal says to list it under `unknown`."
+      - "An unknown written as a power (`\\sigma^2`, `sigma^2`) is the name (`sigma`), said in a note. Moments of described quantities are read by their dimension only, here and nowhere else: `\\mathbb{E}[X]`, `E[X]` and `\\operatorname{SD}(X)` have the dimension of X, `\\operatorname{Var}(X)` its square, `\\operatorname{Cov}(X, Y)` the product."
     examples:
       - id: units-of-a-conserved-quantity
         title: The units of a constant of the Kepler problem
@@ -2169,6 +2298,12 @@ capabilities:
         equation: "F = a + m"
         quantities: [{ name: F, unit: N }, { name: m, unit: kg }]
         unknown: [a]
+      - id: units-of-a-variance
+        title: The units of sigma from a variance
+        op: units
+        equation: "\\sigma^2 = \\operatorname{Var}(X)"
+        quantities: [{ name: X, unit: m }]
+        unknown: ["\\sigma^2"]
 
   - id: lagrangian
     title: Lagrangian mechanics
@@ -2597,6 +2732,81 @@ capabilities:
         lower: "0"
         upper: "1"
         assumptions: { a: [positive], x: [real] }
+
+  - id: definite-integrals
+    title: Definite integrals with symbolic bounds, and their derivatives
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      A definite integral may have bounds that are expressions in declared parameters (from 0 to L, from a to
+      a + L). The value is shown only if independent quadrature agrees at sampled parameter values that respect
+      the declared assumptions, with the bounds evaluated there. With a parameter named, the derivative of the
+      definite integral with respect to it is computed by the Leibniz rule (differentiation under the integral
+      sign): the two boundary terms and the integral of the partial derivative, which is evaluated when the
+      verified route can and otherwise left as an integral, labelled a representation. The derivative is
+      checked against a central difference of quadrature of the original integral.
+    limits:
+      - A bound that depends on parameters must be real and its order with the other bound decided by the declared assumptions; otherwise the answer names the condition.
+      - A point where quadrature is unreliable (a singularity that enters the interval for some parameter values) counts as no agreement, so no value is shown.
+      - Differentiating under the integral sign needs a real parameter, the integrand and its partial derivative continuous on the interval for every allowed parameter value, and differentiable bounds; the test is structural, and an undecided condition is reported, never assumed.
+      - With an infinite bound the derivative is given only when the integral and the differentiated integral both have verified values; convergence is decided for each parameter value, and the interchange is checked numerically, not proved.
+      - Values and derivatives are checked numerically, never called proved.
+    examples:
+      - id: definite-symbolic-bound
+        title: A rotating rod, integrated to its length L
+        op: integrate
+        input: 'B \omega r'
+        variable: r
+        lower: "0"
+        upper: "L"
+        assumptions: { B: [positive], L: [positive], omega: [positive] }
+      - id: definite-bound-order-undecided
+        title: The order of the bounds is not assumed
+        op: integrate
+        input: "x^2"
+        variable: x
+        lower: "a"
+        upper: "L"
+        assumptions: { a: [real], L: [real] }
+      - id: leibniz-moving-bound
+        title: Differentiating under the integral sign with a moving bound
+        op: integrate
+        input: "x t"
+        variable: x
+        lower: "0"
+        upper: "t^2"
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-infinite-bound
+        title: An infinite bound, convergence established from the assumptions
+        op: integrate
+        input: '\frac{\exponentialE^{-t x}}{x}'
+        variable: x
+        lower: "1"
+        upper: '\infty'
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-representation
+        title: An integral that is not evaluated stays an integral
+        op: integrate
+        input: '\exponentialE^{-x^2} \cos(t x)'
+        variable: x
+        lower: "0"
+        upper: "t"
+        parameter: t
+        assumptions: { t: [positive] }
+      - id: leibniz-continuity-undecided
+        title: Continuity is not assumed
+        note: >-
+          With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
+        op: integrate
+        input: '\frac{1}{x + t}'
+        variable: x
+        lower: "0"
+        upper: "1"
+        parameter: t
+        assumptions: { t: [real] }
 
   - id: integration-strategies
     title: Integration techniques
@@ -3252,6 +3462,83 @@ capabilities:
         title: A Gamma density with its window chosen and the tail measured
         op: plot
         curves: [{ family: gamma, parameters: { alpha: "2", beta: "1" } }]
+
+  - id: exact-numbers
+    title: Exact arithmetic on your numbers
+    status: available
+    group: statistics
+    where: [chat]
+    summary: >-
+      Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at
+      given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you
+      ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as
+      you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster
+      centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix
+      counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in
+      the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted
+      parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for
+      each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every
+      value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the
+      original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR
+      factorisation for the regression). These are numerical facts about your numbers, not identities.
+    limits:
+      - A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.
+      - At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.
+      - Binary confusion matrices only; accuracy needs the true negatives.
+      - Regression takes at most 500 rows and 8 predictors; N must exceed the number of fitted parameters; a design with linearly dependent columns is refused (no pseudo-inverse); without an intercept R^2 is not reported. Ordinary least squares only (no weights, no standard errors or tests).
+    examples:
+      - id: numeric-evaluate-cone
+        title: pi r^2 / h at r = 6/5 and h = 3/2, exactly
+        op: numeric
+        action: evaluate
+        expression: '\frac{\pi r^2}{h}'
+        values: { r: "6/5", h: "3/2" }
+        digits: 20
+      - id: numeric-undefined
+        title: 1/(x - 1) at x = 1 has no value
+        op: numeric
+        action: evaluate
+        expression: '\frac{1}{x - 1}'
+        values: { x: "1" }
+      - id: numeric-summary
+        title: Population and sample variance of a list
+        op: numeric
+        action: summary
+        data: ["2", "4", "4", "4", "5", "5", "7", "9"]
+      - id: numeric-classification
+        title: Precision, recall and F1 from 40 TP, 10 FP, 20 FN
+        op: numeric
+        action: classification
+        counts: { tp: 40, fp: 10, fn: 20 }
+      - id: numeric-nearest-center
+        title: Nearest cluster center, with a tie
+        op: numeric
+        action: distances
+        points: [["0", "0"], ["3", "4"], ["1", "1"]]
+        centers: [["0", "0"], ["2", "2"]]
+      - id: numeric-regression-line
+        title: Least-squares line through four points, with RSS and sigma^2 = RSS / (N - 2)
+        op: numeric
+        action: regression
+        columns: { x: ["1", "2", "3", "4"], y: ["2", "3", "5", "6"] }
+        response: y
+        predictors: [x]
+        show: [residuals]
+      - id: numeric-regression-rank-deficient
+        title: A predictor that is twice another has no unique fit
+        op: numeric
+        action: regression
+        columns: { x: ["1", "2", "3", "4"], z: ["2", "4", "6", "8"], y: ["1", "2", "2", "5"] }
+        response: y
+        predictors: [x, z]
+      - id: numeric-sum-of-squared-residuals
+        title: The sum of the squared residuals y - (1/2 + 7/5 x), row by row
+        op: numeric
+        action: evaluate_rows
+        expression: "y - (a + b x)"
+        columns: { x: ["1", "2", "3", "4"], y: ["2", "3", "5", "6"] }
+        values: { a: "1/2", b: "7/5" }
+        show: [sum_of_squares]
 
   - id: matrix-gradients
     title: Gradients, Jacobians and Hessians of matrix functions

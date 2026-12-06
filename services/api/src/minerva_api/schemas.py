@@ -63,6 +63,8 @@ class IntegrateRequest(Linked):
     lower: str | None = Field(default=None, min_length=1, max_length=200)
     upper: str | None = Field(default=None, min_length=1, max_length=200)
     strategy: StrategyName | None = None
+    # Differentiate the definite integral with respect to this parameter (Leibniz rule).
+    parameter: str | None = Field(default=None, min_length=1, max_length=32)
 
 
 class IdentitiesRequest(Linked):

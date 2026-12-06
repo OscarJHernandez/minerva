@@ -284,3 +284,35 @@ def test_a_call_late_in_the_turn_answers_without_thinking(ctx: ToolContext) -> N
     early = Thinker()
     play(early, ctx, limits=AgentLimits(retry_delay_seconds=0, max_seconds=180))
     assert next(entry.split(":")[0] for entry in early.log) == "think"
+
+
+def test_after_thinking_ran_out_the_rest_of_the_turn_answers_without_it(ctx: ToolContext) -> None:
+    llm = ReplayThinkerThenTool()
+    msg = play(llm, ctx)
+    assert msg["stop_reason"] == "completed"
+    # first call thinks and is cut; the re-ask and every later call in the turn are without thinking
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "plain", "plain"]
+
+
+class ReplayThinkerThenTool(Thinker):
+    """Thinks out its first reply; without thinking it first calls a tool, then answers."""
+
+    def __init__(self, think: bool = True, log: list[str] | None = None) -> None:
+        super().__init__(think=think, log=log)
+        self.calls = 0
+
+    def without_thinking(self) -> ReplayThinkerThenTool:
+        twin = ReplayThinkerThenTool(think=False, log=self.log)
+        twin.calls = self.calls
+        return twin
+
+    async def chat(self, messages: Any, tools: Any) -> Any:
+        self.log.append(("think" if self.think else "plain") + f":{len(tools)}")
+        if self.think:
+            yield Chunk(thinking="hmm " * 3000)
+            yield Chunk(usage=Usage(completion_tokens=4096, finish_reason="length"))
+        elif not any(m.get("role") == "tool" for m in messages):
+            yield Chunk(tool_calls=[ToolCall("simplify", {"latex": "x + x"})])
+        else:
+            yield Chunk(text="It is 2x; what does that tell you about the next step?")
+            yield Chunk(usage=Usage(completion_tokens=40, finish_reason="stop"))

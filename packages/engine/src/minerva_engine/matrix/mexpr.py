@@ -27,6 +27,51 @@ MAX_NODES = 400
 MAX_POWER = 6
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 FUNCTIONS = {"tr", "det", "logdet", "transpose", "inv"}
+TRANSPOSE_HINT = (
+    "^T is read as the transpose only directly after a declared matrix or vector, inv(...) or a "
+    "parenthesised matrix expression, and only when T is not a declared symbol; here it is not: "
+    "write transpose(m) for the transpose (a power is an integer, ^2 or ^(-1))"
+)
+_LATEX_WORDS = (
+    (re.compile(r"\\(?:log|ln)\s*\\det\b"), "logdet"),
+    (re.compile(r"\\(?:operatorname|mathrm|text)\{(tr|det|logdet|inv)\}"), r"\1"),
+    (re.compile(r"\\(det|tr)\b"), r"\1"),
+    (re.compile(r"\\(?:left|right)\s*(?=[()|])"), ""),
+    (re.compile(r"\\cdot\b"), "*"),
+)
+
+
+def plain_text_form(latex: str) -> str | None:
+    """A plain-text spelling of a LaTeX expression, only as a hint for the model: None unless a few closed
+    rewrites (`\\log\\det`, `\\operatorname{tr}`, Greek names, `^{-1}`) leave no LaTeX behind. Never run."""
+    text = latex.strip().strip("$")
+    for pattern, repl in _LATEX_WORDS:
+        text = pattern.sub(repl, text)
+    text = re.sub(
+        r"\\([A-Za-z]+)", lambda m: m.group(1) if m.group(1) in _GREEK else m.group(0), text
+    )
+    text = re.sub(r"\^\{(-?\d+)\}", r"^(\1)", text)
+    text = re.sub(r"\^\{\s*(?:T|\\top|\\intercal)\s*\}|\^\\top|\^\\intercal", "^T", text)
+    text = re.sub(r"\b([A-Za-z][A-Za-z0-9_]*)\^T\b", r"transpose(\1)", text)
+    if re.search(r"[\\{}]|\^T", text) or not text:
+        return None
+    try:
+        ast.parse(
+            text.replace("^", "**"), mode="eval"
+        )  # a juxtaposed product (`A^(-1)B`) is no hint
+    except (SyntaxError, ValueError):
+        return None
+    return text
+
+
+def not_plain_text_message(text: str) -> str:
+    """Why a LaTeX spelling is refused by the gradient actions, with the plain-text form when it is clear."""
+    hint = plain_text_form(text)
+    form = f"; this one is `{hint}`" if hint else ""
+    return (
+        "gradient, jacobian and hessian read the plain-text syntax only, not LaTeX: write "
+        "logdet(Sigma), tr(A*B), inv(S), transpose(X), x - mu" + form
+    )
 
 
 class MatrixExprError(MinervaMathError):
@@ -234,7 +279,11 @@ def _is_scalar_block(shape: tuple[int, int]) -> bool:
 
 
 def group_chain(factors: list[MNode], ctx: Context) -> tuple[list[SNode], list[MNode]]:
-    """Split a flat chain of matrices into scalar blocks (1 x 1 sub-products) and a conformable chain."""
+    """Split a flat chain of matrices into scalar blocks (1 x 1 sub-products) and a conformable chain.
+
+    A block may be one factor: a declared 1 x 1 matrix (`beta`) in `beta*transpose(X)*X` scales, it is not a
+    link of the chain. This is tried only when the chain is not conformable as written, the grouping with
+    the fewest scalar blocks must be unique, and a product whose shapes match no grouping is still refused."""
     shapes = [shape_of(f, ctx) for f in factors]
     k = len(factors)
 
@@ -248,7 +297,7 @@ def group_chain(factors: list[MNode], ctx: Context) -> tuple[list[SNode], list[M
         if pos >= k:
             return [[]]
         out = removals(pos + 1)
-        for hi in range(pos + 2, k + 1):
+        for hi in range(pos + 1, k + 1):
             if conformable(pos, hi) and (shapes[pos][0], shapes[hi - 1][1]) == (1, 1):
                 out += [[(pos, hi), *rest] for rest in removals(hi)]
         return out
@@ -283,6 +332,8 @@ def parse(text: str, ctx: Context) -> MNode | SNode:
     try:
         tree = ast.parse(text.strip().replace("^", "**"), mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
+        if "\\" in text or "{" in text:
+            raise MatrixExprError(not_plain_text_message(text)) from exc
         raise MatrixExprError("could not read the expression") from exc
     if sum(1 for _ in ast.walk(tree)) > MAX_NODES:
         raise MatrixExprError("the expression is too large", "resource_limit")
@@ -352,6 +403,8 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
             raise MatrixExprError("division by a matrix: write inv(M) and mind the order")
         return _scale(s_pow(right, -1), left)  # type: ignore[arg-type]
     if isinstance(op, ast.Pow):
+        if isinstance(node.right, ast.Name) and node.right.id == "T":
+            raise MatrixExprError(TRANSPOSE_HINT)
         if not isinstance(right, Num) or right.value.q != 1:
             raise MatrixExprError("only integer powers are supported")
         k = int(right.value.p)

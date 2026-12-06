@@ -39,6 +39,7 @@ from .models import (
     UnmetCondition,
     Verification,
 )
+from .notation.models import InputReading, Normalization
 from .restrictions import domain_restrictions
 from .tensor import canonicalize
 from .textparse import parse_text
@@ -60,7 +61,10 @@ def parse_expression(
     allow_noncommutative: bool = False,
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
+    normalizations: list[Normalization] | None = None,
 ) -> sp.Expr:
+    """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
+    parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
     if len(data.input) > limits.max_input_chars:
         raise LimitError("input is too long")
     if data.format == "latex":
@@ -76,6 +80,7 @@ def parse_expression(
             allow_noncommutative=allow_noncommutative,
             allow_sums=allow_sums,
             random_variables=random_variables,
+            normalizations=normalizations,
         )
     else:
         expr = parse_text(
@@ -90,6 +95,7 @@ def parse_expression(
             allow_noncommutative=allow_noncommutative,
             allow_sums=allow_sums,
             random_variables=random_variables,
+            normalizations=normalizations,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces
@@ -155,8 +161,9 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
     limits = Limits(**payload["limits"])
     data = ExpressionInput(**payload["expression"])
     denominators: list[sp.Expr] = []
+    changes: list[Normalization] = []
     try:
-        expr = parse_expression(data, limits, denominators)
+        expr = parse_expression(data, limits, denominators, normalizations=changes)
     except MinervaMathError as exc:
         status, message = _failure(exc)
         return SimplifyResult(
@@ -164,23 +171,34 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
         ).model_dump(mode="json")
 
     input_latex = to_latex(expr)
+    reading = InputReading(format=data.format, normalizations=changes) if changes else None
     result = sp.simplify(expr)
     restrictions, complete = domain_restrictions(expr, result, denominators)
     note = _restriction_note(restrictions, complete)
     if result == expr:
         return SimplifyResult(
+            reading=reading,
             status=Status.UNCHANGED,
             input_latex=input_latex,
             result_latex=input_latex,
             result_text=str(expr),
             restrictions_latex=restrictions,
             restrictions_complete=complete,
-            message="No simpler form was found. The expression is returned unchanged." + note,
+            message=(
+                "No simpler form was found. The expression is returned unchanged"
+                + (
+                    " (as read: its real and imaginary parts were written out, see the input line)."
+                    if changes
+                    else "."
+                )
+                + note
+            ),
         ).model_dump(mode="json")
 
     verification = verify_equal(expr, result)
     if not verification.passed:
         return SimplifyResult(
+            reading=reading,
             status=Status.NOT_VERIFIED,
             input_latex=input_latex,
             verification=verification,
@@ -191,6 +209,7 @@ def op_simplify(payload: dict[str, Any]) -> dict[str, Any]:
         ).model_dump(mode="json")
 
     return SimplifyResult(
+        reading=reading,
         status=Status.OK,
         input_latex=input_latex,
         result_latex=to_latex(result),
@@ -221,6 +240,19 @@ def op_solve(payload: dict[str, Any]) -> dict[str, Any]:
         payload.get("assumptions", {}),
         limits,
     )
+    return report.model_dump(mode="json")
+
+
+# --- algebraic numbers ------------------------------------------------------------------
+def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
+    from .algebraic import minimal_polynomial_of, product_of
+
+    limits = Limits(**payload["limits"])
+    variable = str(payload.get("variable") or "x")
+    if payload["action"] == "product":
+        report = product_of([str(r) for r in payload.get("roots", [])], variable, limits)
+    else:
+        report = minimal_polynomial_of(str(payload.get("expression", "")), variable, limits)
     return report.model_dump(mode="json")
 
 
@@ -374,6 +406,13 @@ def op_plot(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_numeric(payload: dict[str, Any]) -> dict[str, Any]:
+    from .numeric import NumericInput, numeric
+
+    result = numeric(NumericInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_statmech(payload: dict[str, Any]) -> dict[str, Any]:
     from .statmech.models import StatMechInput
     from .statmech.operation import statmech
@@ -406,6 +445,7 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         lower=payload.get("lower"),
         upper=payload.get("upper"),
         strategy=payload.get("strategy"),
+        parameter=payload.get("parameter"),
     )
     return result.model_dump(mode="json")
 
@@ -452,6 +492,12 @@ def op_effective_potential(payload: dict[str, Any]) -> dict[str, Any]:
         EffectivePotentialInput(**payload["input"]), Limits(**payload["limits"])
     )
     return report.model_dump(mode="json")
+
+
+def op_solve_recurrence(payload: dict[str, Any]) -> dict[str, Any]:
+    from .recurrence import op_solve_recurrence as run
+
+    return run(payload)
 
 
 # --- expansion about an equilibrium -------------------------------------------------------
@@ -993,6 +1039,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "statistical_model": op_statistical_model,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
+    "numeric": op_numeric,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,
@@ -1002,10 +1049,12 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,
+    "algebraic": op_algebraic,
     "differentiate": op_differentiate,
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,
     "effective_potential": op_effective_potential,
+    "solve_recurrence": op_solve_recurrence,
     "series": op_series,
     "integrate": op_integrate,
     "creative_telescoping": op_creative_telescoping,

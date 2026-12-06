@@ -758,14 +758,19 @@ class IntegrateArgs(SimplifyArgs):
     lower: str | None = Field(
         default=None,
         max_length=200,
-        description="Lower bound of a definite integral in LaTeX: a real number such as 0, \\pi or "
-        "\\frac{\\pi}{2} (never pi/2), or -\\infty for minus infinity. Give both bounds or neither.",
+        description="Lower bound in LaTeX: a number (0, \\frac{\\pi}{2}, never pi/2), -\\infty, or "
+        "in declared parameters (L). Both bounds or neither.",
     )
     upper: str | None = Field(
         default=None,
         max_length=200,
-        description="Upper bound of a definite integral in LaTeX: a real number such as \\frac{\\pi}{2}, or "
-        "\\infty for infinity.",
+        description="Upper bound in LaTeX: a number, \\infty, or in declared parameters (t^2).",
+    )
+    parameter: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=32,
+        description="Optional: d/d(parameter) of the definite integral (Leibniz rule).",
     )
     strategy: StrategyName | None = Field(
         default=None,
@@ -1549,7 +1554,9 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
 
 
 def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
-    result = ctx.engine.integrate(_expr(args), args.variable, args.lower, args.upper, args.strategy)
+    result = ctx.engine.integrate(
+        _expr(args), args.variable, args.lower, args.upper, args.strategy, args.parameter
+    )
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="integrate",
@@ -1563,11 +1570,8 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     v = result.verification
     text = (
         f"status={result.status.value}; {_as_read(result.input_latex)}"
-        + (
-            f"{'value' if result.definite else 'antiderivative'}=${result.result_latex}$; "
-            if result.result_latex
-            else ""
-        )
+        + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
+        + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
             f"numerically checked: numeric derivative {v.points_agreed}/{v.points_checked} "
@@ -1601,7 +1605,47 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     strategy = result.strategy
     if strategy is not None and result.status.value == "ok" and strategy.technique != "direct":
         known += [step.latex for step in strategy.steps]  # intermediate forms the engine printed
+    # Leibniz rule: the boundary terms and the differentiated integral were checked only as parts of the
+    # whole, so they are not known on their own. A representation (no `result_latex`, so no result id) is
+    # not a closed form and stays quoted.
     return ToolOutput(card, text, known, result.status.value)
+
+
+def _result_word(result: IntegrateResult) -> str:
+    if result.parameter is not None:
+        return f"derivative with respect to {result.parameter}"
+    return "value" if result.definite else "antiderivative"
+
+
+def _leibniz_text(result: IntegrateResult) -> str:
+    """Differentiation under the integral sign: the parts and the check, only what the engine reported."""
+    lz = result.leibniz
+    if lz is None or result.status.value != "ok":
+        return ""
+    parts = [
+        f"Leibniz rule: boundary terms f(b)b' = ${lz.upper_term_latex}$, f(a)a' = ${lz.lower_term_latex}$ "
+        f"(subtracted); remaining integral ${lz.integral_latex}$"
+        + (
+            f" = ${lz.integral_value_latex}$"
+            if lz.integral_evaluated and lz.integral_value_latex
+            else ""
+        )
+        + "; "
+    ]
+    if result.result_kind == "representation" and result.representation_latex:
+        parts.append(
+            f"REPRESENTATION ONLY (the remaining integral was not evaluated; not a closed form, never "
+            f"present it as one): ${result.representation_latex}$; "
+        )
+    parts.extend(f"established: {c}; " for c in lz.established)
+    check = lz.verification
+    if check.passed:
+        parts.append(
+            f"numerically checked: finite difference of quadrature of the original integral "
+            f"{check.points_agreed}/{check.points_checked} parameter values (say 'checked numerically', "
+            "never 'proved'); "
+        )
+    return "".join(parts)
 
 
 def _strategy_text(result: IntegrateResult) -> str:
@@ -4138,7 +4182,9 @@ TOOLS: dict[str, Tool] = {
             "Differentiate an expression symbolically with respect to one or more variables, to any "
             "order up to 10 (mixed partials too). Every step is checked against an independent "
             "numerical derivative. Reports 'unsupported' where no complex derivative exists (for "
-            "example |x| for a complex x: declare x real).",
+            "example |x| for a complex x: declare x real; \\operatorname{Re}/\\operatorname{Im} of real "
+            "variables are written out). By a vector or matrix: matrix_calculus "
+            "(gradient/jacobian/hessian).",
             DifferentiateArgs,
             run_differentiate,
         ),
@@ -4156,10 +4202,12 @@ TOOLS: dict[str, Tool] = {
             "integrate",
             "Integrate an expression in one variable. Without bounds: an antiderivative, shown only "
             "if an independent numerical derivative of it matches the integrand. With both bounds "
-            "(numbers, or oo / -oo): a definite integral, shown only if independent numerical "
-            "quadrature agrees at sampled parameter values. Reports 'conditions_not_satisfied' "
-            "when convergence needs assumptions that were not declared (ask the user), and "
-            "'unsupported' when no closed form is found (that does not prove none exists).",
+            "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
+            "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
+            "its derivative by it (Leibniz rule). Reports "
+            "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
+            "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
+            "none exists).",
             IntegrateArgs,
             run_integrate,
         ),
@@ -4821,10 +4869,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
-            "hint: differentiating an integral with respect to a parameter is not supported. If the "
-            "integrand is explicit, evaluate it with `integrate` first; an integral over an unknown "
-            "function is a functional, and `variation` gives its Euler-Lagrange equation. Say what is "
-            "not supported; do not carry out the differentiation yourself."
+            "hint: `differentiate` does not read an integral. To differentiate a definite integral of an "
+            "explicit integrand with respect to a parameter, call `integrate` with the integrand, both "
+            "bounds and `parameter` (Leibniz rule); an integral over an unknown function is a "
+            "functional, and `variation` gives its Euler-Lagrange equation. Do not carry out the "
+            "differentiation yourself."
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(
@@ -4870,6 +4919,10 @@ SCALAR_TOOLS = frozenset(
         "variation",
         "creative_telescoping",
         "approximation",
+        # evaluates its `latex` with every symbol replaced by a number: a declared matrix would be read as one
+        "evaluate_numeric",
+        # samples parameters as commuting numbers to check the closed form against the iterated recurrence
+        "solve_recurrence",
     }
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
@@ -4885,6 +4938,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
@@ -5218,6 +5272,23 @@ TOOLS["multivariate_normal"] = Tool(
 )
 
 
+from .algebraic_tools import MinimalPolynomialArgs, run_minimal_polynomial  # noqa: E402
+
+TOOLS["minimal_polynomial"] = Tool(
+    "minimal_polynomial",
+    "The minimal polynomial over the rationals (integer coefficients) of an exact algebraic number written in "
+    "LaTeX: integers, fractions, radicals, sums and products of those, and cos, sin, tan of a rational "
+    "multiple of pi (action `minimal_polynomial`); or the expanded polynomial prod (x - a) over several such "
+    "numbers with its exact coefficients and whether they are rational or integers (action `product`). "
+    "Shown only if the polynomial vanishes at the number to 120 digits (numerical evidence, not a proof) and "
+    "is irreducible by an independent test. A number that is not covered (a symbol, a decimal, cos 1, pi) "
+    "is refused with a reason; so is one that is too large. Never state that numbers are roots of an integer "
+    "polynomial without it.",
+    MinimalPolynomialArgs,
+    run_minimal_polynomial,
+)
+
+
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -5230,6 +5301,40 @@ TOOLS["plot"] = Tool(
     "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
     PlotArgs,
     run_plot,
+)
+
+
+from .numeric_tools import NumericArgs, run_evaluate_numeric  # noqa: E402
+
+TOOLS["evaluate_numeric"] = Tool(
+    "evaluate_numeric",
+    "Arithmetic on the USER's own numbers, exactly: an expression at given values (24\\pi/25 and a decimal), "
+    "mean, median, min, max, variance and standard deviation of a list (population and/or sample), Euclidean "
+    "distances between points or to cluster centers (nearest center, ties listed), and precision, recall, F1 "
+    "and accuracy from confusion-matrix counts, least-squares regression on data columns (coefficients, RSS, "
+    "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
+    "row of data columns with their sum or sum of squares (a \\sum). Use it instead of doing any arithmetic yourself. Each value is "
+    "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
+    "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
+    "(division by zero): never report NaN or a value there.",
+    NumericArgs,
+    run_evaluate_numeric,
+)
+
+from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402
+
+TOOLS["solve_recurrence"] = Tool(
+    "solve_recurrence",
+    "Solve a LINEAR recurrence with constant or polynomial coefficients in one integer index (difference "
+    "equation), such as gambler's ruin `P_{m} = p P_{m+1} + q P_{m-1}`, Fibonacci or `n x_{n} = (n+1) x_{n-1}` "
+    "(polynomial coefficients: orders 1 and 2), homogeneous or with a polynomial or "
+    "exponential right side, with the user's initial or two-point boundary conditions. Without conditions it "
+    "returns the general solution with arbitrary constants C_1, C_2 (a family): never invent conditions. A "
+    "closed form is shown only after iterating the recurrence at sampled parameters agrees; it reports where "
+    "the formula is valid (p != q) and solves the excluded case (p = q) separately. Nonlinear, "
+    "other variable-coefficient or several-index recurrences are refused with a reason.",
+    SolveRecurrenceArgs,
+    run_solve_recurrence,
 )
 
 

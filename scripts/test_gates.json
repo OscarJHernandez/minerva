@@ -1,0 +1,100 @@
+{
+  "_comment": "Gated test groups (see scripts/test_gates.py). `modules`: test files (or one test, path::name) that run on a pull request only when the gate is triggered; the nightly workflow runs them all. `roots`: dotted modules whose static import closure triggers the gate when a file of it changes; `any_source`: any change to engine or handbook source triggers it; `paths`: regular expressions of other files that trigger it (stored reports, generators). `job`: `shard` gates run inside the test shards, `heavy` gates run in a job of their own, in parallel with the shards. A change to engine or handbook source that no gate imports (the registry `ops.py`, `service.py`, shared helpers) triggers every gate.",
+  "gates": {
+    "capabilities": {
+      "job": "heavy",
+      "modules": ["scripts/tests/test_capabilities.py::test_generated_files_are_up_to_date"],
+      "any_source": true,
+      "roots": [],
+      "paths": [
+        "^docs/capabilities\\.(yaml|md)$",
+        "^apps/site/src/data/capabilities\\.json$",
+        "^scripts/capabilities\\.py$",
+        "^scripts/tests/test_capabilities\\.py$"
+      ]
+    },
+    "handbook": {
+      "job": "heavy",
+      "modules": [
+        "packages/knowledge/tests/test_benchmark.py",
+        "packages/knowledge/tests/test_step_benchmark.py"
+      ],
+      "any_source": true,
+      "roots": [],
+      "paths": [
+        "^docs/(handbook-benchmark|transformations-benchmark)\\.md$",
+        "^docs/benchmarks/(handbook|transformations|steps)[^/]*\\.json$"
+      ]
+    },
+    "vector": {
+      "job": "shard",
+      "modules": [
+        "packages/engine/tests/test_vector_benchmark.py",
+        "packages/engine/tests/test_vector_properties.py",
+        "packages/engine/tests/test_vector_singular_properties.py"
+      ],
+      "roots": ["minerva_engine.vector"],
+      "paths": ["^docs/vector-benchmark\\.md$", "^docs/benchmarks/vector\\.json$"]
+    },
+    "geometry": {
+      "job": "shard",
+      "modules": [
+        "packages/engine/tests/test_geometry_benchmark.py",
+        "packages/engine/tests/test_geometry_properties.py"
+      ],
+      "roots": ["minerva_engine.geometry"],
+      "paths": ["^docs/geometry-benchmark\\.md$", "^docs/benchmarks/geometry\\.json$"]
+    },
+    "variational": {
+      "job": "shard",
+      "modules": [
+        "packages/engine/tests/test_variational_benchmark.py",
+        "packages/engine/tests/test_variational_properties.py"
+      ],
+      "roots": ["minerva_engine.variational"],
+      "paths": ["^docs/variational-benchmark\\.md$", "^docs/benchmarks/variational\\.json$"]
+    },
+    "statmech": {
+      "job": "shard",
+      "modules": ["packages/engine/tests/test_statmech_benchmark.py"],
+      "roots": ["minerva_engine.statmech"],
+      "paths": ["^docs/statmech-benchmark\\.md$", "^docs/benchmarks/statmech\\.json$"]
+    },
+    "creative_telescoping": {
+      "job": "shard",
+      "modules": ["packages/engine/tests/test_creative_telescoping_benchmark.py"],
+      "roots": ["minerva_engine.creative_telescoping"],
+      "paths": [
+        "^docs/creative-telescoping-benchmark\\.md$",
+        "^docs/benchmarks/creative_telescoping\\.json$"
+      ]
+    },
+    "integration_strategy": {
+      "job": "shard",
+      "modules": ["packages/engine/tests/test_integration_strategy_benchmark.py"],
+      "roots": ["minerva_engine.integration_strategy"],
+      "paths": [
+        "^docs/integration-strategies-benchmark\\.md$",
+        "^docs/benchmarks/integration_strategies\\.json$"
+      ]
+    },
+    "discovery": {
+      "job": "shard",
+      "modules": ["packages/engine/tests/test_discovery_generated.py"],
+      "roots": ["minerva_engine.discovery"],
+      "paths": []
+    },
+    "statistics": {
+      "job": "shard",
+      "modules": ["packages/knowledge/tests/test_stat_benchmark.py"],
+      "roots": ["minerva_knowledge.stat_benchmark", "minerva_engine.stats"],
+      "paths": ["^docs/statistics-benchmark\\.md$", "^docs/benchmarks/statistics\\.json$"]
+    },
+    "distributions": {
+      "job": "shard",
+      "modules": ["packages/knowledge/tests/test_distribution_benchmark.py"],
+      "roots": ["minerva_knowledge.distribution_benchmark", "minerva_engine.distributions"],
+      "paths": ["^docs/benchmarks/distributions\\.json$"]
+    }
+  }
+}

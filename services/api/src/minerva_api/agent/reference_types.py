@@ -36,6 +36,7 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     ("expectation", "latex"): ("expression_only", "the parser refuses a relation"),
     ("creative_telescoping", "latex"): ("expression_only", "the parser refuses a relation"),
     ("approximation", "latex"): ("expression_only", "the parser refuses a relation"),
+    ("evaluate_numeric", "latex"): ("expression_only", "the parser refuses a relation"),
     ("substitute", "latex"): (
         "expression_only",
         "this operation takes an expression, not an equation",
@@ -59,8 +60,16 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     # Equation required: the tool reads `left = right` and refuses a bare expression.
     ("solve_polynomial", "equation"): ("equation_required", "needs `left = right`"),
     ("isolate_variable", "equation"): ("equation_required", "needs `left = right`"),
+    ("minimal_polynomial", "latex"): (
+        "expression_only",
+        "the number is parsed as an expression; an `=` is a parse error",
+    ),
     ("check_identity", "latex"): ("equation_required", "needs one equation with a single `=`"),
     ("check_units", "equation"): ("equation_required", "needs an equation with an `=` sign"),
+    ("solve_recurrence", "equation"): (
+        "equation_required",
+        "the recurrence is read as `left = right`",
+    ),
     # Not classified: no check. The reason says what was not established.
     ("matrix_calculus", "latex"): (
         "unclassified",

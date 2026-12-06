@@ -255,6 +255,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "analyze_lagrangian",
             "routh_reduce",  # Routh reduction by cyclic coordinates the caller names
             "effective_potential",  # radial equation of geodesics; the normalisation is the user's number
+            "solve_recurrence",  # linear recurrences; conditions are the user's, none gives the family
             "expand_motion",
             "perturbation_solve",
             "search_invariants",
@@ -273,6 +274,8 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "statistical_model",
             "multivariate_normal",
             "plot",
+            "evaluate_numeric",
+            "minimal_polynomial",
             "statistical_mechanics",
         }
     )

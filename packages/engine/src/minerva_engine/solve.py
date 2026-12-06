@@ -23,6 +23,7 @@ from .errors import MinervaMathError
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
+from .notation.models import InputAware, InputReading, Normalization
 
 MAX_DEGREE = 60
 DIGITS = 30
@@ -53,7 +54,7 @@ class SolveVerification(BaseModel):
     exact_roots_match_numeric: bool | None = None  # None: no exact roots were produced
 
 
-class SolveReport(BaseModel):
+class SolveReport(InputAware):
     status: Status
     equation_latex: str | None = None
     variable: str | None = None
@@ -86,12 +87,27 @@ def _fail(status: Status, message: str, latex: str | None = None) -> SolveReport
 def solve_polynomial(
     equation: str, variable: str | None, assumptions: dict[str, list[str]], limits: Limits
 ) -> SolveReport:
+    changes: list[Normalization] = []
+    report = _solve_polynomial(equation, variable, assumptions, limits, changes)
+    if changes:
+        # Re/Im of symbols declared real were written out (and checked) before solving: say so.
+        report.reading = InputReading(format="latex", normalizations=changes)
+    return report
+
+
+def _solve_polynomial(
+    equation: str,
+    variable: str | None,
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    changes: list[Normalization],
+) -> SolveReport:
     sides = split_equation(equation)
     if sides is None or len(sides) != 2:
         return _fail(Status.PARSE_ERROR, "Write the equation as `left = right` (one equals sign).")
     try:
-        lhs = parse_latex(sides[0], assumptions, limits)
-        rhs = parse_latex(sides[1], assumptions, limits)
+        lhs = parse_latex(sides[0], assumptions, limits, normalizations=changes)
+        rhs = parse_latex(sides[1], assumptions, limits, normalizations=changes)
     except MinervaMathError as exc:
         return _fail(Status.PARSE_ERROR, str(exc))
     equation_latex = f"{to_latex(lhs)} = {to_latex(rhs)}"

@@ -140,13 +140,16 @@ BASE: dict[str, dict[str, Any]] = {
     "expectation": {"random": ["X"]},
     "creative_telescoping": {"variable": "x", "parameter": "a"},
     "approximation": {},
+    "evaluate_numeric": {"action": "evaluate", "values": {"x": "2", "y": "1"}},
     "substitute": {"relations": ["x = 2"]},
     "rewrite_part": {"action": "expand", "path": []},
     "variation": {"functions": ["y"], "action": "first"},
     "solve_polynomial": {},
     "isolate_variable": {"variable": "x"},
     "check_identity": {},
+    "minimal_polynomial": {},
     "check_units": {"quantities": [{"name": "x", "unit": "m"}, {"name": "y", "unit": "m^2"}]},
+    "solve_recurrence": {"sequence": "P", "index": "m"},
     "expand_motion": {"coordinates": ["x"]},
     "perturbation_solve": {"coordinates": ["x"]},
     "integrate_motion": {
@@ -167,6 +170,7 @@ FIELD_OF = {
     "solve_polynomial": "equation",
     "isolate_variable": "equation",
     "check_units": "equation",
+    "solve_recurrence": "equation",
     "tensor_canonicalize": "expression",
 }
 # Tools with a formula field that is not the one `FIELD_OF` names, and the text each one reads for it.

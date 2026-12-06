@@ -1024,7 +1024,9 @@ async def _run_turn(
                 result = _Step(calls=[routed_now.call])
             else:
                 client, once = (once or llm), None
-                if client is llm and remaining() < THINKING_MIN_SECONDS:
+                if client is llm and (thinking_retried or remaining() < THINKING_MIN_SECONDS):
+                    # Once thinking has used a whole reply in this turn, the rest of the turn answers without it
+                    # (on a hard problem the next call thought past the budget again: tutor QA smoke run 3).
                     # Too little of the turn is left for a thinking call (60-135 s on a hard problem in the
                     # tutor QA runs): this one answers without thinking rather than be cut with nothing.
                     switch = getattr(llm, "without_thinking", None)

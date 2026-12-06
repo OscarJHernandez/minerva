@@ -1,0 +1,175 @@
+"""The `evaluate_numeric` tool: exact arithmetic on the user's numbers, never mental arithmetic.
+
+Expected values are worked by hand. A value is a numerical fact about the given numbers: the evaluation is the card's
+one result (numbered as a name), summary rows and metrics are not numbered, nothing has a result id, a refusal shows
+no number, and a number no user message wrote is labelled on the card.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from minerva_api.agent import toolsets
+from minerva_api.agent.card_equations import SINGLE_RESULT, result_formula
+from minerva_api.agent.numeric_tools import NOT_FROM_USER
+from minerva_api.agent.prompts import CORE_RULES, GROUP_KEYWORDS, GROUP_TOOLS
+from minerva_api.agent.refs import REFERENCEABLE_TOOLS
+from minerva_api.agent.tools import SCALAR_TOOLS, TOOLS, ToolContext, execute
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+CONE = {
+    "action": "evaluate",
+    "latex": r"\frac{\pi r^2}{h}",
+    "values": {"r": "6/5", "h": "3/2"},
+}
+COUNTS = {"action": "classification", "counts": {"tp": 40, "fp": 10, "fn": 20}}
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+def with_messages(ctx: ToolContext, *messages: str) -> ToolContext:
+    return ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=list(messages))
+
+
+# ---------------------------------------------------------------------------------- placement and schema
+
+
+def test_it_has_its_own_group_the_core_names_it_and_it_has_no_handle() -> None:
+    assert GROUP_TOOLS["numeric"] == ("evaluate_numeric",)
+    assert "evaluate_numeric" not in toolsets.CORE_TOOLS
+    assert "evaluate_numeric" in CORE_RULES[0]  # the rule against mental arithmetic names the tool
+    for phrase in (
+        "assign each point to the nearest centroid (k-means)",
+        "what is the mean and standard deviation of 2, 4, 9",
+        "compute precision, recall and f1",
+        "evaluate f at x = 2",
+        "find the normalizing constant",
+    ):
+        assert re.search(GROUP_KEYWORDS["numeric"], phrase), phrase
+    assert "numeric" in toolsets.groups_in_text("What is the median of 1, 2, 3?")
+    assert "evaluate_numeric" not in REFERENCEABLE_TOOLS
+    assert "evaluate_numeric" in SCALAR_TOOLS
+
+
+def test_the_variance_kind_is_never_defaulted_and_every_field_is_typed() -> None:
+    schema = TOOLS["evaluate_numeric"].schema()["function"]["parameters"]
+    assert schema["required"] == ["action"]
+    props = schema["properties"]
+    assert (
+        props["variance"]["default"] is None
+        and "ONLY if the user said" in props["variance"]["description"]
+    )
+    assert "format" not in props  # hidden, LaTeX by default
+    assert "LaTeX" in props["latex"]["description"]
+    counts = schema["$defs"]["CountsArgs"]["properties"]
+    assert counts["tn"]["default"] is None and "never guess" in counts["tn"]["description"]
+    assert props["data"]["maxItems"] == 500 and props["points"]["maxItems"] == 50
+
+
+# ---------------------------------------------------------------------------------- results
+
+
+def test_an_evaluation_is_exact_with_a_decimal_and_one_numbered_result(ctx: ToolContext) -> None:
+    out = execute("evaluate_numeric", CONE, ctx)
+    assert out.status == "ok" and out.card.type == "numeric"
+    assert r"\frac{24 \pi}{25}" in out.for_model and "3.01592894744620" in out.for_model
+    assert "not an identity" in out.for_model
+    assert out.evidence is not None and out.evidence.accepted and out.evidence.check == "numeric"
+    assert r"\frac{24 \pi}{25}" in out.known_latex
+    assert "numeric" in SINGLE_RESULT
+    assert result_formula("numeric", out.card.data) == r"\frac{24 \pi}{25}"
+    # the expression as read is the user's input: quoted, never verified
+    assert all(r"\pi r^{2}" not in k for k in out.known_latex)
+
+
+def test_the_confusion_matrix_example(ctx: ToolContext) -> None:
+    out = execute("evaluate_numeric", COUNTS, ctx)
+    assert out.status == "ok"
+    for expected in (r"\frac{4}{5}", r"\frac{2}{3}", r"\frac{8}{11}"):
+        assert f"${expected}$" in out.for_model
+    assert "true negatives was not given" in out.for_model
+    # rows of a summary or of metrics are facts about the data, not numbered formulas
+    assert result_formula("numeric", out.card.data) is None
+
+
+def test_both_variances_when_the_user_did_not_say_which(ctx: ToolContext) -> None:
+    out = execute("evaluate_numeric", {"action": "summary", "data": [2, 4, 4, 4, 5, 5, 7, 9]}, ctx)
+    assert out.status == "ok"
+    assert "population variance (divides by n) = $4$" in out.for_model
+    assert r"sample variance (divides by n - 1) = $\frac{32}{7}$" in out.for_model
+    assert "did not say which" in out.for_model
+    out = execute(
+        "evaluate_numeric",
+        {
+            "action": "summary",
+            "data": ["2", "4", "4", "4", "5", "5", "7", "9"],
+            "variance": "sample",
+        },
+        ctx,
+    )
+    assert "population variance" not in out.for_model and "did not say which" not in out.for_model
+
+
+def test_nearest_centers_are_listed_with_ties(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric",
+        {
+            "action": "distances",
+            "points": [[0, 0], [3, 4], [1, 1]],
+            "centers": [[0, 0], [2, 2]],
+        },
+        ctx,
+    )
+    assert "nearest center of p3: c1, c2 (tie)" in out.for_model
+
+
+# ---------------------------------------------------------------------------------- refusals
+
+
+def test_division_by_zero_is_refused_with_no_number(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\frac{1}{x - 1}", "values": {"x": "1"}},
+        ctx,
+    )
+    assert out.status == "unsupported" and "undefined_at_values" in out.for_model
+    assert "nan" not in out.for_model.lower()
+    assert out.known_latex == [] and "result_latex" not in out.card.data
+    assert out.evidence is not None and not out.evidence.accepted
+
+
+def test_a_missing_value_is_a_question(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric", {"action": "evaluate", "latex": "x + y", "values": {"x": "1"}}, ctx
+    )
+    assert out.status == "parse_error" and "Ask the user" in out.for_model
+
+
+def test_a_declared_matrix_is_never_evaluated_as_a_number(ctx: ToolContext) -> None:
+    matrix_ctx = ToolContext(engine=ctx.engine, kb=ctx.kb, matrices=frozenset({"A"}))
+    out = execute(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": "A^2", "values": {"A": "2"}},
+        matrix_ctx,
+    )
+    assert out.status != "ok" and out.known_latex == []
+
+
+# ---------------------------------------------------------------------------------- provenance
+
+
+def test_numbers_no_user_message_wrote_are_labelled(ctx: ToolContext) -> None:
+    out = execute("evaluate_numeric", CONE, with_messages(ctx, "Evaluate pi r^2 / h for me."))
+    assert out.card.data["provenance"]["not_from_user"] == ["6/5", "3/2"]
+    assert NOT_FROM_USER in out.for_model
+    out = execute(
+        "evaluate_numeric", CONE, with_messages(ctx, "Evaluate pi r^2/h at r = 1.2 and h = 1.5")
+    )
+    assert out.card.data["provenance"]["not_from_user"] == []
+    assert NOT_FROM_USER not in out.for_model
