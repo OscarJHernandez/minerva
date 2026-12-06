@@ -224,6 +224,19 @@ def op_solve(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- algebraic numbers ------------------------------------------------------------------
+def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
+    from .algebraic import minimal_polynomial_of, product_of
+
+    limits = Limits(**payload["limits"])
+    variable = str(payload.get("variable") or "x")
+    if payload["action"] == "product":
+        report = product_of([str(r) for r in payload.get("roots", [])], variable, limits)
+    else:
+        report = minimal_polynomial_of(str(payload.get("expression", "")), variable, limits)
+    return report.model_dump(mode="json")
+
+
 # --- differentiate ---------------------------------------------------------------------
 def op_differentiate(payload: dict[str, Any]) -> dict[str, Any]:
     from .differentiate import DiffVariable, differentiate
@@ -1002,6 +1015,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,
+    "algebraic": op_algebraic,
     "differentiate": op_differentiate,
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,

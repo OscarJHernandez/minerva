@@ -7,6 +7,7 @@ import re
 import time
 from typing import Any, Literal
 
+from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
@@ -815,6 +816,30 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return SolveReport(status=status, message=message, duration_ms=ms)
         report = SolveReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def algebraic(
+        self,
+        action: Literal["minimal_polynomial", "product"],
+        expression: str | None = None,
+        roots: list[str] | None = None,
+        variable: str = "x",
+    ) -> AlgebraicReport:
+        """Minimal polynomial of an exact algebraic number, or the expanded `prod (x - a_k)`, sandboxed."""
+        outcome, ms = self._run(
+            "algebraic",
+            {
+                "action": action,
+                "expression": expression,
+                "roots": roots or [],
+                "variable": variable,
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return AlgebraicReport(status=status, action=action, message=message, duration_ms=ms)
+        report = AlgebraicReport(**outcome.value)
         report.duration_ms = ms
         return report
 
