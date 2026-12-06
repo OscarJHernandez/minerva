@@ -64,6 +64,9 @@ REFERENCEABLE_TOOLS = frozenset(
 # card returned (`mvn_tools.MODEL_LINE`) instead.
 # `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
 # nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
+# `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name
+# when it is an evaluation, `card_equations.SINGLE_RESULT`), and the tool's `values` take plain numbers, not
+# references; a follow-up quotes the value or re-sends the numbers.
 # Arguments that may contain references (the ones that hold a mathematical expression).
 EXPRESSION_ARGUMENTS = MATH_FIELDS
 

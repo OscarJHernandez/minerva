@@ -140,6 +140,7 @@ BASE: dict[str, dict[str, Any]] = {
     "expectation": {"random": ["X"]},
     "creative_telescoping": {"variable": "x", "parameter": "a"},
     "approximation": {},
+    "evaluate_numeric": {"action": "evaluate", "values": {"x": "2", "y": "1"}},
     "substitute": {"relations": ["x = 2"]},
     "rewrite_part": {"action": "expand", "path": []},
     "variation": {"functions": ["y"], "action": "first"},

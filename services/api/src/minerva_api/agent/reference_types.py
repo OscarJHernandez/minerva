@@ -36,6 +36,7 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     ("expectation", "latex"): ("expression_only", "the parser refuses a relation"),
     ("creative_telescoping", "latex"): ("expression_only", "the parser refuses a relation"),
     ("approximation", "latex"): ("expression_only", "the parser refuses a relation"),
+    ("evaluate_numeric", "latex"): ("expression_only", "the parser refuses a relation"),
     ("substitute", "latex"): (
         "expression_only",
         "this operation takes an expression, not an equation",

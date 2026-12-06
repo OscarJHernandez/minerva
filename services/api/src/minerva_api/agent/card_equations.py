@@ -1039,6 +1039,11 @@ SINGLE_RESULT = frozenset(
         "units",
         "note",
         "error",
+        # `numeric`: the value of an `evaluate` (top-level `result_latex`, written by `run_evaluate_numeric` only
+        # for an accepted evaluation) is its one result, numbered as a name: a number computed from the user's
+        # numbers, never an identity. Summary rows, distances and metrics have no `result_latex` and are not
+        # numbered: each is a fact about the given data, not a formula to refer back to by number.
+        "numeric",
     }
 )
 

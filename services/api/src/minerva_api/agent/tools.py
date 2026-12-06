@@ -4870,6 +4870,8 @@ SCALAR_TOOLS = frozenset(
         "variation",
         "creative_telescoping",
         "approximation",
+        # evaluates its `latex` with every symbol replaced by a number: a declared matrix would be read as one
+        "evaluate_numeric",
     }
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
@@ -5230,6 +5232,22 @@ TOOLS["plot"] = Tool(
     "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
     PlotArgs,
     run_plot,
+)
+
+
+from .numeric_tools import NumericArgs, run_evaluate_numeric  # noqa: E402
+
+TOOLS["evaluate_numeric"] = Tool(
+    "evaluate_numeric",
+    "Arithmetic on the USER's own numbers, exactly: an expression at given values (24\\pi/25 and a decimal), "
+    "mean, median, min, max, variance and standard deviation of a list (population and/or sample), Euclidean "
+    "distances between points or to cluster centers (nearest center, ties listed), and precision, recall, F1 "
+    "and accuracy from confusion-matrix counts. Use it instead of doing any arithmetic yourself. Each value is "
+    "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
+    "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
+    "(division by zero): never report NaN or a value there.",
+    NumericArgs,
+    run_evaluate_numeric,
 )
 
 

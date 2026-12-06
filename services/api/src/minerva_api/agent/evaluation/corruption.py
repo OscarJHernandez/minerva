@@ -66,6 +66,7 @@ EXEMPT: dict[str, str] = {
     "load_tools": "takes group names, no mathematics",
     "search_invariants": "no benchmark case yet; shares the Lagrangian reader with analyze_lagrangian",
     "sums": "no benchmark case yet; shares the parser with expectation",
+    "evaluate_numeric": "no benchmark case yet; its one formula field `latex` goes through the same cleaning and LaTeX parser as `simplify`, and every number is read by the engine's strict reader, which refuses anything but an integer, a decimal or a fraction with the typed reason `invalid_number` (test_numeric.py), never as another number",
 }
 
 _VELOCITY = re.compile(r"\b([A-Za-z][A-Za-z0-9]*)_dot\b")
