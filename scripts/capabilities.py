@@ -13,8 +13,11 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -2259,12 +2262,27 @@ RUNNERS = {
 EXAMPLE_TIMEOUT_SECONDS = 120.0
 
 
-def build() -> dict[str, Any]:
-    spec = yaml.safe_load(SOURCE.read_text())
+_WORKER: dict[str, Any] = {}
+
+
+def _new_engine() -> tuple[Engine, KnowledgeBase]:
     # Generous on purpose: a result must not depend on how fast the machine is. With the default 10 s, five
     # examples near their limit turned into `resource_limit` on a slow or busy runner and the generated files
     # no longer matched. A call that really cannot finish is still stopped by its own size and step caps.
-    engine = Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS))
+    return Engine(Limits(timeout_seconds=EXAMPLE_TIMEOUT_SECONDS)), KnowledgeBase.load()
+
+
+def _run_in_worker(example: dict[str, Any]) -> dict[str, Any]:
+    if not _WORKER:
+        _WORKER["engine"], _WORKER["kb"] = _new_engine()
+    result: dict[str, Any] = RUNNERS[example["op"]](example, _WORKER["engine"], _WORKER["kb"])
+    return result
+
+
+def build(jobs: int = 1) -> dict[str, Any]:
+    """Run every example and assemble the record. `jobs` > 1 runs the examples in that many processes (they are
+    independent: each has its own engine); the record is the same, in the same order, whatever `jobs` is."""
+    spec = yaml.safe_load(SOURCE.read_text())
     kb = KnowledgeBase.load()
     seen: set[str] = set()
     capabilities: list[dict[str, Any]] = []
@@ -2291,12 +2309,21 @@ def build() -> dict[str, Any]:
         seen.add(cap["id"])
         if cap["status"] == "planned" and cap.get("examples"):
             raise SystemExit(f"{cap['id']}: planned capabilities carry no examples")
-        examples = []
         for ex in cap.get("examples", []):
             if ex["id"] in seen:
                 raise SystemExit(f"duplicate example id {ex['id']}")
             seen.add(ex["id"])
-            examples.append(RUNNERS[ex["op"]](ex, engine, kb))
+    specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
+    if jobs > 1:
+        # Fork: the workers inherit the loaded modules; each makes its own engine on first use.
+        with ProcessPoolExecutor(max_workers=jobs, mp_context=get_context("fork")) as pool:
+            results = list(pool.map(_run_in_worker, specs, chunksize=1))
+    else:
+        engine, _ = _new_engine()
+        results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]
+    by_id = {r["id"]: r for r in results}
+    for cap in spec["capabilities"]:
+        examples = [by_id[ex["id"]] for ex in cap.get("examples", [])]
         capabilities.append(
             {
                 "id": cap["id"],
@@ -2409,7 +2436,8 @@ def stale_outputs(data: dict[str, Any]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    data = build()
+    jobs = int(os.environ.get("MINERVA_CAPABILITIES_JOBS", "1"))
+    data = build(jobs)
     if "--check" in argv:
         stale = stale_outputs(data)
         if stale:
