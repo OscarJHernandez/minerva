@@ -429,8 +429,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
   message has no stored reply. A turn that ends at `step_limit`, `tool_call_limit` or `repeated_calls` gets one last model
-  call with no tools to say what was and was not established; if that gives nothing usable the server writes a fixed
-  closing from the turn's own trace (`loop.closing_summary`: counts and statuses only, no formula). A tool result of
+  call with no tools that answers the question from the results so far and says once which steps a tool verified (it
+  used to ask for an 80-word status note, which left a model that calls tools first and writes last with no answer:
+  `docs/benchmarks/tutor-qa-2026-12-06.md`); its formulas go through the claim check as always; if that gives nothing
+  usable the server writes a fixed closing from the turn's own trace (`loop.closing_summary`: counts and statuses only,
+  no formula). `debug.stop_trigger` says which rule ended a `repeated_calls` turn and `debug.closing` how a cut turn
+  closed. An answer that establishes nothing new (`unchanged`, `unsupported`, `conditions_not_satisfied`, an empty
+  handbook search `no_results`) never counts towards the unproductive-call stop, but a tool that gives one
+  `AgentLimits.max_dead_ends_per_tool` (2) times in a row is not run again that turn (`policy: dead_end`) and the model
+  is told to answer (for the handbook: that it does not cover the question); the last tool step carries a note that it
+  is the last. A tool result of
   `resource_limit` carries a fixed hint not to repeat the call and to make a smaller one only if it is what the user asked
   for (`tools.RESOURCE_LIMIT_HINTS`). Differential equations: when `ode_analyze` lists two or more applicable methods and the
   user's message names none (`agent/choice.py`: closed form, numerically, series, perturbation, phase plane, equilibria;

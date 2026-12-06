@@ -83,6 +83,7 @@ from .tools import (
 from .toolsets import (
     LOAD_TOOLS,
     conversation_groups,
+    group_causes,
     group_of,
     grow,
     prompt_for,
@@ -126,6 +127,10 @@ class AgentLimits:
     retry_delay_seconds: float = 0.5  # before the one retry of a model call that failed outright
     # Failures in a row of one tool before it is not run again this turn.
     max_failures_per_tool: int = 3
+    # Answers in a row of one tool that establish nothing new (`unchanged`, `unsupported`, an empty
+    # handbook search ...) before it is not run again this turn: they are honest answers, so they never
+    # end the turn, but a model that keeps asking spends its steps instead of writing the answer.
+    max_dead_ends_per_tool: int = 2
 
 
 @dataclass
@@ -193,8 +198,8 @@ STOP_SENTENCES: dict[StopReason, str] = {
     StopReason.INTERNAL_ERROR: "I stopped here because of an internal error.",
 }
 REPEAT_MESSAGE = (
-    "error: this exact call already ran in this turn; its result is above. Do not repeat it: use that "
-    "result, or tell the user what could not be established."
+    "error: this exact call already ran in this turn; its result is above. Do not repeat it: answer the "
+    "user now with that result, and say what could not be established."
 )
 REPEAT_INVALID_MESSAGE = (
     "These are the same arguments as the call above, which was refused before anything ran: change "
@@ -213,9 +218,15 @@ EMPTY_REPLY_NOTICE = (
 )
 WRAP_UP_NOTICE = (
     NOTICE_PREFIX
-    + "Stop calling tools. In at most 80 words say which results above were verified, what "
-    "could not be established, and what the user could do next. Write no formula that is not in a tool "
-    "result above."
+    + "Stop calling tools. Answer the user's question now, as completely as you can, using the results "
+    "above and your own reasoning. Say once which steps a tool verified and which are your own reasoning; "
+    "do not present your own reasoning as verified. If something could not be established, say so in one "
+    "sentence."
+)
+# Added to the last tool message when the next model call is the last one that may call tools.
+STEP_BUDGET_NOTE = (
+    "note from Minerva: one more step with tools remains in this answer, then you must answer without "
+    "them. If the results above are enough, answer the user now."
 )
 # Stops after which the model gets one last call without tools to say what was established. A turn
 # that used every step on tool calls otherwise ends with the stop sentence alone (issue 137).
@@ -275,7 +286,24 @@ MALFORMED_TEXT = {
     "arguments_not_object": "the arguments were not a JSON object",
 }
 # Statuses that are a definite answer from the engine, however unwelcome.
-ANSWER_STATUSES = frozenset({"unchanged", "unsupported", "conditions_not_satisfied"})
+# An empty handbook search is an honest answer too ("the handbook does not cover it"), not a stuck loop.
+ANSWER_STATUSES = frozenset({"unchanged", "unsupported", "conditions_not_satisfied", "no_results"})
+# Answers that establish nothing new for the question: a tool that gives one `max_dead_ends_per_tool` times
+# in a row is not run again in this turn (`policy: dead_end`), and the model is told to answer.
+DEAD_END_STATUSES = ANSWER_STATUSES
+DEAD_END_NOTE = (
+    "note from Minerva: {tool} has answered {n} times in a row in this answer without a new result, so it "
+    "will not be run again in this answer. Answer the user now with what you have."
+)
+HANDBOOK_NOT_COVERED_NOTE = (
+    "note from Minerva: the handbook does not cover this question. Do not search it again in this "
+    "answer: answer from your own knowledge and say once that this part is not from the handbook."
+)
+DEAD_END_REFUSAL = (
+    "error: not run. This tool has already answered several times in a row in this answer without a new "
+    "result. Do not call it again: answer the user now with what you have, and say what could not be "
+    "established."
+)
 DROPPED_ASSUMPTIONS_NOTE = (
     "note: {symbols} was declared earlier in this conversation with assumptions, but this call did "
     "not repeat them, so the result holds for general complex symbols. If the earlier assumptions "
@@ -794,6 +822,7 @@ async def _run_turn(
     # Without parameters (tests, scripts that predate them) everything is sent and nothing is trimmed.
     toolset = params.toolset if params is not None else "all"
     active: list[str] = grow(prior_groups, conversation_groups(_events(history)))
+    causes = group_causes(_events(history), prior_groups)
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": prompt_for(active, toolset)},
         *history,
@@ -835,6 +864,9 @@ async def _run_turn(
     # diagnostic codes already seen per tool (a new code means the model is converging).
     failed_seen: dict[str, str] = {}
     fail_counts: dict[str, int] = {}
+    # Answers in a row per tool that established nothing new (see `DEAD_END_STATUSES`).
+    dead_ends: dict[str, int] = {}
+    stop_trigger: str | None = None  # which rule ended a `repeated_calls` turn (closed vocabulary)
     # (code, symbols) of the recoverable failures seen per tool this turn: a new one is progress, not a strike.
     failure_signatures: dict[str, set[tuple[str, tuple[str, ...]]]] = {}
     codes_seen: set[tuple[str, str]] = set()
@@ -917,6 +949,8 @@ async def _run_turn(
             if pre is not None and toolset == "auto":
                 needed = group_of(pre.call.name)
                 active = grow(active, [needed] if needed else [])
+                if needed:
+                    causes.setdefault(needed, "route")
         while step < limits.max_steps:
             if remaining() <= 0:
                 stop = StopReason.TIME_LIMIT
@@ -957,6 +991,7 @@ async def _run_turn(
             }
             debug.prompt_estimate_tokens = max(debug.prompt_estimate_tokens, estimate)
             debug.groups = list(active)
+            debug.group_causes = {g: causes.get(g, "unknown") for g in active}
             sent_sha = request_sha(system_now, tools_now)
             if routed_now is None:
                 tracer.emit(
@@ -995,6 +1030,7 @@ async def _run_turn(
                         cost_usd=usage.cost_usd if usage else None,
                         request_sha=sent_sha,
                         groups=list(active),
+                        tools_offered=len(tools_now),
                         **_thinking_fields(result),
                         **breakdown,
                     )
@@ -1147,6 +1183,7 @@ async def _run_turn(
                 call_id = uuid.uuid4().hex[:8]
                 if toolset == "auto" and (needed := group_of(call.name)) is not None:
                     active = grow(active, [needed])  # calling a tool of a group loads the group
+                    causes.setdefault(needed, "direct_call")
                 arguments, references, refusal = call.arguments, 0, None
                 inherited: list[str] = []
                 inherited_from: list[str] = []
@@ -1203,6 +1240,9 @@ async def _run_turn(
                 ):
                     refusal = _error(call.name, BUDGET_EXHAUSTED, ErrorCategory.LIMIT_REACHED.value)
                     policy = "budget_exhausted"
+                if refusal is None and dead_ends.get(call.name, 0) >= limits.max_dead_ends_per_tool:
+                    refusal = _error(call.name, DEAD_END_REFUSAL, ErrorCategory.LIMIT_REACHED.value)
+                    policy = "dead_end"
                 key = canonical_key(call.name, arguments)
                 if refusal is None and key in seen:
                     repeats += 1
@@ -1383,6 +1423,8 @@ async def _run_turn(
                     and toolset == "auto"
                 ):
                     active = grow(active, requested_groups(arguments))
+                    for g in requested_groups(arguments):
+                        causes.setdefault(g, "load_tools")
                 if refusal is None and call.name == "ode_analyze" and output.status == "ok":
                     offered = output.choices
                 duration = _ms(tool_started)
@@ -1561,11 +1603,25 @@ async def _run_turn(
                         else unproductive + 1
                     )
                 )
+                dead_end_note = ""
+                if refusal is None:
+                    if output.status in DEAD_END_STATUSES and not accepted:
+                        dead_ends[call.name] = dead_ends.get(call.name, 0) + 1
+                        if dead_ends[call.name] == limits.max_dead_ends_per_tool:
+                            dead_end_note = (
+                                HANDBOOK_NOT_COVERED_NOTE
+                                if call.name == "search_handbook"
+                                else DEAD_END_NOTE.format(tool=call.name, n=dead_ends[call.name])
+                            )
+                    elif output.status == "ok":
+                        dead_ends[call.name] = 0  # in a row: a result starts afresh
                 info.snapshot.record(
                     trace, result_ids, debug, tracer
                 )  # before the client can see it
                 yield {"event": "card", "data": output.card.model_dump(mode="json")}
                 content = output.for_model + (f"\n{store.note_for(result_id)}" if result_id else "")
+                if dead_end_note:
+                    content += "\n" + dead_end_note
                 if dropped:
                     content += "\n" + DROPPED_ASSUMPTIONS_NOTE.format(symbols=", ".join(dropped))
                 messages.append(
@@ -1593,7 +1649,22 @@ async def _run_turn(
             if repeats >= MAX_REPEATS or unproductive >= MAX_UNPRODUCTIVE:
                 stop = StopReason.REPEATED_CALLS
                 failure_category = ErrorCategory.REPEATED_CALL
+                stop_trigger = (
+                    "identical_repeat" if repeats >= MAX_REPEATS else "unproductive_streak"
+                )
                 break
+            if (
+                step == limits.max_steps - 1
+                and limits.max_steps > 1
+                and messages
+                and messages[-1].get("role") == "tool"
+            ):
+                # The next model call is the last one that may call tools: say so, so that a model that
+                # calls tools first and writes last does not spend it on one more probe.
+                messages[-1] = {
+                    **messages[-1],
+                    "content": f"{messages[-1]['content']}\n{STEP_BUDGET_NOTE}",
+                }
         else:
             stop = StopReason.STEP_LIMIT
 
@@ -1622,6 +1693,8 @@ async def _run_turn(
                     ms=summary.latency_ms,
                     text_chars=len(summary.text),
                     tool_calls=0,
+                    purpose="wrap_up",
+                    tools_offered=0,
                     first_token_ms=summary.first_token_ms,
                     finish_reason=_finish(summary)
                     if summary.error or summary.timed_out
@@ -1646,11 +1719,15 @@ async def _run_turn(
                 full_text.append(summary.text)
                 order.append(summary.text)
                 summarised = True
+                debug.closing = "model_wrap_up"
         if stop in CLOSING_STOPS and not summarised:
             closing = closing_summary(trace)
             if closing:
                 full_text.append(closing)
                 order.append(closing)
+                debug.closing = "server_summary"
+        if stop is not StopReason.COMPLETED and not debug.closing:
+            debug.closing = "none"
     except Exception as exc:
         stop = StopReason.INTERNAL_ERROR
         failure = "The assistant hit an internal error."
@@ -1738,6 +1815,8 @@ async def _run_turn(
     debug.error_kind = failure_kind
     debug.error_site = failure_site
     debug.stop_reason = stop.value
+    debug.stop_trigger = stop_trigger
+    debug.dead_end_tools = sorted({t.name for t in trace if t.policy == "dead_end" and t.name})
     debug.diagnosis = diagnose(trace, debug)
     in_tokens = [c.prompt_tokens for c in debug.llm_calls if c.prompt_tokens is not None]
     out_tokens = [c.completion_tokens for c in debug.llm_calls if c.completion_tokens is not None]
@@ -1748,6 +1827,8 @@ async def _run_turn(
         tool_calls=len(trace),
         routed_calls=debug.routed_calls,
         error_category=failure_category,
+        stop_trigger=stop_trigger,
+        closing=debug.closing or None,
         **failure_site,
     )
     tracer.emit(
