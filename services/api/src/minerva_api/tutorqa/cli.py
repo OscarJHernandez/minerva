@@ -70,7 +70,12 @@ def _parser() -> argparse.ArgumentParser:
         "--problems-file", help="replay the problems of an earlier run (its problems.jsonl)"
     )
     src.add_argument("--subjects", default=",".join(SUBJECTS), help="comma-separated subjects")
-    src.add_argument("--per-subject", type=int, default=2)
+    src.add_argument(
+        "--per-subject",
+        type=int,
+        default=None,
+        help="problems per subject (default 2; with --problems-file, every problem in the file)",
+    )
     src.add_argument("--difficulty", help="problems API difficulty filter, e.g. 2-4")
     src.add_argument("--seed", type=int, default=7)
 
@@ -124,6 +129,13 @@ def _parser() -> argparse.ArgumentParser:
     tr = sub.add_parser("trend", help="print each model's solve rate over time")
     tr.add_argument("--history", default="qa-runs/history.jsonl")
     return p
+
+
+def _per_subject(args: argparse.Namespace) -> int:
+    """A replay takes the whole file unless a smaller count is asked for; a fresh draw takes 2 by default."""
+    if args.per_subject is not None:
+        return int(args.per_subject)
+    return sys.maxsize if args.problems_file else 2
 
 
 def _sources(args: argparse.Namespace) -> list[ProblemSource]:
@@ -193,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     if not sources:
         raise SystemExit("no problem source: give --problems-api, --apollo-repo or --problems-file")
     chosen: list[Subject] = [s for s in SUBJECTS if s in subjects]
-    problems, missing = sample(sources, chosen, args.per_subject, args.seed)
+    problems, missing = sample(sources, chosen, _per_subject(args), args.seed)
     for subject, why in missing.items():
         print(f"warning: no {subject} problems: {why}", file=sys.stderr)
     if not problems:

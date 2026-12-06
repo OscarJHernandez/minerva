@@ -31,7 +31,7 @@ Each session runs like this:
 For each subject, the first source that serves it is used. The default order is the problems API, then the
 checkout. A subject that no configured source serves is listed in the report instead of being silently
 skipped. Every run saves its draw as `problems.jsonl`. `--problems-file` replays exactly those problems
-later, which is what makes a before/after comparison fair. A seed holds only for one API `pool_version`.
+(all of them, unless `--per-subject` asks for fewer) later, which is what makes a before/after comparison fair. A seed holds only for one API `pool_version`.
 
 ## Running it
 
@@ -61,7 +61,7 @@ uv run --with anthropic python scripts/tutor_qa.py run --minerva-url "$MINERVA_Q
 
 # Several models side by side, on the problems of an earlier run
 uv run --with anthropic python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
-    --models gemma4:26b,qwen3.5:35b,<qwen 4 tag> --problems-file qa-runs/<run>/problems.jsonl
+    --models qwen3.5:35b,qwen4:35b-a3b --problems-file qa-runs/<run>/problems.jsonl
 
 uv run python scripts/tutor_qa.py trend              # every model's solve rate over time
 uv run python scripts/tutor_qa.py report qa-runs/<run>   # rebuild a report (refreshes the trends)

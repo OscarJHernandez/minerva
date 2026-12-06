@@ -1014,3 +1014,30 @@ def test_cli_rejects_unknown_subject(tmp_path: Path) -> None:
                 str(tmp_path),
             ]
         )
+
+
+def test_a_replay_takes_every_problem_of_the_file_unless_asked_for_fewer(tmp_path: Path) -> None:
+    """A replay used to fall back to 2 per subject and silently drop the rest of a 5-per-subject run."""
+    first = json.loads(FIXTURE.read_text().splitlines()[0])
+    lines = [json.dumps({**first, "id": f"file:diff-{i}"}) for i in range(1, 6)]
+    replay = tmp_path / "problems.jsonl"
+    replay.write_text("\n".join(lines) + "\n")
+
+    def problems_run(*extra: str) -> int:
+        out = tmp_path / f"qa{len(extra)}"
+        argv = [
+            "run",
+            "--dry-run",
+            "--problems-file",
+            str(replay),
+            "--out",
+            str(out),
+            "--max-turns",
+            "1",
+        ]
+        assert cli.main([*argv, *extra]) == 0
+        [folder] = [p for p in out.iterdir() if p.is_dir()]
+        return len((folder / "problems.jsonl").read_text().splitlines())
+
+    assert problems_run() == 5
+    assert problems_run("--per-subject", "2") == 2
