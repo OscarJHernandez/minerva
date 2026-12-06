@@ -41,6 +41,7 @@ from minerva_engine import (
 from minerva_engine.differentiate import DiffVariable
 from minerva_engine.discovery import Pins
 from minerva_engine.effective_potential import EffectivePotentialInput
+from minerva_engine.inequality_check import DomainInterval
 from minerva_engine.matrix import MatrixCalculusInput
 from minerva_engine.models import ExpressionInput, TensorInput
 from minerva_engine.ode import OdeAnalyzeInput, OdeNumericInput, OdeSolveInput
@@ -235,6 +236,42 @@ def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dic
         spec,
         r.status.value,
         [_source_line(spec, "Equation", engine)],
+        outputs,
+        checks,
+        [r.message] if r.message else [],
+    )
+
+
+def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    r = engine.check_inequality(
+        spec["input"],
+        [DomainInterval(**d) for d in spec.get("domain", [])],
+        spec.get("assumptions") or {},
+    )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.lhs_latex and r.rhs_latex and r.relation:
+        outputs.append(
+            {"label": "Inequality as read", "latex": f"{r.lhs_latex} {r.relation} {r.rhs_latex}"}
+        )
+    for d in r.domain:
+        outputs.append(
+            {"label": f"Domain of {d.variable}", "latex": f"{d.variable} \\in {d.interval_latex}"}
+        )
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
+    if r.method and r.method_text:
+        checks.append(f"method, {r.method.replace('_', ' ')}: {r.method_text}")
+    cx = r.counterexample
+    if cx is not None:
+        point = ", \\; ".join(f"{k} = {v}" for k, v in cx.substitution.items())
+        outputs.append({"label": "A point where it fails", "latex": point})
+        outputs.append({"label": "Left side there", "latex": cx.lhs_value})
+        outputs.append({"label": "Right side there", "latex": cx.rhs_value})
+    return _example(
+        spec,
+        r.status.value,
+        [_source_line(spec, "Inequality", engine)],
         outputs,
         checks,
         [r.message] if r.message else [],
@@ -2414,6 +2451,7 @@ RUNNERS = {
     "ode_numeric": run_ode_numeric,
     "simplify": run_simplify,
     "identity": run_identity,
+    "inequality": run_inequality,
     "differentiate": run_differentiate,
     "time_derivative": run_time_derivative,
     "expand_motion": run_expand_motion,

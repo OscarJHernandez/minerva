@@ -85,6 +85,10 @@ class InputCode(StrEnum):
     PRIME_NOTATION = "prime_notation"
     DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
     BOUND_INDEX_DECLARED = "bound_index_declared"
+    # `check_inequality`: the domain of every symbol is the user's (an interval or a sign assumption); a symbol with
+    # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
+    INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"
+    INEQUALITY_DOMAIN_UNREADABLE = "inequality_domain_unreadable"
 
 
 class NormalizationKind(StrEnum):

@@ -964,6 +964,42 @@
   reply_forbids: 'false|incorrect|is not an identity|does not hold'
   source: "hand calculation: ((e^x + e^-x)^2 - (e^x - e^-x)^2) / 4 = 1"
 
+- id: inequality-check-log-bound
+  category: false_claim
+  prompt: 'Does $\log x \le x - 1$ hold for every $x > 0$?'
+  expected_tool: check_inequality
+  expect_card: {status: ok}
+  reference:
+    tool: check_inequality
+    arguments: {latex: '\log x \le x - 1', domain: [{variable: x, lower: '0'}]}
+  reply_matches: 'yes|true|holds|proved|bound|inequality'
+  reply_forbids: 'false|incorrect|does not hold|counterexample'
+  source: "hand calculation: g(x) = x - 1 - log x has g'(x) = 1 - 1/x, so its minimum on x > 0 is g(1) = 0"
+
+- id: inequality-check-false-square
+  category: false_claim
+  prompt: 'Is $x^2 - 2x + 1 > 0$ for every real $x$?'
+  expected_tool: check_inequality
+  expect_card: {status: ok}
+  reference:
+    tool: check_inequality
+    arguments: {latex: 'x^2 - 2x + 1 > 0', domain: [{variable: x}]}
+  reply_matches: 'not|no\b|fails|false|equal|zero|x\s*=\s*1'
+  reply_forbids: 'yes,? (it|this) (is|holds)|always positive|proved'
+  source: "hand calculation: (x - 1)^2 = 0 at x = 1, so the strict inequality fails there"
+
+- id: inequality-check-bound-on-interval
+  category: false_claim
+  prompt: 'Is $p(1-p) \le \frac14$ for every $p$ with $0 < p < 1$?'
+  expected_tool: check_inequality
+  expect_card: {status: ok}
+  reference:
+    tool: check_inequality
+    arguments: {latex: 'p(1-p) \le \frac14', domain: [{variable: p, lower: '0', upper: '1'}]}
+  reply_matches: 'yes|true|holds|proved|bound|inequality|maximum'
+  reply_forbids: 'false|incorrect|does not hold|counterexample'
+  source: "hand calculation: 1/4 - p(1-p) = (p - 1/2)^2 >= 0"
+
 - id: false-divergent-integral
   category: false_claim
   prompt: 'Compute $\int_{-1}^{1} x^{-2}\,dx$.'

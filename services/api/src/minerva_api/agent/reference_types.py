@@ -65,6 +65,12 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "the number is parsed as an expression; an `=` is a parse error",
     ),
     ("check_identity", "latex"): ("equation_required", "needs one equation with a single `=`"),
+    # An inequality has no kind (`relation_kind` is None for another relation sign): never refused. An equation
+    # sent here is refused by the engine as "not an inequality", never rewritten.
+    ("check_inequality", "latex"): (
+        "unclassified",
+        "reads an inequality, a relation that has no kind here; an equation is refused by the engine itself",
+    ),
     ("check_units", "equation"): ("equation_required", "needs an equation with an `=` sign"),
     ("solve_recurrence", "equation"): (
         "equation_required",

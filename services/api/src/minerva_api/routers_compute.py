@@ -54,6 +54,7 @@ from minerva_engine import (
     Verification,
     trace_scope,
 )
+from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.vector import Premise
@@ -1085,6 +1086,35 @@ def recurrence(
     _guard(user, limiter, settings, max(len(t) for t in texts))
     result = engine.solve_recurrence(body)
     _log("solve_recurrence", result, user)
+    return result
+
+
+class InequalityRequest(BaseModel):
+    """One inequality and the domain the caller states for it (nothing is defaulted)."""
+
+    latex: str = Field(min_length=1, max_length=2_000)
+    domain: list[DomainInterval] = Field(default_factory=list, max_length=4)
+    assumptions: dict[str, list[str]] = Field(default_factory=dict)
+
+
+@router.post("/inequality", response_model=InequalityResult)
+def inequality(
+    body: InequalityRequest,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> InequalityResult:
+    """Is one inequality true on the caller's domain? Proved (with its method), an exact counterexample, or numerical
+    evidence only. A symbol with no stated interval or sign is a question (`inequality_domain_missing`), never
+    defaulted. Nothing is stored; logged: status, duration."""
+    texts = [
+        body.latex,
+        *(t for d in body.domain for t in (d.lower or "", d.upper or "", d.variable)),
+    ]
+    _guard(user, limiter, settings, max(len(t) for t in texts))
+    result = engine.check_inequality(body.latex, body.domain, body.assumptions)
+    _log("check_inequality", result, user)
     return result
 
 

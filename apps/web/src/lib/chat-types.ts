@@ -745,9 +745,44 @@ export interface IdentityReport {
   message: string;
 }
 
+/**
+ * `check_inequality`: a verdict on one stated inequality on the user's domain (see `inequality_check.py`).
+ * `proved` only with a symbolic proof whose `method` is named; `counterexample` is an exact rational point inside the
+ * domain; `numerically_supported` is evidence, never proof.
+ */
+export interface InequalityReport {
+  status: Status;
+  verdict: "proved" | "counterexample" | "numerically_supported" | null;
+  method: string | null;
+  method_text: string | null;
+  input_latex: string | null;
+  lhs_latex: string | null;
+  rhs_latex: string | null;
+  relation: string | null;
+  domain: {
+    variable: string;
+    interval_latex: string;
+    source: "stated" | "assumption" | "stated_and_assumption";
+  }[];
+  counterexample: {
+    substitution: Record<string, string>;
+    lhs_value: string;
+    rhs_value: string;
+    difference: string;
+    kind: "fails" | "equal";
+    probe: string;
+  } | null;
+  points_probed: number;
+  points_skipped: number;
+  probes: string[];
+  incomplete: boolean;
+  message: string;
+}
+
 type CardBody =
   | { id: string; tool: string; type: "simplify"; title: string; data: SimplifyResult }
   | { id: string; tool: string; type: "identity"; title: string; data: IdentityReport }
+  | { id: string; tool: string; type: "inequality"; title: string; data: InequalityReport }
   | { id: string; tool: string; type: "differentiate"; title: string; data: DifferentiateResult }
   | { id: string; tool: string; type: "series"; title: string; data: SeriesResult }
   | { id: string; tool: string; type: "integrate"; title: string; data: IntegrateResult }
