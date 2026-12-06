@@ -560,6 +560,41 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   identity; it may still hold for some values". It gates on the claim checker, so a relation, matrix, vector, distribution or
   sum is `unsupported` (never true or false), and a disagreement it cannot confirm is `not_verified`. The claim checker on the
   model's own prose is unchanged. A `Counterexample` stays out of logs and events; the card shows it to its owner only.
+- Inequalities (`inequality_check.py`, `Engine.check_inequality`, tool `check_inequality` in the group `identity` (not the core:
+  the prompt grows only by a few words of the router line), card `inequality`, `POST /v1/compute/inequality`,
+  `inequality_tools.py`): it is a separate tool, not a mode of `check_identity`, because its input (one relation and a
+  domain), its outcomes and its card differ and a mode would put fields in the equation tool's schema that mean nothing
+  for an equation. One relation `<`, `\le`, `>`, `\ge` or `\neq` (a chain or an `=` is `parse_error`); every symbol is
+  real. **The domain is the user's**: an interval per variable (`domain`: numeric bounds, open or closed, an end left out
+  is unbounded; a bound that is not a number is `inequality_domain_unreadable`) or a stated sign (`real`, `positive`,
+  `negative`, `nonnegative`, `nonpositive`, intersected with the interval when both are given); a symbol covered by
+  neither is `not_verified` with the typed code `inequality_domain_missing` naming it, never a default; `integer`,
+  `rational`, `nonzero` and matrices are `unsupported`, at most four variables. Outcomes (`verdict` of an `ok` result): `proved`
+  only with a symbolic proof whose `method` the result names: `real_roots` (one variable, rational difference: exact
+  real-root isolation of numerator and denominator, an exact sign check at a rational point of every interval between
+  the roots, a pole inside the domain stops it), `monotone_pieces` (one variable, rational functions, `log` and `atan` of
+  rational functions with a positive-on-the-domain `log` argument: the roots of the derivative cut the domain into
+  strictly monotone pieces, the sign follows from the exact values at the roots and the SymPy limits at the ends, each
+  limit compared with a numerical evaluation near the end; `\log x \le x - 1` for `x > 0` is proved this way),
+  `sum_of_squares` (a polynomial of degree at most 2 on all of R^n: `z^T G z` with an exact rational Gram matrix that is positive
+  semidefinite, strictly positive when no null vector has a nonzero first entry, the identity checked by expansion),
+  `positive_coefficients` (the box mapped onto positive symbols, a ratio of polynomials with coefficients of one sign) and
+  `sympy_assumptions` (SymPy proves the sign after that map). A closed end is checked separately by exact substitution (a
+  strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
+  end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)
+  where the difference is negative at 60 and 120 digits with a stable value above the noise floor, or exactly zero
+  against a strict inequality (`kind: "equal"`); a pole or a non-real value (`log` of a negative number) is skipped and
+  counted (`points_skipped`), never reported; a strict inequality that fails only at an irrational point is
+  `not_verified` and says so. `numerically_supported` is worded "No violation found; evidence, not proof." after a
+  dense sample (a grid, points approaching each end from inside, large magnitudes up to 10^60, the points beside the
+  critical points of the difference found numerically). The sampler also runs after a proof as an independent cross-check:
+  a proof and a counterexample together is `not_verified`, and a sampler the clock cut short is `not_verified`
+  with `incomplete` (V-017), never support. The card shows the domain with where each interval came from, the method or the
+  point or the sample size; nothing is numbered, there is no result id and no `known_latex` (the inequality is the user's
+  statement: only the counterexample's exact values are repeatable). The claim checker on the model's prose is unchanged:
+  inequalities there stay unchecked. Not covered: integer or discrete domains, bounds in symbols (a parameter gets its own
+  interval), several variables mixing the whole line with other intervals (sampled only), exponentials and roots in a
+  proof (sampled only), and a failure at an irrational point as a witness. Wrong twins: `test_inequality_check.py`.
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.

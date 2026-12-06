@@ -240,6 +240,69 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Status:** `unsupported`
 - Not decided: a definition or a value for one symbol; not tested as an identity. This is not called true or false: sampling numbers cannot settle it.
 
+### Is this inequality true on a domain?
+
+*Available in:* chat, HTTP API.
+
+Decides whether one stated inequality or sign condition holds on the domain you state (an interval for each variable, or its sign). It is reported as proved, with the method named (exact real-root isolation, a monotone-pieces argument for logarithms, a sum of squares, a positive-coefficient form); as a counterexample, an exact rational point inside the domain where it fails, confirmed at 60 and 120 digits; or as numerically supported: no violation found on a dense sample, at points approaching each end and at large magnitudes (evidence, not proof). The same sample runs after a proof as a cross-check.
+
+**Limits**
+
+- The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a bound must be a number (give a parameter its own interval).
+- A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
+- A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
+- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols. Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+
+#### A bound that needs the domain, proved
+
+- **Inequality:** `\log x \le x - 1` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $\log{\left(x \right)} \le x - 1$
+- **Domain of x:** $x \in (0, \infty)$
+- **Check:** verdict: proved
+- **Check:** method, monotone pieces: the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end)
+- Proved (monotone pieces): the real roots of the derivative cut the domain into pieces on which the difference is strictly monotone, so its sign follows from its exact values at those roots and its limits at the ends (SymPy limits, compared with a numerical evaluation near each end).
+
+#### Strictly positive? Not where the square vanishes
+
+- **Inequality:** `x^2 - 2x + 1 > 0` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x^{2} - 2 x + 1 > 0$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **A point where it fails:** $x = 1$
+- **Left side there:** $0$
+- **Right side there:** $0$
+- **Check:** verdict: counterexample
+- Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). It may still hold elsewhere in the domain.
+
+#### Strict and non-strict differ on a closed interval
+
+- **Inequality:** `x(1 - x) > 0` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x \left(1 - x\right) > 0$
+- **Domain of x:** $x \in [0, 1]$
+- **A point where it fails:** $x = 0$
+- **Left side there:** $0$
+- **Right side there:** $0$
+- **Check:** verdict: counterexample
+- Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). It may still hold elsewhere in the domain.
+
+#### Evidence without a proof
+
+- **Inequality:** `\exp(x) \ge 1 + x` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $\mathrm{e}^{x} \ge x + 1$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **Check:** verdict: numerically supported
+- No violation found; evidence, not proof. The difference was evaluated at a dense sample of the domain, at points approaching each end from inside, at large magnitudes and beside its critical points.
+
+#### No domain, so a question
+
+- **Inequality:** `p(1 - p) \le \frac14` (LaTeX)
+- **Status:** `not_verified`
+- **Inequality as read:** $p \left(1 - p\right) \le \frac{1}{4}$
+- The domain is not stated for `p`. Ask the user for the interval each ranges over (for example `0 < p < 1`) or its sign (positive, real): it is never assumed.
+
 ### Verified differentiation
 
 *Available in:* workbench, chat, HTTP API.
