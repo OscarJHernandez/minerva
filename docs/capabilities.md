@@ -2831,6 +2831,7 @@ Finds the dimension of a quantity from the equation it is in and the units of th
 - A matching dimension does not prove an equation correct. Coherent SI units only, and an unknown in an exponent or a symbolic power is refused.
 - `x_dot` and `x_ddot` are read as the dimension of `x` over s and s^2 unless a unit is given for them.
 - In chat, a quantity named in LaTeX (`\dot{r}`, `\theta`) is read as the symbol the parser makes of it (`r_dot`, `theta`). A symbol that appears only inside sin, cos, exp or log is never assumed dimensionless: the refusal says to list it under `unknown`.
+- An unknown written as a power (`\sigma^2`, `sigma^2`) is the name (`sigma`), said in a note. Moments of described quantities are read by their dimension only, here and nowhere else: `\mathbb{E}[X]`, `E[X]` and `\operatorname{SD}(X)` have the dimension of X, `\operatorname{Var}(X)` its square, `\operatorname{Cov}(X, Y)` the product.
 
 #### The units of a constant of the Kepler problem
 
@@ -2860,6 +2861,16 @@ Finds the dimension of a quantity from the equation it is in and the units of th
 - **Status:** `ok`
 - **Check:** not dimensionally consistent
 - Not dimensionally consistent: no dimensions for the unknowns make this equation consistent; the conditions up to this one cannot all hold (both sides must have one dimension).
+
+#### The units of sigma from a variance
+
+- **Equation:** `\sigma^2 = \operatorname{Var}(X)`
+- **Given:** X: m
+- **Unknown:** \sigma^2
+- **Status:** `ok`
+- **Dimension of sigma:** $\mathrm{m}$ — given these inputs
+- **Check:** dimensionally consistent
+- Both sides have dimension m^2. sigma has dimension m (so sigma^2 has dimension m^2), given the dimensions of the other quantities.
 
 ### Lagrangian mechanics
 

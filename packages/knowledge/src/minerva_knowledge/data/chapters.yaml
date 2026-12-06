@@ -44,6 +44,7 @@
   title: Derivatives
   sections:
     - {id: elementary, title: Elementary functions}
+    - {id: implicit, title: Implicit functions}
 - id: math.integrals
   book: mathematics
   title: Integrals
@@ -90,7 +91,14 @@
     - {id: algebra, title: Algebra of the products}
     - {id: index_notation, title: Levi-Civita and Kronecker delta}
 - {id: math.differential_equations, book: mathematics, title: Differential equations, planned: true}
-- {id: math.probability, book: mathematics, title: Probability and statistics, planned: true}
+- id: math.probability
+  book: mathematics
+  title: Probability and statistics
+  summary: Inequalities for probabilities of events, multiple testing and information measures, recorded as stated.
+  sections:
+    - {id: inequalities, title: Probability inequalities}
+    - {id: testing, title: Multiple testing}
+    - {id: information, title: Information theory}
 - {id: math.group_theory, book: mathematics, title: Group theory, planned: true}
 - id: math.differential_geometry
   book: mathematics
@@ -125,6 +133,7 @@
     - {id: constitutive, title: Constitutive relations}
     - {id: statics, title: Electrostatics}
     - {id: boundary, title: Boundary conditions}
+    - {id: induction, title: Induction and motional emf}
 - id: physics.thermodynamics
   book: physics
   title: Thermodynamics and statistical mechanics

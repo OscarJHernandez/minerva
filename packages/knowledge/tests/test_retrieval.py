@@ -79,3 +79,28 @@ def test_structural_hits_are_kept_whatever_the_words_say(kb: KnowledgeBase) -> N
     with_features = [e.id for e in kb.candidate_rules({"f:log"}, text="zzzz of the", limit=50)]
     assert {"log.product", "log.quotient", "log.power"} <= set(with_features)
     assert kb.candidate_rules(set(), text="of the") == []
+
+
+# --- text-search benchmark: questions that once found nothing --------------------------------------
+
+
+def test_search_cases_find_their_entry_within_the_rank(kb: KnowledgeBase) -> None:
+    from minerva_knowledge.benchmark import load_search_cases, run_search_benchmark
+
+    cases = load_search_cases()
+    assert len({c.id for c in cases}) == len(cases)
+    assert all(kb.get(c.expect) is not None for c in cases), "a case names an unknown entry"
+    failed = [
+        f"{r.case.id}: rank {r.rank} > {r.case.max_rank} ({r.hits[:5]})"
+        for r in run_search_benchmark(kb, cases)
+        if not r.passed
+    ]
+    assert not failed, "\n".join(failed)
+
+
+def test_a_missing_entry_is_reported_absent_not_ranked(kb: KnowledgeBase) -> None:
+    from minerva_knowledge.benchmark import SearchCase, run_search_benchmark
+
+    case = SearchCase(id="x", query="mutual information", expect="no.such_entry")
+    [result] = run_search_benchmark(kb, [case])
+    assert result.rank is None and not result.passed

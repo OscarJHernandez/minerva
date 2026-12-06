@@ -83,3 +83,17 @@ def test_statements_use_the_constant_convention(kb: KnowledgeBase) -> None:
         assert "\\exponentialE" not in text and "\\imaginaryI" not in text, e.id
         if e.id != "physics.constants.elementary-charge":
             assert not re.search(r"(?<![\w\\{])e\^", text), f"{e.id}: bare e^ (use \\mathrm{{e}}^)"
+
+
+def test_an_integral_check_may_name_a_parameter_in_its_limit() -> None:
+    """The rotating-rod emf integrates up to a limit L that is a parameter of the check; a wrong factor
+    (the 1/2 dropped) must still fail at the sampled parameter points."""
+    from minerva_knowledge.models import Entry
+
+    base = next(e for e in ENTRIES if e.id == "em.induction.rotating_rod_emf")
+    assert run_check(base).passed
+    assert base.check is not None
+    wrong = Entry.model_validate(
+        {**base.model_dump(), "check": {**base.check.model_dump(), "result": "B*omega*L**2"}}
+    )
+    assert not run_check(wrong).passed

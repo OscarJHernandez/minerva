@@ -17,7 +17,7 @@ from minerva_engine import Applicability, Engine, ExpressionInput, Status, parse
 from pydantic import BaseModel, Field
 
 from .identities import chain_candidates, find_identities, transform_expression
-from .kb import KnowledgeBase
+from .kb import KnowledgeBase, SearchQuery
 from .loader import DATA_DIR
 
 CASES_FILE = "benchmark/identity_cases.yaml"
@@ -237,6 +237,59 @@ def format_retrieval(report: RetrievalReport) -> str:
             f"missing from chain pool: {int(s['chain_pool_missing'])}",
         ]
     )
+
+
+# --- text search ----------------------------------------------------------------------------------
+SEARCH_CASES_FILE = "benchmark/search_cases.yaml"
+
+
+class SearchCase(BaseModel):
+    """A question in words, as a user or the model types it into `search_handbook`, and the entry that
+    must come back within `max_rank` (1-based)."""
+
+    id: str
+    query: str
+    expect: str
+    max_rank: int = Field(default=3, ge=1)
+
+
+class SearchCaseResult(BaseModel):
+    case: SearchCase
+    rank: int | None  # 1-based position among the hits, None if absent
+    hits: list[str]
+
+    @property
+    def passed(self) -> bool:
+        return self.rank is not None and self.rank <= self.case.max_rank
+
+
+def load_search_cases(data_dir: Path = DATA_DIR) -> list[SearchCase]:
+    with (data_dir / SEARCH_CASES_FILE).open(encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle)
+    return [SearchCase.model_validate(item) for item in raw]
+
+
+def run_search_benchmark(
+    kb: KnowledgeBase, cases: list[SearchCase] | None = None
+) -> list[SearchCaseResult]:
+    results: list[SearchCaseResult] = []
+    for case in cases or load_search_cases():
+        hits = [e.id for e in kb.search(SearchQuery(text=case.query, limit=20))]
+        rank = hits.index(case.expect) + 1 if case.expect in hits else None
+        results.append(SearchCaseResult(case=case, rank=rank, hits=hits))
+    return results
+
+
+def format_search(results: list[SearchCaseResult]) -> str:
+    lines = [
+        f"{'ok  ' if r.passed else 'FAIL'} {r.case.id:<34} rank={r.rank or '-'} "
+        f"(max {r.case.max_rank}) hits={len(r.hits)}"
+        for r in results
+    ]
+    passed = sum(1 for r in results if r.passed)
+    first = sum(1 for r in results if r.rank == 1)
+    lines += ["", f"queries passed: {passed}/{len(results)}; expected entry first: {first}"]
+    return "\n".join(lines)
 
 
 # --- multi-step transformations -------------------------------------------------------------------

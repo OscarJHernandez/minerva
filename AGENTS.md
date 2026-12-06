@@ -52,7 +52,9 @@ share only a filler word: a query word whose stem is in more than 25% of the ent
 index, no stop-word list; a query of only such words returns nothing), and an entry must match enough of the
 remaining words (one word: one; two: both, or one in the title, keywords or tags; three or more: half). Entries that
 matched on structural features are exempt (identity retrieval). "No entry matched" is a real answer: the handbook
-may not cover the question, and the model says so instead of retrying with synonyms.
+may not cover the question, and the model says so instead of retrying with synonyms. Questions that once found
+nothing are cases in `data/benchmark/search_cases.yaml` (entry and worst rank, run by `benchmark` and the tests):
+a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query.
 
 ## Commands
 
@@ -565,6 +567,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   and never changes the computation. `{"name": X, "unit": null}` with no kind is repaired to `unknown: [X]`
   (`arguments._unit_null_is_unknown`, shown as a normalization), and a kind outside the table is refused with the typed
   code `unknown_quantity_kind` (its text names both ways out: a unit, or `unknown`). A derived dimension gets no equation number.
+  An entry of `unknown` written as a power or in LaTeX (`\sigma^2`, `sigma**2`, `\sigma`) is the name (`sigma`,
+  `pi_groups.unknown_name`, a note says so; the equation is read as written). Only `check_units` reads moments of the
+  names it was given (`parse_latex(moment_notation=True)`): `\mathbb{E}[X]`, a plain `E[X]` and `SD`/`std` (read as
+  `\sqrt{\operatorname{Var}}`) have dim(X), `\operatorname{Var}(X)` dim(X)^2, `\operatorname{Cov}(X, Y)` dim(X) dim(Y),
+  in both `dimension_of` and the solver, written separately (a test injects Var read as dim(X)).
 - Derivatives (`differentiate.py`) are verified by an independent numerical derivative, one order at a
   time, and along the imaginary direction too for variables not declared real. A derivative with no
   complex derivative (`|z|`, `re`, `im`, conjugate) is `unsupported`, never a formula. Do not add a

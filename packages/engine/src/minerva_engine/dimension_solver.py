@@ -29,6 +29,7 @@ import sympy as sp
 
 from .dimensions import ZERO, Dim, UnsupportedDimensionConstruct, dim_latex, dim_text
 from .errors import ParseError
+from .indexed.randoms import Covariance, Expectation, Variance
 
 Outcome = Literal["determined", "inconsistent", "underdetermined"]
 
@@ -138,6 +139,13 @@ def _walk(
         return _walk(expr.base, known, unknown, out).scaled(_rational(expr.exp))
     if isinstance(expr, sp.Abs):
         return _walk(expr.args[0], known, unknown, out)
+    if isinstance(expr, Expectation):  # E[X]: the dimension of X
+        return _walk(expr.args[0], known, unknown, out)
+    if isinstance(expr, Variance):  # Var(X): the square of it
+        return _walk(expr.args[0], known, unknown, out).scaled(Fraction(2))
+    if isinstance(expr, Covariance):  # Cov(X, Y): the product
+        first, second = expr.args
+        return _walk(first, known, unknown, out) + _walk(second, known, unknown, out)
     if isinstance(expr, sp.Function) and len(expr.args) == 1:
         out.append(Condition("function", expr.args[0], _walk(expr.args[0], known, unknown, out)))
         return Affine()

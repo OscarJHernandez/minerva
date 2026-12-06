@@ -1,0 +1,32 @@
+# Text-search cases: a question in words, as typed into `search_handbook`, and the entry that must come
+# back within `max_rank`. The first queries are verbatim ones that found nothing in a tutoring benchmark
+# before the entries existed (the model then wrote unchecked prose). Written independently of the
+# entries' keywords; when a case fails, fix the entry (title, keywords, validity text), not the query.
+
+# --- queries from the tutoring benchmark ---
+- {id: motional_emf_rotating_rod, query: "motional emf rod rotating about one end in uniform magnetic field", expect: em.induction.rotating_rod_emf, max_rank: 1}
+- {id: sequential_alpha_spending, query: "sequential testing alpha spending Bonferroni correction false positive rate", expect: prob.bonferroni_correction, max_rank: 1}
+- {id: at_least_one_test_crosses, query: "probability at least one of independent tests crosses threshold", expect: prob.at_least_one_rejection, max_rank: 1}
+- {id: bonferroni_union_bound, query: "Bonferroni inequality union bound probability", expect: prob.union_bound, max_rank: 1}
+- {id: mutual_information_definition, query: "mutual information definition", expect: info.mutual_information, max_rank: 1}
+- {id: ising_energy_graph, query: "Ising model energy on a graph", expect: statmech.ising_energy, max_rank: 1}
+- {id: potts_energy_graph, query: "Potts model energy on a graph", expect: statmech.potts_energy, max_rank: 1}
+- {id: implicit_function_jacobian, query: "implicit function theorem Jacobian condition", expect: deriv.implicit_function_2x2, max_rank: 1}
+
+# --- shorter forms of the same questions ---
+- {id: union_bound, query: "union bound", expect: prob.union_bound, max_rank: 1}
+- {id: bonferroni_correction, query: "Bonferroni correction", expect: prob.bonferroni_correction, max_rank: 1}
+- {id: familywise_error_rate, query: "familywise error rate", expect: prob.bonferroni_correction, max_rank: 2}
+- {id: mutual_information, query: "mutual information", expect: info.mutual_information, max_rank: 1}
+- {id: kl_divergence, query: "Kullback Leibler divergence", expect: info.mutual_information, max_rank: 3}
+- {id: rotating_rod_emf, query: "rotating rod emf", expect: em.induction.rotating_rod_emf, max_rank: 1}
+- {id: faraday_disc, query: "Faraday disc", expect: em.induction.rotating_rod_emf, max_rank: 2}
+- {id: motional_emf, query: "motional emf", expect: em.induction.motional_emf_rod, max_rank: 2}
+- {id: implicit_function_theorem, query: "implicit function theorem", expect: deriv.implicit_function, max_rank: 2}
+- {id: ising_potts, query: "Ising Potts model energy graph", expect: statmech.potts_energy, max_rank: 2}
+
+# --- entries that existed before: guard against the new ones crowding them out ---
+- {id: gaussian_integral, query: "gaussian integral", expect: int.gaussian, max_rank: 1}
+- {id: basel_problem, query: "Basel problem", expect: series.basel, max_rank: 1}
+- {id: ising_transfer_matrix, query: "Ising chain transfer matrix", expect: statmech.ising_chain_partition_function, max_rank: 1}
+- {id: faraday_law, query: "Faraday's law", expect: em.maxwell.faraday, max_rank: 2}

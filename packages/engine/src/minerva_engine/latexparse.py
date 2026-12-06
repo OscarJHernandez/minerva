@@ -104,6 +104,10 @@ def _tokenize(source: str) -> list[Token]:
     return tokens
 
 
+# Spellings of the standard deviation read by `check_units` (`moment_notation`).
+_STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
+
+
 class _Parser:
     def __init__(self, tokens: list[Token], builder: Builder) -> None:
         self.t = tokens
@@ -344,6 +348,14 @@ class _Parser:
             return self.b.decimal(tok.text) if "." in tok.text else self.b.integer(tok.text)
         if tok.kind == "letter":
             self.advance()
+            if (
+                tok.text == "E"
+                and self.b.moment_notation
+                and self.b.random
+                and self.cur.kind == "op"
+                and self.cur.text == "["
+            ):
+                return self._moment("E")  # E[X]: a bare E is reserved, so this is its one reading
             return self._symbol_with_subscript(tok.text)
         if tok.kind == "op":
             if tok.text == "(":
@@ -660,6 +672,8 @@ class _Parser:
             return self.b.expectation(first)
         if word == "Var":
             return self.b.variance(first)
+        if word == "SD":
+            return self.b.standard_deviation(first)
         if second is None:
             raise ParseError("Cov needs two arguments")
         return self.b.covariance(first, second)
@@ -729,6 +743,8 @@ class _Parser:
                     f"\\operatorname{{{word}}}(…) for the {'real' if word == 'Re' else 'imaginary'} part"
                 )
             return self._complex_part(word)
+        if self.b.random and self.b.moment_notation and word in _STANDARD_DEVIATION:
+            return self._moment("SD")
         if word in FUNCTIONS:
             return self._apply(word, None)
         raise ParseError(f"unsupported \\{cmd}{{{word}}}")
@@ -950,6 +966,7 @@ def parse_latex(
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
     indexed_bases: Iterable[str] = (),
+    moment_notation: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -973,6 +990,7 @@ def parse_latex(
         jets=jets,
         allow_sums=allow_sums,
         random_variables=random_variables,
+        moment_notation=moment_notation,
     )
     if denominators is not None:
         builder.denominators = denominators
