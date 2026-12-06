@@ -1,0 +1,115 @@
+# Tutoring QA: simulated students
+
+`scripts/tutor_qa.py` checks how well Minerva helps someone work through a real problem, end to end, over a
+whole conversation. The agent benchmark (`scripts/eval_models.py`) checks single tool calls against known
+answers. This harness asks a different question: when a student brings a problem and talks it through,
+does Minerva get them to a correct answer?
+
+Each session runs like this:
+
+1. **Draw problems** across physics, mathematics, computer science, machine learning, statistics and
+   probability.
+2. **Simulate a student.** A cheap Claude model (`claude-haiku-5-5` by default) plays the student and asks
+   Minerva for help, for up to `--max-turns` messages. It is given one of a few personas, chosen per problem
+   from the seed.
+3. **Judge the session.** A second Claude call grades it against the problem and, when the source has one, a
+   reference answer. The judge only sees the reference.
+4. **Count from Minerva's own replies.** Tool calls and their statuses, accepted results, unchecked and
+   contradicted formulas, stop reasons and latency are read from the stored messages, not from the judge.
+5. **Record the run.** Each session is scored, the run's aggregates are appended to a history, and a report
+   is written with the results by model and subject, a head-to-head on shared problems, trends, and a ranked
+   fix list.
+
+## Where problems come from
+
+| Subject | Source | Form |
+|---|---|---|
+| physics, mathematics, probability, machine learning | Apollo Lyceum's problems API (`/api/problems/random`; see `docs/problems-api.md` in that repository) | book problems as images; the student transcribes them |
+| statistics, probability | an Apollo Lyceum checkout: `services/practice/data/data_science_foundations.json`, `data_science_statistics_explanation.json` | text, with sample answers for the judge |
+| computer science | the same checkout: `services/web/src/content/live-coding/problems/` (data-engineering problems skipped) | text: statement, signature, examples |
+
+For each subject, the first source that serves it is used. The default order is the problems API, then the
+checkout. A subject that no configured source serves is listed in the report instead of being silently
+skipped. Every run saves its draw as `problems.jsonl`. `--problems-file` replays exactly those problems
+later, which is what makes a before/after comparison fair. A seed holds only for one API `pool_version`.
+
+## Running it
+
+What a live run needs, all from the environment or the command line and never from the repository:
+
+- **Claude credentials** for the student and judge: `ant auth login` or `ANTHROPIC_API_KEY`. The SDK
+  (`anthropic`) is a development dependency only.
+- **The problems API base**, with `--problems-api` or `APOLLO_PROBLEMS_API`. Behind Cloudflare Access, set
+  `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` to a service token. On the home network, point it at
+  the books service directly.
+- **An Apollo Lyceum checkout** for the text banks, with `--apollo-repo` or `APOLLO_REPO`.
+- **The Minerva under test**, one or both of:
+  - `--minerva-url` for a running API (`http://localhost:8100`, or a deployment's web proxy ending in
+    `/api`), with `MINERVA_QA_EMAIL` and `MINERVA_QA_PASSWORD` for a dedicated QA account (`--register`
+    creates it). A Cloudflare Access token in front of Minerva goes in `MINERVA_CF_ACCESS_CLIENT_ID` and
+    `MINERVA_CF_ACCESS_CLIENT_SECRET`. The chat allows 20 messages a minute per account; the client waits
+    and retries on 429.
+  - `--ollama-url` with `--models a,b,...`, to run the real agent loop, tools and checks in this process on
+    each named Ollama model. This is how models are compared without redeploying. `--think` and
+    `--num-predict` apply to all of them.
+
+```bash
+# The deployed Minerva, two problems per subject
+uv run python scripts/tutor_qa.py run --minerva-url "$MINERVA_QA_URL" \
+    --problems-api "$APOLLO_PROBLEMS_API" --apollo-repo ~/Projects/apollo-lyceum --per-subject 2
+
+# Several models side by side, on the problems of an earlier run
+uv run python scripts/tutor_qa.py run --ollama-url "$MINERVA_EVAL_BASE_URL" \
+    --models gemma4:26b,qwen3.5:35b,<qwen 4 tag> --problems-file qa-runs/<run>/problems.jsonl
+
+uv run python scripts/tutor_qa.py trend              # every model's solve rate over time
+uv run python scripts/tutor_qa.py report qa-runs/<run>   # rebuild a report (refreshes the trends)
+make tutor-qa-dry                                     # the whole pipeline offline: scripted student, judge and model
+```
+
+Cost: one session is up to `--max-turns` student calls plus one judge call. With Haiku and images that is
+well under a cent per session. Each report prints the tokens used and the cost at the listed prices. A
+stronger judge (`--judge-model claude-sonnet-5-5`) is more reliable, at about 20 times the judge's cost.
+
+## What is measured
+
+- **Solved**: the judge found a complete, correct answer reached with Minerva's help. Concretely, the
+  outcome is `solved` and the answer was not judged wrong or partial.
+- **Helped**: solved, or partially helped.
+- **Misled**: Minerva led the student to a wrong answer or method.
+- Each rate has a Wilson 95% interval. The judge also gives 1 to 5 scores for helpfulness, correctness and
+  clarity.
+- **Failure categories** come in two kinds:
+  - Deterministic, from the counters: `minerva_turn_failed`, `turn_cut_short`, `tool_failure`,
+    `contradicted_formula_shown`, `no_tool_calls`, `slow_turn`.
+  - From the judge, a closed list: `misread_problem`, `wrong_math`, `unverified_claims`,
+    `no_tool_when_needed`, `tool_failure`, `irrelevant_computation`, `refused_in_scope`, `over_asking`,
+    `ignored_question`, `unclear_explanation`, `incomplete`, `repetitive`, `formatting`.
+  - The judge also records `honest_limit` when Minerva said plainly that something was out of scope. That
+    is good behaviour, not a failure.
+- **Over time**, `history.jsonl` gets one line per model per run. Each line holds the Minerva commit, the
+  model's identity as its host reports it (never the host's address), the problem-set digest, the
+  aggregates, and solved/not per problem id.
+  - The report compares each model with its previous run on the problems both attempted, using an exact
+    sign test on the problems that changed. It says "better", "worse" or "within noise".
+  - A rate that moves on a different problem set is not progress. Rerun the same `problems.jsonl` to measure
+    a change.
+- **What to fix** ranks categories by how many sessions they appeared in. For each one it gives where in
+  Minerva to look, the judge's most frequent fix suggestions, and example sessions to open.
+
+## Limits
+
+- The judge is a model. Its verdicts find patterns but are not ground truth. Read the transcripts before
+  acting on a single session. Problems from the API carry no answers, so the judge must work them out
+  itself.
+- The simulated student is cooperative and fluent. Real users are terser and make more mistakes. Book
+  problems reach Minerva as the student's transcription of the picture, which can itself be wrong.
+- A closing message that carries `[DONE: ...]` is recorded but not sent to Minerva, so a session of `N`
+  student messages gets at most `N - 1` Minerva replies once the student finishes.
+
+## Privacy and the public repository
+
+Transcripts, problem images, problem text and reference answers are written only under `qa-runs/`, which is
+git-ignored. Book problems are copyrighted, and Apollo Lyceum's banks are private. The history file holds
+ids, counts, rates and categories only. A test checks that it contains no problem text and no address. Do not
+commit a run folder.

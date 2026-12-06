@@ -28,6 +28,7 @@ packages/engine/      Symbolic engine (Python). Parsers, sandbox, simplify, rule
 packages/knowledge/   Handbook: YAML entries, schema, checkers, SQLite FTS5 retrieval, identity finder
 services/api/         FastAPI: auth (Argon2id, server-side sessions), compute, history, reference, chat
   agent/              LLM clients (Ollama, OpenRouter), tool registry, agent loop, formula marking, scripted test model
+  tutorqa/            Tutoring QA harness: simulated students (a cheap Claude model) ask Minerva about Apollo Lyceum problems; judged, scored, tracked over runs (docs/tutor-qa.md)
 deploy/               Dockerfiles and Helm chart (`docker/runner.Dockerfile`: the CI runner image, `runner-image.yml`). No secrets, no hostnames
 docs/                 architecture, licensing, roadmap, security/publication notes, reliability/ (overview, evaluation matrix, triage playbook)
 .agents/skills/       Project skills, shared by all agents (.claude/skills is a symlink to it)
@@ -96,6 +97,7 @@ uv run python scripts/eval_offline.py [--check|--compare docs/benchmarks/orchest
 uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a,b --repeat 3 --seed 7 --label NAME \
     --json-out docs/benchmarks/NAME.json --out docs/benchmarks/NAME.md   # real-model run; --compare BASE.json to compare
 uv run python scripts/replay_trace.py report.md [--llm]   # re-run the tool calls (or a whole turn) of a chat debug report
+uv run python scripts/tutor_qa.py run --minerva-url URL | --ollama-url URL --models a,b [--problems-api URL --apollo-repo PATH | --problems-file qa-runs/<run>/problems.jsonl]   # simulated students (Claude, `anthropic` dev dependency) work through problems with Minerva; transcripts in git-ignored qa-runs/, aggregates in qa-runs/history.jsonl, report with a fix list (docs/tutor-qa.md); `make tutor-qa-dry` runs it offline; `trend` prints solve rates over time
 MINERVA_LLM_MODE=scripted ...             # run the API with the deterministic stand-in model (dev only)
 
 pnpm install                              # JS workspace
