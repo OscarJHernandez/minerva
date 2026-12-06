@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Minerva — Explore mathematics. Own the process.",
+  title: "Minerva — Explore mathematics.",
   description:
     "Minerva is an open-source mathematical assistant you can run yourself to explore ideas, try different approaches, and verify results on your terms.",
   keywords: [
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "local LLM",
   ],
   openGraph: {
-    title: "Minerva — Explore mathematics. Own the process.",
+    title: "Minerva — Explore mathematics.",
     description:
       "Explore mathematics on your own terms. Self-host Minerva, choose what to investigate, and verify the results using open-source tools.",
     type: "website",
