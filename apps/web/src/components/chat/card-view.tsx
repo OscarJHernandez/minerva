@@ -33,6 +33,7 @@ import { MvnCard } from "./mvn-card";
 import { PlotCard } from "./plot-card";
 import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
+import { AlgebraicCard } from "./algebraic-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
 import { UnitsCard } from "./units-card";
@@ -235,6 +236,8 @@ function CardContent({ card }: { card: Card }) {
           <OdeNumericCard report={card.data.report} request={card.data.request} />
         </>
       );
+    case "algebraic":
+      return <AlgebraicCard report={card.data} />;
     case "solve":
       return <SolveCard report={card.data.report} methods={card.data.methods} />;
     case "lagrangian":

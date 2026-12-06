@@ -4942,6 +4942,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
@@ -5272,6 +5273,23 @@ TOOLS["multivariate_normal"] = Tool(
     "that condition.",
     MvnArgs,
     run_multivariate_normal,
+)
+
+
+from .algebraic_tools import MinimalPolynomialArgs, run_minimal_polynomial  # noqa: E402
+
+TOOLS["minimal_polynomial"] = Tool(
+    "minimal_polynomial",
+    "The minimal polynomial over the rationals (integer coefficients) of an exact algebraic number written in "
+    "LaTeX: integers, fractions, radicals, sums and products of those, and cos, sin, tan of a rational "
+    "multiple of pi (action `minimal_polynomial`); or the expanded polynomial prod (x - a) over several such "
+    "numbers with its exact coefficients and whether they are rational or integers (action `product`). "
+    "Shown only if the polynomial vanishes at the number to 120 digits (numerical evidence, not a proof) and "
+    "is irreducible by an independent test. A number that is not covered (a symbol, a decimal, cos 1, pi) "
+    "is refused with a reason; so is one that is too large. Never state that numbers are roots of an integer "
+    "polynomial without it.",
+    MinimalPolynomialArgs,
+    run_minimal_polynomial,
 )
 
 

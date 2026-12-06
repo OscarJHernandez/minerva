@@ -1,5 +1,5 @@
 {
-  "applied": 1023,
+  "applied": 1027,
   "by_operator": {
     "derivative:joined": {
       "diagnosed": 0,
@@ -89,21 +89,21 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 145,
+      "same_after_cleaning": 146,
       "untyped_failure": 0
     },
     "transport:dollar_wrapper": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 145,
+      "same_after_cleaning": 146,
       "untyped_failure": 0
     },
     "transport:doubled_backslash": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 104,
+      "same_after_cleaning": 105,
       "untyped_failure": 0
     },
     "transport:markdown_escape": {
@@ -117,7 +117,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 117,
+      "same_after_cleaning": 118,
       "untyped_failure": 0
     },
     "transport:unicode_look_alikes": {
@@ -255,6 +255,13 @@
       "same_after_cleaning": 38,
       "untyped_failure": 0
     },
+    "minimal_polynomial": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 4,
+      "untyped_failure": 0
+    },
     "multivariate_normal": {
       "diagnosed": 0,
       "different_verified_result": 0,
@@ -386,34 +393,34 @@
   "format": 1,
   "mode": "pr",
   "not_applicable": {
-    "derivative:joined": 170,
-    "derivative:latex_letter_run": 163,
-    "derivative:leibniz": 170,
-    "derivative:spaced": 170,
-    "derivative:upper": 170,
-    "shape:assignment_prefix": 153,
-    "shape:formula_alias": 68,
-    "shape:json_as_string": 67,
-    "shape:kind_wrapped": 167,
-    "shape:list_as_string": 126,
-    "shape:number_as_string": 166,
-    "syntax:braced_exponent": 170,
+    "derivative:joined": 171,
+    "derivative:latex_letter_run": 164,
+    "derivative:leibniz": 171,
+    "derivative:spaced": 171,
+    "derivative:upper": 171,
+    "shape:assignment_prefix": 154,
+    "shape:formula_alias": 69,
+    "shape:json_as_string": 68,
+    "shape:kind_wrapped": 168,
+    "shape:list_as_string": 127,
+    "shape:number_as_string": 167,
+    "syntax:braced_exponent": 171,
     "transport:code_fence": 31,
     "transport:dollar_wrapper": 31,
     "transport:doubled_backslash": 72,
-    "transport:markdown_escape": 87,
+    "transport:markdown_escape": 88,
     "transport:trailing_period": 59,
-    "transport:unicode_look_alikes": 64
+    "transport:unicode_look_alikes": 65
   },
-  "recovered_without_a_model_call": 1010,
+  "recovered_without_a_model_call": 1014,
   "recovery_rate": 0.9873,
-  "references": 176,
-  "tools_covered": 38,
+  "references": 177,
+  "tools_covered": 39,
   "totals": {
     "diagnosed": 13,
     "different_verified_result": 0,
     "same": 17,
-    "same_after_cleaning": 993,
+    "same_after_cleaning": 997,
     "untyped_failure": 0
   }
 }

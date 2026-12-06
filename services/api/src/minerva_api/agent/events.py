@@ -49,6 +49,7 @@ class Card(BaseModel):
         "multivariate_normal",
         "plot",
         "numeric",
+        "algebraic",
         "geometry",
         "vector",
         "distribution",

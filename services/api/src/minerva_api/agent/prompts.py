@@ -451,6 +451,15 @@ Recurrences (difference equations) such as P_{m} = p P_{m+1} + q P_{m-1}: call `
    and the separate case the tool solved (p = q).\
 """,
     ),
+    "algebraic": (
+        """\
+Algebraic numbers. "The polynomial with integer coefficients whose roots are ...", the degree of a number
+   over the rationals, or whether prod (x - a_k) has rational coefficients: call `minimal_polynomial` (one number,
+   or `product` of several) and report its verdict; never say from memory that numbers are roots of an integer
+   polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
+   so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -489,6 +498,7 @@ GROUP_ROUTER: dict[str, str] = {
     "recurrence": "a linear recurrence or difference equation with constant coefficients: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "numeric": "arithmetic on the user's numbers (values at given numbers, means, variances, distances, precision/recall/F1): `evaluate_numeric`.",
+    "algebraic": "minimal polynomial of an algebraic number (radicals, cos of a rational multiple of pi), or the polynomial with given algebraic roots: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -508,6 +518,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "recurrence": "linear recurrences with constant coefficients (difference equations), with initial or boundary conditions",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "numeric": "exact arithmetic on the user's numbers: values at given numbers, mean/variance/median of a list, distances and nearest centers, precision/recall/F1",
+    "algebraic": "algebraic numbers: minimal polynomial over the rationals, the polynomial with given algebraic roots",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -533,6 +544,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "identity": ("check_identity",),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
+    "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
     "numeric": ("evaluate_numeric",),
 }
@@ -554,6 +566,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 
 

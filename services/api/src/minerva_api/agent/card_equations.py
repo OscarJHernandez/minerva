@@ -1038,6 +1038,9 @@ SINGLE_RESULT = frozenset(
         # `recurrence`: the closed form `P_{m} = ...` (`result_latex`, only when verified). Its special cases (the
         # relation where the main form does not apply, `p = q`) are shown on the card and not numbered yet.
         "recurrence",
+        # `algebraic`: one minimal polynomial (or a product with rational coefficients), numbered as a whole through its
+        # top-level `result_latex`; a product with an irrational coefficient has no `result_latex` and no number.
+        "algebraic",
         "step",
         "identities",
         "entries",

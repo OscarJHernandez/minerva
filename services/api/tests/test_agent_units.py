@@ -275,6 +275,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "multivariate_normal",
             "plot",
             "evaluate_numeric",
+            "minimal_polynomial",
             "statistical_mechanics",
         }
     )

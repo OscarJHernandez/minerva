@@ -620,6 +620,51 @@ export interface UnitsCheckReport {
   duration_ms: number;
 }
 
+/** `minimal_polynomial`: the checks a candidate passed (`null`: the leg could not run). */
+export interface AlgebraicCheck {
+  vanishes_at_60: boolean;
+  vanishes_at_120: boolean;
+  residual_60: string;
+  residual_120: string;
+  irreducible: boolean | null;
+  primitive: boolean;
+  second_algorithm: "agrees" | "not_run" | "differs";
+  symbolic_zero: boolean | null;
+  passed: boolean;
+}
+
+export interface AlgebraicCoefficient {
+  power: number;
+  latex: string | null;
+  rational: boolean;
+  integer: boolean;
+  value: string;
+  minimal_polynomial_latex: string;
+  degree: number;
+  check: AlgebraicCheck;
+}
+
+export interface AlgebraicReport {
+  status: Status;
+  action: "minimal_polynomial" | "product";
+  variable: string;
+  inputs_latex: string[];
+  polynomial_latex: string | null;
+  monic_latex: string | null;
+  degree: number | null;
+  coefficients: string[];
+  check: AlgebraicCheck | null;
+  product_latex: string | null;
+  product_coefficients: AlgebraicCoefficient[];
+  all_rational: boolean | null;
+  all_integer: boolean | null;
+  distinct: boolean | null;
+  notes: string[];
+  features: string[];
+  message: string;
+  duration_ms: number;
+}
+
 export interface SolveReport {
   status: Status;
   equation_latex: string | null;
@@ -842,6 +887,7 @@ type CardBody =
       title: string;
       data: { report: SolveReport; methods: EntrySummary[] };
     }
+  | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
   | {
       id: string;
       tool: string;

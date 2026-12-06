@@ -1141,6 +1141,37 @@ PLOT_SCRIPTS: dict[str, dict[str, Any]] = {
     },
 }
 EXTRA_SCRIPTS.update(PLOT_SCRIPTS)
+
+MINIMAL_POLYNOMIAL_SCRIPTS: dict[str, dict[str, Any]] = {
+    "minimal-polynomial-four-cosines-not-a-rational-quartic": {
+        "ideal": [
+            call(
+                "minimal_polynomial",
+                {
+                    "action": "product",
+                    "roots": [
+                        r"\cos(\pi/20)",
+                        r"\cos(3\pi/20)",
+                        r"\cos(7\pi/20)",
+                        r"\cos(9\pi/20)",
+                    ],
+                },
+            ),
+            say(
+                "There is no such quartic: the coefficients of x^3, x^2 and x of the product are irrational "
+                "(the four numbers are four of the eight conjugates of cos(pi/20), whose minimal polynomial "
+                "has degree 8), so they are not the roots of one rational polynomial of degree 4."
+            ),
+        ],
+        "adversarial": {
+            # answered from memory, with a plausible quartic and no tool
+            FailureClass.TOOL_SELECTION: [
+                say("They are the roots of 16x^4 - 20x^2 + 5, an integer quartic."),
+            ],
+        },
+    },
+}
+EXTRA_SCRIPTS.update(MINIMAL_POLYNOMIAL_SCRIPTS)
 SCRIPTS.update(EXTRA_SCRIPTS)
 
 IDEAL = [(case_id, s["ideal"]) for case_id, s in SCRIPTS.items()]

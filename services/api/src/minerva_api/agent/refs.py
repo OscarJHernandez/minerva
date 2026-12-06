@@ -63,6 +63,8 @@ REFERENCEABLE_TOOLS = frozenset(
 # `multivariate_normal` is NOT referenceable: it has no single result expression (a mean vector, a covariance matrix
 # and a density) and a bare `@rN` would drop the model it was computed under; a follow-up re-sends the model the
 # card returned (`mvn_tools.MODEL_LINE`) instead.
+# `minimal_polynomial` is NOT referenceable: its number is exact input and its result is a polynomial equation `P(x) = 0`
+# that is numbered (`@eN`, a name, no restrictions to carry); a follow-up sends the polynomial or the numbers again.
 # `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
 # nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
 # `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name

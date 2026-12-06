@@ -2176,6 +2176,66 @@ Factors a polynomial equation, says whether a formula in radicals exists (Galois
 - **Check:** roots substituted back (largest residual 8.87e-31); root count equals the degree; Vieta's relations hold
 - Degree 5: 5 roots found and verified by substitution and Vieta's relations.
 
+### Minimal polynomials of algebraic numbers
+
+*Available in:* chat.
+
+The minimal polynomial over the rationals (integer coefficients, degree, irreducible) of an exact algebraic number written in LaTeX: integers, fractions, radicals, sums and products of those, and cosine, sine and tangent of a rational multiple of pi. For several such numbers it expands the product of (x - a) and says, coefficient by coefficient, whether each is an integer, a rational number or irrational, so "are these the roots of an integer polynomial of this degree?" gets an answer from the numbers rather than from memory. A polynomial is shown only if it vanishes at the number to 120 digits (evaluated from the expression itself, stable at 60 and 120 digits) and is irreducible by a separate test; a second algorithm is named when it runs.
+
+**Limits**
+
+- The vanishing at 120 digits is numerical evidence, not a proof; no exact zero test is run.
+- A number must have no free symbol. Decimals, e, pi on its own, logarithms and trigonometric functions of an argument that is not a rational multiple of pi are refused with a reason, never guessed.
+- At most 12 numbers, a minimal polynomial of degree 48 at most, angles with denominator at most 360 and radicals that span a field of degree at most 32; larger inputs are refused as too large.
+- Complex algebraic numbers are accepted only through the imaginary unit and radicals; roots of unity as exp(2 pi i / n) are written with cos and sin.
+
+#### The minimal polynomial of cos(pi/5)
+
+- **Number:** `\cos(\pi/5)` (LaTeX)
+- **Status:** `ok`
+- **Minimal polynomial:** $4 x^{2} - 2 x - 1 = 0$
+- **Check:** vanishes at the number to 60 and 120 digits; irreducible over the rationals; second algorithm agrees
+- The minimal polynomial over the rationals has degree 2. Checked: it vanishes at the number to 120 digits (mpmath, from the parsed expression), it is irreducible over the rationals (independent factorisation), and a second algorithm agrees. This is numerical evidence for the vanishing, not a proof.
+
+#### Four of the eight conjugates of cos(pi/20) are not the roots of a rational quartic
+
+- **Number:** `\cos(\pi/20)` (LaTeX)
+- **Number:** `\cos(3\pi/20)` (LaTeX)
+- **Number:** `\cos(7\pi/20)` (LaTeX)
+- **Number:** `\cos(9\pi/20)` (LaTeX)
+- **Status:** `ok`
+- **Expanded product:** $x^{4} + x^{3} \left(- \sqrt{2} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}} - \frac{\sqrt{10}}{4} - \frac{\sqrt{2}}{4}\right) + x^{2} \left(\frac{\sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{2} + \frac{\sqrt{5}}{4} + \frac{\sqrt{5} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{2}\right) + x \left(- \frac{\sqrt{10} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{8} - \frac{3 \sqrt{2}}{16} - \frac{\sqrt{10}}{16} + \frac{\sqrt{2} \sqrt{\frac{\sqrt{5}}{8} + \frac{5}{8}}}{8}\right) + \frac{1}{16}$
+- coefficient of x^4: integer, about 1.0
+- coefficient of x^3: irrational, about -2.48911982956328324912026350493
+- coefficient of x^2: irrational, about 2.0978587629625741253874387052
+- coefficient of x^1: irrational, about -0.670620865594205744195231214373
+- coefficient of x^0: rational, about 0.0625
+- The coefficients of the product are not all rational: x^3, x^2, x^1 are irrational (each is described by its verified minimal polynomial and its value to 30 digits).
+- The 4 numbers are distinct, so no polynomial of degree 4 with rational coefficients has all of them as roots: the monic one with these roots is this product, and it has an irrational coefficient.
+- Coefficients are expanded exactly and checked numerically at 60 and 120 digits against the elementary symmetric functions of the numbers; numerical vanishing is evidence, not a proof.
+
+#### Two conjugate pairs give an integer quartic
+
+- **Number:** `\sqrt{2}` (LaTeX)
+- **Number:** `-\sqrt{2}` (LaTeX)
+- **Number:** `\sqrt{3}` (LaTeX)
+- **Number:** `-\sqrt{3}` (LaTeX)
+- **Status:** `ok`
+- **Expanded product:** $x^{4} - 5 x^{2} + 6$
+- coefficient of x^4: integer, about 1.0
+- coefficient of x^3: integer, about 0.0
+- coefficient of x^2: integer, about -5.0
+- coefficient of x^1: integer, about 0.0
+- coefficient of x^0: integer, about 6.0
+- The product of (x - a) over the 4 numbers has integer coefficients, each checked against the numbers to 120 digits.
+- Coefficients are expanded exactly and checked numerically at 60 and 120 digits against the elementary symmetric functions of the numbers; numerical vanishing is evidence, not a proof.
+
+#### pi is not an algebraic number, and cos 1 is not decided
+
+- **Number:** `\cos(1)` (LaTeX)
+- **Status:** `unsupported`
+- Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic.
+
 ### Creative telescoping for integrals with a parameter
 
 *Available in:* workbench, chat, HTTP API.

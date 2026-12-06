@@ -1,5 +1,6 @@
 """Minerva symbolic computation engine."""
 
+from .algebraic import AlgebraicReport
 from .approx import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence, SeriesTermEvidence
 from .claims import ClaimCheck, check_claim, check_claims, split_equation
@@ -100,6 +101,7 @@ from .variational import EndpointCondition, VariationInput, VariationReport
 from .vector import FieldDecl, VectorInput, VectorResult
 
 __all__ = [
+    "AlgebraicReport",
     "Applicability",
     "ApproximationInput",
     "ApproximationReport",

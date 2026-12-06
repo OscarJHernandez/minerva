@@ -32,7 +32,7 @@ from minerva_engine.notation.transport import (
 # `@rN`/`@eN`, the scalar-tool guard, hints, dropped-assumption notes and transport cleaning all read it).
 MATH_FIELDS = ("latex", "expression", "equation", "lagrangian", "hamiltonian", "integrand")
 # Arguments that are lists of such strings.
-MATH_LIST_FIELDS = ("equations",)
+MATH_LIST_FIELDS = ("equations", "roots")
 # Arguments that are grids of entries (a metric; tensor components), read by the engine under `format: auto`
 # one syntax for the whole grid when that reads every entry, otherwise entry by entry where unambiguous.
 GRID_FIELDS = ("metric",)
