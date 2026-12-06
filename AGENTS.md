@@ -899,7 +899,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   weaken `back_substitute`, `forward_probe` or `count_roots`: their tests include a dropped root, an extraneous root, a missing
   branch, a missing integer family and a wrong formula.
 - Linear recurrences (`recurrence.py`, tool `solve_recurrence` in the group `recurrence`, card `recurrence`, endpoint
-  `POST /v1/compute/recurrence`): constant coefficients, one sequence in one integer index, order at most 4. The recurrence
+  `POST /v1/compute/recurrence`): constant coefficients (order at most 4) or coefficients that are polynomials in the
+  index (order at most 2), one sequence in one integer index. The recurrence
   is LaTeX with subscripted terms read by the Builder through `parse_latex(indexed_bases=...)` (`P_{m+1}` is `P[m + 1]`;
   never sympified); the sequence, the index, the conditions and any parameter relation (`given`, `r = 1 - p - q`) are the
   USER's and none is invented: no conditions is the general solution, a `family` in `C_1, C_2, ...`, and fewer than the
@@ -912,10 +913,25 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   "proved". Zeros of the formula's denominators, of the leading and trailing coefficients and coinciding characteristic
   roots are `restrictions_latex` (never a silent division by zero); a relation solved from them (`p = q`) is solved again
   as a `special_cases` entry and verified the same way (no number, no handle). The user's relations are premises (the
-  card's `evidence: conditional` / `given`, carried by the result id). Nonlinear, variable-coefficient, scaled-index
+  card's `evidence: conditional` / `given`, carried by the result id). Polynomial coefficients
+  (`_polynomial_in_index`: rational functions of the index whose denominators containing it are multiplied through,
+  degree at most 8; `_Problem.cleared` is what was multiplied, and its zeros count for `singular_index`; `2^n`, `\sqrt{n}`, `\sin n`, a higher degree stay
+  `variable_coefficients`, order 3+ is `order_too_high`): `rsolve` proposes (polynomial, rational and hypergeometric
+  solutions, rising factorials allowed), and when the conditions are as many as the order a proposal with fewer constants
+  is still tried, because the deciding leg is the iteration from the conditions and a candidate that does not fit them
+  is dropped. The iteration is done in exact rationals (a sample whose values are not rational is redone at 80 digits)
+  and compared exactly; a coefficient is evaluated at each index, never divided by zero: a zero coefficient of the
+  highest term at an index the recurrence is used at (`m >= first - low`, the first index being the first condition,
+  else 0) is refused as `singular_index` naming it, zeros before it are harmless, and a family starts after the last
+  such zero. The closed form is stated with `valid_from` and the restriction `n \geq k`: it can start later than the
+  first condition only through `_fit_late` (constants fitted to the values the recurrence itself produces from the conditions), and `valid_from` is set by the solver, never by a caller of `verify_candidate` (the
+  default checks from the first condition, so a candidate off at one index is rejected). A factor with the index and a
+  parameter is a restriction and is skipped at the samples where it vanishes. No hypergeometric solution found is
+  `no_closed_form`, worded "not found by this method", never "none exists". Nonlinear, other variable-coefficient,
+  scaled-index
   (`P_{2m}`), several-index and sum-containing recurrences are `unsupported` with a closed `reason`; unreadable terms and
   conditions are `sequence_term_unreadable` / `condition_unreadable`. Wrong twins (a root's sign, 1e-6, a missing
-  particular solution, `m/N` at `p != q`) are in `test_recurrence.py`. No benchmark case yet (`corruption.EXEMPT`).
+  particular solution, `m/N` at `p != q`; for polynomial coefficients a closed form off at one index, by 1e-6, a wrong factor, one of two solutions) are in `test_recurrence.py`. No benchmark case yet (`corruption.EXEMPT`).
 - Substitution and restrictions of earlier steps (`substitute._carry_restrictions`): a continued `substitute` receives the
   restrictions of its parent chain (e.g. `x - y \neq 0` after cancelling `(x^3-y^3)/(x-y)`). The user's premises never remove
   one (no "discharge": Minerva does not check them), so each is carried on unchanged and named in the message. A premise
