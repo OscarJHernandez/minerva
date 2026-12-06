@@ -2074,6 +2074,68 @@ Write an equation or a system as you would on paper (y'' + 0.2 y' + y + y^3 = 0,
 - **Status:** `unsupported`
 - y(t - 1): only the unknown itself is supported (y(t)); delayed or composed arguments are not. If you meant a product, write y\cdot(t - 1)
 
+### Linear recurrences
+
+*Available in:* chat, HTTP API.
+
+Give a linear recurrence with constant coefficients in one integer index, written with subscripts (P_{m} = p P_{m+1} + q P_{m-1}), and your initial or two-point boundary conditions. SymPy proposes a closed form; it is shown only if iterating the recurrence from your conditions (or solving it as a linear system for boundary conditions), at sampled values of the parameters that respect your assumptions and relations, agrees with it for 31 consecutive indices at 80 digits. Substituting it back is reported separately and is the only thing called proved. Where the formula divides by zero or its form changes (the characteristic roots of gambler's ruin coincide at p = q), that is stated as a restriction and the excluded case is solved and checked the same way. Without conditions the answer is the general solution, a family in arbitrary constants.
+
+**Limits**
+
+- Linear, constant coefficients, one sequence in one integer index, order at most 4; the right side may be a polynomial or exponential in the index. Nonlinear, variable-coefficient or several-index recurrences are refused with a reason.
+- Conditions and relations between parameters (r = 1 − p − q) are yours; a relation is substituted and named as a premise, never checked. A symbol in the index of a condition (P_N) must be declared an integer.
+- Not found in closed form is not a claim that none exists.
+
+#### Fibonacci numbers
+
+- **Recurrence:** `F_{n+2} = F_{n+1} + F_{n}` (LaTeX)
+- **Sequence, index:** F, n
+- **Condition (the user's):** `F_{0} = 0` (LaTeX)
+- **Condition (the user's):** `F_{1} = 1` (LaTeX)
+- **Status:** `ok`
+- **Solution:** $F_{n} = \frac{2^{- n} \sqrt{5} \left(- \left(1 - \sqrt{5}\right)^{n} + \left(1 + \sqrt{5}\right)^{n}\right)}{5}$
+- **Characteristic roots:** $\frac{1}{2} - \frac{\sqrt{5}}{2}, \; \frac{1}{2} + \frac{\sqrt{5}}{2}$
+- **Check:** recurrence iterated at 1 parameter sample(s): 31 of 31 values agree
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by iterating the recurrence from the conditions at 1 parameter sample(s): 31 of 31 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0).
+
+#### Gambler's ruin, with the case p = q
+
+- **Recurrence:** `P_{m} = p P_{m+1} + q P_{m-1} + r P_{m}` (LaTeX)
+- **Sequence, index:** P, m
+- **Condition (the user's):** `P_{0} = 0` (LaTeX)
+- **Condition (the user's):** `P_{N} = 1` (LaTeX)
+- **Relation (the user's):** `r = 1 - p - q` (LaTeX)
+- **Assumptions:** p positive; q positive; r nonnegative; N integer, positive
+- **Status:** `ok`
+- **Solution:** $P_{m} = \frac{p^{N - m} \left(p^{m} - q^{m}\right)}{p^{N} - q^{N}}$
+- **Valid where:** $p \neq q, \; p^{N} - q^{N} \neq 0$
+- **Special case:** $P_{m} = \frac{m}{N}$ — where p = q, solved and checked separately
+- **Characteristic roots:** $1, \; \frac{q}{p}$
+- **Check:** recurrence iterated at 3 parameter sample(s): 93 of 93 values agree
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by solving the recurrence with the conditions as a linear system, then iterating on, at 3 parameter sample(s): 93 of 93 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0).
+
+#### No conditions given, so a family
+
+- **Recurrence:** `a_{n+2} - 2 a_{n+1} + a_{n} = 1` (LaTeX)
+- **Sequence, index:** a, n
+- **Status:** `ok`
+- **General solution (a family):** $a_{n} = C_{1} + C_{2} n + \frac{n^{2}}{2}$
+- **Characteristic roots:** $1, \; 1$
+- **Check:** recurrence iterated at 3 parameter sample(s): 87 of 87 values agree
+- **Check:** constants independent: True
+- **Check:** substituted back (reported, never decides): simplifies to 0
+- Checked by iterating the recurrence from the formula's first values with sampled constants at 3 parameter sample(s): 87 of 87 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0).
+
+#### A nonlinear recurrence is refused
+
+- **Recurrence:** `y_{k+1} = y_{k}^2` (LaTeX)
+- **Sequence, index:** y, k
+- **Status:** `unsupported`
+- reason: nonlinear
+- The recurrence is not linear in the terms of the sequence (a product, power or function of them); only linear recurrences are supported.
+
 ### Polynomial equations
 
 *Available in:* chat.

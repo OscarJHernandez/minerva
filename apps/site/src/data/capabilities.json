@@ -7348,6 +7348,189 @@
       ]
     },
     {
+      "id": "recurrences",
+      "title": "Linear recurrences",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Give a linear recurrence with constant coefficients in one integer index, written with subscripts (P_{m} = p P_{m+1} + q P_{m-1}), and your initial or two-point boundary conditions. SymPy proposes a closed form; it is shown only if iterating the recurrence from your conditions (or solving it as a linear system for boundary conditions), at sampled values of the parameters that respect your assumptions and relations, agrees with it for 31 consecutive indices at 80 digits. Substituting it back is reported separately and is the only thing called proved. Where the formula divides by zero or its form changes (the characteristic roots of gambler's ruin coincide at p = q), that is stated as a restriction and the excluded case is solved and checked the same way. Without conditions the answer is the general solution, a family in arbitrary constants.",
+      "limits": [
+        "Linear, constant coefficients, one sequence in one integer index, order at most 4; the right side may be a polynomial or exponential in the index. Nonlinear, variable-coefficient or several-index recurrences are refused with a reason.",
+        "Conditions and relations between parameters (r = 1 − p − q) are yours; a relation is substituted and named as a premise, never checked. A symbol in the index of a condition (P_N) must be declared an integer.",
+        "Not found in closed form is not a claim that none exists."
+      ],
+      "examples": [
+        {
+          "id": "recurrence-fibonacci",
+          "title": "Fibonacci numbers",
+          "op": "recurrence",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Recurrence",
+              "source": "F_{n+2} = F_{n+1} + F_{n}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Sequence, index",
+              "text": "F, n"
+            },
+            {
+              "label": "Condition (the user's)",
+              "source": "F_{0} = 0",
+              "syntax": "latex"
+            },
+            {
+              "label": "Condition (the user's)",
+              "source": "F_{1} = 1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Solution",
+              "latex": "F_{n} = \\frac{2^{- n} \\sqrt{5} \\left(- \\left(1 - \\sqrt{5}\\right)^{n} + \\left(1 + \\sqrt{5}\\right)^{n}\\right)}{5}"
+            },
+            {
+              "label": "Characteristic roots",
+              "latex": "\\frac{1}{2} - \\frac{\\sqrt{5}}{2}, \\; \\frac{1}{2} + \\frac{\\sqrt{5}}{2}"
+            }
+          ],
+          "checks": [
+            "recurrence iterated at 1 parameter sample(s): 31 of 31 values agree",
+            "substituted back (reported, never decides): simplifies to 0"
+          ],
+          "notes": [
+            "Checked by iterating the recurrence from the conditions at 1 parameter sample(s): 31 of 31 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0)."
+          ]
+        },
+        {
+          "id": "recurrence-gamblers-ruin",
+          "title": "Gambler's ruin, with the case p = q",
+          "op": "recurrence",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Recurrence",
+              "source": "P_{m} = p P_{m+1} + q P_{m-1} + r P_{m}",
+              "syntax": "latex"
+            },
+            {
+              "label": "Sequence, index",
+              "text": "P, m"
+            },
+            {
+              "label": "Condition (the user's)",
+              "source": "P_{0} = 0",
+              "syntax": "latex"
+            },
+            {
+              "label": "Condition (the user's)",
+              "source": "P_{N} = 1",
+              "syntax": "latex"
+            },
+            {
+              "label": "Relation (the user's)",
+              "source": "r = 1 - p - q",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "p positive; q positive; r nonnegative; N integer, positive",
+          "outputs": [
+            {
+              "label": "Solution",
+              "latex": "P_{m} = \\frac{p^{N - m} \\left(p^{m} - q^{m}\\right)}{p^{N} - q^{N}}"
+            },
+            {
+              "label": "Valid where",
+              "latex": "p \\neq q, \\; p^{N} - q^{N} \\neq 0"
+            },
+            {
+              "label": "Special case",
+              "latex": "P_{m} = \\frac{m}{N}",
+              "text": "where p = q, solved and checked separately"
+            },
+            {
+              "label": "Characteristic roots",
+              "latex": "1, \\; \\frac{q}{p}"
+            }
+          ],
+          "checks": [
+            "recurrence iterated at 3 parameter sample(s): 93 of 93 values agree",
+            "substituted back (reported, never decides): simplifies to 0"
+          ],
+          "notes": [
+            "Checked by solving the recurrence with the conditions as a linear system, then iterating on, at 3 parameter sample(s): 93 of 93 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0)."
+          ]
+        },
+        {
+          "id": "recurrence-family",
+          "title": "No conditions given, so a family",
+          "op": "recurrence",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Recurrence",
+              "source": "a_{n+2} - 2 a_{n+1} + a_{n} = 1",
+              "syntax": "latex"
+            },
+            {
+              "label": "Sequence, index",
+              "text": "a, n"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "General solution (a family)",
+              "latex": "a_{n} = C_{1} + C_{2} n + \\frac{n^{2}}{2}"
+            },
+            {
+              "label": "Characteristic roots",
+              "latex": "1, \\; 1"
+            }
+          ],
+          "checks": [
+            "recurrence iterated at 3 parameter sample(s): 87 of 87 values agree",
+            "constants independent: True",
+            "substituted back (reported, never decides): simplifies to 0"
+          ],
+          "notes": [
+            "Checked by iterating the recurrence from the formula's first values with sampled constants at 3 parameter sample(s): 87 of 87 values agreeing to 40 digits, and proved symbolically (the residual and the conditions simplify to 0)."
+          ]
+        },
+        {
+          "id": "recurrence-nonlinear",
+          "title": "A nonlinear recurrence is refused",
+          "op": "recurrence",
+          "status": "unsupported",
+          "input": [
+            {
+              "label": "Recurrence",
+              "source": "y_{k+1} = y_{k}^2",
+              "syntax": "latex"
+            },
+            {
+              "label": "Sequence, index",
+              "text": "y, k"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "reason: nonlinear",
+            "The recurrence is not linear in the terms of the sequence (a product, power or function of them); only linear recurrences are supported."
+          ]
+        }
+      ]
+    },
+    {
       "id": "polynomial-solving",
       "title": "Polynomial equations",
       "status": "available",

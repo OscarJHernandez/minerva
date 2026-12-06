@@ -41,6 +41,7 @@ from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.matrix import MatrixCalculusInput
 from minerva_engine.models import ExpressionInput, TensorInput
 from minerva_engine.ode import OdeAnalyzeInput, OdeNumericInput, OdeSolveInput
+from minerva_engine.recurrence import RecurrenceInput
 from minerva_knowledge import KnowledgeBase
 from minerva_knowledge.identities import (
     find_identities,
@@ -715,6 +716,63 @@ def run_effective_potential(
         checks,
         notes,
     )
+
+
+def run_recurrence(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    r = engine.solve_recurrence(
+        RecurrenceInput(
+            equation=spec["equation"],
+            sequence=spec["sequence"],
+            index=spec["index"],
+            conditions=spec.get("conditions") or [],
+            given=spec.get("given") or [],
+            assumptions=spec.get("assumptions") or {},
+        )
+    )
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok" and r.result_latex:
+        label = "General solution (a family)" if r.kind == "family" else "Solution"
+        outputs.append({"label": label, "latex": r.result_latex})
+        if r.restrictions_latex:
+            outputs.append({"label": "Valid where", "latex": r", \; ".join(r.restrictions_latex)})
+        for case in r.special_cases:
+            if case.status.value == "ok" and case.result_latex:
+                outputs.append(
+                    {
+                        "label": "Special case",
+                        "latex": case.result_latex,
+                        "text": f"where {case.relation_latex}, solved and checked separately",
+                    }
+                )
+        if r.roots_latex:
+            outputs.append({"label": "Characteristic roots", "latex": r", \; ".join(r.roots_latex)})
+        v = r.verification
+        if v is not None:
+            checks.append(
+                f"recurrence iterated at {r.checks.samples} parameter sample(s): "
+                f"{v.numeric_points_agreed} of {v.numeric_points_checked} values agree"
+            )
+        if r.checks.independent_constants is not None:
+            checks.append(f"constants independent: {r.checks.independent_constants}")
+        checks.append(
+            "substituted back (reported, never decides): "
+            + ("simplifies to 0" if v is not None and v.symbolic_zero else "not shown to be 0")
+        )
+    if r.reason:
+        notes.append(f"reason: {r.reason}")
+    if r.message:
+        notes.append(r.message)
+    inputs: list[dict[str, str]] = [
+        {"label": "Recurrence", "source": spec["equation"], "syntax": "latex"},
+        {"label": "Sequence, index", "text": f"{spec['sequence']}, {spec['index']}"},
+    ]
+    for condition in spec.get("conditions") or []:
+        inputs.append({"label": "Condition (the user's)", "source": condition, "syntax": "latex"})
+    for relation in spec.get("given") or []:
+        inputs.append({"label": "Relation (the user's)", "source": relation, "syntax": "latex"})
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
 def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
@@ -2243,6 +2301,7 @@ RUNNERS = {
     "lagrangian": run_lagrangian,
     "routh": run_routh,
     "effective_potential": run_effective_potential,
+    "recurrence": run_recurrence,
     "variation": run_variation,
     "invariants": run_invariants,
     "discovery": run_discovery,
