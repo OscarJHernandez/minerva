@@ -195,7 +195,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - Input layer (`engine notation/`, `agent/mathinput.py`, `agent/arguments.py`; `docs/agent-reliability.md`): what a
   model sends is read by code before a call is keyed or run, from closed lists, never by guessing. In order: shape
   repair (`arguments.repair_arguments`: a list of names sent as one string, one equation where a list is wanted, JSON
-  sent as text, a formula under `expression`, a number where text is wanted), transport cleaning
+  sent as text, a formula under `expression`, a number where text is wanted, a matrix's flat row-major `entries` reshaped to rows when
+  the length is exactly rows x cols (or n x n), a size dropped when it equals the shape of the entries; a mismatch is refused naming both shapes), transport cleaning
   (`mathinput.prepare_arguments` over `MATH_FIELDS`, the one list of formula arguments: markdown escapes `\*`, `$`/code
   fence wrappers, doubled backslashes, Unicode look-alikes, HTML entities, a leading `L =`/`H =`, Greek letters and
   dotted letters in the syntax of the tool; and, in a field read as text syntax only, a braced exponent as the parenthesised one:
