@@ -70,6 +70,10 @@ class InputCode(StrEnum):
     # in `given` must read `symbol = expression` (`recurrence.py`). Nothing is renamed or guessed.
     SEQUENCE_TERM_UNREADABLE = "sequence_term_unreadable"
     CONDITION_UNREADABLE = "condition_unreadable"
+    # `check_inequality`: the domain of every symbol is the user's (an interval or a sign assumption); a symbol with
+    # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
+    INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"
+    INEQUALITY_DOMAIN_UNREADABLE = "inequality_domain_unreadable"
 
 
 class NormalizationKind(StrEnum):

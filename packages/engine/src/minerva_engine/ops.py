@@ -640,6 +640,13 @@ def op_check_identity(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+# --- is a stated inequality true on the stated domain? --------------------------------
+def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
+    from .inequality_check import op_check_inequality as run
+
+    return run(payload)
+
+
 # --- formulas transcribed from an image ----------------------------------------------
 def op_read_formulas(payload: dict[str, Any]) -> dict[str, Any]:
     """Parse each transcribed formula strictly and show how it was read. Never simplifies."""
@@ -1046,6 +1053,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "features": op_features,
     "check_claims": op_check_claims,
     "check_identity": op_check_identity,
+    "check_inequality": op_check_inequality,
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,
