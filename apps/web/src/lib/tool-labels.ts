@@ -33,6 +33,7 @@ export const TOOL_LABEL: Record<string, string> = {
   evaluate_numeric: "Computing exactly from your numbers and checking independently",
   multivariate_normal: "Computing with the bivariate Normal and checking by quadrature",
   solve_polynomial: "Solving and verifying the roots",
+  limit: "Proposing a limit and checking it numerically against the original expression",
   minimal_polynomial: "Finding the minimal polynomial and checking it to 120 digits",
   analyze_lagrangian: "Deriving equations of motion and checking symmetries",
   integrate_motion: "Integrating the equations of motion and verifying the run",

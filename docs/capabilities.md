@@ -2332,6 +2332,79 @@ The minimal polynomial over the rationals (integer coefficients, degree, irreduc
 - **Status:** `unsupported`
 - Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic.
 
+### Limits
+
+*Available in:* chat, HTTP API.
+
+The limit of an expression as a variable tends to a finite point (two-sided, or from one side) or to plus or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic size, such as (1/N) sum of f(k/N). SymPy (or a leading term of a series, or the integral of the sum's limit shape) only proposes a value. It is shown only if the original expression, evaluated by mpmath at points approaching the target at two precisions, agrees with it: the error shrinks at a measured, consistent rate, a divergent value grows monotonically without slowing, and a Riemann sum's partial sums at explicit sizes extrapolate to it within a measured uncertainty. A two-sided limit is stated only if both sides were verified and agree; if both were verified and differ it does not exist. An oscillating expression such as sin(1/x) is never verified. A value a student claims can be checked: it is confirmed, shown to differ (a limit wrong by 1e-6 is caught), or reported as unconfirmed.
+
+**Limits**
+
+- The check is numerical evidence ("checked numerically"), never a proof; the measured rate and the error at the closest scale are measurements, not bounds.
+- A slowly convergent limit (an error that shrinks like 1/ln x) or a slowly divergent one (ln ln x) is not verified, even when it is true, rather than guessed.
+- The point is a finite real number, infinity or minus infinity, never a symbol. An integer variable tends only to infinity. Parameters are sampled from their declared assumptions (complex when none are declared).
+- A sum is supported only as a Riemann sum with its size N tending to infinity (one sum over k from a constant to a multiple of N, times a factor in N). Other sums, products, indexed data and infinite sums are refused with a reason.
+- Limits of functions of several variables, limits of sequences defined by recurrences, and limit superior or inferior are not covered.
+
+#### A two-sided limit at a point, checked on both sides
+
+- **Expression:** `\frac{1-\cos x}{x^2}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{2}$
+- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### A limit at infinity
+
+- **Expression:** `\left(1+\frac{1}{n}\right)^n` (LaTeX)
+- **Variable and point:** `n -> \infty` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\mathrm{e}$
+- **Check:** along the variable: $\mathrm{e}$ (sequence; error ~ distance^1.00, 1.038e-24 at 1e-24)
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### A Riemann sum with symbolic N, checked by partial sums at explicit sizes
+
+- **Expression:** `\frac{1}{N}\sum_{k=1}^{N}\frac{k^2}{N^2}` (LaTeX)
+- **Variable and point:** `N -> \infty` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{3}$
+- **Check:** along the variable: $\frac{1}{3}$ (partial sums; error ~ distance^1.00, 4.009e-51 at N=3200)
+- Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
+- N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
+
+#### A claimed value that is off by 1e-6 does not match
+
+- **Expression:** `\frac{1-\cos x}{x^2}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Claimed value:** `\frac{1}{2}+\frac{1}{1000000}` (LaTeX)
+- **Status:** `ok`
+- **Limit:** $\frac{1}{2}$
+- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- the claimed value does not match what was verified
+- Checked numerically against the original expression (evidence, not a proof).
+
+#### Two verified one-sided limits that differ, so the two-sided limit does not exist
+
+- **Expression:** `\frac{|x|}{x}` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `unsupported`
+- **Check:** from the right: $1$ (sequence; agrees, below 1e-125 at 1e-24)
+- **Check:** from the left: $-1$ (sequence; agrees, below 1e-125 at 1e-24)
+- The two-sided limit does not exist: the limit from the right and the limit from the left were each verified numerically and they differ.
+
+#### An oscillating expression has no limit and is never verified
+
+- **Expression:** `\sin\left(\frac{1}{x}\right)` (LaTeX)
+- **Variable and point:** `x -> 0` (LaTeX)
+- **Status:** `not_verified`
+- from the right: not verified (no_candidate)
+- from the left: not verified (no_candidate)
+- No single value was found (the values may oscillate, or approach different values); nothing is claimed.
+
 ### Creative telescoping for integrals with a parameter
 
 *Available in:* workbench, chat, HTTP API.

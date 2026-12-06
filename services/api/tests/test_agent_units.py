@@ -241,6 +241,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "differentiate",
             "time_derivative",
             "series",
+            "limit",  # a numerically checked limit of an expression or a Riemann sum
             "integrate",
             "matrix_calculus",
             "geometry",

@@ -1077,6 +1077,10 @@ EXCLUDED_WITH_REASON: dict[str, str] = {
         "a plot is a picture of samples, not an equation, and not proof; nothing in it is numbered, so no "
         "handle, no `@eN` and no `@rN`"
     ),
+    "limit": (
+        "a limit is a numerically checked statement about a variable, a point and a direction; its bare value "
+        "(`1/2`, `\\infty`) would lose all three, so it gets no number, no `@eN` and no `@rN`"
+    ),
     "multivariate_normal": (
         "a mean vector, a covariance matrix and a density, shown together and checked by quadrature of the "
         "printed density; not numbered yet (a number would name a vector or matrix, which `@eN` cannot carry "

@@ -65,6 +65,8 @@ REFERENCEABLE_TOOLS = frozenset(
 # card returned (`mvn_tools.MODEL_LINE`) instead.
 # `minimal_polynomial` is NOT referenceable: its number is exact input and its result is a polynomial equation `P(x) = 0`
 # that is numbered (`@eN`, a name, no restrictions to carry); a follow-up sends the polynomial or the numbers again.
+# `limit` is NOT referenceable: its value is a numerically checked statement about one variable, point and direction,
+# and a bare `@rN` of `1/2` or `\infty` would drop all three; a follow-up re-sends the expression and the point.
 # `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
 # nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
 # `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name

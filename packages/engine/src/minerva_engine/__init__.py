@@ -31,6 +31,7 @@ from .integrate import IntegrateResult, IntegrateVerification, QuadratureVerific
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
 from .latexparse import parse_latex
+from .limit import LimitCheck, LimitInput, LimitResult, LimitVerification, SideResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDecl
 from .models import (
     Applicability,
@@ -144,7 +145,11 @@ __all__ = [
     "InvariantReport",
     "IsolateResult",
     "LagrangianReport",
+    "LimitCheck",
     "LimitError",
+    "LimitInput",
+    "LimitResult",
+    "LimitVerification",
     "Limits",
     "MatrixCalculusInput",
     "MatrixCalculusResult",
@@ -190,6 +195,7 @@ __all__ = [
     "SeriesTerm",
     "SeriesTermEvidence",
     "SeriesVerification",
+    "SideResult",
     "SimplifyResult",
     "Solution",
     "SolveReport",

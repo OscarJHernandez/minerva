@@ -471,6 +471,18 @@ Algebraic numbers. "The polynomial with integer coefficients whose roots are ...
    so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
 """,
     ),
+    "limit": (
+        """\
+Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n -> infinity, the limit of a
+   Riemann sum): call `limit` with only the expression in `latex` (no \\lim), the `variable` and the `point`, and
+   never state a limit from memory. Use `direction` only when the user names a side; a two-sided limit is
+   checked on both. `claimed` is a value the USER stated: never invent one. Word a result as "checked
+   numerically", never proved, and quote the rate or error it reports only as a measurement. If it says the limit
+   does not exist, give the two one-sided values it verified; if it is `not_verified` or `unsupported`, say so and
+   give no value (an oscillating expression such as sin(1/x) has no limit, and a slowly convergent one may not
+   be verified). For a Riemann sum send the sum itself with its size as the variable and the point \\infty.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -510,11 +522,12 @@ GROUP_ROUTER: dict[str, str] = {
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "numeric": "arithmetic on given data: `evaluate_numeric`.",
+    "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
-    "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations, perturbation series",
+    "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
     "matrix": "matrices: noncommuting products, exponentials, derivatives, gradients, Jacobians and Hessians",
@@ -525,12 +538,13 @@ GROUP_SUMMARY: dict[str, str] = {
     "distributions": "Dirac delta and Heaviside functions",
     "identity": "is an equation an identity",
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
-    "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums, accuracy targets",
+    "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "numeric": "exact arithmetic on given data (means, fits, distances)",
     "algebraic": "minimal polynomials of algebraic numbers",
+    "limit": "limits, Riemann sums",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -559,6 +573,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
     "numeric": ("evaluate_numeric",),
+    "limit": ("limit",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
@@ -578,6 +593,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
+    "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
 }
 

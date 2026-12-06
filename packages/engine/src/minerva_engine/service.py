@@ -24,6 +24,7 @@ from .inequality_check import DomainInterval, InequalityResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
+from .limit import LimitInput, LimitResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDiagnostics, MatrixStage
 from .models import (
     ExpressionInput,
@@ -867,6 +868,22 @@ class Engine:
         report = SolveReport(**outcome.value)
         report.duration_ms = ms
         return report
+
+    def limit(self, request: LimitInput) -> LimitResult:
+        """The limit of an expression (or of a Riemann sum with symbolic size) at a point, shown only if an
+        independent numerical check of the original expression agrees; sandboxed."""
+        outcome, ms = self._run("limit", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LimitResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = LimitResult(**outcome.value)
+        result.duration_ms = ms
+        return result
 
     def algebraic(
         self,

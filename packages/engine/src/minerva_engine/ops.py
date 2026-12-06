@@ -256,6 +256,14 @@ def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- limits ------------------------------------------------------------------------------
+def op_limit(payload: dict[str, Any]) -> dict[str, Any]:
+    from .limit import LimitInput
+    from .limit import limit as run
+
+    return run(LimitInput(**payload["input"]), Limits(**payload["limits"])).model_dump(mode="json")
+
+
 # --- differentiate ---------------------------------------------------------------------
 def op_differentiate(payload: dict[str, Any]) -> dict[str, Any]:
     from .differentiate import DiffVariable, differentiate
@@ -1058,6 +1066,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "read_formulas": op_read_formulas,
     "solve": op_solve,
     "algebraic": op_algebraic,
+    "limit": op_limit,
     "differentiate": op_differentiate,
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,

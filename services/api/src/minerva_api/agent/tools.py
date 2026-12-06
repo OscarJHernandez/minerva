@@ -4929,6 +4929,8 @@ SCALAR_TOOLS = frozenset(
         "approximation",
         # evaluates its `latex` with every symbol replaced by a number: a declared matrix would be read as one
         "evaluate_numeric",
+        # samples parameters as commuting numbers to check the candidate limit against the original expression
+        "limit",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
     }
@@ -5325,6 +5327,26 @@ TOOLS["minimal_polynomial"] = Tool(
     "polynomial without it.",
     MinimalPolynomialArgs,
     run_minimal_polynomial,
+)
+
+
+from .limit_tools import LimitArgs, run_limit  # noqa: E402
+
+TOOLS["limit"] = Tool(
+    "limit",
+    "The limit of an expression as a variable tends to a finite point (two-sided, or from the right or left) "
+    "or to infinity or minus infinity, and the limit as N tends to infinity of a Riemann sum with symbolic "
+    "size, such as (1/N) sum_{k=1}^{N} f(k/N). Send only the expression in `latex` (no \\lim), the variable and "
+    "the point. A value is shown only if an independent numerical check of the ORIGINAL expression agrees "
+    "(the error shrinks at a measured rate at two precisions; a divergent limit grows monotonically; a "
+    "Riemann sum's partial sums at explicit sizes extrapolate to it): word it 'checked numerically', never "
+    "'proved'. A two-sided limit is stated only if both one-sided limits were verified and agree; if both "
+    "were verified and differ it does not exist. An oscillating expression (sin(1/x)) is never verified, and "
+    "a slowly convergent one may not be. `claimed` is a value the USER stated, to be checked: never invent "
+    "one. Refuses (with a reason) a point that is not a number or infinity, a sum that is not a Riemann "
+    "sum, and a candidate the check did not confirm.",
+    LimitArgs,
+    run_limit,
 )
 
 

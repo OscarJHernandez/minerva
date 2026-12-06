@@ -51,6 +51,7 @@ class Card(BaseModel):
         "plot",
         "numeric",
         "algebraic",
+        "limit",
         "geometry",
         "vector",
         "distribution",
