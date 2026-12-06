@@ -87,7 +87,7 @@ engine. "Oracle" is the independent check named in `AGENTS.md`.
 | `ode_solve_symbolic` | ode | 3 / 3 | residual with numerical derivatives | "no closed form found" is not "none" | `reference_benchmark` problem |
 | `ode_solve_numerical` | ode | 3 / 3 | second integrator, refinement, integral defect | an approximation on the interval | `reference_benchmark` problem |
 | `variation` | variation | 4 / 3 | finite differences of the original action | numerical evidence, never a proof | `variational/benchmark.py` |
-| `matrix_calculus` | matrix | 8 / 5 | `mpmath.expm`, quadrature, central differences on random matrices | never assumes commuting or invertible | `matrix-benchmark`, wrong-merge tests |
+| `matrix_calculus` | matrix | 8 / 5 | `mpmath.expm`, quadrature, central differences on random matrices; action `identity`: both sides at random real matrices of the declared sizes and structure, a disagreement confirmed at 80 digits | never assumes commuting or invertible; an undeclared name is refused, never read as a number; `identity` is evidence for the declared sizes, not a proof | `matrix-benchmark`, wrong-merge tests, a wrong twin for every accepted identity (`test_matrix_identity.py`) |
 | `vector_calculus` | vector | 8 / 8 | independent Cartesian numerical evaluation | nothing assumed smooth | `vector/benchmark.py` |
 | `electromagnetism` | vector | 5 / 5 | two methods that must agree, exact-solution consistency | premises are the user's | `vector/benchmark.py` |
 | `geometry` | geometry | 2 / 0 | numerical recomputation and identity legs | Levi-Civita only; no reference call | `geometry/benchmark.py` |

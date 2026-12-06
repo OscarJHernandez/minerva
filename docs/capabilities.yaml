@@ -3600,6 +3600,57 @@ capabilities:
         action: gradient
         variable: X
 
+  - id: matrix-identities
+    title: Matrix identities with inverses, transposes and determinants
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Whether a stated equation between matrix expressions holds, such as the Woodbury identity or
+      `det(U L U^T) = l_1 l_2 l_3`, checked at random real matrices of the declared sizes and structure (symmetric,
+      positive definite, diagonal, orthogonal, identity, or explicit entries with symbolic parameters) at 40 digits.
+      A disagreement is confirmed at 80 digits before it is reported, and a sign flipped in the identity, a missing
+      inverse or a reordered product is rejected.
+    limits:
+      - Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
+      - Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
+      - An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+      - Evidence for the declared sizes and structure, not a proof; over the real numbers.
+    examples:
+      - id: woodbury-identity
+        title: The Woodbury identity
+        op: matrix
+        format: text
+        input: "inv(A + U*C*V) = inv(A) - inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)"
+        matrices:
+          - { name: A, rows: 3, cols: 3 }
+          - { name: U, rows: 3, cols: 2 }
+          - { name: C, rows: 2, cols: 2 }
+          - { name: V, rows: 2, cols: 3 }
+        invertible: [A, C]
+        action: identity
+      - id: woodbury-wrong-sign
+        title: The same identity with a sign flipped is not one
+        op: matrix
+        format: text
+        input: "inv(A + U*C*V) = inv(A) + inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)"
+        matrices:
+          - { name: A, rows: 3, cols: 3 }
+          - { name: U, rows: 3, cols: 2 }
+          - { name: C, rows: 2, cols: 2 }
+          - { name: V, rows: 2, cols: 3 }
+        invertible: [A, C]
+        action: identity
+      - id: determinant-of-orthogonal-conjugate
+        title: The determinant of U L U^T for an orthogonal U and a diagonal L
+        op: matrix
+        format: text
+        input: "det(U*L*transpose(U)) = l_1*l_2*l_3"
+        matrices:
+          - { name: U, rows: 3, cols: 3, structure: orthogonal }
+          - { name: L, entries: [["l_1", "0", "0"], ["0", "l_2", "0"], ["0", "0", "l_3"]] }
+        action: identity
+
   - id: cadabra
     title: Cadabra integration
     status: planned

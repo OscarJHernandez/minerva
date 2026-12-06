@@ -4214,6 +4214,57 @@ Derivatives of scalar functions of vectors and matrices, such as the Gaussian lo
 - Refused (invertibility_not_declared).
 - X must be declared invertible: the derivative needs its inverse
 
+### Matrix identities with inverses, transposes and determinants
+
+*Available in:* chat, HTTP API.
+
+Whether a stated equation between matrix expressions holds, such as the Woodbury identity or `det(U L U^T) = l_1 l_2 l_3`, checked at random real matrices of the declared sizes and structure (symmetric, positive definite, diagonal, orthogonal, identity, or explicit entries with symbolic parameters) at 40 digits. A disagreement is confirmed at 80 digits before it is reported, and a sign flipped in the identity, a missing inverse or a reordered product is rejected.
+
+**Limits**
+
+- Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
+- Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
+- An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+- Evidence for the declared sizes and structure, not a proof; over the real numbers.
+
+#### The Woodbury identity
+
+- **Expression:** `inv(A + U*C*V) = inv(A) - inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)` (plain text)
+- **Matrix:** `A: 3 by 3, entries not given`
+- **Matrix:** `U: 3 by 2, entries not given`
+- **Matrix:** `C: 2 by 2, entries not given`
+- **Matrix:** `V: 2 by 3, entries not given`
+- **Status:** `ok`
+- **Verified equation:** $\left(A + U C V\right)^{-1} = A^{-1} - A^{-1} U \left(C^{-1} + V A^{-1} U\right)^{-1} V A^{-1}$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: A + U*C*V is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Assumes: inv(C) + V*inv(A)*U is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
+
+#### The same identity with a sign flipped is not one
+
+- **Expression:** `inv(A + U*C*V) = inv(A) + inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)` (plain text)
+- **Matrix:** `A: 3 by 3, entries not given`
+- **Matrix:** `U: 3 by 2, entries not given`
+- **Matrix:** `C: 2 by 2, entries not given`
+- **Matrix:** `V: 2 by 3, entries not given`
+- **Status:** `not_verified`
+- Refused (not_an_identity).
+- The two sides differ at random real matrices of the declared sizes (relative gap 1.9, confirmed at 80 digits): this is not an identity for these declarations. It may still hold for special matrices that were not declared.
+
+#### The determinant of U L U^T for an orthogonal U and a diagonal L
+
+- **Expression:** `det(U*L*transpose(U)) = l_1*l_2*l_3` (plain text)
+- **Matrix:** `U: 3 by 3, orthogonal, entries not given`
+- **Matrix:** `L = [l_1, 0, 0; 0, l_2, 0; 0, 0, l_3]`
+- **Status:** `ok`
+- **Verified equation:** $\det\left(U L U^{\top}\right) = l_1 l_2 l_3$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: L is symmetric (from the entries).
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
+
 ## Using Minerva
 
 How to reach the tools, through the chat, photos of equations and the workbench.

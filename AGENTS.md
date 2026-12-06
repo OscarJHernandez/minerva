@@ -1268,7 +1268,28 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `test_argument_corruption.py` because the PR-tier benchmark has no gradient reference call); any other `^T` is refused with "write
   transpose(m)". LaTeX in a gradient call is refused with the plain-text form (`mexpr.plain_text_form`, a hint, never run), and a definition list
   or an equation (`Sigma = ..., m = ...`) with "send one expression; define Sigma as a matrix or substitute it". `logdet` means log |det|. The symbolic leg is not run.
-  Matrix-valued functions have no gradient here (`non_scalar_gradient`).
+  Matrix-valued functions have no gradient here (`non_scalar_gradient`). Python reserved words are names here (`lambda`,
+  `in`: `mexpr._KEYWORD`), `eye(n)` is the identity, and text that does not read says where a `*` is missing (`unreadable_message`).
+  `assumptions: {"X": ["real"]}` for a declared matrix of a gradient/jacobian/hessian/identity call is dropped by
+  `arguments._real_matrices` (a shown normalization: those actions are real already); any other assumption on a matrix stays refused.
+- Matrix identities (`matrix/identity.py`, action `identity` of `matrix_calculus`, plain text, one equation `lhs = rhs`):
+  whether an equation with `inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)` holds at random real matrices of the declared
+  sizes and structure (`symmetric`, `positive_definite`, `structure` identity/diagonal/orthogonal for an abstract square matrix, or explicit
+  entries with symbolic parameters sampled as nonzero reals), at 40 digits, six usable points; a disagreement counts only if it
+  survives 80 digits (`not_an_identity`), a point where an inverse does not exist is skipped and never counted (fewer than six:
+  `too_few_points`, never agreement), and the result is `evaluated=false`, `result_kind: identity`, never numbered or reused. It is evidence for
+  the declared sizes and structure, not a proof (`symbolic_zero` None); 1x1 matrices behave as numbers and the result says so. **A name
+  that is neither a declared matrix, a parameter of an explicit entry nor a scalar with an assumption is refused
+  (`undeclared_matrix_name`)**: reading an undeclared matrix as a number accepts `S A S = A S S`. An inverse of a declared matrix
+  needs it in `invertible` (or positive definite/orthogonal/identity, or numeric entries that show it); a sum or product inside `inv` is checked where it exists.
+  `commuting`, `self_commuting` and `depends_on` are refused, not ignored. `structure` is read by `identity` only: every other
+  action refuses it (`matrix_structure_unsupported`), and the actions that read LaTeX (`evaluate`, `simplify`, `differentiate`, `integrate`,
+  `evolve`) refuse `inv(`, `transpose(`, `\operatorname{inv}`, `^T`, `^{-1}` of a matrix and `\mathbf` with a typed diagnostic
+  (`matrix_function_unsupported`) naming `identity` and `gradient`: before this, `inv(Q)*Q` was read as the letters i, n, v and Q and shown
+  as "verified". `matrix_calculus` keeps no declaration between calls: a name the conversation declared as a matrix and this call uses
+  without declaring is refused (`tools._redeclare_refusal`, `undeclared_matrix_name`) with the matrix to add. A 1x1 product (`H Q H^T`) plus a
+  declared 1x1 matrix (`R`) is one number, and `inv`/`transpose`/`tr`/`det` of such a number is read as that number's reciprocal or itself.
+  Wrong twins (a sign, a missing inverse, a reordered product, a generic matrix where orthogonal is needed) are in `test_matrix_identity.py`.
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
   `integrate`/`summation` (a size parameter is fitted from exact sums and verified at further sizes) and are shown only if

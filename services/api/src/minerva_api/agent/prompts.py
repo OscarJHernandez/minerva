@@ -266,7 +266,8 @@ For matrices (noncommuting products, matrix exponentials, matrix derivatives and
    only the user may choose: ask for it, never pick one. If the card says evaluated=NO, the result is an
    equation, a representation or a numerical approximation: say which, say that nothing was evaluated in
    closed form, and do not present it as entries or as a proof. Only `verified` results are shown; a numeric
-   check is evidence, not proof.\
+   check is evidence, not proof. A stated equation with inverses, transposes or determinants (Woodbury,
+   Kalman, det(U L U^T)) is checked with action `identity` (plain text, every matrix declared in this call).\
 """,
     ),
     "vector": (

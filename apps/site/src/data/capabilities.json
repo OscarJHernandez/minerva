@@ -12144,6 +12144,143 @@
       ]
     },
     {
+      "id": "matrix-identities",
+      "title": "Matrix identities with inverses, transposes and determinants",
+      "status": "available",
+      "group": "statistics",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Whether a stated equation between matrix expressions holds, such as the Woodbury identity or `det(U L U^T) = l_1 l_2 l_3`, checked at random real matrices of the declared sizes and structure (symmetric, positive definite, diagonal, orthogonal, identity, or explicit entries with symbolic parameters) at 40 digits. A disagreement is confirmed at 80 digits before it is reported, and a sign flipped in the identity, a missing inverse or a reordered product is rejected.",
+      "limits": [
+        "Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.",
+        "Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.",
+        "An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.",
+        "Evidence for the declared sizes and structure, not a proof; over the real numbers."
+      ],
+      "examples": [
+        {
+          "id": "woodbury-identity",
+          "title": "The Woodbury identity",
+          "op": "matrix",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "inv(A + U*C*V) = inv(A) - inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)",
+              "syntax": "text"
+            },
+            {
+              "label": "Matrix",
+              "source": "A: 3 by 3, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "U: 3 by 2, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "C: 2 by 2, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "V: 2 by 3, entries not given"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Verified equation",
+              "latex": "\\left(A + U C V\\right)^{-1} = A^{-1} - A^{-1} U \\left(C^{-1} + V A^{-1} U\\right)^{-1} V A^{-1}"
+            }
+          ],
+          "checks": [
+            "numeric check agreed at 6 of 6 random samples"
+          ],
+          "notes": [
+            "Method: Identity at random matrices of the declared sizes (identity_check).",
+            "Assumes: A + U*C*V is invertible where it is evaluated: points where it is singular were skipped, never counted.",
+            "Assumes: inv(C) + V*inv(A)*U is invertible where it is evaluated: points where it is singular were skipped, never counted.",
+            "Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof."
+          ]
+        },
+        {
+          "id": "woodbury-wrong-sign",
+          "title": "The same identity with a sign flipped is not one",
+          "op": "matrix",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "inv(A + U*C*V) = inv(A) + inv(A)*U*inv(inv(C) + V*inv(A)*U)*V*inv(A)",
+              "syntax": "text"
+            },
+            {
+              "label": "Matrix",
+              "source": "A: 3 by 3, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "U: 3 by 2, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "C: 2 by 2, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "V: 2 by 3, entries not given"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Refused (not_an_identity).",
+            "The two sides differ at random real matrices of the declared sizes (relative gap 1.9, confirmed at 80 digits): this is not an identity for these declarations. It may still hold for special matrices that were not declared."
+          ]
+        },
+        {
+          "id": "determinant-of-orthogonal-conjugate",
+          "title": "The determinant of U L U^T for an orthogonal U and a diagonal L",
+          "op": "matrix",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "det(U*L*transpose(U)) = l_1*l_2*l_3",
+              "syntax": "text"
+            },
+            {
+              "label": "Matrix",
+              "source": "U: 3 by 3, orthogonal, entries not given"
+            },
+            {
+              "label": "Matrix",
+              "source": "L = [l_1, 0, 0; 0, l_2, 0; 0, 0, l_3]"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Verified equation",
+              "latex": "\\det\\left(U L U^{\\top}\\right) = l_1 l_2 l_3"
+            }
+          ],
+          "checks": [
+            "numeric check agreed at 6 of 6 random samples"
+          ],
+          "notes": [
+            "Method: Identity at random matrices of the declared sizes (identity_check).",
+            "Assumes: L is symmetric (from the entries).",
+            "Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof."
+          ]
+        }
+      ]
+    },
+    {
       "id": "cadabra",
       "title": "Cadabra integration",
       "status": "planned",
