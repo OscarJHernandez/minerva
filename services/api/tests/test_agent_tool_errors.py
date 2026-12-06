@@ -171,13 +171,13 @@ def test_differentiating_an_integral_over_an_unknown_curve_says_what_is_not_supp
     out = execute("differentiate", {"latex": latex, "variables": [{"name": "y_0"}]}, ctx)
     assert out.status == "parse_error" and out.known_latex == []
     assert "prime" in out.for_model and "variation" in out.for_model
-    assert "evaluate it with `integrate`" in out.for_model
-    assert "do not carry out the differentiation yourself" in out.for_model
+    assert "`parameter` (Leibniz rule)" in out.for_model
+    assert "Do not carry out the differentiation yourself" in out.for_model
     # no hint for an input that has no integral
     plain = execute(
         "differentiate", {"latex": r"\frac{dx}{dy} + 1", "variables": [{"name": "y"}]}, ctx
     )
-    assert "evaluate it with `integrate`" not in plain.for_model
+    assert "`parameter` (Leibniz rule)" not in plain.for_model
 
 
 # --- argument-shape hints must teach the schema's own names -----------------------------------------

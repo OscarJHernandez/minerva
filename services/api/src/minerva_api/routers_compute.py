@@ -509,7 +509,9 @@ def integrate(
     _check_links(db, user, body)
     _guard_continuation_domain(db, user, body)
     expression = _expr(body)
-    result = engine.integrate(expression, body.variable, body.lower, body.upper, body.strategy)
+    result = engine.integrate(
+        expression, body.variable, body.lower, body.upper, body.strategy, body.parameter
+    )
     log.info(
         "compute",
         operation="integrate",

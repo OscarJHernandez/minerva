@@ -219,10 +219,31 @@ export interface IntegrateResult {
   notes: string[];
   message: string;
   duration_ms: number;
-  result_kind?: "closed_form" | "numeric";
+  result_kind?: "closed_form" | "numeric" | "representation";
   numeric_error?: string | null;
   strategy?: StrategyReport | null;
   calculation_id?: string | null;
+  /** Differentiation under the integral sign: the parameter, the Leibniz parts and their check. */
+  parameter?: string | null;
+  representation_latex?: string | null;
+  leibniz?: LeibnizReport | null;
+}
+
+export interface LeibnizReport {
+  parameter: string;
+  upper_term_latex: string;
+  lower_term_latex: string;
+  integral_latex: string;
+  integral_evaluated: boolean;
+  integral_value_latex: string | null;
+  established: string[];
+  verification: {
+    method: string;
+    points_checked: number;
+    points_agreed: number;
+    passed: boolean;
+    note: string;
+  };
 }
 
 export type MatrixAction =
