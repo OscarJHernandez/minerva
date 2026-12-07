@@ -75,6 +75,7 @@ from .ode import (
     OdeSolution,
     OdeSolveInput,
 )
+from .operation_evidence import OperationEvidence
 from .ops import apply_rule, parse_expression, verify_rule
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
@@ -173,6 +174,7 @@ __all__ = [
     "OdeNumericReport",
     "OdeSolution",
     "OdeSolveInput",
+    "OperationEvidence",
     "ParseError",
     "PerturbationReport",
     "Pins",

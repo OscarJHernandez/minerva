@@ -177,6 +177,25 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   lists is `unverified` with a plain reason, never `unparsed`; a wrong value stays unchecked (never contradicted). A label
   that could be a power (`e^{i\\pi}`, `x_i^n`: no spacer, no upper index followed by a lower one) is read as one only if the
   parser cannot read it or a verified row has its kernel; digits are never indices. Wrong twins in `test_claim_evidence.py`.
+  A sixth kind is a derivative or integral restated in the notation of its operation (`claim_evidence`'s sibling
+  `operation_evidence.py`, `OperationEvidence`, built by `run_differentiate` / `run_integrate` from the engine's own
+  result into `ToolOutput.operation` / `TraceStep.operation`, read by `loop.operation_evidence` and
+  `turn_context._prior_evidence`): `\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}`, `\int x\cos x\,dx = F + C`,
+  `\int_a^b f\,dx = V` is `supported` (`evidence_rule: "operation"`) only if a *verified* call of the same kind has the
+  same variable and order (or the same bounds), its expression equals the operand by an exact symbolic zero (never a
+  sample) and every other side is equivalent to its result (rule 1's check). This is the ONLY place claim text may read
+  derivative or integral notation: a closed grammar (`\frac{d}{dx}`, `\frac{d^{n}}{dx^{n}}`, `\frac{\partial}{\partial x}`, one
+  operand; `\int E\,dx`, `\int_a^b E\,dx`), never for a tool, and `\frac{dx}{dy}` stays unread (so `ParseError` for every
+  tool). Not read: primes, subscript partials (`u_{xx}`), the `\partial V/\partial T|_P` form, mixed partials, an operator
+  whose scope is a sum, a symbol declared `d`, a matrix or vector name, an operand with another integral or differential.
+  `d/dx` is linked as the *partial* derivative the tool computed (it says so); `time_derivative` makes no record.
+  An antiderivative may carry one arbitrary constant (`+ C`: a symbol the integrand and result lack) or none; a numeric
+  offset, a symbol the integrand has, or any constant on a definite integral stays unchecked. The call's restrictions (own,
+  inherited, an integral's convergence conditions) travel with the match; it is `symbolic` only if the tool's check was a
+  symbolic zero (an antiderivative's) and the link was one, otherwise numerical (derivative and definite checks never are).
+  A wrong value, variable, expression, order or bounds, and a call that was not verified, stay unchecked, never
+  contradicted. A step with `unverified_inputs` registers no record. Wrong twins: `test_claim_evidence.py`,
+  `services/api/tests/test_operation_claims_agent.py`.
   Because discovery constants now carry the `conserved` role, rule (3) also links `K = <the C_4 expression>`; its wrong
   twins (a sign, a 1e-6 factor, a dropped term) are in `test_claim_evidence.py`. The evaluation harness hands the claim
   check the earlier turns' verified results (`prior_evidence`) as the chat route does.

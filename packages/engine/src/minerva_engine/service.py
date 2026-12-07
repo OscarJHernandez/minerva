@@ -54,6 +54,7 @@ from .ode import (
     OdeStage,
 )
 from .ode.models import OdeNumericInput, OdeNumericReport
+from .operation_evidence import OperationEvidence
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
     ConstantCandidate,
@@ -812,6 +813,7 @@ class Engine:
         vectors: list[str] | None = None,
         evidence: list[ClaimEvidence] | None = None,
         series: list[SeriesEvidence] | None = None,
+        operations: list[OperationEvidence] | None = None,
     ) -> list[ClaimCheck]:
         """Numerically test equations written by the model. Failures leave claims unchecked.
 
@@ -834,6 +836,7 @@ class Engine:
                 "vectors": sorted(vectors or []),
                 "evidence": [e.model_dump() for e in evidence or []],
                 "series": [s.model_dump() for s in series or []],
+                "operations": [o.model_dump() for o in operations or []],
             },
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from fastapi.concurrency import run_in_threadpool
-from minerva_engine import ClaimEvidence, SeriesEvidence, trace_scope
+from minerva_engine import ClaimEvidence, OperationEvidence, SeriesEvidence, trace_scope
 from minerva_engine.notation.models import Normalization
 from minerva_engine.sandbox import cancel_event
 
@@ -1512,6 +1512,9 @@ async def _run_turn(
                         ),
                     ]
                     output.known_latex = []
+                    output.operation = (
+                        None  # a link would present it as the call's own verified statement
+                    )
                 result_id = (
                     store.register(
                         call.name,
@@ -1569,6 +1572,7 @@ async def _run_turn(
                         verified_latex=list(output.known_latex),
                         quoted=dict(output.quoted_latex),
                         series=output.series if output.status == "ok" else None,
+                        operation=output.operation if output.status == "ok" else None,
                     )
                 )
                 tracer.emit(
@@ -2086,6 +2090,39 @@ def series_evidence(
     return found[-MAX_EVIDENCE:]
 
 
+def operation_evidence(
+    trace: Sequence[TraceStep], prior: Sequence[Mapping[str, Any]] = ()
+) -> list[OperationEvidence]:
+    """The derivatives and integrals tools verified in this conversation, newest last (`operation_evidence.py`).
+
+    Read from the typed record the tool stored (`TraceStep.operation`), never from the model's text or the card. The
+    restrictions of the step (its own and the ones it inherited from a reused result) join the record's own
+    (an integral's convergence conditions)."""
+    rows: list[Mapping[str, Any]] = [*prior, *(step.model_dump() for step in trace)]
+    found: list[OperationEvidence] = []
+    for row in rows:
+        record = row.get("operation")
+        if not isinstance(record, Mapping) or row.get("repeated"):
+            continue
+        if row.get("status") not in ("ok", None):
+            continue
+        try:
+            own = [str(r) for r in record.get("restrictions") or []]
+            more = [str(r) for r in row.get("restrictions") or [] if str(r) not in own]
+            found.append(
+                OperationEvidence(
+                    **{
+                        **record,
+                        "source": str(row.get("result_id") or ""),
+                        "restrictions": [*own, *more],
+                    }
+                )
+            )
+        except ValueError:
+            continue  # a malformed stored record contributes nothing
+    return found[-MAX_EVIDENCE:]
+
+
 def _supported_note(result: Any) -> str:
     if result.evidence_rule == "series":
         return f"{result.detail}."
@@ -2206,6 +2243,7 @@ async def check_model_claims(
         sorted(said_vectors | set(prior_vectors) | vector_names(trace)),
         claim_evidence(trace, prior_evidence),
         series_evidence(trace, prior_evidence),
+        operation_evidence(trace, prior_evidence),
     )
     report: list[ClaimDebug] = []
     for segment, result in zip(pending, results, strict=True):

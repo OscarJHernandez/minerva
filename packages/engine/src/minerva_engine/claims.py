@@ -47,6 +47,7 @@ from .errors import MinervaMathError
 from .indexed.guard import contains_indexed
 from .latexparse import _GREEK, parse_latex
 from .models import ALLOWED_ASSUMPTIONS, Limits
+from .operation_evidence import OperationEvidence, OperationIndex
 from .restrictions import domain_restrictions
 from .verify import verify_equal
 
@@ -125,6 +126,7 @@ def check_claims(
     vectors: Sequence[str] = (),
     evidence: Sequence[ClaimEvidence] = (),
     series: Sequence[SeriesEvidence] = (),
+    operations: Sequence[OperationEvidence] = (),
 ) -> list[ClaimCheck]:
     """Check equations in order. `relations` are formulas stated earlier in the conversation: the
     ones that are definitions (`\\theta = \\phi + \\omega t`) are used by substitution. Each checked
@@ -134,10 +136,18 @@ def check_claims(
     declared as vector fields: the same rule applies, and so does the notation (`\\nabla`, bold or
     arrowed letters, `\\times` between non-numerals), which is never sampled whatever the names. `series` are
     the Taylor series tools verified in the conversation: a claim that restates one is linked to it, and the
-    centre and error locations of one are parameters, not definitions (see the module docstring)."""
+    centre and error locations of one are parameters, not definitions (see the module docstring). `operations` are
+    the derivatives and integrals tools verified: a claim `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` that restates one
+    is linked to it (`operation_evidence.py`)."""
     clean, noncommutative = clean_assumptions(assumptions)
     checker = ClaimChecker(
-        clean, limits, frozenset(matrices) | noncommutative, frozenset(vectors), evidence, series
+        clean,
+        limits,
+        frozenset(matrices) | noncommutative,
+        frozenset(vectors),
+        evidence,
+        series,
+        operations,
     )
     for relation in relations:
         checker.learn(relation)
@@ -415,6 +425,7 @@ class ClaimChecker:
         vectors: frozenset[str] = frozenset(),
         evidence: Sequence[ClaimEvidence] = (),
         series: Sequence[SeriesEvidence] = (),
+        operations: Sequence[OperationEvidence] = (),
     ) -> None:
         self.assumptions = assumptions
         self.limits = limits
@@ -422,6 +433,7 @@ class ClaimChecker:
         self.vectors = vectors
         self.evidence = EvidenceIndex(list(evidence), assumptions, limits) if evidence else None
         self.series = SeriesIndex(list(series), limits) if series else None
+        self.operations = OperationIndex(list(operations), limits) if operations else None
         # `g(x) = expression` as stated in the conversation (latest wins): only a series claim written `g(x) = ...` reads it
         self.function_definitions: dict[tuple[str, str], str] = {}
         # symbol -> (right side with earlier definitions substituted, its text, texts it was built on)
@@ -540,6 +552,9 @@ class ClaimChecker:
         sides = split_equation(latex)
         if sides is None:
             return ClaimCheck(status="not_an_equation")
+        restated = self._match_operation(latex, sides)
+        if restated is not None:
+            return restated
         if self._is_vector(latex):
             if _LEIBNIZ.search(latex) and not self._is_vector(re.sub(r"\\partial\b", "", latex)):
                 # a plain derivative (`\partial` is also a vector-calculus command): say which it is
@@ -642,6 +657,34 @@ class ClaimChecker:
             status="not_identity",
             detail=f"not an identity ({detail}); it may still be an equation to solve or a definition",
             kind="identity",
+        )
+
+    def _match_operation(self, latex: str, sides: list[str]) -> ClaimCheck | None:
+        """`supported` if the claim restates a derivative or integral a tool verified in the operator's own notation
+        (`operation_evidence.py`): the only place that notation is read, and only against a verified call."""
+        if self.operations is None or "d" in self.assumptions or not self.operations.reads(sides):
+            return None
+        text = _text(latex)
+        if (
+            mentions_name(text, self.matrices)
+            or mentions_name(text, self.vectors)
+            or _TRANSPOSE.search(text)
+            or _DISTRIBUTION_NOTATION.search(text)
+            or self._is_vector(re.sub(r"\\partial\b", "", text))
+        ):
+            return None
+        found = self.operations.match(sides)
+        if found is None:
+            return None
+        where = f" ({found.source})" if found.source else ""
+        return ClaimCheck(
+            status="supported",
+            detail=f"{found.detail}{where}",
+            kind="relation",
+            evidence_source=found.source or None,
+            evidence_rule=found.rule,
+            evidence_basis=found.basis,
+            restrictions=list(found.restrictions),
         )
 
     def _match_series(self, sides: list[str]) -> ClaimCheck | None:
