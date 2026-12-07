@@ -14,9 +14,15 @@ equation holds as an identity. That changes what an honest answer is, not how it
   sides differ by an amount that survives 60 and 120 digits (cancellation is counted, never reported). The point is
   the evidence; the equation may still have solutions, and the result says so.
 
+An equation with a finite sum or product (`\\sum`, `\\prod`) goes to the instance checker of `indexed/` instead
+(`_check_indexed_identity`): both sides are expanded explicitly at several sizes (always one of at least 2) with
+independent data per element. Agreement is `numerically_equal` worded "checked for N = ...", never `proved_equal`;
+a disagreement confirmed at an instance is `not_identity` with the elements named `x_{1}`, ...; the same guards
+refuse every other pointwise tool.
+
 What it never does: call a *relation* false (a symbol alone on one side, a time derivative, a definition), test
-matrices, vectors, distributions or sums by sampling numbers (they are `unsupported` with the reason from the claim
-checker), or accept a disagreement it could not confirm (`not_verified`). A check whose targeted probes the clock cut
+matrices, vectors or distributions by sampling numbers (they are `unsupported` with the reason from the claim
+checker), sample a sum as one number per symbol, or accept a disagreement it could not confirm (`not_verified`). A check whose targeted probes the clock cut
 short is `not_verified` and says it is incomplete (V-017): never `numerically_equal`, never `not_identity`. The statuses
 are the ordinary ones; the verdict only says what an `ok` result established. A `Counterexample` holds the user's expressions: it is returned to the
 caller and never logged (`test_counterexample_privacy.py`).
@@ -32,7 +38,7 @@ from pydantic import BaseModel
 
 from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
 from .counterexample import Budget, Counterexample, find_counterexample
-from .errors import MinervaMathError, diagnostic_of
+from .errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput, diagnostic_of
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status, Verification
@@ -115,15 +121,148 @@ def _has_inequality_sign(latex: str) -> bool:
     return _INEQUALITY_SIGN.search(latex) is not None
 
 
+_BIG_OPERATOR = re.compile(r"\\(?:sum|prod)(?![A-Za-z])")
+
+
+def _check_indexed_identity(
+    latex: str,
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    sample_means: list[str],
+) -> IdentityResult:
+    """An equation with `\\sum` or `\\prod`: judged on EXPLICIT INSTANCES, never by sampling one number per symbol
+    (`indexed/`). Agreement is `numerically_equal`, worded "checked for n = ...", never proved for every size; a
+    disagreement confirmed at an explicit instance is `not_identity`, with the element values named `x_{1}`."""
+    from .indexed.instantiate import instances, verify_equal_indexed
+    from .indexed.means import resolve_sample_means, undeclared_means
+    from .models import ExpressionInput
+    from .ops import parse_expression
+
+    sides = split_equation(latex)
+    if sides is None:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message="Send one equation with a single `=`, for example `\\sin^2 x + \\cos^2 x = 1`.",
+        )
+    try:
+        parsed = [
+            parse_expression(
+                ExpressionInput(input=side, format="latex", assumptions=assumptions),
+                limits,
+                allow_sums=True,
+            )
+            for side in sides
+        ]
+        parsed = resolve_sample_means(parsed, sample_means)
+    except RangeNotProvable as exc:
+        return IdentityResult(
+            status=Status.CONDITIONS_NOT_SATISFIED, input_latex=latex, message=str(exc)
+        )
+    except LimitError as exc:
+        return IdentityResult(status=Status.RESOURCE_LIMIT, input_latex=latex, message=str(exc))
+    except UnsupportedInput as exc:
+        return IdentityResult(status=Status.UNSUPPORTED, input_latex=latex, message=str(exc))
+    except MinervaMathError as exc:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message=str(exc),
+            diagnostic=diagnostic_of(exc),
+        )
+    base: dict[str, Any] = {
+        "input_latex": latex,
+        "lhs_latex": str(to_latex(parsed[0])),
+        "rhs_latex": " = ".join(str(to_latex(p)) for p in parsed[1:]),
+    }
+    checked = [verify_equal_indexed(parsed[0], other) for other in parsed[1:]]
+    if all(v.passed for v in checked):
+        first = checked[0]
+        return IdentityResult(
+            status=Status.OK,
+            verdict="numerically_equal",
+            verification=Verification(
+                numeric_points_checked=sum(v.instances_checked for v in checked),
+                numeric_points_agreed=sum(v.instances_agreed for v in checked),
+                symbolic_zero=False,
+                passed=True,
+                note=first.describe(),
+            ),
+            message=f"{first.describe()}. Evidence from explicit instances, not a proof for every size.",
+            **base,
+        )
+    plain = undeclared_means(parsed, sample_means)
+    plain_note = (
+        " "
+        + ", ".join(f"\\bar{{{n}}}" for n in plain)
+        + " was read as an independent symbol, not a mean; "
+        "if it is the sample mean, declare it in sample_means."
+        if plain
+        else ""
+    )
+    for other in parsed[1:]:
+        if verify_equal_indexed(parsed[0], other).passed:
+            continue
+        try:
+            built = instances(parsed[0], other)
+        except MinervaMathError:  # an instance too large to build: not shown
+            break
+        for assignment, (a, b) in built:
+            found = find_counterexample(a, b, budget=Budget(points=160, seconds=4.0)).counterexample
+            if found is None:
+                continue
+            where = ", ".join(f"{k.name} = {v}" for k, v in assignment.items()) or "the instance"
+            return IdentityResult(
+                status=Status.OK,
+                verdict="not_identity",
+                counterexample=IdentityCounterexample(
+                    substitution={
+                        _element_name(sym.name): str(to_latex(value))
+                        for sym, value in found.values.items()
+                    },
+                    lhs_value=_value_latex(a, found.values, found.value_a),
+                    rhs_value=_value_latex(b, found.values, found.value_b),
+                    residual=found.residual,
+                    probe=str(found.probe),
+                ),
+                message=(
+                    f"Not an identity: the two sides differ for {where} (explicit expansion, data "
+                    "x_{1}, x_{2}, ... independent; exact values, checked at 60 and 120 digits)."
+                    + plain_note
+                ),
+                **base,
+            )
+        break
+    return IdentityResult(
+        status=Status.NOT_VERIFIED,
+        message=(
+            "The sides could not be shown equal on explicit instances, and no counterexample was confirmed "
+            "(cancellation or a domain difference is possible), so it is not called true or false."
+            + plain_note
+        ),
+        **base,
+    )
+
+
+def _element_name(name: str) -> str:
+    """`x__2` (element 2 of x in an explicit instance) as `x_{2}`; any other name unchanged."""
+    base, sep, position = name.partition("__")
+    return f"{base}_{{{position}}}" if sep else name
+
+
 def check_identity(
     latex: str,
     assumptions: dict[str, list[str]],
     limits: Limits,
     matrices: list[str] | None = None,
+    sample_means: list[str] | None = None,
 ) -> IdentityResult:
     """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring)."""
     if len(latex) > limits.max_input_chars:
         return IdentityResult(status=Status.RESOURCE_LIMIT, message="The equation is too long.")
+    if _BIG_OPERATOR.search(latex):
+        clean_sums, _ = clean_assumptions(assumptions)
+        return _check_indexed_identity(latex, clean_sums, limits, sample_means or [])
     clean, noncommutative = clean_assumptions(assumptions)
     claim = ClaimChecker(clean, limits, frozenset(matrices or []) | noncommutative).check(latex)
     if claim.status == "not_an_equation":

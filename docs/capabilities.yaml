@@ -29,7 +29,7 @@
 #                notation {delta | theta | Theta: dirac_delta | heaviside | symbol} (the user's answer to "is that a
 #                Dirac delta?"; without it the example shows the question)
 #   sums         input, assumptions, action (expand | evaluate_constant | factor | log_of_product | differentiate | check),
-#                variable, candidate {result: text}
+#                variable, candidate {result: text}, sample_means [names whose \bar{x} is the sample mean]
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
@@ -254,13 +254,15 @@ capabilities:
     limits:
       - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never
         called false (they stay unchecked).
-      - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused,
-        never called true or false; sampling numbers cannot settle it.
+      - A definition, an equation of motion, or a statement about matrices, vectors or distributions is refused,
+        never called true or false; sampling numbers cannot settle it. An equation with a finite sum or product
+        (`\sum_{i=1}^{N}`) is checked on explicit instances at several sizes instead, worded "checked for N = ...",
+        never proved for every N.
       - >-
         Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`,
         `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions
         `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read).
-        A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz
+        A sum with bounds (`\sum_{i=1}^{N}`) is checked on explicit instances; a prime (as in `x'`) and a Leibniz
         fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
       - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
     examples:
@@ -330,10 +332,22 @@ capabilities:
         op: identity
         input: '\operatorname{B}(a, b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}'
         assumptions: { a: [positive], b: [positive] }
-      - id: identity-sum-refused
-        title: A sum is sent to the finite-sums tool, never sampled here
+      - id: identity-sum-instances
+        title: A sum in an identity is checked on explicit instances, never sampled as one number
         op: identity
-        input: '\sum_{i=1}^{4} i = 10'
+        input: '\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - w_1 \sum_{i=1}^{N} x_i(x_i - \bar x)'
+        assumptions: { N: [integer, positive], x: [real], y: [real], w_1: [real] }
+      - id: identity-sum-wrong-twin
+        title: The same equation with the w_1 factor dropped is not an identity
+        op: identity
+        input: '\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - \sum_{i=1}^{N} x_i(x_i - \bar x)'
+        assumptions: { N: [integer, positive], x: [real], y: [real], w_1: [real] }
+      - id: identity-sum-sample-mean
+        title: The deviations from a declared sample mean sum to zero
+        op: identity
+        input: '\sum_{i=1}^{N} (x_i - \bar x) = 0'
+        assumptions: { N: [integer, positive], x: [real] }
+        sample_means: [x]
 
   - id: inequality-check
     title: Is this inequality true on a domain?
@@ -3368,7 +3382,10 @@ capabilities:
       every element; sampling one number per symbol would accept `sum x^2 = (sum x)^2 / n`, which is true for
       n = 1, so no other operation accepts a sum. Agreement at those sizes is evidence, not a proof for every n.
     limits:
-      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums are declined.
+      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+      - >-
+        `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
+      - The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
       - At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.
       - The result is worded "checked for n = ...", never "proved for every n".
       - "`log(prod f) = sum log f` needs every factor provably positive."
@@ -3393,6 +3410,20 @@ capabilities:
         input: '\sum_{i=1}^{n}(x_i-\mu)^2'
         assumptions: { n: [integer, positive], x: [real], mu: [real] }
         action: expand
+      - id: sum-ml-sample-mean
+        title: A declared sample mean inside a sum
+        op: sums
+        input: '\sum_{i=1}^{N} x_i(y_i - \bar y)'
+        assumptions: { N: [integer, positive], x: [real], y: [real] }
+        sample_means: [y]
+        action: expand
+      - id: sum-ml-log-likelihood-derivative
+        title: Derivative of a Gaussian log-likelihood sum in the mean
+        op: sums
+        input: '\sum_{i=1}^{N} \left[-\frac{(x_i-\mu)^2}{2\sigma^2}\right]'
+        assumptions: { N: [integer, positive], x: [real], mu: [real], sigma: [real, positive] }
+        action: differentiate
+        variable: mu
       - id: sum-log-of-product
         title: The log of a product, for positive factors
         op: sums

@@ -219,12 +219,18 @@ class CheckIdentityArgs(SimplifyArgs):
         "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
         "An inequality goes to check_inequality.",
     )
+    sample_means: list[str] = Field(
+        default_factory=list,
+        max_length=8,
+        description="Names x for which \\bar{x} is the mean of x_i",
+    )
 
 
 class DifferentiateArgs(SimplifyArgs):
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     latex: str = Field(
-        max_length=MAX_INPUT, description="The expression to differentiate, in LaTeX, e.g. x^x"
+        max_length=MAX_INPUT,
+        description="The expression to differentiate, in LaTeX, e.g. x^x",
     )
     variables: list[DiffVariable] = Field(
         min_length=1,
@@ -1317,7 +1323,10 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
     result = ctx.engine.check_identity(
-        args.latex, args.assumptions, max_input_chars=CHECK_IDENTITY_MAX_INPUT
+        args.latex,
+        args.assumptions,
+        max_input_chars=CHECK_IDENTITY_MAX_INPUT,
+        sample_means=args.sample_means,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1361,7 +1370,44 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     return ToolOutput(card, text, known, result.status.value)
 
 
+def _differentiate_sum(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
+    """A derivative of an expression with `\\sum`/`\\prod`: the sums tool's `differentiate` (term by term,
+    verified on explicit instances), for one variable that is not an index and first order; else refused."""
+    from minerva_engine import SumsInput
+    from minerva_engine.models import Status
+
+    from .stat_tools import SumsArgs, sums_output
+
+    request = SumsInput(
+        expression=_expr(args),
+        action="differentiate",
+        variable=args.variables[0].name,
+    )
+    sums_args = SumsArgs(
+        latex=args.latex,
+        assumptions=args.assumptions,
+        action="differentiate",
+        variable=request.variable,
+    )
+    if len(args.variables) != 1 or args.variables[0].order != 1:
+        from minerva_engine.indexed.models import SumsResult
+
+        refusal = SumsResult(
+            status=Status.UNSUPPORTED,
+            action="differentiate",
+            reason="unsupported_form",
+            message=(
+                "a derivative of a sum is read for ONE variable and the FIRST order only: send one "
+                "derivative per call (differentiate the result again for a second one)"
+            ),
+        )
+        return sums_output(sums_args, request, refusal)
+    return sums_output(sums_args, request, ctx.engine.sums(request))
+
+
 def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
+    if re.search(r"\\(?:sum|prod)(?![A-Za-z])", args.latex):
+        return _differentiate_sum(args, ctx)
     result = ctx.engine.differentiate(_expr(args), args.variables)
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -4986,8 +5032,9 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
             )
         elif re.search(r"\\(?:prod|sum)(?![a-zA-Z])", latex):
             hints.append(
-                "hint: check_identity does not read `\\sum` or `\\prod`; a finite sum or product goes to the "
-                "`sums` tool, one expression per call, with bounds written as `\\sum_{i=1}^{n}`."
+                "hint: check_identity checks an equation with `\\sum` or `\\prod` only with bounds written as "
+                "`\\sum_{i=1}^{N}` (a sum over a set or sample space is not read), a declared integer positive "
+                "upper bound, no primed indices and no applied functions `q(x_i)` (write the terms out)."
             )
         elif re.search(r"\\mid(?![a-zA-Z])", latex):
             hints.append(

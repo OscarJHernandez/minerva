@@ -92,6 +92,12 @@ class InputCode(StrEnum):
     PRIME_NOTATION = "prime_notation"
     DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
     BOUND_INDEX_DECLARED = "bound_index_declared"
+    # Finite sums read with explicit instances (`indexed/`): a sum with no first and last index, a named density
+    # (`N(x|mu, s^2)`) written in a form that is not the Gaussian density, and a sample mean `\\bar{x}` that was
+    # declared but has no single sum range to be the mean over. Nothing is guessed in any of them.
+    SUM_RANGE_MISSING = "sum_range_missing"
+    NAMED_DENSITY_FORM = "named_density_form"
+    SAMPLE_MEAN_RANGE = "sample_mean_range"
     # `check_inequality`: the domain of every symbol is the user's (an interval or a sign assumption); a symbol with
     # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
     INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"

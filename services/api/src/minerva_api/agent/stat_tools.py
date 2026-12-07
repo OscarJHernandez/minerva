@@ -20,6 +20,9 @@ from .tools import SimplifyArgs, ToolContext, ToolOutput, _expr
 CONDITIONAL = "holds only given a premise that Minerva does not check"
 
 
+SAMPLE_MEANS_HELP = "Names x for which \\bar{x} is the mean of x_i"
+
+
 class SumsArgs(SimplifyArgs):
     latex: str = Field(
         max_length=2000,
@@ -45,6 +48,9 @@ class SumsArgs(SimplifyArgs):
         default=None,
         max_length=32,
         description="Variable of differentiation (action differentiate)",
+    )
+    sample_means: list[str] = Field(
+        default_factory=list, max_length=8, description=SAMPLE_MEANS_HELP
     )
 
 
@@ -180,8 +186,16 @@ def _known_and_quoted(
 
 
 def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
-    request = SumsInput(expression=_expr(args), action=args.action, variable=args.variable)
-    result = ctx.engine.sums(request)
+    request = SumsInput(
+        expression=_expr(args),
+        action=args.action,
+        variable=args.variable,
+        sample_means=args.sample_means,
+    )
+    return sums_output(args, request, ctx.engine.sums(request))
+
+
+def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutput:
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="sums",

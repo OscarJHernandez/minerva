@@ -538,8 +538,8 @@
       "summary": "Decides whether one stated equation holds as an identity under the declared assumptions. A true one is reported as proved (the symbolic zero test also found zero) or as numerically checked (no disagreement at random points or at targeted probes: evidence, not proof). A false one is reported with an exact point where the two sides differ, confirmed at 60 and 120 digits. One that is false only because the symbols are complex says which assumption makes it true.",
       "limits": [
         "Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).",
-        "A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.",
-        "Read in LaTeX: `\\binom{n}{k}`, `n!` and `n!!`, `\\lfloor x \\rfloor`, `\\lceil x \\rceil`, `\\hbar`, `\\operatorname{B}(a, b)`, `\\operatorname{erf}`, `\\operatorname{erfc}` and `\\operatorname{polygamma}(k, x)`, and the Bessel functions `\\operatorname{J}_{\\nu}(x)`, `\\operatorname{Y}_{\\nu}(x)`, `\\operatorname{I}_{\\nu}(x)`, `\\operatorname{K}_{\\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\\frac{dn}{dy}`) are refused with the spellings that are read.",
+        "A definition, an equation of motion, or a statement about matrices, vectors or distributions is refused, never called true or false; sampling numbers cannot settle it. An equation with a finite sum or product (`\\sum_{i=1}^{N}`) is checked on explicit instances at several sizes instead, worded \"checked for N = ...\", never proved for every N.",
+        "Read in LaTeX: `\\binom{n}{k}`, `n!` and `n!!`, `\\lfloor x \\rfloor`, `\\lceil x \\rceil`, `\\hbar`, `\\operatorname{B}(a, b)`, `\\operatorname{erf}`, `\\operatorname{erfc}` and `\\operatorname{polygamma}(k, x)`, and the Bessel functions `\\operatorname{J}_{\\nu}(x)`, `\\operatorname{Y}_{\\nu}(x)`, `\\operatorname{I}_{\\nu}(x)`, `\\operatorname{K}_{\\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum with bounds (`\\sum_{i=1}^{N}`) is checked on explicit instances; a prime (as in `x'`) and a Leibniz fraction (`\\frac{dn}{dy}`) are refused with the spellings that are read.",
         "Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions."
       ],
       "examples": [
@@ -971,22 +971,95 @@
           ]
         },
         {
-          "id": "identity-sum-refused",
-          "title": "A sum is sent to the finite-sums tool, never sampled here",
+          "id": "identity-sum-instances",
+          "title": "A sum in an identity is checked on explicit instances, never sampled as one number",
           "op": "identity",
-          "status": "parse_error",
+          "status": "ok",
           "input": [
             {
               "label": "Equation",
-              "source": "\\sum_{i=1}^{4} i = 10",
+              "source": "\\sum_{i=1}^{N} x_i\\left[(y_i - \\bar y) - w_1(x_i - \\bar x)\\right] = \\sum_{i=1}^{N} x_i(y_i - \\bar y) - w_1 \\sum_{i=1}^{N} x_i(x_i - \\bar x)",
               "syntax": "latex"
             }
           ],
-          "assumptions": null,
-          "outputs": [],
-          "checks": [],
+          "assumptions": "N integer, positive; x real; y real; w_1 real",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\sum_{i=1}^{N} \\left(- w_{1} \\left(- x_{bar} + x_{i}\\right) - y_{bar} + y_{i}\\right) x_{i} = - w_{1} \\sum_{i=1}^{N} \\left(- x_{bar} + x_{i}\\right) x_{i} + \\sum_{i=1}^{N} \\left(- y_{bar} + y_{i}\\right) x_{i}"
+            }
+          ],
+          "checks": [
+            "verdict: numerically equal",
+            "sampled points 4/4"
+          ],
           "notes": [
-            "\\sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out"
+            "checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size."
+          ]
+        },
+        {
+          "id": "identity-sum-wrong-twin",
+          "title": "The same equation with the w_1 factor dropped is not an identity",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\sum_{i=1}^{N} x_i\\left[(y_i - \\bar y) - w_1(x_i - \\bar x)\\right] = \\sum_{i=1}^{N} x_i(y_i - \\bar y) - \\sum_{i=1}^{N} x_i(x_i - \\bar x)",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "N integer, positive; x real; y real; w_1 real",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\sum_{i=1}^{N} \\left(- w_{1} \\left(- x_{bar} + x_{i}\\right) - y_{bar} + y_{i}\\right) x_{i} = - \\sum_{i=1}^{N} \\left(- x_{bar} + x_{i}\\right) x_{i} + \\sum_{i=1}^{N} \\left(- y_{bar} + y_{i}\\right) x_{i}"
+            },
+            {
+              "label": "A point where the sides differ",
+              "latex": "w_1 = 0, \\; x_{1} = 1, \\; x_bar = 0, \\; y_{1} = 0, \\; y_bar = 0"
+            },
+            {
+              "label": "Left side there",
+              "latex": "0"
+            },
+            {
+              "label": "Right side there",
+              "latex": "-1.0"
+            }
+          ],
+          "checks": [
+            "verdict: not identity"
+          ],
+          "notes": [
+            "Not an identity: the two sides differ for N = 1 (explicit expansion, data x_{1}, x_{2}, ... independent; exact values, checked at 60 and 120 digits). \\bar{x}, \\bar{y} was read as an independent symbol, not a mean; if it is the sample mean, declare it in sample_means."
+          ]
+        },
+        {
+          "id": "identity-sum-sample-mean",
+          "title": "The deviations from a declared sample mean sum to zero",
+          "op": "identity",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Equation",
+              "source": "\\sum_{i=1}^{N} (x_i - \\bar x) = 0",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "N integer, positive; x real",
+          "outputs": [
+            {
+              "label": "Equation as read",
+              "latex": "\\sum_{i=1}^{N} \\left(x_{i} - \\frac{\\sum_{k_{0}=1}^{N} x_{k_{0}}}{N}\\right) = 0"
+            }
+          ],
+          "checks": [
+            "verdict: numerically equal",
+            "sampled points 4/4"
+          ],
+          "notes": [
+            "checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size."
           ]
         }
       ]
@@ -11417,7 +11490,9 @@
       "needs_model": false,
       "summary": "Expand, factor and differentiate finite sums and products with symbolic bounds, over indexed data (`Sum(x[i]^2, (i, 1, n))` in text, `\\sum_{i=1}^{n} x_i^2` in LaTeX). A rewrite is shown only if it agrees with the original on explicit expansions at several sizes (always including n of at least 2) with a separate unknown for every element; sampling one number per symbol would accept `sum x^2 = (sum x)^2 / n`, which is true for n = 1, so no other operation accepts a sum. Agreement at those sizes is evidence, not a proof for every n.",
       "limits": [
-        "Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums are declined.",
+        "Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\\sum_x`) are declined.",
+        "`\\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\\text{emp}}` and `q_{\\hat\\theta}` are names. `N(x | \\mu, \\sigma^2)` and `\\mathcal{N}(x | \\mu, \\sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.",
+        "The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).",
         "At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.",
         "The result is worded \"checked for n = ...\", never \"proved for every n\".",
         "`log(prod f) = sum log f` needs every factor provably positive."
@@ -11501,6 +11576,58 @@
           ],
           "notes": [
             "checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size"
+          ]
+        },
+        {
+          "id": "sum-ml-sample-mean",
+          "title": "A declared sample mean inside a sum",
+          "op": "sums",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{i=1}^{N} x_i(y_i - \\bar y)",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "N integer, positive; x real; y real",
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "\\sum_{i=1}^{N} x_{i} y_{i} - \\frac{\\left(\\sum_{i=1}^{N} x_{i}\\right) \\sum_{k_{0}=1}^{N} y_{k_{0}}}{N}"
+            }
+          ],
+          "checks": [
+            "4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size"
+          ],
+          "notes": [
+            "checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size"
+          ]
+        },
+        {
+          "id": "sum-ml-log-likelihood-derivative",
+          "title": "Derivative of a Gaussian log-likelihood sum in the mean",
+          "op": "sums",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Expression",
+              "source": "\\sum_{i=1}^{N} \\left[-\\frac{(x_i-\\mu)^2}{2\\sigma^2}\\right]",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "N integer, positive; x real; mu real; sigma real, positive",
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "\\sum_{i=1}^{N} - \\frac{2 \\mu - 2 x_{i}}{2 \\sigma^{2}}"
+            }
+          ],
+          "checks": [
+            "4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size"
+          ],
+          "notes": [
+            "checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size"
           ]
         },
         {

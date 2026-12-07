@@ -213,7 +213,9 @@ def run_differentiate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -
 
 
 def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
-    r = engine.check_identity(spec["input"], spec.get("assumptions") or {})
+    r = engine.check_identity(
+        spec["input"], spec.get("assumptions") or {}, sample_means=spec.get("sample_means")
+    )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     if r.lhs_latex and r.rhs_latex:
@@ -1970,6 +1972,7 @@ def run_sums(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
             action=spec.get("action", "expand"),
             variable=spec.get("variable"),
             candidate=spec.get("candidate"),
+            sample_means=spec.get("sample_means") or [],
         )
     )
     inputs = [_source_line(spec, "Expression", reading=r.input_latex)]

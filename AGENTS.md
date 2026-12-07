@@ -1357,6 +1357,15 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   under the ordinary sampled check and symbolic zero; it is worded "checked for n = ...", never "proved for every n".
   Ranges must be provably non-empty (`range_not_provable` otherwise), indices are bound once (no shadowing, no use outside
   the sum), at most two nested, infinite sums are `unsupported`, and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
+  `check_identity` routes an equation that contains `\sum`/`\prod` to this same instance checker
+  (`identity_check._check_indexed_identity`): agreement is `numerically_equal` worded "checked for N = ..." (never
+  `proved_equal`), a disagreement confirmed at an instance is `not_identity` with elements named `x_{1}`; `differentiate`
+  of a sum is routed to `sums` `differentiate` (first order, one variable, not the index). Reading rules, all closed:
+  `\bar{x}` is the plain symbol `x_bar` unless the call lists `x` in `sample_means`, and then it is the mean over the one
+  range of the sums over `x_i` (none or several ranges: `sample_mean_range`); `\text{..}`/`\hat` in a subscript are names;
+  `N(x | mu, v)` / `\mathcal{N}(x | mu, v)` is the Gaussian density with VARIANCE `v` (nonnegative provably), any other
+  applied form is `named_density_form`, a bare `q(x_i)` is `ambiguous_notation` (never a product), `\sum_x` with no
+  bounds is `sum_range_missing`, a primed index is `prime_notation`; an index declared only integer/positive is accepted.
 - Expectations (`stats/`, operation `expectation`): `E`, `Var`, `Cov` are unevaluated functions of **declared** random
   variables (`random`); an undeclared symbol is a `parse_error`. Independence is never assumed: `independent` groups are
   the only source of it, a result that used one is `conditional` ("holds given ...") and Minerva never checks the premise,
