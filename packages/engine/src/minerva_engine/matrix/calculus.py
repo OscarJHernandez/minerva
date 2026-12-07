@@ -121,10 +121,16 @@ def _refuse_structure(data: MatrixCalculusInput) -> None:
     if named:
         raise ParseError(
             f"structure ({', '.join(named)}) is read by action identity only; this action would "
-            "treat the matrix as a generic one and could show a result that is wrong for it",
+            "treat the matrix as a generic one and could show a result that is wrong for it. For a "
+            "symmetric matrix (a diagonal covariance is one) declare it symmetric and invertible "
+            "(or positive_definite) instead: the gradient is then taken within the symmetric matrices",
             code=InputCode.MATRIX_STRUCTURE_UNSUPPORTED,
             symbols=named,
-            suggestions=["action identity", "declare the matrix with explicit entries"],
+            suggestions=[
+                "action identity",
+                "declare the matrix symmetric and invertible (or positive_definite)",
+                "declare the matrix with explicit entries",
+            ],
         )
 
 
