@@ -148,3 +148,41 @@ def test_check_accepts_only_what_the_declarations_allow(run) -> None:
 )
 def test_bad_declarations_are_refused(run, source, random, independent, status) -> None:
     assert run(source, random=random, independent=independent).status is status
+
+
+# --- constants and non-random symbols (QA run: Cov(X, b) was a parse_error) --------------------------
+@pytest.mark.parametrize("source", ["Cov(X, b)", "Cov(b, X)", "Cov(X, 3)", "Cov(X, 2*b + c)"])
+def test_covariance_with_a_constant_is_zero(run, source) -> None:
+    r = run(source, random=("X",))
+    assert r.status is Status.OK and r.result_text == "0" and r.verification.passed
+    assert r.evidence == "identity"
+
+
+def test_covariance_with_a_listed_constant_names_the_reading(run) -> None:
+    r = run("Cov(X, b)", random=("X",))
+    assert "b is not listed as random" in r.message
+    assert "not listed" not in run("Cov(X, 3)", random=("X",)).message
+
+
+def test_covariance_wrong_twin_nonzero_is_rejected(run) -> None:
+    for wrong in ("Var(X)", "b*Var(X)", "1"):
+        r = run("Cov(X, b)", "check", random=("X",), candidate={"result": wrong})
+        assert r.status is Status.NOT_VERIFIED and r.result_latex is None
+    assert run("Cov(X, b)", "check", random=("X",), candidate={"result": "0"}).status is Status.OK
+
+
+def test_variance_and_expectation_with_constants(run) -> None:
+    v = run("Var(a*X + b)", random=("X",))
+    assert v.status is Status.OK
+    assert v.result_latex == r"a^{2} \operatorname{Var}\left(X\right)"
+    e = run("E[a*X + b]", random=("X",))
+    assert e.status is Status.OK and e.result_latex == r"a \mathbb{E}\left[X\right] + b"
+    wrong = run("Var(a*X + b)", "check", random=("X",), candidate={"result": "a*Var(X)"})
+    assert wrong.status is Status.NOT_VERIFIED
+    wrong = run("E[a*X + b]", "check", random=("X",), candidate={"result": "a*E[X]"})
+    assert wrong.status is Status.NOT_VERIFIED
+
+
+def test_an_expectation_with_no_random_variable_is_still_refused(run) -> None:
+    assert run("E[b]", random=("X",)).status is Status.PARSE_ERROR
+    assert run("Var(b)", random=("X",)).status is Status.PARSE_ERROR

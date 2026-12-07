@@ -577,6 +577,27 @@ Finds a simpler expression that represents a function in the regime you name: La
 - A Taylor polynomial of total degree 2; it was checked along 6 lines through the point by estimates that do not use sympy.series.
 - Warning: local only.
 
+#### Two variables about a nonzero point, in the displacements
+
+- **Input:** `x**y` (plain text), read as $x^{y}$
+- **Status:** `ok`
+- **Result:** $1 + \left(x - 1\right) + \left(x - 1\right) \left(y - 1\right) + O\left(\left\|\left(x - 1, y - 1\right)\right\|^{3}\right)$
+- **Gradient at the point:** $\left[\begin{matrix}1\\0\end{matrix}\right]$
+- **Hessian at the point:** $\left[\begin{matrix}0 & 1\\1 & 0\end{matrix}\right]$
+- **Check:** restriction to lines through the point: passed
+- A Taylor polynomial of total degree 2; it was checked along 6 lines through the point by estimates that do not use sympy.series.
+- Warning: local only.
+
+#### arccosh at large argument is log(2b/R)
+
+- **Input:** `\operatorname{arccosh}(b/R)` (LaTeX)
+- **Assumptions:** R positive; b positive
+- **Status:** `ok`
+- **Result:** $- \log{\left(R \right)} + \log{\left(b \right)} + \log{\left(2 \right)} + O\left(b^{-2}\right)$
+- **Check:** residual: passed
+- An asymptotic expansion, not a convergent power series: it describes the function as the variable grows, and adding terms need not improve the approximation at a fixed x.
+- Warning: asymptotic not convergent.
+
 #### One-sided limits that differ
 
 - **Input:** `1/x` (plain text), read as $\frac{1}{x}$
@@ -4018,7 +4039,7 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 
 **Limits**
 
-- Only variables you list are random; an expectation with none of them is declined.
+- Only variables you list are random; an expectation with none of them is declined. A symbol you do not list is a constant (so Cov(X, b) is 0, said in the result).
 - One independence group is supported, and `[["X"]]` for an indexed X means its components are mutually independent.
 - Moments are assumed to exist (the check uses finite supports).
 - The check is evidence from explicit distributions, not a proof for every distribution.
@@ -4060,6 +4081,16 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 - **Random variables:** `X, Y`
 - **Status:** `unchanged`
 - nothing more can be derived without further assumptions (independence is never assumed)
+
+#### A symbol that is not listed as random is a constant, so Cov(X, b) is 0
+
+- **Expression:** `Cov(X, b)` (plain text), read as $\operatorname{Cov}\left(X, b\right)$
+- **Random variables:** `X`
+- **Status:** `ok`
+- **Result:** $0$
+- **Check:** agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution
+- No independence was used.
+- agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution; b is not listed as random, so read as constant in a covariance
 
 #### Dropping the covariance term is rejected
 

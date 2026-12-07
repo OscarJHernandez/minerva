@@ -210,3 +210,21 @@ def test_series_about_an_algebraic_point_keeps_a_zero_coefficient_exactly_zero(e
     )
     assert result.status is Status.OK
     assert [t.power for t in result.terms] == [0, 2, 3]  # no linear term
+
+
+def test_inverse_hyperbolic_series_about_zero_is_a_typed_refusal_not_an_internal_error(
+    engine: Engine,
+) -> None:
+    # SymPy raises PoleError (not a ValueError) for acosh at infinity; the QA run saw internal_error.
+    result = engine.series(
+        ExpressionInput(
+            input=r"\frac{1}{\operatorname{arccosh}(b/R)}",
+            format="latex",
+            assumptions={"R": ["positive"], "b": ["positive"]},
+        ),
+        "R",
+        "0",
+        2,
+    )
+    assert result.status is Status.UNSUPPORTED
+    assert result.result_latex is None

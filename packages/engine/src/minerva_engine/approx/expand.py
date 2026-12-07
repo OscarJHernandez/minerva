@@ -8,9 +8,12 @@ rate along a doubling sequence of the large variable.
 
 from __future__ import annotations
 
+from typing import Any
+
 import mpmath
 import sympy as sp
 
+from ..errors import SERIES_FAILURES
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Status
 from ..series import SeriesVerification, check_series, series
@@ -115,7 +118,7 @@ def laurent_core(
     refuse_non_analytic(expr, var)
     try:
         candidate = sp.series(expr, var, x0, order + 1).removeO()
-    except (NotImplementedError, ValueError, TypeError, RecursionError, AttributeError) as exc:
+    except SERIES_FAILURES as exc:
         raise sympy_failed(exc) from exc
     if candidate.has(sp.Order, sp.zoo, sp.oo, sp.nan):
         raise Refused(
@@ -351,6 +354,13 @@ def _infinity_sign(ctx: Context) -> int:
 DIGITS_PER_POWER = 12  # the residual is evaluated at x = 10^12 ... : the next term is 1e-12 smaller
 
 
+def _exact(value: Any) -> Any:
+    try:
+        return sp.Rational(value)
+    except (TypeError, ValueError):
+        return value
+
+
 def _residual_check(
     expr: sp.Expr, approx: sp.Expr, var: sp.Symbol, sign: int, claimed: int
 ) -> Check:
@@ -364,7 +374,10 @@ def _residual_check(
     digits = DIGITS_PER_POWER * claimed + 60
     exact_below = mpmath.mpf(10) ** -(DIGITS_PER_POWER * claimed + 40)
     with mpmath.workdps(digits):
-        for values in sets:
+        for raw in sets:
+            # Exact rationals, not 15-digit Floats: SymPy evaluates `log(Float)` eagerly at 15 digits, which
+            # would hide a residual of 1e-24 behind rounding (`log(b) - log(R)` against `log(b/R)`).
+            values = {k: _exact(v) for k, v in raw.items()}
             f = compile_mp(expr.subs(values), var)
             a = compile_mp(approx.subs(values), var)
             residuals = []
@@ -488,8 +501,17 @@ def _powers_in(expr: sp.Expr, var: sp.Symbol) -> dict[int, sp.Expr] | None:
 def _with_logs(expr_u: sp.Expr, u: sp.Symbol, var: sp.Symbol, sign: int, order: int) -> sp.Expr:
     try:
         candidate = sp.series(expr_u, u, 0, order + 1).removeO()
-    except (NotImplementedError, ValueError, TypeError, RecursionError, AttributeError) as exc:
-        raise sympy_failed(exc) from exc
+    except SERIES_FAILURES as exc:
+        # SymPy has no asymptotic series for inverse hyperbolic functions at infinity (`acosh(b/R)` as
+        # b -> oo); their logarithmic forms do have one. The rewrite is only a way to find a candidate:
+        # the residual check against the original expression decides.
+        rewritten = expr_u.rewrite(sp.log)
+        if rewritten == expr_u:
+            raise sympy_failed(exc) from exc
+        try:
+            candidate = sp.series(rewritten, u, 0, order + 1).removeO()
+        except SERIES_FAILURES:
+            raise sympy_failed(exc) from exc
     if candidate.has(sp.Order, sp.zoo, sp.oo, sp.nan):
         raise Refused(
             Status.UNSUPPORTED, "essential_singularity", "The expansion is not in powers of 1/x."

@@ -123,7 +123,10 @@ def check_identity(
 ) -> IdentityResult:
     """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring)."""
     if len(latex) > limits.max_input_chars:
-        return IdentityResult(status=Status.RESOURCE_LIMIT, message="The equation is too long.")
+        return IdentityResult(
+            status=Status.RESOURCE_LIMIT,
+            message=f"The equation is too long ({len(latex)} characters; at most {limits.max_input_chars} are read).",
+        )
     clean, noncommutative = clean_assumptions(assumptions)
     claim = ClaimChecker(clean, limits, frozenset(matrices or []) | noncommutative).check(latex)
     if claim.status == "not_an_equation":

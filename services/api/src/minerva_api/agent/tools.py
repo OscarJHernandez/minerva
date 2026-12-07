@@ -209,6 +209,13 @@ class SimplifyToolArgs(SimplifyArgs):
 # A restated verified result (a Hessian entry) is long: this tool takes more than the other formula fields. The
 # engine call raises its own cap to the same number for this one call (anything past it is `resource_limit`).
 CHECK_IDENTITY_MAX_INPUT = 8000
+# Said when a comparison is refused for its length. A handle is replaced by the full LaTeX of that result before
+# the length is counted, so it saves retyping a long result but does not make it shorter.
+TOO_LONG_HINT = (
+    "Do not retype a long result: write its handle (`@r3 = <closed form>`, `@r3 - @r5 = 0`) so it is used "
+    "exactly. A handle counts with its full length, so a pair longer than the limit still cannot be decided "
+    "here: split it into smaller identities (term by term, or one derivative at a time)."
+)
 
 
 class CheckIdentityArgs(SimplifyArgs):
@@ -216,7 +223,8 @@ class CheckIdentityArgs(SimplifyArgs):
     latex: str = Field(
         max_length=CHECK_IDENTITY_MAX_INPUT,
         description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x. "
-        "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
+        "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0` "
+        "(use the handle instead of retyping a long result; it counts with its full length, limit 8000 characters). "
         "An inequality goes to check_inequality.",
     )
 
@@ -1358,6 +1366,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]
     text = "; ".join(parts) + "; " + result.message
+    if result.status.value == "resource_limit" and "too long" in result.message:
+        text += " " + TOO_LONG_HINT
     return ToolOutput(card, text, known, result.status.value)
 
 
@@ -4287,7 +4297,8 @@ TOOLS: dict[str, Tool] = {
             "The coefficients are re-derived by an independent Cauchy-integral estimate and the "
             "remainder order is measured; a series is shown only if both agree. Reports 'unsupported' "
             "for poles, branch points, logarithms and functions like |x| (no Laurent, Puiseux or "
-            "asymptotic series). For an approximation to a physical system, expand its equations of motion, not the answer.",
+            "asymptotic series). Several variables at once (a Taylor polynomial in x and y to a total order): "
+            "`approximation` with method `multivariable`. For an approximation to a physical system, expand its equations of motion, not the answer.",
             SeriesArgs,
             run_series,
         ),
@@ -4917,6 +4928,10 @@ def _validation_message(
             if err["loc"]
         )
     )
+    if model is CheckIdentityArgs and any(
+        err["type"] == "string_too_long" for _, (err, _) in shown
+    ):
+        advice += " " + TOO_LONG_HINT
     return (
         f"invalid arguments ({text})"
         + "".join(f" It must be {hint}." for hint in hints)
@@ -4925,7 +4940,10 @@ def _validation_message(
     )
 
 
-_BARE_E_POWER = re.compile(r"(?<![A-Za-z\\])e\s*\^")
+# A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
+_BARE_E_POWER = re.compile(
+    r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
+)
 
 
 # After a calculation that ran out of time or memory. The same call would run out again, and the
@@ -5002,10 +5020,15 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     model; the card and the input are unchanged, and nothing is reinterpreted."""
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
-    if output.status in ("unsupported", "unchanged", "parse_error") and _BARE_E_POWER.search(text):
+    if (
+        output.status in ("unsupported", "unchanged", "parse_error")
+        and _BARE_E_POWER.search(text)
+        and "e" not in (arguments.get("assumptions") or {})
+    ):
         hints.append(
-            "hint: `e` was read as an ordinary symbol, not Euler's number; write exponentials as "
-            "\\exp(...) (a bare `e^x` is the symbol e to the power x)."
+            "hint: `e` was read as an ordinary symbol, not Euler's number (so `log(e)` is not 1 and `e^x` is the "
+            "symbol e to the power x). If Euler's number was meant, write \\exponentialE or \\mathrm{e} (or "
+            "\\exp(...) for the exponential) and call again; nothing was rewritten."
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(

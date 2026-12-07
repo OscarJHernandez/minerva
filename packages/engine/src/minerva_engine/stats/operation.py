@@ -16,6 +16,7 @@ from ..distributions.models import Condition
 from ..errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput
 from ..indexed.instantiate import InstanceError
 from ..indexed.models import SumStep
+from ..indexed.randoms import Covariance
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
@@ -139,6 +140,13 @@ def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
             duration_ms=elapsed,
         )
     evidence = "conditional" if premises else "identity"
+    constants = _constants_in_covariances(expr, data.random)
+    constant_note = (
+        f"; {', '.join(constants)} {'is' if len(constants) == 1 else 'are'} not listed as random, "
+        "so read as constant in a covariance"
+        if constants
+        else ""
+    )
     return ExpectationResult(
         status=Status.OK,
         action=data.action,
@@ -158,9 +166,22 @@ def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
         ],
         verification=verification,
         message=("holds given: " + "; ".join(premises) + ". " if premises else "")
-        + verification.describe(),
+        + verification.describe()
+        + constant_note,
         duration_ms=elapsed,
     )
+
+
+def _constants_in_covariances(expr: sp.Expr, random: list[str]) -> list[str]:
+    """Names of the non-random symbols that make up a whole argument of a Cov(...), so the reader sees
+    that `Cov(X, b)` read `b` as a constant (it is 0) and not as a misspelt random variable."""
+    out: set[str] = set()
+    for cov in expr.atoms(Covariance):
+        for arg in cov.args:
+            names = {s.name for s in arg.free_symbols if isinstance(s, sp.Symbol)}
+            if names and not names & set(random):
+                out |= names
+    return sorted(out)
 
 
 __all__ = ["Condition", "expectation"]
