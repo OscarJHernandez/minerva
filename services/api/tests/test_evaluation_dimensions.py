@@ -268,7 +268,7 @@ def test_alternatives_are_validated() -> None:
 
 
 def test_the_digest_is_unchanged_without_alternatives_and_changes_with_them() -> None:
-    assert cases_digest(load_cases()) == "837c62c7cf08"  # b7d2202c3d87 before the four limit cases
+    assert cases_digest(load_cases()) == "78ee8c00206c"  # b7d2202c3d87 before the four limit cases
     assert cases_digest([solve_case(accept=[])]) != cases_digest([solve_case()])
 
 

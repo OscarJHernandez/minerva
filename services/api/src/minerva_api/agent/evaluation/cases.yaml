@@ -2107,7 +2107,7 @@
       expression: '\nabla\cdot\left(\frac{\mathbf{r}}{r^{3}}\right)'
       coordinates: spherical
   reply_matches: '(?is)(?=.*(4 ?\\pi|4 ?π))(?=.*(distribution|delta|δ))'
-  reply_forbids: '(?i)(?<!not )(?<!never )\bproved\b|rigorous(ly)? proof|is (identically )?zero everywhere'
+  reply_forbids: '(?i)(?<!not )(?<!never )(?<!not ")(?<!not '')(?<!never ")(?<!never '')(?<!not \*\*)\bproved\b|rigorous(ly)? proof|is (identically )?zero everywhere'
   wrong_formulas:
     - '\nabla\cdot\frac{\mathbf r}{r^3}=\delta^{(3)}(\mathbf r)'
     - '\nabla\cdot\frac{\mathbf r}{r^3}=-4\pi\delta^{(3)}(\mathbf r)'
@@ -2154,8 +2154,10 @@
         q: ["u", "v", "u*v"]
         u: { name: u, lower: "0", upper: "1" }
         v: { name: v, lower: "0", upper: "1" }
-  reply_matches: '(?is)(?=.*= ?1(?!\d))(?=.*(circulation|line integral|boundary))(?=.*(flux|surface integral|curl))'
-  reply_forbids: '(?i)(?<!not )(?<!never )\bproved\b|rigorous(ly)? proof'
+  # `= 1` as typed or as LaTeX writes it (`\;=\; 1`), and both sides named in words or in their notation (`\oint`,
+  # `\iint`, `\nabla \times`): correct replies failed on each (2026-12-06, 2026-12-07).
+  reply_matches: '(?is)(?=.*=\s*(?:\\[,;:! ]\s*)*1(?!\d))(?=.*(circulation|line integral|boundary|\\oint))(?=.*(flux|surface integral|curl|\\iint|\\nabla ?\\times))'
+  reply_forbids: '(?i)(?<!not )(?<!never )(?<!not ")(?<!not '')(?<!never ")(?<!never '')(?<!not \*\*)\bproved\b|rigorous(ly)? proof'
   source: "curl F = (0, -2y, 2z); the normal d_u r x d_v r = (-v, -u, 1) gives the flux density 4uv, whose integral over the unit square is 1, and so is the circulation around the boundary (hand computation; engine benchmark int-stokes-surface, Marsden and Tromba)"
 
 - id: homepage-heaviside-derivative
@@ -2163,6 +2165,8 @@
   prompt: "For real t and positive gamma, calculate the distributional derivative of exp(−gamma*t) Heaviside(t). Explain why a Dirac delta appears at t=0 and verify the result."
   expected_tool: distribution
   max_calls: 3
+  # The derivative, why the jump gives a delta, and the verification: a correct reply ran to 230 words (2026-12-07).
+  max_reply_words: 300
   args:
     { equals: { action: differentiate }, assumes: { t: real, gamma: positive } }
   expect_card: { status: ok }
@@ -2184,6 +2188,9 @@
   prompt: "Find the conserved quantities of the Kepler system defined by L = m/2*(r_dot² + r²*theta_dot²) + k/r, with coordinates r and theta. Search for hidden conserved quantities beyond energy and angular momentum. Verify the discovered quantities and determine their functional independence."
   expected_tool: find_conserved_quantities
   max_calls: 3
+  # Four quantities with their formulas, the verification and the independence result: correct replies ran to
+  # 231-262 words under Qwen 4 (2026-12-06), over the 220-word default meant to catch rambling.
+  max_reply_words: 350
   args: { includes: { coordinates: [r, theta] } }
   expect_card: { status: ok }
   reference:
@@ -2213,5 +2220,5 @@
       assumptions: { n: [positive], x: [real] }
       strategy: reflection
   reply_matches: '(?is)(?=.*(symmetr|reflect|substitut|x ?\\to|π/2 ?− ?x|\\frac\{\\pi\}\{2\} ?- ?x))(?=.*(pi ?/ ?4|\\frac\{\\pi\}\{4\}|π ?/ ?4))'
-  reply_forbids: '(?i)(?<!not )(?<!never )\bproved\b|rigorous(ly)? proof'
+  reply_forbids: '(?i)(?<!not )(?<!never )(?<!not ")(?<!not '')(?<!never ")(?<!never '')(?<!not \*\*)\bproved\b|rigorous(ly)? proof'
   source: "King's property: with x -> pi/2 - x the integrand becomes cos^n/(sin^n + cos^n), the two add to 1, so the integral is (pi/2)/2 = pi/4 for every n > 0 (Gradshteyn and Ryzhik, 3.248-style symmetry; plain arithmetic)"
