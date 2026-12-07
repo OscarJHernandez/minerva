@@ -110,6 +110,18 @@ class InputCode(StrEnum):
     FINITE_DOMAIN_TOO_LARGE = "finite_domain_too_large"
     FINITE_TABLE_UNREADABLE = "finite_table_unreadable"
     FINITE_SYMBOLS_LEFT = "finite_symbols_left"
+    # `check_identity` with `along` (a relation checked along the solutions of the user's ODE, `ode/relation.py`): a
+    # target with no derivative operator or one that does not apply to a delimited expression, an unknown the ODE does
+    # not contain, a system that has more unknowns than equations (or the reverse), an ODE that cannot be solved for
+    # its highest derivatives, a partial derivative, or an ODE the reader cannot read. Each says what to send instead.
+    ALONG_RELATION_UNREADABLE = "along_relation_unreadable"
+    ALONG_OPERATOR_SCOPE = "along_operator_scope"
+    ALONG_UNKNOWN_NOT_IN_ODE = "along_unknown_not_in_ode"
+    ALONG_UNKNOWNS_EXCEED_EQUATIONS = "along_unknowns_exceed_equations"
+    ALONG_EQUATIONS_EXCEED_UNKNOWNS = "along_equations_exceed_unknowns"
+    ALONG_ODE_NOT_EXPLICIT = "along_ode_not_explicit"
+    ALONG_PARTIAL_DERIVATIVE = "along_partial_derivative"
+    ALONG_ODE_UNREADABLE = "along_ode_unreadable"
 
 
 class NormalizationKind(StrEnum):

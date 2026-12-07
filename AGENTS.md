@@ -1314,6 +1314,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   are not implemented and must be refused, not approximated. The reference problems (`ode/benchmark.py`, run by
   `python -m minerva_engine.reference_benchmark`) take their answers from outside the solvers; add one for every new
   method. Diagnostics and `ode`/`ode_stage` events carry counters and fixed vocabulary only.
+  A relation along the user's ODE is `check_identity(along=...)` (`ode/relation.py`, `docs/ode.md`): symbolic chain-rule
+  leg and an independent integration leg, reported apart; `holds_along` needs a symbolic zero AND numeric agreement,
+  `numerically_holds_along` is evidence, `does_not_hold` needs both legs to break it; the ODE comes from the arguments only.
 
 - Approximations (`approx/`, operation `approximation`, tool `approximation`, endpoint `POST /v1/compute/approximation`,
   `docs/approximation.md`): SymPy and the formulas of the literature only **propose**. A candidate is shown only if a

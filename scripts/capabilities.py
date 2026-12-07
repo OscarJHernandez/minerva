@@ -214,10 +214,27 @@ def run_differentiate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -
 
 def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     r = engine.check_identity(
-        spec["input"], spec.get("assumptions") or {}, finite_domains=spec.get("finite_domains")
+        spec["input"],
+        spec.get("assumptions") or {},
+        finite_domains=spec.get("finite_domains"),
+        along=spec.get("along"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
+    if r.along is not None:
+        a = r.along
+        outputs.append(
+            {"label": "Chain rule with the ODE substituted", "latex": a.derivative_latex or ""}
+        )
+        checks.append(
+            f"symbolic leg: {'zero' if a.symbolic.zero else 'no zero'}; numeric leg: "
+            + (
+                f"{a.numeric.points_used} trajectories, "
+                + ("within tolerance" if a.numeric.agreed else "above tolerance")
+                if a.numeric.ran
+                else "not run"
+            )
+        )
     if r.lhs_latex and r.rhs_latex:
         outputs.append({"label": "Equation as read", "latex": f"{r.lhs_latex} = {r.rhs_latex}"})
     if r.enumeration is not None:

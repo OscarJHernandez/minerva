@@ -1830,3 +1830,30 @@ def test_the_identity_tool_text_says_the_check_was_incomplete() -> None:
     assert "verdict=" not in out.for_model and out.known_latex == []  # never `numerically_equal`
     assert "check incomplete: the targeted probes were cut short by the time limit" in out.for_model
     assert out.card.data["verification"]["probes_cut_short"] is True  # the card shows the line
+
+
+def test_check_identity_along_passes_the_ode_and_reports_both_legs() -> None:
+    from types import SimpleNamespace
+
+    from minerva_api.agent import tools
+
+    out = tools.run_check_identity(
+        tools.CheckIdentityArgs(
+            latex=r"\frac{d}{dt}\left(\frac{q^2}{2C}\right) = -\dot q^2 R",
+            assumptions={"R": ["positive"], "C": ["positive"], "q": ["real"]},
+            along=tools.AlongOde(equations=[r"\frac{dq}{dt} = -\frac{q}{R C}"], independent="t"),
+        ),
+        SimpleNamespace(engine=Engine()),
+    )
+    assert "verdict=holds_along" in out.for_model
+    assert "symbolic leg" in out.for_model and "numeric leg" in out.for_model
+    assert out.card.data["along"]["proved"] is True
+    wrong = tools.run_check_identity(
+        tools.CheckIdentityArgs(
+            latex=r"\frac{d}{dt}\left(\frac{q^2}{C}\right) = -\dot q^2 R",
+            assumptions={"R": ["positive"], "C": ["positive"], "q": ["real"]},
+            along=tools.AlongOde(equations=[r"\frac{dq}{dt} = -\frac{q}{R C}"], independent="t"),
+        ),
+        SimpleNamespace(engine=Engine()),
+    )
+    assert "verdict=does_not_hold" in wrong.for_model and wrong.known_latex == []

@@ -48,6 +48,8 @@
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
 #   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
 #                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
+#   identity     input, assumptions, along {equations, independent, unknowns, format} (optional: the relation
+#                `\\frac{d}{dt}(F) = G` is then judged along the solutions of the user's ODE)
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -272,6 +274,13 @@ capabilities:
         when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about
         other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry
         symbol only with a subscripted name and integer or listed-variable arguments.
+      - >-
+        With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged
+        along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and,
+        separately, by numerical integration from random admissible starting points. The ODE has one equation per
+        unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a
+        partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE
+        is never invented.
     examples:
       - id: identity-graph-cut-binary
         title: A graph-cut pairwise energy over binary variables, all four cases
@@ -283,6 +292,18 @@ capabilities:
         op: identity
         input: 'E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v'
         finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: identity-along-adiabatic
+        title: An adiabatic invariant along the user's ODE
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
+      - id: identity-along-wrong
+        title: The same with the exponent off by one
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}+1}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
       - id: identity-pythagoras
         title: A true identity
         op: identity

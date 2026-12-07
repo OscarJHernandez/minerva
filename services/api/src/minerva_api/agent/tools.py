@@ -55,6 +55,7 @@ from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
 from minerva_engine.models import Verification
 from minerva_engine.notation.models import InputCode, InputDiagnostic, Normalization
+from minerva_engine.ode.relation import AlongOde
 from minerva_engine.vector import Curve, FieldDecl, Premise, Region, Surface
 from minerva_knowledge import KnowledgeBase, SearchQuery
 from minerva_knowledge.identities import (
@@ -228,7 +229,16 @@ class CheckIdentityArgs(SimplifyArgs):
         max_length=CHECK_IDENTITY_MAX_INPUT,
         description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x. "
         "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
-        "An inequality goes to check_inequality.",
+        "An inequality goes to check_inequality. With `along`, instead a relation along an ODE: "
+        "`\\frac{d}{dt}\\left(F\\right) = G` (parentheses required), or just `F` to ask whether F is conserved.",
+    )
+    along: AlongOde | None = Field(
+        default=None,
+        description="Only when the user asks whether a relation holds ALONG the solutions of an ODE they "
+        "stated (an adiabatic invariant, an energy rate, a conserved quantity). The ODE exactly as the user "
+        "wrote it, one equation per unknown (derivatives of the unknowns may also appear in `latex`). "
+        "Never invent the ODE. Two legs are reported separately: the chain rule with the ODE substituted "
+        "(only a symbolic zero is a proof) and numerical integration from random starting points.",
     )
     finite_domains: dict[str, list[int | str]] = Field(
         default_factory=dict, max_length=12, description=FINITE_DOMAINS_DESCRIPTION
@@ -1356,6 +1366,7 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
         args.assumptions,
         max_input_chars=CHECK_IDENTITY_MAX_INPUT,
         finite_domains=args.finite_domains or None,
+        along=args.along.model_dump(mode="json") if args.along else None,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1382,6 +1393,31 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
                 f"symbolic_zero={v.symbolic_zero} "
                 f"({'symbolic and numeric evidence' if v.symbolic_zero else 'numeric evidence only, not a proof'})"
             )
+    a = result.along
+    if a is not None:
+        sym, num = a.symbolic, a.numeric
+        parts.append(
+            f"along the ODE (independent variable {a.independent}): F=${a.f_latex}$, G=${a.g_latex}$, "
+            f"dF/d{a.independent} with the ODE substituted=${a.derivative_latex}$"
+        )
+        parts.append(
+            f"symbolic leg: residual simplifies to zero={sym.zero}; sampled {sym.points_agreed}/{sym.points_checked}"
+            + ("; an exact state breaks it" if sym.witness else "")
+        )
+        parts.append(
+            "numeric leg: "
+            + (
+                f"{num.points_used} trajectories, largest relative defect {num.max_relative_defect:.1e}, "
+                f"agreed={num.agreed}"
+                if num.ran
+                else "not run"
+            )
+        )
+        parts.append(
+            "proved" if a.proved else "not a proof (no symbolic zero with an agreeing numeric leg)"
+        )
+        if result.verdict in ("holds_along", "numerically_holds_along"):
+            known.append(f"\\frac{{d}}{{d{a.independent}}} {a.f_latex} = {a.g_latex}")
     if v is not None and v.probes_cut_short:
         parts.append(_probe_cut_note(v).removeprefix("; "))
     if result.enumeration is not None:
@@ -4279,7 +4315,9 @@ TOOLS: dict[str, Tool] = {
             'Is ONE equation the user stated an identity? For "is it true that A = B?". Returns proved equal, '
             "numerically equal (evidence), true only under a stated assumption, or not an identity with the "
             "point where the sides differ. Refuses definitions, equations of motion, matrix, vector and sum "
-            "statements.",
+            "statements. With `along` it instead checks a relation `d/dt F = G` (or F conserved) along the "
+            "solutions of an ODE the user stated: holds along (proved only with a symbolic zero), numerically "
+            "holds, does not hold, or undecided; the symbolic and numeric legs are reported apart.",
             CheckIdentityArgs,
             run_check_identity,
         ),
