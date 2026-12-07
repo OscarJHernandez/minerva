@@ -50,13 +50,9 @@ def test_the_default_is_unchanged_without_finite_domains(ctx: ToolContext) -> No
 
 
 def test_an_inequality_over_binary_variables(ctx: ToolContext) -> None:
-    holds = execute(
-        "check_inequality", {"latex": r"x_u x_v \le x_u", "finite_domains": BIN}, ctx
-    )
+    holds = execute("check_inequality", {"latex": r"x_u x_v \le x_u", "finite_domains": BIN}, ctx)
     assert holds.status == "ok" and "verdict=holds_on_all" in holds.for_model
-    fails = execute(
-        "check_inequality", {"latex": r"x_u + x_v \le 1", "finite_domains": BIN}, ctx
-    )
+    fails = execute("check_inequality", {"latex": r"x_u + x_v \le 1", "finite_domains": BIN}, ctx)
     assert "verdict=fails_on_assignment" in fails.for_model
     assert "$x_u = 1$" in fails.for_model and fails.card.data["enumeration"] is not None
 
@@ -66,7 +62,9 @@ def test_the_cap_is_a_resource_limit_with_a_typed_reason(ctx: ToolContext) -> No
     out = execute("check_identity", {"latex": r"x_a = x_a", "finite_domains": domains}, ctx)
     assert out.status == "resource_limit"
     assert out.reason_code == "finite_domain_too_large"
-    many = {f"x_{c}": [0, 1] for c in "abcdefghijklm"}  # more than 12 variables: refused by the schema
+    many = {
+        f"x_{c}": [0, 1] for c in "abcdefghijklm"
+    }  # more than 12 variables: refused by the schema
     refused = execute("check_identity", {"latex": r"x_a = x_a", "finite_domains": many}, ctx)
     assert not refused.arguments_valid
 
