@@ -94,13 +94,27 @@ function Evidence({
   );
 }
 
+/** Breaks the engine's integral at its factors so it fits a phone screen; the formula itself is unchanged. */
+function factorLines(latex: string): string {
+  const parts: string[] = [];
+  let rest = latex;
+  for (const marker of [" \\left(2 t A", " \\exp\\left(\\sigma"]) {
+    const at = rest.indexOf(marker);
+    if (at < 0) return latex;
+    parts.push(rest.slice(0, at));
+    rest = rest.slice(at + 1);
+  }
+  parts.push(rest);
+  return `\\begin{aligned} &${parts.join(" \\\\ &\\quad ")} \\end{aligned}`;
+}
+
 export default function Home() {
   const curvature = exploration("schwarzschild-curvature");
   const ricciExploration = exploration("schwarzschild-ricci");
   const kretschmannExploration = exploration("schwarzschild-kretschmann");
   const kepler = session("landing-kepler");
   const schwarzschild = session("landing-schwarzschild");
-  const hidden = example("discovery-kepler");
+  const frechet = example("matrix-frechet");
   const laplace = example("telescoping-inverse-gaussian");
   const schottky = example("two-level-heat-capacity");
   const ode = example("ode-second-order-linear");
@@ -234,18 +248,20 @@ export default function Home() {
             </p>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <Evidence
-                tag="1 · A hidden constant of motion"
-                href={`${APP_URL}/workbench/conserved`}
-                title="Give it a Lagrangian. It finds what is conserved."
-                lead="The Kepler problem, with no hint of what to look for: Minerva searches for constants of motion and finds two more beyond energy and angular momentum. Physicists know them as the components of the Laplace–Runge–Lenz vector."
+                tag="1 · Matrix calculus"
+                href={`${APP_URL}/workbench`}
+                title="The textbook shortcut, declined when it does not hold."
+                lead="A and B are 2 × 2 matrices that need not commute. The familiar d/dt exp(X) = X′ exp(X) holds only if X commutes with X′, which nothing here establishes. So Minerva does not use it, and returns the exact derivative instead."
                 steps={[
-                  ["Lagrangian", `L = ${inputLatex(hidden)}`],
-                  ["Found", outputLatex(hidden, "C3, newly found")],
-                  ["And", outputLatex(hidden, "C4, newly found")],
+                  ["Derivative of", "\\frac{d}{dt}\\exp\\left(t^{2} A + t B\\right)"],
+                  [
+                    "Exact derivative",
+                    factorLines(outputLatex(frechet, "Exact representation (not evaluated)")),
+                  ],
                 ]}
                 checks={[
-                  "Each: time derivative zero on the equations of motion, symbolic zero and 20 of 20 points",
-                  "3 functionally independent constants (proved)",
+                  "Checked on random matrices: 12 of 12 samples agree",
+                  "exact power-series check through degree 4 passed",
                 ]}
               />
               <Evidence
