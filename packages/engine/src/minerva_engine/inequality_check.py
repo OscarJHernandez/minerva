@@ -48,7 +48,7 @@ import mpmath
 import sympy as sp
 from pydantic import BaseModel, Field
 
-from .claims import clean_assumptions
+from .claims import applied_function_notation, clean_assumptions
 from .counterexample import _POLE, CONFIRM_DPS, NOISE_FLOOR, STABILITY, _value
 from .errors import MinervaMathError, ParseError, diagnostic_of
 from .finite_enumeration import (
@@ -112,6 +112,15 @@ COUNTEREXAMPLE_MESSAGE = (
     "Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). "
     "It may still hold elsewhere in the domain."
 )
+
+UNKNOWN_FUNCTION_MESSAGE = (
+    "Not decided: the inequality applies a name to an argument (`E_{ij}(\\alpha, \\beta)`, `f(x)`) that is not a "
+    "function Minerva knows. An inequality about an unknown function is a statement about every function with "
+    "whatever properties it has, and nothing here can decide it: it is never read as a product of letters. State "
+    "the function as an explicit formula in the variables, or state the property you want to use (for example a "
+    "convexity or monotonicity inequality) as the premise of a separate question."
+)
+EQUIVALENCE_TOKENS = ("\\iff", "\\Leftrightarrow", "\\Longleftrightarrow", "\\leftrightarrow")
 
 _RELATIONS: dict[str, tuple[str, bool, bool]] = {
     # token -> (symbol, strict, swap): `a < b` is `b - a > 0`
@@ -938,6 +947,55 @@ def _prove_quadratic_form(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _Outcome 
     )
 
 
+# --- method: sum of squares with a verified Gram matrix (polynomials of any degree up to the cap) ---------
+def _prove_sos(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _Outcome | None:
+    """A polynomial on a box or a half-line orthant. A symbol with one rational bound is written `x = a + s^2` (or
+    `b - s^2`), a symbol with no bound is itself, and a symbol with two bounds keeps a multiplier `(x - a)(b - x)`:
+    `h = sigma_0 + sum sigma_i g_i` with every sigma a sum of squares. The Gram matrices are proposed by floats and
+    accepted only after exact `L D L^T` and an exact expansion of the identity (`sos_certificate`)."""
+    from .sos_certificate import certify_sos
+
+    subs: dict[sp.Symbol, sp.Expr] = {}
+    gens: list[sp.Symbol] = []
+    multipliers: list[sp.Expr] = []
+    for index, iv in enumerate(ivs):
+        bounds = [b for b in (iv.lo, iv.hi) if b is not None]
+        if any(not b.is_Rational for b in bounds):
+            return None
+        s = sp.Symbol(f"s{index}", real=True)
+        gens.append(s)
+        if iv.lo is not None and iv.hi is not None:
+            subs[iv.symbol] = s
+            multipliers.append(sp.expand((s - iv.lo) * (iv.hi - s)))
+        elif iv.lo is not None:
+            subs[iv.symbol] = iv.lo + s**2
+        elif iv.hi is not None:
+            subs[iv.symbol] = iv.hi - s**2
+        else:
+            subs[iv.symbol] = s
+    try:
+        poly = sp.Poly(sp.expand(h.xreplace(subs)), *gens)
+    except sp.PolynomialError:
+        return None
+    if h.has(sp.log, sp.exp, sp.atan) or not (poly.domain.is_ZZ or poly.domain.is_QQ):
+        return None
+    cert = certify_sos(poly.as_expr(), gens, multipliers, time.monotonic() + CERT_SECONDS, strict)
+    if cert is None or (strict and not cert.strict):
+        return None
+    return _Outcome(
+        "proved",
+        "sum_of_squares",
+        "(a variable bounded on one side only is written as its bound plus or minus a square) the polynomial is "
+        + (
+            "z^T Q z"
+            if not multipliers
+            else "z_0^T Q_0 z_0 + sum_i (z_i^T Q_i z_i) (x_i - a_i)(b_i - x_i)"
+        )
+        + f" with {cert.blocks} Gram matrices over the rationals, each factored exactly as L D L^T with D >= 0 "
+        f"({cert.rank} squares) and the identity checked by exact expansion: a sum of squares certificate",
+    )
+
+
 # ---------------------------------------------------------------------------------------------------------
 # Proof driver
 
@@ -953,7 +1011,10 @@ def _prove_open(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _Outcome | None:
     outcome = _prove_positive_substitution(h, ivs, strict)
     if outcome is not None:
         return outcome
-    return _prove_quadratic_form(h, ivs, strict)
+    outcome = _prove_quadratic_form(h, ivs, strict)
+    if outcome is not None:
+        return outcome
+    return _prove_sos(h, ivs, strict)
 
 
 def _prove(h: sp.Expr, ivs: list[_Iv], strict: bool, depth: int = 0) -> _Outcome | None:
@@ -1184,6 +1245,36 @@ def _check_point(
     return "fails"
 
 
+STRUCTURED_CAP = 800
+_STRUCTURED_VALUES = tuple(sp.Integer(v) for v in (-2, -1, 0, 1, 2))
+_DIAGONAL_VALUES = tuple(
+    sp.Rational(v)
+    for v in ("1", "-1", "2", "-2", "1/2", "-1/2", "3", "-3", "1/3", "5", "10", "1/10", "100")
+)
+
+
+def _structured_points(ivs: list[_Iv]) -> list[tuple[str, dict[sp.Symbol, sp.Expr]]]:
+    """Exact points that random choices miss: the all-equal diagonal, every point with coordinates in
+    {-2, ..., 2} and the closed ends of the box (and one unit inside them), each kept only if inside the domain.
+    A violation found here is an exact rational counterexample like any other (the same exact confirmation)."""
+    symbols = [iv.symbol for iv in ivs]
+    out: list[tuple[str, dict[sp.Symbol, sp.Expr]]] = []
+    for t in _DIAGONAL_VALUES:
+        out.append(("diagonal", dict.fromkeys(symbols, t)))
+    options: list[list[sp.Expr]] = []
+    for iv in ivs:
+        values: list[sp.Expr] = list(_STRUCTURED_VALUES)
+        for end, closed, step in ((iv.lo, iv.lo_closed, 1), (iv.hi, iv.hi_closed, -1)):
+            if end is not None and end.is_Rational:
+                if closed:
+                    values.append(end)
+                values.append(end + step)
+        options.append([v for v in dict.fromkeys(values) if iv.contains(v)])
+    for combo in itertools.islice(itertools.product(*options), STRUCTURED_CAP):
+        out.append(("structured", dict(zip(symbols, combo, strict=True))))
+    return out
+
+
 def _sample(
     h: sp.Expr, ivs: list[_Iv], strict: bool, zero_only: bool = False
 ) -> tuple[_Violation | None, int, int, list[str], bool]:
@@ -1220,6 +1311,8 @@ def _sample(
         for i, s in enumerate(symbols):
             for tag, q in per_symbol[i]:
                 streams.append((tag, {**mids, s: q}))
+    if len(symbols) >= 2:
+        streams = _structured_points(ivs) + streams
     tried = skipped = 0
     probes: list[str] = []
     for tag, point in streams:
@@ -1278,23 +1371,40 @@ def _failure(
     return InequalityResult(status=status, message=message, diagnostic=diagnostic, **base)
 
 
-def check_inequality(
+@dataclass
+class _Read:
+    token: str
+    symbol: str
+    strict: bool
+    h: sp.Expr  # the claim is `h > 0` (strict) or `h >= 0`; for a `\\neq` the claim is `h != 0`
+    lhs: sp.Expr
+    rhs: sp.Expr
+    ivs: list[_Iv]
+    base: dict[str, Any]
+
+
+def _read_inequality(
     latex: str,
     domain: list[DomainInterval],
     assumptions: dict[str, list[str]],
     limits: Limits,
     matrices: list[str] | None = None,
-    finite_domains: dict[str, list[Any]] | None = None,
-) -> InequalityResult:
-    """One inequality read by the strict parser and judged on the stated domain (see the module docstring)."""
-    started = time.monotonic()
+) -> InequalityResult | _Read:
+    """One inequality read by the strict parser with its domain, or the refusal (typed) that says why not."""
     if len(latex) > limits.max_input_chars:
         return InequalityResult(status=Status.RESOURCE_LIMIT, message="The inequality is too long.")
+    if applied_function_notation(latex):
+        return InequalityResult(
+            status=Status.UNSUPPORTED,
+            input_latex=latex,
+            message=UNKNOWN_FUNCTION_MESSAGE,
+            diagnostic=InputDiagnostic(
+                code=InputCode.INEQUALITY_UNKNOWN_FUNCTION, field="latex", recoverable=False
+            ),
+        )
     split = _split_relation(latex)
     if isinstance(split, str):
         return InequalityResult(status=Status.PARSE_ERROR, input_latex=latex, message=split)
-    if finite_domains:
-        return _check_finite(latex, split, domain, assumptions, limits, matrices, finite_domains)
     left_text, token, right_text = split
     symbol, strict, swap = _RELATIONS[token]
     clean, noncommutative = clean_assumptions(assumptions)
@@ -1403,6 +1513,230 @@ def check_inequality(
     ]
     h = rhs - lhs if swap else lhs - rhs
     h = sp.expand(h) if not h.has(sp.log, sp.exp, sp.atan) and h.is_polynomial() else h
+    return _Read(token, symbol, strict, h, lhs, rhs, ivs, base)
+
+
+def _split_equivalence(text: str) -> tuple[str, str] | str | None:
+    """`(left inequality, right inequality)` at a top-level `\\iff`, an error message for two of them or an empty
+    side, None when there is none."""
+    found: list[tuple[int, int]] = []
+    depth = 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "\\":
+            j = i + 1
+            while j < len(text) and text[j].isalpha():
+                j += 1
+            if depth == 0 and text[i:j] in EQUIVALENCE_TOKENS:
+                found.append((i, j))
+            i = max(j, i + 2)
+            continue
+        if ch in "{([":
+            depth += 1
+        elif ch in "})]":
+            depth -= 1
+        i += 1
+    if not found:
+        return None
+    if len(found) > 1:
+        return "Send ONE equivalence `A \\iff B` of two inequalities; a chain of equivalences is several questions."
+    start, end = found[0]
+    left, right = text[:start].strip(), text[end:].strip()
+    if not left or not right:
+        return "Both sides of the equivalence are needed: two inequalities joined by `\\iff`."
+    return left, right
+
+
+def _fraction_parts(h: sp.Expr) -> tuple[sp.Expr, sp.Expr] | None:
+    symbols = sorted(h.free_symbols, key=lambda v: v.name)
+    if not h.is_rational_function(*symbols):
+        return None
+    num, den = sp.fraction(sp.together(h))
+    return num, den
+
+
+def _definite(value: sp.Expr, ivs: list[_Iv]) -> int | None:
+    """+1 when `value > 0` is proved on the whole domain, -1 when `value < 0` is, else None."""
+    if value.free_symbols - {iv.symbol for iv in ivs}:
+        return None
+    for sign, candidate in ((1, value), (-1, -value)):
+        outcome = _prove(sp.expand(candidate), ivs, True)
+        if outcome is not None and outcome.kind == "proved":
+            return sign
+    return None
+
+
+def _holds(read: _Read, point: dict[sp.Symbol, sp.Expr]) -> bool | None:
+    value = read.h.xreplace(point)
+    if _undefined(value):
+        return None
+    sign = _exact_sign(value)
+    if sign is None:
+        return None
+    if read.token in ("\\ne", "\\neq", "!="):
+        return sign != 0
+    return sign > 0 if read.strict else sign >= 0
+
+
+def _check_equivalence(
+    latex: str,
+    halves: tuple[str, str],
+    domain: list[DomainInterval],
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None,
+    started: float,
+) -> InequalityResult:
+    """`A \\iff B` for two inequalities on one domain. Both are brought to the form `h_A (rel) 0`, `h_B (rel) 0` and
+    `h_A / h_B` is reduced exactly to `N / D`: when the denominators of `h_A`, `h_B` and the numerator and denominator
+    of `N / D` each have one strict sign on the whole domain (each proved by `_prove`), `h_A = (N / D) h_B` with a
+    factor of fixed sign, so the two statements hold at exactly the same points: equivalent (same relation, same
+    strictness, a positive factor for an order relation; any sign for `\\neq`). An exact rational point where exactly
+    one holds refutes it. Otherwise undecided: sampling alone never decides an equivalence."""
+    reads: list[_Read] = []
+    for text in halves:
+        read = _read_inequality(text, domain, assumptions, limits, matrices)
+        if isinstance(read, InequalityResult):
+            return read.model_copy(update={"input_latex": latex})
+        reads.append(read)
+    first, second = reads
+    ivs: list[_Iv] = []
+    for read in reads:
+        for iv in read.ivs:
+            if all(iv.symbol != other.symbol for other in ivs):
+                ivs.append(iv)
+    base: dict[str, Any] = {
+        "input_latex": latex,
+        "domain": [
+            DomainEntry(variable=iv.symbol.name, interval_latex=iv.latex(), source=iv.source)
+            for iv in ivs
+        ],
+    }
+
+    def done(**kwargs: Any) -> InequalityResult:
+        return InequalityResult(
+            duration_ms=int((time.monotonic() - started) * 1000), **{**base, **kwargs}
+        )
+
+    neq = [r.token in ("\\ne", "\\neq", "!=") for r in reads]
+    if neq[0] != neq[1]:
+        return done(
+            status=Status.NOT_VERIFIED,
+            message="Not decided: one side is a `\\neq` statement and the other an order relation.",
+        )
+    # a refutation first: an exact point where exactly one of the two holds
+    witness: dict[sp.Symbol, sp.Expr] | None = None
+    grids = [[q for _, q in _sample_values(iv, first.h + second.h, {})[:7]] for iv in ivs]
+    for count, combo in enumerate(itertools.product(*grids)):
+        if count >= 600 or time.monotonic() - started > PROBE_SECONDS:
+            break
+        point = {iv.symbol: v for iv, v in zip(ivs, combo, strict=True)}
+        a, b = _holds(first, point), _holds(second, point)
+        if a is not None and b is not None and a != b:
+            witness = point
+            break
+    if witness is not None:
+        a, b = _holds(first, witness), _holds(second, witness)
+        return done(
+            status=Status.OK,
+            verdict="counterexample",
+            counterexample=InequalityCounterexample(
+                substitution={s.name: str(to_latex(v)) for s, v in witness.items()},
+                lhs_value="true" if a else "false",
+                rhs_value="true" if b else "false",
+                difference="the two statements differ here",
+                kind="fails",
+                probe="equivalence",
+            ),
+            message=(
+                "Not equivalent: at the exact point shown the first statement is "
+                f"{'true' if a else 'false'} and the second is {'true' if b else 'false'}."
+            ),
+        )
+    undecided = done(
+        status=Status.NOT_VERIFIED,
+        message=(
+            "Not decided: the two inequalities were not reduced to one another by a factor of one sign, and no "
+            "exact point separates them. Sampling alone never decides an equivalence."
+        ),
+    )
+    if first.h == 0 or second.h == 0:
+        return undecided
+    part_a, part_b = _fraction_parts(first.h), _fraction_parts(second.h)
+    if part_a is None or part_b is None:
+        return undecided
+    for _, den in (part_a, part_b):
+        if (
+            _definite(den, ivs) is None
+        ):  # a pole inside the domain: the statements are not both defined
+            return undecided
+    ratio = sp.cancel(sp.together(first.h / second.h))
+    n_part, d_part = sp.fraction(ratio)
+    sign_n, sign_d = _definite(n_part, ivs), _definite(d_part, ivs)
+    if sign_n is None or sign_d is None:
+        return undecided
+    factor_positive = sign_n * sign_d > 0
+    if neq[0]:
+        pass  # a nonzero factor of either sign maps `!= 0` onto `!= 0`
+    elif not factor_positive or first.strict != second.strict:
+        return undecided
+    return done(
+        status=Status.OK,
+        verdict="proved",
+        method="equivalence_scaling",
+        method_text=(
+            "the difference of one inequality equals the difference of the other times an exact rational factor "
+            "that has one strict sign on the whole domain (numerator and denominator each proved), and both "
+            "differences are defined on the whole domain, so the two statements hold at exactly the same points"
+        ),
+        message=(
+            "Proved (equivalence): the two inequalities hold at exactly the same points of the domain "
+            "(the first difference is a factor of fixed sign times the second)."
+        ),
+    )
+
+
+def check_inequality(
+    latex: str,
+    domain: list[DomainInterval],
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None = None,
+    finite_domains: dict[str, list[Any]] | None = None,
+) -> InequalityResult:
+    """One inequality read by the strict parser and judged on the stated domain (see the module docstring)."""
+    started = time.monotonic()
+    if len(latex) <= limits.max_input_chars:
+        halves = _split_equivalence(latex)
+        if isinstance(halves, str):
+            return InequalityResult(status=Status.PARSE_ERROR, input_latex=latex, message=halves)
+        if halves is not None and finite_domains:
+            return InequalityResult(
+                status=Status.UNSUPPORTED,
+                input_latex=latex,
+                message="Not decided: an equivalence (`\\iff`) is not checked with `finite_domains`; "
+                "check each side as its own inequality.",
+            )
+        if finite_domains:
+            split = _split_relation(latex)
+            if isinstance(split, str):
+                return InequalityResult(status=Status.PARSE_ERROR, input_latex=latex, message=split)
+            return _check_finite(latex, split, domain, assumptions, limits, matrices, finite_domains)
+        if halves is not None:
+            return _check_equivalence(latex, halves, domain, assumptions, limits, matrices, started)
+    read = _read_inequality(latex, domain, assumptions, limits, matrices)
+    if isinstance(read, InequalityResult):
+        return read
+    token, strict, h, lhs, rhs, ivs, base = (
+        read.token,
+        read.strict,
+        read.h,
+        read.lhs,
+        read.rhs,
+        read.ivs,
+        read.base,
+    )
 
     def done(**kwargs: Any) -> InequalityResult:
         return InequalityResult(

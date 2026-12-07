@@ -633,6 +633,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exactly when the form vanishes at `u = (1, ..., 1)`), so `x^3 + y^3 + z^3 > 3xyz` is not proved. A form with a zero on a
   face of the orthant defeats Polya; the QA 164 inequality `(x-r)(x-s)(x-t)/(x+r+s+t)^3 >= -1/27` (x, r, s, t >= 0, equality
   at x = 0, r = s = t and at r = s = 0, t = 2x) is proved by `ordered_cones` (and its closed faces by the same methods).
+  Sum of squares (`sos_certificate.py`, method `sum_of_squares`, no new dependency): a polynomial of total degree <= 8 in
+  <= 4 variables on a box or half-lines (`x = a + s^2`, `b - s^2`; a two-sided interval keeps a multiplier `(x-a)(b-x)`):
+  Gram matrices are PROPOSED by alternating projections in numpy (basis cut by the Newton polytope, null vectors of a
+  boundary optimum imposed as exact equations), rounded onto the exact affine solution space and accepted only after an exact
+  rational `L D L^T` with `D >= 0` and an exact expansion of `sum d_k (l_k . z)^2 g` against the polynomial; a proposal that
+  fails is discarded (status unchanged). A strict claim needs a positive definite block with the constant monomial. Motzkin
+  is nonnegative but not SOS: no certificate. `A \iff B` (two inequalities, `_check_equivalence`): decided only when the
+  denominators of both differences and the numerator/denominator of `h_A/h_B` each have one strict sign on the domain
+  (exact, via `_prove`) and strictness agrees; refuted by an exact rational point where exactly one holds; else
+  `not_verified` (sampling never decides it). An applied unknown function (`E_{ij}(\alpha,\beta)`, `f(x)`, detected by
+  `claims.applied_function_notation`) is `unsupported` with `inequality_unknown_function`.
   Wrong twins (a coefficient nudged by 1e-6, `-4xyz`, a stronger constant) are in `test_inequality_check.py`. A closed end is checked separately by exact substitution (a
   strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
   end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)

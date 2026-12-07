@@ -425,3 +425,168 @@ def test_a_form_that_is_negative_on_a_cone_gets_no_orthant_certificate() -> None
         )
         is None
     )
+
+
+# --- sum of squares with an exact, verified Gram matrix ---------------------------------------------------
+REAL3 = {"x": ["real"], "y": ["real"], "z": ["real"]}
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        r"x^4 + y^4 \ge 2 x^2 y^2",
+        r"x^4 + y^4 + z^4 \ge x y z (x + y + z)",
+        r"x^2 y^2 + y^2 z^2 + z^2 x^2 \ge x y z (x + y + z)",
+    ],
+)
+def test_sum_of_squares_forms_get_an_exact_certificate(engine: Engine, latex: str) -> None:
+    result = run(engine, latex, **REAL3)
+    assert result.verdict == "proved"
+    assert result.method == "sum_of_squares"
+    assert "L D L^T" in (result.method_text or "")
+
+
+def test_a_strict_sum_of_squares_needs_a_positive_definite_gram_matrix(engine: Engine) -> None:
+    assert run(engine, r"(x^2 + x y + y^2)^2 + 1 > 0", **REAL3).verdict == "proved"
+    # x^4 + y^4 - 2 x^2 y^2 = (x^2 - y^2)^2 vanishes on x = y: no strict certificate, and a witness exists
+    assert run(engine, r"x^4 + y^4 > 2 x^2 y^2", **REAL3).verdict == "counterexample"
+
+
+def test_a_cubic_on_a_box_and_a_half_line_is_certified_with_multipliers(engine: Engine) -> None:
+    box = interval("x", "0", "1", (True, True))
+    result = run(engine, r"x (1 - x) (x^2 + 1) \ge 0", box)
+    assert result.verdict == "proved"
+    half = run(
+        engine, r"x^3 - 3 x^2 + 3 x - 1 + (x - 1)^4 \ge (x - 1)^3 + (x-1)^4", **{"x": ["real"]}
+    )
+    assert half.verdict == "proved"
+
+
+def test_the_motzkin_polynomial_is_not_certified_as_a_sum_of_squares(engine: Engine) -> None:
+    latex = r"x^4 y^2 + x^2 y^4 - 3 x^2 y^2 + 1 \ge 0"
+    result = run(engine, latex, **REAL3)
+    assert result.method != "sum_of_squares"
+    assert result.verdict != "proved"
+    x, y = sp.symbols("x y")
+    from minerva_engine.sos_certificate import certify_sos
+
+    motzkin = x**4 * y**2 + x**2 * y**4 - 3 * x**2 * y**2 + 1
+    assert certify_sos(motzkin, [x, y], [], 10**12, False) is None
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        r"x^4 + y^4 \ge 2 x^2 y^2 + \frac{1}{1000000}",  # a 1e-6 nudge
+        r"x^4 + y^4 + z^4 \ge 2 x y z (x + y + z)",  # a factor
+        r"x^4 + y^4 \ge 2 x^2 y^2 + x",  # a stray term
+    ],
+)
+def test_a_wrong_twin_of_a_sum_of_squares_is_not_certified(engine: Engine, latex: str) -> None:
+    result = run(engine, latex, **REAL3)
+    assert result.verdict != "proved"
+    assert result.method != "sum_of_squares"
+
+
+def test_a_proposed_gram_matrix_that_fails_the_exact_check_is_discarded() -> None:
+    from fractions import Fraction
+
+    from minerva_engine import sos_certificate as sos
+
+    terms = {(4, 0): Fraction(1), (0, 4): Fraction(1), (2, 2): Fraction(-2)}
+    basis = [(2, 0), (1, 1), (0, 2)]
+    index = [(0, i, j) for i in range(3) for j in range(i, 3)]
+    good = [Fraction(v) for v in (1, 0, -1, 0, 0, 1)]  # (x^2 - y^2)^2
+    assert sos._verify(good, [basis], [{(0, 0): Fraction(1)}], index, terms, False) is not None
+    for bad in ([1, 0, -1, 0, 0, 1 + Fraction(1, 10**6)], [1, 0, -1, 0, 0, 1 - Fraction(1, 10**6)]):
+        q = [Fraction(v) for v in bad]  # identity broken by 1e-6
+        assert sos._verify(q, [basis], [{(0, 0): Fraction(1)}], index, terms, False) is None
+    # a matrix with the right identity that is not positive semidefinite: x^2 y^2 split as -1 on the diagonal
+    indefinite = [Fraction(v) for v in (1, 0, 0, -2, 0, 1)]  # the identity holds, but Q_11 = -2
+    assert sos._verify(indefinite, [basis], [{(0, 0): Fraction(1)}], index, terms, False) is None
+
+
+# --- equivalence of two inequalities -------------------------------------------------------------------
+POSITIVE = {"p_0": ["positive"], "p_1": ["positive"], "c": ["positive"]}
+
+
+def test_a_reciprocal_form_of_an_inequality_is_decided_equivalent(engine: Engine) -> None:
+    result = run(engine, r"\frac{p_0}{p_1} < c \iff \frac{p_1}{p_0} > \frac{1}{c}", **POSITIVE)
+    assert result.status == Status.OK
+    assert result.verdict == "proved"
+    assert result.method == "equivalence_scaling"
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        r"\frac{p_0}{p_1} < c \iff \frac{p_1}{p_0} > \frac{2}{c}",  # wrong constant
+        r"\frac{p_0}{p_1} < c \iff \frac{p_1}{p_0} \ge \frac{1}{c}",  # strict against non-strict
+        r"\frac{p_0}{p_1} < c \iff \frac{p_1}{p_0} < \frac{1}{c}",  # the inequality turned the wrong way
+    ],
+)
+def test_a_wrong_twin_of_an_equivalence_gets_an_exact_separating_point(
+    engine: Engine, latex: str
+) -> None:
+    result = run(engine, latex, **POSITIVE)
+    assert result.verdict == "counterexample"
+    assert result.counterexample is not None
+    assert result.counterexample.probe == "equivalence"
+    assert {result.counterexample.lhs_value, result.counterexample.rhs_value} == {"true", "false"}
+
+
+def test_the_reciprocal_equivalence_needs_the_positivity(engine: Engine) -> None:
+    result = run(
+        engine,
+        r"\frac{p_0}{p_1} < c \iff \frac{p_1}{p_0} > \frac{1}{c}",
+        **{"p_0": ["real"], "p_1": ["real"], "c": ["real"]},
+    )
+    assert result.verdict != "proved"
+
+
+def test_a_true_equivalence_with_a_pole_in_the_domain_is_not_proved(engine: Engine) -> None:
+    # both sides are defined only for x != 0; the domain contains 0, so no common definition is established
+    result = run(engine, r"\frac{1}{x} > 0 \iff x > 0", interval("x", "-1", "1"))
+    assert result.verdict != "proved"
+
+
+def test_a_malformed_equivalence_is_a_parse_error(engine: Engine) -> None:
+    assert run(engine, r"x > 0 \iff", x=["real"]).status == Status.PARSE_ERROR
+    assert run(engine, r"x > 0 \iff x > 1 \iff x > 2", x=["real"]).status == Status.PARSE_ERROR
+
+
+# --- inequalities about an unknown function are a typed refusal -----------------------------------------
+def test_an_inequality_about_an_applied_unknown_function_is_refused_with_a_code(
+    engine: Engine,
+) -> None:
+    latex = (
+        r"E_{ij}(\alpha,\beta)+E_{ij}(\beta,\alpha) \ge E_{ij}(\alpha,\alpha)+E_{ij}(\beta,\beta)"
+    )
+    result = run(engine, latex, alpha=["real"], beta=["real"])
+    assert result.status == Status.UNSUPPORTED
+    assert result.diagnostic is not None
+    assert result.diagnostic.code == InputCode.INEQUALITY_UNKNOWN_FUNCTION
+    assert "unknown function" in result.message
+    assert run(engine, r"f(x) \ge 0", x=["real"]).status == Status.UNSUPPORTED
+    # a product written with a bracket is still a product
+    assert run(engine, r"x(x+1) \ge 0", x=["nonnegative"]).verdict == "proved"
+
+
+def test_a_false_symmetric_inequality_is_refuted_at_an_exact_structured_point(
+    engine: Engine,
+) -> None:
+    latex = r"x^4 + y^4 + z^4 \ge 2 x y z (x + y + z)"
+    result = run(engine, latex, **REAL3)
+    assert result.verdict == "counterexample"
+    assert result.counterexample is not None
+    assert all(v <= 0 for v in reevaluate(latex, result))
+    # the same on the nonnegative orthant, where the diagonal is the way in
+    on_orthant = run(engine, latex, *_orthant("x", "y", "z"))
+    assert on_orthant.verdict == "counterexample"
+
+
+def test_structured_probes_do_not_disturb_a_true_inequality(engine: Engine) -> None:
+    result = run(engine, r"x^4 + y^4 + z^4 \ge x y z (x + y + z)", **REAL3)
+    assert result.verdict == "proved"
+    supported = run(engine, r"\exp(x) + \exp(y) + \exp(z) \ge 3 + x + y + z", **REAL3)
+    assert supported.verdict == "numerically_supported"

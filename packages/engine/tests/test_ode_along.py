@@ -22,7 +22,7 @@ OSCILLATOR = {"equations": [r"\ddot x = -\omega^2 x"], "independent": "t"}
 
 
 def run(latex: str, along: dict[str, Any], assumptions: dict[str, list[str]] | None = None):  # type: ignore[no-untyped-def]
-    return check_identity(latex, assumptions or {}, LIMITS, None, along)
+    return check_identity(latex, assumptions or {}, LIMITS, None, along=along)
 
 
 def test_adiabatic_invariant_holds_and_is_proved() -> None:

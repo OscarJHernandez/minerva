@@ -260,3 +260,9 @@ def test_a_unary_table_entry_next_to_a_coefficient(engine: Engine) -> None:
     )
     assert off.verdict == "fails_on_assignment"
     assert off.counterexample is not None and off.counterexample.substitution == {"x_u": "1"}
+
+
+def test_an_equivalence_with_finite_domains_is_refused_not_judged(engine: Engine) -> None:
+    result = engine.check_inequality(r"x_u > 0 \iff x_u \ge 1", finite_domains={"x_u": [0, 1]})
+    assert result.status is Status.UNSUPPORTED
+    assert result.verdict is None

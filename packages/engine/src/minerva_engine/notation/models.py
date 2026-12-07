@@ -99,6 +99,9 @@ class InputCode(StrEnum):
     # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
     INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"
     INEQUALITY_DOMAIN_UNREADABLE = "inequality_domain_unreadable"
+    # An inequality that applies a name nobody defined (`E_{ij}(\\alpha, \\beta)`, `f(x)`): a statement about an unknown
+    # function cannot be decided, and the letters are never read as a product.
+    INEQUALITY_UNKNOWN_FUNCTION = "inequality_unknown_function"
     # `limit` takes the expression only: the variable and the point are separate arguments, never a `\\lim` in
     # the formula (`limit.py`).
     LIMIT_IN_EXPRESSION = "limit_in_expression"
