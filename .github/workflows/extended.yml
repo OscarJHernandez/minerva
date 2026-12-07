@@ -42,7 +42,12 @@ jobs:
         run: |
           echo "hypothesis seed: $SEED"
           uv run pytest packages/engine packages/knowledge -n 3 --dist load --durations=15 \
-            --hypothesis-seed="$SEED"
+            --hypothesis-seed="$SEED" -m "not wallclock"
+      - name: Wall-clock limits, run alone
+        # A test marked `wallclock` asserts a result within a real time limit (the triangle Lagrangian within the
+        # deployed 10 s: 3.3 s alone). Run beside two other workers on a 3-CPU runner it overran every night from
+        # 2026-11-30 to 2026-12-07; alone it measures what it means to.
+        run: uv run pytest packages/engine packages/knowledge -n 0 -m wallclock --durations=5
       - name: Capability record, every example re-run through the engine
         # Gated on a pull request (`scripts/test_gates.json`): it runs there only when the examples, the generator or
         # engine and handbook source change. Here the extended tier runs it every night, and the other gated corpora

@@ -130,6 +130,7 @@ def test_stop_at_interrupts_the_block_and_a_past_deadline_never_enters_it() -> N
 
 
 @pytest.mark.extended
+@pytest.mark.wallclock
 @pytest.mark.parametrize(
     ("lagrangian", "coordinates"),
     [(RING, RING_COORDINATES), (TRIANGLE, TRIANGLE_COORDINATES)],

@@ -48,6 +48,7 @@ testpaths = ["packages", "services", "scripts"]
 addopts = "-q --strict-markers"
 markers = [
     "extended: long-running randomized or benchmark test; runs only with MINERVA_TEST_TIER=extended",
+    "wallclock: asserts a result within a real wall-clock limit; the nightly runs it alone, after the parallel step",
 ]
 
 [tool.mypy]
