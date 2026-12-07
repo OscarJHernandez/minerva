@@ -166,6 +166,7 @@ def repair_arguments(
     _item_keys(fields, out, notes)
     _matrix_shapes(fields, out, notes)
     _real_matrices(fields, out, notes)
+    _inequality_assumption_names(model, out, notes)
     _unit_null_is_unknown(fields, out, notes)
     _default_assumption(fields, out, notes)
     _nested_numbers(fields, out, notes)
@@ -522,6 +523,33 @@ def _real_matrices(
                 "a declared matrix is real in this action, so the assumption is already the case",
             )
         )
+
+
+def _inequality_assumption_names(
+    model: type[BaseModel], out: dict[str, Any], notes: list[Normalization]
+) -> None:
+    """`check_inequality` with `assumptions: ["x", "y"]` (a list of names, no properties): every symbol of an
+    inequality is real in that tool, so the names are read as `{"x": ["real"], ...}`, shown as a normalization.
+    Only there: in another tool a list of names carries no property to read, and the schema error stays."""
+    value = out.get("assumptions")
+    if (
+        model.__name__ != "CheckInequalityArgs"
+        or not isinstance(value, list)
+        or not value
+        or not all(isinstance(v, str) and _NAME.fullmatch(v.strip()) for v in value)
+    ):
+        return
+    names = [v.strip() for v in value]
+    out["assumptions"] = {n: ["real"] for n in names}
+    notes.append(
+        _note(
+            "assumptions",
+            repr(names),
+            repr(out["assumptions"]),
+            "a list of names states no property; every symbol here is real, so each is read as real "
+            "(give the interval or sign the user stated in `domain` or `assumptions`)",
+        )
+    )
 
 
 def _unit_null_is_unknown(
