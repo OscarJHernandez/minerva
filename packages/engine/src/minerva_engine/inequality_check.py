@@ -1722,7 +1722,9 @@ def check_inequality(
             split = _split_relation(latex)
             if isinstance(split, str):
                 return InequalityResult(status=Status.PARSE_ERROR, input_latex=latex, message=split)
-            return _check_finite(latex, split, domain, assumptions, limits, matrices, finite_domains)
+            return _check_finite(
+                latex, split, domain, assumptions, limits, matrices, finite_domains
+            )
         if halves is not None:
             return _check_equivalence(latex, halves, domain, assumptions, limits, matrices, started)
     read = _read_inequality(latex, domain, assumptions, limits, matrices)
