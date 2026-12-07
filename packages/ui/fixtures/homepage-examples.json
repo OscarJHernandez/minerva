@@ -49,7 +49,7 @@
       "prompt": "Find the conserved quantities of the Kepler system defined by L = m/2*(r_dot² + r²*theta_dot²) + k/r, with coordinates r and theta. Search for hidden conserved quantities beyond energy and angular momentum. Verify the discovered quantities and determine their functional independence.",
       "capability": "discovery",
       "eval_case": "homepage-kepler-hidden-symmetries",
-      "approved": true
+      "approved": false
     },
     {
       "id": "integral-by-symmetry",
@@ -59,7 +59,7 @@
       "prompt": "Evaluate the integral of sin(x)^n / (sin(x)^n + cos(x)^n) from 0 to pi/2, for positive real n. Find an elegant symmetry-based approach and verify the result.",
       "capability": "integration-strategies",
       "eval_case": "homepage-integral-by-symmetry",
-      "approved": true
+      "approved": false
     }
   ]
 }

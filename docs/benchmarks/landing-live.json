@@ -1,13 +1,13 @@
 {
   "description": "Live runs of the landing page's research sessions on the deployed model (scripts/record_landing_sessions.py). The page shows the first run of each conversation that passed every turn, with the number of runs that passed. Contains no model host address.",
-  "date": "2026-11-20",
+  "date": "2026-12-06",
   "model": {
-    "name": "qwen3.5:35b",
-    "base_model": "qwen35-validation-20261004:35b-a3b-q4",
-    "family": "qwen35moe",
-    "parameter_size": "34.7B",
+    "name": "qwen4:35b-a3b",
+    "base_model": "qwen4-35b-a3b-q4_K_M.gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
     "quantization": "Q4_K_M",
-    "digest": "c2ee66a3c0d6",
+    "digest": "2590105c1e3f",
     "hosted": false,
     "provider": "ollama"
   },
@@ -16,121 +16,120 @@
   "seed": 7,
   "tool_time_limit_seconds": 10.0,
   "thinking": true,
-  "reply_budget_tokens": 4096,
+  "reply_budget_tokens": 12288,
   "prompts_digest": "9bfb21eb1e49",
   "all_passed": false,
   "passed_runs": {
-    "landing-kepler": 4,
+    "landing-kepler": 5,
     "landing-schwarzschild": 4
   },
   "runs": [
     {
       "case": "landing-kepler",
       "run": 1,
-      "passed": false,
+      "passed": true,
       "turns": [
         true,
-        false,
+        true,
         true
       ],
-      "failure_class": "tool_selection",
-      "notes": [
-        "turn 2: expected one of ['analyze_lagrangian', 'find_conserved_quantities'], called none"
-      ],
-      "seconds": 34.7
+      "failure_class": null,
+      "notes": [],
+      "seconds": 71.6
     },
     {
       "case": "landing-schwarzschild",
       "run": 1,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 46.3
+    },
+    {
+      "case": "landing-kepler",
+      "run": 2,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 54.9
+    },
+    {
+      "case": "landing-schwarzschild",
+      "run": 2,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 39.5
+    },
+    {
+      "case": "landing-kepler",
+      "run": 3,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 45.7
+    },
+    {
+      "case": "landing-schwarzschild",
+      "run": 3,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 39.1
+    },
+    {
+      "case": "landing-kepler",
+      "run": 4,
+      "passed": true,
+      "turns": [
+        true,
+        true,
+        true
+      ],
+      "failure_class": null,
+      "notes": [],
+      "seconds": 36.2
+    },
+    {
+      "case": "landing-schwarzschild",
+      "run": 4,
       "passed": false,
       "turns": [
         false,
         true,
-        true
+        false
       ],
       "failure_class": "tool_selection",
       "notes": [
-        "turn 1: expected one of ['search_handbook'], called ['geometry']"
+        "turn 1: expected one of ['search_handbook'], called ['geometry']",
+        "turn 3: expected one of ['geometry'], called none"
       ],
-      "seconds": 46.1
-    },
-    {
-      "case": "landing-kepler",
-      "run": 2,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 40.8
-    },
-    {
-      "case": "landing-schwarzschild",
-      "run": 2,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 47.3
-    },
-    {
-      "case": "landing-kepler",
-      "run": 3,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 40.0
-    },
-    {
-      "case": "landing-schwarzschild",
-      "run": 3,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 39.9
-    },
-    {
-      "case": "landing-kepler",
-      "run": 4,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 48.0
-    },
-    {
-      "case": "landing-schwarzschild",
-      "run": 4,
-      "passed": true,
-      "turns": [
-        true,
-        true,
-        true
-      ],
-      "failure_class": null,
-      "notes": [],
-      "seconds": 50.7
+      "seconds": 30.5
     },
     {
       "case": "landing-kepler",
@@ -143,7 +142,7 @@
       ],
       "failure_class": null,
       "notes": [],
-      "seconds": 35.9
+      "seconds": 43.7
     },
     {
       "case": "landing-schwarzschild",
@@ -156,7 +155,7 @@
       ],
       "failure_class": null,
       "notes": [],
-      "seconds": 41.9
+      "seconds": 45.0
     }
   ],
   "limits": {
@@ -166,8 +165,8 @@
   },
   "settings": {
     "temperature": 0.2,
-    "context_window_tokens": 32768,
-    "reply_budget_tokens": 4096,
+    "context_window_tokens": 49152,
+    "reply_budget_tokens": 12288,
     "thinking": true,
     "top_p": null,
     "top_k": null,

@@ -100,7 +100,7 @@ export default function Home() {
   const kretschmannExploration = exploration("schwarzschild-kretschmann");
   const kepler = session("landing-kepler");
   const schwarzschild = session("landing-schwarzschild");
-  const trig = example("simplify-trig-quotients");
+  const hidden = example("discovery-kepler");
   const laplace = example("telescoping-inverse-gaussian");
   const schottky = example("two-level-heat-capacity");
   const ode = example("ode-second-order-linear");
@@ -111,20 +111,32 @@ export default function Home() {
       <main id="top">
         <div className="mx-auto max-w-5xl px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-20">
           <p className="text-sm uppercase tracking-[0.18em] text-muted">
-            Open source · Self-hostable · Your ideas stay yours
+            Open source · Built with AI · Self-hostable
           </p>
           <h1 className="mt-4 max-w-3xl font-serif text-4xl leading-[1.05] tracking-tight sm:text-6xl">
-            Explore mathematics. Own the process.
+            Explore mathematics.
           </h1>
           <p className="mt-6 max-w-2xl font-serif text-xl leading-relaxed text-muted sm:text-2xl">
-            Minerva is an open-source mathematical assistant you can run on your own machine.
-            Explore ideas, try different approaches and verify results, while your work stays
-            private to you.
+            Minerva is an open-source mathematical assistant developed with AI to explore how we can
+            harness artificial intelligence without replacing independent mathematical reasoning.
           </p>
           <p className="mt-4 max-w-2xl text-base text-muted">
-            AI should not take away your ability to figure things out. You choose what to
-            investigate; Minerva suggests tools and checks the mathematics, and the discovery stays
-            yours.
+            <span className="font-medium text-ink">How does it work:</span> Under the hood, Minerva
+            connects open-weight language models to symbolic and numerical computation libraries, a
+            mathematical knowledge base and an independent verification layer. The language model
+            coordinates the tools rather than acting as the authority on mathematical correctness.
+          </p>
+          <p className="mt-4 max-w-2xl text-base text-muted">
+            Minerva stands on the shoulders of the open-source scientific community. Special thanks
+            go to the developers and contributors behind SymPy, SciPy, mpmath and Ollama, whose work
+            makes this project possible.
+          </p>
+          <p className="mt-4 max-w-2xl text-base text-muted">
+            The goal is not to automate mathematical discovery, but to give people better
+            instruments and control of their research using tools that they control.
+          </p>
+          <p className="mt-4 max-w-2xl text-base font-medium text-ink">
+            Built with AI. Powered by open-source mathematics and open-weight models.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href={APP_URL} className={primary}>
@@ -222,18 +234,22 @@ export default function Home() {
             </p>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <Evidence
-                tag="01 · Verified rewrite"
-                href={`${APP_URL}/workbench`}
-                title="Simplify. Then prove the rewrite."
-                lead="A shorter expression, checked before it is shown."
+                tag="1 · A hidden constant of motion"
+                href={`${APP_URL}/workbench/conserved`}
+                title="Give it a Lagrangian. It finds what is conserved."
+                lead="The Kepler problem, with no hint of what to look for: Minerva searches for constants of motion and finds two more beyond energy and angular momentum. Physicists know them as the components of the Laplace–Runge–Lenz vector."
                 steps={[
-                  ["Start with", inputLatex(trig)],
-                  ["Verified result", outputLatex(trig, "Result")],
+                  ["Lagrangian", `L = ${inputLatex(hidden)}`],
+                  ["Found", outputLatex(hidden, "C3, newly found")],
+                  ["And", outputLatex(hidden, "C4, newly found")],
                 ]}
-                checks={["Symbolic zero test passed", "numerical check at 20 of 20 points"]}
+                checks={[
+                  "Each: time derivative zero on the equations of motion, symbolic zero and 20 of 20 points",
+                  "3 functionally independent constants (proved)",
+                ]}
               />
               <Evidence
-                tag="02 · A differential equation"
+                tag="2 · A differential equation"
                 href={`${APP_URL}/workbench`}
                 title="Solve. Then put it back in."
                 lead="A damped equation with initial values; the solution is substituted into the equation as written."
@@ -250,7 +266,7 @@ export default function Home() {
                 ]}
               />
               <Evidence
-                tag="03 · A parameter integral"
+                tag="3 · A parameter integral"
                 href={`${APP_URL}/workbench/telescoping`}
                 title="Laplace's integral, from a proved equation."
                 lead="Minerva finds the differential equation the integral obeys, proves it exactly and solves it."
@@ -269,7 +285,7 @@ export default function Home() {
                 ]}
               />
               <Evidence
-                tag="04 · Statistical mechanics"
+                tag="4 · Statistical mechanics"
                 href={`${APP_URL}/workbench`}
                 title="A heat capacity, from the partition function."
                 lead="A two-level system with gap ε > 0: one route, differentiate ln Z, no formula looked up."

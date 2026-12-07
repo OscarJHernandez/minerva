@@ -1,12 +1,12 @@
 {
-  "date": "2026-11-20",
+  "date": "2026-12-06",
   "model": {
-    "name": "qwen3.5:35b",
-    "base_model": "qwen35-validation-20261004:35b-a3b-q4",
-    "family": "qwen35moe",
-    "parameter_size": "34.7B",
+    "name": "qwen4:35b-a3b",
+    "base_model": "qwen4-35b-a3b-q4_K_M.gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
     "quantization": "Q4_K_M",
-    "digest": "c2ee66a3c0d6",
+    "digest": "2590105c1e3f",
     "hosted": false,
     "provider": "ollama"
   },
@@ -15,12 +15,12 @@
   "seed": 7,
   "tool_time_limit_seconds": 10.0,
   "thinking": true,
-  "reply_budget_tokens": 4096,
+  "reply_budget_tokens": 12288,
   "prompts_digest": "9bfb21eb1e49",
   "settings": {
     "temperature": 0.2,
-    "context_window_tokens": 32768,
-    "reply_budget_tokens": 4096,
+    "context_window_tokens": 49152,
+    "reply_budget_tokens": 12288,
     "thinking": true,
     "top_p": null,
     "top_k": null,
@@ -30,8 +30,8 @@
     {
       "id": "landing-kepler",
       "title": "The Kepler problem: from the Lagrangian to a hidden symmetry",
-      "shown_run": 2,
-      "passed_runs": 4,
+      "shown_run": 1,
+      "passed_runs": 5,
       "turns": [
         {
           "user": {
@@ -61,7 +61,7 @@
                 "segments": [
                   {
                     "type": "text",
-                    "value": "The Lagrangian for the Kepler problem (a particle of mass "
+                    "value": "The handbook has no entry for this, so the following is a standard definition (not tool-verified):\n\nFor a particle of mass "
                   },
                   {
                     "type": "math",
@@ -70,7 +70,7 @@
                   },
                   {
                     "type": "text",
-                    "value": " moving in a central gravitational potential "
+                    "value": " in the gravitational potential "
                   },
                   {
                     "type": "math",
@@ -79,35 +79,26 @@
                   },
                   {
                     "type": "text",
-                    "value": ") in polar coordinates "
+                    "value": ", the Lagrangian in plane polar coordinates "
                   },
                   {
                     "type": "math",
-                    "value": "(r, \\theta)",
+                    "value": "(r,\\theta)",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " is:\n\n"
+                    "value": " is\n\n"
                   },
                   {
                     "type": "display_math",
-                    "value": "L = \\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2) + \\frac{GMm}{r}",
+                    "value": "L = \\frac{1}{2}m\\left(\\dot{r}^2 + r^2\\dot{\\theta}^2\\right) + \\frac{GMm}{r}.",
                     "status": "unchecked",
                     "number": 1
                   },
                   {
                     "type": "text",
-                    "value": "\n\nwhere:\n- "
-                  },
-                  {
-                    "type": "math",
-                    "value": "r",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " and "
+                    "value": "\n\n- "
                   },
                   {
                     "type": "math",
@@ -116,79 +107,25 @@
                   },
                   {
                     "type": "text",
-                    "value": " are the generalized coordinates.\n- "
+                    "value": " is cyclic, so "
                   },
                   {
                     "type": "math",
-                    "value": "\\dot{r}",
+                    "value": "p_\\theta = mr^2\\dot\\theta",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " and "
+                    "value": " (angular momentum) is conserved; "
                   },
                   {
                     "type": "math",
-                    "value": "\\dot{\\theta}",
+                    "value": "L",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " are the corresponding velocities.\n- "
-                  },
-                  {
-                    "type": "math",
-                    "value": "G",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " is the gravitational constant.\n- "
-                  },
-                  {
-                    "type": "math",
-                    "value": "M",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " is the mass of the central body (assuming "
-                  },
-                  {
-                    "type": "math",
-                    "value": "m \\ll M",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ", or using reduced mass "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\mu",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " if considering two bodies).\n\nThis Lagrangian describes the motion under an inverse-square law force. The term "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2)",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " is the kinetic energy in polar coordinates, and "
-                  },
-                  {
-                    "type": "math",
-                    "value": "+\\frac{GMm}{r}",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " is the potential energy (note the sign convention where potential energy is negative for attraction).\n\nIf you need to derive the equations of motion or find conserved quantities for this Lagrangian, I can help with that using the mechanics tools."
+                    "value": " has no explicit time dependence, so energy is conserved too.\n- Want me to run `analyze_lagrangian` on it to get the equations of motion and conserved quantities verified?"
                   }
                 ]
               }
@@ -205,151 +142,15 @@
             "blocks": [
               {
                 "kind": "card",
-                "tool": "analyze_lagrangian",
-                "title": "Lagrangian",
-                "status": "ok",
-                "numbers": {
-                  "eq:0": 2,
-                  "eq:1": 3,
-                  "mom:0": 4,
-                  "mom:1": 5,
-                  "acc:0": 6,
-                  "acc:1": 7,
-                  "cons:0": 5,
-                  "cons:1": 8
-                },
-                "number": null,
-                "sections": [
-                  {
-                    "title": "Equations of motion",
-                    "evidence": "Checked against numerical differentiation of L",
-                    "rows": [
-                      {
-                        "key": "eq:0",
-                        "latex": "\\frac{m \\left(G M + r^{2} \\left(- r \\dot{\\theta}^{2} + \\ddot{r}\\right)\\right)}{r^{2}} = 0"
-                      },
-                      {
-                        "key": "eq:1",
-                        "latex": "m r \\left(r \\ddot{\\theta} + 2 \\dot{r} \\dot{\\theta}\\right) = 0"
-                      }
-                    ],
-                    "note": null
-                  },
-                  {
-                    "title": "Momentum conjugate to theta",
-                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
-                    "rows": [
-                      {
-                        "key": "cons:0",
-                        "latex": "p_{\\theta} = m r^{2} \\dot{\\theta}"
-                      }
-                    ],
-                    "note": null
-                  },
-                  {
-                    "title": "Energy function",
-                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
-                    "rows": [
-                      {
-                        "key": "cons:1",
-                        "latex": "h = - \\frac{G M m}{r} + \\frac{m r^{2} \\dot{\\theta}^{2}}{2} + \\frac{m \\dot{r}^{2}}{2}"
-                      }
-                    ],
-                    "note": null
-                  }
-                ],
-                "restrictions_latex": [
-                  "m \\neq 0",
-                  "r \\neq 0"
-                ],
-                "call": {
-                  "tool": "analyze_lagrangian",
-                  "arguments": {
-                    "lagrangian": "\\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2) + \\frac{GMm}{r}",
-                    "coordinates": [
-                      "r",
-                      "theta"
-                    ]
-                  }
-                }
-              },
-              {
-                "kind": "text",
-                "segments": [
-                  {
-                    "type": "text",
-                    "value": "The Lagrangian of the Kepler problem in polar coordinates has the following symmetries:\n\n1.  **Rotational Symmetry (Cyclic Coordinate "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\theta",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "):** The Lagrangian does not depend explicitly on the angle "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\theta",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ". This implies that the conjugate momentum "
-                  },
-                  {
-                    "type": "math",
-                    "value": "p_\\theta = m r^2 \\dot{\\theta}",
-                    "status": "from_tool"
-                  },
-                  {
-                    "type": "text",
-                    "value": " is conserved. Physically, this corresponds to the conservation of angular momentum.\n\n2.  **Time Translation Symmetry:** The Lagrangian has no explicit dependence on time "
-                  },
-                  {
-                    "type": "math",
-                    "value": "t",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ". This implies that the energy function (Hamiltonian) is conserved:\n    "
-                  },
-                  {
-                    "type": "display_math",
-                    "value": "E = \\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2) - \\frac{GMm}{r}",
-                    "status": "from_tool",
-                    "number": 9
-                  },
-                  {
-                    "type": "text",
-                    "value": "\n\nThe analysis tool also notes that it tested for rotations of coordinate pairs (as in Cartesian coordinates) and found none, which is expected since the polar form already isolates the rotational symmetry.\n\nHowever, the Kepler problem is known to have a \"hidden\" symmetry associated with the conservation of the **Laplace-Runge-Lenz vector**, which explains why the orbits are closed ellipses. The standard `analyze_lagrangian` tool does not search for this hidden constant by default. If you would like me to search for this additional conserved quantity, I can use the `find_conserved_quantities` or `search_invariants` tools specifically for that purpose."
-                  }
-                ]
-              }
-            ],
-            "stop_reason": "completed"
-          }
-        },
-        {
-          "user": {
-            "text": "Can you search for hidden symmetries?",
-            "equations": []
-          },
-          "assistant": {
-            "blocks": [
-              {
-                "kind": "card",
                 "tool": "find_conserved_quantities",
                 "title": "Conserved quantities",
                 "status": "ok",
                 "numbers": {
-                  "const:0": 10,
-                  "const:1": 11,
-                  "const:2": 12,
-                  "const:3": 13,
-                  "rel:0": 14
+                  "const:0": 2,
+                  "const:1": 3,
+                  "const:2": 4,
+                  "const:3": 5,
+                  "rel:0": 6
                 },
                 "number": null,
                 "sections": [
@@ -402,11 +203,15 @@
                 "call": {
                   "tool": "find_conserved_quantities",
                   "arguments": {
-                    "lagrangian": "\\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2) + \\frac{GMm}{r}",
+                    "lagrangian": "\\frac{1}{2}m\\left(\\dot{r}^2 + r^2\\dot{\\theta}^2\\right) + \\frac{GMm}{r}",
                     "coordinates": [
                       "r",
                       "theta"
-                    ]
+                    ],
+                    "angles": [
+                      "theta"
+                    ],
+                    "format": "latex"
                   }
                 }
               },
@@ -415,25 +220,184 @@
                 "segments": [
                   {
                     "type": "text",
-                    "value": "The search for hidden symmetries found two new conserved quantities, "
+                    "value": "The search found the following constants of motion (verified on the equations of motion):\n\n- Angular momentum: "
                   },
                   {
                     "type": "math",
-                    "value": "C_3",
+                    "value": "C_1 = mr^2\\dot\\theta",
+                    "status": "from_tool"
+                  },
+                  {
+                    "type": "text",
+                    "value": " \u2014 from rotational symmetry about the origin.\n- Energy: "
+                  },
+                  {
+                    "type": "math",
+                    "value": "C_2 = \\frac{m\\dot r^2}{2} + \\frac{mr^2\\dot\\theta^2}{2} - \\frac{GMm}{r}",
+                    "status": "from_tool"
+                  },
+                  {
+                    "type": "text",
+                    "value": ".\n- Two new constants "
+                  },
+                  {
+                    "type": "math",
+                    "value": "C_3, C_4",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " and "
+                    "value": " (verified, functionally dependent on each other and on "
                   },
                   {
                     "type": "math",
-                    "value": "C_4",
+                    "value": "C_1,C_2",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": ", which correspond to the components of the **Laplace-Runge-Lenz vector**.\n\nThe constants found are:\n1.  **Angular Momentum ("
+                    "value": " via "
+                  },
+                  {
+                    "type": "math",
+                    "value": "2C_1^2C_2 - m^3(C_3^2+C_4^2) + G^2M^2m^3 = 0",
+                    "status": "from_tool"
+                  },
+                  {
+                    "type": "text",
+                    "value": "). These are the components of the **Laplace\u2013Runge\u2013Lenz vector** (that naming is my recognition, not something the tool proves) \u2014 the hidden "
+                  },
+                  {
+                    "type": "math",
+                    "value": "SO(4)",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": " symmetry of the bound Kepler problem, which fixes the orientation of the orbit and makes it closed.\n\nThree functionally independent constants is the maximum for this 2-degree-of-freedom autonomous system, so within the searched families the conserved quantities are complete. Larger families (degree 4 in velocities) exceeded the search limit and were not searched."
+                  }
+                ]
+              }
+            ],
+            "stop_reason": "completed"
+          }
+        },
+        {
+          "user": {
+            "text": "Can you search for hidden symmetries?",
+            "equations": []
+          },
+          "assistant": {
+            "blocks": [
+              {
+                "kind": "text",
+                "segments": [
+                  {
+                    "type": "text",
+                    "value": "The search I just ran was exactly that \u2014 it looked for hidden symmetries beyond the obvious ones (cyclic coordinate, energy, rotation). Let me push it further with a thorough budget:"
+                  }
+                ]
+              },
+              {
+                "kind": "card",
+                "tool": "find_conserved_quantities",
+                "title": "Conserved quantities",
+                "status": "ok",
+                "numbers": {
+                  "const:0": 2,
+                  "const:1": 3,
+                  "const:2": 4,
+                  "const:3": 5,
+                  "rel:0": 6
+                },
+                "number": null,
+                "sections": [
+                  {
+                    "title": "Momentum conjugate to theta",
+                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
+                    "rows": [
+                      {
+                        "key": "const:0",
+                        "latex": "C_{1} = m r^{2} \\dot{\\theta}"
+                      }
+                    ],
+                    "note": null
+                  },
+                  {
+                    "title": "Energy function",
+                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
+                    "rows": [
+                      {
+                        "key": "const:1",
+                        "latex": "C_{2} = - \\frac{G M m}{r} + \\frac{m r^{2} \\dot{\\theta}^{2}}{2} + \\frac{m \\dot{r}^{2}}{2}"
+                      }
+                    ],
+                    "note": null
+                  },
+                  {
+                    "title": "Constant of motion 1",
+                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
+                    "rows": [
+                      {
+                        "key": "const:2",
+                        "latex": "C_{3} = - G M \\cos{\\left(\\theta \\right)} + r^{3} \\dot{\\theta}^{2} \\cos{\\left(\\theta \\right)} + r^{2} \\dot{r} \\dot{\\theta} \\sin{\\left(\\theta \\right)}"
+                      }
+                    ],
+                    "note": null
+                  },
+                  {
+                    "title": "Constant of motion 2",
+                    "evidence": "Time derivative is zero on the equations of motion (symbolic zero, 20 of 20 sample points)",
+                    "rows": [
+                      {
+                        "key": "const:3",
+                        "latex": "C_{4} = G M \\sin{\\left(\\theta \\right)} - r^{3} \\dot{\\theta}^{2} \\sin{\\left(\\theta \\right)} + r^{2} \\dot{r} \\dot{\\theta} \\cos{\\left(\\theta \\right)}"
+                      }
+                    ],
+                    "note": null
+                  }
+                ],
+                "restrictions_latex": [],
+                "call": {
+                  "tool": "find_conserved_quantities",
+                  "arguments": {
+                    "lagrangian": "\\frac{1}{2}m\\left(\\dot{r}^2 + r^2\\dot{\\theta}^2\\right) + \\frac{GMm}{r}",
+                    "coordinates": [
+                      "r",
+                      "theta"
+                    ],
+                    "angles": [
+                      "theta"
+                    ],
+                    "budget": "thorough",
+                    "format": "latex"
+                  }
+                }
+              },
+              {
+                "kind": "text",
+                "segments": [
+                  {
+                    "type": "text",
+                    "value": "The thorough search (8 families, up to degree 4 in velocities, powers of "
+                  },
+                  {
+                    "type": "math",
+                    "value": "r",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": " down to "
+                  },
+                  {
+                    "type": "math",
+                    "value": "-3",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": ", harmonics up to 2) found the same picture:\n\n- "
                   },
                   {
                     "type": "math",
@@ -442,16 +406,7 @@
                   },
                   {
                     "type": "text",
-                    "value": "):** "
-                  },
-                  {
-                    "type": "math",
-                    "value": "m r^2 \\dot{\\theta}",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (already known).\n2.  **Energy ("
+                    "value": " (angular momentum), "
                   },
                   {
                     "type": "math",
@@ -460,80 +415,25 @@
                   },
                   {
                     "type": "text",
-                    "value": "):** "
+                    "value": " (energy), and "
                   },
                   {
                     "type": "math",
-                    "value": "\\frac{1}{2} m (\\dot{r}^2 + r^2 \\dot{\\theta}^2) - \\frac{GMm}{r}",
+                    "value": "C_3, C_4",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " (already known).\n3.  **Laplace-Runge-Lenz Component 1 ("
+                    "value": " \u2014 the Laplace\u2013Runge\u2013Lenz components (my recognition, not the tool's claim).\n- Exactly 3 functionally independent constants, tied by "
                   },
                   {
                     "type": "math",
-                    "value": "C_3",
-                    "status": "unchecked"
+                    "value": "2C_1^2C_2 - m^3(C_3^2+C_4^2) + G^2M^2m^3 = 0",
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
-                    "value": "):** "
-                  },
-                  {
-                    "type": "math",
-                    "value": "- GM \\cos(\\theta) + r^3 \\dot{\\theta}^2 \\cos(\\theta) + r^2 \\dot{r} \\dot{\\theta} \\sin(\\theta)",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (new).\n4.  **Laplace-Runge-Lenz Component 2 ("
-                  },
-                  {
-                    "type": "math",
-                    "value": "C_4",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "):** "
-                  },
-                  {
-                    "type": "math",
-                    "value": "GM \\sin(\\theta) - r^3 \\dot{\\theta}^2 \\sin(\\theta) + r^2 \\dot{r} \\dot{\\theta} \\cos(\\theta)",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (new).\n\nThese three constants ("
-                  },
-                  {
-                    "type": "math",
-                    "value": "C_1, C_2, C_3",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " or "
-                  },
-                  {
-                    "type": "math",
-                    "value": "C_4",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ") are functionally independent. The tool verified that there is an exact algebraic relation between them:\n"
-                  },
-                  {
-                    "type": "display_math",
-                    "value": "2 C_{1}^{2} C_{2} - m^3 (C_{3}^{2} + C_{4}^{2}) + G^2 M^2 m^3 = 0",
-                    "status": "unchecked",
-                    "number": 15
-                  },
-                  {
-                    "type": "text",
-                    "value": "\n\nThe existence of these additional conserved quantities (beyond energy and angular momentum) is the \"hidden symmetry\" responsible for the closed elliptical orbits in the Kepler problem. The search was limited to polynomial families up to a certain degree, but it successfully identified the known hidden symmetry."
+                    "value": ".\n\nThat is the maximum for an autonomous system with 2 degrees of freedom, so within the searched families nothing more exists. Families beyond degree 4 in the velocities exceeded the size limit and were not searched \u2014 but since the maximum of 3 independent constants is already reached, no further independent constant can exist for this system anyway."
                   }
                 ]
               }
@@ -546,7 +446,7 @@
     {
       "id": "landing-schwarzschild",
       "title": "Schwarzschild spacetime: from the metric to its curvature",
-      "shown_run": 2,
+      "shown_run": 1,
       "passed_runs": 4,
       "turns": [
         {
@@ -557,20 +457,27 @@
           "assistant": {
             "blocks": [
               {
+                "kind": "card",
+                "tool": "search_handbook",
+                "title": "Handbook: Schwarzschild metric line element",
+                "status": "no_results",
+                "numbers": {},
+                "number": null,
+                "sections": [],
+                "restrictions_latex": [],
+                "call": {
+                  "tool": "search_handbook",
+                  "arguments": {
+                    "query": "Schwarzschild metric line element"
+                  }
+                }
+              },
+              {
                 "kind": "text",
                 "segments": [
                   {
                     "type": "text",
-                    "value": "The **Schwarzschild metric** describes the spacetime geometry outside a spherically symmetric, non-rotating mass "
-                  },
-                  {
-                    "type": "math",
-                    "value": "M",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ". In Schwarzschild coordinates "
+                    "value": "The handbook has no entry for it, so I can't cite a verified source. Here is the standard form from general relativity (unverified by a tool):\n\nIn Schwarzschild coordinates "
                   },
                   {
                     "type": "math",
@@ -579,71 +486,35 @@
                   },
                   {
                     "type": "text",
-                    "value": ", it is:\n\n"
+                    "value": ", with "
+                  },
+                  {
+                    "type": "math",
+                    "value": "G = c = 1",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": ":\n\n"
                   },
                   {
                     "type": "display_math",
-                    "value": "ds^2 = -\\left(1-\\frac{2M}{r}\\right)dt^2 + \\left(1-\\frac{2M}{r}\\right)^{-1}dr^2 + r^2(d\\theta^2 + \\sin^2\\theta d\\phi^2)",
+                    "value": "ds^2 = -\\left(1 - \\frac{2M}{r}\\right) dt^2 + \\left(1 - \\frac{2M}{r}\\right)^{-1} dr^2 + r^2 d\\theta^2 + r^2 \\sin^2\\theta \\, d\\phi^2",
                     "status": "unchecked",
                     "number": 1
                   },
                   {
                     "type": "text",
-                    "value": "\n\n**Key features:**\n- **Coordinates**: "
+                    "value": "\n\n- "
                   },
                   {
                     "type": "math",
-                    "value": "t",
+                    "value": "M",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " (time), "
-                  },
-                  {
-                    "type": "math",
-                    "value": "r",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (radial, "
-                  },
-                  {
-                    "type": "math",
-                    "value": "r > 0",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "), "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\theta",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (polar angle), "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\phi",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (azimuthal angle)\n- **Signature**: Lorentzian (one negative eigenvalue, three positive)\n- **Valid for**: "
-                  },
-                  {
-                    "type": "math",
-                    "value": "r > 2M",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": " (outside the event horizon); coordinate singularity at "
+                    "value": " is the mass of the source; the metric describes a static, spherically symmetric, vacuum spacetime (Birkhoff's theorem).\n- "
                   },
                   {
                     "type": "math",
@@ -652,25 +523,7 @@
                   },
                   {
                     "type": "text",
-                    "value": "\n- **Curvature singularity**: at "
-                  },
-                  {
-                    "type": "math",
-                    "value": "r = 0",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "\n\nThe metric is a vacuum solution to Einstein's field equations ("
-                  },
-                  {
-                    "type": "math",
-                    "value": "R_{\\mu\\nu} = 0",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ") and represents the spacetime around any spherically symmetric mass (e.g., stars, black holes).\n\nWould you like me to compute curvature quantities (Ricci tensor, Riemann tensor, Ricci scalar, etc.) for this metric?"
+                    "value": " is the event horizon \u2014 a coordinate singularity, not a curvature singularity.\n\nIf you'd like, I can load the geometry tools and verify this metric's curvature quantities (Ricci scalar, Kretschmann scalar) numerically \u2014 just confirm the signature convention you want."
                   }
                 ]
               }
@@ -685,56 +538,6 @@
           },
           "assistant": {
             "blocks": [
-              {
-                "kind": "card",
-                "tool": "geometry",
-                "title": "Differential geometry",
-                "status": "parse_error",
-                "numbers": {},
-                "number": null,
-                "sections": [],
-                "restrictions_latex": [],
-                "call": {
-                  "tool": "geometry",
-                  "arguments": {
-                    "coordinates": [
-                      "t",
-                      "r",
-                      "theta",
-                      "phi"
-                    ],
-                    "metric": [
-                      [
-                        "-(1-2M/r)",
-                        "0",
-                        "0",
-                        "0"
-                      ],
-                      [
-                        "0",
-                        "(1-2M/r)^{-1}",
-                        "0",
-                        "0"
-                      ],
-                      [
-                        "0",
-                        "0",
-                        "r^2",
-                        "0"
-                      ],
-                      [
-                        "0",
-                        "0",
-                        "0",
-                        "r^2*sin(theta)^2"
-                      ]
-                    ],
-                    "quantities": [
-                      "christoffel"
-                    ]
-                  }
-                }
-              },
               {
                 "kind": "card",
                 "tool": "geometry",
@@ -811,17 +614,16 @@
                       "theta",
                       "phi"
                     ],
-                    "format": "text",
                     "metric": [
                       [
-                        "-(1-2*M/r)",
+                        "-(1 - 2*M/r)",
                         "0",
                         "0",
                         "0"
                       ],
                       [
                         "0",
-                        "1/(1-2*M/r)",
+                        "(1 - 2*M/r)^(-1)",
                         "0",
                         "0"
                       ],
@@ -849,30 +651,21 @@
                 "segments": [
                   {
                     "type": "text",
-                    "value": "The Christoffel symbols for the Schwarzschild metric (in coordinates "
+                    "value": "The tool computed all nonzero Christoffel symbols for the metric (1), numerically checked and also proved by a symbolic zero test. Convention: "
                   },
                   {
                     "type": "math",
-                    "value": "t, r, \\theta, \\phi",
+                    "value": "\\Gamma^{\\rho}{}_{\\mu\\nu} = \\tfrac12 g^{\\rho\\sigma}(\\partial_\\mu g_{\\sigma\\nu} + \\partial_\\nu g_{\\sigma\\mu} - \\partial_\\sigma g_{\\mu\\nu})",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": ") are:\n\n- "
+                    "value": ", symmetric in the lower indices.\n\n- "
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{t}{}_{tr} = \\frac{M}{r(r - 2M)}",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "\n- "
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\Gamma^{r}{}_{tt} = \\frac{M(r - 2M)}{r^3}",
-                    "status": "unchecked"
+                    "value": "\\Gamma^{t}{}_{tr} = \\dfrac{M}{r(r-2M)}",
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
@@ -880,8 +673,8 @@
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{r}{}_{rr} = -\\frac{M}{r(r - 2M)}",
-                    "status": "unchecked"
+                    "value": "\\Gamma^{r}{}_{tt} = \\dfrac{M(r-2M)}{r^3}",
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
@@ -889,8 +682,8 @@
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{r}{}_{\\theta\\theta} = -(r - 2M)",
-                    "status": "unchecked"
+                    "value": "\\Gamma^{r}{}_{rr} = -\\dfrac{M}{r(r-2M)}",
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
@@ -898,8 +691,8 @@
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{r}{}_{\\phi\\phi} = -(r - 2M)\\sin^2\\theta",
-                    "status": "unchecked"
+                    "value": "\\Gamma^{r}{}_{\\theta\\theta} = 2M - r",
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
@@ -907,7 +700,16 @@
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{\\theta}{}_{r\\theta} = \\frac{1}{r}",
+                    "value": "\\Gamma^{r}{}_{\\phi\\phi} = (2M-r)\\sin^2\\theta",
+                    "status": "from_tool"
+                  },
+                  {
+                    "type": "text",
+                    "value": "\n- "
+                  },
+                  {
+                    "type": "math",
+                    "value": "\\Gamma^{\\theta}{}_{r\\theta} = \\dfrac{1}{r}",
                     "status": "from_tool"
                   },
                   {
@@ -917,7 +719,7 @@
                   {
                     "type": "math",
                     "value": "\\Gamma^{\\theta}{}_{\\phi\\phi} = -\\sin\\theta\\cos\\theta",
-                    "status": "unchecked"
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
@@ -925,7 +727,7 @@
                   },
                   {
                     "type": "math",
-                    "value": "\\Gamma^{\\phi}{}_{r\\phi} = \\frac{1}{r}",
+                    "value": "\\Gamma^{\\phi}{}_{r\\phi} = \\dfrac{1}{r}",
                     "status": "from_tool"
                   },
                   {
@@ -935,20 +737,11 @@
                   {
                     "type": "math",
                     "value": "\\Gamma^{\\phi}{}_{\\theta\\phi} = \\cot\\theta",
-                    "status": "unchecked"
+                    "status": "from_tool"
                   },
                   {
                     "type": "text",
-                    "value": "\n\nAll other components are zero or follow from symmetry in the lower indices ("
-                  },
-                  {
-                    "type": "math",
-                    "value": "\\Gamma^{\\rho}{}_{\\mu\\nu} = \\Gamma^{\\rho}{}_{\\nu\\mu}",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": ").\n\n**Validity**: These expressions hold where "
+                    "value": "\n\nAll others vanish or follow by symmetry. Note the tool reports the signature as NOT DETERMINED (it only checks symmetry and non-degeneracy), and the expressions are valid where "
                   },
                   {
                     "type": "math",
@@ -966,7 +759,7 @@
                   },
                   {
                     "type": "text",
-                    "value": ", and "
+                    "value": ", "
                   },
                   {
                     "type": "math",
@@ -975,7 +768,7 @@
                   },
                   {
                     "type": "text",
-                    "value": " (coordinate breakdown points, not necessarily curvature singularities).\n\nWould you like the Riemann tensor, Ricci tensor, or geodesic equations next?"
+                    "value": " \u2014 that is where the coordinates break down, not a statement about curvature. Want me to compute the Riemann/Ricci tensors or the geodesic equations next?"
                   }
                 ]
               }
@@ -1026,17 +819,16 @@
                       "theta",
                       "phi"
                     ],
-                    "format": "text",
                     "metric": [
                       [
-                        "-(1-2*M/r)",
+                        "-(1 - 2*M/r)",
                         "0",
                         "0",
                         "0"
                       ],
                       [
                         "0",
-                        "1/(1-2*M/r)",
+                        "(1 - 2*M/r)^(-1)",
                         "0",
                         "0"
                       ],
@@ -1064,26 +856,17 @@
                 "segments": [
                   {
                     "type": "text",
-                    "value": "The **Kretschmann scalar** for the Schwarzschild metric is:\n\n"
+                    "value": "The Kretschmann scalar is\n\n"
                   },
                   {
                     "type": "display_math",
-                    "value": "K = R_{\\mu\\nu\\rho\\sigma}R^{\\mu\\nu\\rho\\sigma} = \\frac{48M^2}{r^6}",
+                    "value": "K = R_{\\rho\\sigma\\mu\\nu}R^{\\rho\\sigma\\mu\\nu} = \\frac{48 M^2}{r^6}",
                     "status": "unchecked",
                     "number": 12
                   },
                   {
                     "type": "text",
-                    "value": "\n\n**Key insights:**\n- This scalar curvature invariant is **finite at the event horizon** ("
-                  },
-                  {
-                    "type": "math",
-                    "value": "r = 2M",
-                    "status": "unchecked"
-                  },
-                  {
-                    "type": "text",
-                    "value": "), confirming it's a coordinate singularity, not a physical one.\n- It **diverges as "
+                    "value": "\n\nnumerically checked and also proved by a symbolic zero test.\n\n- It diverges as "
                   },
                   {
                     "type": "math",
@@ -1092,25 +875,52 @@
                   },
                   {
                     "type": "text",
-                    "value": "**, revealing the true curvature singularity at the center.\n- The result depends only on "
+                    "value": ", so "
                   },
                   {
                     "type": "math",
-                    "value": "M",
+                    "value": "r = 0",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": " and "
+                    "value": " is a genuine curvature singularity.\n- At "
                   },
                   {
                     "type": "math",
-                    "value": "r",
+                    "value": "r = 2M",
                     "status": "unchecked"
                   },
                   {
                     "type": "text",
-                    "value": ", not on angular coordinates, reflecting spherical symmetry.\n\nThe computation was numerically checked and symbolically verified. Would you like the Ricci tensor, geodesic equations, or other curvature quantities next?"
+                    "value": " it is finite ("
+                  },
+                  {
+                    "type": "math",
+                    "value": "K = 3/(4M^4)",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": "), confirming the horizon is only a coordinate breakdown, not a curvature singularity.\n\nThe tool again reports the signature as NOT DETERMINED, and the expression holds where "
+                  },
+                  {
+                    "type": "math",
+                    "value": "r \\neq 0, 2M",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": ", "
+                  },
+                  {
+                    "type": "math",
+                    "value": "\\sin\\theta \\neq 0",
+                    "status": "unchecked"
+                  },
+                  {
+                    "type": "text",
+                    "value": " \u2014 the coordinate restrictions, not curvature statements."
                   }
                 ]
               }
