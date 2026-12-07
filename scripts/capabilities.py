@@ -1099,6 +1099,7 @@ def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
         variable=spec.get("variable"),
         lower=spec.get("lower"),
         upper=spec.get("upper"),
+        definitions=spec.get("definitions", {}),
     )
     r = engine.matrix_calculus(request)
     inputs = [_source_line(spec, "Expression")]

@@ -85,6 +85,9 @@ class InputCode(StrEnum):
     MATRIX_ATTRIBUTE_UNSUPPORTED = "matrix_attribute_unsupported"
     IDENTITY_MATRIX_SIZE = "identity_matrix_size"
     MATRIX_SHAPES_DIFFER = "matrix_shapes_differ"
+    # `matrix_calculus` `definitions`: a name defined as an expression of the declared matrices is refused (never
+    # guessed) when it clashes with a declaration, is a reserved word, refers to itself, or does not read.
+    MATRIX_DEFINITION_INVALID = "matrix_definition_invalid"
     # Notation that is real mathematics but is read by another operation, or by none yet: a finite sum or product
     # outside `sums`, a prime (`x'`), a Leibniz derivative (`\frac{dn}{dy}`) outside the tools that read it, and
     # a sum's own index declared in the assumptions. Nothing is rewritten; the diagnostic names the form or the tool.
@@ -128,6 +131,8 @@ class NormalizationKind(StrEnum):
     MATRIX_LATEX = "matrix_latex"
     # `I` for the identity matrix repaired to `eye(n)` when exactly one declared square size fits where it stands.
     IDENTITY_SYMBOL = "identity_symbol"
+    # a name from `definitions` replaced by its expression, in parentheses, before checking (`matrix.definitions`).
+    MATRIX_DEFINITION = "matrix_definition"
 
 
 class Normalization(BaseModel):

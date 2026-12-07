@@ -28,12 +28,19 @@ from ..latexparse import parse_latex
 from ..models import Limits, Status
 from ..notation.models import InputCode, InputDiagnostic, InputReading
 from . import mexpr as mx
+from .definitions import (
+    apply_definitions,
+    check_names,
+    definition_lines,
+    drop_defined_invertible,
+)
 from .gradient import Singular, ev_m, ev_s
 from .input_reading import read_bold_names, read_identity_symbol, read_matrix_text
 from .models import (
     MatrixCalculusInput,
     MatrixCalculusResult,
     MatrixDecl,
+    MatrixDefinitionRead,
     MatrixStep,
     MatrixVerification,
 )
@@ -94,9 +101,12 @@ def run_identity(
     data: MatrixCalculusInput, limits: Limits, deadline: float
 ) -> MatrixCalculusResult:
     try:
-        data, reading = _read_input(data)
+        data, reading, listing = _read_input(data)
         result = _run(data, limits, deadline)
         result.reading = reading
+        result.definitions = listing
+        if result.status is Status.OK:
+            result.assumptions_used = [*definition_lines(listing), *result.assumptions_used]
         return result
     except IdentityRefusal as exc:
         result = _failed(data, exc.status, exc.reason, str(exc))
@@ -135,7 +145,9 @@ def _failed(
 # --------------------------------------------------------------------------- reading
 
 
-def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputReading | None]:
+def _read_input(
+    data: MatrixCalculusInput,
+) -> tuple[MatrixCalculusInput, InputReading | None, list[MatrixDefinitionRead]]:
     if data.expression.format != "text":
         raise IdentityRefusal(
             mx.not_plain_text_message(data.expression.input).replace(
@@ -154,10 +166,13 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
             status=Status.UNSUPPORTED,
         )
     data, notes_bold = read_bold_names(data)
-    names = {d.name for d in data.matrices}
+    check_names(data)
+    names = {d.name for d in data.matrices} | set(data.definitions)
     text, notes_read = read_matrix_text(
         data.expression.input, names, set(data.expression.assumptions)
     )
+    text, notes_read, listing = apply_definitions(data, text, notes_read)
+    data = drop_defined_invertible(data)
     text, notes_identity = read_identity_symbol(
         text,
         {d.name: d.shape for d in data.matrices},
@@ -179,11 +194,11 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
                 suggestions=(f"remove {name} from assumptions",),
             )
     if not notes:
-        return data, None
+        return data, None, listing
     changed = data.model_copy(
         update={"expression": data.expression.model_copy(update={"input": text})}
     )
-    return changed, InputReading(format="text", normalizations=list(notes))
+    return changed, InputReading(format="text", normalizations=list(notes)), listing
 
 
 _SCALAR_NODES = (

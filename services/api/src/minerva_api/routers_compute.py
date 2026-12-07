@@ -573,6 +573,7 @@ def matrix_calculus(
         lower=body.lower,
         upper=body.upper,
         candidate=body.candidate,
+        definitions=body.definitions,
         trace_id=trace_id,
     )
     result = engine.matrix_calculus(engine_request)

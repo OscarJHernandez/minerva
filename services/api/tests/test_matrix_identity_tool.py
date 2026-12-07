@@ -233,3 +233,41 @@ def test_a_product_written_without_a_star_is_refused_with_the_spelling_that_read
     )
     assert out.status == "parse_error"
     assert "transpose(w)*A*w" in out.for_model
+
+
+# ----------------------------------------------------------------------- definitions and the larger limit
+
+
+def test_the_conditioning_identity_with_definitions_is_checked_through_the_tool(ctx) -> None:
+    mats = [
+        sized("W_h", 2, 3),
+        sized("W_v", 4, 3),
+        sized("Sigma_0", 3, positive_definite=True),
+        sized("Psi_h", 2, positive_definite=True),
+        sized("Psi_v", 4, positive_definite=True),
+    ]
+    defs = {
+        "Sigma_hh": "W_h*Sigma_0*W_h^T + Psi_h",
+        "Sigma_hv": "W_h*Sigma_0*W_v^T",
+        "Sigma_vh": "W_v*Sigma_0*W_h^T",
+        "Sigma_vv": "W_v*Sigma_0*W_v^T + Psi_v",
+    }
+    text = (
+        "W_h*Sigma_0*W_h^T + Psi_h - W_h*Sigma_0*W_v^T*inv(W_v*Sigma_0*W_v^T + Psi_v)*W_v*Sigma_0*W_h^T"
+        " = Sigma_hh - Sigma_hv*inv(Sigma_vv)*Sigma_vh"
+    )
+    ok = execute("matrix_calculus", identity(text, mats, definitions=defs), ctx)
+    assert ok.status == "ok" and "definition: Sigma_hv := " in ok.for_model
+    wrong = execute(
+        "matrix_calculus",
+        identity(text.replace("inv(Sigma_vv)", "Sigma_vv"), mats, definitions=defs),
+        ctx,
+    )
+    assert wrong.status != "ok"
+
+
+def test_thirteen_matrices_are_refused_with_the_limit_in_the_reason(ctx) -> None:
+    mats = [sized(f"A{i}", 2) for i in range(13)]
+    out = execute("matrix_calculus", identity("A0 = A0", mats), ctx)
+    assert out.status == "invalid_arguments" or out.reason_code is not None
+    assert "12" in out.for_model
