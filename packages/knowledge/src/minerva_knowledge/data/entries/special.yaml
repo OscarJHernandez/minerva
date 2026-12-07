@@ -32,3 +32,66 @@
     variables: [a]
   reference: {source: DLMF, locator: "§5.5", url: "https://dlmf.nist.gov/5.5"}
   keywords: [gamma, duplication, legendre]
+- id: special.bessel_k_half
+  title: Modified Bessel function of the second kind of order one half (closed form)
+  kind: identity
+  chapter: math.special_functions
+  section: bessel
+  verification: numeric
+  validity: "z > 0 (principal branches; K has its branch cut on the negative real axis)."
+  rule:
+    id: special.bessel_k_half
+    lhs: "besselk(1/2, z)"
+    rhs: "sqrt(pi/(2*z))*exp(-z)"
+    variables: [z]
+    conditions: [{variable: z, assumption: positive}]
+  statement_latex: 'K_{1/2}(z) = \sqrt{\frac{\pi}{2z}}\,\mathrm{e}^{-z}'
+  reference: {source: DLMF, locator: "§10.39.2", url: "https://dlmf.nist.gov/10.39"}
+  keywords: [bessel, modified bessel function, second kind, K, half-integer order, half integer order, exponential, closed form, besselk, spherical bessel]
+  notes: "Written K_{1/2}(z); in Minerva input use \\operatorname{K}_{1/2}(z) or besselk(1/2, z). The same closed form with the half-integer orders 3/2, 5/2, ... follows from the recurrence below."
+- id: special.bessel_k_integral
+  title: Integral representation of the modified Bessel function K
+  kind: integral
+  chapter: math.special_functions
+  section: bessel
+  verification: numeric
+  validity: "z > 0 (the representation holds for Re z > 0), nu real."
+  statement_latex: 'K_{\nu}(z) = \int_0^\infty \mathrm{e}^{-z\cosh t}\cosh(\nu t)\,dt'
+  check:
+    kind: integral
+    integrand: "exp(-z*cosh(t))*cosh(nu*t)"
+    variable: t
+    lower: "0"
+    upper: "10"
+    result: "besselk(nu, z)"
+    params: {z: {min: 0.5, max: 3.0}, nu: {min: 0.25, max: 2.5}}
+  reference: {source: DLMF, locator: "§10.32.9", url: "https://dlmf.nist.gov/10.32"}
+  keywords: [bessel, modified bessel function, second kind, K, integral representation, cosh, besselk, hyperbolic cosine]
+  notes: "The numeric check integrates to t = 10, not to infinity: the integrand falls like exp(-z cosh t), below 1e-100000 there for every z and nu of the checked range, and quadrature to infinity of a double-exponentially decaying integrand does not finish."
+- id: special.bessel_k_recurrence
+  title: Recurrence of the modified Bessel function K in the order
+  kind: identity
+  chapter: math.special_functions
+  section: bessel
+  verification: numeric
+  validity: "z > 0, nu real."
+  rule:
+    id: special.bessel_k_recurrence
+    lhs: "besselk(nu + 1, z)"
+    rhs: "besselk(nu - 1, z) + 2*nu/z*besselk(nu, z)"
+    variables: [nu, z]
+    conditions: [{variable: z, assumption: positive}, {variable: nu, assumption: real}]
+  statement_latex: 'K_{\nu+1}(z) = K_{\nu-1}(z) + \frac{2\nu}{z}K_{\nu}(z)'
+  reference: {source: DLMF, locator: "§10.29.1", url: "https://dlmf.nist.gov/10.29"}
+  keywords: [bessel, modified bessel function, second kind, K, recurrence, order, three-term, besselk]
+- id: special.bessel_k_small_argument
+  title: Modified Bessel function K for small argument (leading term)
+  kind: identity
+  chapter: math.special_functions
+  section: bessel
+  verification: stated
+  validity: "Re nu > 0, z -> 0 (asymptotic, not an equality)."
+  statement_latex: 'K_{\nu}(z) \sim \frac{\Gamma(\nu)}{2}\left(\frac{2}{z}\right)^{\nu} \quad (z \to 0,\ \operatorname{Re}\nu > 0)'
+  reference: {source: DLMF, locator: "§10.30.2", url: "https://dlmf.nist.gov/10.30"}
+  keywords: [bessel, modified bessel function, second kind, K, small argument, asymptotic, behaviour near zero, gamma, besselk, K_nu]
+  notes: "Recorded from the literature, not machine-checked, never applied. An asymptotic statement is not an identity."

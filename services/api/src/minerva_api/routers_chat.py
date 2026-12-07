@@ -1281,6 +1281,7 @@ async def send_message(
             settings.agent_max_seconds_thinking if params.think else settings.agent_max_seconds
         ),
         max_tool_calls=settings.agent_max_tool_calls,
+        max_thinking_seconds=settings.agent_max_thinking_seconds,
     )
     trace_id = (
         uuid.uuid4().hex

@@ -131,6 +131,14 @@ class AgentLimits:
     # handbook search ...) before it is not run again this turn: they are honest answers, so they never
     # end the turn, but a model that keeps asking spends its steps instead of writing the answer.
     max_dead_ends_per_tool: int = 2
+    # One model call may reason (thinking on) for at most this long before anything visible or a tool call
+    # arrives; then the call is stopped and asked again with thinking off. In the 50-problem tutor QA run
+    # (2026-12-07) every call that thought for more than 233 s wrote nothing, and 11 turns lost their whole
+    # 420 s to one such call; productive calls finished in under 180 s at the 95th percentile. None: no cap.
+    max_thinking_seconds: float | None = 180.0
+    # A turn cut at the time limit gets one last call without tools or thinking, bounded by this many extra
+    # seconds, to answer from what it has (it used to end with no answer, or with the server's fixed summary).
+    wrap_up_grace_seconds: float = 45.0
 
 
 @dataclass
@@ -218,7 +226,7 @@ EMPTY_REPLY_NOTICE = (
 )
 THINKING_EXHAUSTED_NOTICE = (
     NOTICE_PREFIX
-    + "Your reasoning used the whole reply and no answer was written. Do not reason at length again: "
+    + "Your reasoning used the whole reply, or ran too long, and no answer was written. Do not reason at length again: "
     "call the next tool through the tool interface, or answer the user now, briefly, from what you have."
 )
 WRAP_UP_NOTICE = (
@@ -636,6 +644,9 @@ class _Step:
     latency_ms: int = 0
     first_token_ms: int | None = None
     timed_out: bool = False
+    # The call reasoned for longer than `AgentLimits.max_thinking_seconds` with nothing visible and no tool
+    # call, and was stopped (`_model_step`): treated like reasoning that used the whole reply.
+    thinking_cut: bool = False
     error: LLMError | None = None
     thinking: str = ""  # the model's reasoning, cut at THINKING_CAP; trace only
     thinking_chars: int = 0  # its full length
@@ -646,8 +657,13 @@ async def _model_step(
     messages: Sequence[dict[str, Any]],
     tools: Sequence[dict[str, Any]],
     seconds: float,
+    max_thinking: float | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
-    """Stream one model call: yields text events, then a final `_step` record (not for the client)."""
+    """Stream one model call: yields text events, then a final `_step` record (not for the client).
+
+    With `max_thinking`, a call that has only reasoned (no visible text, no tool call) for longer than that
+    many seconds is stopped and marked `thinking_cut`; the caller asks again with thinking off.
+    """
     step = _Step()
     parts: list[str] = []  # the raw text of the call
     thoughts: list[
@@ -678,7 +694,23 @@ async def _model_step(
     try:
         # The model host's own timeout is per read: a stream that keeps trickling is cut here.
         async with asyncio.timeout(seconds):
-            async for chunk in llm.chat(messages, tools):
+            stream = llm.chat(messages, tools)
+            async for chunk in stream:
+                if (
+                    max_thinking is not None
+                    and chunk.thinking
+                    and not parts
+                    and not step.calls
+                    and time.monotonic() - started > max_thinking
+                ):
+                    step.thinking_cut = True
+                    if thought_chars < THINKING_CAP:
+                        thoughts.append(chunk.thinking)
+                    thought_chars += len(chunk.thinking)
+                    closer = getattr(stream, "aclose", None)
+                    if callable(closer):
+                        await closer()  # ends the request to the model host
+                    break
                 if chunk.text:
                     if step.first_token_ms is None:
                         step.first_token_ms = _ms(started)
@@ -725,6 +757,8 @@ def _thinking_fields(step: _Step) -> dict[str, Any]:
 def _finish(step: _Step) -> str:
     if step.timed_out:
         return "timeout"
+    if step.thinking_cut:
+        return "thinking_cut"
     if step.error is not None:
         return "error"
     if step.usage is not None and step.usage.finish_reason == "length":
@@ -903,6 +937,7 @@ async def _run_turn(
     host_retried = False
     empty_retried = False
     thinking_retried = False
+    cut_mid_text = False  # the time limit stopped a call while it was writing visible text
     # A client for the next model call only (thinking off after the reasoning used the whole reply).
     once: LLMClient | None = None
     step = 0
@@ -1032,7 +1067,8 @@ async def _run_turn(
                     switch = getattr(llm, "without_thinking", None)
                     if callable(switch) and getattr(llm, "think", False):
                         client = switch()
-                async for ev in _model_step(client, messages, tools_now, remaining()):
+                cap = limits.max_thinking_seconds if getattr(client, "think", False) else None
+                async for ev in _model_step(client, messages, tools_now, remaining(), cap):
                     if ev["event"] == "_step":
                         result = ev["data"]
                     else:
@@ -1075,6 +1111,7 @@ async def _run_turn(
 
             if result.timed_out:
                 stop = StopReason.TIME_LIMIT
+                cut_mid_text = bool(text)
                 if text:
                     full_text.append(text)
                     order.append(text)
@@ -1125,6 +1162,7 @@ async def _run_turn(
                 and not text
                 and not empty_retried
                 and _finish(result) != "length"  # a length cut is an output_limit, reported below
+                and not result.thinking_cut  # asked again with thinking off below, never with it on
                 and remaining() > 10
             ):
                 # The model call ended with nothing visible (reasoning that never closed, an empty stop): not
@@ -1138,7 +1176,7 @@ async def _run_turn(
                 not calls
                 and not text
                 and not thinking_retried
-                and _finish(result) == "length"
+                and (_finish(result) == "length" or result.thinking_cut)
                 and result.thinking_chars > 0
                 and remaining() > 10
             ):
@@ -1153,6 +1191,11 @@ async def _run_turn(
                     once = switch()
                 messages.append({"role": "user", "content": THINKING_EXHAUSTED_NOTICE})
                 continue
+            if result.thinking_cut and not calls and not text:
+                # Reasoned past the cap again (or too little time is left to ask again): nothing to show. The
+                # turn ends as cut by time, so the closing call below answers from what the turn has.
+                stop = StopReason.TIME_LIMIT
+                break
             if text:
                 full_text.append(text)
                 order.append(text)
@@ -1714,7 +1757,17 @@ async def _run_turn(
             stop = StopReason.STEP_LIMIT
 
         summarised = False
-        if stop in WRAP_UP_STOPS and trace and remaining() > MIN_WRAP_UP_SECONDS:
+        # A turn cut by the time limit gets the closing call too, with a short grace period beyond the limit
+        # (`AgentLimits.wrap_up_grace_seconds`), unless the cut came while the model was already writing its
+        # answer. Without it such a turn ended with no answer at all (tutor QA, 2026-12-07: 17 turns).
+        grace = (
+            limits.wrap_up_grace_seconds
+            if stop is StopReason.TIME_LIMIT and not cut_mid_text and debug.llm_calls
+            else 0.0  # a turn that never reached the model (no time at all) gets no extra call
+        )
+        if (
+            (stop in WRAP_UP_STOPS and trace) or grace > 0
+        ) and remaining() + grace > MIN_WRAP_UP_SECONDS:
             # One last call without tools, so the user gets what was and was not established.
             messages.append({"role": "user", "content": WRAP_UP_NOTICE})
             step += 1
@@ -1732,7 +1785,7 @@ async def _run_turn(
             # results so far, and a reasoning model could spend the whole reply budget before writing it.
             switch = getattr(llm, "without_thinking", None)
             closer = switch() if callable(switch) else llm
-            async for ev in _model_step(closer, messages, [], remaining()):
+            async for ev in _model_step(closer, messages, [], remaining() + grace):
                 if ev["event"] == "_step":
                     summary = ev["data"]
                 else:

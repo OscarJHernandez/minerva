@@ -16,6 +16,13 @@ Each session runs like this:
    reference answer. The judge only sees the reference.
 4. **Count from Minerva's own replies.** Tool calls and their statuses, accepted results, unchecked and
    contradicted formulas, stop reasons and latency are read from the stored messages, not from the judge.
+   `unchecked_formulas` counts claims only. A formula that is a single symbol or number (`$x$`, `\eta_{11}`,
+   `$0$`) is not a claim; it is counted in `unchecked_symbols`, using the server's own rule
+   (`loop.is_lone_symbol`, the one behind the chat's evidence percentage). Older `scores.jsonl` files lack
+   `unchecked_symbols` (it loads as 0) and their `unchecked_formulas` still includes lone symbols.
+   The student also reads what a person would see on each card: handbook entries (title, statement, where it
+   holds, verification level, source; at most 5, 600 characters each), verdicts, conditions and the rows of
+   equations, roots or constants, capped in length (`minerva.render_card`).
 5. **Record the run.** Each session is scored, the run's aggregates are appended to a history, and a report
    is written with the results by model and subject, a head-to-head on shared problems, trends, and a ranked
    fix list.

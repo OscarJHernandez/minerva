@@ -5,7 +5,8 @@ One printer, one convention: the constants are upright (``\\mathrm{e}``, ``\\mat
 ``\\mathrm{i}`` back as the constants, so printed output survives a round trip. Inverse
 trigonometric functions use the full ``\\arcsin`` family the parser accepts, not ``\\operatorname{asin}``.
 Velocities and accelerations (the symbols ``q_dot`` and ``q_ddot`` the parser makes of ``\\dot{q}`` and
-``\\ddot{q}``) print with the dot, so they read back as the same symbol.
+``\\ddot{q}``) print with the dot, so they read back as the same symbol; ``X_tilde``, ``X_hat`` and ``X_check`` (what the
+parser makes of ``\\tilde{X}``, ``\\hat{X}``, ``\\check{X}``) print with their decoration.
 """
 
 from __future__ import annotations
@@ -19,9 +20,9 @@ from sympy.printing.str import StrPrinter
 
 # `theta_dot`, `x_ddot`, `theta_1_dot`: a head, at most one subscript, then the derivative suffix.
 _VELOCITY_NAME = re.compile(
-    r"^(?P<head>[A-Za-z][A-Za-z0-9]*)(?:_(?P<sub>[A-Za-z0-9]+))?_(?P<kind>dot|ddot)$"
+    r"^(?P<head>[A-Za-z][A-Za-z0-9]*)(?:_(?P<sub>[A-Za-z0-9]+))?_(?P<kind>dot|ddot|tilde|hat|check)$"
 )
-_SUFFIXES = frozenset({"dot", "ddot"})
+_SUFFIXES = frozenset({"dot", "ddot", "tilde", "hat", "check"})
 
 
 class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
@@ -122,6 +123,23 @@ class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
         # SymPy prints the arguments of B(a, b) as raw names (alpha, not \\alpha)
         tex = rf"\operatorname{{B}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
         return str(self._do_exponent(tex, exp))
+
+    # Bessel functions print with the upright letter and the order as a subscript, which the parser reads back.
+    def _bessel_tex(self, letter: str, expr: sp.Basic, exp: Any) -> str:
+        tex = rf"\operatorname{{{letter}}}_{{{self._print(expr.args[0])}}}\left({self._print(expr.args[1])}\right)"
+        return str(self._do_exponent(tex, exp))
+
+    def _print_besselj(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("J", expr, exp)
+
+    def _print_bessely(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("Y", expr, exp)
+
+    def _print_besseli(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("I", expr, exp)
+
+    def _print_besselk(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("K", expr, exp)
 
     # Indexed data prints as x_{i}; sums and products as nested single-limit operators (SymPy's
     # multi-limit form is not something the parsers read), the term of an Add in parentheses.

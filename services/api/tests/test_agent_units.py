@@ -1823,7 +1823,7 @@ def test_the_identity_tool_text_says_the_check_was_incomplete() -> None:
         verification=_cut_verification(),
         message=INCOMPLETE_MESSAGE,
     )
-    engine = SimpleNamespace(check_identity=lambda latex, assumptions: result)
+    engine = SimpleNamespace(check_identity=lambda latex, assumptions, **_: result)
     out = tools.run_check_identity(
         tools.CheckIdentityArgs(latex=r"\log(1/z) = -\log(z)"), SimpleNamespace(engine=engine)
     )

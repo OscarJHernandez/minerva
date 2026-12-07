@@ -102,16 +102,25 @@ class Engine:
         self.observer: Observer | None = None
 
     def _run(
-        self, op: str, payload: dict[str, Any], timeout: float | None = None
+        self,
+        op: str,
+        payload: dict[str, Any],
+        timeout: float | None = None,
+        max_input_chars: int | None = None,
     ) -> tuple[SandboxResult, int]:
         # One place decides which operations accept noncommuting symbols. Everything else reports
         # `unsupported` rather than silently treating them as commuting (which would be wrong).
         if op not in NONCOMMUTATIVE_OPERATIONS and _declares_noncommutative(payload):
             return SandboxResult(Outcome.UNSUPPORTED), 0
         start = time.monotonic()
-        limits = self.limits.model_copy(
-            update={"timeout_seconds": timeout} if timeout is not None else {}
-        )
+        update: dict[str, Any] = {}
+        if timeout is not None:
+            update["timeout_seconds"] = timeout
+        if max_input_chars is not None and max_input_chars > self.limits.max_input_chars:
+            update["max_input_chars"] = (
+                max_input_chars  # a longer text for this call only; other caps stay
+            )
+        limits = self.limits.model_copy(update=update)
         result = self.sandbox.run(op, {**payload, "limits": limits.model_dump()}, timeout=timeout)
         ms = int((time.monotonic() - start) * 1000)
         observer = self.observer
@@ -764,13 +773,17 @@ class Engine:
         return Status(v["status"]), v["message"], list(v["features"]), v["input_latex"]
 
     def check_identity(
-        self, latex: str, assumptions: dict[str, list[str]] | None = None
+        self,
+        latex: str,
+        assumptions: dict[str, list[str]] | None = None,
+        max_input_chars: int | None = None,
     ) -> IdentityResult:
         """Is the one stated equation an identity? A verdict with a witness when it is not (see `identity_check.py`)."""
         clean, noncommutative = clean_assumptions(assumptions or {})
         outcome, ms = self._run(
             "check_identity",
             {"latex": latex, "assumptions": clean, "matrices": sorted(noncommutative)},
+            max_input_chars=max_input_chars,
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:
             status, message = self._failure_status(outcome.outcome)

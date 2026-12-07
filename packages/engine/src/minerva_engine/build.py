@@ -49,6 +49,7 @@ FUNCTIONS: dict[str, Callable[[sp.Expr], sp.Expr]] = {
     "ceiling": sp.ceiling,
     "erf": sp.erf,
     "erfc": sp.erfc,
+    "sign": sp.sign,
     # Distributions: only the `distribution` operation may work with these (see distributions/).
     "DiracDelta": sp.DiracDelta,
     "Heaviside": sp.Heaviside,
@@ -60,10 +61,24 @@ FUNCTIONS_2: dict[str, Callable[[sp.Expr, sp.Expr], sp.Expr]] = {
     "binomial": sp.binomial,
     "Beta": sp.beta,
     "polygamma": sp.polygamma,
+    # Bessel functions of order nu: `besselj(nu, z)` ... in text, `\operatorname{J}_{\nu}(z)` in LaTeX.
+    "besselj": sp.besselj,
+    "bessely": sp.bessely,
+    "besseli": sp.besseli,
+    "besselk": sp.besselk,
 }
+
+# Whitelisted functions of two to `MAX_FUNCTION_ARGS` arguments: `\\min(a, b)`, `max(a, b, c)`. The text aliases `min` and
+# `max` are the same functions.
+FUNCTIONS_N: dict[str, Callable[..., sp.Expr]] = {"Min": sp.Min, "Max": sp.Max}
+# LaTeX letters of the Bessel functions (`\operatorname{K}_{\nu}(z)`, `\mathrm{K}_{\nu}(z)`): letter -> FUNCTIONS_2 name.
+BESSEL_LETTERS: dict[str, str] = {"J": "besselj", "Y": "bessely", "I": "besseli", "K": "besselk"}
 
 # Aliases accepted by the text parser.
 TEXT_FUNCTION_ALIASES: dict[str, str] = {
+    "min": "Min",
+    "max": "Max",
+    "sgn": "sign",
     "ceil": "ceiling",
     "asin": "arcsin",
     "acos": "arccos",
@@ -86,6 +101,7 @@ CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "I": sp.I, "oo": sp.oo}
 RESERVED_NAMES = (
     frozenset(FUNCTIONS)
     | frozenset(FUNCTIONS_2)
+    | frozenset(FUNCTIONS_N)
     | frozenset(TEXT_FUNCTION_ALIASES)
     | frozenset(CONSTANTS)
     | {
@@ -363,6 +379,13 @@ class Builder:
                 return FUNCTIONS_2[canonical](argv[0], argv[1])
             except (ValueError, TypeError) as exc:
                 raise ParseError(f"{name} needs numeric arguments") from exc
+        if canonical in FUNCTIONS_N:
+            if not 2 <= len(argv) <= MAX_FUNCTION_ARGS:
+                raise ParseError(f"{name} takes from two to {MAX_FUNCTION_ARGS} arguments")
+            try:
+                return FUNCTIONS_N[canonical](*argv)
+            except (ValueError, TypeError) as exc:  # e.g. Min(x, I): not comparable
+                raise ParseError(f"{name} needs real arguments") from exc
         if canonical not in FUNCTIONS:
             raise ParseError(f"unsupported function {name!r}")
         if len(argv) != 1:

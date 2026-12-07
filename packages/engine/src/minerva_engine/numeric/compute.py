@@ -37,6 +37,7 @@ import mpmath as mp
 import numpy as np
 import sympy as sp
 
+from ..build import RESERVED_NAMES
 from ..errors import MinervaMathError, diagnostic_of
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
@@ -312,17 +313,81 @@ def _check_assumptions(symbol: sp.Symbol, value: sp.Rational, given: str) -> Non
             )
 
 
+# Names each syntax reads as one symbol anyway: a letter or Greek command with at most one subscript (LaTeX), an
+# identifier (text). Every other key of `values` is made one symbol by `_atomic_names`.
+_SIMPLE_LATEX_NAME = re.compile(r"(?:[A-Za-z]|\\[A-Za-z]+)(?:_(?:[A-Za-z0-9]|\{[A-Za-z0-9,]+\}))?")
+_SIMPLE_TEXT_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
+
+def _atomic_names(text: str, keys: Sequence[str], syntax: str) -> tuple[str, dict[str, str]]:
+    """The expression with every key of `values` that stands in it verbatim replaced by one placeholder symbol.
+
+    Each key is a name the user gave: `E1`, `p00` and `E_u(1)` are one symbol each, however the parser would
+    have tokenised them (`E` is Euler's number, `p00` is p times 00, `E_u(1)` an applied function). Longest key
+    first, exact text only, never inside a longer word (the characters before and after must not continue a
+    name), and never a guess: a key the text does not contain verbatim is left to the ordinary name reading.
+    Returns the new text and placeholder name -> key; unchanged and empty when nothing was replaced or no
+    placeholder name is free of the text.
+    """
+    found: list[str] = []
+    simple = _SIMPLE_TEXT_NAME if syntax == "text" else _SIMPLE_LATEX_NAME
+    for key in sorted({k.strip() for k in keys if k.strip()}, key=len, reverse=True):
+        if simple.fullmatch(key) and key not in RESERVED_NAMES:
+            continue  # the parser already reads it as one symbol
+        for m in re.finditer(re.escape(key), text):
+            before = text[m.start() - 1] if m.start() > 0 else ""
+            after = text[m.end()] if m.end() < len(text) else ""
+            if (before and (before.isalnum() or before in "_\\{")) or (
+                after and (after.isalnum() or after in "_")
+            ):
+                continue
+            found.append(key)
+            break
+    if not found:
+        return text, {}
+    haystack = text + "".join(keys)
+    if syntax == "text":
+        stem = next((p for p in ("zq", "zqv", "zqw", "zqx") if p not in haystack), None)
+        names = [f"{stem}{k}" for k in range(len(found))] if stem else []
+    else:
+        base = next((c for c in "QWZYXVUKJHG" if c not in haystack), None)
+        names = [f"{base}_{{{k}}}" for k in range(len(found))] if base else []
+    if not names:
+        return text, {}
+    out = text
+    mapping: dict[str, str] = {}
+    pattern = re.compile("|".join(re.escape(k) for k in found))
+
+    def replace(m: re.Match[str]) -> str:
+        before = out_text[m.start() - 1] if m.start() > 0 else ""
+        after = out_text[m.end()] if m.end() < len(out_text) else ""
+        if (before and (before.isalnum() or before in "_\\{")) or (
+            after and (after.isalnum() or after in "_")
+        ):
+            return m.group(0)
+        name = names[found.index(m.group(0))]
+        mapping[name.replace("{", "").replace("}", "")] = m.group(0)
+        return name
+
+    out_text = out
+    out = pattern.sub(replace, out_text)
+    return out, mapping
+
+
 def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
     if not data.expression:
         raise NumericRefusal(
             Status.PARSE_ERROR, "nothing_to_compute", "give the expression to evaluate"
         )
     denominators: list[sp.Expr] = []
+    expression, placeholders = _atomic_names(data.expression, list(data.values), data.format)
+    assumptions = {
+        next((p for p, k in placeholders.items() if k == name), name): facts
+        for name, facts in data.assumptions.items()
+    }
     try:
         expr = parse_expression(
-            ExpressionInput(
-                input=data.expression, format=data.format, assumptions=data.assumptions
-            ),
+            ExpressionInput(input=expression, format=data.format, assumptions=assumptions),
             limits,
             denominators,
         )
@@ -339,8 +404,14 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
         free |= d.free_symbols
     by_name = {s.name: s for s in free if isinstance(s, sp.Symbol)}
     given: dict[str, tuple[str, Fraction]] = {}
+    atomic = set(placeholders.values())
     for name, text in data.values.items():
-        given[_clean_name(name)] = (name, read_number(text, f"the value of {name}"))
+        number = read_number(text, f"the value of {name}")
+        if name.strip() in atomic:
+            holder = next(p for p, k in placeholders.items() if k == name.strip())
+            given[holder] = (name, number)
+        else:
+            given[_clean_name(name)] = (name, number)
     missing = sorted(set(by_name) - set(given))
     if missing:
         raise NumericRefusal(
@@ -359,7 +430,14 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
     }
     for s in symbols:
         _check_assumptions(s, subs[s], given[s.name][0])
-    input_latex = to_latex(expr)
+    input_latex = to_latex(
+        expr,
+        symbol_names={
+            s: rf"\mathrm{{{given[s.name][0].strip().replace('_', chr(92) + '_')}}}"
+            for s in symbols
+            if s.name in placeholders
+        },
+    )
     read = {given[s.name][0]: str(subs[s]) for s in symbols}
 
     cancelled = any(_is_undefined(d.xreplace(subs)) or d.xreplace(subs) == 0 for d in denominators)

@@ -269,6 +269,12 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   fixed list) by `derive`, `hamiltonian_flow` and `time_derivative`, so every Lagrangian tool and the direct API get it.
   Never rename the time symbol for the caller; a new tool with `coordinates` and `time` is covered by
   `test_time_symbol_clash.py` (it lists the tools).
+- Identity, inequality, expectation and sums arguments: `check_identity`'s equation may be up to 8000 characters (the engine call
+  raises its own cap for that call only; the tree-node cap is unchanged) and `@rN` handles may stand on either side
+  (`@r3 = @r5`); only a bare `@eN` of an expression is refused there. A list of names for `check_inequality`'s `assumptions` is
+  read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
+  "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
+  (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
   only the `code` is logged (`reason_code`, vocabulary `tracing.REASON_CODES`). Symbols and suggestions are the user's
@@ -449,7 +455,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed) and asked again the same way; a second cut ends the turn as `time_limit`. A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (45 s) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
@@ -600,7 +606,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `sum_of_squares` (a polynomial of degree at most 2 on all of R^n: `z^T G z` with an exact rational Gram matrix that is positive
   semidefinite, strictly positive when no null vector has a nonzero first entry, the identity checked by expansion),
   `positive_coefficients` (the box mapped onto positive symbols, a ratio of polynomials with coefficients of one sign) and
-  `sympy_assumptions` (SymPy proves the sign after that map). A closed end is checked separately by exact substitution (a
+  `sympy_assumptions` (SymPy proves the sign after that map). On the mapped orthant, when the denominator has coefficients of one sign and the numerator does not, three exact
+  certificates are tried on the numerator (`_orthant_certificate`, `_cone_certificate`; at most `CERT_SECONDS`, 4 s): `polya`
+  (multiply by `(u_1 + ... + u_n)^N`, N at most 12, homogenising a mixed-degree form with an extra variable first, until every
+  coefficient is nonnegative; integer arithmetic), `amgm_circuits` (the form is nonnegative monomials plus terms
+  `m_1 + ... + m_k - k m` with k = 2 or 3 and the mean of the exponents of the `m_i` equal to the exponent of `m`; a float LP
+  from SciPy only proposes the support, the weights are then solved exactly over the rationals, must be nonnegative and
+  re-expand to the form) and, for a non-strict claim only, `ordered_cones` (the orthant is covered by the n! closed cones
+  `u_(1) <= ... <= u_(n)`, each the image of the open orthant under `u_(k) = v_1 + ... + v_k`, and the polynomial in `v` must
+  be certified on every cone by coefficients, Polya or circuits; at most 4 variables). A strict claim is certified only on
+  the open orthant and only if some monomial keeps a positive coefficient (the leftover of a circuit certificate is zero
+  exactly when the form vanishes at `u = (1, ..., 1)`), so `x^3 + y^3 + z^3 > 3xyz` is not proved. A form with a zero on a
+  face of the orthant defeats Polya; the QA 164 inequality `(x-r)(x-s)(x-t)/(x+r+s+t)^3 >= -1/27` (x, r, s, t >= 0, equality
+  at x = 0, r = s = t and at r = s = 0, t = 2x) is proved by `ordered_cones` (and its closed faces by the same methods).
+  Wrong twins (a coefficient nudged by 1e-6, `-4xyz`, a stronger constant) are in `test_inequality_check.py`. A closed end is checked separately by exact substitution (a
   strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
   end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)
   where the difference is negative at 60 and 120 digits with a stable value above the noise floor, or exactly zero
@@ -995,7 +1014,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   the bare letter a scalar whoever wrote it, and the bold spelling then names the vector without declaring `r`. A scalar
   made by that rule or by a user sentence about that very name is *held*: only a later user sentence that declares the
   bare name brings it back, never the model repeating "the position vector" (`declarations.scan`, `Scan.held`; the
-  reply's own claim check reads the same set through `declared_in_reply`). Do not feed the generous reading to a tool
+  reply's own claim check reads the same set through `declared_in_reply`). A vector named only by its bold or arrowed spelling
+  ("normal to the vector $\mathbf{k}$", `Declared.bold_only`) is dropped from the strict reading: the bare `k` stays a scalar for
+  the tools (the claim checker still has it), and the scalar tools refuse `\mathbf{k}` themselves. For a declared vector the
+  refusal reads exact names (`claims.mentions_vector_name`): the components `k_x`, `k_y`, `k_z`, `k_1`, `k_2`, `k_3` are
+  their own scalar symbols, any other subscript still counts, and a declared matrix still covers every subscript. In
+  `vector_calculus` a field with explicit components may name them like declared constants (`k = (k_x, k_y, k_z)`).
+  Do not feed the generous reading to a tool
   refusal. The refusal reads the fields by kind: a declared vector blocks the expression fields of a scalar tool, and a
   Lagrangian or Hamiltonian field only when the name is a declared matrix (`tools._SYSTEM_FIELDS`), because the
   coordinates of a system are scalars whatever vector the model also wrote. The claim checker is told which names are
@@ -1353,7 +1378,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   matrix, and only when `T` is neither a declared matrix nor a symbol with assumptions (`matrix/transpose_notation.py`; a `Normalization` of kind
   `transpose_notation` on the result's `reading`; inverse: corruption operator `syntax:transpose_notation`, run on gradient calls by
   `test_argument_corruption.py` because the PR-tier benchmark has no gradient reference call); any other `^T` is refused with "write
-  transpose(m)". `X.T` after a declared matrix is read as `transpose(X)` the same way (kind `transpose_notation`; any other attribute, `X.shape`, `X.I`, is refused as `matrix_attribute_unsupported` with the supported spellings). LaTeX for the matrix plain-text actions (`gradient`, `jacobian`, `hessian`, `identity`) is read only by a closed, all-or-nothing rule set (`matrix/input_reading.py`, one `matrix_latex` Normalization with the whole text before and after): a declared name's own LaTeX spelling (`\\Sigma_{XX}` for `Sigma_XX`), `X^{-1}` of a declared matrix or a group that mentions one (`inv(...)`; a scalar `s^{-1}` and `e^{-1}` stay powers), `^T`/`^\\top`, `\\operatorname{tr}`/`\\mathrm{tr}`/`\\text{tr}`, `\\det`, `\\log\\det`/`\\log|X|` (`logdet`; a function word takes the one factor after it, `tr A B` is refused as ambiguous), `\\cdot` and two factors side by side (`*`, only where both contain a declared name) and `\\left(`/`\\right)`; anything else (`\\frac`, `\\mathbf`, `_{i}`, an undeclared name) leaves the text as sent and the refusal with the plain-text form (`mexpr.plain_text_form`, a hint, never run) stays; inverses: corruption operators `syntax:matrix_latex`, `syntax:transpose_attribute`. `I` is never guessed: it becomes `eye(n)` (a shown `identity_symbol` Normalization) only if exactly one declared square size n (1 to 8) makes the expression read with shapes that match, and is otherwise refused as `identity_matrix_size` with the declared sizes (`syntax:identity_symbol`; a declared `I` or an `I` with an assumption is left alone). Index notation (`x_i`, `L_ii`, `A[i, j]`, `sum_i`, `sum_j(...)`) is refused as `index_notation` with the whole-matrix spellings (`transpose(x)*y`, `tr(L)`, `A*x`), never rewritten; an undeclared variable and a sum of different shapes say how to declare a vector (rows n, cols 1) and which shapes clashed (`undeclared_matrix_name`, `matrix_shapes_differ`). A definition list
+  transpose(m)". `X.T` after a declared matrix is read as `transpose(X)` the same way (kind `transpose_notation`; any other attribute, `X.shape`, `X.I`, is refused as `matrix_attribute_unsupported` with the supported spellings). LaTeX for the matrix plain-text actions (`gradient`, `jacobian`, `hessian`, `identity`) is read only by a closed, all-or-nothing rule set (`matrix/input_reading.py`, one `matrix_latex` Normalization with the whole text before and after): a declared name's own LaTeX spelling (`\\Sigma_{XX}` for `Sigma_XX`), `X^{-1}` of a declared matrix or a group that mentions one (`inv(...)`; a scalar `s^{-1}` and `e^{-1}` stay powers), `^T`/`^\\top`, `\\operatorname{tr}`/`\\mathrm{tr}`/`\\text{tr}`, `\\det`, `\\log\\det`/`\\log|X|` (`logdet`; a function word takes the one factor after it, `tr A B` is refused as ambiguous), `\\cdot` and two factors side by side (`*`, only where both contain a declared name) and `\\left(`/`\\right)`; anything else (`\\frac`, `\\mathbf`, `_{i}`, an undeclared name) leaves the text as sent and the refusal with the plain-text form (`mexpr.plain_text_form`, a hint, never run) stays; inverses: corruption operators `syntax:matrix_latex`, `syntax:transpose_attribute`. Scalar `log`, `ln` (the same), `exp` and `sqrt` are read in these actions (`mexpr.SFun`) only of a scalar: a number, a scalar symbol, a `tr`/`det`/`logdet` result or a 1x1 product; `log` of any other matrix is refused naming its shape (`logdet(X)` is log |det X|). Over the reals a point where `log` or `sqrt` is outside its domain is skipped by every check (`Singular`), never counted as agreement, so no usable point is `too_few_points`. The closed LaTeX rules also read `\log(...)`, `\ln(...)`, `\exp(...)`, `\sqrt{...}`, `\exponentialE^{...}`/`\mathrm{e}^{...}`, `\frac{a}{b}` (a matrix denominator is still refused by the parser), `name_{12}` as `name_12`, thin spaces, and factors side by side where one is a number or scalar name (two scalars too; a name touching `(` is a call, never a product). A bold spelling of a name the call declares (`\mathbf{x}`, `\boldsymbol{x}`, `\boldsymbol\Lambda`, `\bm{x}`) is that matrix (`read_bold_names` renames the declaration, `variable`, `invertible` and the text, shown as a `matrix_latex` normalization); an undeclared bold name is left and refused. A sum of a scalar (or 1x1 product) and a larger matrix is refused naming the clashing shapes. `I` is never guessed: it becomes `eye(n)` (a shown `identity_symbol` Normalization) only if exactly one declared square size n (1 to 8) makes the expression read with shapes that match, and is otherwise refused as `identity_matrix_size` with the declared sizes (`syntax:identity_symbol`; a declared `I` or an `I` with an assumption is left alone). Index notation (`x_i`, `L_ii`, `A[i, j]`, `sum_i`, `sum_j(...)`) is refused as `index_notation` with the whole-matrix spellings (`transpose(x)*y`, `tr(L)`, `A*x`), never rewritten; an undeclared variable and a sum of different shapes say how to declare a vector (rows n, cols 1) and which shapes clashed (`undeclared_matrix_name`, `matrix_shapes_differ`). A definition list
   or an equation (`Sigma = ..., m = ...`) with "send one expression; define Sigma as a matrix or substitute it". `logdet` means log |det|. The symbolic leg is not run.
   Matrix-valued functions have no gradient here (`non_scalar_gradient`). Python reserved words are names here (`lambda`,
   `in`: `mexpr._KEYWORD`), `eye(n)` is the identity, and text that does not read says where a `*` is missing (`unreadable_message`).
@@ -1505,7 +1530,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
   `\operatorname{floor}`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and
   `\operatorname{polygamma}(k, x)`; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
-  `polygamma(k, x)`. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
+  `polygamma(k, x)`. The Bessel functions J, Y, I and K are read only as `\operatorname{K}_{\nu}(z)` or `\mathrm{K}_{\nu}(z)` (the order is a required subscript, the argument is in brackets) and
+  `\operatorname{besselk}(\nu, z)` (also `besselj`, `bessely`, `besseli`; text `besselk(nu, z)`); a bare `K_{1/2}(z)` stays an undeclared applied function and its refusal names the spelling that is read (`claims.bessel_hint`). K has its branch cut on the negative real axis, so an identity such as `K_{1/2}(z) = \sqrt{\pi/(2z)}\,e^{-z}` is judged true for `z` declared positive and not for a bare complex `z`, where the probe on the cut finds a real disagreement. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
   `sums` operation are refused with `InputCode.SUM_NOT_READ_HERE` (suggestion `sums`: a pointwise check would give
   every term one value), a prime (`x'`) with `PRIME_NOTATION` (the names that are read, `x_{p}`: a primed letter is
   never guessed to be a new symbol, because it may be a derivative), a Leibniz fraction outside `variation` with
@@ -1518,6 +1544,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
   The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the
   conjugate of a real `x` would silently be `x`, so both are refused; a printed conjugate (`\overline{z}`) does not read back.
+  `\pi` with a subscript (`\pi_c`) is an indexed symbol and a bare `\pi` the constant. `\lvert x \rvert` and
+  `\abs{x}` are `|x|`, and a norm (`\lVert`, `\|`) is refused with its own message. `\min(a, b)` and `\max(a, b, c)`
+  (also `\operatorname{min}`, and `min(...)`/`max(...)` in text; two to four bracketed arguments, never `\min_x`)
+  are `Min`/`Max`, and `\operatorname{sign}`/`sgn` is `sign`. `\tilde{X}`, `\hat{X}` and `\check{X}` (one symbol, an
+  optional subscript after it) are the symbols `X_tilde`, `X_hat`, `X_check` that the printer writes back with the
+  decoration; `\dot` stays a velocity and `\bar` stays refused. A `\delta(`/`\theta(` that has the same letter used
+  plainly elsewhere in the formula is a product, as for any applied name; a letter that only ever appears applied
+  keeps the distribution guard. In `evaluate_numeric`, a key of `values` that stands verbatim in the expression and
+  that the parser would not read as one symbol (`E1`, `p00`, `E_u(1)`) is made one atomic symbol first (longest key
+  first, never inside a longer name); a symbol with no value is still refused.
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants
