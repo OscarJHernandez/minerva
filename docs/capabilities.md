@@ -189,9 +189,54 @@ Decides whether one stated equation holds as an identity under the declared assu
 **Limits**
 
 - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).
-- A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
-- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
+- A definition, an equation of motion, or a statement about matrices, vectors or distributions is refused, never called true or false; sampling numbers cannot settle it. An equation with a finite sum or product (`\sum_{i=1}^{N}`) is checked on explicit instances at several sizes instead, worded "checked for N = ...", never proved for every N.
+- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum with bounds (`\sum_{i=1}^{N}`) is checked on explicit instances; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+- Binary and other finite variables: with `finite_domains` (the values the user lists, such as `x_u, x_v` in `{0, 1}`) every combination is substituted exactly and an identity is "holds for every assignment of ..." only when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry symbol only with a subscripted name and integer or listed-variable arguments.
+- With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and, separately, by numerical integration from random admissible starting points. The ODE has one equation per unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE is never invented.
+
+#### A graph-cut pairwise energy over binary variables, all four cases
+
+- **Equation:** `E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v` (LaTeX)
+- **Status:** `ok`
+- **Equation as read:** $E_{uv}(x_u, x_v) = E_{uv}(0, 0) + x_{u} x_{v} \left(E_{uv}(0, 0) - E_{uv}(1, 0) - E_{uv}(0, 1) + E_{uv}(1, 1)\right) + x_{u} \left(- E_{uv}(0, 0) + E_{uv}(1, 0)\right) + x_{v} \left(- E_{uv}(0, 0) + E_{uv}(0, 1)\right)$
+- **Check:** holds for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: holds on all
+- holds for every assignment of x_u, x_v in {0, 1} (4 of 4 assignments, each a symbolic zero, exact). Symbols left symbolic: E_{uv}(0, 0), E_{uv}(0, 1), E_{uv}(1, 0), E_{uv}(1, 1) (the difference is identically zero in them). Nothing is claimed for any other value of the listed variables.
+
+#### The same with the last coefficient wrong, with the failing assignment
+
+- **Equation:** `E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v` (LaTeX)
+- **Status:** `ok`
+- **Equation as read:** $E_{uv}(x_u, x_v) = E_{uv}(0, 0) + x_{u} x_{v} \left(E_{uv}(0, 0) - E_{uv}(1, 0) - E_{uv}(0, 1) + E_{uv}(1, 1)\right) + x_{u} x_{v} + x_{u} \left(- E_{uv}(0, 0) + E_{uv}(1, 0)\right) + x_{v} \left(- E_{uv}(0, 0) + E_{uv}(0, 1)\right)$
+- **A point where the sides differ:** $x_u = 1, \; x_v = 1$
+- **Left side there:** $E_{uv}(1, 1)$
+- **Right side there:** $E_{uv}(1, 1) + 1$
+- **Check:** fails for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: fails on assignment
+- Not an identity on the listed values: at the assignment shown (exact, no sampling) the two sides differ. This says nothing about other values of those variables.
+
+#### An adiabatic invariant along the user's ODE
+
+- **Equation:** `\frac{d}{dV}\left(T V^{\frac{R}{C_v}}\right) = 0` (LaTeX)
+- **Assumptions:** T positive; V positive; R positive; C_v positive
+- **Status:** `ok`
+- **Chain rule with the ODE substituted:** $0$
+- **Check:** symbolic leg: zero; numeric leg: 8 trajectories, within tolerance
+- **Check:** verdict: holds along
+- **Check:** sampled points 20/20; symbolic zero found
+- Proved along the ODE: the chain rule with the ODE substituted gives dF/dt - G = 0 (symbolic zero), and trajectories integrated numerically from 8 random starting points agree (every relative defect within 1e-08).
+
+#### The same with the exponent off by one
+
+- **Equation:** `\frac{d}{dV}\left(T V^{\frac{R}{C_v}+1}\right) = 0` (LaTeX)
+- **Assumptions:** T positive; V positive; R positive; C_v positive
+- **Status:** `ok`
+- **Chain rule with the ODE substituted:** $\frac{T V^{1 + \frac{R}{C_{v}}} \left(1 + \frac{R}{C_{v}}\right)}{V} - \frac{R T V^{1 + \frac{R}{C_{v}}}}{C_{v} V}$
+- **Check:** symbolic leg: no zero; numeric leg: 8 trajectories, above tolerance
+- **Check:** verdict: does not hold
+- **Check:** sampled points 0/20
+- Does not hold along the ODE: at the exact state shown, dF/dt (with the ODE substituted) differs from G, and integrating the ODE numerically also breaks F(t1) - F(t0) = integral of G (a relative defect above 1e-08). It may hold for particular solutions or parameter values; this says it does not hold for all.
 
 #### A true identity
 
@@ -338,11 +383,37 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Check:** sampled points 20/20; symbolic zero found
 - The symbolic zero test found zero and the sampled points agree.
 
-#### A sum is sent to the finite-sums tool, never sampled here
+#### A sum in an identity is checked on explicit instances, never sampled as one number
 
-- **Equation:** `\sum_{i=1}^{4} i = 10` (LaTeX)
-- **Status:** `parse_error`
-- \sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out
+- **Equation:** `\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - w_1 \sum_{i=1}^{N} x_i(x_i - \bar x)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real; w_1 real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(- w_{1} \left(- x_{bar} + x_{i}\right) - y_{bar} + y_{i}\right) x_{i} = - w_{1} \sum_{i=1}^{N} \left(- x_{bar} + x_{i}\right) x_{i} + \sum_{i=1}^{N} \left(- y_{bar} + y_{i}\right) x_{i}$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 4/4
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
+
+#### The same equation with the w_1 factor dropped is not an identity
+
+- **Equation:** `\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - \sum_{i=1}^{N} x_i(x_i - \bar x)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real; w_1 real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(- w_{1} \left(- x_{bar} + x_{i}\right) - y_{bar} + y_{i}\right) x_{i} = - \sum_{i=1}^{N} \left(- x_{bar} + x_{i}\right) x_{i} + \sum_{i=1}^{N} \left(- y_{bar} + y_{i}\right) x_{i}$
+- **A point where the sides differ:** $w_1 = 0, \; x_{1} = 1, \; x_bar = 0, \; y_{1} = 0, \; y_bar = 0$
+- **Left side there:** $0$
+- **Right side there:** $-1.0$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ for N = 1 (explicit expansion, data x_{1}, x_{2}, ... independent; exact values, checked at 60 and 120 digits). \bar{x}, \bar{y} was read as an independent symbol, not a mean; if it is the sample mean, declare it in sample_means.
+
+#### The deviations from a declared sample mean sum to zero
+
+- **Equation:** `\sum_{i=1}^{N} (x_i - \bar x) = 0` (LaTeX)
+- **Assumptions:** N integer, positive; x real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(x_{i} - \frac{\sum_{k_{0}=1}^{N} x_{k_{0}}}{N}\right) = 0$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 4/4
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
 
 ### Is this inequality true on a domain?
 
@@ -355,7 +426,29 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a bound must be a number (give a parameter its own interval).
 - A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
 - A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
-- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Any polynomial on a box or half-lines also gets a sum-of-squares certificate (Gram matrices proposed by floats, accepted only after an exact rational L D L^T and an exact expansion of the identity; a polynomial that is nonnegative but not a sum of squares, such as the Motzkin polynomial, gets none). Two inequalities joined by `\iff` are decided equivalent when one difference is a fixed-sign exact factor times the other, or refuted by an exact separating point. An inequality that applies an unknown function (`E(\alpha, \beta)`) is refused with a typed reason. Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+- Finite variables (`finite_domains`, the user's values, e.g. binary `{0, 1}`): every combination is judged by the exact sign of the difference (at most 4096; a symbol that is not listed leaves the answer undecided, never true), and a failure is the first failing assignment. Inequalities between table entries such as `E_{uv}(0,1)` are conditions on their values, not decided.
+
+#### Over binary variables, with the failing assignment
+
+- **Inequality:** `x_u + x_v \le 1` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x_{u} + x_{v} \le 1$
+- **A point where it fails:** $x_u = 1, \; x_v = 1$
+- **Left side there:** $2$
+- **Right side there:** $1$
+- **Check:** fails for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: fails on assignment
+- The inequality is false at the assignment shown (exact values, no sampling). This says nothing about other values of the listed variables.
+
+#### Over binary variables, every assignment
+
+- **Inequality:** `x_u x_v \le x_u` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x_{u} x_{v} \le x_{u}$
+- **Check:** holds for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: holds on all
+- holds for every assignment of x_u, x_v in {0, 1} (4 of 4 assignments, each an exact sign). Nothing is claimed for any other value of those variables.
 
 #### A bound that needs the domain, proved
 
@@ -390,6 +483,17 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - **Check:** verdict: proved
 - **Check:** method, amgm circuits: the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights
 - Proved (amgm circuits): the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights. It holds at every point of the domain where the expression is defined.
+
+#### A sum of squares, certified exactly
+
+- **Inequality:** `x^4 + y^4 \ge 2 x^2 y^2` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x^{4} + y^{4} \ge 2 x^{2} y^{2}$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **Domain of y:** $y \in (-\infty, \infty)$
+- **Check:** verdict: proved
+- **Check:** method, sum of squares: (a variable bounded on one side only is written as its bound plus or minus a square) the polynomial is z^T Q z with 1 Gram matrices over the rationals, each factored exactly as L D L^T with D >= 0 (1 squares) and the identity checked by exact expansion: a sum of squares certificate
+- Proved (sum of squares): (a variable bounded on one side only is written as its bound plus or minus a square) the polynomial is z^T Q z with 1 Gram matrices over the rationals, each factored exactly as L D L^T with D >= 0 (1 squares) and the identity checked by exact expansion: a sum of squares certificate. It holds at every point of the domain where the expression is defined.
 
 #### Strict and non-strict differ on a closed interval
 
@@ -576,6 +680,27 @@ Finds a simpler expression that represents a function in the regime you name: La
 - **Check:** restriction to lines through the point: passed
 - A Taylor polynomial of total degree 2; it was checked along 6 lines through the point by estimates that do not use sympy.series.
 - Warning: local only.
+
+#### Two variables about a nonzero point, in the displacements
+
+- **Input:** `x**y` (plain text), read as $x^{y}$
+- **Status:** `ok`
+- **Result:** $1 + \left(x - 1\right) + \left(x - 1\right) \left(y - 1\right) + O\left(\left\|\left(x - 1, y - 1\right)\right\|^{3}\right)$
+- **Gradient at the point:** $\left[\begin{matrix}1\\0\end{matrix}\right]$
+- **Hessian at the point:** $\left[\begin{matrix}0 & 1\\1 & 0\end{matrix}\right]$
+- **Check:** restriction to lines through the point: passed
+- A Taylor polynomial of total degree 2; it was checked along 6 lines through the point by estimates that do not use sympy.series.
+- Warning: local only.
+
+#### arccosh at large argument is log(2b/R)
+
+- **Input:** `\operatorname{arccosh}(b/R)` (LaTeX)
+- **Assumptions:** R positive; b positive
+- **Status:** `ok`
+- **Result:** $- \log{\left(R \right)} + \log{\left(b \right)} + \log{\left(2 \right)} + O\left(b^{-2}\right)$
+- **Check:** residual: passed
+- An asymptotic expansion, not a convergent power series: it describes the function as the variable grows, and adding terms need not improve the approximation at a fixed x.
+- Warning: asymptotic not convergent.
 
 #### One-sided limits that differ
 
@@ -3944,7 +4069,9 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 
 **Limits**
 
-- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums are declined.
+- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+- `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
+- The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
 - At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.
 - The result is worded "checked for n = ...", never "proved for every n".
 - `log(prod f) = sum log f` needs every factor provably positive.
@@ -3975,6 +4102,24 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 - **Result:** $\mu^{2} n - 2 \mu \sum_{i=1}^{n} x_{i} + \sum_{i=1}^{n} x_{i}^{2}$
 - **Check:** 4 of 4 explicit instances agree; checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
 - checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
+
+#### A declared sample mean inside a sum
+
+- **Expression:** `\sum_{i=1}^{N} x_i(y_i - \bar y)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real
+- **Status:** `ok`
+- **Result:** $\sum_{i=1}^{N} x_{i} y_{i} - \frac{\left(\sum_{i=1}^{N} x_{i}\right) \sum_{k_{0}=1}^{N} y_{k_{0}}}{N}$
+- **Check:** 4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+
+#### Derivative of a Gaussian log-likelihood sum in the mean
+
+- **Expression:** `\sum_{i=1}^{N} \left[-\frac{(x_i-\mu)^2}{2\sigma^2}\right]` (LaTeX)
+- **Assumptions:** N integer, positive; x real; mu real; sigma real, positive
+- **Status:** `ok`
+- **Result:** $\sum_{i=1}^{N} - \frac{2 \mu - 2 x_{i}}{2 \sigma^{2}}$
+- **Check:** 4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
 
 #### The log of a product, for positive factors
 
@@ -4018,7 +4163,7 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 
 **Limits**
 
-- Only variables you list are random; an expectation with none of them is declined.
+- Only variables you list are random; an expectation with none of them is declined. In Cov(...) an argument without a random variable must be a number or a stated constant (`constants`); an unlisted symbol is refused, never read as 0.
 - One independence group is supported, and `[["X"]]` for an indexed X means its components are mutually independent.
 - Moments are assumed to exist (the check uses finite supports).
 - The check is evidence from explicit distributions, not a proof for every distribution.
@@ -4060,6 +4205,17 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 - **Random variables:** `X, Y`
 - **Status:** `unchanged`
 - nothing more can be derived without further assumptions (independence is never assumed)
+
+#### A symbol stated as a constant gives Cov(X, b) = 0; an unlisted one is refused
+
+- **Expression:** `Cov(X, b)` (plain text), read as $\operatorname{Cov}\left(X, b\right)$
+- **Random variables:** `X`
+- **Constants:** `b`
+- **Status:** `ok`
+- **Result:** $0$
+- **Check:** agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution
+- No independence was used.
+- agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution
 
 #### Dropping the covariance term is rejected
 
@@ -4485,7 +4641,29 @@ Whether a stated equation between matrix expressions holds, such as the Woodbury
 - Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
 - Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
 - An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+- Up to 12 declared matrices (6 for the other actions). A block that is an expression of other matrices goes in `definitions` (`{"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}`), not in `matrices`: each use is replaced by its expression in parentheses before the check, nothing is guessed, and the definitions are listed on the card. A cycle, a name that is also declared, or an unreadable or non-conformable definition is refused with a typed reason.
+- `W^T`, `W^{T}`, `W.T` is read as `transpose(W)` only for a declared or defined name (the change is shown); on any other name it is refused.
+- A stationarity or normal equation sent to `gradient` is refused with what to send instead (the scalar function, then `identity` to compare a stated gradient); Minerva does not solve equations.
 - Evidence for the declared sizes and structure, not a proof; over the real numbers.
+
+#### Gaussian conditioning, with the covariance blocks defined from W, Sigma_0 and Psi
+
+- **Expression:** `W_h*Sigma_0*W_h^T + Psi_h - W_h*Sigma_0*W_v^T*inv(W_v*Sigma_0*W_v^T + Psi_v)*W_v*Sigma_0*W_h^T = Sigma_hh - Sigma_hv*inv(Sigma_vv)*Sigma_vh` (plain text)
+- **Matrix:** `W_h: 2 by 3, entries not given`
+- **Matrix:** `W_v: 4 by 3, entries not given`
+- **Matrix:** `Sigma_0: 3 by 3, entries not given`
+- **Matrix:** `Psi_h: 2 by 2, entries not given`
+- **Matrix:** `Psi_v: 4 by 4, entries not given`
+- **Status:** `ok`
+- **Verified equation:** $W_h Sigma_0 W_h^{\top} + Psi_h - W_h Sigma_0 W_v^{\top} \left(W_v Sigma_0 W_v^{\top} + Psi_v\right)^{-1} W_v Sigma_0 W_h^{\top} = W_h Sigma_0 W_h^{\top} + Psi_h - W_h Sigma_0 W_v^{\top} \left(W_v Sigma_0 W_v^{\top} + Psi_v\right)^{-1} W_v Sigma_0 W_h^{\top}$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: definition: Sigma_hh := W_h*Sigma_0*transpose(W_h) + Psi_h (2x2), substituted exactly.
+- Assumes: definition: Sigma_hv := W_h*Sigma_0*transpose(W_v) (2x4), substituted exactly.
+- Assumes: definition: Sigma_vh := W_v*Sigma_0*transpose(W_h) (4x2), substituted exactly.
+- Assumes: definition: Sigma_vv := W_v*Sigma_0*transpose(W_v) + Psi_v (4x4), substituted exactly.
+- Assumes: W_v*Sigma_0*transpose(W_v) + Psi_v is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
 
 #### The Woodbury identity
 

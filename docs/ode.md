@@ -29,6 +29,23 @@ derivatives, derivatives of expressions, an independent variable that cannot be 
 order above 10. Conditions are accepted as `y(0) = 1`, `y'(0) = 0` or structured. A symbol that appears only in
 a condition becomes a parameter.
 
+## A relation along the solutions
+
+`check_identity` with `along` (`ode/relation.py`) asks whether `d/dt (F) = G`, or that `F` is conserved, holds *along
+the solutions of the ODE the user stated*: the adiabatic invariant `d/dV (T V^{R/C_v}) = 0` given
+`C_v T' = -R T / V`, or `d/dt (q^2/2C) = -\dot q^2 R` given `\dot q = -q/(RC)`. The ODE is read by the reader above
+(one equation per unknown, higher orders reduced by solving for the highest derivative); derivatives of the unknowns in
+`F` and `G` are replaced by it. Two legs are reported apart: the chain rule `D F = dF/dt + sum dF/dx_i f_i` with the ODE
+substituted and the residual `D F - G` (only a symbolic zero is a proof; otherwise an exact state where it is not zero,
+confirmed at 60 and 120 digits, is a witness), and SciPy DOP853 integration from random admissible starting points
+(parameters keep their declared signs) comparing `F(t1) - F(t0)` with the integral of `G` (relative tolerance 1e-8; it
+never differentiates). Verdicts: `holds_along` (symbolic zero and numeric agreement), `numerically_holds_along`
+(numeric agreement without a symbolic zero: evidence), `does_not_hold` (both legs break it), `undecided` (the legs
+contradict each other or the numeric leg could not run: a symbolic zero alone is not shown as a result). Refused with typed
+codes `along_*`: no derivative operator, an operator not applied to one parenthesised expression, an unknown the ODE
+lacks, more unknowns than equations (underdetermined: take one variable as the independent one), more equations,
+an ODE not solvable for its highest derivatives, partial derivatives. The ODE is never invented.
+
 ## Analysis and method ranking
 
 Classification is decided by exact tests, not by names: order, linearity, constant coefficients, homogeneity,

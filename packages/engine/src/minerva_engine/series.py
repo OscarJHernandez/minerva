@@ -29,7 +29,13 @@ import sympy as sp
 from pydantic import BaseModel, Field
 
 from .build import Builder
-from .errors import LimitError, MinervaMathError, UnsupportedInput, diagnostic_of
+from .errors import (
+    SERIES_FAILURES,
+    LimitError,
+    MinervaMathError,
+    UnsupportedInput,
+    diagnostic_of,
+)
 from .latexprint import to_latex
 from .models import ExpressionInput, Limits, Status
 from .notation.models import InputAware
@@ -441,7 +447,7 @@ def series(
 
     try:
         candidate = sp.series(expr, var, x0, order + 1).removeO()
-    except (NotImplementedError, ValueError, TypeError, RecursionError) as exc:
+    except SERIES_FAILURES as exc:
         return _fail(
             Status.UNSUPPORTED,
             "SymPy could not expand this at the point: there may be a pole, a branch point or "

@@ -4,7 +4,21 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from sympy.core.function import PoleError
+
 from .notation.models import InputCode, InputDiagnostic
+
+# What `sympy.series` / `limit` raise when they cannot expand a function there. `PoleError` is not a
+# `ValueError` (SymPy raises it for `acosh` at infinity, for example), so it is named here; a typed refusal
+# must come out of it, never an internal error.
+SERIES_FAILURES: tuple[type[BaseException], ...] = (
+    NotImplementedError,
+    ValueError,
+    TypeError,
+    RecursionError,
+    AttributeError,
+    PoleError,
+)
 
 
 class MinervaMathError(Exception):

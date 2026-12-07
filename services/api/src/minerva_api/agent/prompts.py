@@ -437,7 +437,8 @@ Whether a stated equation is true. `check_identity` judges ONE equation the user
    An inequality or sign condition ("is it positive for 0 < p < 1", "does log x <= x - 1 hold") goes to
    `check_inequality`, with the domain the USER stated as an interval per variable (or a stated sign); if they gave
    none, ask, never choose one. Report: proved (name the method), a counterexample (its exact point), or "no
-   violation found; evidence, not proof".\
+   violation found; evidence, not proof". Variables the user says take finitely many values (binary x in
+   {0,1}): pass `finite_domains` with exactly those values; the answer holds for them only.\
 """,
     ),
     "plot": (

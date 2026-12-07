@@ -50,14 +50,23 @@ def test_a_symbolic_bound_is_integrated_when_its_parameters_are_declared(ctx: To
     assert refused.status in ("conditions_not_satisfied", "parse_error")
 
 
-def test_a_sum_index_declared_in_assumptions_is_told_to_drop_it(ctx: ToolContext) -> None:
+def test_a_sum_index_declared_as_more_than_an_integer_is_told_to_drop_it(ctx: ToolContext) -> None:
     out = execute(
         "sums",
-        {"latex": r"\sum_{k=1}^{4}(8+2k)", "assumptions": {"k": ["integer", "positive"]}},
+        {"latex": r"\sum_{k=1}^{4}(8+2k)", "assumptions": {"k": ["real", "negative"]}},
         ctx,
     )
     assert out.status == "parse_error"
     assert "declared in the assumptions" in out.for_model and "remove it" in out.for_model
+    # an index declared only as an integer says nothing the sum does not: accepted
+    assert (
+        execute(
+            "sums",
+            {"latex": r"\sum_{k=1}^{4}(8+2k)", "assumptions": {"k": ["integer", "positive"]}},
+            ctx,
+        ).status
+        != "parse_error"
+    )
     ok = execute("sums", {"latex": r"\sum_{k=1}^{4}(8+2k)"}, ctx)
     assert ok.status != "parse_error"
 

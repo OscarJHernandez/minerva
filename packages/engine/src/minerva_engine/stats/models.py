@@ -28,6 +28,9 @@ class ExpectationInput(BaseModel):
     # independent; [["X"]] for an indexed X says its components are mutually independent.
     # Independence is never assumed: without a group, variables may be dependent.
     independent: list[list[str]] = Field(default_factory=list, max_length=8)
+    # Symbols the user states are constants (not random). `Cov(X, b)` is 0 only for a number, a name listed
+    # here or a symbol with a declared assumption; any other argument without a random variable is refused.
+    constants: list[str] = Field(default_factory=list, max_length=16)
     action: ExpectationAction = "expand"
     candidate: dict[str, str] | None = None
 

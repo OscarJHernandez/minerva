@@ -85,6 +85,9 @@ class InputCode(StrEnum):
     MATRIX_ATTRIBUTE_UNSUPPORTED = "matrix_attribute_unsupported"
     IDENTITY_MATRIX_SIZE = "identity_matrix_size"
     MATRIX_SHAPES_DIFFER = "matrix_shapes_differ"
+    # `matrix_calculus` `definitions`: a name defined as an expression of the declared matrices is refused (never
+    # guessed) when it clashes with a declaration, is a reserved word, refers to itself, or does not read.
+    MATRIX_DEFINITION_INVALID = "matrix_definition_invalid"
     # Notation that is real mathematics but is read by another operation, or by none yet: a finite sum or product
     # outside `sums`, a prime (`x'`), a Leibniz derivative (`\frac{dn}{dy}`) outside the tools that read it, and
     # a sum's own index declared in the assumptions. Nothing is rewritten; the diagnostic names the form or the tool.
@@ -92,13 +95,42 @@ class InputCode(StrEnum):
     PRIME_NOTATION = "prime_notation"
     DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
     BOUND_INDEX_DECLARED = "bound_index_declared"
+    # Finite sums read with explicit instances (`indexed/`): a sum with no first and last index, a named density
+    # (`N(x|mu, s^2)`) written in a form that is not the Gaussian density, and a sample mean `\\bar{x}` that was
+    # declared but has no single sum range to be the mean over. Nothing is guessed in any of them.
+    SUM_RANGE_MISSING = "sum_range_missing"
+    NAMED_DENSITY_FORM = "named_density_form"
+    SAMPLE_MEAN_RANGE = "sample_mean_range"
     # `check_inequality`: the domain of every symbol is the user's (an interval or a sign assumption); a symbol with
     # neither is a question, never defaulted, and a bound that is not a number is refused (`inequality_check.py`).
     INEQUALITY_DOMAIN_MISSING = "inequality_domain_missing"
     INEQUALITY_DOMAIN_UNREADABLE = "inequality_domain_unreadable"
+    # An inequality that applies a name nobody defined (`E_{ij}(\\alpha, \\beta)`, `f(x)`): a statement about an unknown
+    # function cannot be decided, and the letters are never read as a product.
+    INEQUALITY_UNKNOWN_FUNCTION = "inequality_unknown_function"
     # `limit` takes the expression only: the variable and the point are separate arguments, never a `\\lim` in
     # the formula (`limit.py`).
     LIMIT_IN_EXPRESSION = "limit_in_expression"
+    # `finite_domains` of `check_identity` / `check_inequality` (`finite_enumeration.py`): a variable's value list
+    # that is not a short list of distinct exact numbers, more assignments than the cap, a table reference
+    # `E_{uv}(a, b)` whose arguments are not integers or listed variables, and symbols left over after the
+    # substitution that a sign decision cannot depend on. Nothing is guessed or defaulted.
+    FINITE_DOMAIN_UNREADABLE = "finite_domain_unreadable"
+    FINITE_DOMAIN_TOO_LARGE = "finite_domain_too_large"
+    FINITE_TABLE_UNREADABLE = "finite_table_unreadable"
+    FINITE_SYMBOLS_LEFT = "finite_symbols_left"
+    # `check_identity` with `along` (a relation checked along the solutions of the user's ODE, `ode/relation.py`): a
+    # target with no derivative operator or one that does not apply to a delimited expression, an unknown the ODE does
+    # not contain, a system that has more unknowns than equations (or the reverse), an ODE that cannot be solved for
+    # its highest derivatives, a partial derivative, or an ODE the reader cannot read. Each says what to send instead.
+    ALONG_RELATION_UNREADABLE = "along_relation_unreadable"
+    ALONG_OPERATOR_SCOPE = "along_operator_scope"
+    ALONG_UNKNOWN_NOT_IN_ODE = "along_unknown_not_in_ode"
+    ALONG_UNKNOWNS_EXCEED_EQUATIONS = "along_unknowns_exceed_equations"
+    ALONG_EQUATIONS_EXCEED_UNKNOWNS = "along_equations_exceed_unknowns"
+    ALONG_ODE_NOT_EXPLICIT = "along_ode_not_explicit"
+    ALONG_PARTIAL_DERIVATIVE = "along_partial_derivative"
+    ALONG_ODE_UNREADABLE = "along_ode_unreadable"
 
 
 class NormalizationKind(StrEnum):
@@ -128,6 +160,8 @@ class NormalizationKind(StrEnum):
     MATRIX_LATEX = "matrix_latex"
     # `I` for the identity matrix repaired to `eye(n)` when exactly one declared square size fits where it stands.
     IDENTITY_SYMBOL = "identity_symbol"
+    # a name from `definitions` replaced by its expression, in parentheses, before checking (`matrix.definitions`).
+    MATRIX_DEFINITION = "matrix_definition"
 
 
 class Normalization(BaseModel):

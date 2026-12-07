@@ -55,6 +55,7 @@ from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
 from minerva_engine.models import Verification
 from minerva_engine.notation.models import InputCode, InputDiagnostic, Normalization
+from minerva_engine.ode.relation import AlongOde
 from minerva_engine.vector import Curve, FieldDecl, Premise, Region, Surface
 from minerva_knowledge import KnowledgeBase, SearchQuery
 from minerva_knowledge.identities import (
@@ -209,6 +210,21 @@ class SimplifyToolArgs(SimplifyArgs):
 # A restated verified result (a Hessian entry) is long: this tool takes more than the other formula fields. The
 # engine call raises its own cap to the same number for this one call (anything past it is `resource_limit`).
 CHECK_IDENTITY_MAX_INPUT = 8000
+# Said when a comparison is refused for its length. A handle is replaced by the full LaTeX of that result before
+# the length is counted, so it saves retyping a long result but does not make it shorter.
+TOO_LONG_HINT = (
+    "Do not retype a long result: write its handle (`@r3 = <closed form>`, `@r3 - @r5 = 0`) so it is used "
+    "exactly. A handle counts with its full length, so a pair longer than the limit still cannot be decided "
+    "here: split it into smaller identities (term by term, or one derivative at a time)."
+)
+
+
+FINITE_DOMAINS_DESCRIPTION = (
+    "Only when the USER stated that variables take finitely many values (binary {0,1}, spins {-1,1}): "
+    'name -> values, e.g. {"x_u": [0, 1], "x_v": [0, 1]}. Every combination is substituted EXACTLY (at most '
+    "4096); claim nothing about other values. Never invent a domain. Here `E_{uv}(0,1)` (subscripted name, "
+    "integer or listed-variable arguments) is one table-entry symbol."
+)
 
 
 class CheckIdentityArgs(SimplifyArgs):
@@ -216,15 +232,32 @@ class CheckIdentityArgs(SimplifyArgs):
     latex: str = Field(
         max_length=CHECK_IDENTITY_MAX_INPUT,
         description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x. "
-        "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
-        "An inequality goes to check_inequality.",
+        "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0` "
+        "(use the handle instead of retyping a long result; it counts with its full length, limit 8000 characters). "
+        "An inequality goes to check_inequality. With `along`, instead a relation along an ODE: "
+        "`\\frac{d}{dt}\\left(F\\right) = G` (parentheses required), or just `F` to ask whether F is conserved.",
+    )
+    along: AlongOde | None = Field(
+        default=None,
+        description="Only when the user asks whether a relation holds ALONG the solutions of an ODE they "
+        "stated (adiabatic invariant, energy rate, conserved quantity): that ODE as written, one equation per "
+        "unknown. Never invent the ODE. Only a symbolic zero is a proof; the numeric leg is reported apart.",
+    )
+    finite_domains: dict[str, list[int | str]] = Field(
+        default_factory=dict, max_length=12, description=FINITE_DOMAINS_DESCRIPTION
+    )
+    sample_means: list[str] = Field(
+        default_factory=list,
+        max_length=8,
+        description="Names x for which \\bar{x} is the mean of x_i",
     )
 
 
 class DifferentiateArgs(SimplifyArgs):
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     latex: str = Field(
-        max_length=MAX_INPUT, description="The expression to differentiate, in LaTeX, e.g. x^x"
+        max_length=MAX_INPUT,
+        description="The expression to differentiate, in LaTeX, e.g. x^x",
     )
     variables: list[DiffVariable] = Field(
         min_length=1,
@@ -265,10 +298,20 @@ class MatrixCalculusArgs(SimplifyArgs):
     )
     matrices: list[MatrixDecl] = Field(
         min_length=1,
-        max_length=6,
+        max_length=12,
         description="Every matrix in the expression: a size (rows, cols) or explicit entries. "
         "Ask the user for sizes or entries; never invent them. Set depends_on to the variable only "
-        "when the USER says the matrix depends on it.",
+        "when the USER says the matrix depends on it. At most 12 for identity, gradient, jacobian and "
+        "hessian; at most 6 for the other actions.",
+    )
+    definitions: dict[str, str] = Field(
+        default_factory=dict,
+        max_length=12,
+        description="identity, gradient, jacobian, hessian: a name the USER defined as an expression of the "
+        'declared matrices, e.g. {"Sigma_hv": "W_h*Sigma_0*transpose(W_v)", "m": "inv(Sigma)*(mu_1 - mu_0)"}. '
+        "Plain-text syntax. Each use of the name is replaced by the expression, exactly and in "
+        "parentheses, before the check, and the definitions are listed in the result. Do not also declare "
+        "a defined name in `matrices`. `W^T` is read as transpose(W) only for a declared or defined name.",
     )
     action: Literal[
         "evaluate",
@@ -329,7 +372,7 @@ class MatrixCalculusArgs(SimplifyArgs):
     )
     invertible: list[str] = Field(
         default_factory=list,
-        max_length=6,
+        max_length=12,
         description="Matrices the USER says are invertible. Never add one on your own.",
     )
 
@@ -1314,10 +1357,26 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
     )
 
 
+def _enumeration_note(e: Any) -> str:
+    """What was enumerated, worded as the engine words it: exact, only for the listed values."""
+    domains = "; ".join(f"{n} in {{{', '.join(v)}}}" for n, v in e.domains.items())
+    tables = f"; table entries read as atomic symbols: {', '.join(e.tables)}" if e.tables else ""
+    return (
+        f"finite enumeration, EXACT (no sampling): {e.statement} ({e.assignments_checked} of "
+        f"{e.assignments_total} assignments judged; domain used: {domains}{tables}); "
+        "say 'proved for these values' only for holds_on_all and claim nothing about other values"
+    )
+
+
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
     result = ctx.engine.check_identity(
-        args.latex, args.assumptions, max_input_chars=CHECK_IDENTITY_MAX_INPUT
+        args.latex,
+        args.assumptions,
+        max_input_chars=CHECK_IDENTITY_MAX_INPUT,
+        finite_domains=args.finite_domains or None,
+        along=args.along.model_dump(mode="json") if args.along else None,
+        sample_means=args.sample_means,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1344,24 +1403,94 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
                 f"symbolic_zero={v.symbolic_zero} "
                 f"({'symbolic and numeric evidence' if v.symbolic_zero else 'numeric evidence only, not a proof'})"
             )
+    a = result.along
+    if a is not None:
+        sym, num = a.symbolic, a.numeric
+        parts.append(
+            f"along the ODE (independent variable {a.independent}): F=${a.f_latex}$, G=${a.g_latex}$, "
+            f"dF/d{a.independent} with the ODE substituted=${a.derivative_latex}$"
+        )
+        parts.append(
+            f"symbolic leg: residual simplifies to zero={sym.zero}; sampled {sym.points_agreed}/{sym.points_checked}"
+            + ("; an exact state breaks it" if sym.witness else "")
+        )
+        parts.append(
+            "numeric leg: "
+            + (
+                f"{num.points_used} trajectories, largest relative defect {num.max_relative_defect:.1e}, "
+                f"agreed={num.agreed}"
+                if num.ran
+                else "not run"
+            )
+        )
+        parts.append(
+            "proved" if a.proved else "not a proof (no symbolic zero with an agreeing numeric leg)"
+        )
+        if result.verdict in ("holds_along", "numerically_holds_along"):
+            known.append(f"\\frac{{d}}{{d{a.independent}}} {a.f_latex} = {a.g_latex}")
     if v is not None and v.probes_cut_short:
         parts.append(_probe_cut_note(v).removeprefix("; "))
+    if result.enumeration is not None:
+        parts.append(_enumeration_note(result.enumeration))
     if result.condition:
         parts.append(f"condition: {result.condition}")
     cx = result.counterexample
     if cx is not None:
         point = ", ".join(f"${name} = {value}$" for name, value in cx.substitution.items())
+        how = (
+            "exact assignment from the listed values, no sampling"
+            if cx.probe == "enumeration"
+            else f"exact point, confirmed at 60 and 120 digits; found by a {cx.probe} probe"
+        )
         parts.append(
-            f"counterexample at {point}: left side ${cx.lhs_value}$, right side ${cx.rhs_value}$ "
-            f"(exact point, confirmed at 60 and 120 digits; found by a {cx.probe} probe)"
+            f"counterexample at {point}: left side ${cx.lhs_value}$, right side ${cx.rhs_value}$ ({how})"
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]
     text = "; ".join(parts) + "; " + result.message
+    if result.status.value == "resource_limit" and "too long" in result.message:
+        text += " " + TOO_LONG_HINT
     return ToolOutput(card, text, known, result.status.value)
 
 
+def _differentiate_sum(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
+    """A derivative of an expression with `\\sum`/`\\prod`: the sums tool's `differentiate` (term by term,
+    verified on explicit instances), for one variable that is not an index and first order; else refused."""
+    from minerva_engine import SumsInput
+    from minerva_engine.models import Status
+
+    from .stat_tools import SumsArgs, sums_output
+
+    request = SumsInput(
+        expression=_expr(args),
+        action="differentiate",
+        variable=args.variables[0].name,
+    )
+    sums_args = SumsArgs(
+        latex=args.latex,
+        assumptions=args.assumptions,
+        action="differentiate",
+        variable=request.variable,
+    )
+    if len(args.variables) != 1 or args.variables[0].order != 1:
+        from minerva_engine.indexed.models import SumsResult
+
+        refusal = SumsResult(
+            status=Status.UNSUPPORTED,
+            action="differentiate",
+            reason="unsupported_form",
+            message=(
+                "a derivative of a sum is read for ONE variable and the FIRST order only: send one "
+                "derivative per call (differentiate the result again for a second one)"
+            ),
+        )
+        return sums_output(sums_args, request, refusal)
+    return sums_output(sums_args, request, ctx.engine.sums(request))
+
+
 def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
+    if re.search(r"\\(?:sum|prod)(?![A-Za-z])", args.latex):
+        return _differentiate_sum(args, ctx)
     result = ctx.engine.differentiate(_expr(args), args.variables)
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -2459,6 +2588,7 @@ def run_matrix_calculus(args: MatrixCalculusArgs, ctx: ToolContext) -> ToolOutpu
         variable=args.variable,
         lower=args.lower,
         upper=args.upper,
+        definitions=args.definitions,
     )
     result = ctx.engine.matrix_calculus(request)
     methods = (
@@ -4234,7 +4364,9 @@ TOOLS: dict[str, Tool] = {
             'Is ONE equation the user stated an identity? For "is it true that A = B?". Returns proved equal, '
             "numerically equal (evidence), true only under a stated assumption, or not an identity with the "
             "point where the sides differ. Refuses definitions, equations of motion, matrix, vector and sum "
-            "statements.",
+            "statements. With `along` it instead checks a relation `d/dt F = G` (or F conserved) along the "
+            "solutions of an ODE the user stated: holds along (proved only with a symbolic zero), numerically "
+            "holds, does not hold, or undecided; the symbolic and numeric legs are reported apart.",
             CheckIdentityArgs,
             run_check_identity,
         ),
@@ -4284,10 +4416,10 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "series",
             "Taylor expansion of an expression in one variable about a finite real point, to order 1-12. "
-            "The coefficients are re-derived by an independent Cauchy-integral estimate and the "
-            "remainder order is measured; a series is shown only if both agree. Reports 'unsupported' "
-            "for poles, branch points, logarithms and functions like |x| (no Laurent, Puiseux or "
-            "asymptotic series). For an approximation to a physical system, expand its equations of motion, not the answer.",
+            "Coefficients are re-derived by an independent Cauchy-integral estimate and the remainder "
+            "order measured; shown only if both agree. 'unsupported' for poles, branch points, logs "
+            "and |x| (no Laurent, Puiseux or asymptotic series). Several variables: `approximation`, "
+            "method `multivariable`. For a physical system, expand its equations of motion, not the answer.",
             SeriesArgs,
             run_series,
         ),
@@ -4917,6 +5049,10 @@ def _validation_message(
             if err["loc"]
         )
     )
+    if model is CheckIdentityArgs and any(
+        err["type"] == "string_too_long" for _, (err, _) in shown
+    ):
+        advice += " " + TOO_LONG_HINT
     return (
         f"invalid arguments ({text})"
         + "".join(f" It must be {hint}." for hint in hints)
@@ -4925,7 +5061,10 @@ def _validation_message(
     )
 
 
-_BARE_E_POWER = re.compile(r"(?<![A-Za-z\\])e\s*\^")
+# A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
+_BARE_E_POWER = re.compile(
+    r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
+)
 
 
 # After a calculation that ran out of time or memory. The same call would run out again, and the
@@ -4986,8 +5125,9 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
             )
         elif re.search(r"\\(?:prod|sum)(?![a-zA-Z])", latex):
             hints.append(
-                "hint: check_identity does not read `\\sum` or `\\prod`; a finite sum or product goes to the "
-                "`sums` tool, one expression per call, with bounds written as `\\sum_{i=1}^{n}`."
+                "hint: check_identity checks an equation with `\\sum` or `\\prod` only with bounds written as "
+                "`\\sum_{i=1}^{N}` (a sum over a set or sample space is not read), a declared integer positive "
+                "upper bound, no primed indices and no applied functions `q(x_i)` (write the terms out)."
             )
         elif re.search(r"\\mid(?![a-zA-Z])", latex):
             hints.append(
@@ -5002,10 +5142,15 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     model; the card and the input are unchanged, and nothing is reinterpreted."""
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
-    if output.status in ("unsupported", "unchanged", "parse_error") and _BARE_E_POWER.search(text):
+    if (
+        output.status in ("unsupported", "unchanged", "parse_error")
+        and _BARE_E_POWER.search(text)
+        and "e" not in (arguments.get("assumptions") or {})
+    ):
         hints.append(
-            "hint: `e` was read as an ordinary symbol, not Euler's number; write exponentials as "
-            "\\exp(...) (a bare `e^x` is the symbol e to the power x)."
+            "hint: `e` was read as an ordinary symbol, not Euler's number (so `log(e)` is not 1 and `e^x` is the "
+            "symbol e to the power x). If Euler's number was meant, write \\exponentialE or \\mathrm{e} (or "
+            "\\exp(...) for the exponential) and call again; nothing was rewritten."
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
@@ -5204,7 +5349,7 @@ def _redeclare_refusal(name: str, args: Any, ctx: ToolContext) -> ToolOutput | N
     by the gradient actions, and a gradient or identity of the wrong object would be "verified"."""
     if name != "matrix_calculus" or not ctx.matrices:
         return None
-    here = {d.name for d in args.matrices}
+    here = {d.name for d in args.matrices} | set(args.definitions)
     used = sorted(
         n for n in ctx.matrices - ctx.vector_names - here if mentions_name(args.latex, {n})
     )

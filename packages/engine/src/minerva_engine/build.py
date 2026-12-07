@@ -142,6 +142,15 @@ class NotationLog:
     used: dict[str, str] = field(default_factory=dict)
 
 
+# Declarations that say nothing a sum's own index does not already say (it is always an integer, and positive
+# or nonnegative when its first value is): accepted and ignored for the index of a sum or product.
+_INDEX_COMPATIBLE = frozenset({"integer", "real", "positive", "nonnegative", "finite", "nonzero"})
+
+
+def _integer_declaration(flags: dict[str, bool]) -> bool:
+    return "integer" in flags and set(flags) <= _INDEX_COMPATIBLE
+
+
 _SYMBOL_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
@@ -325,7 +334,12 @@ class Builder:
                 self.symbols[name] = sp.Symbol(name, commutative=False)
                 return self.symbols[name]
             try:
-                self.symbols[name] = sp.Symbol(name, **self._assumptions.get(name, {}))
+                flags = self._assumptions.get(name)
+                if flags is None and name.endswith("_bar") and self.allow_sums:
+                    flags = self._assumptions.get(
+                        name[: -len("_bar")], {}
+                    )  # a barred x is as real as x
+                self.symbols[name] = sp.Symbol(name, **(flags or {}))
             except ValueError as exc:  # sympy's InconsistentAssumptions is a ValueError
                 raise ParseError(f"the assumptions for {name!r} contradict each other") from exc
         return self.symbols[name]
@@ -448,7 +462,8 @@ class Builder:
             raise ParseError(
                 f"sums and products nested deeper than {MAX_SUM_DEPTH} are not supported"
             )
-        if name in self._assumptions and name not in self.symbols:
+        declared = self._assumptions.get(name)
+        if declared is not None and name not in self.symbols and not _integer_declaration(declared):
             raise ParseError(
                 f"the index {name!r} is declared in the assumptions: a sum binds its own index (always an "
                 "integer), so remove it from the assumptions",
@@ -462,7 +477,7 @@ class Builder:
             or name in self._bases
             or name in self.random
             or name in self.functions
-            or name in self._assumptions
+            or (declared is not None and not _integer_declaration(declared))
         ):
             raise ParseError(f"{name!r} is already used as a variable; choose another index")
         flags: dict[str, bool] = {"integer": True}
@@ -542,13 +557,21 @@ class Builder:
             raise ParseError(f"the index {clash[0]!r} is also used outside its sum")
 
     # -- random variables ----------------------------------------------------------------
-    def _random_arguments(self, what: str, *args: sp.Expr) -> None:
+    def _random_arguments(self, what: str, *args: sp.Expr, any_one: bool = False) -> None:
+        """Every argument must contain a declared random variable (a typo guard: `E[Z]` with `Z` undeclared
+        must not quietly mean the constant `Z`); with `any_one`, one argument is enough, so that
+        `Cov(X, b)` with a symbol `b` not listed as random (a constant) is read, and is 0."""
         if not self.random:
             raise UnsupportedInput(SUMS_REFUSAL)
+        random_flags = []
         for arg in args:
             names = {s.name for s in arg.free_symbols if isinstance(s, sp.Symbol)}
             names |= {b.name for b in arg.atoms(sp.IndexedBase)}
-            if not names & self.random:
+            random_flags.append(bool(names & self.random))
+        if any_one and any(random_flags):
+            return
+        for flag in random_flags:
+            if not flag:
                 raise ParseError(
                     f"{what} contains no random variable declared for this problem "
                     f"({', '.join(sorted(self.random))})"
@@ -563,7 +586,7 @@ class Builder:
         return Variance(arg)
 
     def covariance(self, a: sp.Expr, b: sp.Expr) -> sp.Expr:
-        self._random_arguments("Cov(…)", a, b)
+        self._random_arguments("Cov(…)", a, b, any_one=True)
         return Covariance(a, b)
 
     def standard_deviation(self, arg: sp.Expr) -> sp.Expr:

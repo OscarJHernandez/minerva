@@ -213,11 +213,33 @@ def run_differentiate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -
 
 
 def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
-    r = engine.check_identity(spec["input"], spec.get("assumptions") or {})
+    r = engine.check_identity(
+        spec["input"],
+        spec.get("assumptions") or {},
+        finite_domains=spec.get("finite_domains"),
+        along=spec.get("along"),
+        sample_means=spec.get("sample_means"),
+    )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
+    if r.along is not None:
+        a = r.along
+        outputs.append(
+            {"label": "Chain rule with the ODE substituted", "latex": a.derivative_latex or ""}
+        )
+        checks.append(
+            f"symbolic leg: {'zero' if a.symbolic.zero else 'no zero'}; numeric leg: "
+            + (
+                f"{a.numeric.points_used} trajectories, "
+                + ("within tolerance" if a.numeric.agreed else "above tolerance")
+                if a.numeric.ran
+                else "not run"
+            )
+        )
     if r.lhs_latex and r.rhs_latex:
         outputs.append({"label": "Equation as read", "latex": f"{r.lhs_latex} = {r.rhs_latex}"})
+    if r.enumeration is not None:
+        checks.append(r.enumeration.statement)
     if r.verdict:
         checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
     if r.verification:
@@ -249,9 +271,12 @@ def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         spec["input"],
         [DomainInterval(**d) for d in spec.get("domain", [])],
         spec.get("assumptions") or {},
+        finite_domains=spec.get("finite_domains"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
+    if r.enumeration is not None:
+        checks.append(r.enumeration.statement)
     if r.lhs_latex and r.rhs_latex and r.relation:
         outputs.append(
             {"label": "Inequality as read", "latex": f"{r.lhs_latex} {r.relation} {r.rhs_latex}"}
@@ -1099,6 +1124,7 @@ def run_matrix(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
         variable=spec.get("variable"),
         lower=spec.get("lower"),
         upper=spec.get("upper"),
+        definitions=spec.get("definitions", {}),
     )
     r = engine.matrix_calculus(request)
     inputs = [_source_line(spec, "Expression")]
@@ -1970,6 +1996,7 @@ def run_sums(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
             action=spec.get("action", "expand"),
             variable=spec.get("variable"),
             candidate=spec.get("candidate"),
+            sample_means=spec.get("sample_means") or [],
         )
     )
     inputs = [_source_line(spec, "Expression", reading=r.input_latex)]
@@ -1999,6 +2026,7 @@ def run_expectation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
             expression=_expr(spec),
             random=spec["random"],
             independent=spec.get("independent") or [],
+            constants=spec.get("constants") or [],
             action=spec.get("action", "expand"),
             candidate=spec.get("candidate"),
         )
@@ -2007,6 +2035,8 @@ def run_expectation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
         _source_line(spec, "Expression", reading=r.input_latex),
         {"label": "Random variables", "source": ", ".join(spec["random"])},
     ]
+    if spec.get("constants"):
+        inputs.append({"label": "Constants", "source": ", ".join(spec["constants"])})
     if spec.get("independent"):
         inputs.append(
             {

@@ -14,9 +14,15 @@ equation holds as an identity. That changes what an honest answer is, not how it
   sides differ by an amount that survives 60 and 120 digits (cancellation is counted, never reported). The point is
   the evidence; the equation may still have solutions, and the result says so.
 
+An equation with a finite sum or product (`\\sum`, `\\prod`) goes to the instance checker of `indexed/` instead
+(`_check_indexed_identity`): both sides are expanded explicitly at several sizes (always one of at least 2) with
+independent data per element. Agreement is `numerically_equal` worded "checked for N = ...", never `proved_equal`;
+a disagreement confirmed at an instance is `not_identity` with the elements named `x_{1}`, ...; the same guards
+refuse every other pointwise tool.
+
 What it never does: call a *relation* false (a symbol alone on one side, a time derivative, a definition), test
-matrices, vectors, distributions or sums by sampling numbers (they are `unsupported` with the reason from the claim
-checker), or accept a disagreement it could not confirm (`not_verified`). A check whose targeted probes the clock cut
+matrices, vectors or distributions by sampling numbers (they are `unsupported` with the reason from the claim
+checker), sample a sum as one number per symbol, or accept a disagreement it could not confirm (`not_verified`). A check whose targeted probes the clock cut
 short is `not_verified` and says it is incomplete (V-017): never `numerically_equal`, never `not_identity`. The statuses
 are the ordinary ones; the verdict only says what an `ok` result established. A `Counterexample` holds the user's expressions: it is returned to the
 caller and never logged (`test_counterexample_privacy.py`).
@@ -25,6 +31,7 @@ caller and never logged (`test_counterexample_privacy.py`).
 from __future__ import annotations
 
 import re
+import time
 from typing import Any, Literal
 
 import sympy as sp
@@ -32,11 +39,21 @@ from pydantic import BaseModel
 
 from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
 from .counterexample import Budget, Counterexample, find_counterexample
-from .errors import MinervaMathError, diagnostic_of
+from .errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput, diagnostic_of
+from .finite_enumeration import (
+    FiniteEnumeration,
+    Prepared,
+    Refusal,
+    deadline,
+    out_of_time,
+    prepare,
+    zero_status,
+)
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status, Verification
 from .notation.models import InputAware, InputDiagnostic, InputReading, Normalization
+from .ode.relation import AlongOde, AlongReport, check_along
 from .verify import verify_with_witness
 
 INCOMPLETE_MESSAGE = (
@@ -45,7 +62,19 @@ INCOMPLETE_MESSAGE = (
     "again may complete it."
 )
 
-Verdict = Literal["proved_equal", "numerically_equal", "conditional", "not_identity"]
+Verdict = Literal[
+    "proved_equal",
+    "numerically_equal",
+    "conditional",
+    "not_identity",
+    "holds_on_all",  # finite_domains: a symbolic zero at every listed assignment (finite_enumeration.py)
+    "fails_on_assignment",  # finite_domains: the first listed assignment where the sides differ
+    # `along` (a relation along the solutions of the user's ODE, `ode/relation.py`)
+    "holds_along",
+    "numerically_holds_along",
+    "does_not_hold",
+    "undecided",
+]
 
 
 class IdentityCounterexample(BaseModel):
@@ -67,7 +96,10 @@ class IdentityResult(InputAware):
     verification: Verification | None = None
     condition: str | None = None
     counterexample: IdentityCounterexample | None = None
+    enumeration: FiniteEnumeration | None = None
     points_probed: int = 0
+    # Set only when the relation was checked along an ODE (`along`): the two legs, reported separately.
+    along: AlongReport | None = None
     message: str = ""
     duration_ms: int = 0
 
@@ -115,15 +147,165 @@ def _has_inequality_sign(latex: str) -> bool:
     return _INEQUALITY_SIGN.search(latex) is not None
 
 
+_BIG_OPERATOR = re.compile(r"\\(?:sum|prod)(?![A-Za-z])")
+
+
+def _check_indexed_identity(
+    latex: str,
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    sample_means: list[str],
+) -> IdentityResult:
+    """An equation with `\\sum` or `\\prod`: judged on EXPLICIT INSTANCES, never by sampling one number per symbol
+    (`indexed/`). Agreement is `numerically_equal`, worded "checked for n = ...", never proved for every size; a
+    disagreement confirmed at an explicit instance is `not_identity`, with the element values named `x_{1}`."""
+    from .indexed.instantiate import instances, verify_equal_indexed
+    from .indexed.means import resolve_sample_means, undeclared_means
+    from .models import ExpressionInput
+    from .ops import parse_expression
+
+    sides = split_equation(latex)
+    if sides is None:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message="Send one equation with a single `=`, for example `\\sin^2 x + \\cos^2 x = 1`.",
+        )
+    try:
+        parsed = [
+            parse_expression(
+                ExpressionInput(input=side, format="latex", assumptions=assumptions),
+                limits,
+                allow_sums=True,
+            )
+            for side in sides
+        ]
+        parsed = resolve_sample_means(parsed, sample_means)
+    except RangeNotProvable as exc:
+        return IdentityResult(
+            status=Status.CONDITIONS_NOT_SATISFIED, input_latex=latex, message=str(exc)
+        )
+    except LimitError as exc:
+        return IdentityResult(status=Status.RESOURCE_LIMIT, input_latex=latex, message=str(exc))
+    except UnsupportedInput as exc:
+        return IdentityResult(status=Status.UNSUPPORTED, input_latex=latex, message=str(exc))
+    except MinervaMathError as exc:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message=str(exc),
+            diagnostic=diagnostic_of(exc),
+        )
+    base: dict[str, Any] = {
+        "input_latex": latex,
+        "lhs_latex": str(to_latex(parsed[0])),
+        "rhs_latex": " = ".join(str(to_latex(p)) for p in parsed[1:]),
+    }
+    checked = [verify_equal_indexed(parsed[0], other) for other in parsed[1:]]
+    if all(v.passed for v in checked):
+        first = checked[0]
+        return IdentityResult(
+            status=Status.OK,
+            verdict="numerically_equal",
+            verification=Verification(
+                numeric_points_checked=sum(v.instances_checked for v in checked),
+                numeric_points_agreed=sum(v.instances_agreed for v in checked),
+                symbolic_zero=False,
+                passed=True,
+                note=first.describe(),
+            ),
+            message=f"{first.describe()}. Evidence from explicit instances, not a proof for every size.",
+            **base,
+        )
+    plain = undeclared_means(parsed, sample_means)
+    plain_note = (
+        " "
+        + ", ".join(f"\\bar{{{n}}}" for n in plain)
+        + " was read as an independent symbol, not a mean; "
+        "if it is the sample mean, declare it in sample_means."
+        if plain
+        else ""
+    )
+    for other in parsed[1:]:
+        if verify_equal_indexed(parsed[0], other).passed:
+            continue
+        try:
+            built = instances(parsed[0], other)
+        except MinervaMathError:  # an instance too large to build: not shown
+            break
+        for assignment, (a, b) in built:
+            found = find_counterexample(a, b, budget=Budget(points=160, seconds=4.0)).counterexample
+            if found is None:
+                continue
+            where = ", ".join(f"{k.name} = {v}" for k, v in assignment.items()) or "the instance"
+            return IdentityResult(
+                status=Status.OK,
+                verdict="not_identity",
+                counterexample=IdentityCounterexample(
+                    substitution={
+                        _element_name(sym.name): str(to_latex(value))
+                        for sym, value in found.values.items()
+                    },
+                    lhs_value=_value_latex(a, found.values, found.value_a),
+                    rhs_value=_value_latex(b, found.values, found.value_b),
+                    residual=found.residual,
+                    probe=str(found.probe),
+                ),
+                message=(
+                    f"Not an identity: the two sides differ for {where} (explicit expansion, data "
+                    "x_{1}, x_{2}, ... independent; exact values, checked at 60 and 120 digits)."
+                    + plain_note
+                ),
+                **base,
+            )
+        break
+    return IdentityResult(
+        status=Status.NOT_VERIFIED,
+        message=(
+            "The sides could not be shown equal on explicit instances, and no counterexample was confirmed "
+            "(cancellation or a domain difference is possible), so it is not called true or false."
+            + plain_note
+        ),
+        **base,
+    )
+
+
+def _element_name(name: str) -> str:
+    """`x__2` (element 2 of x in an explicit instance) as `x_{2}`; any other name unchanged."""
+    base, sep, position = name.partition("__")
+    return f"{base}_{{{position}}}" if sep else name
+
+
 def check_identity(
     latex: str,
     assumptions: dict[str, list[str]],
     limits: Limits,
     matrices: list[str] | None = None,
+    finite_domains: dict[str, list[Any]] | None = None,
+    along: dict[str, Any] | None = None,
+    sample_means: list[str] | None = None,
 ) -> IdentityResult:
-    """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring)."""
+    """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring).
+
+    With `along` (an ODE, `ode.relation.AlongOde`) the statement is instead a relation `d/dt F = G` (or `F`,
+    asked to be conserved) judged along the solutions of that ODE."""
+    if along is not None and finite_domains:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            message="`along` (an ODE) and `finite_domains` (listed values) cannot be used together; send one.",
+        )
+    if along is not None:
+        return _check_along(latex, along, assumptions, limits, matrices)
     if len(latex) > limits.max_input_chars:
-        return IdentityResult(status=Status.RESOURCE_LIMIT, message="The equation is too long.")
+        return IdentityResult(
+            status=Status.RESOURCE_LIMIT,
+            message=f"The equation is too long ({len(latex)} characters; at most {limits.max_input_chars} are read).",
+        )
+    if finite_domains:
+        return _check_finite(latex, assumptions, limits, matrices, finite_domains)
+    if _BIG_OPERATOR.search(latex):
+        clean_sums, _ = clean_assumptions(assumptions)
+        return _check_indexed_identity(latex, clean_sums, limits, sample_means or [])
     clean, noncommutative = clean_assumptions(assumptions)
     claim = ClaimChecker(clean, limits, frozenset(matrices or []) | noncommutative).check(latex)
     if claim.status == "not_an_equation":
@@ -276,6 +458,40 @@ def check_identity(
     )
 
 
+def _check_along(
+    latex: str,
+    along: dict[str, Any],
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None,
+) -> IdentityResult:
+    clean, noncommutative = clean_assumptions(assumptions)
+    if noncommutative or matrices:
+        return IdentityResult(
+            status=Status.UNSUPPORTED,
+            input_latex=latex,
+            message="Matrices and noncommutative symbols are not supported along an ODE.",
+        )
+    try:
+        ode = AlongOde(**along)
+    except ValueError:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message="`along` needs `equations` (the user's ODE, one per unknown).",
+        )
+    result = check_along(latex, ode, clean, limits)
+    return IdentityResult(
+        status=result.status,
+        verdict=result.verdict,
+        input_latex=latex,
+        verification=result.verification,
+        along=result.report,
+        message=result.message,
+        diagnostic=result.diagnostic,
+    )
+
+
 def _if_clause(detail: str) -> str:
     """`holds if x is positive` from the claim checker's own sentence ("false in general, but holds if ...")."""
     _, sep, tail = detail.partition("holds if")
@@ -286,4 +502,131 @@ def _not_identity_message() -> str:
     return (
         "Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 "
         "digits). The equation may still hold for some values; this says it does not hold for all."
+    )
+
+
+def _refused(refusal: Refusal, latex: str) -> IdentityResult:
+    return IdentityResult(
+        status=refusal.status,
+        input_latex=latex,
+        message=refusal.message,
+        diagnostic=refusal.diagnostic(),
+    )
+
+
+def _check_finite(
+    latex: str,
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None,
+    finite_domains: dict[str, list[Any]],
+) -> IdentityResult:
+    """The equation judged on every assignment of the listed values (`finite_enumeration.py`), exactly."""
+    clean, noncommutative = clean_assumptions(assumptions)
+    if noncommutative or matrices:
+        return IdentityResult(
+            status=Status.UNSUPPORTED,
+            input_latex=latex,
+            message="Not decided: matrices are not enumerated; list scalar variables only.",
+        )
+    sides = split_equation(latex) if not _has_inequality_sign(latex) else None
+    if sides is None:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message=_NOT_AN_INEQUALITY
+            if _has_inequality_sign(latex)
+            else "Send one equation with a single `=`, for example `x_u(1-x_v) = x_u - x_u x_v`.",
+        )
+    prepared = prepare(sides, finite_domains, clean, limits)
+    if isinstance(prepared, Refusal):
+        return _refused(prepared, latex)
+    return _judge(prepared, latex)
+
+
+def _judge(prep: Prepared, latex: str) -> IdentityResult:
+    stop = deadline()
+    lhs_latex = prep.latex(prep.sides[0])
+    rhs_latex = " = ".join(prep.latex(s) for s in prep.sides[1:])
+    base: dict[str, Any] = {
+        "input_latex": latex,
+        "lhs_latex": lhs_latex,
+        "rhs_latex": rhs_latex,
+    }
+    if prep.changes:
+        base["reading"] = InputReading(format="latex", normalizations=prep.changes)
+    checked = 0
+    undecided: dict[str, str] | None = None
+    left: set[str] = set()
+    for assignment in prep.assignments():
+        if time.monotonic() > stop:
+            return _refused(out_of_time(), latex)
+        checked += 1
+        if prep.undefined_at(assignment):
+            undecided = undecided or prep.point(assignment)
+            continue
+        first = prep.instantiate(prep.sides[0], assignment)
+        for other_side in prep.sides[1:]:
+            other = prep.instantiate(other_side, assignment)
+            kind, residual = zero_status(first - other)
+            if kind == "zero":
+                left |= set(prep.symbols_left([first, other]))
+                continue
+            if kind == "nonzero":
+                point = prep.point(assignment)
+                return IdentityResult(
+                    status=Status.OK,
+                    verdict="fails_on_assignment",
+                    counterexample=IdentityCounterexample(
+                        substitution=point,
+                        lhs_value=prep.latex(first),
+                        rhs_value=prep.latex(other),
+                        residual=prep.latex(residual),
+                        probe="enumeration",
+                    ),
+                    enumeration=prep.enumeration(
+                        checked, prep.symbols_left([first, other]), "fails for"
+                    ),
+                    message=(
+                        "Not an identity on the listed values: at the assignment shown (exact, no sampling) "
+                        "the two sides differ"
+                        + (
+                            " as expressions in the symbols left over."
+                            if residual.free_symbols
+                            else "."
+                        )
+                        + " This says nothing about other values of those variables."
+                    ),
+                    **base,
+                )
+            if undecided is None:
+                undecided = prep.point(assignment)
+    if undecided is not None:
+        return IdentityResult(
+            status=Status.NOT_VERIFIED,
+            enumeration=prep.enumeration(checked, sorted(left), "not decided on"),
+            message=(
+                "Not decided: at an assignment ("
+                + ", ".join(f"{k} = {v}" for k, v in undecided.items())
+                + ") the difference is neither shown to be zero nor shown to be nonzero. This is not "
+                "called true."
+            ),
+            **base,
+        )
+    leftover = sorted(left)
+    return IdentityResult(
+        status=Status.OK,
+        verdict="holds_on_all",
+        enumeration=prep.enumeration(checked, leftover, "holds for"),
+        message=(
+            prep.enumeration(checked, leftover, "holds for").statement
+            + f" ({checked} of {prep.total} assignments, each a symbolic zero, exact)."
+            + (
+                f" Symbols left symbolic: {', '.join(leftover)} (the difference is identically zero in them)."
+                if leftover
+                else ""
+            )
+            + " Nothing is claimed for any other value of the listed variables."
+        ),
+        **base,
     )

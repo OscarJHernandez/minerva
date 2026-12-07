@@ -23,7 +23,7 @@ from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from pydantic import BaseModel, Field
 
 from .events import Card
-from .tools import ToolContext, ToolOutput
+from .tools import FINITE_DOMAINS_DESCRIPTION, ToolContext, ToolOutput, _enumeration_note
 
 NUMERIC_NOTE = (
     "NO proof: say 'no violation found; evidence, not proof', never 'true' or 'proved'; the domain was the "
@@ -77,6 +77,12 @@ class CheckInequalityArgs(BaseModel):
         description="Signs the user stated for symbols: real, positive, negative, nonnegative, nonpositive "
         '(e.g. {"x": ["positive"]}). `real` alone states the whole line. Do not add one the user did not state.',
     )
+    finite_domains: dict[str, list[int | str]] = Field(
+        default_factory=dict,
+        max_length=12,
+        description=FINITE_DOMAINS_DESCRIPTION
+        + " Here EVERY symbol must be listed (no `domain`, no `assumptions`); a symbol left over is not decided.",
+    )
 
 
 def _domain_text(result: InequalityResult) -> str:
@@ -89,7 +95,9 @@ def _domain_text(result: InequalityResult) -> str:
 def run_check_inequality(args: CheckInequalityArgs, ctx: ToolContext) -> ToolOutput:
     """The user's one inequality on the user's domain: the engine's verdict, with the exact point when it fails."""
     domain = [DomainInterval(**d.model_dump()) for d in args.domain]
-    result = ctx.engine.check_inequality(args.latex, domain, args.assumptions)
+    result = ctx.engine.check_inequality(
+        args.latex, domain, args.assumptions, finite_domains=args.finite_domains or None
+    )
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="check_inequality",
@@ -137,6 +145,8 @@ def run_check_inequality(args: CheckInequalityArgs, ctx: ToolContext) -> ToolOut
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value, cx.difference]
+    if result.enumeration is not None:
+        parts.append(_enumeration_note(result.enumeration))
     if result.incomplete:
         parts.append(
             "incomplete: the probes were cut short by the clock; neither supported nor refuted"

@@ -46,6 +46,8 @@ _IGNORED_SIZERS = {
     "bigl", "bigr", "Bigl", "Bigr", "biggl", "biggr", "Biggl", "Biggr",
 }  # fmt: skip
 
+_OPENING_SIZERS = {"left", "bigl", "Bigl", "biggl", "Biggl"}
+
 _TOKEN_RE = re.compile(
     r"""
     (?P<num>\d+(?:\.\d+)?|\.\d+)
@@ -62,6 +64,9 @@ _TOKEN_RE = re.compile(
 class Token:
     kind: str  # num | cmd | letter | op | end
     text: str
+    sized: bool = (
+        False  # a bracket written `\\left[` or `\\bigl[`: a group, never an index (sums only)
+    )
 
 
 _PRIMED = re.compile(
@@ -116,6 +121,7 @@ def _unreadable(source: str, pos: int) -> ParseError:
 def _tokenize(source: str) -> list[Token]:
     tokens: list[Token] = []
     pos = 0
+    sizer = False
     while pos < len(source):
         m = _TOKEN_RE.match(source, pos)
         if not m:
@@ -130,6 +136,7 @@ def _tokenize(source: str) -> list[Token]:
             if name in _SPACING:
                 continue
             if name in _IGNORED_SIZERS:
+                sizer = name in _OPENING_SIZERS
                 continue
             if name in {"lvert", "rvert", "vert"}:
                 tokens.append(Token("op", "|"))  # `\\lvert x \\rvert` is `|x|`
@@ -137,7 +144,8 @@ def _tokenize(source: str) -> list[Token]:
             name = {"{": "lbrace", "}": "rbrace"}.get(name, name)
             tokens.append(Token("cmd", name))
         else:
-            tokens.append(Token(kind, text))
+            tokens.append(Token(kind, text, sized=sizer and text == "["))
+        sizer = False
     tokens.append(Token("end", ""))
     return tokens
 
@@ -152,8 +160,25 @@ _DECORATIONS = {
     "check": "check",
 }
 
+# Commands whose braced letters are a NAME inside a subscript (`p_{\\text{emp}}`, sums only).
+_NAME_COMMANDS = frozenset(
+    {"text", "textrm", "textit", "mathrm", "mathit", "mathbf", "operatorname"}
+)
+
 # Spellings of the standard deviation read by `check_units` (`moment_notation`).
 _STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
+
+
+def _density_form_error() -> ParseError:
+    return ParseError(
+        "a density applied to arguments is read only as the Gaussian N(x | \\mu, \\sigma^2) "
+        "(or \\mathcal{N}(x | \\mu, \\sigma^2)), mean then VARIANCE after one bar; any other form is "
+        "not read as a product. Write the density out, for example "
+        "\\frac{1}{\\sqrt{2\\pi\\sigma^2}}\\exp\\left(-\\frac{(x-\\mu)^2}{2\\sigma^2}\\right)",
+        code=InputCode.NAMED_DENSITY_FORM,
+        suggestions=[r"N(x | \mu, \sigma^2)"],
+        recoverable=True,
+    )
 
 
 class _Parser:
@@ -291,7 +316,10 @@ class _Parser:
                 # parenthesis or an operator it groups.
                 prev = self.t[self.i - 1] if self.i > 0 else None
                 return (
-                    prev is None
+                    (
+                        self.b.allow_sums and tok.sized
+                    )  # `x_i\\left[...\\right]`: a sized bracket is a group
+                    or prev is None
                     or prev.kind not in ("letter", "num")
                     or self._compound_end == self.i
                 )
@@ -423,6 +451,8 @@ class _Parser:
                 and self.cur.text == "["
             ):
                 return self._moment("E")  # E[X]: a bare E is reserved, so this is its one reading
+            if tok.text == "N" and self.b.allow_sums and self._named_density_call():
+                return self._gaussian_density()
             return self._symbol_with_subscript(tok.text)
         if tok.kind == "op":
             if tok.text == "(":
@@ -483,12 +513,41 @@ class _Parser:
                 argument = self.expr()
                 self.expect_op(")")
                 return self.b.distribution_function(reading, argument)
+        if self.b.allow_sums and self._lone_argument_group():
+            raise ParseError(
+                f"{name}(…) with one bare argument is ambiguous: a function value or a product? A function of "
+                f"the data (a density or a model {name}(x_i)) is not read by the sums tool, and Minerva does not "
+                f"read it as the product {name}\\cdot(…). Write the product with \\cdot, or write the function "
+                "out (for a Gaussian, N(x | \\mu, \\sigma^2))",
+                code=InputCode.AMBIGUOUS_NOTATION,
+                symbols=[name],
+                recoverable=True,
+            )
         if self.b.strict_calls and self.cur.kind == "op" and self.cur.text == "(":
             raise ParseError(
                 f"{name}(…) is ambiguous: declare {name} as a function, "
                 f"or write {name}\\cdot(…) for a product"
             )
         return self.b.symbol(name, greek=greek)
+
+    def _lone_argument_group(self) -> bool:
+        """Is a bracket group next whose whole content is one letter with an optional subscript, as in `(x)`,
+        `(x_i)`, `(\\theta_{k})`? Written after a symbol that reads as `q(x_i)`, a function value. Nothing is
+        consumed."""
+        if not (self.cur.kind == "op" and self.cur.text == "("):
+            return False
+        toks = self.t
+        k = self.i + 1
+        if self._name_of(toks[k]) is None:
+            return False
+        k += 1
+        if toks[k].kind == "op" and toks[k].text == "_":
+            k += 1
+            if toks[k].kind == "op" and toks[k].text == "{":
+                while toks[k].kind != "end" and not (toks[k].kind == "op" and toks[k].text == "}"):
+                    k += 1
+            k += 1
+        return toks[k].kind == "op" and toks[k].text == ")"
 
     def _variable_call(self, name: str) -> None:
         """Consume `(t)` after a dependent function: it must be exactly the independent variable."""
@@ -513,10 +572,45 @@ class _Parser:
         self.expect_op(")")
         return self.b.declared_call(name, values)
 
+    def _named_subscript_word(self) -> str | None:
+        """`\\text{emp}` (or \\mathrm, \\operatorname...) or `\\hat\\theta` / `\\hat{\\theta}` inside a subscript,
+        with sums only: the word, or the base name with `_hat` (a name, never a computation)."""
+        tok = self.cur
+        if not (self.b.allow_sums and tok.kind == "cmd"):
+            return None
+        if tok.text in _NAME_COMMANDS:
+            self.advance()
+            self.expect_op("{")
+            letters: list[str] = []
+            while not self.accept_op("}"):
+                part = self.advance()
+                if part.kind not in ("num", "letter"):
+                    raise ParseError(
+                        f"only letters and digits are read inside \\{tok.text} in a subscript"
+                    )
+                letters.append(part.text)
+            if not letters:
+                raise ParseError("empty subscript")
+            return "".join(letters)
+        if tok.text in _DECORATIONS:
+            self.advance()
+            braced = self.accept_op("{")
+            inner = self._name_of(self.advance())
+            if braced:
+                self.expect_op("}")
+            if inner is None:
+                raise ParseError(f"\\{tok.text} in a subscript applies to one letter")
+            return f"{inner}_{_DECORATIONS[tok.text]}"
+        return None
+
     def _subscript_text(self) -> str:
         if self.accept_op("{"):
             parts: list[str] = []
             while not self.accept_op("}"):
+                named = self._named_subscript_word()
+                if named is not None:
+                    parts.append(named)
+                    continue
                 tok = self.advance()
                 if tok.kind in ("num", "letter"):
                     parts.append(tok.text)
@@ -699,6 +793,8 @@ class _Parser:
             return self._apply_variadic(name)
         if name in _DECORATIONS:
             return self._decorated(name)
+        if name in {"bar", "overline"} and self.b.allow_sums:
+            return self._bar_symbol(name)
         if name in {"bar", "overline"}:
             raise ParseError(
                 f"\\{name}{{…}} is ambiguous (a complex conjugate, a mean or a closure) and is not read; for "
@@ -745,6 +841,17 @@ class _Parser:
             return self._apply(name, None)
         if name in {"sum", "prod"} and self.b.allow_sums:
             return self._big_operator(name)
+        if name == "mathcal" and self.b.allow_sums:
+            self.expect_op("{")
+            letter = self.advance()
+            self.expect_op("}")
+            if letter.kind != "letter" or letter.text != "N":
+                raise ParseError(
+                    "\\mathcal is read only as \\mathcal{N}(x | \\mu, \\sigma^2), the Gaussian density"
+                )
+            if not self._named_density_call(force=True):
+                raise _density_form_error()
+            return self._gaussian_density()
         if name == "mathbb" and self.b.random:
             return self._moment("E")
         if name == "int":
@@ -767,6 +874,50 @@ class _Parser:
         if name in {"lim", "partial", "nabla", "infty", "frac"}:
             raise ParseError(f"\\{name} is not supported in this operation")
         raise ParseError(f"unsupported LaTeX command \\{name}")
+
+    def _named_density_call(self, *, force: bool = False) -> bool:
+        """After a letter `N`: does a bracket follow whose top level holds a `|` or a `,`? That is an applied
+        density, never a product (a product has neither). Nothing is consumed."""
+        if not (self.cur.kind == "op" and self.cur.text == "("):
+            return False
+        depth = 0
+        for tok in self.t[self.i :]:
+            if tok.kind == "op" and tok.text in "([{":
+                depth += 1
+            elif tok.kind == "op" and tok.text in ")]}":
+                depth -= 1
+                if depth == 0:
+                    return force
+            elif depth == 1 and tok.kind == "op" and tok.text in "|,":
+                return True
+        return force
+
+    def _gaussian_density(self) -> sp.Expr:
+        """`N(x | \\mu, v)` and `\\mathcal{N}(x | \\mu, v)`: the Gaussian density with mean `mu` and VARIANCE `v` (the
+        usual `\\sigma^2`), `exp(-(x-mu)^2 / (2 v)) / sqrt(2 pi v)`. One closed rule: any other argument
+        layout is refused, and `v` must be provably non-negative (a square, or declared positive)."""
+        self.expect_op("(")
+        self.abs_depth += 1  # the first `|` ends the point, it does not open an absolute value
+        try:
+            point = self.expr()
+        finally:
+            self.abs_depth -= 1
+        if not self.accept_op("|"):
+            raise _density_form_error()
+        mean = self.expr()
+        if not self.accept_op(","):
+            raise _density_form_error()
+        variance = self.expr()
+        if not self.accept_op(")"):
+            raise _density_form_error()
+        if variance.is_nonnegative is not True or variance == 0:
+            raise ParseError(
+                "the second parameter of N(x | mu, v) is the variance: write it as a square such as \\sigma^2, "
+                "or declare it positive",
+                code=InputCode.NAMED_DENSITY_FORM,
+                recoverable=True,
+            )
+        return sp.exp(-((point - mean) ** 2) / (2 * variance)) / sp.sqrt(2 * sp.pi * variance)
 
     def _moment(self, word: str) -> sp.Expr:
         """`\\mathbb{E}[...]`, `\\operatorname{Var}(...)`, `\\operatorname{Cov}(..., ...)`."""
@@ -799,6 +950,15 @@ class _Parser:
         """`\\sum_{i=a}^{b} term` and `\\prod`; the term is one product (up to the next + or -)."""
         if not (self.accept_op("_") and self.accept_op("{")):
             raise ParseError(f"write the bounds as \\{name}_{{i=a}}^{{b}}")
+        if not self._has_equals_before_close():
+            raise ParseError(
+                f"a \\{name} without bounds (over a set, a sample space or all values of a variable) is not a "
+                f"finite sum with a first and a last index: write it as \\{name}_{{i=1}}^{{n}} over an indexed "
+                "sample, or write the terms out",
+                code=InputCode.SUM_RANGE_MISSING,
+                suggestions=[f"\\{name}_{{i=1}}^{{n}}"],
+                recoverable=True,
+            )
         index_name = self._name_of(self.advance())
         if index_name is None:
             raise ParseError("the index must be a single letter")
@@ -814,6 +974,20 @@ class _Parser:
         finally:
             self.b.close_sum(index_name)
         return self.b.summation("sum" if name == "sum" else "product", body, index, lower, upper)
+
+    def _has_equals_before_close(self) -> bool:
+        """Does the braced group just opened contain a top-level `=` (the `i=a` of a sum's lower limit)?"""
+        depth = 0
+        for tok in self.t[self.i :]:
+            if tok.kind == "op" and tok.text == "{":
+                depth += 1
+            elif tok.kind == "op" and tok.text == "}":
+                if depth == 0:
+                    return False
+                depth -= 1
+            elif tok.kind == "op" and tok.text == "=" and depth == 0:
+                return True
+        return False
 
     def _time_derivative(self, name: str) -> sp.Expr:
         """`\\dot{q}` and `\\ddot{q}` are the symbols `q_dot` and `q_ddot` (velocity, acceleration)."""
@@ -848,6 +1022,22 @@ class _Parser:
         if self.accept_op("_"):
             base = f"{base}_{self._subscript_text()}"
         return self.b.symbol(f"{base}_{_DECORATIONS[name]}")
+
+    def _bar_symbol(self, name: str) -> sp.Expr:
+        """`\\bar{x}` / `\\bar x` with sums: the plain symbol `x_bar`, never a guessed mean. The caller that was
+        told `x` is a sample mean replaces it by the mean over the sum's range (`indexed.means`)."""
+        if self.accept_op("{"):
+            inner = self.advance()
+            self.expect_op("}")
+        else:
+            inner = self.advance()
+        base = self._name_of(inner)
+        if base is None:
+            raise ParseError(
+                f"\\{name} applies to one letter (\\bar{{x}}, \\bar x); a longer expression under a bar is "
+                "not read"
+            )
+        return self.b.symbol(f"{base}_bar")
 
     def _apply_variadic(self, name: str) -> sp.Expr:
         """`\\min(a, b)` and `\\max(a, b, c)`: the smallest or largest of two to four bracketed arguments."""
@@ -1210,7 +1400,21 @@ def parse_latex(
         builder.denominators = denominators
     if jets is not None:
         source = _primes_to_dots(source, jets)
-    parser = _Parser(_tokenize(source), builder)
+    try:
+        tokens = _tokenize(source)
+    except ParseError as exc:
+        if allow_sums and exc.code is InputCode.PRIME_NOTATION:
+            raise ParseError(
+                "a primed letter (j') is not read with sums: it is not a new symbol and not a derivative here. "
+                "Rename it to an unused single letter, in the sum's bounds and wherever it is used (for a "
+                "second index over the same range as j, use another letter such as u)",
+                code=InputCode.PRIME_NOTATION,
+                symbols=exc.symbols,
+                suggestions=["rename the primed index to an unused letter"],
+                recoverable=True,
+            ) from exc
+        raise
+    parser = _Parser(tokens, builder)
     if indexed_bases:
         builder.require_sums()
         parser._indexed_bases = parser._indexed_bases | frozenset(indexed_bases)

@@ -19,17 +19,20 @@
 #                fixed {coordinate: value}, normalisation (g(v, v) = kappa: the user's number, never defaulted), format
 #   recurrence   equation (LaTeX, subscripted terms), sequence, index, conditions [the user's], given [the user's
 #                relations `symbol = expression`], assumptions
-#   inequality   input (one inequality), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
+#   identity     input (one equation), assumptions, finite_domains {variable: [values]} (optional: the user's finite values,
+#                every assignment substituted exactly; `E_{uv}(0,1)` is then a table-entry symbol)
+#   inequality   input (one inequality), finite_domains (as for identity; then no domain), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
 #                defaulted), assumptions (signs)
 #   series       input, variable, point, order, assumptions
 #   matrix       input, matrices [{name, rows, cols | entries, depends_on}], action (evaluate | simplify |
 #                differentiate | integrate | evolve), variable, lower, upper, commuting [[A, B]],
-#                invertible [names], self_commuting [names]
+#                invertible [names], self_commuting [names], definitions {name: expression} (identity, gradient,
+#                jacobian, hessian: a matrix defined from declared ones, substituted exactly)
 #   distribution input, assumptions, action (simplify | integrate | differentiate), variable, lower, upper, endpoint,
 #                notation {delta | theta | Theta: dirac_delta | heaviside | symbol} (the user's answer to "is that a
 #                Dirac delta?"; without it the example shows the question)
 #   sums         input, assumptions, action (expand | evaluate_constant | factor | log_of_product | differentiate | check),
-#                variable, candidate {result: text}
+#                variable, candidate {result: text}, sample_means [names whose \bar{x} is the sample mean]
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
@@ -45,6 +48,8 @@
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
 #   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
 #                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
+#   identity     input, assumptions, along {equations, independent, unknowns, format} (optional: the relation
+#                `\\frac{d}{dt}(F) = G` is then judged along the solutions of the user's ODE)
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -254,16 +259,53 @@ capabilities:
     limits:
       - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never
         called false (they stay unchecked).
-      - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused,
-        never called true or false; sampling numbers cannot settle it.
+      - A definition, an equation of motion, or a statement about matrices, vectors or distributions is refused,
+        never called true or false; sampling numbers cannot settle it. An equation with a finite sum or product
+        (`\sum_{i=1}^{N}`) is checked on explicit instances at several sizes instead, worded "checked for N = ...",
+        never proved for every N.
       - >-
         Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`,
         `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions
         `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read).
-        A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz
+        A sum with bounds (`\sum_{i=1}^{N}`) is checked on explicit instances; a prime (as in `x'`) and a Leibniz
         fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
       - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+      - >-
+        Binary and other finite variables: with `finite_domains` (the values the user lists, such as `x_u, x_v` in
+        `{0, 1}`) every combination is substituted exactly and an identity is "holds for every assignment of ..." only
+        when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about
+        other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry
+        symbol only with a subscripted name and integer or listed-variable arguments.
+      - >-
+        With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged
+        along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and,
+        separately, by numerical integration from random admissible starting points. The ODE has one equation per
+        unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a
+        partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE
+        is never invented.
     examples:
+      - id: identity-graph-cut-binary
+        title: A graph-cut pairwise energy over binary variables, all four cases
+        op: identity
+        input: "E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v"
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: identity-graph-cut-binary-wrong
+        title: The same with the last coefficient wrong, with the failing assignment
+        op: identity
+        input: "E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v"
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: identity-along-adiabatic
+        title: An adiabatic invariant along the user's ODE
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
+      - id: identity-along-wrong
+        title: The same with the exponent off by one
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}+1}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
       - id: identity-pythagoras
         title: A true identity
         op: identity
@@ -330,10 +372,22 @@ capabilities:
         op: identity
         input: '\operatorname{B}(a, b) = \frac{\Gamma(a)\,\Gamma(b)}{\Gamma(a+b)}'
         assumptions: { a: [positive], b: [positive] }
-      - id: identity-sum-refused
-        title: A sum is sent to the finite-sums tool, never sampled here
+      - id: identity-sum-instances
+        title: A sum in an identity is checked on explicit instances, never sampled as one number
         op: identity
-        input: '\sum_{i=1}^{4} i = 10'
+        input: '\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - w_1 \sum_{i=1}^{N} x_i(x_i - \bar x)'
+        assumptions: { N: [integer, positive], x: [real], y: [real], w_1: [real] }
+      - id: identity-sum-wrong-twin
+        title: The same equation with the w_1 factor dropped is not an identity
+        op: identity
+        input: '\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - \sum_{i=1}^{N} x_i(x_i - \bar x)'
+        assumptions: { N: [integer, positive], x: [real], y: [real], w_1: [real] }
+      - id: identity-sum-sample-mean
+        title: The deviations from a declared sample mean sum to zero
+        op: identity
+        input: '\sum_{i=1}^{N} (x_i - \bar x) = 0'
+        assumptions: { N: [integer, positive], x: [real] }
+        sample_means: [x]
 
   - id: inequality-check
     title: Is this inequality true on a domain?
@@ -359,9 +413,29 @@ capabilities:
         rational functions, quadratics on the whole real line and forms that become positive when the box is
         mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the
         nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form).
-        Anything else is at most numerically supported. Integer variables, matrices
+        Any polynomial on a box or half-lines also gets a sum-of-squares certificate (Gram matrices proposed by floats,
+        accepted only after an exact rational L D L^T and an exact expansion of the identity; a polynomial that is
+        nonnegative but not a sum of squares, such as the Motzkin polynomial, gets none). Two inequalities joined by
+        `\iff` are decided equivalent when one difference is a fixed-sign exact factor times the other, or refuted by
+        an exact separating point. An inequality that applies an unknown function (`E(\alpha, \beta)`) is refused
+        with a typed reason. Anything else is at most numerically supported. Integer variables, matrices
         and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+      - >-
+        Finite variables (`finite_domains`, the user's values, e.g. binary `{0, 1}`): every combination is judged
+        by the exact sign of the difference (at most 4096; a symbol that is not listed leaves the answer
+        undecided, never true), and a failure is the first failing assignment. Inequalities between table entries
+        such as `E_{uv}(0,1)` are conditions on their values, not decided.
     examples:
+      - id: inequality-binary-fails
+        title: Over binary variables, with the failing assignment
+        op: inequality
+        input: 'x_u + x_v \le 1'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: inequality-binary-holds
+        title: Over binary variables, every assignment
+        op: inequality
+        input: 'x_u x_v \le x_u'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
       - id: inequality-log-bound
         title: A bound that needs the domain, proved
         op: inequality
@@ -380,6 +454,11 @@ capabilities:
           - { variable: a, lower: "0", lower_closed: true }
           - { variable: b, lower: "0", lower_closed: true }
           - { variable: c, lower: "0", lower_closed: true }
+      - id: inequality-sos
+        title: A sum of squares, certified exactly
+        op: inequality
+        input: 'x^4 + y^4 \ge 2 x^2 y^2'
+        domain: [{ variable: x }, { variable: y }]
       - id: inequality-boundary
         title: Strict and non-strict differ on a closed interval
         op: inequality
@@ -560,6 +639,25 @@ capabilities:
         variables: [x, y]
         points: ["0", "0"]
         order: 2
+      - id: approx-multivariable-point
+        title: Two variables about a nonzero point, in the displacements
+        op: approximation
+        format: text
+        input: "x**y"
+        method: multivariable
+        variables: [x, y]
+        points: ["1", "1"]
+        order: 2
+      - id: approx-arccosh-asymptotic
+        title: arccosh at large argument is log(2b/R)
+        op: approximation
+        format: latex
+        input: "\\operatorname{arccosh}(b/R)"
+        method: asymptotic
+        variable: b
+        point: oo
+        order: 1
+        assumptions: { R: [positive], b: [positive] }
       - id: approx-limit
         title: One-sided limits that differ
         op: approximation
@@ -3368,7 +3466,10 @@ capabilities:
       every element; sampling one number per symbol would accept `sum x^2 = (sum x)^2 / n`, which is true for
       n = 1, so no other operation accepts a sum. Agreement at those sizes is evidence, not a proof for every n.
     limits:
-      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums are declined.
+      - Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+      - >-
+        `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
+      - The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
       - At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.
       - The result is worded "checked for n = ...", never "proved for every n".
       - "`log(prod f) = sum log f` needs every factor provably positive."
@@ -3393,6 +3494,20 @@ capabilities:
         input: '\sum_{i=1}^{n}(x_i-\mu)^2'
         assumptions: { n: [integer, positive], x: [real], mu: [real] }
         action: expand
+      - id: sum-ml-sample-mean
+        title: A declared sample mean inside a sum
+        op: sums
+        input: '\sum_{i=1}^{N} x_i(y_i - \bar y)'
+        assumptions: { N: [integer, positive], x: [real], y: [real] }
+        sample_means: [y]
+        action: expand
+      - id: sum-ml-log-likelihood-derivative
+        title: Derivative of a Gaussian log-likelihood sum in the mean
+        op: sums
+        input: '\sum_{i=1}^{N} \left[-\frac{(x_i-\mu)^2}{2\sigma^2}\right]'
+        assumptions: { N: [integer, positive], x: [real], mu: [real], sigma: [real, positive] }
+        action: differentiate
+        variable: mu
       - id: sum-log-of-product
         title: The log of a product, for positive factors
         op: sums
@@ -3432,7 +3547,7 @@ capabilities:
       result that used it holds given it (Minerva does not check that it is true). A result is shown only if it
       agrees with the original on explicit finite joint distributions that are dependent unless independence was declared.
     limits:
-      - Only variables you list are random; an expectation with none of them is declined.
+      - Only variables you list are random; an expectation with none of them is declined. In Cov(...) an argument without a random variable must be a number or a stated constant (`constants`); an unlisted symbol is refused, never read as 0.
       - One independence group is supported, and `[["X"]]` for an indexed X means its components are mutually independent.
       - Moments are assumed to exist (the check uses finite supports).
       - The check is evidence from explicit distributions, not a proof for every distribution.
@@ -3463,6 +3578,13 @@ capabilities:
         format: text
         input: "E[X*Y]"
         random: [X, Y]
+      - id: covariance-with-a-constant
+        title: A symbol stated as a constant gives Cov(X, b) = 0; an unlisted one is refused
+        op: expectation
+        format: text
+        input: "Cov(X, b)"
+        random: [X]
+        constants: [b]
       - id: var-wrong-answer
         title: Dropping the covariance term is rejected
         op: expectation
@@ -3800,8 +3922,31 @@ capabilities:
       - Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
       - Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
       - An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+      - >-
+        Up to 12 declared matrices (6 for the other actions). A block that is an expression of other matrices goes in `definitions` (`{"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}`), not in `matrices`: each use is replaced by its expression in parentheses before the check, nothing is guessed, and the definitions are listed on the card. A cycle, a name that is also declared, or an unreadable or non-conformable definition is refused with a typed reason.
+      - >-
+        `W^T`, `W^{T}`, `W.T` is read as `transpose(W)` only for a declared or defined name (the change is shown); on any other name it is refused.
+      - >-
+        A stationarity or normal equation sent to `gradient` is refused with what to send instead (the scalar function, then `identity` to compare a stated gradient); Minerva does not solve equations.
       - Evidence for the declared sizes and structure, not a proof; over the real numbers.
     examples:
+      - id: gaussian-conditioning-definitions
+        title: Gaussian conditioning, with the covariance blocks defined from W, Sigma_0 and Psi
+        op: matrix
+        format: text
+        input: "W_h*Sigma_0*W_h^T + Psi_h - W_h*Sigma_0*W_v^T*inv(W_v*Sigma_0*W_v^T + Psi_v)*W_v*Sigma_0*W_h^T = Sigma_hh - Sigma_hv*inv(Sigma_vv)*Sigma_vh"
+        matrices:
+          - { name: W_h, rows: 2, cols: 3 }
+          - { name: W_v, rows: 4, cols: 3 }
+          - { name: Sigma_0, rows: 3, cols: 3, positive_definite: true }
+          - { name: Psi_h, rows: 2, cols: 2, positive_definite: true }
+          - { name: Psi_v, rows: 4, cols: 4, positive_definite: true }
+        definitions:
+          Sigma_hh: "W_h*Sigma_0*W_h^T + Psi_h"
+          Sigma_hv: "W_h*Sigma_0*W_v^T"
+          Sigma_vh: "W_v*Sigma_0*W_h^T"
+          Sigma_vv: "W_v*Sigma_0*W_v^T + Psi_v"
+        action: identity
       - id: woodbury-identity
         title: The Woodbury identity
         op: matrix

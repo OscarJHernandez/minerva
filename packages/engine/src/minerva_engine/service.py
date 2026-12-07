@@ -777,12 +777,22 @@ class Engine:
         latex: str,
         assumptions: dict[str, list[str]] | None = None,
         max_input_chars: int | None = None,
+        finite_domains: dict[str, list[int | str]] | None = None,
+        along: dict[str, Any] | None = None,
+        sample_means: list[str] | None = None,
     ) -> IdentityResult:
         """Is the one stated equation an identity? A verdict with a witness when it is not (see `identity_check.py`)."""
         clean, noncommutative = clean_assumptions(assumptions or {})
         outcome, ms = self._run(
             "check_identity",
-            {"latex": latex, "assumptions": clean, "matrices": sorted(noncommutative)},
+            {
+                "latex": latex,
+                "assumptions": clean,
+                "matrices": sorted(noncommutative),
+                "finite_domains": finite_domains or {},
+                "along": along,
+                "sample_means": sample_means or [],
+            },
             max_input_chars=max_input_chars,
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:
@@ -797,6 +807,7 @@ class Engine:
         latex: str,
         domain: list[DomainInterval] | None = None,
         assumptions: dict[str, list[str]] | None = None,
+        finite_domains: dict[str, list[int | str]] | None = None,
     ) -> InequalityResult:
         """Is the one stated inequality true on the stated domain? Proved, a counterexample, or evidence only
         (see `inequality_check.py`); the domain is the caller's, never defaulted."""
@@ -808,6 +819,7 @@ class Engine:
                 "domain": [d.model_dump() for d in domain or []],
                 "assumptions": clean,
                 "matrices": sorted(noncommutative),
+                "finite_domains": finite_domains or {},
             },
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:

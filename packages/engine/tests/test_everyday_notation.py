@@ -10,7 +10,15 @@ from __future__ import annotations
 
 import pytest
 import sympy as sp
-from minerva_engine import Engine, MinervaMathError, NumericInput, ParseError, Status, parse_latex
+from minerva_engine import (
+    Engine,
+    ExpressionInput,
+    MinervaMathError,
+    NumericInput,
+    ParseError,
+    Status,
+    parse_latex,
+)
 from minerva_engine.latexprint import to_latex
 from minerva_engine.notation.models import InputCode
 from minerva_engine.numeric.compute import numeric, read_number
@@ -187,8 +195,16 @@ def test_text_syntax_reads_the_rounding_functions_and_two_argument_functions(
 
 
 # --- refusals that stay, typed ---------------------------------------------------------------------------
-def test_a_sum_outside_the_sums_tool_names_the_tool(engine: Engine) -> None:
+def test_a_sum_in_an_identity_is_checked_on_explicit_instances_never_proved(engine: Engine) -> None:
     result = engine.check_identity(r"\sum_{i=1}^{n} i = \frac{n(n+1)}{2}", INT_N)
+    assert result.status is Status.OK and result.verdict == "numerically_equal"
+    assert "not proved for every size" in result.message
+    wrong = engine.check_identity(r"\sum_{i=1}^{n} i = \frac{n(n+1)}{2} + 1", INT_N)
+    assert wrong.verdict == "not_identity"
+
+
+def test_a_sum_outside_the_sums_tool_names_the_tool(engine: Engine) -> None:
+    result = engine.simplify(ExpressionInput(input=r"\sum_{i=1}^{n} i + 1", assumptions=INT_N))
     assert result.status is Status.PARSE_ERROR
     assert result.diagnostic is not None
     assert result.diagnostic.code is InputCode.SUM_NOT_READ_HERE
@@ -223,14 +239,16 @@ def test_a_leibniz_fraction_is_still_refused_and_names_the_tools_that_read_deriv
     assert "differentiate" in error.suggestions and "variation" in error.suggestions
 
 
-def test_the_index_of_a_sum_declared_in_the_assumptions_is_a_typed_refusal(engine: Engine) -> None:
+def test_the_index_of_a_sum_declared_with_other_than_an_integer_is_a_typed_refusal(
+    engine: Engine,
+) -> None:
     from minerva_engine import ExpressionInput, SumsInput
 
     result = engine.sums(
         SumsInput(
             action="evaluate_constant",
             expression=ExpressionInput(
-                input=r"\sum_{k=0}^{3} k", assumptions={"k": ["integer", "nonnegative"]}
+                input=r"\sum_{k=0}^{3} k", assumptions={"k": ["real", "negative"]}
             ),
         )
     )

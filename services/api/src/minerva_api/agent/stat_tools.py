@@ -20,6 +20,9 @@ from .tools import SimplifyArgs, ToolContext, ToolOutput, _expr
 CONDITIONAL = "holds only given a premise that Minerva does not check"
 
 
+SAMPLE_MEANS_HELP = "Names x for which \\bar{x} is the mean of x_i"
+
+
 class SumsArgs(SimplifyArgs):
     latex: str = Field(
         max_length=2000,
@@ -46,6 +49,9 @@ class SumsArgs(SimplifyArgs):
         max_length=32,
         description="Variable of differentiation (action differentiate)",
     )
+    sample_means: list[str] = Field(
+        default_factory=list, max_length=8, description=SAMPLE_MEANS_HELP
+    )
 
 
 class ExpectationArgs(SimplifyArgs):
@@ -58,7 +64,14 @@ class ExpectationArgs(SimplifyArgs):
         min_length=1,
         max_length=8,
         description="Names of the random variables in the expression. A symbol not listed here is a "
-        "constant (and an expectation with none of them is refused).",
+        "constant in a sum or product (and an expectation with none of them is refused), but an argument of "
+        "Cov(...) with no random variable must be a number or be named in `constants`.",
+    )
+    constants: list[str] = Field(
+        default_factory=list,
+        max_length=16,
+        description="Symbols the USER said are constants, e.g. ['b'] for Cov(X, b) = 0. A name here is never "
+        "random. A name that is neither random nor a constant in Cov(...) is refused, never read as 0.",
     )
     independent: list[list[str]] = Field(
         default_factory=list,
@@ -180,8 +193,16 @@ def _known_and_quoted(
 
 
 def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
-    request = SumsInput(expression=_expr(args), action=args.action, variable=args.variable)
-    result = ctx.engine.sums(request)
+    request = SumsInput(
+        expression=_expr(args),
+        action=args.action,
+        variable=args.variable,
+        sample_means=args.sample_means,
+    )
+    return sums_output(args, request, ctx.engine.sums(request))
+
+
+def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutput:
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="sums",
@@ -226,7 +247,11 @@ def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
 
 def run_expectation(args: ExpectationArgs, ctx: ToolContext) -> ToolOutput:
     request = ExpectationInput(
-        expression=_expr(args), random=args.random, independent=args.independent, action=args.action
+        expression=_expr(args),
+        random=args.random,
+        independent=args.independent,
+        constants=args.constants,
+        action=args.action,
     )
     result = ctx.engine.expectation(request)
     card = Card(

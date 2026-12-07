@@ -587,6 +587,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   identity; it may still hold for some values". It gates on the claim checker, so a relation, matrix, vector, distribution or
   sum is `unsupported` (never true or false), and a disagreement it cannot confirm is `not_verified`. The claim checker on the
   model's own prose is unchanged. A `Counterexample` stays out of logs and events; the card shows it to its owner only.
+  Finite domains (`finite_enumeration.py`, argument `finite_domains` of `check_identity` and `check_inequality`): variables the
+  USER says take finitely many values (binary `{0, 1}`, a spin, a small table) are listed with those values (never invented,
+  at most 4096 assignments and 64 values per variable, else `resource_limit` with the code `finite_domain_too_large`, nothing
+  truncated), every combination is substituted exactly (SymPy exact arithmetic, no sampling) and the verdict is `holds_on_all`
+  (each assignment a symbolic zero for an identity, an exact sign for an inequality; worded "holds for every assignment of
+  x_u, x_v in {0, 1}", nothing about other values) or `fails_on_assignment` (the first failing assignment in sorted-variable,
+  listed-value order, an exact counterexample with `probe: "enumeration"`). A symbol not listed stays symbolic: an identity needs
+  the difference to cancel to 0 in it, a nonzero polynomial or rational residual is a failure at that assignment, anything else
+  and every undefined value (a zero denominator, including one the parser cancelled) is `not_verified`, never true; an
+  inequality needs every symbol listed (`finite_symbols_left`) and cannot be mixed with `domain`. A table entry
+  `E_{uv}(0,1)` / `E_{uv}(x_u,x_v)` is read as one atomic, unconstrained symbol per cell only for a subscripted name whose
+  arguments are all integers or listed variables (and that is not itself a listed variable); other multi-argument forms are
+  `finite_table_unreadable`; every such reading is listed in the result. Tests: `test_finite_enumeration.py`,
+  `test_finite_domains_tools.py`.
 - Inequalities (`inequality_check.py`, `Engine.check_inequality`, tool `check_inequality` in the group `identity` (not the core:
   the prompt grows only by a few words of the router line), card `inequality`, `POST /v1/compute/inequality`,
   `inequality_tools.py`): it is a separate tool, not a mode of `check_identity`, because its input (one relation and a
@@ -619,6 +633,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exactly when the form vanishes at `u = (1, ..., 1)`), so `x^3 + y^3 + z^3 > 3xyz` is not proved. A form with a zero on a
   face of the orthant defeats Polya; the QA 164 inequality `(x-r)(x-s)(x-t)/(x+r+s+t)^3 >= -1/27` (x, r, s, t >= 0, equality
   at x = 0, r = s = t and at r = s = 0, t = 2x) is proved by `ordered_cones` (and its closed faces by the same methods).
+  Sum of squares (`sos_certificate.py`, method `sum_of_squares`, no new dependency): a polynomial of total degree <= 8 in
+  <= 4 variables on a box or half-lines (`x = a + s^2`, `b - s^2`; a two-sided interval keeps a multiplier `(x-a)(b-x)`):
+  Gram matrices are PROPOSED by alternating projections in numpy (basis cut by the Newton polytope, null vectors of a
+  boundary optimum imposed as exact equations), rounded onto the exact affine solution space and accepted only after an exact
+  rational `L D L^T` with `D >= 0` and an exact expansion of `sum d_k (l_k . z)^2 g` against the polynomial; a proposal that
+  fails is discarded (status unchanged). A strict claim needs a positive definite block with the constant monomial. Motzkin
+  is nonnegative but not SOS: no certificate. `A \iff B` (two inequalities, `_check_equivalence`): decided only when the
+  denominators of both differences and the numerator/denominator of `h_A/h_B` each have one strict sign on the domain
+  (exact, via `_prove`) and strictness agrees; refuted by an exact rational point where exactly one holds; else
+  `not_verified` (sampling never decides it). An applied unknown function (`E_{ij}(\alpha,\beta)`, `f(x)`, detected by
+  `claims.applied_function_notation`) is `unsupported` with `inequality_unknown_function`.
   Wrong twins (a coefficient nudged by 1e-6, `-4xyz`, a stronger constant) are in `test_inequality_check.py`. A closed end is checked separately by exact substitution (a
   strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
   end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)
@@ -1300,6 +1325,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   are not implemented and must be refused, not approximated. The reference problems (`ode/benchmark.py`, run by
   `python -m minerva_engine.reference_benchmark`) take their answers from outside the solvers; add one for every new
   method. Diagnostics and `ode`/`ode_stage` events carry counters and fixed vocabulary only.
+  A relation along the user's ODE is `check_identity(along=...)` (`ode/relation.py`, `docs/ode.md`): symbolic chain-rule
+  leg and an independent integration leg, reported apart; `holds_along` needs a symbolic zero AND numeric agreement,
+  `numerically_holds_along` is evidence, `does_not_hold` needs both legs to break it; the ODE comes from the arguments only.
 
 - Approximations (`approx/`, operation `approximation`, tool `approximation`, endpoint `POST /v1/compute/approximation`,
   `docs/approximation.md`): SymPy and the formulas of the literature only **propose**. A candidate is shown only if a
@@ -1357,6 +1385,15 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   under the ordinary sampled check and symbolic zero; it is worded "checked for n = ...", never "proved for every n".
   Ranges must be provably non-empty (`range_not_provable` otherwise), indices are bound once (no shadowing, no use outside
   the sum), at most two nested, infinite sums are `unsupported`, and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
+  `check_identity` routes an equation that contains `\sum`/`\prod` to this same instance checker
+  (`identity_check._check_indexed_identity`): agreement is `numerically_equal` worded "checked for N = ..." (never
+  `proved_equal`), a disagreement confirmed at an instance is `not_identity` with elements named `x_{1}`; `differentiate`
+  of a sum is routed to `sums` `differentiate` (first order, one variable, not the index). Reading rules, all closed:
+  `\bar{x}` is the plain symbol `x_bar` unless the call lists `x` in `sample_means`, and then it is the mean over the one
+  range of the sums over `x_i` (none or several ranges: `sample_mean_range`); `\text{..}`/`\hat` in a subscript are names;
+  `N(x | mu, v)` / `\mathcal{N}(x | mu, v)` is the Gaussian density with VARIANCE `v` (nonnegative provably), any other
+  applied form is `named_density_form`, a bare `q(x_i)` is `ambiguous_notation` (never a product), `\sum_x` with no
+  bounds is `sum_range_missing`, a primed index is `prime_notation`; an index declared only integer/positive is accepted.
 - Expectations (`stats/`, operation `expectation`): `E`, `Var`, `Cov` are unevaluated functions of **declared** random
   variables (`random`); an undeclared symbol is a `parse_error`. Independence is never assumed: `independent` groups are
   the only source of it, a result that used one is `conditional` ("holds given ...") and Minerva never checks the premise,
@@ -1402,6 +1439,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   without declaring is refused (`tools._redeclare_refusal`, `undeclared_matrix_name`) with the matrix to add. A 1x1 product (`H Q H^T`) plus a
   declared 1x1 matrix (`R`) is one number, and `inv`/`transpose`/`tr`/`det` of such a number is read as that number's reciprocal or itself.
   Wrong twins (a sign, a missing inverse, a reordered product, a generic matrix where orthogonal is needed) are in `test_matrix_identity.py`.
+- Definitions and larger identities (`matrix/definitions.py`, field `definitions` of `matrix_calculus`, actions `identity`, `gradient`,
+  `jacobian`, `hessian` only; other actions refuse it with `matrix_definition_invalid`): a block that is an expression of
+  declared matrices (`{"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}`) is replaced, exactly and in parentheses (one pass, whole
+  names only), by its expression before anything is parsed or checked, so the identity is checked for the matrices it really
+  names; definitions may use earlier definitions, a cycle, a name that is also in `matrices` or has assumptions, a function word
+  (`inv`, `T`, `I`...), an equation or an unreadable/non-conformable expression is refused with the typed code
+  `matrix_definition_invalid` (reasons `definition_cycle`, `definition_name_clash`, `definition_name_invalid`,
+  `definition_unreadable`). Each use is a shown `matrix_definition` Normalization and the used definitions are listed on the
+  result (`definitions`, `assumptions_used`: name, expanded text, shape). `X^T` is read as `transpose(X)` for a declared
+  matrix and for a defined name only (closed rule, `transpose_notation`); on any other name it stays refused. `invertible` may
+  name a defined matrix (dropped: the inverse of its expression is checked where it exists, singular points skipped). Identity,
+  gradient, jacobian and hessian take at most 12 matrices (`MAX_MATRICES`), the exponential/integral/evolution actions 6; beyond
+  that the call is refused as invalid arguments naming the limit. A stationarity equation sent to `gradient` is refused as
+  `equation_not_expression` with what to send instead (never solved). Wrong twins: `test_matrix_definitions.py`.
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
   `integrate`/`summation` (a size parameter is fitted from exact sums and verified at further sizes) and are shown only if
