@@ -132,10 +132,16 @@ class AgentLimits:
     # end the turn, but a model that keeps asking spends its steps instead of writing the answer.
     max_dead_ends_per_tool: int = 2
     # One model call may reason (thinking on) for at most this long before anything visible or a tool call
-    # arrives; then the call is stopped and asked again with thinking off. In the 50-problem tutor QA run
+    # arrives; then the call is stopped and asked again (see `retry_thinking_seconds`). In the 50-problem tutor QA run
     # (2026-12-07) every call that thought for more than 233 s wrote nothing, and 11 turns lost their whole
     # 420 s to one such call; productive calls finished in under 180 s at the 95th percentile. None: no cap.
     max_thinking_seconds: float | None = 180.0
+    # After one call was cut by that cap, the turn keeps thinking, but each later call (the re-ask first) may
+    # reason for at most this long. A second cut in the turn switches thinking off for the rest of it. In the
+    # rerun of the 50-problem tutor QA (2026-12-07) a first cut switched thinking off for the whole turn: 157
+    # calls answered without reasoning, and sessions with such calls were judged `wrong_math` 15 times in 24
+    # (3 in 26 without). None: the first cut switches thinking off, as before.
+    retry_thinking_seconds: float | None = 90.0
     # A turn cut at the time limit gets one last call without tools or thinking, bounded by this many extra
     # seconds, to answer from what it has (it used to end with no answer, or with the server's fixed summary).
     wrap_up_grace_seconds: float = 45.0
@@ -223,6 +229,11 @@ EMPTY_REPLY_NOTICE = (
     NOTICE_PREFIX
     + "Your last message was empty. Call the next tool through the tool interface, or "
     "answer the user in words."
+)
+THINKING_CUT_NOTICE = (
+    NOTICE_PREFIX
+    + "Your reasoning ran too long and was stopped before you wrote anything. Reason briefly this time: "
+    "decide the next step, then call the tool through the tool interface or answer the user."
 )
 THINKING_EXHAUSTED_NOTICE = (
     NOTICE_PREFIX
@@ -662,7 +673,7 @@ async def _model_step(
     """Stream one model call: yields text events, then a final `_step` record (not for the client).
 
     With `max_thinking`, a call that has only reasoned (no visible text, no tool call) for longer than that
-    many seconds is stopped and marked `thinking_cut`; the caller asks again with thinking off.
+    many seconds is stopped and marked `thinking_cut`; the caller asks again (`AgentLimits.retry_thinking_seconds`).
     """
     step = _Step()
     parts: list[str] = []  # the raw text of the call
@@ -936,7 +947,10 @@ async def _run_turn(
     offered: tuple[str, ...] = ()
     host_retried = False
     empty_retried = False
-    thinking_retried = False
+    thinking_retried = False  # thinking is off for the rest of the turn
+    thinking_cuts = (
+        0  # calls stopped by `max_thinking_seconds` (then the shorter retry cap) this turn
+    )
     cut_mid_text = False  # the time limit stopped a call while it was writing visible text
     # A client for the next model call only (thinking off after the reasoning used the whole reply).
     once: LLMClient | None = None
@@ -1067,7 +1081,15 @@ async def _run_turn(
                     switch = getattr(llm, "without_thinking", None)
                     if callable(switch) and getattr(llm, "think", False):
                         client = switch()
-                cap = limits.max_thinking_seconds if getattr(client, "think", False) else None
+                cap: float | None = None
+                if getattr(client, "think", False):
+                    cap = limits.max_thinking_seconds
+                    if (
+                        thinking_cuts
+                        and limits.retry_thinking_seconds is not None
+                        and cap is not None
+                    ):
+                        cap = min(cap, limits.retry_thinking_seconds)
                 async for ev in _model_step(client, messages, tools_now, remaining(), cap):
                     if ev["event"] == "_step":
                         result = ev["data"]
@@ -1162,7 +1184,7 @@ async def _run_turn(
                 and not text
                 and not empty_retried
                 and _finish(result) != "length"  # a length cut is an output_limit, reported below
-                and not result.thinking_cut  # asked again with thinking off below, never with it on
+                and not result.thinking_cut  # asked again below, under the shorter cap or with thinking off
                 and remaining() > 10
             ):
                 # The model call ended with nothing visible (reasoning that never closed, an empty stop): not
@@ -1171,6 +1193,23 @@ async def _run_turn(
                 empty_retried = True
                 tracer.emit(AgentRetry, step, reason=RetryReason.EMPTY_REPLY, attempt=1)
                 messages.append({"role": "user", "content": EMPTY_REPLY_NOTICE})
+                continue
+            if (
+                result.thinking_cut
+                and not calls
+                and not text
+                and not thinking_retried
+                and thinking_cuts == 0
+                and limits.retry_thinking_seconds is not None
+                and remaining() > 10
+            ):
+                # The first call in the turn that reasoned past the cap: asked again WITH thinking, under the
+                # shorter retry cap, with a notice to reason briefly. Turning thinking off here made the rest of
+                # the turn answer without reasoning (tutor QA rerun 2026-12-07: wrong maths 4 -> 18 sessions).
+                thinking_cuts += 1
+                debug.thinking_exhausted += 1
+                tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
+                messages.append({"role": "user", "content": THINKING_CUT_NOTICE})
                 continue
             if (
                 not calls
@@ -1184,6 +1223,7 @@ async def _run_turn(
                 # nothing was written. Not an answer: asked once more with thinking off where the client can
                 # switch it off, with a notice to answer. Nothing mathematical is repeated.
                 thinking_retried = True
+                thinking_cuts += int(result.thinking_cut)
                 debug.thinking_exhausted += 1
                 tracer.emit(AgentRetry, step, reason=RetryReason.THINKING_EXHAUSTED, attempt=1)
                 switch = getattr(llm, "without_thinking", None)
