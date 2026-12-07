@@ -167,3 +167,55 @@ def test_the_transpose_suffix_is_harmless_on_gradient_calls(ctx: ToolContext) ->
     assert report["applied"] == 4 and report["defects"] == []
     assert report["totals"][DIFFERENT] == 0 and report["totals"][UNTYPED] == 0
     assert report["totals"][SAME] == 4
+
+
+_MATRIX_SPELLINGS = [
+    *_GRADIENTS,
+    Reference(
+        "gradient-logdet-and-trace",
+        "matrix_calculus",
+        {
+            "latex": "logdet(Sigma) + tr(inv(Sigma)*S)",
+            "matrices": [
+                {"name": "Sigma", "rows": 3, "symmetric": True, "positive_definite": True},
+                {"name": "S", "rows": 3, "symmetric": True},
+            ],
+            "action": "gradient",
+            "variable": "Sigma",
+        },
+    ),
+    Reference(
+        "identity-inverse-and-eye",
+        "matrix_calculus",
+        {
+            "latex": "inv(A)*A = eye(3)",
+            "matrices": [{"name": "A", "rows": 3}],
+            "invertible": ["A"],
+            "action": "identity",
+        },
+    ),
+    Reference(
+        "identity-two-square-sizes",
+        "matrix_calculus",
+        {
+            "latex": "A*eye(3) = A",
+            "matrices": [{"name": "A", "rows": 3}, {"name": "Q", "rows": 2}],
+            "action": "identity",
+        },
+    ),
+]
+
+
+def test_the_matrix_spellings_are_harmless_on_gradient_and_identity_calls(ctx: ToolContext) -> None:
+    """`syntax:matrix_latex`, `syntax:transpose_attribute` and `syntax:identity_symbol` are the inverses of the
+    closed readings of `matrix.input_reading` (LaTeX for declared names, `X.T`, `I` for `eye(n)`). Each corrupted
+    call must give the clean call's verified result or a typed refusal; a changed result or an untyped failure
+    is a defect."""
+    names = ("syntax:matrix_latex", "syntax:transpose_attribute", "syntax:identity_symbol")
+    only = {name: OPERATORS[name] for name in names}
+    report = run_corruptions(ctx, operators=only, refs=_MATRIX_SPELLINGS, per_pair=None)
+    assert report["defects"] == []
+    assert report["totals"][DIFFERENT] == 0 and report["totals"][UNTYPED] == 0
+    for name in names:
+        assert sum(report["by_operator"][name].values()) >= 2, name
+    assert report["totals"][SAME] >= 6

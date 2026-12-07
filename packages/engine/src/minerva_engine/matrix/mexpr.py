@@ -24,6 +24,7 @@ from dataclasses import dataclass
 import sympy as sp
 
 from ..errors import MinervaMathError
+from ..notation.models import InputCode, InputDiagnostic
 
 MAX_NODES = 400
 MAX_POWER = 6
@@ -86,6 +87,44 @@ def not_plain_text_message(text: str) -> str:
 _JUXTAPOSITION = re.compile(r"(?<=[A-Za-z0-9_)])\s+(?=[A-Za-z(])|(?<=\))(?=[A-Za-z0-9_(])")
 
 
+INDEX_NOTATION_MESSAGE = (
+    "index notation (x_i, L_ii, A[i, j], sum_i, sum_j(...)) is not read: matrix_calculus reads whole-matrix "
+    "expressions and never rewrites components. Whole-matrix spellings of the common cases: sum_i x_i*y_i is "
+    "transpose(x)*y; sum_i x_i^2 is transpose(x)*x; sum_i L_ii is tr(L); sum_j A_ij*x_j is A*x; "
+    'a diagonal matrix is declared with structure "diagonal" and written as L itself; '
+    "an entry-by-entry check belongs to explicit entries in `matrices`"
+)
+_INDEX_LETTERS = "ijklmnpq"
+
+
+def index_notation_error() -> MatrixExprError:
+    return MatrixExprError(
+        INDEX_NOTATION_MESSAGE,
+        InputCode.INDEX_NOTATION.value,
+        code=InputCode.INDEX_NOTATION,
+        suggestions=("transpose(x)*y", "tr(L)", "A*x", "structure diagonal"),
+    )
+
+
+def is_index_name(name: str, names: Iterable[str]) -> bool:
+    """`sum_i`, or a declared matrix with an index suffix of one or two index letters (`L_ii`, `x_i`, `m1_i`)."""
+    base, sep, index = name.partition("_")
+    if not sep or not index or len(index) > 2 or any(c not in _INDEX_LETTERS for c in index):
+        return False
+    return base == "sum" or base in set(names)
+
+
+def looks_like_index_notation(text: str, names: Iterable[str]) -> bool:
+    """Text that is index notation if it could not be read: a subscripted name, `sum_i`, `x[i]`, `sum(`."""
+    declared = set(names)
+    if re.search(r"[A-Za-z0-9_)]\s*\[", text) or re.search(r"(?<![A-Za-z0-9_])sum\s*\(", text):
+        return True
+    return any(
+        w not in declared and is_index_name(w, declared)
+        for w in re.findall(r"[A-Za-z][A-Za-z0-9]*_[A-Za-z]+", text)
+    )
+
+
 def unreadable_message(text: str, names: Iterable[str] = ()) -> str:
     """Why plain text could not be read, with the spelling that would be when the fix is one `*` per product
     (`w^T A w`), the transpose written as `transpose(...)`. A hint only: the corrected text is never run here."""
@@ -110,11 +149,36 @@ def unreadable_message(text: str, names: Iterable[str] = ()) -> str:
 
 
 class MatrixExprError(MinervaMathError):
-    """The expression cannot be read, or breaks a shape or declaration rule (`reason` is a code)."""
+    """The expression cannot be read, or breaks a shape or declaration rule (`reason` is a code).
 
-    def __init__(self, message: str, reason: str = "parse_error") -> None:
+    A refusal that has a typed `code` (and the user's `symbols` and the spellings to `suggestions` send) is
+    returned with an `InputDiagnostic`: nothing is rewritten for the caller."""
+
+    def __init__(
+        self,
+        message: str,
+        reason: str = "parse_error",
+        *,
+        code: InputCode | None = None,
+        symbols: Iterable[str] = (),
+        suggestions: Iterable[str] = (),
+    ) -> None:
         super().__init__(message)
         self.reason = reason
+        self.code = code
+        self.symbols = list(symbols)
+        self.suggestions = list(suggestions)
+
+    def diagnostic(self, field: str = "latex") -> InputDiagnostic | None:
+        if self.code is None:
+            return None
+        return InputDiagnostic(
+            code=self.code,
+            field=field,
+            symbols=self.symbols,
+            suggestions=self.suggestions,
+            recoverable=True,
+        )
 
 
 # --------------------------------------------------------------------------- nodes
@@ -369,8 +433,18 @@ def parse(text: str, ctx: Context) -> MNode | SNode:
         tree = ast.parse(protected.replace("^", "**"), mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         if "\\" in text or "{" in text:
-            raise MatrixExprError(not_plain_text_message(text)) from exc
-        raise MatrixExprError(unreadable_message(text, ctx.shapes)) from exc
+            raise MatrixExprError(
+                not_plain_text_message(text),
+                code=InputCode.LATEX_IN_TEXT,
+                suggestions=("send the plain-text syntax: inv(A), transpose(B), tr(M), logdet(S)",),
+            ) from exc
+        if looks_like_index_notation(text, ctx.shapes):
+            raise index_notation_error() from exc
+        raise MatrixExprError(
+            unreadable_message(text, ctx.shapes),
+            code=InputCode.IMPLICIT_MULTIPLICATION,
+            suggestions=("write every product with `*`",),
+        ) from exc
     if sum(1 for _ in ast.walk(tree)) > MAX_NODES:
         raise MatrixExprError("the expression is too large", "resource_limit")
     return _convert(tree.body, ctx)
@@ -393,7 +467,22 @@ def _convert(node: ast.expr, ctx: Context) -> MNode | SNode:
         name = node.id.removesuffix(_KEYWORD_SUFFIX)
         if name in FUNCTIONS or not _NAME.match(name):
             raise MatrixExprError(f"{name!r} is a function name here; write {name}(…)")
+        if name not in ctx.shapes and is_index_name(name, ctx.shapes):
+            raise index_notation_error()
         return Var(name) if name in ctx.shapes else Sym(name)
+    if isinstance(node, ast.Subscript):
+        raise index_notation_error()
+    if isinstance(node, ast.Attribute):
+        raise MatrixExprError(
+            f"`.{node.attr}` is not read: attributes of other languages are not matrix syntax here. "
+            "The transpose is transpose(X) (X.T and X^T of a declared matrix are read as it), the inverse "
+            "inv(X) or X^(-1), the trace tr(X), the determinant det(X), log|det X| logdet(X), the "
+            "identity eye(n)",
+            InputCode.MATRIX_ATTRIBUTE_UNSUPPORTED.value,
+            code=InputCode.MATRIX_ATTRIBUTE_UNSUPPORTED,
+            symbols=(node.attr,),
+            suggestions=("transpose(X)", "inv(X)", "tr(X)", "det(X)", "logdet(X)", "eye(n)"),
+        )
     if isinstance(node, ast.UnaryOp):
         operand = _convert(node.operand, ctx)
         if isinstance(node.op, ast.UAdd):
@@ -439,7 +528,16 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
         if _is_s(left) or _is_s(right):
             raise MatrixExprError("a scalar and a matrix cannot be added")
         if shape_of(left, ctx) != shape_of(right, ctx):  # type: ignore[arg-type]
-            raise MatrixExprError("the matrices in a sum have different shapes")
+            raise MatrixExprError(
+                "the matrices in a sum have different shapes: "
+                f"{_shape_text(left, ctx)} and {_shape_text(right, ctx)}; both terms must be the same "
+                "size. A vector is a matrix with one column: declare it in `matrices` with rows n and "
+                'cols 1 (for example {"name": "mu", "rows": 3, "cols": 1}), and check that each name '
+                "has the size its role needs",
+                InputCode.MATRIX_SHAPES_DIFFER.value,
+                code=InputCode.MATRIX_SHAPES_DIFFER,
+                suggestions=("declare a vector with cols 1",),
+            )
         return m_add(left, right)  # type: ignore[arg-type]
     if isinstance(op, ast.Div):
         if not _is_s(right):
@@ -459,6 +557,11 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
             raise MatrixExprError(f"a matrix power is between 1 and {MAX_POWER}, or -1")
         return _product([left] * k, ctx)
     raise MatrixExprError("unsupported operator")
+
+
+def _shape_text(node: MNode | SNode, ctx: Context) -> str:
+    rows, cols = shape_of(node, ctx)  # type: ignore[arg-type]
+    return f"{text_m(node)} is {rows}x{cols}"  # type: ignore[arg-type]
 
 
 def _from_matrices(node: MNode | SNode) -> bool:
@@ -493,6 +596,8 @@ def _call(node: ast.Call, ctx: Context) -> MNode | SNode:
         raise MatrixExprError("unsupported function call")
     name = node.func.id
     if name not in FUNCTIONS:
+        if name == "sum" or name.startswith(("sum_", "prod_")):
+            raise index_notation_error()
         raise MatrixExprError(f"unsupported function {name!r}")
     if name == "eye":
         size = node.args[0]
