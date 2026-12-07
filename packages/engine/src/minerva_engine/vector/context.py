@@ -232,6 +232,16 @@ def build_context(inp: VectorInput, limits: Limits, started: float) -> Context:
             pending.append((d, decl))
     for d in declared.values():
         for comp in d.comps:
+            # A field given by explicit components may call a component by the name of a declared constant
+            # (`k = (k_x, k_y, k_z)` with the constants k_x, k_y, k_z): the components are then expressions in
+            # the constants, and the field's value is those expressions. Never a coordinate or another field.
+            if (
+                comp in constants
+                and d.decl.components is not None
+                and comp != d.decl.name
+                and comp not in {*system.coords, TIME}
+            ):
+                continue
             if comp != d.decl.name and comp in taken:
                 raise Refused(
                     Status.PARSE_ERROR,

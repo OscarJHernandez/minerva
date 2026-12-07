@@ -49,7 +49,7 @@ from minerva_engine import (
     VectorInput,
     VectorResult,
 )
-from minerva_engine.claims import mentions_name
+from minerva_engine.claims import mentions_name, mentions_vector_name
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
@@ -5108,7 +5108,7 @@ def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> T
         for n in ctx.matrices
         if n not in declared_here
         and any(
-            mentions_name(text, {n})
+            (mentions_name if n in matrices_only else mentions_vector_name)(text, {n})
             for field_name, text in texts
             if n in matrices_only or not (matrix_only or field_name in _SYSTEM_FIELDS)
         )

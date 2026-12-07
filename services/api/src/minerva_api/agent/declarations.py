@@ -338,6 +338,9 @@ class Declared:
     kind: str  # "matrix" | "vector"
     role: str  # "user" | "assistant"
     quote: str  # the sentence, as written (shown to the user, never logged)
+    # A vector named only by its bold or arrowed spelling (`the vector $\\mathbf{k}$`): the bare letter was not
+    # declared, so it must not make a scalar tool refuse `k_x` or `k`. Only read from the strict scan.
+    bold_only: bool = False
 
 
 def _plain(sentence: str) -> str:
@@ -422,6 +425,14 @@ def _held_by_user(sentence: str) -> set[str]:
     return names
 
 
+_ANY_WRAPPED = re.compile(rf"{_WRAPPER}\s*(?:\{{[^{{}}]*\}}|[A-Za-z]+)")
+
+
+def _without_any_wrapped(sentence: str) -> str:
+    """`sentence` with every bold or arrowed spelling taken out of its formulas (see `_without_wrapped`)."""
+    return _MATH.sub(lambda m: _ANY_WRAPPED.sub("0", m.group(0)), sentence)
+
+
 @dataclass(frozen=True)
 class Scan:
     found: dict[str, Declared]
@@ -462,6 +473,11 @@ def scan(
                 if not keyword.search(readable):
                     continue
                 names = _strict_names(readable, kind) if strict else reader([readable])
+                bare = (
+                    _strict_names(_without_any_wrapped(readable), kind)
+                    if strict and kind == "vector"
+                    else names
+                )
                 for name in names:
                     if name in defined_here:
                         continue  # the sentence that defines `r` as a norm cannot also declare it
@@ -469,7 +485,7 @@ def scan(
                         if role != "user":
                             continue
                         holding.discard(name)
-                    found[name] = Declared(kind, role, quote)
+                    found[name] = Declared(kind, role, quote, bold_only=name not in bare)
                     cleared.discard(name)
     return Scan(found, cleared, holding)
 
