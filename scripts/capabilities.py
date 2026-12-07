@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
@@ -932,7 +933,11 @@ class TimeCutError(RuntimeError):
     """An example's search was ended by the clock, so its report would depend on how busy the machine is."""
 
 
-DISCOVERY_ATTEMPTS = 3
+DISCOVERY_ATTEMPTS = 5
+# Seconds to wait before attempt k (k = 1, 2, ...): a cut search means the machine was several times slower than
+# usual (1.6 s of a 6.8 s deadline on a quiet one), usually a burst of other jobs on a shared CI runner. Waiting
+# lets the burst pass; it never changes what a search that finishes reports.
+DISCOVERY_RETRY_PAUSE = 15.0
 
 
 def _time_cut(r: Any) -> bool:
@@ -946,7 +951,9 @@ def run_discovery(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
     # quiet machine, so the page would differ from run to run: try again, and if it is still cut, refuse to
     # produce output rather than print a shorter report. Load may turn an answer into a failure here, never
     # into a different generated page.
-    for _attempt in range(DISCOVERY_ATTEMPTS):
+    for attempt in range(DISCOVERY_ATTEMPTS):
+        if attempt:
+            time.sleep(DISCOVERY_RETRY_PAUSE * attempt)
         r = engine.discover_invariants(
             spec["input"],
             spec["coordinates"],
