@@ -25,6 +25,7 @@ from ..notation.models import InputDiagnostic
 from ..ops import parse_expression
 from . import rewrite
 from .instantiate import InstanceError, check_derivative_indexed, verify_equal_indexed
+from .means import resolve_sample_means, undeclared_means
 from .models import SumReason, SumsInput, SumsResult, SumStep
 
 TITLES = {
@@ -77,6 +78,9 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
                     data, Status.PARSE_ERROR, "missing_candidate", "no answer to check", started
                 )
             candidate = _read(text, data, limits)
+            expr, candidate = resolve_sample_means([expr, candidate], data.sample_means)
+        else:
+            (expr,) = resolve_sample_means([expr], data.sample_means)
     except RangeNotProvable as exc:
         return _fail(data, Status.CONDITIONS_NOT_SATISFIED, "range_not_provable", str(exc), started)
     except LimitError as exc:
@@ -135,7 +139,8 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
             input_latex=to_latex(expr),
             verification=verification,
             derivative_verification=derivative,
-            message="the result did not agree with the original on explicit instances; not shown",
+            message="the result did not agree with the original on explicit instances; not shown"
+            + _plain_mean_note([expr, *([candidate] if candidate is not None else [])], data),
             duration_ms=elapsed,
         )
     return SumsResult(
@@ -157,6 +162,17 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
         conditions=conditions,
         message=verification.describe(),
         duration_ms=elapsed,
+    )
+
+
+def _plain_mean_note(exprs: list[sp.Expr], data: SumsInput) -> str:
+    plain = undeclared_means(exprs, data.sample_means)
+    if not plain:
+        return ""
+    names = ", ".join(f"\\bar{{{n}}}" for n in plain)
+    return (
+        f". {names} was read as an independent symbol, not as a mean; if it is the sample mean, "
+        "declare it in sample_means"
     )
 
 

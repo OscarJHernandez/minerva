@@ -59,6 +59,9 @@ class SumsInput(BaseModel):
     expression: ExpressionInput
     action: SumAction = "expand"
     variable: str | None = None  # differentiate
+    # Names of data whose `\\bar{x}` is the sample mean of x over the range of the sums over x (`indexed.means`);
+    # a `\\bar{x}` of a name not listed stays a plain symbol.
+    sample_means: list[str] = Field(default_factory=list, max_length=8)
     # `check`: the answer to be checked, keyed like the benchmark outputs ({"result": "..."})
     candidate: dict[str, str] | None = None
 

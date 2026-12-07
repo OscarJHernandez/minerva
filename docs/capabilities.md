@@ -189,8 +189,8 @@ Decides whether one stated equation holds as an identity under the declared assu
 **Limits**
 
 - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).
-- A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
-- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
+- A definition, an equation of motion, or a statement about matrices, vectors or distributions is refused, never called true or false; sampling numbers cannot settle it. An equation with a finite sum or product (`\sum_{i=1}^{N}`) is checked on explicit instances at several sizes instead, worded "checked for N = ...", never proved for every N.
+- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum with bounds (`\sum_{i=1}^{N}`) is checked on explicit instances; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
 - Binary and other finite variables: with `finite_domains` (the values the user lists, such as `x_u, x_v` in `{0, 1}`) every combination is substituted exactly and an identity is "holds for every assignment of ..." only when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry symbol only with a subscripted name and integer or listed-variable arguments.
 - With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and, separately, by numerical integration from random admissible starting points. The ODE has one equation per unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE is never invented.
@@ -383,11 +383,37 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Check:** sampled points 20/20; symbolic zero found
 - The symbolic zero test found zero and the sampled points agree.
 
-#### A sum is sent to the finite-sums tool, never sampled here
+#### A sum in an identity is checked on explicit instances, never sampled as one number
 
-- **Equation:** `\sum_{i=1}^{4} i = 10` (LaTeX)
-- **Status:** `parse_error`
-- \sum is not read in this operation: a pointwise check would give every term of the sum the same value. A finite sum or product is the job of the `sums` tool (its `evaluate_constant` action for one with numeric bounds, `expand` or `check` for symbolic ones); to use it here, write the terms out
+- **Equation:** `\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - w_1 \sum_{i=1}^{N} x_i(x_i - \bar x)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real; w_1 real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(- w_{1} \left(- x_{bar} + x_{i}\right) - y_{bar} + y_{i}\right) x_{i} = - w_{1} \sum_{i=1}^{N} \left(- x_{bar} + x_{i}\right) x_{i} + \sum_{i=1}^{N} \left(- y_{bar} + y_{i}\right) x_{i}$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 4/4
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
+
+#### The same equation with the w_1 factor dropped is not an identity
+
+- **Equation:** `\sum_{i=1}^{N} x_i\left[(y_i - \bar y) - w_1(x_i - \bar x)\right] = \sum_{i=1}^{N} x_i(y_i - \bar y) - \sum_{i=1}^{N} x_i(x_i - \bar x)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real; w_1 real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(- w_{1} \left(- x_{bar} + x_{i}\right) - y_{bar} + y_{i}\right) x_{i} = - \sum_{i=1}^{N} \left(- x_{bar} + x_{i}\right) x_{i} + \sum_{i=1}^{N} \left(- y_{bar} + y_{i}\right) x_{i}$
+- **A point where the sides differ:** $w_1 = 0, \; x_{1} = 1, \; x_bar = 0, \; y_{1} = 0, \; y_bar = 0$
+- **Left side there:** $0$
+- **Right side there:** $-1.0$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ for N = 1 (explicit expansion, data x_{1}, x_{2}, ... independent; exact values, checked at 60 and 120 digits). \bar{x}, \bar{y} was read as an independent symbol, not a mean; if it is the sample mean, declare it in sample_means.
+
+#### The deviations from a declared sample mean sum to zero
+
+- **Equation:** `\sum_{i=1}^{N} (x_i - \bar x) = 0` (LaTeX)
+- **Assumptions:** N integer, positive; x real
+- **Status:** `ok`
+- **Equation as read:** $\sum_{i=1}^{N} \left(x_{i} - \frac{\sum_{k_{0}=1}^{N} x_{k_{0}}}{N}\right) = 0$
+- **Check:** verdict: numerically equal
+- **Check:** sampled points 4/4
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
 
 ### Is this inequality true on a domain?
 
@@ -4043,7 +4069,9 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 
 **Limits**
 
-- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums are declined.
+- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+- `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
+- The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
 - At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.
 - The result is worded "checked for n = ...", never "proved for every n".
 - `log(prod f) = sum log f` needs every factor provably positive.
@@ -4074,6 +4102,24 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 - **Result:** $\mu^{2} n - 2 \mu \sum_{i=1}^{n} x_{i} + \sum_{i=1}^{n} x_{i}^{2}$
 - **Check:** 4 of 4 explicit instances agree; checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
 - checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
+
+#### A declared sample mean inside a sum
+
+- **Expression:** `\sum_{i=1}^{N} x_i(y_i - \bar y)` (LaTeX)
+- **Assumptions:** N integer, positive; x real; y real
+- **Status:** `ok`
+- **Result:** $\sum_{i=1}^{N} x_{i} y_{i} - \frac{\left(\sum_{i=1}^{N} x_{i}\right) \sum_{k_{0}=1}^{N} y_{k_{0}}}{N}$
+- **Check:** 4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+
+#### Derivative of a Gaussian log-likelihood sum in the mean
+
+- **Expression:** `\sum_{i=1}^{N} \left[-\frac{(x_i-\mu)^2}{2\sigma^2}\right]` (LaTeX)
+- **Assumptions:** N integer, positive; x real; mu real; sigma real, positive
+- **Status:** `ok`
+- **Result:** $\sum_{i=1}^{N} - \frac{2 \mu - 2 x_{i}}{2 \sigma^{2}}$
+- **Check:** 4 of 4 explicit instances agree; checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
+- checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size
 
 #### The log of a product, for positive factors
 

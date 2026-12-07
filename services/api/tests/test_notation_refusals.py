@@ -33,7 +33,6 @@ def diagnostic(out: ToolOutput) -> dict[str, object]:
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
-        ("check_identity", {"latex": r"\sum_{i=1}^{4} i = 10"}),
         ("simplify", {"latex": r"\sum_{i=1}^{4} i x", "goal": "simplify"}),
         ("evaluate_numeric", {"action": "evaluate", "latex": r"3 + \prod_{i=1}^{3} i"}),
         ("series", {"latex": r"\sum_{i=1}^{3} x^i", "variable": "x", "point": "0", "order": 2}),
@@ -48,6 +47,14 @@ def test_a_sum_in_a_scalar_tool_names_the_sums_tool(
     info = diagnostic(out)
     assert info["code"] == "sum_not_read_here" and info["suggestions"] == ["sums"]
     assert "sums" in out.for_model
+
+
+def test_check_identity_checks_a_sum_on_explicit_instances(ctx: ToolContext) -> None:
+    right = run_call("check_identity", {"latex": r"\sum_{i=1}^{4} i = 10"}, ctx)
+    assert right.status == "ok", right.for_model
+    assert "verdict=numerically_equal" in right.for_model
+    wrong = run_call("check_identity", {"latex": r"\sum_{i=1}^{4} i = 11"}, ctx)
+    assert "verdict=not_identity" in wrong.for_model
 
 
 def test_the_sums_tool_itself_reads_the_same_sum(ctx: ToolContext) -> None:
@@ -98,13 +105,15 @@ def test_a_leibniz_fraction_is_refused_and_a_declared_d_is_not(ctx: ToolContext)
     assert declared.status != "parse_error" and "input_as_read=$n$" in declared.for_model
 
 
-def test_an_index_in_the_assumptions_is_a_typed_recoverable_refusal(ctx: ToolContext) -> None:
+def test_an_index_declared_as_more_than_an_integer_is_a_typed_recoverable_refusal(
+    ctx: ToolContext,
+) -> None:
     out = run_call(
         "sums",
         {
             "action": "evaluate_constant",
             "latex": r"\sum_{k=0}^{3} k",
-            "assumptions": {"k": ["integer", "nonnegative"]},
+            "assumptions": {"k": ["real", "negative"]},
         },
         ctx,
     )
@@ -158,3 +167,35 @@ def test_hbar_is_a_symbol_in_a_tool_call_and_a_wrong_twin_is_rejected(ctx: ToolC
         ctx,
     )
     assert "not_identity" in bad.for_model
+
+
+def test_differentiate_takes_the_derivative_of_a_sum_term_by_term(ctx: ToolContext) -> None:
+    arguments = {
+        "latex": r"\sum_{i=1}^{N} \frac{(x_i-\mu)^2}{2}",
+        "variables": [{"name": "mu"}],
+        "assumptions": {"N": ["integer", "positive"], "x": ["real"], "mu": ["real"]},
+    }
+    out = run_call("differentiate", arguments, ctx)
+    assert out.status == "ok", out.for_model
+    assert "checked for" in out.for_model and "NOT a proof" in out.for_model
+
+
+def test_differentiate_of_a_sum_refuses_a_second_order_and_the_index(ctx: ToolContext) -> None:
+    base = {
+        "latex": r"\sum_{i=1}^{N} x_i \mu",
+        "assumptions": {"N": ["integer", "positive"], "x": ["real"], "mu": ["real"]},
+    }
+    second = run_call("differentiate", {**base, "variables": [{"name": "mu", "order": 2}]}, ctx)
+    assert second.status == "unsupported" and "FIRST order" in second.for_model
+    index = run_call("differentiate", {**base, "variables": [{"name": "i"}]}, ctx)
+    assert index.status != "ok"
+
+
+def test_check_identity_reads_sample_means_only_when_declared(ctx: ToolContext) -> None:
+    arguments = {
+        "latex": r"\sum_{i=1}^{N}(x_i-\bar x) = 0",
+        "assumptions": {"N": ["integer", "positive"], "x": ["real"]},
+    }
+    assert "verdict=not_identity" in run_call("check_identity", arguments, ctx).for_model
+    declared = run_call("check_identity", {**arguments, "sample_means": ["x"]}, ctx)
+    assert "verdict=numerically_equal" in declared.for_model

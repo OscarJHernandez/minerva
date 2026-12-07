@@ -648,6 +648,7 @@ def op_check_identity(payload: dict[str, Any]) -> dict[str, Any]:
         [str(m) for m in payload.get("matrices", [])],
         payload.get("finite_domains") or None,
         payload.get("along"),
+        [str(m) for m in payload.get("sample_means", [])],
     )
     return result.model_dump(mode="json")
 

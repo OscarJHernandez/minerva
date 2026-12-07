@@ -779,6 +779,7 @@ class Engine:
         max_input_chars: int | None = None,
         finite_domains: dict[str, list[int | str]] | None = None,
         along: dict[str, Any] | None = None,
+        sample_means: list[str] | None = None,
     ) -> IdentityResult:
         """Is the one stated equation an identity? A verdict with a witness when it is not (see `identity_check.py`)."""
         clean, noncommutative = clean_assumptions(assumptions or {})
@@ -790,6 +791,7 @@ class Engine:
                 "matrices": sorted(noncommutative),
                 "finite_domains": finite_domains or {},
                 "along": along,
+                "sample_means": sample_means or [],
             },
             max_input_chars=max_input_chars,
         )
