@@ -503,3 +503,38 @@ def test_an_undeclared_name_that_is_a_coordinate_of_another_system_says_so() -> 
     assert other.undeclared == ["q"] and "coordinate of the" not in other.message
     # and the right system works
     assert run(r"\nabla\cdot\left(\frac{\mathbf{r}}{r^{3}}\right)", "spherical").status is Status.OK
+
+
+# -- components that are expressions in declared constants (QA 33_024) ---------------------------
+def test_a_field_may_have_components_named_like_declared_constants() -> None:
+    k = vector("k", "k_x", "k_y", "k_z")
+    r_field = vector("r", "x", "y", "z")
+    ok = run(
+        r"\mathbf{k}\cdot\mathbf{r}",
+        "cartesian",
+        [k, r_field],
+        constants=["k_x", "k_y", "k_z"],
+    )
+    assert ok.status is Status.OK, ok
+    kx, ky, kz = sp.symbols("k_x k_y k_z")
+    got = sp.sympify(
+        ok.result_text, locals={"k_x": kx, "k_y": ky, "k_z": kz, "x": x, "y": y, "z": z}
+    )
+    assert sp.simplify(got - (kx * x + ky * y + kz * z)) == 0
+    assert ok.verification is not None and ok.verification.passed
+    # a wrong twin: the reading is not x k_x + y k_x
+    assert sp.simplify(got - (kx * x + kx * y + kz * z)) != 0
+
+
+def test_component_names_still_clash_with_coordinates_and_other_fields() -> None:
+    # a component named like a coordinate, or like another field, stays refused
+    assert (
+        run("1", "cartesian", [vector("r", "x", "y", "z")], constants=["z"]).status is not Status.OK
+    )
+    bad = run(
+        "1", "cartesian", [FieldDecl(name="a", kind="vector"), FieldDecl(name="a_x", kind="scalar")]
+    )
+    assert bad.status is Status.PARSE_ERROR
+    # without explicit components a component name that is a constant is still a clash
+    clash = run("1", "cartesian", [FieldDecl(name="k", kind="vector")], constants=["k_x"])
+    assert clash.status is Status.PARSE_ERROR

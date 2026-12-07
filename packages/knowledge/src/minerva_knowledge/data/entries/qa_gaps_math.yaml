@@ -1,0 +1,214 @@
+# Entries added after a tutoring QA run searched for these topics and found nothing: the Wishart
+# distribution, the multivariate gamma function, affine and linear-Gaussian maps, the exponential
+# family, KL to the empirical distribution, probability basics, rank-one matrix updates and the
+# inverse hyperbolic functions in logarithmic form. Formulas are written from scratch and cited by
+# locator only. `stated` entries are not machine-checked by the handbook; the numerical comparisons
+# against SciPy, SymPy and NumPy are in packages/knowledge/tests/test_qa_gap_entries.py.
+- id: ml.multivariate_gamma
+  title: Multivariate gamma function
+  kind: theorem
+  chapter: math.machine_learning
+  section: wishart
+  verification: stated
+  validity: "Dimension D a positive integer and Re(a) > (D-1)/2. D = 1 gives the ordinary gamma function."
+  statement_latex: '\Gamma_D(a)=\pi^{D(D-1)/4}\prod_{i=1}^{D}\Gamma\!\left(a+\frac{1-i}{2}\right),\qquad \Gamma_D(a)=\int_{S\succ 0}\lvert S\rvert^{a-(D+1)/2}\,\mathrm{e}^{-\operatorname{tr}S}\,dS'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "Appendix B (Wishart)"}
+  tags: [special function, Wishart, multivariate]
+  keywords: [multivariate gamma function, multivariate gamma, Gamma_D, normalisation of the Wishart distribution, gamma function of a matrix argument, siegel integral, Wishart normalisation constant]
+  notes: "The integral runs over positive definite D x D matrices. For D = 2 it is sqrt(pi) Gamma(a) Gamma(a - 1/2). SymPy's multigamma(a, D) is the same function."
+- id: ml.wishart_density
+  title: Wishart distribution, density and mean
+  kind: theorem
+  chapter: math.machine_learning
+  section: wishart
+  verification: stated
+  validity: "Lambda a D x D symmetric positive definite matrix; W symmetric positive definite (the scale matrix); degrees of freedom nu > D - 1. For D = 1 it is a gamma distribution with shape nu/2 and scale 2W."
+  statement_latex: '\mathcal W(\Lambda\mid W,\nu)=B(W,\nu)\,\lvert\Lambda\rvert^{(\nu-D-1)/2}\exp\!\left(-\tfrac12\operatorname{tr}(W^{-1}\Lambda)\right),\quad B(W,\nu)=\lvert W\rvert^{-\nu/2}\left(2^{\nu D/2}\,\Gamma_D(\nu/2)\right)^{-1},\quad \mathbb E[\Lambda]=\nu W'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "Appendix B (Wishart)"}
+  tags: [probability, Wishart, precision matrix, conjugate prior]
+  keywords: [Wishart distribution, Wishart density, Wishart mean, scale matrix, degrees of freedom, conjugate prior for the precision matrix, Gaussian-Wishart, sum of outer products of Gaussian vectors]
+  notes: "If x_1..x_nu are independent N(0, W) vectors, the sum of x_n x_n^T is Wishart(W, nu). This is the conjugate prior for the precision matrix of a Gaussian with known mean. Gamma_D is ml.multivariate_gamma."
+- id: ml.wishart_expected_log_det
+  title: Wishart expected log determinant and entropy
+  kind: theorem
+  chapter: math.machine_learning
+  section: wishart
+  verification: stated
+  validity: "Lambda ~ Wishart(W, nu) in D dimensions, nu > D - 1, psi the digamma function, B(W, nu) the normaliser of ml.wishart_density."
+  statement_latex: '\mathbb E[\ln\lvert\Lambda\rvert]=\sum_{i=1}^{D}\psi\!\left(\frac{\nu+1-i}{2}\right)+D\ln 2+\ln\lvert W\rvert,\qquad H[\Lambda]=-\ln B(W,\nu)-\frac{\nu-D-1}{2}\,\mathbb E[\ln\lvert\Lambda\rvert]+\frac{\nu D}{2}'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "Appendix B (Wishart)"}
+  tags: [probability, Wishart, entropy, variational inference]
+  keywords: [Wishart expected log determinant, expected log determinant, E ln det Lambda, digamma sum, Wishart entropy, entropy of the Wishart distribution, variational Gaussian mixture, variational Bayes precision matrix, differential entropy Wishart]
+  notes: "The entropy follows by taking -E[ln p] with E[Lambda] = nu W, so that E[tr(W^{-1} Lambda)] = nu D. The expected log determinant is the term variational Bayes for Gaussian mixtures needs. For D = 1 it is psi(nu/2) + ln 2 + ln W, the expected log of a gamma variable."
+- id: ml.affine_gaussian
+  title: Affine map of a Gaussian vector
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "x ~ N(mu, Sigma) in R^n, A an m x n matrix, b in R^m. A with full row rank gives a density on R^m; otherwise y is a degenerate (singular) Gaussian with no density. Sum of independent Gaussians is the case A = (I, I)."
+  statement_latex: 'x\sim\mathcal N(\mu,\Sigma),\ y=Ax+b\ \Longrightarrow\ y\sim\mathcal N\bigl(A\mu+b,\ A\Sigma A^{\top}\bigr)'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§2.3.3"}
+  tags: [probability, Gaussian, linear transformation]
+  keywords: [affine transformation of a Gaussian, linear transformation of a Gaussian, linear map of a multivariate normal, y = Ax + b, covariance A Sigma A transpose, Gaussian is closed under affine maps, distribution of a linear combination of Gaussians]
+  notes: "Mean and covariance transform this way for any distribution; being Gaussian again is the special property. Use ml.gaussian_conditional_moment for conditioning."
+- id: ml.linear_gaussian_marginal
+  title: Linear Gaussian model, marginal and posterior
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "p(x) = N(x | mu, Lambda^{-1}) and p(y | x) = N(y | Ax + b, L^{-1}), with Lambda and L symmetric positive definite and A fixed."
+  statement_latex: 'p(y)=\mathcal N\bigl(y\mid A\mu+b,\ L^{-1}+A\Lambda^{-1}A^{\top}\bigr),\qquad p(x\mid y)=\mathcal N\bigl(x\mid \Sigma\{A^{\top}L(y-b)+\Lambda\mu\},\ \Sigma\bigr),\quad \Sigma=(\Lambda+A^{\top}LA)^{-1}'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§2.3.3"}
+  tags: [probability, Gaussian, Bayesian inference, machine learning]
+  keywords: [linear Gaussian model, linear Gaussian marginal, marginal of a linear Gaussian model, marginal distribution p(y), posterior of a linear Gaussian model, Bayes theorem for Gaussian variables, Bayesian linear regression predictive, Kalman filter prediction, noise covariance plus A prior covariance A transpose]
+  notes: "The marginal covariance is the noise covariance plus the prior covariance mapped through A (see ml.affine_gaussian). The posterior precision adds the data precision A^T L A to the prior precision; it can be rewritten with the Woodbury identity (matrix.woodbury)."
+- id: ml.factor_analysis_marginal
+  title: Factor analysis marginal covariance
+  kind: theorem
+  chapter: math.machine_learning
+  section: gaussian
+  verification: stated
+  validity: "Latent z ~ N(0, I_M), observation x = W z + mu + eps with eps ~ N(0, Psi) independent of z, Psi diagonal and positive definite. Probabilistic PCA is the case Psi = sigma^2 I."
+  statement_latex: 'x\sim\mathcal N\bigl(\mu,\ C\bigr),\qquad C=WW^{\top}+\Psi'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§12.2.4"}
+  tags: [probability, Gaussian, latent variable, factor analysis]
+  keywords: [factor analysis, factor analysis marginal covariance, W W transpose plus Psi, probabilistic PCA covariance, latent variable model covariance, low rank plus diagonal covariance, uniquenesses, loadings]
+  notes: "A special case of ml.linear_gaussian_marginal with A = W, prior covariance I and noise covariance Psi. The covariance is low rank plus diagonal, so its inverse is cheap by the Woodbury identity (matrix.woodbury)."
+- id: ml.exponential_family
+  title: Exponential family, natural parameters and moments
+  kind: theorem
+  chapter: math.machine_learning
+  section: exponential_family
+  verification: stated
+  validity: "Densities (or mass functions) of the form below with natural parameter eta in the set where the normaliser is finite; differentiation under the integral needs eta in the interior of that set."
+  statement_latex: 'p(x\mid\eta)=h(x)\,g(\eta)\exp\bigl(\eta^{\top}u(x)\bigr),\quad g(\eta)\int h(x)\exp\bigl(\eta^{\top}u(x)\bigr)dx=1,\qquad -\nabla\ln g(\eta)=\mathbb E[u(x)],\quad \nabla\nabla^{\top}\bigl(-\ln g(\eta)\bigr)=\operatorname{Cov}[u(x)]'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§2.4"}
+  tags: [probability, exponential family, sufficient statistics, log partition function]
+  keywords: [exponential family, natural parameters, sufficient statistic, log partition function, log normaliser, cumulant generating function, derivative of log partition gives the mean, moments from the log partition function, canonical form, Bernoulli Gaussian Poisson exponential family]
+  notes: "With A(eta) = -ln g(eta) = ln of the integral of h exp(eta^T u), the gradient of A is the mean of the sufficient statistic u and its Hessian the covariance, so A is convex. Bernoulli: eta = ln(mu/(1-mu)), u = x, g(eta) = 1/(1 + e^eta), and A'(eta) = 1/(1 + e^-eta) = mu. Maximum likelihood sets the average of u(x_n) equal to E[u]."
+- id: ml.kl_empirical_likelihood
+  title: KL divergence from the empirical distribution and maximum likelihood
+  kind: theorem
+  chapter: math.machine_learning
+  section: likelihood
+  verification: stated
+  validity: "Data x_1..x_N with empirical distribution p_hat = (1/N) sum_n delta(x - x_n) (for discrete data p_hat(x) is the relative frequency); a model q_theta with q_theta(x_n) > 0. For continuous data the entropy term of p_hat is infinite but it does not depend on theta, so only the theta-dependent part is meaningful."
+  statement_latex: '\mathrm{KL}(\hat p\,\Vert\,q_\theta)=-H(\hat p)-\frac1N\sum_{n=1}^{N}\ln q_\theta(x_n),\qquad \arg\min_\theta \mathrm{KL}(\hat p\Vert q_\theta)=\arg\max_\theta\sum_{n=1}^{N}\ln q_\theta(x_n)'
+  reference: {source: "C. M. Bishop, Pattern Recognition and Machine Learning (2006)", locator: "§1.6.1"}
+  tags: [probability, maximum likelihood, KL divergence, cross-entropy]
+  keywords: [KL divergence to the empirical distribution, empirical distribution KL, minimizing KL equals maximizing likelihood, maximum likelihood as KL minimisation, cross entropy loss and likelihood, negative log likelihood is cross entropy, forward KL, KL divergence empirical distribution maximum likelihood]
+  notes: "The first term, minus the entropy of the empirical distribution, does not depend on theta, and the second is the average negative log-likelihood, which is the cross-entropy of q_theta under p_hat. Hence minimising the forward KL is maximum likelihood. See ml.kl_gaussians for the divergence between two Gaussians."
+- id: prob.law_of_total_probability
+  title: Law of total probability, expectation and variance
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  validity: "A_1, A_2, ... a finite or countable partition of the sample space with P(A_i) > 0; for the continuous form the joint density exists. The variance form needs finite second moments."
+  statement_latex: 'P(B)=\sum_i P(B\mid A_i)P(A_i),\quad p(y)=\int p(y\mid x)\,p(x)\,dx,\quad \mathbb E[Y]=\mathbb E\bigl[\mathbb E[Y\mid X]\bigr],\quad \operatorname{Var}Y=\mathbb E\bigl[\operatorname{Var}(Y\mid X)\bigr]+\operatorname{Var}\bigl(\mathbb E[Y\mid X]\bigr)'
+  tags: [probability, conditioning, marginalisation, total variance]
+  keywords: [law of total probability, total probability, marginalisation, sum rule, partition of the sample space, law of total expectation, tower property, law of total variance, Eve's law, conditioning on a partition, mixture marginal]
+  notes: "The continuous form is the sum rule: marginalise the joint density p(x, y) = p(y | x) p(x). Combined with Bayes' rule P(A_i | B) = P(B | A_i) P(A_i) / P(B) it gives the posterior over the partition."
+- id: prob.variance_linear_combination
+  title: Variance of a linear combination of random variables
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  validity: "X, Y with finite variances; a, b constants. The covariance term vanishes when X and Y are uncorrelated (in particular when independent)."
+  statement_latex: '\operatorname{Var}(aX+bY)=a^{2}\operatorname{Var}X+b^{2}\operatorname{Var}Y+2ab\operatorname{Cov}(X,Y),\qquad \operatorname{Var}(a^{\top}X)=a^{\top}\Sigma a\ \ge 0'
+  tags: [probability, variance, covariance, linear combination]
+  keywords: [variance of a linear combination, variance of a sum, Var(aX+bY), variance of a weighted sum, covariance term, variance of a difference, portfolio variance, a transpose Sigma a, covariance matrix is positive semidefinite, variance of the sum of correlated variables]
+  notes: "The quadratic form a^T Sigma a is a variance, hence nonnegative for every a, which says the covariance matrix Sigma is positive semidefinite. For uncorrelated variables Var(X + Y) = Var X + Var Y. The bound on the correlation in prob.correlation_bound follows from the case a = 1/sigma_X, b = -/+ 1/sigma_Y."
+- id: prob.correlation_bound
+  title: Cauchy-Schwarz bound on covariance and correlation
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  validity: "X, Y with finite positive variances sigma_X^2, sigma_Y^2."
+  statement_latex: '\lvert\operatorname{Cov}(X,Y)\rvert\le\sigma_X\sigma_Y,\qquad \rho=\frac{\operatorname{Cov}(X,Y)}{\sigma_X\sigma_Y}\in[-1,1],\quad \lvert\rho\rvert=1\iff Y=aX+b\ \text{almost surely}'
+  tags: [probability, correlation, Cauchy-Schwarz]
+  keywords: [correlation coefficient bounded by one, correlation between minus one and one, Cauchy-Schwarz inequality for covariance, absolute correlation at most 1, perfect correlation linear relation, covariance bound, Pearson correlation range]
+  notes: "Proof idea: 0 <= Var(X/sigma_X -/+ Y/sigma_Y) = 2 (1 -/+ rho) by prob.variance_linear_combination. It is the Cauchy-Schwarz inequality for the inner product E[(X - E X)(Y - E Y)]."
+- id: prob.cpd_free_parameters
+  title: Free parameters of a tabular conditional probability table
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  validity: "A discrete variable with r states whose parents have q_1, ..., q_k states, each conditional distribution of the child a free categorical distribution (no parameter tying). The count is of free parameters, so each row sums to one."
+  statement_latex: '\#\text{free parameters of }P(X\mid\mathrm{pa}(X))=(r-1)\prod_{j=1}^{k}q_j,\qquad \#\text{parameters of a Bayesian network}=\sum_{i}(r_i-1)\prod_{j\in\mathrm{pa}(i)}q_j'
+  tags: [probability, Bayesian network, graphical model, parameter count]
+  keywords: [number of free parameters of a conditional probability table, CPD free parameters, CPT parameters, tabular conditional probability distribution, Bayesian network number of parameters, parents configurations times states minus one, number of parameters in a belief network, naive Bayes parameter count]
+  notes: "One row of the table per joint configuration of the parents, each with r - 1 free entries because the row sums to one; a variable with no parents has r - 1. A full joint over n binary variables needs 2^n - 1 parameters; a Bayesian network needs far fewer when the parent sets are small."
+- id: matrix.sherman_morrison
+  title: Sherman-Morrison formula (rank-one update of an inverse)
+  kind: theorem
+  chapter: math.methods
+  section: inversion
+  verification: stated
+  validity: "A an invertible n x n matrix, u and v vectors in R^n (or C^n with the appropriate transposes). A + u v^T is invertible exactly when 1 + v^T A^{-1} u is not zero."
+  statement_latex: '(A+uv^{\top})^{-1}=A^{-1}-\frac{A^{-1}uv^{\top}A^{-1}}{1+v^{\top}A^{-1}u},\qquad \det(A+uv^{\top})=\bigl(1+v^{\top}A^{-1}u\bigr)\det A'
+  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations", locator: "§2.1.4"}
+  tags: [linear algebra, matrix inverse, rank-one update]
+  keywords: [Sherman-Morrison formula, Sherman Morrison, rank one update of an inverse, inverse of a matrix plus an outer product, matrix inversion lemma, rank-1 update, recursive least squares update, matrix determinant lemma]
+  notes: "Special case k = 1, C = 1 of matrix.woodbury. Keep the order of the factors: A^{-1} u is a column and v^T A^{-1} a row. Used for recursive least squares and for updating the inverse of a scatter matrix after one more data point."
+- id: matrix.woodbury
+  title: Woodbury matrix identity
+  kind: theorem
+  chapter: math.methods
+  section: inversion
+  verification: stated
+  validity: "A an invertible n x n matrix, C an invertible k x k matrix, U an n x k and V a k x n matrix, and C^{-1} + V A^{-1} U invertible (equivalently A + U C V invertible). Useful when k is much smaller than n."
+  statement_latex: '(A+UCV)^{-1}=A^{-1}-A^{-1}U\bigl(C^{-1}+VA^{-1}U\bigr)^{-1}VA^{-1},\qquad \det(A+UCV)=\det(C^{-1}+VA^{-1}U)\,\det C\,\det A'
+  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations", locator: "§2.1.4"}
+  tags: [linear algebra, matrix inverse, low-rank update]
+  keywords: [Woodbury matrix identity, Woodbury formula, Sherman-Morrison-Woodbury, matrix inversion lemma, low rank update of an inverse, inverse of low rank plus diagonal, inverse of A plus U C V, inverse of W W transpose plus Psi, inverting a covariance of low rank plus diagonal matrix]
+  notes: "Blocks do not commute, so keep every factor in place. It is the matrix inversion lemma that turns an n x n inversion into a k x k one, for example (W W^T + Psi)^{-1} in factor analysis (ml.factor_analysis_marginal) or the posterior precision of a linear Gaussian model. It can be derived from ml.block_matrix_inverse."
+- id: matrix.covariance_rank_one_update
+  title: Rank-one update of the sample mean and covariance
+  kind: theorem
+  chapter: math.methods
+  section: inversion
+  verification: stated
+  validity: "m_n and S_n the sample mean and the unbiased sample covariance (divisor n - 1) of n >= 2 points, x a new point, d = x - m_n. For the divisor n use M_n = (n - 1) S_n / n."
+  statement_latex: 'm_{n+1}=m_n+\frac{d}{n+1},\qquad S_{n+1}=\frac{n-1}{n}\,S_n+\frac{1}{n+1}\,dd^{\top},\qquad (n S_{n+1})=(n-1)S_n+\frac{n}{n+1}\,dd^{\top}'
+  tags: [statistics, covariance, online update, rank-one update]
+  keywords: [rank-one update of the sample covariance, online covariance update, incremental mean and covariance, Welford update, streaming covariance, update the covariance after one new observation, recursive sample mean, scatter matrix update]
+  notes: "The scatter matrix (n - 1) S_n grows by the rank-one term n/(n+1) d d^T, so the inverse of the scatter follows from matrix.sherman_morrison without a new inversion. Welford's algorithm is this update for the variance."
+- id: hyp.arccosh_log
+  title: Inverse hyperbolic cosine as a logarithm
+  kind: identity
+  chapter: math.hyperbolic
+  section: inverse
+  verification: numeric
+  validity: "x >= 1 gives the real principal value arccosh x = ln(x + sqrt(x^2 - 1)) >= 0. The rule is applied for positive x, where the logarithm form still agrees with the principal branch (for 0 < x < 1 both are the same imaginary number)."
+  rule:
+    id: hyp.arccosh_log
+    lhs: "arccosh(x)"
+    rhs: "log(x + sqrt(x**2 - 1))"
+    variables: [x]
+    conditions: [{variable: x, assumption: positive}]
+  reference: {source: DLMF, locator: "§4.37", url: "https://dlmf.nist.gov/4.37"}
+  tags: [hyperbolic, inverse hyperbolic, logarithm]
+  keywords: [arccosh, arcosh, acosh, inverse hyperbolic cosine, arccosh logarithm form, arccosh x equals ln of x plus square root of x squared minus one, logarithmic form of the inverse hyperbolic cosine]
+  notes: "Capacitance of two parallel cylinders uses arccosh(d/(2a)); for d much larger than a it is close to ln(d/a)."
+- id: hyp.arcsinh_log
+  title: Inverse hyperbolic sine as a logarithm
+  kind: identity
+  chapter: math.hyperbolic
+  section: inverse
+  verification: numeric
+  validity: "x real."
+  rule:
+    id: hyp.arcsinh_log
+    lhs: "arcsinh(x)"
+    rhs: "log(x + sqrt(x**2 + 1))"
+    variables: [x]
+    conditions: [{variable: x, assumption: real}]
+  reference: {source: DLMF, locator: "§4.37", url: "https://dlmf.nist.gov/4.37"}
+  tags: [hyperbolic, inverse hyperbolic, logarithm]
+  keywords: [arcsinh, arsinh, asinh, inverse hyperbolic sine, arcsinh logarithm form, arcsinh x equals ln of x plus square root of x squared plus one, logarithmic form of the inverse hyperbolic sine]

@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -31,6 +32,19 @@ _UNVERIFIED_MARKS = {
     "unchecked": "not checked by Minerva",
     "contradicted": "Minerva says this is wrong",
 }
+
+
+_NUMBER = re.compile(r"\s*[-+]?\s*\d+(?:[.,]\d+)?\s*")
+
+
+def is_lone_formula(latex: str) -> bool:
+    """A formula that is a single symbol or number: it asserts nothing, so it is not a claim to check.
+
+    The symbol rule is the server's own (`loop.is_lone_symbol`, which the chat uses for its evidence
+    percentage); a plain number is added, because `$0$` and `$+1$` name a value, not a statement."""
+    from ..agent.loop import is_lone_symbol
+
+    return is_lone_symbol(latex) or _NUMBER.fullmatch(latex) is not None
 
 
 @dataclass
@@ -77,7 +91,10 @@ def render_reply(message: Mapping[str, Any] | None) -> str:
                 elif kind == "display_math":
                     value = f"$${value}$$"
                 mark = _UNVERIFIED_MARKS.get(str(seg.get("status")))
-                if mark and kind != "text":
+                lone = seg.get("status") == "unchecked" and is_lone_formula(
+                    str(seg.get("value", ""))
+                )
+                if mark and kind != "text" and not lone:
                     value += f" [{mark}]"
                 out.append(value)
             parts.append("".join(out))
@@ -87,23 +104,165 @@ def render_reply(message: Mapping[str, Any] | None) -> str:
     return text or str(message.get("text", ""))
 
 
+MAX_ENTRIES = 5  # handbook entries shown from one search card
+ENTRY_CHARS = 600
+MAX_ROWS = 8  # rows of one list on a card (equations, roots, constants ...)
+ROW_CHARS = 400
+CARD_CHARS = 2400
+
+# Lists of objects a card shows row by row: the key, then the fields that name a row, then its formula.
+_ROW_LISTS = (
+    "equations",
+    "momenta",
+    "accelerations",
+    "constants",
+    "solutions",
+    "roots",
+    "factors",
+    "values",
+    "terms",
+    "domain",
+    "quantities",
+    "sides",
+    "groups",
+)
+_ROW_LABELS = ("coordinate", "label", "name", "variable", "key", "multiplicity")
+_ROW_FORMULAS = (
+    "latex",
+    "exact_latex",
+    "factor_latex",
+    "interval_latex",
+    "coefficient_latex",
+    "dimension_latex",
+    "equation_latex",
+)
+# Lists of LaTeX strings a card shows.
+_FORMULA_LISTS = (
+    "equations_latex",
+    "solved_latex",
+    "conditions_latex",
+    "restrictions_latex",
+    "exact_roots_latex",
+    "components_latex",
+)
+
+
+def _clip(text: str, limit: int) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def _math(text: Any) -> str:
+    return f"${text}$"
+
+
+def render_entries(entries: Sequence[Any]) -> list[str]:
+    """Handbook entries as a reader sees them: title, statement, where it holds, how it was checked."""
+    lines: list[str] = []
+    for entry in list(entries)[:MAX_ENTRIES]:
+        if not isinstance(entry, Mapping):
+            continue
+        parts = [f"- {entry.get('title') or entry.get('id') or 'entry'}"]
+        if entry.get("statement_latex"):
+            parts.append(_math(entry["statement_latex"]))
+        if entry.get("validity"):
+            parts.append(f"Holds when: {_clip(entry['validity'], 300)}")
+        if entry.get("conditions"):
+            conditions = entry["conditions"]
+            joined = (
+                "; ".join(str(c) for c in conditions)
+                if isinstance(conditions, list)
+                else str(conditions)
+            )
+            parts.append(f"Conditions: {_clip(joined, 200)}")
+        if entry.get("verification"):
+            parts.append(f"(verification level: {entry['verification']})")
+        reference = entry.get("reference")
+        if isinstance(reference, Mapping) and reference.get("source"):
+            where = reference["source"] + (
+                f", {reference['locator']}" if reference.get("locator") else ""
+            )
+            parts.append(f"Source: {where}")
+        lines.append(_clip(" ".join(parts), ENTRY_CHARS))
+    if len(entries) > MAX_ENTRIES:
+        lines.append(f"- ({len(entries) - MAX_ENTRIES} more entries not shown)")
+    return lines
+
+
+def _rows(data: Mapping[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for key in _ROW_LISTS:
+        rows = data.get(key)
+        if not isinstance(rows, list):
+            continue
+        for row in rows[:MAX_ROWS]:
+            if not isinstance(row, Mapping):
+                continue
+            formula = next((row[f] for f in _ROW_FORMULAS if row.get(f)), None)
+            if formula is None and row.get("decimal"):
+                formula = row["decimal"]
+            if formula is None:
+                continue
+            if isinstance(formula, list):
+                formula = ", ".join(str(f) for f in formula)
+            label = next((str(row[f]) for f in _ROW_LABELS if row.get(f)), "")
+            lines.append(_clip(f"- {label + ': ' if label else ''}{_math(formula)}", ROW_CHARS))
+    for key in _FORMULA_LISTS:
+        rows = data.get(key)
+        if isinstance(rows, list):
+            lines += [_clip(f"- {_math(r)}", ROW_CHARS) for r in rows[:MAX_ROWS] if r]
+    return lines
+
+
 def render_card(card: Mapping[str, Any]) -> str:
+    """A result card as a person sees it: the title and status, the result, and the rows, verdict, conditions
+    and handbook entries the panel lists below it. Plain text with LaTeX in `$...$`, capped in length."""
     data = card.get("data") or {}
-    raw = data.get("result")
-    nested: dict[str, Any] = raw if isinstance(raw, dict) else {}
-    status = data.get("status") or nested.get("status")
-    result = next((data[k] for k in _RESULT_FIELDS if data.get(k)), None) or next(
-        (nested[k] for k in _RESULT_FIELDS if nested.get(k)), None
-    )
+    nested_parts = [data[k] for k in ("result", "report") if isinstance(data.get(k), dict)]
+    merged: dict[str, Any] = {**data}
+    for nested in nested_parts:
+        merged.update({k: v for k, v in nested.items() if v not in (None, "", [], {})})
+    status = merged.get("status")
+    result = next((merged[k] for k in _RESULT_FIELDS if merged.get(k)), None)
     line = f"[Minerva result card: {card.get('title', card.get('type', 'result'))}"
     if status:
         line += f" (status: {status})"
     line += "]"
     if result:
-        line += f" ${result}$"
+        line += f" {_math(result)}"
     elif card.get("type") == "error" and data.get("message"):
         line += f" {data['message']}"
-    return line
+    details: list[str] = []
+    if merged.get("verdict"):
+        details.append(f"Verdict: {merged['verdict']}")
+    if merged.get("lhs_latex") and merged.get("rhs_latex"):
+        relation = merged.get("relation") or "="
+        details.append(
+            f"Sides: {_math(merged['lhs_latex'])} {_math(relation)} {_math(merged['rhs_latex'])}"
+        )
+    if merged.get("method_text"):
+        details.append(f"Method: {_clip(merged['method_text'], ROW_CHARS)}")
+    counter = merged.get("counterexample")
+    if counter:
+        details.append(f"Counterexample: {_clip(json.dumps(counter, default=str), ROW_CHARS)}")
+    if merged.get("condition"):
+        details.append(f"Condition: {_clip(merged['condition'], ROW_CHARS)}")
+    explains = (status and status != "ok") or merged.get("verdict") or not result
+    if explains and merged.get("message") and card.get("type") != "error":
+        details.append(f"Note: {_clip(merged['message'], ROW_CHARS)}")
+    details += _rows(merged)
+    entries = data.get("entries")
+    if isinstance(entries, list):
+        if entries:
+            details.append(f"Handbook entries found ({len(entries)}):")
+            details += render_entries(entries)
+        elif card.get("type") == "entries":
+            details.append("No handbook entry matched.")
+    return _clip_card("\n".join([line, *details]))
+
+
+def _clip_card(text: str) -> str:
+    return text if len(text) <= CARD_CHARS else text[: CARD_CHARS - 3] + "..."
 
 
 class MinervaHttpError(RuntimeError):

@@ -24,6 +24,7 @@ caller and never logged (`test_counterexample_privacy.py`).
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 import sympy as sp
@@ -102,6 +103,18 @@ def _parse_diagnostic(
     return None
 
 
+_INEQUALITY_SIGN = re.compile(r"\\(?:le|ge|leq|geq|neq|ne)(?![a-zA-Z])|[<>]")
+_NOT_AN_INEQUALITY = (
+    "This is an inequality, not an equation: check_identity takes one equation with a single `=`. Use "
+    "check_inequality with the inequality as `latex` and the interval of each variable in `domain` "
+    "(or a sign in `assumptions`); the domain is the user's, never assumed."
+)
+
+
+def _has_inequality_sign(latex: str) -> bool:
+    return _INEQUALITY_SIGN.search(latex) is not None
+
+
 def check_identity(
     latex: str,
     assumptions: dict[str, list[str]],
@@ -117,7 +130,9 @@ def check_identity(
         return IdentityResult(
             status=Status.PARSE_ERROR,
             input_latex=latex,
-            message="Send one equation with a single `=`, for example `\\sin^2 x + \\cos^2 x = 1`.",
+            message=_NOT_AN_INEQUALITY
+            if _has_inequality_sign(latex)
+            else "Send one equation with a single `=`, for example `\\sin^2 x + \\cos^2 x = 1`.",
         )
     if claim.status == "unparsed":
         return IdentityResult(

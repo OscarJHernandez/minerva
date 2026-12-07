@@ -14,6 +14,7 @@
   sections:
     - {id: polynomial, title: Polynomial equations}
     - {id: matrix, title: Matrix exponentials and noncommuting products}
+    - {id: inversion, title: Matrix inversion identities and rank-one updates}
 - id: math.exp_log
   book: mathematics
   title: Exponentials and logarithms
@@ -39,6 +40,7 @@
     - {id: addition, title: Addition formulas}
     - {id: products, title: Products and sums}
     - {id: powers, title: Powers of sinh and cosh}
+    - {id: inverse, title: Inverse hyperbolic functions}
 - id: math.derivatives
   book: mathematics
   title: Derivatives
@@ -78,11 +80,14 @@
     - {id: generalisation, title: Bias and variance}
     - {id: inequalities, title: Tail-probability inequalities}
     - {id: gaussian, title: Multivariate Gaussian and block matrices}
+    - {id: wishart, title: Wishart distribution and the multivariate gamma function}
+    - {id: exponential_family, title: Exponential family}
 - id: math.special_functions
   book: mathematics
   title: Special functions
   sections:
     - {id: gamma, title: Gamma function}
+    - {id: bessel, title: Bessel functions}
 - id: math.tensors
   book: mathematics
   title: Tensor calculus
@@ -112,7 +117,13 @@
     - {id: inequalities, title: Probability inequalities}
     - {id: testing, title: Multiple testing}
     - {id: information, title: Information theory}
+    - {id: basics, title: Basic rules and graphical models}
 - {id: math.group_theory, book: mathematics, title: Group theory, planned: true}
+- id: math.plane_geometry
+  book: mathematics
+  title: Plane geometry
+  sections:
+    - {id: loci, title: Loci}
 - id: math.differential_geometry
   book: mathematics
   title: Differential geometry
@@ -126,6 +137,7 @@
   title: Classical mechanics
   sections:
     - {id: dynamics, title: Dynamics and oscillations}
+    - {id: collisions, title: Collisions}
     - {id: variational, title: Variational principles and conservation laws}
 - id: physics.methods
   book: physics
@@ -157,6 +169,11 @@
     - {id: lattice, title: Chains and lattices}
     - {id: quantum-statistics, title: Quantum occupation statistics}
     - {id: approximations, title: Approximations and limits}
+- id: physics.fluids
+  book: physics
+  title: Fluids and surfaces
+  sections:
+    - {id: capillarity, title: Surface tension and capillarity}
 - id: physics.quantum
   book: physics
   title: Quantum mechanics

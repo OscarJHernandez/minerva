@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     # call on a hard problem, and a 180 s turn cut such answers off (tutor QA, 2026-12-06).
     agent_max_seconds_thinking: float = Field(default=420.0, gt=0, le=900)
     agent_max_tool_calls: int = Field(default=12, ge=1, le=40)
+    # One model call may reason for at most this long before it writes or calls a tool; then it is asked again
+    # with thinking off (tutor QA 2026-12-07: calls that thought past ~230 s never answered).
+    agent_max_thinking_seconds: float = Field(default=180.0, gt=0, le=900)
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.

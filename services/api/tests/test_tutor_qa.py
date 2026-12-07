@@ -484,7 +484,7 @@ ASSISTANT = {
             "kind": "text",
             "segments": [
                 {"type": "text", "value": "Hello "},
-                {"type": "math", "value": "x", "status": "unchecked"},
+                {"type": "math", "value": "x = 1", "status": "unchecked"},
             ],
         }
     ],
@@ -550,7 +550,7 @@ def test_http_minerva_register_and_stream(monkeypatch: pytest.MonkeyPatch) -> No
     assert paths[:3] == ["POST /v1/auth/login", "POST /v1/auth/register", "GET /v1/chat/status"]
     assert len(sent[0]["content"]) == 4000
     assert reply.error == "" and reply.message == ASSISTANT
-    assert reply.text == "Hello $x$ [not checked by Minerva]"
+    assert reply.text == "Hello $x = 1$ [not checked by Minerva]"
     assert reply.model == {"name": "qwen-test"}
 
 
@@ -708,7 +708,10 @@ def synthetic_session() -> session.Session:
                 "kind": "text",
                 "segments": [
                     {"type": "text", "value": "a", "status": None},
-                    {"type": "math", "value": "x", "status": "unchecked"},
+                    {"type": "math", "value": "x^2 = 1", "status": "unchecked"},
+                    {"type": "math", "value": "\\eta_{11}", "status": "unchecked"},
+                    {"type": "math", "value": "u", "status": "unchecked"},
+                    {"type": "math", "value": "0", "status": "unchecked"},
                     {"type": "math", "value": "y", "status": "contradicted"},
                 ],
             }
@@ -728,7 +731,8 @@ def test_counters_and_deterministic_categories() -> None:
     assert c["tool_calls"] == 2 and c["tools"] == {"differentiate": 1, "simplify": 1}
     assert c["tool_statuses"] == {"ok": 1, "parse_error": 1} and c["tool_failures"] == 1
     assert c["accepted_results"] == 1 and c["error_categories"] == {"parse": 1}
-    assert c["unchecked_formulas"] == 1 and c["contradicted_formulas"] == 1
+    assert c["unchecked_formulas"] == 1 and c["unchecked_symbols"] == 3
+    assert c["formula_marks"]["unchecked"] == 4 and c["contradicted_formulas"] == 1
     assert c["stop_reasons"] == {"step_limit": 1} and c["early_stops"] == 1
     assert c["student_turns"] == 1 and c["minerva_turns"] == 1 and c["max_turn_seconds"] == 70.0
     cats = session.deterministic_categories(c)
@@ -1267,3 +1271,140 @@ def test_a_pool_refuses_hosts_with_different_weights() -> None:
 def test_turn_seconds_follow_the_server_default() -> None:
     args = cli._parser().parse_args(["run", "--think", "--dry-run"])
     assert args.turn_seconds is None  # resolved to 420 with --think, 180 without, in _backends
+
+
+def test_lone_formula_follows_the_servers_rule_plus_numbers() -> None:
+    for lone in ("u", r"\eta_{11}", "x_1", r"\dot{\phi}", "p'", "0", "-1", "+ 1", "2.5"):
+        assert minerva.is_lone_formula(lone), lone
+    for claim in ("x_u = 1", "x^2", "a>0", "|a|", r"\frac{1}{2}", "f(x)", "ab"):
+        assert not minerva.is_lone_formula(claim), claim
+
+
+def test_lone_symbols_are_not_marked_unchecked_for_the_student() -> None:
+    message = {
+        "blocks": [
+            {
+                "kind": "text",
+                "segments": [
+                    {"type": "math", "value": "u", "status": "unchecked"},
+                    {"type": "math", "value": "u = 2", "status": "unchecked"},
+                ],
+            }
+        ]
+    }
+    out = render_reply(message)
+    assert "$u$ [" not in out and "$u = 2$ [not checked by Minerva]" in out
+
+
+def test_scores_without_unchecked_symbols_still_load(tmp_path: Path) -> None:
+    sc = metrics.score(synthetic_session(), None)
+    assert sc.unchecked_symbols == 3 and sc.unchecked_formulas == 1
+    import dataclasses
+
+    old = dataclasses.asdict(sc)
+    del old["unchecked_symbols"]
+    loaded = metrics.SessionScore(**json.loads(json.dumps(old)))
+    assert loaded.unchecked_symbols == 0
+    text = report._formula_marks([sc, loaded])
+    assert any("| Unchecked claims | Lone symbols |" in line for line in text)
+    assert any(line.endswith("| 2 | 3 | 2 |") for line in text)
+
+
+HANDBOOK_CARD = {
+    "type": "entries",
+    "tool": "search_handbook",
+    "title": "Handbook: sheet of charge",
+    "data": {
+        "query": "sheet of charge",
+        "entries": [
+            {
+                "id": "em.maxwell.gauss",
+                "title": "Gauss's law (differential form, SI)",
+                "kind": "equation",
+                "statement_latex": r"\nabla\cdot\mathbf{E} = \frac{\rho}{\varepsilon_0}",
+                "validity": "Fields differentiable; vacuum permittivity.",
+                "verification": "dimensional",
+                "reference": {
+                    "source": "Griffiths, Introduction to Electrodynamics",
+                    "locator": "chapter 7",
+                    "url": None,
+                },
+            },
+            {
+                "id": "em.long",
+                "title": "Long",
+                "statement_latex": "x",
+                "validity": "word " * 400,
+                "verification": "stated",
+                "reference": None,
+            },
+        ]
+        + [{"id": f"e{i}", "title": f"Extra {i}", "statement_latex": "y"} for i in range(6)],
+    },
+}
+
+
+def test_render_card_shows_handbook_entry_contents() -> None:
+    out = minerva.render_card(HANDBOOK_CARD)
+    assert "Gauss's law (differential form, SI)" in out
+    assert r"$\nabla\cdot\mathbf{E} = \frac{\rho}{\varepsilon_0}$" in out
+    assert "Holds when: Fields differentiable; vacuum permittivity." in out
+    assert "verification level: dimensional" in out and "verification level: stated" in out
+    assert "Source: Griffiths, Introduction to Electrodynamics, chapter 7" in out
+    lines = out.splitlines()
+    entry_lines = [ln for ln in lines if ln.startswith("- ")]
+    assert len(entry_lines) == 5 + 1  # five entries and the "more entries" note
+    assert all(len(ln) <= minerva.ENTRY_CHARS for ln in entry_lines)
+    assert "(3 more entries not shown)" in out
+    assert len(out) <= minerva.CARD_CHARS
+
+
+def test_render_card_empty_search_and_row_cards() -> None:
+    empty = minerva.render_card(
+        {"type": "entries", "title": "Handbook: x", "data": {"entries": []}}
+    )
+    assert "No handbook entry matched." in empty
+    lag = {
+        "type": "lagrangian",
+        "title": "Lagrangian",
+        "data": {
+            "report": {
+                "status": "ok",
+                "equations": [{"coordinate": "theta_1", "latex": r"\ddot{\theta_1} = 0"}],
+                "momenta": [{"coordinate": "theta_1", "latex": "p = m"}],
+            }
+        },
+    }
+    out = minerva.render_card(lag)
+    assert r"- theta_1: $\ddot{\theta_1} = 0$" in out and "- theta_1: $p = m$" in out
+    ident = {
+        "type": "identity",
+        "title": "Is it an identity?",
+        "data": {
+            "status": "ok",
+            "verdict": "not_identity",
+            "lhs_latex": "a",
+            "rhs_latex": "b",
+            "message": "not an identity",
+            "counterexample": {"point": {"x": "2"}},
+        },
+    }
+    out = minerva.render_card(ident)
+    assert (
+        "Verdict: not_identity" in out
+        and "Counterexample:" in out
+        and "Note: not an identity" in out
+    )
+    ineq = {
+        "type": "inequality",
+        "title": "Is the inequality true?",
+        "data": {
+            "status": "ok",
+            "verdict": "proved",
+            "method_text": "exact real-root isolation",
+            "domain": [{"variable": "x", "interval_latex": r"(0, \infty)"}],
+        },
+    }
+    out = minerva.render_card(ineq)
+    assert "Verdict: proved" in out and "Method: exact real-root isolation" in out
+    assert r"- x: $(0, \infty)$" in out

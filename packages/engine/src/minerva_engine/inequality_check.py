@@ -531,6 +531,20 @@ def _prove_positive_substitution(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _O
                     "the domain mapped onto positive symbols (x = a + u, x = b - u or x = a + (b - a) u / (1 + u)) "
                     "turns the difference into a ratio of polynomials whose coefficients all have one sign",
                 )
+            sn = None  # the certificate below decides the numerator instead
+        if sn is None and sd is not None and sd != 0:
+            deadline = time.monotonic() + CERT_SECONDS
+            target = sp.expand(num * sd)
+            cert = _orthant_certificate(target, gens, strict, deadline)
+            if cert is None and not strict:
+                cert = _cone_certificate(target, gens, deadline)
+            if cert is not None:
+                return _Outcome(
+                    "proved",
+                    cert[0],
+                    "the domain mapped onto positive symbols turns the difference into a ratio of polynomials "
+                    f"whose denominator has coefficients of one sign; for the numerator: {cert[1]}",
+                )
     try:
         verdict = sub.is_positive if strict else sub.is_nonnegative
     except (TypeError, ValueError, RecursionError):
@@ -542,6 +556,188 @@ def _prove_positive_substitution(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _O
             "SymPy's assumptions system proves the sign of the difference with the variables mapped onto positive symbols",
         )
     return None
+
+
+# --- method: certificates on the nonnegative orthant (Polya, AM-GM circuits, ordered cones) -------------
+# Every certificate below is an exact identity checked by expansion: a polynomial P in positive symbols is a sum
+# of monomials with nonnegative rational coefficients plus terms `sum_i m_i - k m` (equal-weight AM-GM: the mean of
+# the exponents of m_1..m_k is the exponent of m), and each such term is >= 0 where the symbols are > 0. The float LP
+# that finds the weights only proposes: the weights are then solved exactly over the rationals and re-checked.
+POLYA_MAX_N = 12
+POLYA_MAX_TERMS = 4000
+CERT_SECONDS = 4.0
+MAX_CERT_TERMS = 400
+
+_Mono = tuple[int, ...]
+
+
+def _exponent_dict(expr: sp.Expr, gens: list[sp.Symbol]) -> dict[_Mono, sp.Rational] | None:
+    try:
+        poly = sp.Poly(expr, *gens)
+    except sp.PolynomialError:
+        return None
+    if not (poly.domain.is_ZZ or poly.domain.is_QQ):
+        return None
+    return {m: sp.Rational(c) for m, c in poly.terms() if c != 0}
+
+
+def _polya(terms: dict[_Mono, sp.Rational], n: int, deadline: float) -> tuple[int, bool] | None:
+    """Multiply by (x_1 + ... + x_n)^N until every coefficient is >= 0; the polynomial is homogenised with an extra
+    variable first (x_0 = 1 is a point of the open orthant, so the form being > 0 there is the claim).
+    Returns (N, homogenised) or None. Integer arithmetic on the coefficients scaled by a positive common factor."""
+    scale = sp.ilcm(*[sp.Rational(c).q for c in terms.values()])
+    ints = {m: int(c * scale) for m, c in terms.items()}
+    degrees = {sum(m) for m in terms}
+    homogenised = len(degrees) > 1
+    top = max(degrees)
+    current = {(top - sum(m), *m): c for m, c in ints.items()} if homogenised else dict(ints)
+    width = n + 1 if homogenised else n
+    for step in range(POLYA_MAX_N + 1):
+        if min(current.values()) >= 0:
+            return step, homogenised
+        if step == POLYA_MAX_N or time.monotonic() > deadline:
+            return None
+        nxt: dict[_Mono, int] = {}
+        for m, c in current.items():
+            for i in range(width):
+                k = (*m[:i], m[i] + 1, *m[i + 1 :])
+                nxt[k] = nxt.get(k, 0) + c
+        current = {m: c for m, c in nxt.items() if c != 0}
+        if len(current) > POLYA_MAX_TERMS:
+            return None
+    return None
+
+
+def _circuits(terms: dict[_Mono, sp.Rational]) -> list[tuple[_Mono, tuple[_Mono, ...]]]:
+    """Equal-weight AM-GM circuits (target a monomial with a negative coefficient, 2 or 3 members with a positive one)."""
+    positive = [m for m, c in terms.items() if c > 0]
+    positive_set = set(positive)
+    negative = {m for m, c in terms.items() if c < 0}
+    found: list[tuple[_Mono, tuple[_Mono, ...]]] = []
+    for a, b in itertools.combinations(positive, 2):
+        s = tuple(x + y for x, y in zip(a, b, strict=True))
+        if all(v % 2 == 0 for v in s):
+            target = tuple(v // 2 for v in s)
+            if target in negative:
+                found.append((target, (a, b)))
+        for c in positive:
+            if c <= b:
+                continue
+            s3 = tuple(x + y + z for x, y, z in zip(a, b, c, strict=True))
+            if all(v % 3 == 0 for v in s3):
+                target = tuple(v // 3 for v in s3)
+                if target in negative:
+                    found.append((target, (a, b, c)))
+    del positive_set
+    return found
+
+
+def _amgm_certificate(terms: dict[_Mono, sp.Rational], deadline: float) -> bool | None:
+    """True for a certificate whose leftover monomials are not all zero (strict on the open orthant), False for one
+    with none (non-strict only), None for no certificate."""
+    import numpy as np
+    from scipy.optimize import linprog
+
+    if len(terms) > MAX_CERT_TERMS:
+        return None
+    circuits = _circuits(terms)
+    if not circuits or time.monotonic() > deadline:
+        return None
+    monos = sorted(terms)
+    row = {m: i for i, m in enumerate(monos)}
+    cols: list[dict[int, int]] = []
+    for i in range(len(monos)):  # leftover monomial: coefficient 1 at its own exponent
+        cols.append({i: 1})
+    for target, members in circuits:
+        col = {row[m]: 1 for m in members}
+        col[row[target]] = -len(members)
+        cols.append(col)
+    a = np.zeros((len(monos), len(cols)))
+    for j, col in enumerate(cols):
+        for i, v in col.items():
+            a[i, j] = v
+    b = np.array([float(terms[m]) for m in monos])
+    result = linprog(np.zeros(len(cols)), A_eq=a, b_eq=b, bounds=(0, None))
+    if result.status != 0 or result.x is None:
+        return None
+    support = [j for j, v in enumerate(result.x) if v > 1e-9]
+    exact = sp.zeros(len(monos), len(support))
+    for k, j in enumerate(support):
+        for i, v in cols[j].items():
+            exact[i, k] = v
+    try:
+        solution, params = exact.gauss_jordan_solve(sp.Matrix([terms[m] for m in monos]))
+    except ValueError:
+        return None
+    solution = solution.subs({p: 0 for p in params})
+    if any(v < 0 for v in solution):
+        return None
+    # the identity, recomputed from the weights alone
+    total: dict[_Mono, sp.Rational] = {}
+    for k, j in enumerate(support):
+        for i, v in cols[j].items():
+            total[monos[i]] = total.get(monos[i], sp.Integer(0)) + v * solution[k]
+    if any(total.get(m, sp.Integer(0)) != terms[m] for m in monos):
+        return None
+    leftover = sum(solution[k] for k, j in enumerate(support) if j < len(monos))
+    return bool(leftover > 0)
+
+
+def _orthant_certificate(
+    expr: sp.Expr, gens: list[sp.Symbol], strict: bool, deadline: float
+) -> tuple[str, str] | None:
+    """A certificate that `expr >= 0` (`> 0` if strict) where every symbol of `gens` is > 0, or None."""
+    terms = _exponent_dict(expr, gens)
+    if not terms:
+        return None
+    if all(c > 0 for c in terms.values()) or (not strict and all(c >= 0 for c in terms.values())):
+        return ("positive_coefficients", "every coefficient is nonnegative")
+    found = _polya(terms, len(gens), deadline)
+    if found is not None:
+        steps, homogenised = found
+        return (
+            "polya",
+            f"after {'homogenising with an extra variable and ' if homogenised else ''}multiplying by "
+            f"(u_1 + ... + u_n)^{steps} every coefficient is nonnegative, so each monomial is >= 0 on the orthant",
+        )
+    strictly = _amgm_certificate(terms, deadline)
+    if strictly is not None and (strictly or not strict):
+        return (
+            "amgm_circuits",
+            "the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms "
+            "m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights",
+        )
+    return None
+
+
+def _cone_certificate(
+    expr: sp.Expr, gens: list[sp.Symbol], deadline: float
+) -> tuple[str, str] | None:
+    """Non-strict only: split the orthant by the order of the symbols (u_(1) <= ... <= u_(n), each ordered cone is
+    the image of the orthant under u_(k) = v_1 + ... + v_k) and certify the polynomial in v on every cone."""
+    if len(gens) < 2 or len(gens) > 4:
+        return None
+    methods: set[str] = set()
+    for perm in itertools.permutations(gens):
+        if time.monotonic() > deadline:
+            return None
+        v = [sp.Symbol(f"v{i}", positive=True) for i in range(len(gens))]
+        total: sp.Expr = sp.Integer(0)
+        subs: dict[sp.Symbol, sp.Expr] = {}
+        for symbol, step in zip(perm, v, strict=True):
+            total = total + step
+            subs[symbol] = total
+        sub = sp.expand(expr.xreplace(subs))
+        cert = _orthant_certificate(sub, v, False, deadline)
+        if cert is None:
+            return None
+        methods.add(cert[0])
+    return (
+        "ordered_cones",
+        "the orthant is covered by the "
+        f"{len(list(itertools.permutations(gens)))} cones u_(1) <= ... <= u_(n); on each, u_(k) = v_1 + ... + v_k "
+        f"with v > 0 and the polynomial in v is certified ({', '.join(sorted(methods))})",
+    )
 
 
 # --- method: monotone pieces (one variable) ------------------------------------------------------------

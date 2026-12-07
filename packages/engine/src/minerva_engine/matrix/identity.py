@@ -29,7 +29,7 @@ from ..models import Limits, Status
 from ..notation.models import InputCode, InputDiagnostic, InputReading
 from . import mexpr as mx
 from .gradient import Singular, ev_m, ev_s
-from .input_reading import read_identity_symbol, read_matrix_text
+from .input_reading import read_bold_names, read_identity_symbol, read_matrix_text
 from .models import (
     MatrixCalculusInput,
     MatrixCalculusResult,
@@ -153,6 +153,7 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
             reason="unsupported_form",
             status=Status.UNSUPPORTED,
         )
+    data, notes_bold = read_bold_names(data)
     names = {d.name for d in data.matrices}
     text, notes_read = read_matrix_text(
         data.expression.input, names, set(data.expression.assumptions)
@@ -163,7 +164,7 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
         data.expression.assumptions,
         lambda candidate: _reads(candidate, data),
     )
-    notes = (*notes_read, *notes_identity)
+    notes = (*notes_bold, *notes_read, *notes_identity)
     scalar_flags = [
         (d.name, [a for a in data.expression.assumptions.get(d.name, []) if a != "noncommutative"])
         for d in data.matrices
@@ -185,7 +186,18 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
     return changed, InputReading(format="text", normalizations=list(notes))
 
 
-_SCALAR_NODES = (mx.Num, mx.Sym, mx.Tr, mx.Det, mx.LogDet, mx.AsScalar, mx.SAdd, mx.SMul, mx.SPow)
+_SCALAR_NODES = (
+    mx.Num,
+    mx.Sym,
+    mx.Tr,
+    mx.Det,
+    mx.LogDet,
+    mx.AsScalar,
+    mx.SAdd,
+    mx.SMul,
+    mx.SPow,
+    mx.SFun,
+)
 
 
 def _reads(text: str, data: MatrixCalculusInput) -> bool:
@@ -348,7 +360,7 @@ def _walk(node: object):  # type: ignore[no-untyped-def]
         case mx.Scale(c, a):
             yield from _walk(c)
             yield from _walk(a)
-        case mx.SPow(b, _):
+        case mx.SPow(b, _) | mx.SFun(_, b):
             yield from _walk(b)
 
 
@@ -507,7 +519,8 @@ class _Side:
             | mx.AsScalar
             | mx.SAdd
             | mx.SMul
-            | mx.SPow,
+            | mx.SPow
+            | mx.SFun,
         )
 
 

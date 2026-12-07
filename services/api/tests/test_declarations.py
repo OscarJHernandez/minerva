@@ -459,3 +459,70 @@ def test_a_vector_name_gets_the_vector_wording_in_the_claim_check(engine_ctx: To
     assert prose and as_vector[0].status == as_matrix[0].status == "unverified"
     assert "vector" in as_vector[0].detail and "matrix" not in as_vector[0].detail
     assert "matrix" in as_matrix[0].detail
+
+
+# -- QA 33_024: a vector named only by its bold spelling does not make the bare letter a vector -------
+PLANE = (
+    r"We're told that the equation $\mathbf{k}\cdot\mathbf{r} = \text{constant}$ describes a plane "
+    r"normal to the vector $\mathbf{k}$, passing through some point $(x_0, y_0, z_0)$."
+)
+WAVE = r"\exp(\imaginaryI (k_x x + k_y y + k_z z))"
+
+
+def _tools_context(engine_ctx: ToolContext, text: str) -> ToolContext:
+    from minerva_api.agent.turn_context import _declaration_inputs, declarations_of
+
+    found = declarations_of(*_declaration_inputs(_rows(("user", text)), ""))  # type: ignore[arg-type]
+    return ToolContext(
+        engine=engine_ctx.engine,
+        kb=engine_ctx.kb,
+        matrices=frozenset(found.declared_for_tools),
+        matrix_sources=dict(found.declared_for_tools),
+        vector_names=found.vector_kind_names,
+    )
+
+
+def test_a_bold_vector_leaves_the_bare_letter_and_its_components_to_the_tools(
+    engine_ctx: ToolContext,
+) -> None:
+    from minerva_api.agent.turn_context import _declaration_inputs, declarations_of
+
+    ctx = _tools_context(engine_ctx, PLANE)
+    assert "k" not in ctx.matrices
+    ok = execute("differentiate", {"latex": WAVE, "variables": [{"name": "x", "order": 2}]}, ctx)
+    assert ok.status == "ok", ok.for_model
+    # the claim checker still knows k is a vector
+    found = declarations_of(*_declaration_inputs(_rows(("user", PLANE)), ""))  # type: ignore[arg-type]
+    assert "k" in found.prior_vectors
+    # a wrong twin is not made right: the bold spelling itself is still not computed by a scalar tool
+    bold = execute(
+        "simplify",
+        {"latex": r"\mathbf{k}\cdot\mathbf{r} - (k_x x + k_y y + k_z z)", "goal": "simplify"},
+        ctx,
+    )
+    assert bold.status != "ok", bold.for_model
+
+
+def test_a_sentence_that_ties_the_bare_name_to_vector_still_blocks_scalar_calls(
+    engine_ctx: ToolContext,
+) -> None:
+    ctx = _tools_context(engine_ctx, "Let k be a vector.")
+    assert "k" in ctx.matrices and "k" in ctx.vector_names
+    refused = execute("simplify", {"latex": r"k^2 + 1", "goal": "expand"}, ctx)
+    assert refused.status == "error" and "declared as a matrix" in refused.for_model
+    # its components are different symbols, so they are computed ...
+    comps = execute("simplify", {"latex": r"(k_x + k_y)^2", "goal": "expand"}, ctx)
+    assert comps.status == "ok", comps.for_model
+    # ... but another subscript may be the vector itself indexed, and is refused
+    assert execute("simplify", {"latex": r"k_i^2 + 1", "goal": "expand"}, ctx).status == "error"
+
+
+def test_a_declared_matrix_still_covers_its_subscripted_names(engine_ctx: ToolContext) -> None:
+    ctx = ToolContext(
+        engine=engine_ctx.engine,
+        kb=engine_ctx.kb,
+        matrices=frozenset({"A"}),
+        matrix_sources={"A": "your message: «Let A be a matrix.»"},
+    )
+    assert execute("simplify", {"latex": r"A_x^2 + 1", "goal": "expand"}, ctx).status == "error"
+    assert execute("simplify", {"latex": r"A_1^2 + 1", "goal": "expand"}, ctx).status == "error"

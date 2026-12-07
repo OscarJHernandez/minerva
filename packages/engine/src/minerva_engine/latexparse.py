@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from .build import FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
+from .build import BESSEL_LETTERS, FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
@@ -131,6 +131,9 @@ def _tokenize(source: str) -> list[Token]:
                 continue
             if name in _IGNORED_SIZERS:
                 continue
+            if name in {"lvert", "rvert", "vert"}:
+                tokens.append(Token("op", "|"))  # `\\lvert x \\rvert` is `|x|`
+                continue
             name = {"{": "lbrace", "}": "rbrace"}.get(name, name)
             tokens.append(Token("cmd", name))
         else:
@@ -138,6 +141,16 @@ def _tokenize(source: str) -> list[Token]:
     tokens.append(Token("end", ""))
     return tokens
 
+
+# `\\tilde{X}` and friends: a decoration is part of the symbol's name (`X_tilde`). `\\dot` is a velocity and `\\bar` is
+# deliberately refused as ambiguous, so neither is here.
+_DECORATIONS = {
+    "tilde": "tilde",
+    "widetilde": "tilde",
+    "hat": "hat",
+    "widehat": "hat",
+    "check": "check",
+}
 
 # Spellings of the standard deviation read by `check_units` (`moment_notation`).
 _STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
@@ -655,6 +668,9 @@ class _Parser:
     def _command(self, name: str) -> sp.Expr:
         self.advance()
         if name == "pi":
+            if self.cur.kind == "op" and self.cur.text == "_":
+                # `\pi_c` is an indexed symbol (a class prior), never the constant: pi has no subscript
+                return self._symbol_with_subscript("pi", greek=True)
             return sp.pi
         if name == "lbrace":  # \\{ ... \\} (also \\lbrace, \\rbrace) groups like parentheses
             value = self.expr()
@@ -670,6 +686,19 @@ class _Parser:
             return self._mathrm(name)
         if name in {"Re", "Im"}:
             return self._complex_part(name)
+        if name in {"lVert", "rVert", "Vert", "|"}:
+            raise ParseError(
+                f"a norm (\\{name}) is not read: it may be a vector, matrix or function norm, which this "
+                "operation does not compute; for the absolute value of a scalar write |x| or \\lvert x \\rvert"
+            )
+        if name == "abs":
+            if self.cur.kind == "op" and self.cur.text == "{":
+                return sp.Abs(self._braced())
+            return sp.Abs(self._function_argument("abs"))
+        if name in {"min", "max"}:
+            return self._apply_variadic(name)
+        if name in _DECORATIONS:
+            return self._decorated(name)
         if name in {"bar", "overline"}:
             raise ParseError(
                 f"\\{name}{{…}} is ambiguous (a complex conjugate, a mean or a closure) and is not read; for "
@@ -805,6 +834,35 @@ class _Parser:
             return jets.derivative(base, {"dot": 1, "ddot": 2, "dddot": 3, "ddddot": 4}[name])
         return self.b.symbol(f"{base}_{'dot' if name == 'dot' else 'ddot'}")
 
+    def _decorated(self, name: str) -> sp.Expr:
+        """`\\tilde{X}`, `\\hat{\\theta}_1`, `\\check{x}` are the symbols `X_tilde`, `theta_1_hat`, `x_check`
+        (printed back with the decoration). Only a single symbol can be decorated."""
+        if self.accept_op("{"):
+            inner = self.expr()
+            self.expect_op("}")
+        else:
+            inner = self.atom()
+        if not isinstance(inner, sp.Symbol):
+            raise ParseError(f"\\{name} applies to a single symbol")
+        base = inner.name
+        if self.accept_op("_"):
+            base = f"{base}_{self._subscript_text()}"
+        return self.b.symbol(f"{base}_{_DECORATIONS[name]}")
+
+    def _apply_variadic(self, name: str) -> sp.Expr:
+        """`\\min(a, b)` and `\\max(a, b, c)`: the smallest or largest of two to four bracketed arguments."""
+        if self.cur.kind == "op" and self.cur.text in "_^":
+            raise ParseError(
+                f"\\{name} with a subscript or power (an optimisation over a set) is not read; "
+                f"write the values as \\{name}(a, b)"
+            )
+        self.expect_op("(")
+        values = [self.expr()]
+        while self.accept_op(","):
+            values.append(self.expr())
+        self.expect_op(")")
+        return self.b.function("Min" if name == "min" else "Max", values)
+
     def _symbol_with_subscript_name(self, name: str) -> sp.Expr:
         return self._symbol_with_subscript(name, greek=True)
 
@@ -835,13 +893,43 @@ class _Parser:
             return self._moment("SD")
         if cmd == "operatorname" and word == "ceil":
             word = "ceiling"
+        if word in {"sgn", "sign"}:
+            word = "sign"
+        if word in {"min", "max", "Min", "Max"}:
+            return self._apply_variadic(word.lower())
         if word in FUNCTIONS:
             return self._apply(word, None)
+        if word in BESSEL_LETTERS or word in _BESSEL_WORDS:  # Bessel block (see _bessel)
+            return self._bessel(cmd, word)
         if cmd == "operatorname" and word in {"B", "Beta"}:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
             return self._apply_two(word)
         raise ParseError(f"unsupported \\{cmd}{{{word}}}")
+
+    def _bessel(self, cmd: str, word: str) -> sp.Expr:
+        """`\\operatorname{K}_{\\nu}(z)` and `\\mathrm{K}_{\\nu}(z)` (letters J, Y, I, K: the order is the subscript,
+        which is required, and the argument is in brackets), and `\\operatorname{besselk}(\\nu, z)` / `\\mathrm{besselk}`.
+        A bare `K_{1/2}(z)` is not read (an undeclared applied function)."""
+        if word in BESSEL_LETTERS:
+            if not self.accept_op("_"):
+                raise ParseError(
+                    f"\\{cmd}{{{word}}} needs its order as a subscript: \\operatorname{{{word}}}_{{\\nu}}(z)"
+                )
+            order = self.script()
+            if self.cur.kind == "op" and self.cur.text == "^":
+                raise ParseError(
+                    f"write a power of a Bessel function with brackets, as in "
+                    f"\\left(\\operatorname{{{word}}}_{{\\nu}}(z)\\right)^{{2}}"
+                )
+            if not self.accept_op("("):
+                raise ParseError(
+                    f"\\operatorname{{{word}}}_{{\\nu}} needs its argument in brackets: (z)"
+                )
+            argument = self.expr()
+            self.expect_op(")")
+            return self.b.function(BESSEL_LETTERS[word], [order, argument])
+        return self._apply_two(word)
 
     def _complex_part(self, word: str) -> sp.Expr:
         """`\\Re`/`\\operatorname{Re}` and `\\Im`/`\\operatorname{Im}` with one argument, as for `\\sin`."""
@@ -907,6 +995,9 @@ class _Parser:
         return self.power()
 
 
+_BESSEL_WORDS = frozenset({"besselj", "bessely", "besseli", "besselk"})
+
+
 def _primes_to_dots(source: str, jets: JetBinding) -> str:
     """In a functional, `x'` and `x''` after a declared unknown function are `\\dot{x}` and `\\ddot{x}`
     (higher orders `x^{(k)}`). Anywhere else a prime is still an unexpected character."""
@@ -927,7 +1018,7 @@ def _primes_to_dots(source: str, jets: JetBinding) -> str:
 
 _PLAIN_FUNCTIONS = (
     "arcsinh|arccosh|arctanh|arcsin|arccos|arctan|sinh|cosh|tanh|coth|sin|cos|tan|cot|sec|csc|"
-    "exp|ln|log|sqrt"
+    "exp|ln|log|sqrt|sign|min|max"
 )
 _GREEK_WORDS = (
     "alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|rho|sigma|tau|"

@@ -254,6 +254,32 @@ def mentions_name(latex: str, names: frozenset[str] | set[str]) -> bool:
     return False
 
 
+# A subscript that names a component of a vector or its coordinate: `k_x` is a different symbol from `k`.
+COMPONENT_SUBSCRIPTS = frozenset({"x", "y", "z", "1", "2", "3"})
+
+
+def mentions_vector_name(latex: str, names: frozenset[str] | set[str]) -> bool:
+    """Like `mentions_name`, for a declared VECTOR as a tool refusal reads it: the components `k_x`, `k_y`,
+    `k_z`, `k_1`, `k_2`, `k_3` are scalar symbols of their own and do not count as the vector `k` (any other
+    subscript still does: `k_i` may be the vector indexed, which errs towards refusing). A declared matrix
+    keeps `mentions_name`, which covers every subscript."""
+    if not names:
+        return False
+    declared = {_norm(n) for n in names}
+    for match in _SYMBOL_TOKEN.finditer(latex):
+        command, letter, subscript = match.groups()
+        if command is not None:
+            if _norm(command) in declared:
+                return True
+            continue
+        token = f"{letter}_{_norm(subscript)}" if subscript else letter
+        if token in declared:
+            return True
+        if letter in declared and (not subscript or _norm(subscript) not in COMPONENT_SUBSCRIPTS):
+            return True
+    return False
+
+
 def _text(latex: str) -> str:
     return _TRAILER.sub("", latex).strip().rstrip(" ,;.")
 
@@ -273,6 +299,36 @@ def _definition(parsed: list[sp.Expr]) -> tuple[sp.Symbol, sp.Expr] | None:
 _DISTRIBUTION_NOTATION = re.compile(
     r"\\(?:delta(?:\s*\^\s*(?:\{\s*(?:\(\s*3\s*\)|3)\s*\}|3))?|theta|Theta|vartheta)\s*(?:\\left)?\s*\("
 )
+_DISTRIBUTION_NAME = re.compile(r"\\(delta|theta|Theta|vartheta)")
+
+
+def distribution_notation(latex: str) -> bool:
+    """True if `\\delta(...)` or `\\theta(...)` may be a delta or step function.
+
+    Like the applied-function rule below: when the same letter is also used plainly in the formula (not directly
+    followed by a parenthesis), as in `\\frac{1}{\\theta(1-\\theta)}`, the bracket is a product, so it is not
+    that notation. A letter that only ever appears applied keeps the guard.
+    """
+    text = _text(latex)
+    for match in _DISTRIBUTION_NOTATION.finditer(text):
+        head = _DISTRIBUTION_NAME.match(match.group(0))
+        if head is None:  # pragma: no cover - the pattern always starts with one of the names
+            return True
+        name = head.group(1)
+        plain = False
+        for other in re.finditer(rf"\\{name}(?![A-Za-z])", text):
+            if other.start() == match.start():
+                continue
+            after = text[other.end() :].lstrip()
+            if re.match(r"(?:\^\s*(?:\{[^{}]*\}|\d))?\s*(?:\\left\s*)?\(", after):
+                continue  # applied again (`\\delta^3(`, `\\theta(`): not a plain use
+            plain = True
+            break
+        if not plain:
+            return True
+    return False
+
+
 _DISTRIBUTION_DETAIL = (
     "could not check: `\\delta(...)` or `\\theta(...)` may be a Dirac delta or step function, or "
     "only a function of its argument; it is never tested by sampling (the distribution tool reads a "
@@ -359,6 +415,27 @@ _LOCATION_DETAIL = (
 _REMAINDER_HEAD = re.compile(
     r"\+\s*(?:\\(?:mathcal|mathscr|mathrm|operatorname)\s*\{\s*O\s*\}|O)\s*(?:\\left\s*)?\("
 )
+
+
+# A bare `K_{1/2}(z)` / `I_{\\nu}(x)` (letter J, Y, I or K, a subscript that is a number, a fraction or a lone Greek
+# order, then a bracket): probably a Bessel function. It stays unread (an undeclared applied function), but the
+# refusal names the notation that is read.
+_BARE_BESSEL = re.compile(
+    r"(?<![A-Za-z\\])(?P<letter>[JYIK])_\{\s*(?P<order>-?\d+(?:\s*/\s*\d+)?|\\(?:nu|mu|alpha)|[nm])\s*\}"
+    r"\s*(?:\\left\s*)?\("
+)
+
+
+def bessel_hint(latex: str) -> str:
+    """A sentence naming the Bessel notation Minerva reads, if `latex` has a bare Bessel-like `K_{1/2}(z)`."""
+    match = _BARE_BESSEL.search(_text(latex))
+    if match is None:
+        return ""
+    letter, order = match.group("letter"), match.group("order")
+    return (
+        f" If `{letter}_{{{order}}}(...)` is a Bessel function, write it as "
+        f"\\operatorname{{{letter}}}_{{{order}}}(...) (Minerva reads that spelling)."
+    )
 
 
 def applied_function_notation(latex: str) -> bool:
@@ -580,22 +657,24 @@ class ClaimChecker:
                 return linked_series
         if _BIG_O.search(latex):
             return ClaimCheck(status="unverified", kind="relation", detail=_BIG_O_DETAIL)
-        if not _DISTRIBUTION_NOTATION.search(latex):
+        if not distribution_notation(latex):
             indexed = self._indexed_claim(sides)
             if indexed is not None:
                 return indexed
-        if self.evidence is not None and not _DISTRIBUTION_NOTATION.search(latex):
+        if self.evidence is not None and not distribution_notation(latex):
             linked = self._match_evidence(sides)
             if linked is not None:
                 return linked
         if any(_RESERVED_LONE.fullmatch(side.strip()) for side in sides):
             return ClaimCheck(status="unverified", kind="relation", detail=_RESERVED_DETAIL)
-        if _DISTRIBUTION_NOTATION.search(latex):
+        if distribution_notation(latex):
             # \delta(x) and \theta(x) read as products here, which would make a true statement about
             # a delta or step function look false; a delta cannot be sampled at all.
             return ClaimCheck(status="unverified", detail=_DISTRIBUTION_DETAIL)
         if applied_function_notation(latex):
-            return ClaimCheck(status="unverified", kind="relation", detail=_FUNCTION_DETAIL)
+            return ClaimCheck(
+                status="unverified", kind="relation", detail=_FUNCTION_DETAIL + bessel_hint(latex)
+            )
         denominators: list[sp.Expr] = []
         try:
             parsed = [
@@ -669,7 +748,7 @@ class ClaimChecker:
             mentions_name(text, self.matrices)
             or mentions_name(text, self.vectors)
             or _TRANSPOSE.search(text)
-            or _DISTRIBUTION_NOTATION.search(text)
+            or distribution_notation(text)
             or self._is_vector(re.sub(r"\\partial\b", "", text))
         ):
             return None

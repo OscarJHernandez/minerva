@@ -25,8 +25,43 @@
 - {id: implicit_function_theorem, query: "implicit function theorem", expect: deriv.implicit_function, max_rank: 2}
 - {id: ising_potts, query: "Ising Potts model energy graph", expect: statmech.potts_energy, max_rank: 2}
 
+# --- Bessel K (tutoring benchmark ch13_problem_010: every one of these found nothing) ---
+- {id: bessel_k_half_closed_form, query: "modified Bessel function second kind half-integer order exponential closed form", expect: special.bessel_k_half, max_rank: 1}
+- {id: bessel_k_name, query: "besselk modified Bessel function second kind", expect: special.bessel_k_half, max_rank: 3}
+- {id: bessel_k_dlmf, query: "DLMF Bessel K half integer order 10.39", expect: special.bessel_k_half, max_rank: 2}
+- {id: bessel_k_small_argument, query: "modified Bessel function second kind K_nu small argument asymptotic", expect: special.bessel_k_small_argument, max_rank: 1}
+- {id: bessel_k_integral_representation, query: "integral representation modified Bessel function K cosh", expect: special.bessel_k_integral, max_rank: 1}
+- {id: bessel_k_recurrence, query: "recurrence modified Bessel function K order", expect: special.bessel_k_recurrence, max_rank: 1}
+
 # --- entries that existed before: guard against the new ones crowding them out ---
 - {id: gaussian_integral, query: "gaussian integral", expect: int.gaussian, max_rank: 1}
 - {id: basel_problem, query: "Basel problem", expect: series.basel, max_rank: 1}
 - {id: ising_transfer_matrix, query: "Ising chain transfer matrix", expect: statmech.ising_chain_partition_function, max_rank: 1}
 - {id: faraday_law, query: "Faraday's law", expect: em.maxwell.faraday, max_rank: 2}
+
+# --- queries from the tutoring QA run that found nothing (Wishart, Gaussian maps, probability, matrix, physics) ---
+- {id: wishart_expected_log_det, query: "Wishart expected log determinant", expect: ml.wishart_expected_log_det, max_rank: 1}
+- {id: wishart_entropy, query: "entropy of the Wishart distribution", expect: ml.wishart_expected_log_det, max_rank: 1}
+- {id: multivariate_gamma, query: "multivariate gamma function", expect: ml.multivariate_gamma, max_rank: 1}
+- {id: affine_gaussian, query: "affine transformation of a Gaussian", expect: ml.affine_gaussian, max_rank: 1}
+- {id: linear_gaussian_marginal, query: "linear Gaussian model marginal distribution", expect: ml.linear_gaussian_marginal, max_rank: 1}
+- {id: factor_analysis_covariance, query: "factor analysis marginal covariance", expect: ml.factor_analysis_marginal, max_rank: 1}
+- {id: total_probability, query: "law of total probability", expect: prob.law_of_total_probability, max_rank: 1}
+- {id: variance_linear_combination, query: "variance of a linear combination of random variables", expect: prob.variance_linear_combination, max_rank: 1}
+- {id: correlation_cauchy_schwarz, query: "correlation coefficient bounded by one Cauchy-Schwarz", expect: prob.correlation_bound, max_rank: 1}
+- {id: sherman_morrison, query: "Sherman-Morrison formula", expect: matrix.sherman_morrison, max_rank: 1}
+- {id: woodbury, query: "Woodbury matrix identity", expect: matrix.woodbury, max_rank: 1}
+- {id: covariance_rank_one, query: "rank-one update of the sample covariance", expect: matrix.covariance_rank_one_update, max_rank: 1}
+- {id: exponential_family_moments, query: "exponential family log partition function moments", expect: ml.exponential_family, max_rank: 1}
+- {id: kl_empirical_mle, query: "KL divergence empirical distribution maximum likelihood", expect: ml.kl_empirical_likelihood, max_rank: 1}
+- {id: jurin_law, query: "Jurin's law capillary rise", expect: fluids.jurin_law, max_rank: 1}
+- {id: mayer_relation, query: "Mayer's relation Cp - Cv", expect: thermo.mayer_relation, max_rank: 1}
+- {id: adiabatic_ideal_gas, query: "reversible adiabatic ideal gas pV^gamma", expect: thermo.adiabatic_ideal_gas, max_rank: 1}
+- {id: velocity_addition, query: "relativistic velocity addition", expect: rel.velocity_addition, max_rank: 1}
+- {id: time_dilation, query: "time dilation", expect: rel.time_dilation, max_rank: 1}
+- {id: four_momentum_invariant, query: "four-momentum invariant mass", expect: rel.four_momentum_invariant, max_rank: 1}
+- {id: arccosh_log, query: "arccosh logarithm form", expect: hyp.arccosh_log, max_rank: 1}
+- {id: elastic_collision_energy, query: "elastic collision energy transfer", expect: mech.elastic_collision_energy_transfer, max_rank: 1}
+- {id: parallel_cylinders_capacitance, query: "capacitance of two parallel cylinders", expect: em.statics.parallel_cylinders_capacitance, max_rank: 1}
+- {id: apollonius_circle, query: "Apollonius circle", expect: geometry.apollonius_circle, max_rank: 1}
+- {id: cpd_free_parameters, query: "number of free parameters of a conditional probability table", expect: prob.cpd_free_parameters, max_rank: 1}

@@ -90,7 +90,7 @@ class RetryReason(StrEnum):
     THINKING_EXHAUSTED = "thinking_exhausted"
 
 
-FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout"]
+FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout", "thinking_cut"]
 ToolStatus = Literal[
     "ok",
     "unchanged",

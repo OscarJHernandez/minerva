@@ -66,3 +66,31 @@ def test_a_relation_names_the_symbols_on_one_side_only(ctx: ToolContext) -> None
     out = execute("check_identity", {"latex": r"p f + q g + r h = f"}, ctx)
     assert out.status == "unsupported"
     assert "on one side only" in out.for_model
+
+
+def test_a_simplify_parse_error_says_the_input_could_not_be_read(ctx: ToolContext) -> None:
+    """The "input is unchanged ... this is the answer" sentence is only right for `unchanged`."""
+    out = execute("simplify", {"latex": r"\frac{x", "goal": "simplify"}, ctx)
+    assert out.status == "parse_error"
+    assert "could not be read" in out.for_model
+    assert "is unchanged" not in out.for_model
+    ok = execute("simplify", {"latex": r"\frac{x}{y}", "goal": "simplify"}, ctx)
+    assert ok.status == "unchanged"
+    assert "is unchanged" in ok.for_model
+
+
+def test_declaring_a_prior_symbol_pi_c_does_not_break_simplify(ctx: ToolContext) -> None:
+    out = execute(
+        "simplify",
+        {
+            "latex": r"\frac{\theta_{jc}\pi_c}{\theta_j\pi_c}",
+            "assumptions": {
+                r"\pi_c": ["nonzero"],
+                "theta_j": ["positive"],
+                "theta_jc": ["nonnegative"],
+            },
+            "goal": "simplify",
+        },
+        ctx,
+    )
+    assert out.status in {"ok", "unchanged"}

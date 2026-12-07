@@ -7,9 +7,13 @@ stored trace, and anything that does not fit a rule is left alone, so the reader
   existing `^T` reading. The LaTeX reading knows only: a declared name's own LaTeX spelling (`\\Sigma_{XX}` for
   `Sigma_XX`), `X^{-1}` of a declared matrix or a parenthesised expression that mentions one (`inv(X)`),
   `X^{\\top}`/`X^T`, `\\operatorname{tr}`/`\\mathrm{tr}`/`\\text{tr}`, `\\det`, `\\log\\det` and `\\log|X|` (`logdet`),
-  `\\cdot` and two matrix factors written side by side (`*`), and `\\left(`/`\\right)`. It is all or nothing: if
-  anything else in LaTeX is left (`\\frac`, `\\mathbf`, `_{i}`, a brace) the text is returned unchanged and the
-  refusal that names the plain-text spelling stays. A scalar `X^{-1}` (a name that is not a declared matrix) is
+  `\\cdot`, factors written side by side (`*`: two matrices, a scalar name or number and a matrix, two scalars),
+  `\\left(`/`\\right)`, thin spaces, `name_{12}` (`name_12`), `\\log(...)`/`\\ln(...)`/`\\exp(...)`/`\\sqrt{...}` of a
+  scalar group, `\\exponentialE^{...}`/`\\mathrm{e}^{...}` (`exp(...)`) and `\\frac{a}{b}` (`(a)/(b)`, the
+  parser refuses a matrix denominator). The bold spellings of a declared name (`\\mathbf{x}`, `\\boldsymbol{x}`,
+  `\\boldsymbol\\Lambda`, `\\bm{x}`) are read as that matrix by `read_bold_names`, which also renames the
+  declaration. It is all or nothing: if anything else in LaTeX is left (`\\sin`, `\\sum`, `_{i}`, a brace) the text
+  is returned unchanged and the refusal that names the plain-text spelling stays. A scalar `X^{-1}` (a name that is not a declared matrix) is
   never an inverse: it stays a power, as `e^{-1}` does.
 * `read_identity_symbol`: `I` is never guessed. It becomes `eye(n)` only if exactly one declared square size makes
   the expression read (shapes match); otherwise it is refused with the sizes that were possible.
@@ -28,7 +32,8 @@ from collections.abc import Callable, Collection, Iterable
 from ..notation.models import InputCode, Normalization, NormalizationKind
 from ..notation.names import read_command_name
 from ..notation.transport import read_braced_exponents
-from .mexpr import _KEYWORD, _KEYWORD_SUFFIX, MatrixExprError
+from .mexpr import _KEYWORD, _KEYWORD_SUFFIX, SCALAR_FUNCTIONS, MatrixExprError
+from .models import MatrixCalculusInput
 from .transpose_notation import read_transpose
 
 _COMMAND_NAME = re.compile(r"\\[A-Za-z]+(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9])?")
@@ -43,6 +48,17 @@ _CDOT = re.compile(r"\\cdot(?![A-Za-z])")
 _INVERSE = re.compile(r"\^\s*\{\s*-\s*1\s*\}")
 _TOKEN = re.compile(r"\s+|[A-Za-z][A-Za-z0-9_]*|\d+(?:\.\d+)?|\*\*|[()+\-*/^,=]")
 _FUNCTIONS = {"tr", "det", "logdet", "inv", "transpose"}
+_CALLS = _FUNCTIONS | set(SCALAR_FUNCTIONS) | {"eye"}
+_THIN_SPACE = re.compile(r"\\[,;:!]|\\ ")
+_SCALAR_COMMAND = re.compile(r"\\(log|ln|exp)(?![A-Za-z])\s*(?=\()")
+_BRACED_COMMAND = re.compile(
+    r"\\(frac|sqrt)(?![A-Za-z])\s*(?=\{)|\\(?:exponentialE|mathrm\{e\})\s*\^\s*(?=[{A-Za-z0-9])"
+)
+_ANY_BRACED_NAME = re.compile(r"(?<![A-Za-z0-9_\\])([A-Za-z][A-Za-z0-9]*)_\{([A-Za-z0-9]+)\}")
+_BOLD_SPELLING = re.compile(
+    r"\\(?:mathbf|boldsymbol|bm)\s*(?:\{\s*(?P<braced>\\?[A-Za-z]+)\s*\}|(?P<bare>\\[A-Za-z]+|[A-Za-z]))"
+    r"(?P<sub>_\{[A-Za-z0-9]+\}|_[A-Za-z0-9])?"
+)
 _WRAPPED = {"tr", "det", "logdet"}
 
 
@@ -182,8 +198,54 @@ def _wrap_function_words(text: str, names: Collection[str]) -> str | None:
     return "".join(out)
 
 
-def _juxtaposition(text: str, names: Collection[str]) -> str | None:
-    """Two factors written side by side get a `*` between them, only where both contain a declared matrix."""
+_INDEXED_SCALAR = re.compile(r"[A-Za-z]+_\d+")
+
+
+def _known_scalar(token: str, names: Collection[str], symbols: Collection[str]) -> bool:
+    """A number, a name the call gave an assumption, or an indexed name (`x_1`, `w_12`): a scalar the reader may
+    multiply a neighbour by. Any other undeclared name stays a possible matrix the caller forgot to declare."""
+    if token in names or token in _CALLS:
+        return False
+    return token[0].isdigit() or token in symbols or _INDEXED_SCALAR.fullmatch(token) is not None
+
+
+def _known_group(
+    tokens: list[str], lo: int, hi: int, names: Collection[str], symbols: Collection[str]
+) -> bool:
+    inside = [t for t in tokens[lo + 1 : hi] if t[0].isalnum()]
+    return all(_known_scalar(t, names, symbols) or t in _CALLS for t in inside)
+
+
+def _scalar_ends(
+    tokens: list[str],
+    i: int,
+    pairs: dict[int, int],
+    names: Collection[str],
+    symbols: Collection[str],
+) -> bool:
+    t = tokens[i]
+    if t == ")":
+        return _known_group(tokens, pairs[i], i, names, symbols)
+    return _known_scalar(t, names, symbols)
+
+
+def _scalar_starts(
+    tokens: list[str],
+    j: int,
+    pairs: dict[int, int],
+    names: Collection[str],
+    symbols: Collection[str],
+) -> bool:
+    t = tokens[j]
+    if t == "(":
+        return _known_group(tokens, j, pairs[j], names, symbols)
+    return t[0].isalpha() and _known_scalar(t, names, symbols)
+
+
+def _juxtaposition(text: str, names: Collection[str], symbols: Collection[str] = ()) -> str | None:
+    """Two factors written side by side get a `*` between them: two that contain a declared matrix, a number
+    or scalar name beside a matrix, or two scalars (a name or number, then a name or a group). A name that is
+    not a declared matrix and touches `(` is a call (`f(x)`), never a product."""
     tokens = _tokens(text)
     if tokens is None:
         return None
@@ -196,13 +258,22 @@ def _juxtaposition(text: str, names: Collection[str]) -> str | None:
         t = tokens[i]
         out.append(t)
         j = None if t.isspace() else _next(tokens, i + 1)
+        adjacent_call = j is not None and tokens[j] == "(" and j == i + 1 and t not in names
         if (
             j is not None
             and tokens[j] not in {")", ","}
-            and t not in {"(", "+", "-", "*", "/", "^", "**"}
-            and _ends_matrix(tokens, i, pairs, names)
-            and _starts_matrix(tokens, j, pairs, names)
-            and not (t in _FUNCTIONS and tokens[j] == "(")
+            and t not in {"(", "+", "-", "*", "/", "^", "**", "=", ","}
+            and not t.isspace()
+            and not (t in _CALLS and tokens[j] == "(")
+            and not adjacent_call
+            and (
+                _ends_matrix(tokens, i, pairs, names)
+                or _scalar_ends(tokens, i, pairs, names, symbols)
+            )
+            and (
+                _starts_matrix(tokens, j, pairs, names)
+                or _scalar_starts(tokens, j, pairs, names, symbols)
+            )
         ):
             out.append("*")
             i = j  # the blanks between the two factors are replaced by the `*`
@@ -231,25 +302,110 @@ def _inverse_exponents(text: str, names: Collection[str]) -> str:
     return out.replace("^\x00", "^{-1}")
 
 
+def _spaced(word: str, match: re.Match[str]) -> str:
+    """A function word, set off from a name that touches it on the left (`k\\det` is `k det`, not `kdet`)."""
+    before = match.string[max(match.start() - 1, 0) : match.start()]
+    return (" " if before and (before.isalnum() or before in ")}") else "") + word + " "
+
+
+def _joined_subscript(match: re.Match[str]) -> str:
+    """`w_{12}` is the name `w_12`; a following letter or command stays a separate factor."""
+    following = match.string[match.end() : match.end() + 1]
+    gap = " " if following.isalnum() or following == "\\" else ""
+    return f"{match.group(1)}_{match.group(2)}{gap}"
+
+
+def _group_end(text: str, start: int) -> int | None:
+    """Index just after the balanced `{...}` that opens at `start`, or None."""
+    depth = 0
+    for k in range(start, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return k + 1
+    return None
+
+
+def _glue(before: str, piece: str, after: str) -> str:
+    """`piece` between its neighbours, with a `*` where it touches a factor on either side."""
+    left = before.rstrip()
+    right = after.lstrip()
+    star_left = "*" if left and (left[-1].isalnum() or left[-1] in ")}") else ""
+    star_right = "*" if right and (right[0].isalnum() or right[0] in "(\\") else ""
+    return f"{before}{star_left}{piece}{star_right}{after}"
+
+
+def _function_name(match: re.Match[str]) -> str:
+    before = match.string[: match.start()].rstrip()
+    star = "*" if before and (before[-1].isalnum() or before[-1] in ")}") else ""
+    return star + match.group(1)
+
+
+def _scalar_commands(text: str) -> str | None:
+    """`\\log(`, `\\ln(`, `\\exp(` as function names; `\\frac{a}{b}` as `((a)/(b))`, `\\sqrt{a}` as `sqrt(a)` and
+    `\\exponentialE^{a}` / `\\mathrm{e}^{a}` as `exp(a)`, innermost last. None if a group does not close."""
+    out = _SCALAR_COMMAND.sub(_function_name, text)
+    for _ in range(60):
+        match = _BRACED_COMMAND.search(out)
+        if match is None:
+            break
+        command = match.group(1)
+        pos = match.end()
+        if command is None:  # an exponential: `^{a}` or `^x`
+            if out[pos] == "{":
+                end = _group_end(out, pos)
+                if end is None:
+                    return None
+                inner, stop = out[pos + 1 : end - 1], end
+            else:
+                inner, stop = out[pos], pos + 1
+            piece = f"exp({inner})"
+        elif command == "sqrt":
+            end = _group_end(out, pos)
+            if end is None:
+                return None
+            piece, stop = f"sqrt({out[pos + 1 : end - 1]})", end
+        else:
+            first = _group_end(out, pos)
+            if first is None or first >= len(out) or out[first] != "{":
+                return None
+            second = _group_end(out, first)
+            if second is None:
+                return None
+            piece = f"(({out[pos + 1 : first - 1]})/({out[first + 1 : second - 1]}))"
+            stop = second
+        out = _glue(out[: match.start()], piece, out[stop:])
+    return out
+
+
 def read_latex(text: str, names: Collection[str], symbols: Collection[str] = ()) -> str | None:
     """The plain-text reading of a LaTeX-spelled matrix expression, or None if any of it is outside the closed rules."""
     out = _LEFT_RIGHT.sub("", text.strip().strip("$"))
-    out = _LOG_DET.sub("logdet ", out)
+    out = _THIN_SPACE.sub(" ", out)
+    out = _LOG_DET.sub(lambda m: _spaced("logdet", m), out)
     out = _LOG_ABS.sub(lambda m: f"logdet({m.group(1)})", out)
-    out = _WORDS.sub(r"\1 ", out)
-    out = _DET_TR.sub(r"\1 ", out)
+    out = _WORDS.sub(lambda m: _spaced(m.group(1), m), out)
+    out = _DET_TR.sub(lambda m: _spaced(m.group(1), m), out)
     out = _CALL_SPACE.sub(r"\1(", out)
     out = _CDOT.sub("*", out)
     out = _declared_names(out, names)
+    out = _ANY_BRACED_NAME.sub(_joined_subscript, out)
+    grouped = _scalar_commands(out)
+    if grouped is None:
+        return None
+    out = grouped
     out = _inverse_exponents(out, names)
     out, _ = read_transpose(out, names, symbols)
     out, _ = read_braced_exponents(out)
     if re.search(r"[\\{}]", out):
         return None
     wrapped = _wrap_function_words(out, names)
-    joined = _juxtaposition(wrapped, names) if wrapped is not None else None
+    joined = _juxtaposition(wrapped, names, symbols) if wrapped is not None else None
     if joined is None or not joined:
         return None
+    joined = re.sub(r" {2,}", " ", joined.strip())
     return joined if _reads_as_text(joined) else None
 
 
@@ -266,6 +422,92 @@ def _reads_as_text(text: str) -> bool:
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return False
     return True
+
+
+def _bold_base(match: re.Match[str]) -> str | None:
+    """The plain name of a bold spelling (`\\mathbf{x}` is `x`, `\\boldsymbol\\Lambda` is `Lambda`)."""
+    inner = match.group("braced") or match.group("bare")
+    sub = match.group("sub")
+    if inner.startswith("\\"):
+        command = inner[1:]
+        base = read_command_name(inner) or (command if command.isalpha() else None)
+    else:
+        base = inner if re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", inner) else None
+    if base is None:
+        return None
+    return base + (("_" + sub[1:].strip("{}")) if sub else "")
+
+
+def read_bold_names(
+    data: MatrixCalculusInput,
+) -> tuple[MatrixCalculusInput, tuple[Normalization, ...]]:
+    """The bold spellings of a declared matrix (`\\mathbf{x}`, `\\boldsymbol{x}`, `\\boldsymbol\\Lambda`, `\\bm{x}`) are
+    that matrix: a declaration with such a name is renamed (`x`, `Lambda`) and so are its uses in the text, in
+    `variable`, `invertible` and `self_commuting`. Only a name the call declares is read: a bold name that is
+    not declared stays as written and is refused as before."""
+    notes: list[Normalization] = []
+    rename: dict[str, str] = {}
+    taken = {d.name for d in data.matrices}
+    for d in data.matrices:
+        match = _BOLD_SPELLING.fullmatch(d.name.strip())
+        base = _bold_base(match) if match else None
+        if base and base not in taken and base not in rename.values():
+            rename[d.name] = base
+    declared = {rename.get(d.name, d.name) for d in data.matrices}
+
+    def swap(match: re.Match[str]) -> str:
+        base = _bold_base(match)
+        if base is None or base not in declared:
+            return match.group(0)
+        following = match.string[match.end() : match.end() + 1]
+        before = match.string[max(match.start() - 1, 0) : match.start()]
+        lead = " " if before and (before.isalnum() or before == "}") else ""
+        return (
+            lead + base + (" " if following and (following.isalnum() or following == "\\") else "")
+        )
+
+    text = data.expression.input
+    new_text = _BOLD_SPELLING.sub(swap, text).strip() if "\\" in text else text
+    if not rename and new_text == text:
+        return data, ()
+    for old, new in rename.items():
+        notes.append(
+            Normalization(
+                kind=NormalizationKind.MATRIX_LATEX,
+                source=old,
+                target=new,
+                note="a bold LaTeX name is a declared matrix: it is read as the plain name",
+            )
+        )
+    if new_text != text:
+        notes.append(
+            Normalization(
+                kind=NormalizationKind.MATRIX_LATEX,
+                source=text.strip(),
+                target=new_text,
+                note="bold spellings of declared matrices read as their plain names",
+            )
+        )
+
+    def mapped(n: str) -> str:
+        return rename.get(n, n)
+
+    changed = data.model_copy(
+        update={
+            "matrices": [d.model_copy(update={"name": mapped(d.name)}) for d in data.matrices],
+            "variable": mapped(data.variable) if data.variable else None,
+            "invertible": [mapped(n) for n in data.invertible],
+            "self_commuting": [mapped(n) for n in data.self_commuting],
+            "commuting": [(mapped(a), mapped(b)) for a, b in data.commuting],
+            "expression": data.expression.model_copy(
+                update={
+                    "input": new_text,
+                    "assumptions": {mapped(k): v for k, v in data.expression.assumptions.items()},
+                }
+            ),
+        }
+    )
+    return changed, tuple(notes)
 
 
 def read_matrix_text(

@@ -313,6 +313,9 @@ def declarations_of(steps: list[dict[str, Any]], entries: list[tuple[str, str]])
         name: ("a matrix or vector declared in a tool call earlier in this conversation")
         for name in (tool_matrices | tool_vectors) - cleared
     }
+    # A vector named only by its bold spelling (`\\mathbf{k}`) does not declare the bare letter: `k_x`, `k` stay
+    # scalars for the tools (the scalar tools refuse `\\mathbf{k}` themselves). The claim checker still has it.
+    found = {n: d for n, d in found.items() if not d.bold_only}
     for name, d in found.items():
         who = "your message" if d.role == "user" else "my earlier reply"
         sources[name] = f"{who}: \u00ab{d.quote}\u00bb"
