@@ -2602,6 +2602,11 @@ def _run_parallel(specs: list[dict[str, Any]], jobs: int) -> list[dict[str, Any]
     return [results[number] for number in range(len(specs))]
 
 
+def _clocked(ex: dict[str, Any]) -> bool:
+    """An example whose output depends on finishing before a wall-clock deadline (a discovery ladder, not pinned)."""
+    return ex["op"] == "discovery" and "pins" not in ex
+
+
 def build(jobs: int = 1) -> dict[str, Any]:
     """Run every example and assemble the record. `jobs` > 1 runs the examples in that many processes (they are
     independent: each has its own engine); the record is the same, in the same order, whatever `jobs` is."""
@@ -2638,7 +2643,14 @@ def build(jobs: int = 1) -> dict[str, Any]:
             seen.add(ex["id"])
     specs = [ex for cap in spec["capabilities"] for ex in cap.get("examples", [])]
     if jobs > 1:
-        results = _run_parallel(specs, jobs)
+        # A discovery search without pinned families stops at a wall-clock deadline of its own, so it runs alone
+        # after the pool: beside the other examples in a CPU-capped CI container it was cut on every attempt
+        # (discovery-kepler-spherical, 1.6 s of 6.8 s on a quiet machine). The record is the same either way.
+        clocked = [ex for ex in specs if _clocked(ex)]
+        results = _run_parallel([ex for ex in specs if not _clocked(ex)], jobs)
+        if clocked:
+            engine, _ = _new_engine()
+            results += [RUNNERS[ex["op"]](ex, engine, kb) for ex in clocked]
     else:
         engine, _ = _new_engine()
         results = [RUNNERS[ex["op"]](ex, engine, kb) for ex in specs]
