@@ -254,6 +254,32 @@ def mentions_name(latex: str, names: frozenset[str] | set[str]) -> bool:
     return False
 
 
+# A subscript that names a component of a vector or its coordinate: `k_x` is a different symbol from `k`.
+COMPONENT_SUBSCRIPTS = frozenset({"x", "y", "z", "1", "2", "3"})
+
+
+def mentions_vector_name(latex: str, names: frozenset[str] | set[str]) -> bool:
+    """Like `mentions_name`, for a declared VECTOR as a tool refusal reads it: the components `k_x`, `k_y`,
+    `k_z`, `k_1`, `k_2`, `k_3` are scalar symbols of their own and do not count as the vector `k` (any other
+    subscript still does: `k_i` may be the vector indexed, which errs towards refusing). A declared matrix
+    keeps `mentions_name`, which covers every subscript."""
+    if not names:
+        return False
+    declared = {_norm(n) for n in names}
+    for match in _SYMBOL_TOKEN.finditer(latex):
+        command, letter, subscript = match.groups()
+        if command is not None:
+            if _norm(command) in declared:
+                return True
+            continue
+        token = f"{letter}_{_norm(subscript)}" if subscript else letter
+        if token in declared:
+            return True
+        if letter in declared and (not subscript or _norm(subscript) not in COMPONENT_SUBSCRIPTS):
+            return True
+    return False
+
+
 def _text(latex: str) -> str:
     return _TRAILER.sub("", latex).strip().rstrip(" ,;.")
 

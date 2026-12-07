@@ -995,7 +995,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   the bare letter a scalar whoever wrote it, and the bold spelling then names the vector without declaring `r`. A scalar
   made by that rule or by a user sentence about that very name is *held*: only a later user sentence that declares the
   bare name brings it back, never the model repeating "the position vector" (`declarations.scan`, `Scan.held`; the
-  reply's own claim check reads the same set through `declared_in_reply`). Do not feed the generous reading to a tool
+  reply's own claim check reads the same set through `declared_in_reply`). A vector named only by its bold or arrowed spelling
+  ("normal to the vector $\mathbf{k}$", `Declared.bold_only`) is dropped from the strict reading: the bare `k` stays a scalar for
+  the tools (the claim checker still has it), and the scalar tools refuse `\mathbf{k}` themselves. For a declared vector the
+  refusal reads exact names (`claims.mentions_vector_name`): the components `k_x`, `k_y`, `k_z`, `k_1`, `k_2`, `k_3` are
+  their own scalar symbols, any other subscript still counts, and a declared matrix still covers every subscript. In
+  `vector_calculus` a field with explicit components may name them like declared constants (`k = (k_x, k_y, k_z)`).
+  Do not feed the generous reading to a tool
   refusal. The refusal reads the fields by kind: a declared vector blocks the expression fields of a scalar tool, and a
   Lagrangian or Hamiltonian field only when the name is a declared matrix (`tools._SYSTEM_FIELDS`), because the
   coordinates of a system are scalars whatever vector the model also wrote. The claim checker is told which names are
