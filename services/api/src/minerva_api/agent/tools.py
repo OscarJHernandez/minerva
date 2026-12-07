@@ -220,13 +220,10 @@ TOO_LONG_HINT = (
 
 
 FINITE_DOMAINS_DESCRIPTION = (
-    "OPTIONAL, only when the USER stated that variables take finitely many values (binary x in {0,1}, a spin in "
-    '{-1,1}, a small table): a map from variable name to its list of values, e.g. {"x_u": [0, 1], "x_v": [0, 1]}. '
-    "Every combination is substituted EXACTLY (no sampling, at most 4096) and the answer is about those values "
-    "only: say 'holds for every assignment of x_u, x_v in {0,1}', never anything about other values. Never invent "
-    "a domain; omit this field for ordinary (real or complex) symbols. In this mode `E_{uv}(0,1)` or "
-    "`E_{uv}(x_u,x_v)` (a subscripted name with integer or listed-variable arguments) is read as one atomic "
-    "table-entry symbol; other symbols stay symbolic."
+    "Only when the USER stated that variables take finitely many values (binary {0,1}, spins {-1,1}): "
+    'name -> values, e.g. {"x_u": [0, 1], "x_v": [0, 1]}. Every combination is substituted EXACTLY (at most '
+    "4096); claim nothing about other values. Never invent a domain. Here `E_{uv}(0,1)` (subscripted name, "
+    "integer or listed-variable arguments) is one table-entry symbol."
 )
 
 
@@ -243,10 +240,8 @@ class CheckIdentityArgs(SimplifyArgs):
     along: AlongOde | None = Field(
         default=None,
         description="Only when the user asks whether a relation holds ALONG the solutions of an ODE they "
-        "stated (an adiabatic invariant, an energy rate, a conserved quantity). The ODE exactly as the user "
-        "wrote it, one equation per unknown (derivatives of the unknowns may also appear in `latex`). "
-        "Never invent the ODE. Two legs are reported separately: the chain rule with the ODE substituted "
-        "(only a symbolic zero is a proof) and numerical integration from random starting points.",
+        "stated (adiabatic invariant, energy rate, conserved quantity): that ODE as written, one equation per "
+        "unknown. Never invent the ODE. Only a symbolic zero is a proof; the numeric leg is reported apart.",
     )
     finite_domains: dict[str, list[int | str]] = Field(
         default_factory=dict, max_length=12, description=FINITE_DOMAINS_DESCRIPTION
@@ -4421,11 +4416,10 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "series",
             "Taylor expansion of an expression in one variable about a finite real point, to order 1-12. "
-            "The coefficients are re-derived by an independent Cauchy-integral estimate and the "
-            "remainder order is measured; a series is shown only if both agree. Reports 'unsupported' "
-            "for poles, branch points, logarithms and functions like |x| (no Laurent, Puiseux or "
-            "asymptotic series). Several variables at once (a Taylor polynomial in x and y to a total order): "
-            "`approximation` with method `multivariable`. For an approximation to a physical system, expand its equations of motion, not the answer.",
+            "Coefficients are re-derived by an independent Cauchy-integral estimate and the remainder "
+            "order measured; shown only if both agree. 'unsupported' for poles, branch points, logs "
+            "and |x| (no Laurent, Puiseux or asymptotic series). Several variables: `approximation`, "
+            "method `multivariable`. For a physical system, expand its equations of motion, not the answer.",
             SeriesArgs,
             run_series,
         ),
