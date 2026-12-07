@@ -33,7 +33,7 @@ from ..latexparse import parse_latex
 from ..models import Limits, Status
 from ..notation.models import InputCode, InputReading
 from . import mexpr as mx
-from .input_reading import read_identity_symbol, read_matrix_text
+from .input_reading import read_bold_names, read_identity_symbol, read_matrix_text
 from .models import (
     MatrixAlternative,
     MatrixCalculusInput,
@@ -191,6 +191,14 @@ class Differ:
             case mx.SPow(b, k):
                 factor = mx.s_mul(mx.Num(sp.Integer(k)), mx.s_pow(b, k - 1))
                 return _scaled(self.ds(b), factor)
+            case mx.SFun(name, a):
+                if name == "log":
+                    factor = mx.s_pow(a, -1)
+                elif name == "exp":
+                    factor = s
+                else:  # sqrt: 1 / (2 sqrt a)
+                    factor = mx.s_mul(mx.Num(sp.Rational(1, 2)), mx.s_pow(s, -1))
+                return _scaled(self.ds(a), factor)
         raise mx.MatrixExprError("unsupported scalar expression")
 
     def _through(self, a: mx.MNode, middle: mx.MNode | None, factor: mx.SNode) -> list[STerm]:
@@ -321,6 +329,15 @@ def ev_s(s: mx.SNode, env: Env) -> mp.mpf:
             if base == 0 and k < 0:
                 raise Singular
             return base**k
+        case mx.SFun(name, a):
+            value = ev_s(a, env)
+            if name == "exp":
+                return mp.exp(value)
+            if value <= 0 and (name == "log" or value < 0):
+                raise Singular  # outside the real domain: the point is skipped, never counted
+            if name == "log":
+                return mp.log(value)
+            return mp.sqrt(value)
     raise mx.MatrixExprError("cannot evaluate this scalar")
 
 
@@ -629,7 +646,7 @@ def _walk(node: object):  # type: ignore[no-untyped-def]
         case mx.Scale(c, a):
             yield from _walk(c)
             yield from _walk(a)
-        case mx.SPow(b, _):
+        case mx.SPow(b, _) | mx.SFun(_, b):
             yield from _walk(b)
 
 
@@ -753,6 +770,7 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
     _check_scalar_assumptions(data)
     if data.expression.format != "text":
         return data, None
+    data, notes_bold = read_bold_names(data)
     text, notes_read = read_matrix_text(
         data.expression.input,
         {d.name for d in data.matrices},
@@ -765,7 +783,7 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
         data.expression.assumptions,
         lambda candidate: _reads(candidate, shapes),
     )
-    notes = (*notes_read, *notes_identity)
+    notes = (*notes_bold, *notes_read, *notes_identity)
     if not notes:
         return data, None
     changed = data.model_copy(

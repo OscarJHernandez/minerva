@@ -109,8 +109,8 @@ def test_a_scalar_power_is_never_an_inverse() -> None:
 @pytest.mark.parametrize(
     "latex",
     [
-        r"\frac{1}{2}\operatorname{tr}(A)",  # a fraction is not in the closed list
-        r"\mathbf{x}^\top A x",  # bold names are not read
+        r"\sin(2)\operatorname{tr}(A)",  # \sin is not in the closed list
+        r"\mathbf{z}^\top A x",  # a bold name that is not declared is not read
         r"\operatorname{tr}(A B^{2} C)",  # C is not declared: the product would read C as a scalar name
         r"\sum_i x_i",
         r"\log\det A B",  # which factor does \det take?
@@ -128,7 +128,7 @@ def test_anything_else_in_latex_keeps_the_refusal(run, latex: str) -> None:
 
 
 def test_the_refusal_for_other_latex_is_unchanged(run) -> None:
-    r = run(r"\frac{1}{2}\log\det\Sigma", [M("Sigma", 3)], action="gradient", var="Sigma")
+    r = run(r"\sin(2)\log\det\Sigma", [M("Sigma", 3)], action="gradient", var="Sigma")
     assert r.status is Status.PARSE_ERROR and "plain-text syntax only" in r.message
 
 

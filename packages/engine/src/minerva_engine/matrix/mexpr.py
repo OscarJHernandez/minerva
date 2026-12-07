@@ -30,6 +30,8 @@ MAX_NODES = 400
 MAX_POWER = 6
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 FUNCTIONS = {"tr", "det", "logdet", "transpose", "inv", "eye"}
+# real functions of a scalar (`ln` is `log`): applied to a number, a scalar symbol or a 1 x 1 expression, never to a matrix
+SCALAR_FUNCTIONS = {"log": "log", "ln": "log", "exp": "exp", "sqrt": "sqrt"}
 # Python reserved words that are ordinary names in mathematics (`lambda` above all): read as names, never as syntax
 _KEYWORD = re.compile(
     r"(?<![A-Za-z0-9_.\\])("
@@ -273,8 +275,17 @@ class SPow:
     exponent: int
 
 
+@dataclass(frozen=True)
+class SFun:
+    """`log`, `exp` or `sqrt` of a scalar, over the reals: where the argument is outside the domain
+    (`log` of a value <= 0, `sqrt` of a negative) the point is skipped by every check, never counted."""
+
+    name: str
+    arg: SNode
+
+
 MNode = Var | T | Inv | Prod | Add | Scale | Ident | DiagPart
-SNode = Num | Sym | Tr | Det | LogDet | AsScalar | SAdd | SMul | SPow
+SNode = Num | Sym | Tr | Det | LogDet | AsScalar | SAdd | SMul | SPow | SFun
 ONE = Num(sp.Integer(1))
 ZERO = Num(sp.Integer(0))
 MINUS_ONE = Num(sp.Integer(-1))
@@ -504,7 +515,7 @@ def _scale(coeff: SNode, operand: MNode | SNode) -> MNode | SNode:
 
 
 def _is_s(node: object) -> bool:
-    return isinstance(node, Num | Sym | Tr | Det | LogDet | AsScalar | SAdd | SMul | SPow)
+    return isinstance(node, Num | Sym | Tr | Det | LogDet | AsScalar | SAdd | SMul | SPow | SFun)
 
 
 def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
@@ -520,13 +531,22 @@ def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
         if _is_s(left) != _is_s(right):
             # a 1 x 1 product (a quadratic form, H Q H^T) plus a declared 1 x 1 matrix (R): both are one number
             scalar, other = (left, right) if _is_s(left) else (right, left)
-            if _from_matrices(scalar) and shape_of(other, ctx) == (1, 1):  # type: ignore[arg-type]
+            if shape_of(other, ctx) == (1, 1):  # type: ignore[arg-type]
                 other = AsScalar(other)  # type: ignore[arg-type]
                 left, right = (scalar, other) if _is_s(left) else (other, scalar)
         if _is_s(left) and _is_s(right):
             return s_add(left, right)  # type: ignore[arg-type]
         if _is_s(left) or _is_s(right):
-            raise MatrixExprError("a scalar and a matrix cannot be added")
+            scalar, other = (left, right) if _is_s(left) else (right, left)
+            rows, cols = shape_of(other, ctx)  # type: ignore[arg-type]
+            raise MatrixExprError(
+                f"a scalar and a matrix cannot be added: {text_s(scalar)} is a scalar (a 1x1 "  # type: ignore[arg-type]
+                f"expression or a number) but {text_m(other)} is {rows}x{cols}"  # type: ignore[arg-type]
+                + "; check that each declared matrix has the size its role needs",
+                InputCode.MATRIX_SHAPES_DIFFER.value,
+                code=InputCode.MATRIX_SHAPES_DIFFER,
+                suggestions=("declare each matrix with the size its role needs",),
+            )
         if shape_of(left, ctx) != shape_of(right, ctx):  # type: ignore[arg-type]
             raise MatrixExprError(
                 "the matrices in a sum have different shapes: "
@@ -582,6 +602,8 @@ def _nodes(node: object):  # type: ignore[no-untyped-def]
             yield from _nodes(a)
         case SPow(b, _):
             yield from _nodes(b)
+        case SFun(_, a):
+            yield from _nodes(a)
 
 
 def _inverse(m: MNode, ctx: Context) -> MNode:
@@ -595,6 +617,8 @@ def _call(node: ast.Call, ctx: Context) -> MNode | SNode:
     if not isinstance(node.func, ast.Name) or node.keywords or len(node.args) != 1:
         raise MatrixExprError("unsupported function call")
     name = node.func.id
+    if name in SCALAR_FUNCTIONS:
+        return _scalar_function(SCALAR_FUNCTIONS[name], name, _convert(node.args[0], ctx), ctx)
     if name not in FUNCTIONS:
         if name == "sum" or name.startswith(("sum_", "prod_")):
             raise index_notation_error()
@@ -625,6 +649,20 @@ def _call(node: ast.Call, ctx: Context) -> MNode | SNode:
     if name == "tr":
         return Tr(m)
     return Det(m) if name == "det" else LogDet(m)
+
+
+def _scalar_function(canonical: str, written: str, arg: MNode | SNode, ctx: Context) -> SNode:
+    """`log`, `exp`, `sqrt` of a scalar; a 1 x 1 matrix expression is a number, any other matrix is refused."""
+    if not _is_s(arg):
+        shape = shape_of(arg, ctx)  # type: ignore[arg-type]
+        if shape != (1, 1):
+            raise MatrixExprError(
+                f"{written} needs a scalar (a number, a scalar symbol or a 1x1 expression): its argument "
+                f"{text_m(arg)} is {shape[0]}x{shape[1]}, and the matrix {written} is not supported "  # type: ignore[arg-type]
+                "(for log |det X| write logdet(X))"
+            )
+        arg = AsScalar(arg)  # type: ignore[arg-type]
+    return SFun(canonical, arg)  # type: ignore[arg-type]
 
 
 def _product(parts: list[MNode | SNode], ctx: Context) -> MNode | SNode:
@@ -659,7 +697,7 @@ def contains(node: MNode | SNode, name: str) -> bool:
             return any(contains(t, name) for t in ts)
         case Scale(c, a):
             return contains(c, name) or contains(a, name)
-        case SPow(b, _):
+        case SPow(b, _) | SFun(_, b):
             return contains(b, name)
     return False
 
@@ -674,7 +712,7 @@ def scalar_symbols(node: MNode | SNode) -> set[str]:
             return set().union(*[scalar_symbols(f) for f in fs])
         case Scale(c, a):
             return scalar_symbols(c) | scalar_symbols(a)
-        case SPow(b, _):
+        case SPow(b, _) | SFun(_, b):
             return scalar_symbols(b)
     return set()
 
@@ -821,6 +859,8 @@ def text_s(s: SNode, ctx: Context | None = None) -> str:
             )
         case SPow(b, k):
             return f"{_paren_s(b)}**{k}" if k >= 0 else f"{_paren_s(b)}**({k})"
+        case SFun(name, a):
+            return f"{name}({text_s(a)})"
     raise MatrixExprError("cannot print this scalar")
 
 
@@ -940,6 +980,12 @@ def latex_s(s: SNode) -> str:
             )
         case SPow(b, k):
             return rf"\left({latex_s(b)}\right)^{{{k}}}"
+        case SFun(name, a):
+            if name == "exp":
+                return rf"\exp\left({latex_s(a)}\right)"
+            if name == "sqrt":
+                return rf"\sqrt{{{latex_s(a)}}}"
+            return rf"\log\left({latex_s(a)}\right)"
     raise MatrixExprError("cannot print this scalar")
 
 
