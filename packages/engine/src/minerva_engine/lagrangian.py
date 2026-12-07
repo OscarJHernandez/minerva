@@ -18,6 +18,7 @@ the Runge-Lenz vector) are not found, and the report says so.
 from __future__ import annotations
 
 import itertools
+import signal
 import time as time_module
 from dataclasses import dataclass, field
 from typing import Literal
@@ -285,6 +286,29 @@ def _check_coordinates(coordinates: list[str]) -> None:
         raise DerivationError(Status.PARSE_ERROR, "Coordinates must be distinct.")
 
 
+# One `simplify` in `derive_expr` may run at most this long. SymPy's simplify of a rational expression can stall
+# in polynomial factorisation (Wang's Hensel lifting) for some term orders, which depend on the hash seed: the
+# Reissner-Nordstrom geodesic Lagrangian derived in 4 s for half the seeds and never finished for the others.
+# The fallback `cancel` is an exact rational normal form, equal to the input; `check_equations` verifies the
+# equations independently either way, so only the printed form can differ, never what is established.
+SIMPLIFY_SECONDS = 4.0
+
+
+def _bounded_simplify(e: sp.Expr) -> sp.Expr:
+    """`sp.simplify(e)`, or `sp.cancel(e)` when it takes longer than `SIMPLIFY_SECONDS`.
+
+    The bound is installed only when no outer timer is running (an outer `stop_at` keeps its deadline) and only on
+    the main thread of a Unix process (`clock.stop_at`); elsewhere this is plain `simplify`.
+    """
+    if hasattr(signal, "getitimer") and signal.getitimer(signal.ITIMER_REAL)[0] > 0:
+        return sp.simplify(e)
+    try:
+        with stop_at(time_module.monotonic() + SIMPLIFY_SECONDS):
+            return sp.simplify(e)
+    except TimeUp:
+        return sp.cancel(e)
+
+
 def derive_expr(
     L: sp.Expr,
     coordinates: list[str],
@@ -345,23 +369,23 @@ def derive_expr(
         momenta=[sp.diff(L, v) for v in qd],
         euler_raw=[],
         euler=[],
-        time_dependent=sp.simplify(sp.diff(L, t)) != 0,
+        time_dependent=_bounded_simplify(sp.diff(L, t)) != 0,
         names=names,
     )
     n = d.n
     started = time_module.perf_counter()
     d.euler_raw = [sp.expand(d.total_derivative(d.momenta[i]) - sp.diff(L, q[i])) for i in range(n)]
-    d.euler = [sp.simplify(e) for e in d.euler_raw]
+    d.euler = [_bounded_simplify(e) for e in d.euler_raw]
     d.stages["derive"] = round((time_module.perf_counter() - started) * 1000)
 
     started = time_module.perf_counter()
     mass = sp.Matrix(n, n, lambda i, j: sp.diff(L, qd[i], qd[j]))
-    determinant = sp.simplify(mass.det())
+    determinant = _bounded_simplify(mass.det())
     if determinant != 0:
         d.mass_determinant = determinant
         rest = sp.Matrix([e.subs({a: 0 for a in qdd}) for e in d.euler_raw])
         accel = mass.LUsolve(-rest)
-        d.solution = {qdd[i]: sp.simplify(accel[i]) for i in range(n)}
+        d.solution = {qdd[i]: _bounded_simplify(accel[i]) for i in range(n)}
     d.stages["solve"] = round((time_module.perf_counter() - started) * 1000)
     return d
 
