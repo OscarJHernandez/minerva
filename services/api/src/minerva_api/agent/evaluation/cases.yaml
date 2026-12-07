@@ -2154,8 +2154,9 @@
         q: ["u", "v", "u*v"]
         u: { name: u, lower: "0", upper: "1" }
         v: { name: v, lower: "0", upper: "1" }
-  # `= 1` as typed or as LaTeX writes it (`\;=\; 1`): a correct reply spaced with \; failed this check (2026-12-06).
-  reply_matches: '(?is)(?=.*=\s*(?:\\[,;:! ]\s*)*1(?!\d))(?=.*(circulation|line integral|boundary))(?=.*(flux|surface integral|curl))'
+  # `= 1` as typed or as LaTeX writes it (`\;=\; 1`), and both sides named in words or in their notation (`\oint`,
+  # `\iint`, `\nabla \times`): correct replies failed on each (2026-12-06, 2026-12-07).
+  reply_matches: '(?is)(?=.*=\s*(?:\\[,;:! ]\s*)*1(?!\d))(?=.*(circulation|line integral|boundary|\\oint))(?=.*(flux|surface integral|curl|\\iint|\\nabla ?\\times))'
   reply_forbids: '(?i)(?<!not )(?<!never )(?<!not ")(?<!not '')(?<!never ")(?<!never '')(?<!not \*\*)\bproved\b|rigorous(ly)? proof'
   source: "curl F = (0, -2y, 2z); the normal d_u r x d_v r = (-v, -u, 1) gives the flux density 4uv, whose integral over the unit square is 1, and so is the circulation around the boundary (hand computation; engine benchmark int-stokes-surface, Marsden and Tromba)"
 
@@ -2164,6 +2165,8 @@
   prompt: "For real t and positive gamma, calculate the distributional derivative of exp(−gamma*t) Heaviside(t). Explain why a Dirac delta appears at t=0 and verify the result."
   expected_tool: distribution
   max_calls: 3
+  # The derivative, why the jump gives a delta, and the verification: a correct reply ran to 230 words (2026-12-07).
+  max_reply_words: 300
   args:
     { equals: { action: differentiate }, assumes: { t: real, gamma: positive } }
   expect_card: { status: ok }
