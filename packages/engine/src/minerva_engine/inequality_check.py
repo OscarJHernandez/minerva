@@ -1230,6 +1230,36 @@ def _check_point(
     return "fails"
 
 
+STRUCTURED_CAP = 800
+_STRUCTURED_VALUES = tuple(sp.Integer(v) for v in (-2, -1, 0, 1, 2))
+_DIAGONAL_VALUES = tuple(
+    sp.Rational(v)
+    for v in ("1", "-1", "2", "-2", "1/2", "-1/2", "3", "-3", "1/3", "5", "10", "1/10", "100")
+)
+
+
+def _structured_points(ivs: list[_Iv]) -> list[tuple[str, dict[sp.Symbol, sp.Expr]]]:
+    """Exact points that random choices miss: the all-equal diagonal, every point with coordinates in
+    {-2, ..., 2} and the closed ends of the box (and one unit inside them), each kept only if inside the domain.
+    A violation found here is an exact rational counterexample like any other (the same exact confirmation)."""
+    symbols = [iv.symbol for iv in ivs]
+    out: list[tuple[str, dict[sp.Symbol, sp.Expr]]] = []
+    for t in _DIAGONAL_VALUES:
+        out.append(("diagonal", dict.fromkeys(symbols, t)))
+    options: list[list[sp.Expr]] = []
+    for iv in ivs:
+        values: list[sp.Expr] = list(_STRUCTURED_VALUES)
+        for end, closed, step in ((iv.lo, iv.lo_closed, 1), (iv.hi, iv.hi_closed, -1)):
+            if end is not None and end.is_Rational:
+                if closed:
+                    values.append(end)
+                values.append(end + step)
+        options.append([v for v in dict.fromkeys(values) if iv.contains(v)])
+    for combo in itertools.islice(itertools.product(*options), STRUCTURED_CAP):
+        out.append(("structured", dict(zip(symbols, combo, strict=True))))
+    return out
+
+
 def _sample(
     h: sp.Expr, ivs: list[_Iv], strict: bool, zero_only: bool = False
 ) -> tuple[_Violation | None, int, int, list[str], bool]:
@@ -1266,6 +1296,8 @@ def _sample(
         for i, s in enumerate(symbols):
             for tag, q in per_symbol[i]:
                 streams.append((tag, {**mids, s: q}))
+    if len(symbols) >= 2:
+        streams = _structured_points(ivs) + streams
     tried = skipped = 0
     probes: list[str] = []
     for tag, point in streams:

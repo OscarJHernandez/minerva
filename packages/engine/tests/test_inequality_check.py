@@ -570,3 +570,23 @@ def test_an_inequality_about_an_applied_unknown_function_is_refused_with_a_code(
     assert run(engine, r"f(x) \ge 0", x=["real"]).status == Status.UNSUPPORTED
     # a product written with a bracket is still a product
     assert run(engine, r"x(x+1) \ge 0", x=["nonnegative"]).verdict == "proved"
+
+
+def test_a_false_symmetric_inequality_is_refuted_at_an_exact_structured_point(
+    engine: Engine,
+) -> None:
+    latex = r"x^4 + y^4 + z^4 \ge 2 x y z (x + y + z)"
+    result = run(engine, latex, **REAL3)
+    assert result.verdict == "counterexample"
+    assert result.counterexample is not None
+    assert all(v <= 0 for v in reevaluate(latex, result))
+    # the same on the nonnegative orthant, where the diagonal is the way in
+    on_orthant = run(engine, latex, *_orthant("x", "y", "z"))
+    assert on_orthant.verdict == "counterexample"
+
+
+def test_structured_probes_do_not_disturb_a_true_inequality(engine: Engine) -> None:
+    result = run(engine, r"x^4 + y^4 + z^4 \ge x y z (x + y + z)", **REAL3)
+    assert result.verdict == "proved"
+    supported = run(engine, r"\exp(x) + \exp(y) + \exp(z) \ge 3 + x + y + z", **REAL3)
+    assert supported.verdict == "numerically_supported"
