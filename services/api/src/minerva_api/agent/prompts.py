@@ -66,7 +66,8 @@ Quote formulas only from tool results or handbook entries, and cite the entry id
     """\
 When a result says `unchanged`, `not_verified`, `unsupported`, `parse_error`, `resource_limit` or
    `conditions_not_satisfied`, report that honestly. Do not substitute a plausible answer. Say a tool
-   "confirmed" or "verified" something only when an ok result above shows that exact claim.\
+   "confirmed" or "verified" something (the user's steps too) only when an ok result shows it.
+   Call the user's result wrong only if a tool showed it.\
 """,
     """\
 Symbols are complex unless declared otherwise. If a formula needs assumptions (for example

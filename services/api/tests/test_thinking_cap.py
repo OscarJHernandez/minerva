@@ -1,0 +1,199 @@
+"""A model call that only reasons is stopped after `max_thinking_seconds`, and a turn cut by the time limit
+still answers (tutor QA run 2026-12-07, Qwen 4 with thinking on).
+
+In that run 11 turns lost their whole 420 s to a single call that reasoned for 30,000+ characters and wrote
+nothing, and 17 time-limited turns ended with no answer or with the server's fixed summary.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+
+import pytest
+from minerva_api.agent import loop
+from minerva_api.agent.llm import Chunk, ToolCall, Usage
+from minerva_api.agent.loop import THINKING_EXHAUSTED_NOTICE, AgentLimits, run_agent
+from minerva_api.agent.tools import ToolContext
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+@pytest.fixture(autouse=True)
+def _thinking_at_any_time_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These turns last seconds; without this every call would answer without thinking (too little time left)."""
+    monkeypatch.setattr(loop, "THINKING_MIN_SECONDS", 0.0)
+
+
+def play(llm: Any, ctx: ToolContext, limits: AgentLimits) -> dict[str, Any]:
+    async def go() -> list[dict[str, Any]]:
+        return [e async for e in run_agent(llm, [{"role": "user", "content": "q"}], ctx, limits)]
+
+    return next(e["data"] for e in asyncio.run(go()) if e["event"] == "message")
+
+
+class SlowThinker:
+    """With thinking on it reasons in small chunks, `delay` seconds apart, for `chunks` chunks, then (if
+    `then` is set) writes it or calls a tool. Without thinking it answers at once. `log` records the calls
+    and `closed` whether a stream was ended early by the caller."""
+
+    name = "slow-thinker"
+    provider = "test"
+
+    def __init__(
+        self,
+        think: bool = True,
+        *,
+        chunks: int = 1000,
+        delay: float = 0.01,
+        then: Chunk | None = None,
+        answers: bool = True,
+        log: list[str] | None = None,
+        closed: list[bool] | None = None,
+    ) -> None:
+        self.think = think
+        self.chunks, self.delay, self.then, self.answers = chunks, delay, then, answers
+        self.log = log if log is not None else []
+        self.closed = closed if closed is not None else []
+
+    def without_thinking(self) -> SlowThinker:
+        return SlowThinker(
+            think=False,
+            chunks=self.chunks,
+            delay=self.delay,
+            then=self.then,
+            answers=self.answers,
+            log=self.log,
+            closed=self.closed,
+        )
+
+    async def chat(self, messages: Any, tools: Any) -> Any:
+        self.log.append(("think" if self.think else "plain") + f":{len(tools)}")
+        if not self.think:
+            if self.answers:
+                yield Chunk(text="Start from the energy balance; which terms does it have?")
+            yield Chunk(usage=Usage(completion_tokens=20, finish_reason="stop"))
+            return
+        try:
+            for _ in range(self.chunks):
+                await asyncio.sleep(self.delay)
+                yield Chunk(thinking="hmm ")
+            if self.then is not None:
+                yield self.then
+            yield Chunk(usage=Usage(completion_tokens=500, finish_reason="stop"))
+        except GeneratorExit:
+            self.closed.append(True)
+            raise
+
+
+def test_a_call_that_only_reasons_past_the_cap_is_stopped_and_asked_again(ctx: ToolContext) -> None:
+    llm = SlowThinker(chunks=10_000, delay=0.01)
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.3)
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "completed"
+    assert "energy balance" in msg["text"]
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "plain"]
+    assert llm.closed == [True]  # the request to the host was ended, not left running
+    first = msg["debug"]["llm_calls"][0]
+    assert first["finish_reason"] == "thinking_cut" and first["thinking_chars"] > 0
+    assert first["ms"] < 5_000  # cut near the cap, long before the 60 s turn limit
+    assert msg["debug"]["thinking_exhausted"] == 1
+    assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "no_thinking"]
+
+
+def test_the_re_ask_after_a_cut_says_why(ctx: ToolContext) -> None:
+    assert "ran too long" in THINKING_EXHAUSTED_NOTICE
+
+
+def test_reasoning_that_ends_in_an_answer_within_the_cap_is_not_cut(ctx: ToolContext) -> None:
+    llm = SlowThinker(chunks=5, delay=0.01, then=Chunk(text="The derivative is 2x."))
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=5)
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "completed"
+    assert "2x" in msg["text"]
+    assert llm.log == ["think:" + llm.log[0].split(":")[1]]
+    assert msg["debug"]["thinking_exhausted"] == 0
+
+
+def test_a_tool_call_after_long_reasoning_is_kept_when_no_cap_is_set(ctx: ToolContext) -> None:
+    """`max_thinking_seconds=None` keeps the old behaviour: only the turn limit bounds a call."""
+    call = ToolCall(id="c1", name="search_handbook", arguments={"query": "zzqx frobnicated"})
+    llm = SlowThinker(chunks=30, delay=0.01, then=Chunk(tool_calls=[call]))
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=None)
+    msg = play(llm, ctx, limits)
+    assert msg["trace"] and msg["trace"][0]["name"] == "search_handbook"
+    assert msg["debug"]["llm_calls"][0]["finish_reason"] != "thinking_cut"
+
+
+def test_visible_text_stops_the_clock_of_the_cap(ctx: ToolContext) -> None:
+    """Only reasoning with nothing visible yet is capped: once the answer streams, the call runs on."""
+
+    class Writer(SlowThinker):
+        async def chat(self, messages: Any, tools: Any) -> Any:
+            self.log.append("think")
+            yield Chunk(text="Here is a hint. ")
+            for _ in range(40):
+                await asyncio.sleep(0.01)
+                yield Chunk(thinking="still ")
+            yield Chunk(text="Expand the square first.")
+            yield Chunk(usage=Usage(finish_reason="stop"))
+
+    llm = Writer()
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.1)
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "completed"
+    assert "Expand the square" in msg["text"]
+    assert msg["debug"]["thinking_exhausted"] == 0
+
+
+def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
+    """No thinking cap here, so the time limit cuts the reasoning; the closing call (thinking off) answers
+    within the grace period instead of the turn ending with nothing."""
+    llm = SlowThinker(chunks=10_000, delay=0.01)
+    limits = AgentLimits(
+        retry_delay_seconds=0,
+        max_seconds=0.5,
+        max_thinking_seconds=None,
+        wrap_up_grace_seconds=10,
+    )
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "time_limit"
+    assert "energy balance" in msg["text"]
+    assert msg["debug"]["closing"] == "model_wrap_up"
+    assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "wrap_up"]
+    assert msg["text"].rstrip().endswith("time limit for one answer.")
+
+
+def test_no_grace_means_no_closing_call(ctx: ToolContext) -> None:
+    llm = SlowThinker(chunks=10_000, delay=0.01)
+    limits = AgentLimits(
+        retry_delay_seconds=0, max_seconds=0.5, max_thinking_seconds=None, wrap_up_grace_seconds=0
+    )
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "time_limit"
+    assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step"]
+
+
+def test_a_cut_while_writing_the_answer_gets_no_second_answer(ctx: ToolContext) -> None:
+    """The time limit stopped the model mid-answer: what it wrote is kept, no closing call is added."""
+
+    class SlowWriter(SlowThinker):
+        async def chat(self, messages: Any, tools: Any) -> Any:
+            self.log.append("write")
+            for _ in range(10_000):
+                await asyncio.sleep(0.01)
+                yield Chunk(text="word ")
+
+    llm = SlowWriter()
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=0.5, wrap_up_grace_seconds=10)
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "time_limit"
+    assert llm.log == ["write"]
+    assert "word" in msg["text"]
+    assert all(c["purpose"] != "wrap_up" for c in msg["debug"]["llm_calls"])
