@@ -7,7 +7,7 @@ stored trace), and only where it can mean nothing else:
 
 * the operand is a declared matrix or vector, `inv(...)`/`transpose(...)` of something, or a parenthesised
   expression that mentions a declared matrix;
-* the suffix is `T`, `{T}`, `\\top`, `{\\top}`, `\\intercal` or `\\mathsf{T}`/`\\mathrm{T}`, and a plain `T` only when
+* the suffix is `.T` (the numpy spelling, always the transpose), or `T`, `{T}`, `\\top`, `{\\top}`, `\\intercal` or `\\mathsf{T}`/`\\mathrm{T}`, and a plain `T` only when
   `T` is not itself a declared matrix or a symbol the call gave assumptions to (then `^T` is a power).
 
 Anything else (`(a + b)^T` of scalars, `tr(A)^T`, `2^T`, a symbolic power) is left as written and refused by
@@ -26,6 +26,7 @@ _WRAPPED = r"(?:\\mathsf\{T\}|\\mathrm\{T\}|\\top|\\intercal|T)"
 _SUFFIX = re.compile(
     rf"\^\s*(?:\{{\s*(?P<braced>{_WRAPPED})\s*\}}|(?P<bare>\\top(?![A-Za-z])|\\intercal(?![A-Za-z])|T(?![A-Za-z0-9_])))"
 )
+_ATTRIBUTE = re.compile(r"\.\s*T(?![A-Za-z0-9_])")
 _NAME = re.compile(r"[A-Za-z0-9_]")
 _TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 _SPELLINGS_OF_T = {"T", r"\mathsf{T}", r"\mathrm{T}"}
@@ -90,7 +91,7 @@ def read_transpose(
     `matrices`: the declared matrices and vectors; `symbols`: other names the call declared (assumptions),
     which stop a plain `T` from being read as the transpose. Text without `^` is returned unchanged.
     """
-    if "^" not in text:
+    if "^" not in text and ".T" not in text.replace(" ", ""):
         return text, ()
     t_is_taken = "T" in matrices or "T" in symbols
     notes: list[Normalization] = []
@@ -98,9 +99,15 @@ def read_transpose(
     changed = True
     while changed and len(notes) < MAX_CHANGES:
         changed = False
-        for match in _SUFFIX.finditer(out):
-            spelling = match.group("braced") or match.group("bare")
-            if spelling in _SPELLINGS_OF_T and t_is_taken:
+        found_matches = sorted(
+            [*_SUFFIX.finditer(out), *_ATTRIBUTE.finditer(out)], key=lambda m: m.start()
+        )
+        for match in found_matches:
+            attribute = (
+                match.re is _ATTRIBUTE
+            )  # `X.T` is never a power: `T` being declared does not matter
+            spelling = "" if attribute else (match.group("braced") or match.group("bare"))
+            if not attribute and spelling in _SPELLINGS_OF_T and t_is_taken:
                 continue
             found = _operand(out, match.start(), matrices)
             if found is None:
@@ -112,7 +119,11 @@ def read_transpose(
                     kind=NormalizationKind.TRANSPOSE_NOTATION,
                     source=out[start : match.end()],
                     target=target,
-                    note="^T is the transpose of a declared matrix; the gradient syntax writes transpose(...)",
+                    note=(
+                        "X.T is the transpose of a declared matrix; the syntax here writes transpose(...)"
+                        if attribute
+                        else "^T is the transpose of a declared matrix; the gradient syntax writes transpose(...)"
+                    ),
                 )
             )
             out = out[:start] + target + out[match.end() :]

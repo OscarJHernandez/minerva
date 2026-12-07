@@ -31,8 +31,9 @@ import sympy as sp
 from ..errors import LimitError, MinervaMathError, UnsupportedInput
 from ..latexparse import parse_latex
 from ..models import Limits, Status
-from ..notation.models import InputReading
+from ..notation.models import InputCode, InputReading
 from . import mexpr as mx
+from .input_reading import read_identity_symbol, read_matrix_text
 from .models import (
     MatrixAlternative,
     MatrixCalculusInput,
@@ -42,7 +43,6 @@ from .models import (
     MatrixStep,
     MatrixVerification,
 )
-from .transpose_notation import read_transpose
 
 DPS = 40
 SAMPLES = 4  # usable random points required
@@ -683,7 +683,9 @@ def run_gradient(
                 )
             )
         )
-        return _fail(data, status, exc.reason, str(exc))
+        failed = _fail(data, status, exc.reason, str(exc))
+        failed.diagnostic = exc.diagnostic()
+        return failed
     except LimitError as exc:
         return _fail(data, Status.RESOURCE_LIMIT, "resource_limit", str(exc))
     except UnsupportedInput as exc:
@@ -733,17 +735,37 @@ def _check_scalar_assumptions(data: MatrixCalculusInput) -> None:
             )
 
 
+def _reads(text: str, shapes: dict[str, tuple[int, int]]) -> bool:
+    """Does the expression read with these declarations, shapes matching? (`I` as `eye(n)`: which n fit.)"""
+    ctx = mx.Context(shapes)
+    try:
+        node = mx.parse(text, ctx)
+        if isinstance(node, MATRIX_NODES):
+            mx.shape_of(node, ctx)
+    except (MinervaMathError, RecursionError):
+        return False
+    return True
+
+
 def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputReading | None]:
     """The checks that hold for every spelling, then `m^T` as `transpose(m)` where it can mean nothing else."""
     _check_one_expression(data)
     _check_scalar_assumptions(data)
     if data.expression.format != "text":
         return data, None
-    text, notes = read_transpose(
+    text, notes_read = read_matrix_text(
         data.expression.input,
         {d.name for d in data.matrices},
         set(data.expression.assumptions),
     )
+    shapes = {d.name: d.shape for d in data.matrices}
+    text, notes_identity = read_identity_symbol(
+        text,
+        shapes,
+        data.expression.assumptions,
+        lambda candidate: _reads(candidate, shapes),
+    )
+    notes = (*notes_read, *notes_identity)
     if not notes:
         return data, None
     changed = data.model_copy(
@@ -761,7 +783,15 @@ def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCa
     setup, notes, _ = build_setup(data, limits)
     ctx = setup.ctx
     if var not in ctx.shapes:
-        raise mx.MatrixExprError(f"{var!r} is not a declared matrix")
+        raise mx.MatrixExprError(
+            f"{var!r} is not declared in `matrices`, so there is nothing to differentiate by. Declare "
+            "it: a vector is an n x 1 matrix "
+            f'(for example {{"name": "{var}", "rows": 3, "cols": 1}}), a matrix has rows and cols; '
+            f"declared here: {', '.join(sorted(ctx.shapes))}",
+            code=InputCode.UNDECLARED_MATRIX_NAME,
+            symbols=(var,),
+            suggestions=(f"declare {var} in `matrices` (rows, cols; a vector has cols 1)",),
+        )
     if var in setup.explicit:
         raise UnsupportedInput(
             "the variable of differentiation must be an abstract matrix, not explicit entries"

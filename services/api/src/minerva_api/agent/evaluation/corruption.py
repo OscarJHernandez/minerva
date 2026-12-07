@@ -183,6 +183,68 @@ def _transpose_notation(tool: str, arguments: Arguments) -> Arguments | None:
     return _map_fields(arguments, lambda key, text: spell(text) if key == "latex" else None)
 
 
+_MATRIX_PLAIN_ACTIONS = {"gradient", "jacobian", "hessian", "identity"}
+_NAME_RE = r"[A-Za-z][A-Za-z0-9_]*"
+
+
+def _matrix_plain_field(arguments: Arguments, change: Callable[[str], str]) -> Arguments | None:
+    return _map_fields(arguments, lambda key, text: change(text) if key == "latex" else None)
+
+
+def _as_latex(text: str) -> str:
+    """The plain-text matrix syntax written as a model writes LaTeX: `inv(X)` as `X^{-1}`, `transpose(X)` as
+    `X^\\top`, `tr(` as `\\operatorname{tr}(`, `logdet(X)` as `\\log\\det X`, `det(` as `\\det(`, and two factors
+    side by side. The inverse of `matrix.input_reading.read_latex`."""
+    out = re.sub(rf"(?<![A-Za-z0-9_])inv\(\s*({_NAME_RE})\s*\)", r"\1^{-1}", text)
+    out = re.sub(rf"(?<![A-Za-z0-9_])transpose\(\s*({_NAME_RE})\s*\)", r"\1^\\top", out)
+    out = re.sub(rf"(?<![A-Za-z0-9_])logdet\(\s*({_NAME_RE})\s*\)", r"\\log\\det \1", out)
+    out = re.sub(r"(?<![A-Za-z0-9_\\])tr\(", r"\\operatorname{tr}(", out)
+    out = re.sub(r"(?<![A-Za-z0-9_\\])det\(", r"\\det(", out)
+    return re.sub(
+        rf"((?<![A-Za-z0-9_]){_NAME_RE}(?:\^\{{-1\}}|\^\\top)?|\))\*(?=[A-Za-z(])", r"\1 ", out
+    )
+
+
+def _matrix_latex(tool: str, arguments: Arguments) -> Arguments | None:
+    """A gradient or identity expression written in LaTeX for the declared names. The inverse of
+    `matrix.input_reading.read_latex`: the result must be the clean call's, or a typed refusal."""
+    if tool != "matrix_calculus" or arguments.get("action") not in _MATRIX_PLAIN_ACTIONS:
+        return None
+    return _matrix_plain_field(arguments, _as_latex)
+
+
+def _transpose_attribute(tool: str, arguments: Arguments) -> Arguments | None:
+    """`transpose(x)` written `x.T` (the numpy spelling). The inverse of the `.T` rule of `read_transpose`."""
+    if tool != "matrix_calculus" or arguments.get("action") not in _MATRIX_PLAIN_ACTIONS:
+        return None
+
+    def spell(text: str) -> str:
+        found = re.compile(r"transpose\(").search(text)
+        if found is None:
+            return text
+        depth, j = 0, found.end() - 1
+        while j < len(text):
+            depth += {"(": 1, ")": -1}.get(text[j], 0)
+            if depth == 0:
+                break
+            j += 1
+        if depth != 0:
+            return text
+        inner = spell(text[found.end() : j])
+        operand = inner if re.fullmatch(_NAME_RE, inner) else f"({inner})"
+        return text[: found.start()] + operand + ".T" + spell(text[j + 1 :])
+
+    return _matrix_plain_field(arguments, spell)
+
+
+def _identity_symbol(tool: str, arguments: Arguments) -> Arguments | None:
+    """`eye(3)` written `I`. The inverse of `matrix.input_reading.read_identity_symbol`: read back as `eye(n)`
+    only when one declared square size fits, a typed refusal listing the sizes otherwise, never a guess."""
+    if tool != "matrix_calculus" or arguments.get("action") not in _MATRIX_PLAIN_ACTIONS:
+        return None
+    return _matrix_plain_field(arguments, lambda text: re.sub(r"\beye\(\s*\d+\s*\)", "I", text))
+
+
 def _assignment(tool: str, arguments: Arguments) -> Arguments | None:
     letters = {"lagrangian": "L", "hamiltonian": "H"}
     return _map_fields(
@@ -350,6 +412,9 @@ OPERATORS: dict[str, Operator] = {
     **{f"transport:{name}": _damage(name) for name in sorted(DAMAGE)},
     "syntax:braced_exponent": _braced_exponent,
     "syntax:transpose_notation": _transpose_notation,
+    "syntax:matrix_latex": _matrix_latex,
+    "syntax:transpose_attribute": _transpose_attribute,
+    "syntax:identity_symbol": _identity_symbol,
     "names:latex_greek": _latex_greek_names,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,

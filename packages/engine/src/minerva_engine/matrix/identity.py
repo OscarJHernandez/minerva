@@ -29,6 +29,7 @@ from ..models import Limits, Status
 from ..notation.models import InputCode, InputDiagnostic, InputReading
 from . import mexpr as mx
 from .gradient import Singular, ev_m, ev_s
+from .input_reading import read_identity_symbol, read_matrix_text
 from .models import (
     MatrixCalculusInput,
     MatrixCalculusResult,
@@ -36,7 +37,6 @@ from .models import (
     MatrixStep,
     MatrixVerification,
 )
-from .transpose_notation import read_transpose
 
 DPS = 40
 CONFIRM_DPS = 80
@@ -115,7 +115,9 @@ def run_identity(
             if exc.reason == "invertibility_not_declared"
             else (Status.RESOURCE_LIMIT if exc.reason == "resource_limit" else Status.PARSE_ERROR)
         )
-        return _failed(data, status, exc.reason, str(exc))
+        failed = _failed(data, status, exc.reason, str(exc))
+        failed.diagnostic = exc.diagnostic()
+        return failed
     except LimitError as exc:
         return _failed(data, Status.RESOURCE_LIMIT, "resource_limit", str(exc))
     except UnsupportedInput as exc:
@@ -152,7 +154,16 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
             status=Status.UNSUPPORTED,
         )
     names = {d.name for d in data.matrices}
-    text, notes = read_transpose(data.expression.input, names, set(data.expression.assumptions))
+    text, notes_read = read_matrix_text(
+        data.expression.input, names, set(data.expression.assumptions)
+    )
+    text, notes_identity = read_identity_symbol(
+        text,
+        {d.name: d.shape for d in data.matrices},
+        data.expression.assumptions,
+        lambda candidate: _reads(candidate, data),
+    )
+    notes = (*notes_read, *notes_identity)
     scalar_flags = [
         (d.name, [a for a in data.expression.assumptions.get(d.name, []) if a != "noncommutative"])
         for d in data.matrices
@@ -172,6 +183,20 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
         update={"expression": data.expression.model_copy(update={"input": text})}
     )
     return changed, InputReading(format="text", normalizations=list(notes))
+
+
+_SCALAR_NODES = (mx.Num, mx.Sym, mx.Tr, mx.Det, mx.LogDet, mx.AsScalar, mx.SAdd, mx.SMul, mx.SPow)
+
+
+def _reads(text: str, data: MatrixCalculusInput) -> bool:
+    """Does `lhs = rhs` read with these declarations, the two sides of one shape? (`I` as `eye(n)`: which n fit.)"""
+    ctx = mx.Context({d.name: d.shape for d in data.matrices})
+    try:
+        sides = [mx.parse(side, ctx) for side in _split(text)]
+        shapes = [(1, 1) if isinstance(n, _SCALAR_NODES) else mx.shape_of(n, ctx) for n in sides]
+    except (MinervaMathError, RecursionError):
+        return False
+    return shapes[0] == shapes[1]
 
 
 def _split(text: str) -> tuple[str, str]:
