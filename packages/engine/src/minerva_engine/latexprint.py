@@ -5,7 +5,8 @@ One printer, one convention: the constants are upright (``\\mathrm{e}``, ``\\mat
 ``\\mathrm{i}`` back as the constants, so printed output survives a round trip. Inverse
 trigonometric functions use the full ``\\arcsin`` family the parser accepts, not ``\\operatorname{asin}``.
 Velocities and accelerations (the symbols ``q_dot`` and ``q_ddot`` the parser makes of ``\\dot{q}`` and
-``\\ddot{q}``) print with the dot, so they read back as the same symbol.
+``\\ddot{q}``) print with the dot, so they read back as the same symbol; ``X_tilde``, ``X_hat`` and ``X_check`` (what the
+parser makes of ``\\tilde{X}``, ``\\hat{X}``, ``\\check{X}``) print with their decoration.
 """
 
 from __future__ import annotations
@@ -19,9 +20,9 @@ from sympy.printing.str import StrPrinter
 
 # `theta_dot`, `x_ddot`, `theta_1_dot`: a head, at most one subscript, then the derivative suffix.
 _VELOCITY_NAME = re.compile(
-    r"^(?P<head>[A-Za-z][A-Za-z0-9]*)(?:_(?P<sub>[A-Za-z0-9]+))?_(?P<kind>dot|ddot)$"
+    r"^(?P<head>[A-Za-z][A-Za-z0-9]*)(?:_(?P<sub>[A-Za-z0-9]+))?_(?P<kind>dot|ddot|tilde|hat|check)$"
 )
-_SUFFIXES = frozenset({"dot", "ddot"})
+_SUFFIXES = frozenset({"dot", "ddot", "tilde", "hat", "check"})
 
 
 class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]

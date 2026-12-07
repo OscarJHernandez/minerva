@@ -273,6 +273,36 @@ def _definition(parsed: list[sp.Expr]) -> tuple[sp.Symbol, sp.Expr] | None:
 _DISTRIBUTION_NOTATION = re.compile(
     r"\\(?:delta(?:\s*\^\s*(?:\{\s*(?:\(\s*3\s*\)|3)\s*\}|3))?|theta|Theta|vartheta)\s*(?:\\left)?\s*\("
 )
+_DISTRIBUTION_NAME = re.compile(r"\\(delta|theta|Theta|vartheta)")
+
+
+def distribution_notation(latex: str) -> bool:
+    """True if `\\delta(...)` or `\\theta(...)` may be a delta or step function.
+
+    Like the applied-function rule below: when the same letter is also used plainly in the formula (not directly
+    followed by a parenthesis), as in `\\frac{1}{\\theta(1-\\theta)}`, the bracket is a product, so it is not
+    that notation. A letter that only ever appears applied keeps the guard.
+    """
+    text = _text(latex)
+    for match in _DISTRIBUTION_NOTATION.finditer(text):
+        head = _DISTRIBUTION_NAME.match(match.group(0))
+        if head is None:  # pragma: no cover - the pattern always starts with one of the names
+            return True
+        name = head.group(1)
+        plain = False
+        for other in re.finditer(rf"\\{name}(?![A-Za-z])", text):
+            if other.start() == match.start():
+                continue
+            after = text[other.end() :].lstrip()
+            if re.match(r"(?:\^\s*(?:\{[^{}]*\}|\d))?\s*(?:\\left\s*)?\(", after):
+                continue  # applied again (`\\delta^3(`, `\\theta(`): not a plain use
+            plain = True
+            break
+        if not plain:
+            return True
+    return False
+
+
 _DISTRIBUTION_DETAIL = (
     "could not check: `\\delta(...)` or `\\theta(...)` may be a Dirac delta or step function, or "
     "only a function of its argument; it is never tested by sampling (the distribution tool reads a "
@@ -580,17 +610,17 @@ class ClaimChecker:
                 return linked_series
         if _BIG_O.search(latex):
             return ClaimCheck(status="unverified", kind="relation", detail=_BIG_O_DETAIL)
-        if not _DISTRIBUTION_NOTATION.search(latex):
+        if not distribution_notation(latex):
             indexed = self._indexed_claim(sides)
             if indexed is not None:
                 return indexed
-        if self.evidence is not None and not _DISTRIBUTION_NOTATION.search(latex):
+        if self.evidence is not None and not distribution_notation(latex):
             linked = self._match_evidence(sides)
             if linked is not None:
                 return linked
         if any(_RESERVED_LONE.fullmatch(side.strip()) for side in sides):
             return ClaimCheck(status="unverified", kind="relation", detail=_RESERVED_DETAIL)
-        if _DISTRIBUTION_NOTATION.search(latex):
+        if distribution_notation(latex):
             # \delta(x) and \theta(x) read as products here, which would make a true statement about
             # a delta or step function look false; a delta cannot be sampled at all.
             return ClaimCheck(status="unverified", detail=_DISTRIBUTION_DETAIL)
@@ -669,7 +699,7 @@ class ClaimChecker:
             mentions_name(text, self.matrices)
             or mentions_name(text, self.vectors)
             or _TRANSPOSE.search(text)
-            or _DISTRIBUTION_NOTATION.search(text)
+            or distribution_notation(text)
             or self._is_vector(re.sub(r"\\partial\b", "", text))
         ):
             return None

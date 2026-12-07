@@ -1518,6 +1518,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
   The conjugate is text syntax only (`conjugate(z)`): `\bar{x}` and `\overline{x}` are also means, and a mean read as the
   conjugate of a real `x` would silently be `x`, so both are refused; a printed conjugate (`\overline{z}`) does not read back.
+  `\pi` with a subscript (`\pi_c`) is an indexed symbol and a bare `\pi` the constant. `\lvert x \rvert` and
+  `\abs{x}` are `|x|`, and a norm (`\lVert`, `\|`) is refused with its own message. `\min(a, b)` and `\max(a, b, c)`
+  (also `\operatorname{min}`, and `min(...)`/`max(...)` in text; two to four bracketed arguments, never `\min_x`)
+  are `Min`/`Max`, and `\operatorname{sign}`/`sgn` is `sign`. `\tilde{X}`, `\hat{X}` and `\check{X}` (one symbol, an
+  optional subscript after it) are the symbols `X_tilde`, `X_hat`, `X_check` that the printer writes back with the
+  decoration; `\dot` stays a velocity and `\bar` stays refused. A `\delta(`/`\theta(` that has the same letter used
+  plainly elsewhere in the formula is a product, as for any applied name; a letter that only ever appears applied
+  keeps the distribution guard. In `evaluate_numeric`, a key of `values` that stands verbatim in the expression and
+  that the parser would not read as one symbol (`E1`, `p00`, `E_u(1)`) is made one atomic symbol first (longest key
+  first, never inside a longer name); a symbol with no value is still refused.
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants

@@ -32,6 +32,19 @@ _COMMAND_NAME = re.compile(
     r"^\\(?P<cmd>[A-Za-z]+)(?:_(?:\{(?P<sub>[A-Za-z0-9]+)\}|(?P<sub1>[A-Za-z0-9])))?$"
 )
 
+_DECORATION_NAME = {
+    "tilde": "tilde",
+    "widetilde": "tilde",
+    "hat": "hat",
+    "widehat": "hat",
+    "check": "check",
+}
+_DECORATED_NAME = re.compile(
+    r"^\\(?P<mark>tilde|widetilde|hat|widehat|check)\s*(?:\{\s*)?"
+    r"(?:(?P<letter>[A-Za-z])|\\(?P<cmd2>[A-Za-z]+))\s*\}?"
+    r"(?:_(?:\{(?P<sub>[A-Za-z0-9]+)\}|(?P<sub1>[A-Za-z0-9])))?$"
+)
+
 _DERIVATIVE_SUFFIXES = ("_ddot", "_dot")
 
 
@@ -111,6 +124,18 @@ def read_command_name(name: str) -> str | None:
     letters of `transport.GREEK` are read. None: not such a spelling (a plain name, `\\Gamma`, `\\dot{x}`...).
     """
     text = name.strip()
+    decorated = _DECORATED_NAME.match(text)
+    if (
+        decorated is not None
+    ):  # `\\tilde{X}`, `\\hat{\\theta}_1`: the parser's `X_tilde`, `theta_1_hat`
+        base = decorated.group("letter") or read_command_name(
+            "\\" + (decorated.group("cmd2") or "")
+        )
+        if base is None:
+            return None
+        sub = decorated.group("sub") or decorated.group("sub1")
+        mark = _DECORATION_NAME[decorated.group("mark")]
+        return f"{base}_{sub}_{mark}" if sub else f"{base}_{mark}"
     if text and text[0] in GREEK:  # a Unicode Greek letter, with or without a subscript
         head, rest = GREEK[text[0]], text[1:]
         if rest == "" or re.fullmatch(r"_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9])", rest):
@@ -120,6 +145,9 @@ def read_command_name(name: str) -> str | None:
     if match is None:
         return None
     command = match.group("cmd")
+    if command == "pi":  # only with a subscript: a bare `\pi` is the constant, not a name
+        sub = match.group("sub") or match.group("sub1")
+        return f"pi_{sub}" if sub else None
     if command in GREEK_COMMANDS:
         base = GREEK_COMMAND_NAME.get(command, command)
     elif command in LETTER_COMMANDS:

@@ -1272,9 +1272,14 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         + (
             f"result=${result.result_latex}$; "
             if result.status.value == "ok"
-            else "result=none (the input is unchanged: no rewrite was applied, so there is no "
-            "simplified form to report; this is the answer, so do not try the same input with another "
-            "tool to get one); "
+            else (
+                "result=none (the input could not be read, so nothing was simplified; "
+                "fix the input as the message says and send it again); "
+                if result.status.value == "parse_error"
+                else "result=none (the input is unchanged: no rewrite was applied, so there is no "
+                "simplified form to report; this is the answer, so do not try the same input with another "
+                "tool to get one); "
+            )
         )
         + (
             f"end to end: numeric {v.numeric_points_agreed}/{v.numeric_points_checked}, "
