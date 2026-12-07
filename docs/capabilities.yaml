@@ -287,12 +287,12 @@ capabilities:
       - id: identity-graph-cut-binary
         title: A graph-cut pairwise energy over binary variables, all four cases
         op: identity
-        input: 'E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v'
+        input: "E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v"
         finite_domains: { x_u: [0, 1], x_v: [0, 1] }
       - id: identity-graph-cut-binary-wrong
         title: The same with the last coefficient wrong, with the failing assignment
         op: identity
-        input: 'E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v'
+        input: "E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v"
         finite_domains: { x_u: [0, 1], x_v: [0, 1] }
       - id: identity-along-adiabatic
         title: An adiabatic invariant along the user's ODE

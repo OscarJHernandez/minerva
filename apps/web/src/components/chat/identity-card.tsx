@@ -50,11 +50,15 @@ export function IdentityCard({ report }: { report: IdentityReport }) {
             display
           />
           <p>
-            Symbolic: {report.along.symbolic.zero ? "the chain rule gives zero" : "no symbolic zero"}
+            Symbolic:{" "}
+            {report.along.symbolic.zero ? "the chain rule gives zero" : "no symbolic zero"}
             {report.along.symbolic.witness ? "; an exact state breaks it" : ""}.
           </p>
           <p>
-            Numerical: {report.along.numeric.ran ? `${report.along.numeric.points_used} trajectories, ` : "not run. "}
+            Numerical:{" "}
+            {report.along.numeric.ran
+              ? `${report.along.numeric.points_used} trajectories, `
+              : "not run. "}
             {report.along.numeric.max_relative_defect !== null
               ? `largest relative defect ${report.along.numeric.max_relative_defect.toExponential(1)} (tolerance ${report.along.numeric.tolerance.toExponential(0)})`
               : report.along.numeric.note}
