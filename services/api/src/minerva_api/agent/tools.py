@@ -49,7 +49,7 @@ from minerva_engine import (
     VectorInput,
     VectorResult,
 )
-from minerva_engine.claims import mentions_name, mentions_vector_name
+from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
@@ -206,11 +206,18 @@ class SimplifyToolArgs(SimplifyArgs):
     )
 
 
+# A restated verified result (a Hessian entry) is long: this tool takes more than the other formula fields. The
+# engine call raises its own cap to the same number for this one call (anything past it is `resource_limit`).
+CHECK_IDENTITY_MAX_INPUT = 8000
+
+
 class CheckIdentityArgs(SimplifyArgs):
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     latex: str = Field(
-        max_length=MAX_INPUT,
-        description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x",
+        max_length=CHECK_IDENTITY_MAX_INPUT,
+        description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x. "
+        "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
+        "An inequality goes to check_inequality.",
     )
 
 
@@ -1309,7 +1316,9 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
 
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
-    result = ctx.engine.check_identity(args.latex, args.assumptions)
+    result = ctx.engine.check_identity(
+        args.latex, args.assumptions, max_input_chars=CHECK_IDENTITY_MAX_INPUT
+    )
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="check_identity",
@@ -4937,6 +4946,57 @@ RESOURCE_LIMIT_HINTS = {
 }
 
 
+_SUM_OVER_SET = re.compile(r"\\(?:sum|prod)_\{?\s*[A-Za-z][A-Za-z_0-9]*\s*\}?(?![\w^=\\])")
+
+
+def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> list[str]:
+    """What to send instead when a tool that reads one expression was given an equation, or a notation it does not
+    read. Text for the model only; nothing is reinterpreted and nothing is run."""
+    hints: list[str] = []
+    latex = arguments.get("latex")
+    equation = isinstance(latex, str) and split_equation(latex) is not None
+    if name == "expectation" and output.status == "parse_error" and equation:
+        hints.append(
+            "hint: expectation takes ONE expression (its `expand` action expands E, Var and Cov in it), not an "
+            "equation `left = right`, and it has no check action. To compare the two sides of a statement, call "
+            "expectation on each side separately and compare the results; do not say the statement was checked."
+        )
+    if name == "sums" and output.status == "parse_error":
+        action = arguments.get("action") or "expand"
+        if equation:
+            hints.append(
+                f"hint: sums took action `{action}`, which reads ONE expression with a sum or product, not an "
+                "equation `left = right`. Send each side as its own call."
+            )
+        elif isinstance(latex, str) and _SUM_OVER_SET.search(latex):
+            hints.append(
+                f"hint: sums took action `{action}`. A sum or product needs bounds `\\sum_{{i=1}}^{{n}}` with the "
+                "index and its first value; a sum over a set or a sample space (`\\sum_{x}`) is not read."
+            )
+    if (
+        name == "check_identity"
+        and output.status in ("parse_error", "unsupported")
+        and isinstance(latex, str)
+    ):
+        if re.search(r"\\prod(?![a-zA-Z])", latex) and "\\mid" in latex:
+            hints.append(
+                "hint: check_identity reads neither a conditional probability (`\\mid`) nor a product over an "
+                "index (`\\prod`); a finite product or sum is the `sums` tool (one expression, bounds written as "
+                "`\\prod_{i=1}^{n}`)."
+            )
+        elif re.search(r"\\(?:prod|sum)(?![a-zA-Z])", latex):
+            hints.append(
+                "hint: check_identity does not read `\\sum` or `\\prod`; a finite sum or product goes to the "
+                "`sums` tool, one expression per call, with bounds written as `\\sum_{i=1}^{n}`."
+            )
+        elif re.search(r"\\mid(?![a-zA-Z])", latex):
+            hints.append(
+                "hint: `\\mid` (a conditional probability, a divisibility sign) is not read by check_identity; "
+                "Minerva has no probability-of-events notation."
+            )
+    return hints
+
+
 def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None:
     """Fixed advice for the model on failures it keeps repeating. It only ever adds text for the
     model; the card and the input are unchanged, and nothing is reinterpreted."""
@@ -4976,6 +5036,7 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
             "is a product of rational functions, powers and exponentials, `creative_telescoping` "
             "may derive a verified differential equation for the integral."
         )
+    hints += _relation_hints(name, arguments, output)
     if output.status == "resource_limit":
         hints.append(RESOURCE_LIMIT_HINTS.get(name, RESOURCE_LIMIT_HINT))
     if hints:

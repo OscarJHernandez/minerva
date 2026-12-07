@@ -269,6 +269,12 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   fixed list) by `derive`, `hamiltonian_flow` and `time_derivative`, so every Lagrangian tool and the direct API get it.
   Never rename the time symbol for the caller; a new tool with `coordinates` and `time` is covered by
   `test_time_symbol_clash.py` (it lists the tools).
+- Identity, inequality, expectation and sums arguments: `check_identity`'s equation may be up to 8000 characters (the engine call
+  raises its own cap for that call only; the tree-node cap is unchanged) and `@rN` handles may stand on either side
+  (`@r3 = @r5`); only a bare `@eN` of an expression is refused there. A list of names for `check_inequality`'s `assumptions` is
+  read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
+  "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
+  (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
   only the `code` is logged (`reason_code`, vocabulary `tracing.REASON_CODES`). Symbols and suggestions are the user's
