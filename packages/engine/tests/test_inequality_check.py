@@ -332,3 +332,96 @@ def test_inequalities_in_prose_stay_unchecked() -> None:
             "unparsed",
             "unverified",
         )
+
+
+# --- the nonnegative orthant: Polya, AM-GM circuits and ordered cones ----------------------------------
+def _orthant(*names: str, closed: bool = True) -> list[Dom]:
+    return [interval(n, "0", None, (closed, False)) for n in names]
+
+
+@pytest.mark.parametrize(
+    ("latex", "names", "method"),
+    [
+        (r"x^2 - x y + y^2 \ge 0", ("x", "y"), "polya"),
+        (r"x^3 + y^3 + z^3 - x y z \ge 0", ("x", "y", "z"), "polya"),
+        (r"x^3 + y^3 + z^3 - 3 x y z \ge 0", ("x", "y", "z"), "amgm_circuits"),
+    ],
+)
+def test_forms_on_the_orthant_are_proved_by_an_exact_certificate(
+    engine: Engine, latex: str, names: tuple[str, ...], method: str
+) -> None:
+    result = run(engine, latex, *_orthant(*names))
+    assert result.status == Status.OK
+    assert result.verdict == "proved"
+    assert result.method == method
+    assert result.method_text
+
+
+def test_the_qa_164_inequality_is_proved_by_ordered_cones(engine: Engine) -> None:
+    flags = {n: ["nonnegative"] for n in "xrst"}
+    result = run(
+        engine,
+        r"\frac{(x-r)(x-s)(x-t)}{(x+r+s+t)^3} \ge -\frac{1}{27}",
+        interval("x", "0", None, (True, False)),
+        **flags,
+    )
+    assert result.verdict == "proved"
+    assert result.method == "ordered_cones"
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        # the equality point x = 0, r = s = t is exact, so any nudge towards a stronger claim is refuted there
+        r"\frac{(x-r)(x-s)(x-t)}{(x+r+s+t)^3} \ge -\frac{1}{27} + \frac{1}{1000000}",
+        r"\frac{(x-r)(x-s)(x-t)}{(x+r+s+t)^3} \ge -\frac{1}{28}",
+    ],
+)
+def test_wrong_twins_of_the_164_inequality_are_not_proved(engine: Engine, latex: str) -> None:
+    flags = {n: ["nonnegative"] for n in "xrst"}
+    result = run(engine, latex, interval("x", "0", None, (True, False)), **flags)
+    assert result.verdict != "proved"
+    assert result.verdict == "counterexample"
+
+
+@pytest.mark.parametrize(
+    "latex",
+    [
+        r"x^3 + y^3 + z^3 - 4 x y z \ge 0",  # negative at x = y = z
+        r"x^3 + y^3 + z^3 - 3 x y z - \frac{1}{1000000}(x+y+z)^3 \ge 0",  # a 1e-6 nudge
+    ],
+)
+def test_wrong_twins_on_the_orthant_are_refuted_not_proved(engine: Engine, latex: str) -> None:
+    result = run(engine, latex, *_orthant("x", "y", "z"))
+    assert result.verdict == "counterexample"
+    reevaluated = reevaluate(latex, result)
+    left, _, right = inequality_check._split_relation(latex)  # type: ignore[misc]
+    assert left and right
+    assert all(v <= 0 for v in reevaluated)
+
+
+def test_a_strict_claim_is_not_proved_where_the_form_vanishes_inside_the_orthant(
+    engine: Engine,
+) -> None:
+    result = run(engine, r"x^3 + y^3 + z^3 - 3 x y z > 0", *_orthant("x", "y", "z", closed=False))
+    assert result.verdict == "counterexample"
+
+
+def test_a_form_that_is_negative_on_a_cone_gets_no_orthant_certificate() -> None:
+    x, y = sp.symbols("x y", positive=True)
+    deadline = 10**12
+    assert (
+        inequality_check._orthant_certificate(x**2 - 3 * x * y + y**2, [x, y], False, deadline)
+        is None
+    )
+    assert inequality_check._cone_certificate(x**2 - 3 * x * y + y**2, [x, y], deadline) is None
+    # a certificate is also withheld when only a strict claim is made and the leftover is zero
+    assert (
+        inequality_check._orthant_certificate(
+            x**3 + y**3 - x**2 * y - x * y**2 - (x - y) ** 2 * (x + y) + (x - y) ** 2 * (x + y),
+            [x, y],
+            True,
+            deadline,
+        )
+        is None
+    )

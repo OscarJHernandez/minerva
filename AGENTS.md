@@ -600,7 +600,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `sum_of_squares` (a polynomial of degree at most 2 on all of R^n: `z^T G z` with an exact rational Gram matrix that is positive
   semidefinite, strictly positive when no null vector has a nonzero first entry, the identity checked by expansion),
   `positive_coefficients` (the box mapped onto positive symbols, a ratio of polynomials with coefficients of one sign) and
-  `sympy_assumptions` (SymPy proves the sign after that map). A closed end is checked separately by exact substitution (a
+  `sympy_assumptions` (SymPy proves the sign after that map). On the mapped orthant, when the denominator has coefficients of one sign and the numerator does not, three exact
+  certificates are tried on the numerator (`_orthant_certificate`, `_cone_certificate`; at most `CERT_SECONDS`, 4 s): `polya`
+  (multiply by `(u_1 + ... + u_n)^N`, N at most 12, homogenising a mixed-degree form with an extra variable first, until every
+  coefficient is nonnegative; integer arithmetic), `amgm_circuits` (the form is nonnegative monomials plus terms
+  `m_1 + ... + m_k - k m` with k = 2 or 3 and the mean of the exponents of the `m_i` equal to the exponent of `m`; a float LP
+  from SciPy only proposes the support, the weights are then solved exactly over the rationals, must be nonnegative and
+  re-expand to the form) and, for a non-strict claim only, `ordered_cones` (the orthant is covered by the n! closed cones
+  `u_(1) <= ... <= u_(n)`, each the image of the open orthant under `u_(k) = v_1 + ... + v_k`, and the polynomial in `v` must
+  be certified on every cone by coefficients, Polya or circuits; at most 4 variables). A strict claim is certified only on
+  the open orthant and only if some monomial keeps a positive coefficient (the leftover of a circuit certificate is zero
+  exactly when the form vanishes at `u = (1, ..., 1)`), so `x^3 + y^3 + z^3 > 3xyz` is not proved. A form with a zero on a
+  face of the orthant defeats Polya; the QA 164 inequality `(x-r)(x-s)(x-t)/(x+r+s+t)^3 >= -1/27` (x, r, s, t >= 0, equality
+  at x = 0, r = s = t and at r = s = 0, t = 2x) is proved by `ordered_cones` (and its closed faces by the same methods).
+  Wrong twins (a coefficient nudged by 1e-6, `-4xyz`, a stronger constant) are in `test_inequality_check.py`. A closed end is checked separately by exact substitution (a
   strict inequality fails on a boundary where the difference is 0; an undefined value there stops the proof) and an open
   end is never in the domain. `counterexample` is an exact rational point inside the domain (never on an open boundary)
   where the difference is negative at 60 and 120 digits with a stable value above the noise floor, or exactly zero

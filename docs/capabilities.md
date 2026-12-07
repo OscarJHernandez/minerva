@@ -326,14 +326,14 @@ Decides whether one stated equation holds as an identity under the declared assu
 
 *Available in:* chat, HTTP API.
 
-Decides whether one stated inequality or sign condition holds on the domain you state (an interval for each variable, or its sign). It is reported as proved, with the method named (exact real-root isolation, a monotone-pieces argument for logarithms, a sum of squares, a positive-coefficient form); as a counterexample, an exact rational point inside the domain where it fails, confirmed at 60 and 120 digits; or as numerically supported: no violation found on a dense sample, at points approaching each end and at large magnitudes (evidence, not proof). The same sample runs after a proof as a cross-check.
+Decides whether one stated inequality or sign condition holds on the domain you state (an interval for each variable, or its sign). It is reported as proved, with the method named (exact real-root isolation, a monotone-pieces argument for logarithms, a sum of squares, a positive-coefficient form, an exact certificate on the nonnegative orthant: Polya's multiplier, equal-weight AM-GM terms, ordered cones); as a counterexample, an exact rational point inside the domain where it fails, confirmed at 60 and 120 digits; or as numerically supported: no violation found on a dense sample, at points approaching each end and at large magnitudes (evidence, not proof). The same sample runs after a proof as a cross-check.
 
 **Limits**
 
 - The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a bound must be a number (give a parameter its own interval).
 - A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
 - A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
-- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols. Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
 
 #### A bound that needs the domain, proved
 
@@ -356,6 +356,18 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - **Right side there:** $0$
 - **Check:** verdict: counterexample
 - Counterexample: the inequality fails at the point shown (exact values, checked at 60 and 120 digits). It may still hold elsewhere in the domain.
+
+#### AM-GM for three variables, an exact certificate
+
+- **Inequality:** `a^3 + b^3 + c^3 \ge 3abc` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $a^{3} + b^{3} + c^{3} \ge 3 a b c$
+- **Domain of a:** $a \in [0, \infty)$
+- **Domain of b:** $b \in [0, \infty)$
+- **Domain of c:** $c \in [0, \infty)$
+- **Check:** verdict: proved
+- **Check:** method, amgm circuits: the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights
+- Proved (amgm circuits): the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights. It holds at every point of the domain where the expression is defined.
 
 #### Strict and non-strict differ on a closed interval
 
