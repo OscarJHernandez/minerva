@@ -25,6 +25,14 @@
 - {id: implicit_function_theorem, query: "implicit function theorem", expect: deriv.implicit_function, max_rank: 2}
 - {id: ising_potts, query: "Ising Potts model energy graph", expect: statmech.potts_energy, max_rank: 2}
 
+# --- Bessel K (tutoring benchmark ch13_problem_010: every one of these found nothing) ---
+- {id: bessel_k_half_closed_form, query: "modified Bessel function second kind half-integer order exponential closed form", expect: special.bessel_k_half, max_rank: 1}
+- {id: bessel_k_name, query: "besselk modified Bessel function second kind", expect: special.bessel_k_half, max_rank: 3}
+- {id: bessel_k_dlmf, query: "DLMF Bessel K half integer order 10.39", expect: special.bessel_k_half, max_rank: 2}
+- {id: bessel_k_small_argument, query: "modified Bessel function second kind K_nu small argument asymptotic", expect: special.bessel_k_small_argument, max_rank: 1}
+- {id: bessel_k_integral_representation, query: "integral representation modified Bessel function K cosh", expect: special.bessel_k_integral, max_rank: 1}
+- {id: bessel_k_recurrence, query: "recurrence modified Bessel function K order", expect: special.bessel_k_recurrence, max_rank: 1}
+
 # --- entries that existed before: guard against the new ones crowding them out ---
 - {id: gaussian_integral, query: "gaussian integral", expect: int.gaussian, max_rank: 1}
 - {id: basel_problem, query: "Basel problem", expect: series.basel, max_rank: 1}

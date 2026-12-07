@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from .build import FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
+from .build import BESSEL_LETTERS, FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
@@ -837,11 +837,37 @@ class _Parser:
             word = "ceiling"
         if word in FUNCTIONS:
             return self._apply(word, None)
+        if word in BESSEL_LETTERS or word in _BESSEL_WORDS:  # Bessel block (see _bessel)
+            return self._bessel(cmd, word)
         if cmd == "operatorname" and word in {"B", "Beta"}:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
             return self._apply_two(word)
         raise ParseError(f"unsupported \\{cmd}{{{word}}}")
+
+    def _bessel(self, cmd: str, word: str) -> sp.Expr:
+        """`\\operatorname{K}_{\\nu}(z)` and `\\mathrm{K}_{\\nu}(z)` (letters J, Y, I, K: the order is the subscript,
+        which is required, and the argument is in brackets), and `\\operatorname{besselk}(\\nu, z)` / `\\mathrm{besselk}`.
+        A bare `K_{1/2}(z)` is not read (an undeclared applied function)."""
+        if word in BESSEL_LETTERS:
+            if not self.accept_op("_"):
+                raise ParseError(
+                    f"\\{cmd}{{{word}}} needs its order as a subscript: \\operatorname{{{word}}}_{{\\nu}}(z)"
+                )
+            order = self.script()
+            if self.cur.kind == "op" and self.cur.text == "^":
+                raise ParseError(
+                    f"write a power of a Bessel function with brackets, as in "
+                    f"\\left(\\operatorname{{{word}}}_{{\\nu}}(z)\\right)^{{2}}"
+                )
+            if not self.accept_op("("):
+                raise ParseError(
+                    f"\\operatorname{{{word}}}_{{\\nu}} needs its argument in brackets: (z)"
+                )
+            argument = self.expr()
+            self.expect_op(")")
+            return self.b.function(BESSEL_LETTERS[word], [order, argument])
+        return self._apply_two(word)
 
     def _complex_part(self, word: str) -> sp.Expr:
         """`\\Re`/`\\operatorname{Re}` and `\\Im`/`\\operatorname{Im}` with one argument, as for `\\sin`."""
@@ -905,6 +931,9 @@ class _Parser:
         if tok.kind == "end" or (tok.kind == "op" and tok.text in "+-*/^=)}]|,"):
             raise ParseError(f"missing argument of \\{name}")
         return self.power()
+
+
+_BESSEL_WORDS = frozenset({"besselj", "bessely", "besseli", "besselk"})
 
 
 def _primes_to_dots(source: str, jets: JetBinding) -> str:

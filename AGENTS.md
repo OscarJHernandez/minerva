@@ -1505,7 +1505,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
   `\operatorname{floor}`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and
   `\operatorname{polygamma}(k, x)`; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
-  `polygamma(k, x)`. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
+  `polygamma(k, x)`. The Bessel functions J, Y, I and K are read only as `\operatorname{K}_{\nu}(z)` or `\mathrm{K}_{\nu}(z)` (the order is a required subscript, the argument is in brackets) and
+  `\operatorname{besselk}(\nu, z)` (also `besselj`, `bessely`, `besseli`; text `besselk(nu, z)`); a bare `K_{1/2}(z)` stays an undeclared applied function and its refusal names the spelling that is read (`claims.bessel_hint`). K has its branch cut on the negative real axis, so an identity such as `K_{1/2}(z) = \sqrt{\pi/(2z)}\,e^{-z}` is judged true for `z` declared positive and not for a bare complex `z`, where the probe on the cut finds a real disagreement. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
   `sums` operation are refused with `InputCode.SUM_NOT_READ_HERE` (suggestion `sums`: a pointwise check would give
   every term one value), a prime (`x'`) with `PRIME_NOTATION` (the names that are read, `x_{p}`: a primed letter is
   never guessed to be a new symbol, because it may be a derivative), a Leibniz fraction outside `variation` with

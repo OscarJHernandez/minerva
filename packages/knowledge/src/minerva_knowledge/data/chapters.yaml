@@ -83,6 +83,7 @@
   title: Special functions
   sections:
     - {id: gamma, title: Gamma function}
+    - {id: bessel, title: Bessel functions}
 - id: math.tensors
   book: mathematics
   title: Tensor calculus

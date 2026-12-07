@@ -361,6 +361,27 @@ _REMAINDER_HEAD = re.compile(
 )
 
 
+# A bare `K_{1/2}(z)` / `I_{\\nu}(x)` (letter J, Y, I or K, a subscript that is a number, a fraction or a lone Greek
+# order, then a bracket): probably a Bessel function. It stays unread (an undeclared applied function), but the
+# refusal names the notation that is read.
+_BARE_BESSEL = re.compile(
+    r"(?<![A-Za-z\\])(?P<letter>[JYIK])_\{\s*(?P<order>-?\d+(?:\s*/\s*\d+)?|\\(?:nu|mu|alpha)|[nm])\s*\}"
+    r"\s*(?:\\left\s*)?\("
+)
+
+
+def bessel_hint(latex: str) -> str:
+    """A sentence naming the Bessel notation Minerva reads, if `latex` has a bare Bessel-like `K_{1/2}(z)`."""
+    match = _BARE_BESSEL.search(_text(latex))
+    if match is None:
+        return ""
+    letter, order = match.group("letter"), match.group("order")
+    return (
+        f" If `{letter}_{{{order}}}(...)` is a Bessel function, write it as "
+        f"\\operatorname{{{letter}}}_{{{order}}}(...) (Minerva reads that spelling)."
+    )
+
+
 def applied_function_notation(latex: str) -> bool:
     """True if a name is applied to an argument without a space (`g(t)`) and is not also used as a plain
     symbol elsewhere in the formula, so that reading it as a product would be a guess."""
@@ -595,7 +616,9 @@ class ClaimChecker:
             # a delta or step function look false; a delta cannot be sampled at all.
             return ClaimCheck(status="unverified", detail=_DISTRIBUTION_DETAIL)
         if applied_function_notation(latex):
-            return ClaimCheck(status="unverified", kind="relation", detail=_FUNCTION_DETAIL)
+            return ClaimCheck(
+                status="unverified", kind="relation", detail=_FUNCTION_DETAIL + bessel_hint(latex)
+            )
         denominators: list[sp.Expr] = []
         try:
             parsed = [
