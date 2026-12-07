@@ -45,6 +45,8 @@
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
 #   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
 #                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
+#   identity     input, assumptions, along {equations, independent, unknowns, format} (optional: the relation
+#                `\\frac{d}{dt}(F) = G` is then judged along the solutions of the user's ODE)
 #   identities   input, assumptions, show [rule ids to display]
 #   geometry     coordinates, metric [[expression]], assumptions, functions [{name, args}], quantities, tensor {variance,
 #                components}, tensor_index
@@ -263,7 +265,26 @@ capabilities:
         A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz
         fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
       - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+      - >-
+        With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged
+        along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and,
+        separately, by numerical integration from random admissible starting points. The ODE has one equation per
+        unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a
+        partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE
+        is never invented.
     examples:
+      - id: identity-along-adiabatic
+        title: An adiabatic invariant along the user's ODE
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
+      - id: identity-along-wrong
+        title: The same with the exponent off by one
+        op: identity
+        input: '\frac{d}{dV}\left(T V^{\frac{R}{C_v}+1}\right) = 0'
+        assumptions: { T: [positive], V: [positive], R: [positive], C_v: [positive] }
+        along: { equations: ["C_v \\cdot T' = -R \\frac{T}{V}"], independent: V }
       - id: identity-pythagoras
         title: A true identity
         op: identity

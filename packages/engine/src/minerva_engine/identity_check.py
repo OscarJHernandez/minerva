@@ -37,6 +37,7 @@ from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status, Verification
 from .notation.models import InputAware, InputDiagnostic, InputReading, Normalization
+from .ode.relation import AlongOde, AlongReport, check_along
 from .verify import verify_with_witness
 
 INCOMPLETE_MESSAGE = (
@@ -45,7 +46,17 @@ INCOMPLETE_MESSAGE = (
     "again may complete it."
 )
 
-Verdict = Literal["proved_equal", "numerically_equal", "conditional", "not_identity"]
+Verdict = Literal[
+    "proved_equal",
+    "numerically_equal",
+    "conditional",
+    "not_identity",
+    # `along` (a relation along the solutions of the user's ODE, `ode/relation.py`)
+    "holds_along",
+    "numerically_holds_along",
+    "does_not_hold",
+    "undecided",
+]
 
 
 class IdentityCounterexample(BaseModel):
@@ -68,6 +79,8 @@ class IdentityResult(InputAware):
     condition: str | None = None
     counterexample: IdentityCounterexample | None = None
     points_probed: int = 0
+    # Set only when the relation was checked along an ODE (`along`): the two legs, reported separately.
+    along: AlongReport | None = None
     message: str = ""
     duration_ms: int = 0
 
@@ -120,8 +133,14 @@ def check_identity(
     assumptions: dict[str, list[str]],
     limits: Limits,
     matrices: list[str] | None = None,
+    along: dict[str, Any] | None = None,
 ) -> IdentityResult:
-    """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring)."""
+    """One equation `lhs = rhs`, read by the strict parser and judged as an identity (see the module docstring).
+
+    With `along` (an ODE, `ode.relation.AlongOde`) the statement is instead a relation `d/dt F = G` (or `F`,
+    asked to be conserved) judged along the solutions of that ODE."""
+    if along is not None:
+        return _check_along(latex, along, assumptions, limits, matrices)
     if len(latex) > limits.max_input_chars:
         return IdentityResult(status=Status.RESOURCE_LIMIT, message="The equation is too long.")
     clean, noncommutative = clean_assumptions(assumptions)
@@ -273,6 +292,40 @@ def check_identity(
         points_probed=searched.probes_tried,
         message=_not_identity_message(),
         **base,
+    )
+
+
+def _check_along(
+    latex: str,
+    along: dict[str, Any],
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None,
+) -> IdentityResult:
+    clean, noncommutative = clean_assumptions(assumptions)
+    if noncommutative or matrices:
+        return IdentityResult(
+            status=Status.UNSUPPORTED,
+            input_latex=latex,
+            message="Matrices and noncommutative symbols are not supported along an ODE.",
+        )
+    try:
+        ode = AlongOde(**along)
+    except ValueError:
+        return IdentityResult(
+            status=Status.PARSE_ERROR,
+            input_latex=latex,
+            message="`along` needs `equations` (the user's ODE, one per unknown).",
+        )
+    result = check_along(latex, ode, clean, limits)
+    return IdentityResult(
+        status=result.status,
+        verdict=result.verdict,
+        input_latex=latex,
+        verification=result.verification,
+        along=result.report,
+        message=result.message,
+        diagnostic=result.diagnostic,
     )
 
 

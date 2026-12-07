@@ -192,6 +192,29 @@ Decides whether one stated equation holds as an identity under the declared assu
 - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
 - Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+- With an ODE the user stated (`along`), a relation `d/dt (F) = G`, or `F` alone for "is F conserved?", is judged along its solutions, by the chain rule with the ODE substituted (proved only with a symbolic zero) and, separately, by numerical integration from random admissible starting points. The ODE has one equation per unknown and must be solvable for its highest derivatives; an underdetermined system, an implicit equation, a partial derivative or a derivative operator without parentheses is refused with a typed reason. The ODE is never invented.
+
+#### An adiabatic invariant along the user's ODE
+
+- **Equation:** `\frac{d}{dV}\left(T V^{\frac{R}{C_v}}\right) = 0` (LaTeX)
+- **Assumptions:** T positive; V positive; R positive; C_v positive
+- **Status:** `ok`
+- **Chain rule with the ODE substituted:** $0$
+- **Check:** symbolic leg: zero; numeric leg: 8 trajectories, within tolerance
+- **Check:** verdict: holds along
+- **Check:** sampled points 20/20; symbolic zero found
+- Proved along the ODE: the chain rule with the ODE substituted gives dF/dt - G = 0 (symbolic zero), and trajectories integrated numerically from 8 random starting points agree (every relative defect within 1e-08).
+
+#### The same with the exponent off by one
+
+- **Equation:** `\frac{d}{dV}\left(T V^{\frac{R}{C_v}+1}\right) = 0` (LaTeX)
+- **Assumptions:** T positive; V positive; R positive; C_v positive
+- **Status:** `ok`
+- **Chain rule with the ODE substituted:** $\frac{T V^{1 + \frac{R}{C_{v}}} \left(1 + \frac{R}{C_{v}}\right)}{V} - \frac{R T V^{1 + \frac{R}{C_{v}}}}{C_{v} V}$
+- **Check:** symbolic leg: no zero; numeric leg: 8 trajectories, above tolerance
+- **Check:** verdict: does not hold
+- **Check:** sampled points 0/20
+- Does not hold along the ODE: at the exact state shown, dF/dt (with the ODE substituted) differs from G, and integrating the ODE numerically also breaks F(t1) - F(t0) = integral of G (a relative defect above 1e-08). It may hold for particular solutions or parameter values; this says it does not hold for all.
 
 #### A true identity
 

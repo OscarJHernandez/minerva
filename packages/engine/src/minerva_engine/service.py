@@ -777,12 +777,18 @@ class Engine:
         latex: str,
         assumptions: dict[str, list[str]] | None = None,
         max_input_chars: int | None = None,
+        along: dict[str, Any] | None = None,
     ) -> IdentityResult:
         """Is the one stated equation an identity? A verdict with a witness when it is not (see `identity_check.py`)."""
         clean, noncommutative = clean_assumptions(assumptions or {})
         outcome, ms = self._run(
             "check_identity",
-            {"latex": latex, "assumptions": clean, "matrices": sorted(noncommutative)},
+            {
+                "latex": latex,
+                "assumptions": clean,
+                "matrices": sorted(noncommutative),
+                "along": along,
+            },
             max_input_chars=max_input_chars,
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:
