@@ -156,3 +156,19 @@ def test_product_and_conditional_notation_in_check_identity_point_to_sums(ctx: T
     )
     assert out.status != "ok" and "hint:" in out.for_model
     assert "`sums`" in out.for_model and r"\mid" in out.for_model
+
+
+def test_a_comparison_past_the_cap_says_to_use_a_handle_and_to_split(ctx: ToolContext) -> None:
+    out = execute("check_identity", {"latex": "x = " + "x + " * 2100 + "x"}, ctx)
+    assert not out.arguments_valid
+    assert "@r3" in out.for_model and "split it into smaller identities" in out.for_model
+
+
+def test_the_engine_refusal_for_length_names_the_length_and_the_limit() -> None:
+    from minerva_engine.identity_check import check_identity
+    from minerva_engine.models import Limits
+
+    side = _long_side(40)
+    result = check_identity(f"{side} = {side}", {}, Limits(max_input_chars=500))
+    assert result.status.value == "resource_limit"
+    assert "characters; at most 500" in result.message

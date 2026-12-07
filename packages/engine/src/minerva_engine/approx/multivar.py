@@ -58,11 +58,14 @@ def multivariable(ctx: Context) -> ApproximationReport:
     symbols = [builder.symbol(v) for v in data.variables]
     centre = [parse_text(p, data, ctx.limits) for p in data.points]
     for c in centre:
-        if c.free_symbols or c.is_finite is not True or c.is_real is not True:
+        # A coordinate may name another symbol of the problem (a parameter such as `a`), never an
+        # expansion variable itself; the independent check then samples that parameter.
+        if (c.free_symbols & set(symbols)) or c.is_finite is False or c.is_real is False:
             raise Refused(
                 Status.UNSUPPORTED,
                 "point_invalid",
-                "Each point coordinate must be a finite real number.",
+                "Each point coordinate must be a finite real number (or a real parameter of the problem, "
+                "not one of the expansion variables).",
             )
     f = ctx.expr
     for s in symbols:
@@ -82,7 +85,13 @@ def multivariable(ctx: Context) -> ApproximationReport:
         input_latex=to_latex(f),
         variable=", ".join(data.variables),
     )
-    by_degree: dict[int, sp.Expr] = {}
+    # The polynomial is shown in the displacements from the point, `(x - 1)`, not multiplied out: a
+    # reader can then see the degree of each group. `total` (expanded) is what is checked.
+    display = [
+        sym if c == 0 else sp.Symbol(rf"\left({to_latex(sym)} - {to_latex(c)}\right)")
+        for sym, c in zip(symbols, centre, strict=True)
+    ]
+    shown: dict[int, sp.Expr] = {}
     for index in _multi_indices(len(symbols), order):
         derivative = f
         for s, k in zip(symbols, index, strict=True):
@@ -97,11 +106,12 @@ def multivariable(ctx: Context) -> ApproximationReport:
                 "Taylor polynomial here.",
             )
         weight = sp.Integer(1)
-        for s_, k in zip(shifts, index, strict=True):
+        shown_weight = sp.Integer(1)
+        for s_, d_, k in zip(shifts, display, index, strict=True):
             weight *= s_**k / sp.factorial(k)
-        term = value * weight
-        total += term
-        by_degree[sum(index)] = by_degree.get(sum(index), sp.Integer(0)) + term
+            shown_weight *= d_**k / sp.factorial(k)
+        total += value * weight
+        shown[sum(index)] = shown.get(sum(index), sp.Integer(0)) + value * shown_weight
     total = sp.expand(total)
     # independent check along lines through the point
     t = sp.Symbol("t_line", real=True)
@@ -134,18 +144,16 @@ def multivariable(ctx: Context) -> ApproximationReport:
     ]
     displacement = ", ".join(to_latex(s_) for s_ in shifts)
     norm = rf"\left\|\left({displacement}\right)\right\|"
-    report.result_latex = join_terms(
-        [sp.expand(by_degree[d]) for d in sorted(by_degree) if sp.expand(by_degree[d]) != 0]
-    )
+    by_degree = {d: sp.expand(v) for d, v in shown.items() if sp.expand(v) != 0}
+    report.result_latex = join_terms([by_degree[d] for d in sorted(by_degree)])
     report.result_text = str(total)
     report.remainder_latex = remainder(norm, order + 1)
     report.domain_latex = rf"\left({', '.join(to_latex(s) for s in symbols)}\right) \to \left({', '.join(to_latex(c) for c in centre)}\right)"
     for degree in sorted(by_degree):
-        term = sp.expand(by_degree[degree])
-        if term != 0:
-            report.orders.append(
-                OrderTerm(order=degree, coefficient_latex=to_latex(term), term_latex=to_latex(term))
-            )
+        term = by_degree[degree]
+        report.orders.append(
+            OrderTerm(order=degree, coefficient_latex=to_latex(term), term_latex=to_latex(term))
+        )
     report.complexity.degree = order
     report.complexity.coefficients = len(sp.Poly(total, *symbols).terms()) if total != 0 else 0
     gradient = sp.Matrix([sp.diff(f, s).subs(at) for s in symbols])

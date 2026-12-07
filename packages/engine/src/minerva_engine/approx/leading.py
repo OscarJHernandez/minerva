@@ -12,6 +12,7 @@ from typing import Any
 import mpmath
 import sympy as sp
 
+from ..errors import SERIES_FAILURES
 from ..latexprint import to_latex
 from ..models import Status
 from .checks import DPS, compile_mp, parameter_sets
@@ -100,7 +101,7 @@ def leading(ctx: Context) -> ApproximationReport:
         h, in_h = _substitute(ctx, approach, sign)
         try:
             lead_h = in_h.as_leading_term(h)
-        except (NotImplementedError, ValueError, TypeError, RecursionError, AttributeError) as exc:
+        except SERIES_FAILURES as exc:
             raise Refused(
                 Status.UNSUPPORTED,
                 "unsupported_input",
@@ -208,7 +209,7 @@ def limit(ctx: Context) -> ApproximationReport:
                 value = sp.limit(ctx.expr, ctx.var, approach.point)
             else:
                 value = sp.limit(ctx.expr, ctx.var, approach.point, "+" if sign > 0 else "-")
-        except (NotImplementedError, ValueError, TypeError, RecursionError, AttributeError) as exc:
+        except SERIES_FAILURES as exc:
             raise Refused(
                 Status.UNSUPPORTED,
                 "limit_undecided",

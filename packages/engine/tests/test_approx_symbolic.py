@@ -276,6 +276,100 @@ def test_multivariable_with_a_wrong_derivative_is_not_shown(
     assert r.status is Status.NOT_VERIFIED and r.result_latex is None
 
 
+def _poly(r):  # type: ignore[no-untyped-def]
+    assert r.result_text is not None
+    return sp.sympify(r.result_text)
+
+
+def test_multivariable_about_a_nonzero_point_is_shown_in_the_displacements() -> None:
+    r = run(method="multivariable", input="x^y", variables=["x", "y"], points=["1", "1"], order=2)
+    assert r.status is Status.OK and r.evidence == "series_checked"
+    assert r.result_latex == (r"1 + \left(x - 1\right) + \left(x - 1\right) \left(y - 1\right)")
+    x, y = sp.symbols("x y")
+    assert sp.expand(_poly(r) - (1 + (x - 1) + (x - 1) * (y - 1))) == 0
+
+
+def test_multivariable_three_variables_matches_hand_coefficients() -> None:
+    # f = exp(x) * cos(y) * (1 + z)^(-1) about the origin, total degree 2.
+    r = run(
+        method="multivariable",
+        input="exp(x)*cos(y)/(1+z)",
+        variables=["x", "y", "z"],
+        points=["0", "0", "0"],
+        order=2,
+    )
+    assert r.status is Status.OK and r.evidence == "series_checked"
+    x, y, z = sp.symbols("x y z")
+    by_hand = 1 + x - z + x**2 / 2 - y**2 / 2 - x * z + z**2
+    assert sp.expand(_poly(r) - by_hand) == 0
+
+
+def test_multivariable_polynomial_matches_finite_difference_remainder() -> None:
+    # Independent of the engine's own checker: the error at h and h/2 along a direction falls by 2^3.
+    r = run(
+        method="multivariable",
+        input="sin(x)*exp(y)",
+        variables=["x", "y"],
+        points=["1/2", "1/3"],
+        order=2,
+    )
+    assert r.status is Status.OK
+    x, y = sp.symbols("x y")
+    poly = _poly(r)
+    f = sp.sin(x) * sp.exp(y)
+    errs = []
+    for h in (sp.Rational(1, 100), sp.Rational(1, 200)):
+        at = {x: sp.Rational(1, 2) + 3 * h, y: sp.Rational(1, 3) - 2 * h}
+        errs.append(abs(sp.N(f.subs(at) - poly.subs(at), 30)))
+    assert 6 < errs[0] / errs[1] < 10
+
+
+def test_multivariable_about_a_symbolic_point() -> None:
+    r = run(
+        method="multivariable",
+        input="exp(x*y)",
+        variables=["x", "y"],
+        points=["a", "b"],
+        order=2,
+    )
+    assert r.status is Status.OK and r.evidence == "series_checked"
+    x, y, a, b = sp.symbols("x y a b")
+    want = sum(
+        sp.diff(sp.exp(x * y), x, i, y, j).subs({x: a, y: b})
+        * (x - a) ** i
+        * (y - b) ** j
+        / (sp.factorial(i) * sp.factorial(j))
+        for i in range(3)
+        for j in range(3 - i)
+    )
+    assert sp.simplify(_poly(r) - want) == 0
+
+
+def test_multivariable_point_naming_an_expansion_variable_is_refused() -> None:
+    r = run(method="multivariable", input="x*y", variables=["x", "y"], points=["y", "0"], order=2)
+    assert r.status is Status.UNSUPPORTED and r.result_latex is None
+
+
+def test_multivariable_branch_point_is_refused() -> None:
+    r = run(
+        method="multivariable", input="sqrt(x*y)", variables=["x", "y"], points=["0", "0"], order=2
+    )
+    assert r.status is Status.UNSUPPORTED and r.result_latex is None
+
+
+def test_multivariable_wrong_twin_off_by_a_coefficient_is_not_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = sp.diff
+
+    def wrong(f, *args):  # type: ignore[no-untyped-def]
+        return real(f, *args) * (1 + sp.Rational(1, 10**6))
+
+    monkeypatch.setattr(multivar.sp, "diff", wrong)
+    r = run(method="multivariable", input="x^y", variables=["x", "y"], points=["1", "1"], order=2)
+    assert r.status is Status.NOT_VERIFIED and r.result_latex is None
+
+
 # --- A request whose fields do not belong to its method (issue 137) ---------------------------
 DOUBLE_PENDULUM = (
     r"\frac{1}{2}(m_1 + m_2)l_1^2\dot{\theta}_1^2 + \frac{1}{2}m_2l_2^2\dot{\theta}_2^2 "
@@ -426,3 +520,33 @@ def test_engine_runs_the_operation_in_the_sandbox(engine) -> None:  # type: igno
     )
     assert r.status is Status.OK and r.diagnostics.checks >= 1
     assert mpmath  # the check ran with mpmath inside the child
+
+
+# --- inverse hyperbolic functions at infinity (QA run: internal_error) ---------------------------
+def test_arccosh_asymptotic_is_log_two_b_over_r() -> None:
+    r = run(
+        method="asymptotic",
+        input=r"\operatorname{arccosh}(b/R)",
+        format="latex",
+        point="oo",
+        variable="b",
+        order=1,
+        assumptions={"R": ["positive"], "b": ["positive"]},
+    )
+    assert r.status is Status.OK
+    b, R = sp.symbols("b R", positive=True)
+    assert r.result_text is not None
+    got = sp.sympify(r.result_text, locals={"b": b, "R": R})
+    assert sp.simplify(sp.expand_log(got - sp.log(2 * b / R), force=True)) == 0
+    assert all(c.passed for c in r.checks)
+
+
+def test_arccosh_asymptotic_wrong_twin_is_rejected() -> None:
+    b, R = sp.symbols("b R", positive=True)
+    for wrong in (
+        sp.log(b / R),
+        sp.log(2 * b / R) + sp.Rational(1, 1000),
+        sp.log(2 * b / R) + 1 / b,
+    ):
+        check = expand._residual_check(sp.acosh(b / R), wrong, b, 1, 2)
+        assert check.passed is False

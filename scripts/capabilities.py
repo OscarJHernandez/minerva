@@ -2024,6 +2024,7 @@ def run_expectation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
             expression=_expr(spec),
             random=spec["random"],
             independent=spec.get("independent") or [],
+            constants=spec.get("constants") or [],
             action=spec.get("action", "expand"),
             candidate=spec.get("candidate"),
         )
@@ -2032,6 +2033,8 @@ def run_expectation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
         _source_line(spec, "Expression", reading=r.input_latex),
         {"label": "Random variables", "source": ", ".join(spec["random"])},
     ]
+    if spec.get("constants"):
+        inputs.append({"label": "Constants", "source": ", ".join(spec["constants"])})
     if spec.get("independent"):
         inputs.append(
             {

@@ -14,6 +14,7 @@ from typing import Any
 import mpmath
 import sympy as sp
 
+from ..errors import SERIES_FAILURES
 from ..latexprint import to_latex
 from ..models import Status
 from .checks import DPS, compile_mp, local_residual_check
@@ -38,7 +39,7 @@ def taylor_coefficients(expr: sp.Expr, var: sp.Symbol, x0: sp.Expr, order: int) 
     refuse_non_analytic(expr, var)
     try:
         candidate = sp.series(expr, var, x0, order + 1).removeO()
-    except (NotImplementedError, ValueError, TypeError, RecursionError, AttributeError) as exc:
+    except SERIES_FAILURES as exc:
         raise sympy_failed(exc) from exc
     if candidate.has(sp.Order, sp.zoo, sp.oo, sp.nan):
         raise Refused(

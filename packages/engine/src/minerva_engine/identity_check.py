@@ -161,7 +161,10 @@ def check_identity(
     if along is not None:
         return _check_along(latex, along, assumptions, limits, matrices)
     if len(latex) > limits.max_input_chars:
-        return IdentityResult(status=Status.RESOURCE_LIMIT, message="The equation is too long.")
+        return IdentityResult(
+            status=Status.RESOURCE_LIMIT,
+            message=f"The equation is too long ({len(latex)} characters; at most {limits.max_input_chars} are read).",
+        )
     if finite_domains:
         return _check_finite(latex, assumptions, limits, matrices, finite_domains)
     clean, noncommutative = clean_assumptions(assumptions)

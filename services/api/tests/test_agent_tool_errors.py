@@ -94,6 +94,25 @@ def test_a_bare_e_power_gets_a_hint_but_is_never_reinterpreted(ctx: ToolContext)
     assert "ordinary symbol" not in out.for_model
 
 
+@pytest.mark.parametrize("latex", [r"\log(e)", r"\ln e", r"\log(e^{x})"])
+def test_a_bare_e_in_a_logarithm_gets_the_euler_hint_and_is_not_rewritten(
+    ctx: ToolContext, latex: str
+) -> None:
+    out = execute("simplify", {"latex": latex}, ctx)
+    assert out.status == "unchanged"  # e is the user's symbol: log(e) stays log(e)
+    assert "ordinary symbol" in out.for_model and "\\exponentialE" in out.for_model
+    assert "\\mathrm{e}" in out.for_model and "nothing was rewritten" in out.for_model
+
+
+def test_the_euler_hint_is_not_said_for_a_declared_e_or_for_the_constant(ctx: ToolContext) -> None:
+    declared = execute("simplify", {"latex": r"\log(e)", "assumptions": {"e": ["positive"]}}, ctx)
+    assert "ordinary symbol" not in declared.for_model
+    constant = execute("simplify", {"latex": r"\log(\exponentialE)"}, ctx)
+    assert "ordinary symbol" not in constant.for_model
+    plain = execute("simplify", {"latex": r"\log(x)"}, ctx)
+    assert "ordinary symbol" not in plain.for_model
+
+
 def test_reserved_names_and_tensor_syntax_get_a_fix(ctx: ToolContext) -> None:
     tensor = execute("tensor_canonicalize", {"expression": "S_{ab}A^{ab}"}, ctx)
     if tensor.status == "parse_error":
