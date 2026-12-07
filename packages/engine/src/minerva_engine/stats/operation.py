@@ -75,6 +75,14 @@ def _declared(data: ExpectationInput) -> list[str]:
 def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
     started = time.monotonic()
     names = set(data.random)
+    if names & set(data.constants):
+        return _fail(
+            data,
+            Status.PARSE_ERROR,
+            "parse_error",
+            "a name is listed both as random and as a constant",
+            started,
+        )
     for group in data.independent:
         if not group or not set(group) <= names:
             return _fail(
@@ -103,6 +111,17 @@ def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
     except MinervaMathError as exc:
         return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started)
 
+    unlisted = _undeclared_in_covariances(expr, data, candidate)
+    if unlisted:
+        return _fail(
+            data,
+            Status.PARSE_ERROR,
+            "parse_error",
+            f"Cov(...) has an argument with no random variable: {', '.join(unlisted)}. List it in `random` "
+            "if it is random, or in `constants` (or declare an assumption such as real) if it is a constant; "
+            "it is never assumed to be a constant.",
+            started,
+        )
     moments = Moments(frozenset(data.random), data.independent)
     if data.action == "check":
         assert candidate is not None  # noqa: S101 - read above
@@ -140,13 +159,6 @@ def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
             duration_ms=elapsed,
         )
     evidence = "conditional" if premises else "identity"
-    constants = _constants_in_covariances(expr, data.random)
-    constant_note = (
-        f"; {', '.join(constants)} {'is' if len(constants) == 1 else 'are'} not listed as random, "
-        "so read as constant in a covariance"
-        if constants
-        else ""
-    )
     return ExpectationResult(
         status=Status.OK,
         action=data.action,
@@ -166,22 +178,28 @@ def expectation(data: ExpectationInput, limits: Limits) -> ExpectationResult:
         ],
         verification=verification,
         message=("holds given: " + "; ".join(premises) + ". " if premises else "")
-        + verification.describe()
-        + constant_note,
+        + verification.describe(),
         duration_ms=elapsed,
     )
 
 
-def _constants_in_covariances(expr: sp.Expr, random: list[str]) -> list[str]:
-    """Names of the non-random symbols that make up a whole argument of a Cov(...), so the reader sees
-    that `Cov(X, b)` read `b` as a constant (it is 0) and not as a misspelt random variable."""
-    out: set[str] = set()
-    for cov in expr.atoms(Covariance):
-        for arg in cov.args:
-            names = {s.name for s in arg.free_symbols if isinstance(s, sp.Symbol)}
-            if names and not names & set(random):
-                out |= names
-    return sorted(out)
+def _undeclared_in_covariances(
+    expr: sp.Expr, data: ExpectationInput, extra: sp.Expr | None = None
+) -> list[str]:
+    """Names in an argument of a Cov(...) that has no random variable and is neither a number nor stated as
+    a constant (`constants`, or a declared assumption). Such a name may be a random variable the caller
+    forgot to list, so it is refused instead of read as a constant (which would make the covariance 0)."""
+    stated = set(data.constants) | set(data.expression.assumptions)
+    bad: set[str] = set()
+    for node in (expr, extra):
+        if node is None:
+            continue
+        for cov in node.atoms(Covariance):
+            for arg in cov.args:
+                names = {s.name for s in arg.free_symbols if isinstance(s, sp.Symbol)}
+                if names and not names & set(data.random):
+                    bad |= names - stated
+    return sorted(bad)
 
 
 __all__ = ["Condition", "expectation"]

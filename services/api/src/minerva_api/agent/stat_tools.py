@@ -58,7 +58,14 @@ class ExpectationArgs(SimplifyArgs):
         min_length=1,
         max_length=8,
         description="Names of the random variables in the expression. A symbol not listed here is a "
-        "constant (and an expectation with none of them is refused).",
+        "constant in a sum or product (and an expectation with none of them is refused), but an argument of "
+        "Cov(...) with no random variable must be a number or be named in `constants`.",
+    )
+    constants: list[str] = Field(
+        default_factory=list,
+        max_length=16,
+        description="Symbols the USER said are constants, e.g. ['b'] for Cov(X, b) = 0. A name here is never "
+        "random. A name that is neither random nor a constant in Cov(...) is refused, never read as 0.",
     )
     independent: list[list[str]] = Field(
         default_factory=list,
@@ -226,7 +233,11 @@ def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
 
 def run_expectation(args: ExpectationArgs, ctx: ToolContext) -> ToolOutput:
     request = ExpectationInput(
-        expression=_expr(args), random=args.random, independent=args.independent, action=args.action
+        expression=_expr(args),
+        random=args.random,
+        independent=args.independent,
+        constants=args.constants,
+        action=args.action,
     )
     result = ctx.engine.expectation(request)
     card = Card(

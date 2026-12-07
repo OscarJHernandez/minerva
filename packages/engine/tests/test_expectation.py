@@ -151,24 +151,46 @@ def test_bad_declarations_are_refused(run, source, random, independent, status) 
 
 
 # --- constants and non-random symbols (QA run: Cov(X, b) was a parse_error) --------------------------
-@pytest.mark.parametrize("source", ["Cov(X, b)", "Cov(b, X)", "Cov(X, 3)", "Cov(X, 2*b + c)"])
-def test_covariance_with_a_constant_is_zero(run, source) -> None:
-    r = run(source, random=("X",))
+@pytest.mark.parametrize(
+    ("source", "kw"),
+    [
+        ("Cov(X, b)", {"constants": ["b"]}),
+        ("Cov(b, X)", {"constants": ["b"]}),
+        ("Cov(X, 3)", {}),
+        ("Cov(X, 2*b + c)", {"constants": ["b", "c"]}),
+    ],
+)
+def test_covariance_with_a_stated_constant_is_zero(run, source, kw) -> None:
+    r = run(source, random=("X",), **kw)
     assert r.status is Status.OK and r.result_text == "0" and r.verification.passed
     assert r.evidence == "identity"
 
 
-def test_covariance_with_a_listed_constant_names_the_reading(run) -> None:
-    r = run("Cov(X, b)", random=("X",))
-    assert "b is not listed as random" in r.message
-    assert "not listed" not in run("Cov(X, 3)", random=("X",)).message
+def test_covariance_with_a_declared_assumption_symbol_is_a_constant(run) -> None:
+    # `b` carries the assumption real in A: the call states it is an ordinary number
+    assert run("Cov(X, b)", random=("X",)).status is Status.OK
+
+
+@pytest.mark.parametrize("source", ["Cov(X, Y)", "Cov(Y, X)", "Cov(X, Z + 1)"])
+def test_covariance_with_an_unlisted_symbol_is_refused_not_zero(run, source) -> None:
+    r = run(source, random=("X",))
+    assert r.status is Status.PARSE_ERROR and r.result_latex is None
+    assert "`random`" in r.message and "`constants`" in r.message
+    # listing it as random makes it a real covariance, never 0
+    both = run(source.replace("Z + 1", "Z"), random=("X", "Y", "Z"))
+    assert both.result_text != "0"
+
+
+def test_a_name_both_random_and_constant_is_refused(run) -> None:
+    assert run("Cov(X, Y)", random=("X", "Y"), constants=["Y"]).status is Status.PARSE_ERROR
 
 
 def test_covariance_wrong_twin_nonzero_is_rejected(run) -> None:
     for wrong in ("Var(X)", "b*Var(X)", "1"):
-        r = run("Cov(X, b)", "check", random=("X",), candidate={"result": wrong})
+        r = run("Cov(X, b)", "check", random=("X",), constants=["b"], candidate={"result": wrong})
         assert r.status is Status.NOT_VERIFIED and r.result_latex is None
-    assert run("Cov(X, b)", "check", random=("X",), candidate={"result": "0"}).status is Status.OK
+    zero = run("Cov(X, b)", "check", random=("X",), constants=["b"], candidate={"result": "0"})
+    assert zero.status is Status.OK
 
 
 def test_variance_and_expectation_with_constants(run) -> None:

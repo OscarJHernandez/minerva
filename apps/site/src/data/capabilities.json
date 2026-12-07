@@ -11679,7 +11679,7 @@
       "needs_model": false,
       "summary": "Linearity of expectation and bilinearity of covariance for declared random variables, including sums over indexed variables. Independence is never assumed: covariance terms stay unless you state independence, and a result that used it holds given it (Minerva does not check that it is true). A result is shown only if it agrees with the original on explicit finite joint distributions that are dependent unless independence was declared.",
       "limits": [
-        "Only variables you list are random; an expectation with none of them is declined. A symbol you do not list is a constant (so Cov(X, b) is 0, said in the result).",
+        "Only variables you list are random; an expectation with none of them is declined. In Cov(...) an argument without a random variable must be a number or a stated constant (`constants`); an unlisted symbol is refused, never read as 0.",
         "One independence group is supported, and `[[\"X\"]]` for an indexed X means its components are mutually independent.",
         "Moments are assumed to exist (the check uses finite supports).",
         "The check is evidence from explicit distributions, not a proof for every distribution."
@@ -11811,7 +11811,7 @@
         },
         {
           "id": "covariance-with-a-constant",
-          "title": "A symbol that is not listed as random is a constant, so Cov(X, b) is 0",
+          "title": "A symbol stated as a constant gives Cov(X, b) = 0; an unlisted one is refused",
           "op": "expectation",
           "status": "ok",
           "input": [
@@ -11824,6 +11824,10 @@
             {
               "label": "Random variables",
               "source": "X"
+            },
+            {
+              "label": "Constants",
+              "source": "b"
             }
           ],
           "assumptions": null,
@@ -11838,7 +11842,7 @@
           ],
           "notes": [
             "No independence was used.",
-            "agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution; b is not listed as random, so read as constant in a covariance"
+            "agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution"
           ]
         },
         {

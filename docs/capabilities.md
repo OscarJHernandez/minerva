@@ -4039,7 +4039,7 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 
 **Limits**
 
-- Only variables you list are random; an expectation with none of them is declined. A symbol you do not list is a constant (so Cov(X, b) is 0, said in the result).
+- Only variables you list are random; an expectation with none of them is declined. In Cov(...) an argument without a random variable must be a number or a stated constant (`constants`); an unlisted symbol is refused, never read as 0.
 - One independence group is supported, and `[["X"]]` for an indexed X means its components are mutually independent.
 - Moments are assumed to exist (the check uses finite supports).
 - The check is evidence from explicit distributions, not a proof for every distribution.
@@ -4082,15 +4082,16 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 - **Status:** `unchanged`
 - nothing more can be derived without further assumptions (independence is never assumed)
 
-#### A symbol that is not listed as random is a constant, so Cov(X, b) is 0
+#### A symbol stated as a constant gives Cov(X, b) = 0; an unlisted one is refused
 
 - **Expression:** `Cov(X, b)` (plain text), read as $\operatorname{Cov}\left(X, b\right)$
 - **Random variables:** `X`
+- **Constants:** `b`
 - **Status:** `ok`
 - **Result:** $0$
 - **Check:** agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution
 - No independence was used.
-- agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution; b is not listed as random, so read as constant in a covariance
+- agrees on 2 of 2 explicit joint distributions; evidence, not a proof for every distribution
 
 #### Dropping the covariance term is rejected
 
