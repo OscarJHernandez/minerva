@@ -172,6 +172,7 @@ class MatrixCalculusRequest(Linked):
     upper: str | None = Field(default=None, min_length=1, max_length=200)
     # gradient, jacobian, hessian: an answer to check instead of deriving one ({"result": "..."})
     candidate: dict[str, str] | None = Field(default=None, max_length=4)
+    definitions: dict[str, str] = Field(default_factory=dict, max_length=12)
 
 
 class GeometryRequest(GeometryInput, Links):

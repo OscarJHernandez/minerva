@@ -1416,6 +1416,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   without declaring is refused (`tools._redeclare_refusal`, `undeclared_matrix_name`) with the matrix to add. A 1x1 product (`H Q H^T`) plus a
   declared 1x1 matrix (`R`) is one number, and `inv`/`transpose`/`tr`/`det` of such a number is read as that number's reciprocal or itself.
   Wrong twins (a sign, a missing inverse, a reordered product, a generic matrix where orthogonal is needed) are in `test_matrix_identity.py`.
+- Definitions and larger identities (`matrix/definitions.py`, field `definitions` of `matrix_calculus`, actions `identity`, `gradient`,
+  `jacobian`, `hessian` only; other actions refuse it with `matrix_definition_invalid`): a block that is an expression of
+  declared matrices (`{"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}`) is replaced, exactly and in parentheses (one pass, whole
+  names only), by its expression before anything is parsed or checked, so the identity is checked for the matrices it really
+  names; definitions may use earlier definitions, a cycle, a name that is also in `matrices` or has assumptions, a function word
+  (`inv`, `T`, `I`...), an equation or an unreadable/non-conformable expression is refused with the typed code
+  `matrix_definition_invalid` (reasons `definition_cycle`, `definition_name_clash`, `definition_name_invalid`,
+  `definition_unreadable`). Each use is a shown `matrix_definition` Normalization and the used definitions are listed on the
+  result (`definitions`, `assumptions_used`: name, expanded text, shape). `X^T` is read as `transpose(X)` for a declared
+  matrix and for a defined name only (closed rule, `transpose_notation`); on any other name it stays refused. `invertible` may
+  name a defined matrix (dropped: the inverse of its expression is checked where it exists, singular points skipped). Identity,
+  gradient, jacobian and hessian take at most 12 matrices (`MAX_MATRICES`), the exponential/integral/evolution actions 6; beyond
+  that the call is refused as invalid arguments naming the limit. A stationarity equation sent to `gradient` is refused as
+  `equation_not_expression` with what to send instead (never solved). Wrong twins: `test_matrix_definitions.py`.
 - Probability families (`stats/families.py`, operation `statistical_model`, action `moments`): a family is a parameter list
   with constraints, a support and a density, nothing else; no estimator, moment or posterior is stored. Moments come from
   `integrate`/`summation` (a size parameter is fitted from exact sums and verified at further sizes) and are shown only if

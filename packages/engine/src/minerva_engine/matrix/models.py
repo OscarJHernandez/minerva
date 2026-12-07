@@ -9,7 +9,12 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from ..models import SYMBOL_NAME_MAX, ExpressionInput, Status
 from ..notation.models import InputDiagnostic, InputReading
 
-MAX_MATRICES = 6
+MAX_MATRICES = (
+    12  # identity, gradient, jacobian, hessian (sampled numerically, so more matrices stay cheap)
+)
+MAX_MATRICES_SYMBOLIC = 6  # the exponential, integral and evolution actions
+MAX_DEFINITIONS = 12
+MAX_DEFINITION_LENGTH = 400
 MAX_ABSTRACT_SIZE = 8
 MAX_EXPLICIT_SIZE = 4
 
@@ -25,6 +30,7 @@ Action = Literal[
     "identity",
 ]
 GRADIENT_ACTIONS = ("gradient", "jacobian", "hessian")
+PLAIN_TEXT_ACTIONS = (*GRADIENT_ACTIONS, "identity")
 Structure = Literal["identity", "diagonal", "orthogonal"]
 ResultKind = Literal[
     "explicit",
@@ -196,6 +202,32 @@ class MatrixCalculusInput(BaseModel):
     # gradient, jacobian, hessian: a candidate answer to check instead of deriving one
     # ({"result": "..."}); it is accepted only if the numerical derivative of the function agrees
     candidate: dict[str, str] | None = Field(default=None, max_length=4)
+    definitions: dict[str, str] = Field(
+        default_factory=dict,
+        max_length=MAX_DEFINITIONS,
+        description=(
+            "identity, gradient, jacobian, hessian: a matrix (or scalar) defined as an expression of the "
+            'declared matrices, e.g. {"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}. Each use of the name is '
+            "replaced by its definition, exactly and in parentheses, before anything is checked; the "
+            "definitions are listed in the result. A defined name is not declared in `matrices`"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _limits_by_action(self) -> MatrixCalculusInput:
+        if self.action not in PLAIN_TEXT_ACTIONS and len(self.matrices) > MAX_MATRICES_SYMBOLIC:
+            raise ValueError(
+                f"matrices: action {self.action} takes at most {MAX_MATRICES_SYMBOLIC} matrices "
+                f"(identity, gradient, jacobian and hessian take at most {MAX_MATRICES})"
+            )
+        for name, text in self.definitions.items():
+            if not name or len(name) > SYMBOL_NAME_MAX or not text.strip():
+                raise ValueError("a definition is a name and a non-empty expression")
+            if len(text) > MAX_DEFINITION_LENGTH:
+                raise ValueError(
+                    f"definition of {name[:20]}: at most {MAX_DEFINITION_LENGTH} characters"
+                )
+        return self
 
 
 class MatrixStep(BaseModel):
@@ -292,6 +324,16 @@ class MatrixDerivative(BaseModel):
     alternatives: list[MatrixAlternative] = Field(default_factory=list)
 
 
+class MatrixDefinitionRead(BaseModel):
+    """A definition that was substituted exactly before checking (listed so the reader can see it)."""
+
+    name: str
+    text: str  # as sent
+    expanded: str  # with every earlier definition it uses substituted
+    shape: tuple[int, int]
+    used: bool = True
+
+
 class MatrixCalculusResult(BaseModel):
     status: Status
     reason: str | None = None  # a code for a refusal (invertibility_not_declared, ...)
@@ -318,5 +360,6 @@ class MatrixCalculusResult(BaseModel):
     diagnostics: MatrixDiagnostics | None = None
     # what was changed to read the expression (`m^T` as `transpose(m)`), shown to the model and the user
     reading: InputReading | None = None
+    definitions: list[MatrixDefinitionRead] = Field(default_factory=list)
     # a typed reason for a refusal, with what to send instead (`input_record` shows it to the model)
     diagnostic: InputDiagnostic | None = None

@@ -4529,7 +4529,29 @@ Whether a stated equation between matrix expressions holds, such as the Woodbury
 - Plain-text syntax (`inv`, `transpose`, `tr`, `det`, `logdet`, `eye(n)`, `*`); one equation `lhs = rhs`.
 - Every name must be a declared matrix, a parameter of an explicit entry, or a scalar with an assumption; an undeclared name is refused, never read as a number.
 - An inverse of a declared matrix needs it declared invertible by you; an inverse of a sum or product is checked where it exists, and points where it does not are skipped.
+- Up to 12 declared matrices (6 for the other actions). A block that is an expression of other matrices goes in `definitions` (`{"Sigma_hv": "W_h*Sigma_0*transpose(W_v)"}`), not in `matrices`: each use is replaced by its expression in parentheses before the check, nothing is guessed, and the definitions are listed on the card. A cycle, a name that is also declared, or an unreadable or non-conformable definition is refused with a typed reason.
+- `W^T`, `W^{T}`, `W.T` is read as `transpose(W)` only for a declared or defined name (the change is shown); on any other name it is refused.
+- A stationarity or normal equation sent to `gradient` is refused with what to send instead (the scalar function, then `identity` to compare a stated gradient); Minerva does not solve equations.
 - Evidence for the declared sizes and structure, not a proof; over the real numbers.
+
+#### Gaussian conditioning, with the covariance blocks defined from W, Sigma_0 and Psi
+
+- **Expression:** `W_h*Sigma_0*W_h^T + Psi_h - W_h*Sigma_0*W_v^T*inv(W_v*Sigma_0*W_v^T + Psi_v)*W_v*Sigma_0*W_h^T = Sigma_hh - Sigma_hv*inv(Sigma_vv)*Sigma_vh` (plain text)
+- **Matrix:** `W_h: 2 by 3, entries not given`
+- **Matrix:** `W_v: 4 by 3, entries not given`
+- **Matrix:** `Sigma_0: 3 by 3, entries not given`
+- **Matrix:** `Psi_h: 2 by 2, entries not given`
+- **Matrix:** `Psi_v: 4 by 4, entries not given`
+- **Status:** `ok`
+- **Verified equation:** $W_h Sigma_0 W_h^{\top} + Psi_h - W_h Sigma_0 W_v^{\top} \left(W_v Sigma_0 W_v^{\top} + Psi_v\right)^{-1} W_v Sigma_0 W_h^{\top} = W_h Sigma_0 W_h^{\top} + Psi_h - W_h Sigma_0 W_v^{\top} \left(W_v Sigma_0 W_v^{\top} + Psi_v\right)^{-1} W_v Sigma_0 W_h^{\top}$
+- **Check:** numeric check agreed at 6 of 6 random samples
+- Method: Identity at random matrices of the declared sizes (identity_check).
+- Assumes: definition: Sigma_hh := W_h*Sigma_0*transpose(W_h) + Psi_h (2x2), substituted exactly.
+- Assumes: definition: Sigma_hv := W_h*Sigma_0*transpose(W_v) (2x4), substituted exactly.
+- Assumes: definition: Sigma_vh := W_v*Sigma_0*transpose(W_h) (4x2), substituted exactly.
+- Assumes: definition: Sigma_vv := W_v*Sigma_0*transpose(W_v) + Psi_v (4x4), substituted exactly.
+- Assumes: W_v*Sigma_0*transpose(W_v) + Psi_v is invertible where it is evaluated: points where it is singular were skipped, never counted.
+- Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
 
 #### The Woodbury identity
 

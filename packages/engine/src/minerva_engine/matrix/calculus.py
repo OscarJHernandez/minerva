@@ -68,6 +68,21 @@ def matrix_calculus(data: MatrixCalculusInput, limits: Limits) -> MatrixCalculus
     trace = _Trace(started, start_telemetry())
     deadline = started + DEADLINE_FRACTION * limits.timeout_seconds
     try:
+        if data.definitions and data.action not in (*GRADIENT_ACTIONS, "identity"):
+            raise _UnsupportedNotation(
+                "`definitions` are read by the actions identity, gradient, jacobian and hessian only: "
+                "write the expression out in terms of the declared matrices",
+                InputDiagnostic(
+                    code=InputCode.MATRIX_DEFINITION_INVALID,
+                    field="definitions",
+                    symbols=list(data.definitions),
+                    suggestions=[
+                        "substitute the definitions into the expression",
+                        "action identity",
+                    ],
+                    recoverable=True,
+                ),
+            )
         if data.action in GRADIENT_ACTIONS:
             _refuse_structure(data)
             result = run_gradient(data, limits, deadline)

@@ -33,12 +33,14 @@ from ..latexparse import parse_latex
 from ..models import Limits, Status
 from ..notation.models import InputCode, InputReading
 from . import mexpr as mx
+from .definitions import apply_definitions, check_names, definition_lines, drop_defined_invertible
 from .input_reading import read_bold_names, read_identity_symbol, read_matrix_text
 from .models import (
     MatrixAlternative,
     MatrixCalculusInput,
     MatrixCalculusResult,
     MatrixDecl,
+    MatrixDefinitionRead,
     MatrixDerivative,
     MatrixStep,
     MatrixVerification,
@@ -684,9 +686,12 @@ def run_gradient(
     data: MatrixCalculusInput, limits: Limits, deadline: float
 ) -> MatrixCalculusResult:
     try:
-        data, reading = _read_input(data)
+        data, reading, listing = _read_input(data)
         result = _run(data, limits, deadline)
         result.reading = reading
+        result.definitions = listing
+        if result.status is Status.OK:
+            result.assumptions_used = [*definition_lines(listing), *result.assumptions_used]
         return result
     except mx.MatrixExprError as exc:
         status = (
@@ -737,7 +742,18 @@ def _check_one_expression(data: MatrixCalculusInput) -> None:
     raise mx.MatrixExprError(
         f"send one expression, not a definition list or an equation; define {named} as "
         f"{'matrices' if len(names) != 1 else 'a matrix'} in `matrices` or substitute "
-        f"{'them' if len(names) != 1 else 'it'} into the expression"
+        f"{'them' if len(names) != 1 else 'it'} into the expression (a matrix that is an expression of "
+        "others goes in `definitions`). Minerva does not solve equations: for a stationarity or "
+        "normal equation send the scalar function whose gradient you want, then check your stated "
+        "gradient against the result with action identity (`lhs = rhs`)",
+        "equation_not_expression",
+        code=InputCode.EQUATION_NOT_EXPRESSION,
+        symbols=names,
+        suggestions=(
+            "send the scalar function to differentiate, not an equation",
+            "define a matrix that is an expression of others in `definitions`",
+            "to check a stated stationarity condition use action identity with lhs = rhs",
+        ),
     )
 
 
@@ -764,18 +780,30 @@ def _reads(text: str, shapes: dict[str, tuple[int, int]]) -> bool:
     return True
 
 
-def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputReading | None]:
+def _read_input(
+    data: MatrixCalculusInput,
+) -> tuple[MatrixCalculusInput, InputReading | None, list[MatrixDefinitionRead]]:
     """The checks that hold for every spelling, then `m^T` as `transpose(m)` where it can mean nothing else."""
     _check_one_expression(data)
     _check_scalar_assumptions(data)
     if data.expression.format != "text":
-        return data, None
+        if data.definitions:
+            raise mx.MatrixExprError(
+                "definitions are read in the plain-text syntax: send the expression with format text",
+                "definition_unreadable",
+                code=InputCode.MATRIX_DEFINITION_INVALID,
+                suggestions=("format text",),
+            )
+        return data, None, []
+    check_names(data)
     data, notes_bold = read_bold_names(data)
     text, notes_read = read_matrix_text(
         data.expression.input,
-        {d.name for d in data.matrices},
+        {d.name for d in data.matrices} | set(data.definitions),
         set(data.expression.assumptions),
     )
+    text, notes_read, listing = apply_definitions(data, text, notes_read)
+    data = drop_defined_invertible(data)
     shapes = {d.name: d.shape for d in data.matrices}
     text, notes_identity = read_identity_symbol(
         text,
@@ -785,11 +813,11 @@ def _read_input(data: MatrixCalculusInput) -> tuple[MatrixCalculusInput, InputRe
     )
     notes = (*notes_bold, *notes_read, *notes_identity)
     if not notes:
-        return data, None
+        return data, None, listing
     changed = data.model_copy(
         update={"expression": data.expression.model_copy(update={"input": text})}
     )
-    return changed, InputReading(format="text", normalizations=list(notes))
+    return changed, InputReading(format="text", normalizations=list(notes)), listing
 
 
 def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCalculusResult:

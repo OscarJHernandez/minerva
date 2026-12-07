@@ -279,10 +279,20 @@ class MatrixCalculusArgs(SimplifyArgs):
     )
     matrices: list[MatrixDecl] = Field(
         min_length=1,
-        max_length=6,
+        max_length=12,
         description="Every matrix in the expression: a size (rows, cols) or explicit entries. "
         "Ask the user for sizes or entries; never invent them. Set depends_on to the variable only "
-        "when the USER says the matrix depends on it.",
+        "when the USER says the matrix depends on it. At most 12 for identity, gradient, jacobian and "
+        "hessian; at most 6 for the other actions.",
+    )
+    definitions: dict[str, str] = Field(
+        default_factory=dict,
+        max_length=12,
+        description="identity, gradient, jacobian, hessian: a name the USER defined as an expression of the "
+        'declared matrices, e.g. {"Sigma_hv": "W_h*Sigma_0*transpose(W_v)", "m": "inv(Sigma)*(mu_1 - mu_0)"}. '
+        "Plain-text syntax. Each use of the name is replaced by the expression, exactly and in "
+        "parentheses, before the check, and the definitions are listed in the result. Do not also declare "
+        "a defined name in `matrices`. `W^T` is read as transpose(W) only for a declared or defined name.",
     )
     action: Literal[
         "evaluate",
@@ -343,7 +353,7 @@ class MatrixCalculusArgs(SimplifyArgs):
     )
     invertible: list[str] = Field(
         default_factory=list,
-        max_length=6,
+        max_length=12,
         description="Matrices the USER says are invertible. Never add one on your own.",
     )
 
@@ -2493,6 +2503,7 @@ def run_matrix_calculus(args: MatrixCalculusArgs, ctx: ToolContext) -> ToolOutpu
         variable=args.variable,
         lower=args.lower,
         upper=args.upper,
+        definitions=args.definitions,
     )
     result = ctx.engine.matrix_calculus(request)
     methods = (
@@ -5238,7 +5249,7 @@ def _redeclare_refusal(name: str, args: Any, ctx: ToolContext) -> ToolOutput | N
     by the gradient actions, and a gradient or identity of the wrong object would be "verified"."""
     if name != "matrix_calculus" or not ctx.matrices:
         return None
-    here = {d.name for d in args.matrices}
+    here = {d.name for d in args.matrices} | set(args.definitions)
     used = sorted(
         n for n in ctx.matrices - ctx.vector_names - here if mentions_name(args.latex, {n})
     )
