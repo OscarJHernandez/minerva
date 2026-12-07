@@ -104,7 +104,8 @@ in words, a method named for an ODE).
 
 `scripts/eval_offline.py` runs the real loop, tools and claim check with a replayed model
 (`docs/benchmarks/orchestration-offline.md`; baseline: the same trajectories on the code before this work,
-`orchestration-offline-baseline.json`). Tokens are estimated with the pessimistic `budget.estimate_tokens`; the
+`orchestration-offline-baseline.json`; refreshed to main at 709b6c8 on 2026-12-07, so the table below compares against the original
+baseline at 56b1ea4 from git history). Tokens are estimated with the pessimistic `budget.estimate_tokens`; the
 recorded failure replays to 57 239 against the 58 009 the host reported.
 
 | Spherical pendulum | Model calls | Tool calls (ok) | Est. input tokens | Equations backed |

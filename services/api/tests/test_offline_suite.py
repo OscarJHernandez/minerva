@@ -39,6 +39,10 @@ def test_every_trajectory_ends_mathematically_correct(report: dict) -> None:  # 
     assert wrong == []
 
 
+# The recorded failure replayed on the code before the work (first baseline, 56b1ea4).
+ORIGINAL_FAILURE_TOKENS = 63_933
+
+
 def test_a_pending_trajectory_still_fails_and_says_why(report: dict) -> None:  # type: ignore[type-arg]
     """Strict: a trajectory marked pending that now ends correct must have its marker removed."""
     passing = [r["id"] for r in report["results"] if r["pending"] and r["deterministic"]["math_ok"]]
@@ -54,11 +58,13 @@ def test_nothing_got_worse_than_the_baseline(report: dict) -> None:  # type: ign
 
 
 def test_the_recorded_failure_now_costs_at_most_half_the_input_tokens(report: dict) -> None:  # type: ignore[type-arg]
-    """The supplied example: 58 009 input tokens over 4 model calls, 0 of the equations backed."""
-    baseline = json.loads((DOCS / "orchestration-offline-baseline.json").read_text())
-    before = next(r for r in baseline["results"] if r["id"] == "pendulum-original-failure")
+    """The supplied example: 58 009 input tokens over 4 model calls, 0 of the equations backed.
+
+    Its replay on the code before this work (56b1ea4, the first baseline, in the git history of
+    orchestration-offline-baseline.json) estimated 63 933 input tokens with 0% of the equations backed. The
+    baseline file has since been refreshed to a later main, so those two numbers are fixed here.
+    """
     after = next(r for r in report["results"] if r["id"] == "pendulum-routed-latex")
     assert after["deterministic"]["model_calls"] == 1 and after["deterministic"]["tool_calls"] == 1
-    assert after["deterministic"]["est_tokens_in"] <= before["deterministic"]["est_tokens_in"] / 2
+    assert after["deterministic"]["est_tokens_in"] <= ORIGINAL_FAILURE_TOKENS / 2
     assert after["deterministic"]["evidence_pct"] == 100.0
-    assert before["deterministic"]["evidence_pct"] == 0.0
