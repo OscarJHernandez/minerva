@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from .actors import Student
-from .minerva import MinervaBackend, Reply
+from .minerva import MinervaBackend, Reply, is_lone_formula
 from .problems import Problem
 
 EndReason = Literal[
@@ -141,6 +141,7 @@ def counters(session: Session) -> dict[str, Any]:
     stops: Counter[str] = Counter()
     triggers: Counter[str] = Counter()
     closings: Counter[str] = Counter()
+    lone_unchecked = 0  # unchecked marks on a single symbol or number: not claims
     cut_reply_chars: list[int] = []  # length of each reply whose turn stopped early
     accepted = tool_calls = empty_searches = dead_end_refusals = 0
     errors: list[str] = []
@@ -177,6 +178,8 @@ def counters(session: Session) -> dict[str, Any]:
             for seg in block.get("segments") or []:
                 if seg.get("type") != "text" and seg.get("status"):
                     marks[str(seg["status"])] += 1
+                    if seg["status"] == "unchecked" and is_lone_formula(str(seg.get("value", ""))):
+                        lone_unchecked += 1
     tool_failures = sum(n for s, n in statuses.items() if s in FAILED_STATUSES)
     return {
         "end_reason": session.end_reason,
@@ -191,7 +194,9 @@ def counters(session: Session) -> dict[str, Any]:
         "error_categories": dict(error_categories),
         "accepted_results": accepted,
         "formula_marks": dict(marks),
-        "unchecked_formulas": marks.get("unchecked", 0),
+        # Claims only: a lone symbol or number is not a claim (the server's own rule, `is_lone_symbol`).
+        "unchecked_formulas": marks.get("unchecked", 0) - lone_unchecked,
+        "unchecked_symbols": lone_unchecked,
         "contradicted_formulas": marks.get("contradicted", 0),
         "stop_reasons": dict(stops),
         "early_stops": sum(n for s, n in stops.items() if s in EARLY_STOPS),

@@ -84,6 +84,7 @@ def render(
     lines += _model_identities(meta)
     lines += _head_to_head(scores)
     lines += _turn_limits(scores)
+    lines += _formula_marks(scores)
     lines += _assist(scores)
     lines += _missing_capabilities(scores)
 
@@ -217,6 +218,30 @@ def _turn_limits(scores: Sequence[SessionScore]) -> list[str]:
             + (", ".join(f"{k} {v}" for k, v in sorted(closings.items())) or "-")
             + f" | {median} | {solved_cut}/{len(cut_sessions)} | "
             f"{sum(s.empty_searches for s in items)} | {sum(s.dead_end_refusals for s in items)} |"
+        )
+    return [*out, ""]
+
+
+def _formula_marks(scores: Sequence[SessionScore]) -> list[str]:
+    """Formulas Minerva could not check in the model's prose, claims apart from lone symbols."""
+    by_backend: dict[str, list[SessionScore]] = defaultdict(list)
+    for s in scores:
+        by_backend[s.backend].append(s)
+    out = [
+        "## Formula checking",
+        "",
+        "**Unchecked claims** are formulas in a reply that Minerva neither produced nor could test (an "
+        "equation, inequality or expression). **Lone symbols** are unchecked marks on a single symbol or "
+        "number (`$x$`, `$0$`): they assert nothing and are counted apart. Runs made before this split "
+        "counted both together as unchecked, so compare claims only with runs that report symbols.",
+        "",
+        "| Model | Unchecked claims | Lone symbols | Contradicted |",
+        "|---|---|---|---|",
+    ]
+    for backend, items in sorted(by_backend.items()):
+        out.append(
+            f"| {backend} | {sum(s.unchecked_formulas for s in items)} | "
+            f"{sum(s.unchecked_symbols for s in items)} | {sum(s.contradicted_formulas for s in items)} |"
         )
     return [*out, ""]
 
