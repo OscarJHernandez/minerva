@@ -9,6 +9,8 @@ const VERDICT: Record<NonNullable<InequalityReport["verdict"]>, { label: string;
     label: "No violation found: evidence, not a proof",
     tone: "bg-ok-soft text-ok",
   },
+  holds_on_all: { label: "True on every listed assignment: exact", tone: "bg-ok-soft text-ok" },
+  fails_on_assignment: { label: "False on a listed assignment", tone: "bg-warn-soft text-warn" },
 };
 
 const SOURCE: Record<InequalityReport["domain"][number]["source"], string> = {
@@ -51,6 +53,12 @@ export function InequalityCard({ report }: { report: InequalityReport }) {
             </li>
           ))}
         </ul>
+      )}
+      {report.enumeration && (
+        <p className="mt-2 text-sm" data-testid="inequality-enumeration">
+          {report.enumeration.statement}: {report.enumeration.assignments_checked} of{" "}
+          {report.enumeration.assignments_total} assignments, exact substitution, no sampling.
+        </p>
       )}
       <p className="mt-2 text-sm text-muted">{report.message}</p>
       {report.verdict === "proved" && report.method_text && (
@@ -95,7 +103,9 @@ export function InequalityCard({ report }: { report: InequalityReport }) {
             <span className="text-muted">left minus right</span> <Math latex={cx.difference} />
           </p>
           <p className="mt-1 text-xs text-muted">
-            An exact point inside the domain, checked at 60 and 120 digits (a {cx.probe} probe).
+            {cx.probe === "enumeration"
+              ? "An exact assignment of the listed values; nothing is claimed for other values."
+              : `An exact point inside the domain, checked at 60 and 120 digits (a ${cx.probe} probe).`}
           </p>
         </div>
       )}

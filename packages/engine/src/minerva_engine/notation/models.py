@@ -99,6 +99,14 @@ class InputCode(StrEnum):
     # `limit` takes the expression only: the variable and the point are separate arguments, never a `\\lim` in
     # the formula (`limit.py`).
     LIMIT_IN_EXPRESSION = "limit_in_expression"
+    # `finite_domains` of `check_identity` / `check_inequality` (`finite_enumeration.py`): a variable's value list
+    # that is not a short list of distinct exact numbers, more assignments than the cap, a table reference
+    # `E_{uv}(a, b)` whose arguments are not integers or listed variables, and symbols left over after the
+    # substitution that a sign decision cannot depend on. Nothing is guessed or defaulted.
+    FINITE_DOMAIN_UNREADABLE = "finite_domain_unreadable"
+    FINITE_DOMAIN_TOO_LARGE = "finite_domain_too_large"
+    FINITE_TABLE_UNREADABLE = "finite_table_unreadable"
+    FINITE_SYMBOLS_LEFT = "finite_symbols_left"
 
 
 class NormalizationKind(StrEnum):

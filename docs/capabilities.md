@@ -192,6 +192,28 @@ Decides whether one stated equation holds as an identity under the declared assu
 - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
 - Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+- Binary and other finite variables: with `finite_domains` (the values the user lists, such as `x_u, x_v` in `{0, 1}`) every combination is substituted exactly and an identity is "holds for every assignment of ..." only when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry symbol only with a subscripted name and integer or listed-variable arguments.
+
+#### A graph-cut pairwise energy over binary variables, all four cases
+
+- **Equation:** `E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v` (LaTeX)
+- **Status:** `ok`
+- **Equation as read:** $E_{uv}(x_u, x_v) = E_{uv}(0, 0) + x_{u} x_{v} \left(E_{uv}(0, 0) - E_{uv}(1, 0) - E_{uv}(0, 1) + E_{uv}(1, 1)\right) + x_{u} \left(- E_{uv}(0, 0) + E_{uv}(1, 0)\right) + x_{v} \left(- E_{uv}(0, 0) + E_{uv}(0, 1)\right)$
+- **Check:** holds for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: holds on all
+- holds for every assignment of x_u, x_v in {0, 1} (4 of 4 assignments, each a symbolic zero, exact). Symbols left symbolic: E_{uv}(0, 0), E_{uv}(0, 1), E_{uv}(1, 0), E_{uv}(1, 1) (the difference is identically zero in them). Nothing is claimed for any other value of the listed variables.
+
+#### The same with the last coefficient wrong, with the failing assignment
+
+- **Equation:** `E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v` (LaTeX)
+- **Status:** `ok`
+- **Equation as read:** $E_{uv}(x_u, x_v) = E_{uv}(0, 0) + x_{u} x_{v} \left(E_{uv}(0, 0) - E_{uv}(1, 0) - E_{uv}(0, 1) + E_{uv}(1, 1)\right) + x_{u} x_{v} + x_{u} \left(- E_{uv}(0, 0) + E_{uv}(1, 0)\right) + x_{v} \left(- E_{uv}(0, 0) + E_{uv}(0, 1)\right)$
+- **A point where the sides differ:** $x_u = 1, \; x_v = 1$
+- **Left side there:** $E_{uv}(1, 1)$
+- **Right side there:** $E_{uv}(1, 1) + 1$
+- **Check:** fails for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: fails on assignment
+- Not an identity on the listed values: at the assignment shown (exact, no sampling) the two sides differ. This says nothing about other values of those variables.
 
 #### A true identity
 
@@ -356,6 +378,28 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
 - A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
 - Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+- Finite variables (`finite_domains`, the user's values, e.g. binary `{0, 1}`): every combination is judged by the exact sign of the difference (at most 4096; a symbol that is not listed leaves the answer undecided, never true), and a failure is the first failing assignment. Inequalities between table entries such as `E_{uv}(0,1)` are conditions on their values, not decided.
+
+#### Over binary variables, with the failing assignment
+
+- **Inequality:** `x_u + x_v \le 1` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x_{u} + x_{v} \le 1$
+- **A point where it fails:** $x_u = 1, \; x_v = 1$
+- **Left side there:** $2$
+- **Right side there:** $1$
+- **Check:** fails for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: fails on assignment
+- The inequality is false at the assignment shown (exact values, no sampling). This says nothing about other values of the listed variables.
+
+#### Over binary variables, every assignment
+
+- **Inequality:** `x_u x_v \le x_u` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x_{u} x_{v} \le x_{u}$
+- **Check:** holds for every assignment of x_u, x_v in {0, 1}
+- **Check:** verdict: holds on all
+- holds for every assignment of x_u, x_v in {0, 1} (4 of 4 assignments, each an exact sign). Nothing is claimed for any other value of those variables.
 
 #### A bound that needs the domain, proved
 

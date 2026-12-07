@@ -147,6 +147,12 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         check = "symbolic_zero"
     elif tool == "check_inequality" and status == "ok" and data.get("verdict") == "proved":
         check = "symbolic_zero"  # a proof by a named symbolic method (exact roots, a sum of squares, ...)
+    elif (
+        tool in ("check_identity", "check_inequality")
+        and status == "ok"
+        and data.get("verdict") in ("holds_on_all", "fails_on_assignment")
+    ):
+        check = "symbolic_zero"  # exact substitution of every listed value (finite_domains), never sampling
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
     if tool == "creative_telescoping" and status == "ok":

@@ -213,11 +213,15 @@ def run_differentiate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -
 
 
 def run_identity(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
-    r = engine.check_identity(spec["input"], spec.get("assumptions") or {})
+    r = engine.check_identity(
+        spec["input"], spec.get("assumptions") or {}, finite_domains=spec.get("finite_domains")
+    )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     if r.lhs_latex and r.rhs_latex:
         outputs.append({"label": "Equation as read", "latex": f"{r.lhs_latex} = {r.rhs_latex}"})
+    if r.enumeration is not None:
+        checks.append(r.enumeration.statement)
     if r.verdict:
         checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
     if r.verification:
@@ -249,9 +253,12 @@ def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         spec["input"],
         [DomainInterval(**d) for d in spec.get("domain", [])],
         spec.get("assumptions") or {},
+        finite_domains=spec.get("finite_domains"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
+    if r.enumeration is not None:
+        checks.append(r.enumeration.statement)
     if r.lhs_latex and r.rhs_latex and r.relation:
         outputs.append(
             {"label": "Inequality as read", "latex": f"{r.lhs_latex} {r.relation} {r.rhs_latex}"}

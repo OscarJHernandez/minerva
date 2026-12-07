@@ -776,10 +776,28 @@ export interface Segment {
  */
 export type Card = CardBody & { number?: number | null; numbers?: Record<string, number> };
 
+/** `finite_domains` of `check_identity` / `check_inequality`: every listed assignment judged exactly (`finite_enumeration.py`). */
+export interface FiniteEnumeration {
+  domains: Record<string, string[]>;
+  assignments_total: number;
+  assignments_checked: number;
+  tables: string[];
+  symbols_left: string[];
+  statement: string;
+}
+
 /** `check_identity`: a verdict on one stated equation (see `identity_check.py`). */
 export interface IdentityReport {
   status: Status;
-  verdict: "proved_equal" | "numerically_equal" | "conditional" | "not_identity" | null;
+  verdict:
+    | "proved_equal"
+    | "numerically_equal"
+    | "conditional"
+    | "not_identity"
+    | "holds_on_all"
+    | "fails_on_assignment"
+    | null;
+  enumeration?: FiniteEnumeration | null;
   input_latex: string | null;
   lhs_latex: string | null;
   rhs_latex: string | null;
@@ -803,7 +821,14 @@ export interface IdentityReport {
  */
 export interface InequalityReport {
   status: Status;
-  verdict: "proved" | "counterexample" | "numerically_supported" | null;
+  verdict:
+    | "proved"
+    | "counterexample"
+    | "numerically_supported"
+    | "holds_on_all"
+    | "fails_on_assignment"
+    | null;
+  enumeration?: FiniteEnumeration | null;
   method: string | null;
   method_text: string | null;
   input_latex: string | null;

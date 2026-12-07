@@ -19,7 +19,9 @@
 #                fixed {coordinate: value}, normalisation (g(v, v) = kappa: the user's number, never defaulted), format
 #   recurrence   equation (LaTeX, subscripted terms), sequence, index, conditions [the user's], given [the user's
 #                relations `symbol = expression`], assumptions
-#   inequality   input (one inequality), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
+#   identity     input (one equation), assumptions, finite_domains {variable: [values]} (optional: the user's finite values,
+#                every assignment substituted exactly; `E_{uv}(0,1)` is then a table-entry symbol)
+#   inequality   input (one inequality), finite_domains (as for identity; then no domain), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
 #                defaulted), assumptions (signs)
 #   series       input, variable, point, order, assumptions
 #   matrix       input, matrices [{name, rows, cols | entries, depends_on}], action (evaluate | simplify |
@@ -263,7 +265,23 @@ capabilities:
         A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz
         fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
       - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
+      - >-
+        Binary and other finite variables: with `finite_domains` (the values the user lists, such as `x_u, x_v` in
+        `{0, 1}`) every combination is substituted exactly and an identity is "holds for every assignment of ..." only
+        when each one gives a symbolic zero; a failure is the first failing assignment, exact. It says nothing about
+        other values. At most 4096 assignments (`resource_limit` beyond); `E_{uv}(0,1)` is read as a table-entry
+        symbol only with a subscripted name and integer or listed-variable arguments.
     examples:
+      - id: identity-graph-cut-binary
+        title: A graph-cut pairwise energy over binary variables, all four cases
+        op: identity
+        input: 'E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: identity-graph-cut-binary-wrong
+        title: The same with the last coefficient wrong, with the failing assignment
+        op: identity
+        input: 'E_{uv}(x_u, x_v) = E_{uv}(0,0) + (E_{uv}(1,0)-E_{uv}(0,0)) x_u + (E_{uv}(0,1)-E_{uv}(0,0)) x_v + (E_{uv}(0,0)+E_{uv}(1,1)-E_{uv}(0,1)-E_{uv}(1,0)) x_u x_v + x_u x_v'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
       - id: identity-pythagoras
         title: A true identity
         op: identity
@@ -361,7 +379,22 @@ capabilities:
         nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form).
         Anything else is at most numerically supported. Integer variables, matrices
         and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+      - >-
+        Finite variables (`finite_domains`, the user's values, e.g. binary `{0, 1}`): every combination is judged
+        by the exact sign of the difference (at most 4096; a symbol that is not listed leaves the answer
+        undecided, never true), and a failure is the first failing assignment. Inequalities between table entries
+        such as `E_{uv}(0,1)` are conditions on their values, not decided.
     examples:
+      - id: inequality-binary-fails
+        title: Over binary variables, with the failing assignment
+        op: inequality
+        input: 'x_u + x_v \le 1'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
+      - id: inequality-binary-holds
+        title: Over binary variables, every assignment
+        op: inequality
+        input: 'x_u x_v \le x_u'
+        finite_domains: { x_u: [0, 1], x_v: [0, 1] }
       - id: inequality-log-bound
         title: A bound that needs the domain, proved
         op: inequality

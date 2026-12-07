@@ -51,12 +51,26 @@ from pydantic import BaseModel, Field
 from .claims import clean_assumptions
 from .counterexample import _POLE, CONFIRM_DPS, NOISE_FLOOR, STABILITY, _value
 from .errors import MinervaMathError, ParseError, diagnostic_of
+from .finite_enumeration import (
+    FiniteEnumeration,
+    Refusal,
+    deadline,
+    out_of_time,
+    prepare,
+    sign_of,
+)
 from .latexparse import parse_latex
 from .latexprint import to_latex
 from .models import Limits, Status
-from .notation.models import InputAware, InputCode, InputDiagnostic
+from .notation.models import InputAware, InputCode, InputDiagnostic, InputReading
 
-Verdict = Literal["proved", "counterexample", "numerically_supported"]
+Verdict = Literal[
+    "proved",
+    "counterexample",
+    "numerically_supported",
+    "holds_on_all",  # finite_domains: true at every listed assignment (finite_enumeration.py)
+    "fails_on_assignment",  # finite_domains: the first listed assignment where it is false
+]
 
 MAX_VARIABLES = 4
 SAMPLE_POINTS = 2400  # deterministic cap on the points tried
@@ -161,6 +175,7 @@ class InequalityResult(InputAware):
     relation: str | None = None  # < | \le | > | \ge | \neq
     domain: list[DomainEntry] = Field(default_factory=list)
     counterexample: InequalityCounterexample | None = None
+    enumeration: FiniteEnumeration | None = None
     points_probed: int = 0
     points_skipped: int = 0  # undefined or not real there: never a counterexample
     probes: list[str] = Field(default_factory=list)
@@ -1269,6 +1284,7 @@ def check_inequality(
     assumptions: dict[str, list[str]],
     limits: Limits,
     matrices: list[str] | None = None,
+    finite_domains: dict[str, list[Any]] | None = None,
 ) -> InequalityResult:
     """One inequality read by the strict parser and judged on the stated domain (see the module docstring)."""
     started = time.monotonic()
@@ -1277,6 +1293,8 @@ def check_inequality(
     split = _split_relation(latex)
     if isinstance(split, str):
         return InequalityResult(status=Status.PARSE_ERROR, input_latex=latex, message=split)
+    if finite_domains:
+        return _check_finite(latex, split, domain, assumptions, limits, matrices, finite_domains)
     left_text, token, right_text = split
     symbol, strict, swap = _RELATIONS[token]
     clean, noncommutative = clean_assumptions(assumptions)
@@ -1527,6 +1545,130 @@ def _check_not_equal(
     )
 
 
+def _check_finite(
+    latex: str,
+    split: tuple[str, str, str],
+    domain: list[DomainInterval],
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    matrices: list[str] | None,
+    finite_domains: dict[str, list[Any]],
+) -> InequalityResult:
+    """The inequality judged at every assignment of the listed values, by the exact sign of `lhs - rhs`."""
+    left_text, token, right_text = split
+    symbol, strict, swap = _RELATIONS[token]
+    clean, noncommutative = clean_assumptions(assumptions)
+    if noncommutative or matrices or domain:
+        return InequalityResult(
+            status=Status.UNSUPPORTED,
+            input_latex=latex,
+            message=(
+                "Not decided: with `finite_domains` every variable is listed by value; a real interval "
+                "(`domain`) or a matrix cannot be mixed in."
+            ),
+        )
+    prepared = prepare([left_text, right_text], finite_domains, clean, limits)
+    if isinstance(prepared, Refusal):
+        return InequalityResult(
+            status=prepared.status,
+            input_latex=latex,
+            message=prepared.message,
+            diagnostic=prepared.diagnostic(),
+        )
+    prep = prepared
+    stop = deadline()
+    base: dict[str, Any] = {
+        "input_latex": latex,
+        "lhs_latex": prep.latex(prep.sides[0]),
+        "rhs_latex": prep.latex(prep.sides[1]),
+        "relation": symbol,
+    }
+    if prep.changes:
+        base["reading"] = InputReading(format="latex", normalizations=prep.changes)
+    checked = 0
+    undecided: tuple[str, list[str]] | None = None
+    for assignment in prep.assignments():
+        if time.monotonic() > stop:
+            out = out_of_time()
+            return InequalityResult(
+                status=out.status, message=out.message, diagnostic=out.diagnostic(), **base
+            )
+        checked += 1
+        if prep.undefined_at(assignment):
+            undecided = undecided or ("undefined", [])
+            continue
+        lhs = prep.instantiate(prep.sides[0], assignment)
+        rhs = prep.instantiate(prep.sides[1], assignment)
+        kind, sign = sign_of(lhs - rhs)
+        if kind != "decided" or sign is None:
+            if undecided is None:
+                undecided = (kind, prep.symbols_left([lhs, rhs]))
+            continue
+        holds = (
+            sign != 0
+            if symbol == "\\neq"
+            else (sign < 0 if swap else sign > 0)
+            if strict
+            else (sign <= 0 if swap else sign >= 0)
+        )
+        if holds:
+            continue
+        diff = lhs - rhs
+        return InequalityResult(
+            status=Status.OK,
+            verdict="fails_on_assignment",
+            counterexample=InequalityCounterexample(
+                substitution=prep.point(assignment),
+                lhs_value=prep.latex(lhs),
+                rhs_value=prep.latex(rhs),
+                difference=prep.latex(sp.expand(diff)),
+                kind="equal" if sign == 0 else "fails",
+                probe="enumeration",
+            ),
+            enumeration=prep.enumeration(checked, [], "fails for"),
+            message=(
+                "The inequality is false at the assignment shown (exact values, no sampling). This says "
+                "nothing about other values of the listed variables."
+            ),
+            **base,
+        )
+    if undecided is not None:
+        kind, names = undecided
+        left = f" Symbols left: {', '.join(names)}." if names else ""
+        why = (
+            "an undefined value (a zero denominator)"
+            if kind == "undefined"
+            else "a sign that is not decided"
+        )
+        return InequalityResult(
+            status=Status.NOT_VERIFIED,
+            enumeration=prep.enumeration(checked, names, "not decided on"),
+            diagnostic=InputDiagnostic(
+                code=InputCode.FINITE_SYMBOLS_LEFT,
+                field="finite_domains",
+                symbols=names,
+                recoverable=bool(names),
+            ),
+            message=(
+                f"Not decided: at some assignment the difference has {why}.{left} A variable needs a "
+                "list of values in `finite_domains`; a table entry such as `E_{uv}(0, 1)` has no value "
+                "here, so an inequality between table entries is a condition on them, not decided. "
+                "This is not called true."
+            ),
+            **base,
+        )
+    enumeration = prep.enumeration(checked, [], "holds for")
+    return InequalityResult(
+        status=Status.OK,
+        verdict="holds_on_all",
+        enumeration=enumeration,
+        message=enumeration.statement
+        + f" ({checked} of {prep.total} assignments, each an exact sign). Nothing is claimed for any "
+        "other value of those variables.",
+        **base,
+    )
+
+
 def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
     result = check_inequality(
         str(payload["latex"]),
@@ -1534,5 +1676,6 @@ def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
         payload.get("assumptions", {}),
         Limits(**payload["limits"]),
         [str(m) for m in payload.get("matrices", [])],
+        payload.get("finite_domains") or None,
     )
     return result.model_dump(mode="json")

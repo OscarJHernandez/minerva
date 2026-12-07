@@ -211,6 +211,17 @@ class SimplifyToolArgs(SimplifyArgs):
 CHECK_IDENTITY_MAX_INPUT = 8000
 
 
+FINITE_DOMAINS_DESCRIPTION = (
+    "OPTIONAL, only when the USER stated that variables take finitely many values (binary x in {0,1}, a spin in "
+    '{-1,1}, a small table): a map from variable name to its list of values, e.g. {"x_u": [0, 1], "x_v": [0, 1]}. '
+    "Every combination is substituted EXACTLY (no sampling, at most 4096) and the answer is about those values "
+    "only: say 'holds for every assignment of x_u, x_v in {0,1}', never anything about other values. Never invent "
+    "a domain; omit this field for ordinary (real or complex) symbols. In this mode `E_{uv}(0,1)` or "
+    "`E_{uv}(x_u,x_v)` (a subscripted name with integer or listed-variable arguments) is read as one atomic "
+    "table-entry symbol; other symbols stay symbolic."
+)
+
+
 class CheckIdentityArgs(SimplifyArgs):
     format: SkipJsonSchema[SyntaxChoice] = "latex"
     latex: str = Field(
@@ -218,6 +229,9 @@ class CheckIdentityArgs(SimplifyArgs):
         description="One equation `left = right` in LaTeX, as the user wrote it, e.g. \\sqrt{x^2} = x. "
         "A verified result may stand on either side as its handle: `@r3 = @r5`, `@r3 - (expression) = 0`. "
         "An inequality goes to check_inequality.",
+    )
+    finite_domains: dict[str, list[int | str]] = Field(
+        default_factory=dict, max_length=12, description=FINITE_DOMAINS_DESCRIPTION
     )
 
 
@@ -1314,10 +1328,24 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
     )
 
 
+def _enumeration_note(e: Any) -> str:
+    """What was enumerated, worded as the engine words it: exact, only for the listed values."""
+    domains = "; ".join(f"{n} in {{{', '.join(v)}}}" for n, v in e.domains.items())
+    tables = f"; table entries read as atomic symbols: {', '.join(e.tables)}" if e.tables else ""
+    return (
+        f"finite enumeration, EXACT (no sampling): {e.statement} ({e.assignments_checked} of "
+        f"{e.assignments_total} assignments judged; domain used: {domains}{tables}); "
+        "say 'proved for these values' only for holds_on_all and claim nothing about other values"
+    )
+
+
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
     """Is the user's one equation an identity? The engine's verdict, with the point where it fails."""
     result = ctx.engine.check_identity(
-        args.latex, args.assumptions, max_input_chars=CHECK_IDENTITY_MAX_INPUT
+        args.latex,
+        args.assumptions,
+        max_input_chars=CHECK_IDENTITY_MAX_INPUT,
+        finite_domains=args.finite_domains or None,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1346,14 +1374,20 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
             )
     if v is not None and v.probes_cut_short:
         parts.append(_probe_cut_note(v).removeprefix("; "))
+    if result.enumeration is not None:
+        parts.append(_enumeration_note(result.enumeration))
     if result.condition:
         parts.append(f"condition: {result.condition}")
     cx = result.counterexample
     if cx is not None:
         point = ", ".join(f"${name} = {value}$" for name, value in cx.substitution.items())
+        how = (
+            "exact assignment from the listed values, no sampling"
+            if cx.probe == "enumeration"
+            else f"exact point, confirmed at 60 and 120 digits; found by a {cx.probe} probe"
+        )
         parts.append(
-            f"counterexample at {point}: left side ${cx.lhs_value}$, right side ${cx.rhs_value}$ "
-            f"(exact point, confirmed at 60 and 120 digits; found by a {cx.probe} probe)"
+            f"counterexample at {point}: left side ${cx.lhs_value}$, right side ${cx.rhs_value}$ ({how})"
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]

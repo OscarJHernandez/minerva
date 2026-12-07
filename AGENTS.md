@@ -587,6 +587,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   identity; it may still hold for some values". It gates on the claim checker, so a relation, matrix, vector, distribution or
   sum is `unsupported` (never true or false), and a disagreement it cannot confirm is `not_verified`. The claim checker on the
   model's own prose is unchanged. A `Counterexample` stays out of logs and events; the card shows it to its owner only.
+  Finite domains (`finite_enumeration.py`, argument `finite_domains` of `check_identity` and `check_inequality`): variables the
+  USER says take finitely many values (binary `{0, 1}`, a spin, a small table) are listed with those values (never invented,
+  at most 4096 assignments and 64 values per variable, else `resource_limit` with the code `finite_domain_too_large`, nothing
+  truncated), every combination is substituted exactly (SymPy exact arithmetic, no sampling) and the verdict is `holds_on_all`
+  (each assignment a symbolic zero for an identity, an exact sign for an inequality; worded "holds for every assignment of
+  x_u, x_v in {0, 1}", nothing about other values) or `fails_on_assignment` (the first failing assignment in sorted-variable,
+  listed-value order, an exact counterexample with `probe: "enumeration"`). A symbol not listed stays symbolic: an identity needs
+  the difference to cancel to 0 in it, a nonzero polynomial or rational residual is a failure at that assignment, anything else
+  and every undefined value (a zero denominator, including one the parser cancelled) is `not_verified`, never true; an
+  inequality needs every symbol listed (`finite_symbols_left`) and cannot be mixed with `domain`. A table entry
+  `E_{uv}(0,1)` / `E_{uv}(x_u,x_v)` is read as one atomic, unconstrained symbol per cell only for a subscripted name whose
+  arguments are all integers or listed variables (and that is not itself a listed variable); other multi-argument forms are
+  `finite_table_unreadable`; every such reading is listed in the result. Tests: `test_finite_enumeration.py`,
+  `test_finite_domains_tools.py`.
 - Inequalities (`inequality_check.py`, `Engine.check_inequality`, tool `check_inequality` in the group `identity` (not the core:
   the prompt grows only by a few words of the router line), card `inequality`, `POST /v1/compute/inequality`,
   `inequality_tools.py`): it is a separate tool, not a mode of `check_identity`, because its input (one relation and a

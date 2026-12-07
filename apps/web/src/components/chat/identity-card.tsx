@@ -10,6 +10,8 @@ const VERDICT: Record<NonNullable<IdentityReport["verdict"]>, { label: string; t
   },
   conditional: { label: "Not an identity as stated", tone: "bg-warn-soft text-warn" },
   not_identity: { label: "Not an identity", tone: "bg-warn-soft text-warn" },
+  holds_on_all: { label: "Holds on every listed assignment: exact", tone: "bg-ok-soft text-ok" },
+  fails_on_assignment: { label: "Fails on a listed assignment", tone: "bg-warn-soft text-warn" },
 };
 
 /** The verdict on one stated equation, and the exact point where its sides differ when it is not an identity. */
@@ -34,6 +36,12 @@ export function IdentityCard({ report }: { report: IdentityReport }) {
         <Math latex={`${report.lhs_latex} = ${report.rhs_latex}`} display />
       )}
       <p className="text-sm text-muted">{report.message}</p>
+      {report.enumeration && (
+        <p className="mt-2 text-sm" data-testid="identity-enumeration">
+          {report.enumeration.statement}: {report.enumeration.assignments_checked} of{" "}
+          {report.enumeration.assignments_total} assignments, exact substitution, no sampling.
+        </p>
+      )}
       {report.verification?.probes_cut_short && (
         <p className="mt-2 text-sm text-warn" data-testid="probes-cut-short">
           {PROBES_CUT_SHORT}
@@ -59,7 +67,9 @@ export function IdentityCard({ report }: { report: IdentityReport }) {
             <span className="text-muted">right side</span> <Math latex={cx.rhs_value} />
           </p>
           <p className="mt-1 text-xs text-muted">
-            An exact point, checked at 60 and 120 digits (a {cx.probe} probe).
+            {cx.probe === "enumeration"
+              ? "An exact assignment of the listed values; nothing is claimed for other values."
+              : `An exact point, checked at 60 and 120 digits (a ${cx.probe} probe).`}
           </p>
         </div>
       )}
