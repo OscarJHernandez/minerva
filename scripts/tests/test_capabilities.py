@@ -162,14 +162,20 @@ class _CutEngine:
 _DISCOVERY_SPEC = {"id": "x", "input": "L", "coordinates": ["q"], "title": "t", "op": "discovery"}
 
 
-def test_a_discovery_search_cut_by_the_clock_is_refused_not_printed_shorter() -> None:
+def test_a_discovery_search_cut_by_the_clock_is_refused_not_printed_shorter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(MODULE, "DISCOVERY_RETRY_PAUSE", 0.0)
     engine = _CutEngine(cut_times=10**6)
     with pytest.raises(MODULE.TimeCutError, match="cut by its time budget"):
         MODULE.run_discovery(_DISCOVERY_SPEC, engine, None)
     assert engine.calls == MODULE.DISCOVERY_ATTEMPTS
 
 
-def test_a_cut_that_does_not_repeat_is_rerun_and_only_the_complete_report_is_used() -> None:
+def test_a_cut_that_does_not_repeat_is_rerun_and_only_the_complete_report_is_used(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(MODULE, "DISCOVERY_RETRY_PAUSE", 0.0)
     engine = _CutEngine(cut_times=1)
     MODULE.run_discovery(_DISCOVERY_SPEC, engine, None)
     assert engine.calls == 2
