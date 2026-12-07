@@ -13,7 +13,12 @@ from typing import Any
 import pytest
 from minerva_api.agent import loop
 from minerva_api.agent.llm import Chunk, ToolCall, Usage
-from minerva_api.agent.loop import THINKING_EXHAUSTED_NOTICE, AgentLimits, run_agent
+from minerva_api.agent.loop import (
+    THINKING_CUT_NOTICE,
+    THINKING_EXHAUSTED_NOTICE,
+    AgentLimits,
+    run_agent,
+)
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -93,22 +98,64 @@ class SlowThinker:
 
 
 def test_a_call_that_only_reasons_past_the_cap_is_stopped_and_asked_again(ctx: ToolContext) -> None:
+    """The re-ask keeps thinking under the shorter cap; when that is cut too, thinking goes off."""
     llm = SlowThinker(chunks=10_000, delay=0.01)
-    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.3)
+    limits = AgentLimits(
+        retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.3, retry_thinking_seconds=0.2
+    )
     msg = play(llm, ctx, limits)
     assert msg["stop_reason"] == "completed"
     assert "energy balance" in msg["text"]
-    assert [entry.split(":")[0] for entry in llm.log] == ["think", "plain"]
-    assert llm.closed == [True]  # the request to the host was ended, not left running
-    first = msg["debug"]["llm_calls"][0]
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "think", "plain"]
+    assert llm.closed == [True, True]  # the requests to the host were ended, not left running
+    first, second, _ = msg["debug"]["llm_calls"]
     assert first["finish_reason"] == "thinking_cut" and first["thinking_chars"] > 0
+    assert second["finish_reason"] == "thinking_cut"
     assert first["ms"] < 5_000  # cut near the cap, long before the 60 s turn limit
+    assert second["ms"] < first["ms"]  # the shorter retry cap
+    assert msg["debug"]["thinking_exhausted"] == 2
+    assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "step", "no_thinking"]
+
+
+class ThinksLongOnce(SlowThinker):
+    """Reasons past the cap on its first call only; later calls reason briefly and then answer."""
+
+    async def chat(self, messages: Any, tools: Any) -> Any:
+        if not self.log:
+            async for chunk in super().chat(messages, tools):
+                yield chunk
+            return
+        self.log.append("think:short")
+        yield Chunk(thinking="short ")
+        yield Chunk(text="Write the energy balance with thinking kept on.")
+        yield Chunk(usage=Usage(completion_tokens=50, finish_reason="stop"))
+
+
+def test_the_re_ask_after_a_cut_keeps_thinking(ctx: ToolContext) -> None:
+    """Tutor QA rerun 2026-12-07: switching thinking off after one cut left the whole turn without reasoning."""
+    llm = ThinksLongOnce(chunks=10_000, delay=0.01)
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.3)
+    msg = play(llm, ctx, limits)
+    assert msg["stop_reason"] == "completed"
+    assert "thinking kept on" in msg["text"]
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "think"]
+    assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "step"]
     assert msg["debug"]["thinking_exhausted"] == 1
+
+
+def test_without_a_retry_cap_the_first_cut_switches_thinking_off(ctx: ToolContext) -> None:
+    llm = SlowThinker(chunks=10_000, delay=0.01)
+    limits = AgentLimits(
+        retry_delay_seconds=0, max_seconds=60, max_thinking_seconds=0.3, retry_thinking_seconds=None
+    )
+    msg = play(llm, ctx, limits)
+    assert [entry.split(":")[0] for entry in llm.log] == ["think", "plain"]
     assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "no_thinking"]
 
 
 def test_the_re_ask_after_a_cut_says_why(ctx: ToolContext) -> None:
     assert "ran too long" in THINKING_EXHAUSTED_NOTICE
+    assert "ran too long" in THINKING_CUT_NOTICE and "briefly" in THINKING_CUT_NOTICE
 
 
 def test_reasoning_that_ends_in_an_answer_within_the_cap_is_not_cut(ctx: ToolContext) -> None:
