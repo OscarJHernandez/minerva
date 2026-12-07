@@ -355,7 +355,7 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - The domain is yours. A symbol with no stated interval or sign is a question, never a default, and a bound must be a number (give a parameter its own interval).
 - A pole or a point where the expression is not real is skipped, never a counterexample. A closed end counts as part of the domain, an open end does not.
 - A failure at an irrational point only (`(x^2 - 2)^2 > 0`) is not shown as a counterexample, because the point must be rational; the card says why.
-- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
+- Proofs cover one variable with a rational difference, one variable with logarithms and arctangents of rational functions, quadratics on the whole real line and forms that become positive when the box is mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form). Any polynomial on a box or half-lines also gets a sum-of-squares certificate (Gram matrices proposed by floats, accepted only after an exact rational L D L^T and an exact expansion of the identity; a polynomial that is nonnegative but not a sum of squares, such as the Motzkin polynomial, gets none). Two inequalities joined by `\iff` are decided equivalent when one difference is a fixed-sign exact factor times the other, or refuted by an exact separating point. An inequality that applies an unknown function (`E(\alpha, \beta)`) is refused with a typed reason. Anything else is at most numerically supported. Integer variables, matrices and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
 
 #### A bound that needs the domain, proved
 
@@ -390,6 +390,17 @@ Decides whether one stated inequality or sign condition holds on the domain you 
 - **Check:** verdict: proved
 - **Check:** method, amgm circuits: the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights
 - Proved (amgm circuits): the domain mapped onto positive symbols turns the difference into a ratio of polynomials whose denominator has coefficients of one sign; for the numerator: the polynomial is a sum of monomials with nonnegative coefficients and equal-weight AM-GM terms m_1 + ... + m_k - k m (the mean of the exponents of m_i is the exponent of m), with exact rational weights. It holds at every point of the domain where the expression is defined.
+
+#### A sum of squares, certified exactly
+
+- **Inequality:** `x^4 + y^4 \ge 2 x^2 y^2` (LaTeX)
+- **Status:** `ok`
+- **Inequality as read:** $x^{4} + y^{4} \ge 2 x^{2} y^{2}$
+- **Domain of x:** $x \in (-\infty, \infty)$
+- **Domain of y:** $y \in (-\infty, \infty)$
+- **Check:** verdict: proved
+- **Check:** method, sum of squares: (a variable bounded on one side only is written as its bound plus or minus a square) the polynomial is z^T Q z with 1 Gram matrices over the rationals, each factored exactly as L D L^T with D >= 0 (1 squares) and the identity checked by exact expansion: a sum of squares certificate
+- Proved (sum of squares): (a variable bounded on one side only is written as its bound plus or minus a square) the polynomial is z^T Q z with 1 Gram matrices over the rationals, each factored exactly as L D L^T with D >= 0 (1 squares) and the identity checked by exact expansion: a sum of squares certificate. It holds at every point of the domain where the expression is defined.
 
 #### Strict and non-strict differ on a closed interval
 

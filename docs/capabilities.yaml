@@ -359,7 +359,12 @@ capabilities:
         rational functions, quadratics on the whole real line and forms that become positive when the box is
         mapped onto positive symbols, and, for polynomials or rational functions with a positive denominator on the
         nonnegative orthant, forms with an exact certificate (it is never shown unless it re-expands to the form).
-        Anything else is at most numerically supported. Integer variables, matrices
+        Any polynomial on a box or half-lines also gets a sum-of-squares certificate (Gram matrices proposed by floats,
+        accepted only after an exact rational L D L^T and an exact expansion of the identity; a polynomial that is
+        nonnegative but not a sum of squares, such as the Motzkin polynomial, gets none). Two inequalities joined by
+        `\iff` are decided equivalent when one difference is a fixed-sign exact factor times the other, or refuted by
+        an exact separating point. An inequality that applies an unknown function (`E(\alpha, \beta)`) is refused
+        with a typed reason. Anything else is at most numerically supported. Integer variables, matrices
         and more than four variables are refused. In the chat, inequalities the model writes itself stay unchecked.
     examples:
       - id: inequality-log-bound
@@ -380,6 +385,11 @@ capabilities:
           - { variable: a, lower: "0", lower_closed: true }
           - { variable: b, lower: "0", lower_closed: true }
           - { variable: c, lower: "0", lower_closed: true }
+      - id: inequality-sos
+        title: A sum of squares, certified exactly
+        op: inequality
+        input: 'x^4 + y^4 \ge 2 x^2 y^2'
+        domain: [{ variable: x }, { variable: y }]
       - id: inequality-boundary
         title: Strict and non-strict differ on a closed interval
         op: inequality
