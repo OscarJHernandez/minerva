@@ -124,6 +124,23 @@ class MinervaLatexPrinter(LatexPrinter):  # type: ignore[misc]
         tex = rf"\operatorname{{B}}\left({self._print(expr.args[0])}, {self._print(expr.args[1])}\right)"
         return str(self._do_exponent(tex, exp))
 
+    # Bessel functions print with the upright letter and the order as a subscript, which the parser reads back.
+    def _bessel_tex(self, letter: str, expr: sp.Basic, exp: Any) -> str:
+        tex = rf"\operatorname{{{letter}}}_{{{self._print(expr.args[0])}}}\left({self._print(expr.args[1])}\right)"
+        return str(self._do_exponent(tex, exp))
+
+    def _print_besselj(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("J", expr, exp)
+
+    def _print_bessely(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("Y", expr, exp)
+
+    def _print_besseli(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("I", expr, exp)
+
+    def _print_besselk(self, expr: sp.Basic, exp: Any = None) -> str:
+        return self._bessel_tex("K", expr, exp)
+
     # Indexed data prints as x_{i}; sums and products as nested single-limit operators (SymPy's
     # multi-limit form is not something the parsers read), the term of an Add in parentheses.
     def _print_Indexed(self, expr: sp.Indexed) -> str:

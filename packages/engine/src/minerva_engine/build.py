@@ -61,11 +61,18 @@ FUNCTIONS_2: dict[str, Callable[[sp.Expr, sp.Expr], sp.Expr]] = {
     "binomial": sp.binomial,
     "Beta": sp.beta,
     "polygamma": sp.polygamma,
+    # Bessel functions of order nu: `besselj(nu, z)` ... in text, `\operatorname{J}_{\nu}(z)` in LaTeX.
+    "besselj": sp.besselj,
+    "bessely": sp.bessely,
+    "besseli": sp.besseli,
+    "besselk": sp.besselk,
 }
 
 # Whitelisted functions of two to `MAX_FUNCTION_ARGS` arguments: `\\min(a, b)`, `max(a, b, c)`. The text aliases `min` and
 # `max` are the same functions.
 FUNCTIONS_N: dict[str, Callable[..., sp.Expr]] = {"Min": sp.Min, "Max": sp.Max}
+# LaTeX letters of the Bessel functions (`\operatorname{K}_{\nu}(z)`, `\mathrm{K}_{\nu}(z)`): letter -> FUNCTIONS_2 name.
+BESSEL_LETTERS: dict[str, str] = {"J": "besselj", "Y": "bessely", "I": "besseli", "K": "besselk"}
 
 # Aliases accepted by the text parser.
 TEXT_FUNCTION_ALIASES: dict[str, str] = {

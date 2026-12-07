@@ -190,7 +190,7 @@ Decides whether one stated equation holds as an identity under the declared assu
 
 - Only a statement the user asked about is judged. In the chat, equations the model writes itself are still never called false (they stay unchecked).
 - A definition, an equation of motion, a statement about matrices, vectors, distributions or sums is refused, never called true or false; sampling numbers cannot settle it.
-- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`. A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
+- Read in LaTeX: `\binom{n}{k}`, `n!` and `n!!`, `\lfloor x \rfloor`, `\lceil x \rceil`, `\hbar`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and `\operatorname{polygamma}(k, x)`, and the Bessel functions `\operatorname{J}_{\nu}(x)`, `\operatorname{Y}_{\nu}(x)`, `\operatorname{I}_{\nu}(x)`, `\operatorname{K}_{\nu}(x)` (the order is the subscript; a bare `K_{1/2}(z)` is not read). A sum (`\sum`) is refused with the name of the finite-sums tool; a prime (as in `x'`) and a Leibniz fraction (`\frac{dn}{dy}`) are refused with the spellings that are read.
 - Not an identity does not mean no solutions. `x^2 = 4x` is not an identity and has two solutions.
 
 #### A true identity
@@ -251,6 +251,28 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Check:** sampled points 20/20; symbolic zero found
 - **Check:** equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0
 - The symbolic zero test found zero and the sampled points agree. equal as functions, but not defined at the same points: valid only where \left(- k + n\right)! \neq 0.
+
+#### A modified Bessel function of half-integer order
+
+- **Equation:** `\operatorname{K}_{1/2}(z) = \sqrt{\frac{\pi}{2z}}\,\exp(-z)` (LaTeX)
+- **Assumptions:** z positive
+- **Status:** `ok`
+- **Equation as read:** $\operatorname{K}_{\frac{1}{2}}\left(z\right) = \frac{\sqrt{2} \sqrt{\pi} \mathrm{e}^{- z}}{2 \sqrt{z}}$
+- **Check:** verdict: proved equal
+- **Check:** sampled points 20/20; symbolic zero found
+- The symbolic zero test found zero and the sampled points agree.
+
+#### The same with a factor 2 dropped
+
+- **Equation:** `\operatorname{K}_{1/2}(z) = \sqrt{\frac{\pi}{z}}\,\exp(-z)` (LaTeX)
+- **Assumptions:** z positive
+- **Status:** `ok`
+- **Equation as read:** $\operatorname{K}_{\frac{1}{2}}\left(z\right) = \frac{\sqrt{\pi} \mathrm{e}^{- z}}{\sqrt{z}}$
+- **A point where the sides differ:** $z = 1$
+- **Left side there:** $0.4610685044$
+- **Right side there:** $0.6520493322$
+- **Check:** verdict: not identity
+- Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 digits). The equation may still hold for some values; this says it does not hold for all.
 
 #### A double factorial, with a wrong twin rejected below
 
