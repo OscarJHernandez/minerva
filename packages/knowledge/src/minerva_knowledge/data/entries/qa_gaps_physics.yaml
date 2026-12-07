@@ -1,0 +1,166 @@
+# Physics and geometry entries added after a tutoring QA run searched for them and found nothing.
+# The `dimensional` entries are checked for units only; their numerical consistency is in
+# packages/knowledge/tests/test_qa_gap_entries.py. Written from scratch, cited by locator only.
+- id: fluids.jurin_law
+  title: Jurin's law (capillary rise in a tube)
+  kind: equation
+  chapter: physics.fluids
+  section: capillarity
+  verification: dimensional
+  statement_latex: 'h=\frac{2\gamma\cos\theta}{\rho g r}'
+  validity: "A narrow tube of inner radius r (r much smaller than the capillary length sqrt(gamma/(rho g))), contact angle theta between liquid and wall, equilibrium. h is the height of the bottom of the meniscus above the flat free surface; a contact angle above 90 degrees gives a negative h (depression). The liquid in the meniscus itself is neglected."
+  check:
+    kind: equation
+    lhs: "h"
+    rhs: "2*gam*cos(theta)/(rho*g*r)"
+    units: {h: m, gam: "kg/s**2", theta: "1", rho: "kg/m**3", g: "m/s**2", r: m}
+  symbols:
+    - {name: h, meaning: capillary rise, unit: m}
+    - {name: gam, meaning: surface tension (force per length), unit: "kg/s**2"}
+    - {name: theta, meaning: contact angle, unit: "1"}
+    - {name: rho, meaning: liquid density, unit: "kg/m**3"}
+    - {name: g, meaning: gravitational acceleration, unit: "m/s**2"}
+    - {name: r, meaning: inner radius of the tube, unit: m}
+  tags: [surface tension, capillarity, fluids]
+  keywords: [Jurin's law, Jurin law, capillary rise, capillary tube, height of liquid in a capillary, surface tension, contact angle, meniscus, rise of water in a narrow tube, 2 gamma cos theta over rho g r]
+  notes: "Balance of the vertical surface-tension force 2 pi r gamma cos(theta) against the weight rho g pi r^2 h of the raised column."
+- id: thermo.mayer_relation
+  title: Mayer's relation for an ideal gas
+  kind: equation
+  chapter: physics.thermodynamics
+  section: gases
+  verification: dimensional
+  statement_latex: 'C_p-C_V=nR,\qquad c_p-c_V=R\ \text{(per mole)}'
+  validity: "Ideal gas, so that the internal energy depends on the temperature only; C_p and C_V are the heat capacities of n moles at constant pressure and constant volume."
+  check:
+    kind: equation
+    lhs: "Cp - CV"
+    rhs: "n*R"
+    units: {Cp: "kg*m**2/(s**2*K)", CV: "kg*m**2/(s**2*K)", n: mol, R: "kg*m**2/(s**2*mol*K)"}
+  symbols:
+    - {name: Cp, meaning: heat capacity at constant pressure, unit: "kg*m**2/(s**2*K)"}
+    - {name: CV, meaning: heat capacity at constant volume, unit: "kg*m**2/(s**2*K)"}
+    - {name: n, meaning: amount of substance, unit: mol}
+    - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
+  tags: [heat capacity, ideal gas, thermodynamics]
+  keywords: [Mayer's relation, Mayer relation, Cp minus Cv, difference of heat capacities, heat capacity at constant pressure and constant volume, specific heats of an ideal gas, Cp - Cv = nR, adiabatic index]
+  notes: "From dU = C_V dT and the first law at constant pressure: C_p dT = C_V dT + p dV with p dV = nR dT. The adiabatic index is gamma = C_p / C_V (thermo.adiabatic_ideal_gas)."
+- id: thermo.adiabatic_ideal_gas
+  title: Reversible adiabatic process of an ideal gas
+  kind: equation
+  chapter: physics.thermodynamics
+  section: gases
+  verification: dimensional
+  statement_latex: 'pV^{\gamma}=\text{const},\qquad TV^{\gamma-1}=\text{const},\qquad T^{\gamma}p^{1-\gamma}=\text{const},\qquad \gamma=\frac{C_p}{C_V}'
+  validity: "Reversible (quasi-static) adiabatic change of an ideal gas with constant heat capacities; gamma = 5/3 for a monatomic and 7/5 for a diatomic gas at moderate temperature. Not valid for an irreversible expansion such as a free expansion."
+  check:
+    kind: equation
+    lhs: "dp/p"
+    rhs: "-gam*dV/V"
+    units: {dp: "kg/(m*s**2)", p: "kg/(m*s**2)", dV: "m**3", V: "m**3", gam: "1"}
+  symbols:
+    - {name: dp, meaning: change of pressure along the adiabat, unit: "kg/(m*s**2)"}
+    - {name: p, meaning: pressure, unit: "kg/(m*s**2)"}
+    - {name: dV, meaning: change of volume along the adiabat, unit: "m**3"}
+    - {name: V, meaning: volume, unit: "m**3"}
+    - {name: gam, meaning: adiabatic index C_p / C_V, unit: "1"}
+  tags: [adiabatic, ideal gas, thermodynamics]
+  keywords: [reversible adiabatic ideal gas, adiabatic process, adiabatic equation, p V to the gamma, pV^gamma constant, T V^(gamma-1) constant, Poisson relations, isentropic ideal gas, adiabatic index, adiabatic compression, adiabatic expansion]
+  notes: "Derivation: dU = -p dV with dU = C_V dT and p = nRT/V gives C_V dT/T = -nR dV/V; with nR = C_p - C_V (thermo.mayer_relation) this integrates to T V^(gamma-1) = const, and p V = nRT turns it into pV^gamma = const. Work done by the gas between states: (p1 V1 - p2 V2)/(gamma - 1). The check is of units only, on the differential form dp/p = -gamma dV/V, which integrates to pV^gamma = const."
+- id: rel.velocity_addition
+  title: Relativistic velocity addition (collinear)
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: dimensional
+  statement_latex: "u'=\\frac{u-v}{1-uv/c^{2}},\\qquad u=\\frac{u'+v}{1+u'v/c^{2}}"
+  validity: "Frame S' moves with velocity v along the x axis of frame S; u is the velocity of an object along x in S and u' its velocity in S'; |u|, |v| < c. The result never exceeds c in magnitude. For velocities not along x the transverse components are u'_y = u_y / (gamma_v (1 - u v / c^2)), with gamma_v = (1 - v^2/c^2)^(-1/2)."
+  check:
+    kind: equation
+    lhs: "up"
+    rhs: "(u - v)/(1 - u*v/c**2)"
+    units: {up: "m/s", u: "m/s", v: "m/s", c: "m/s"}
+  symbols:
+    - {name: up, meaning: object velocity in the moving frame S', unit: "m/s"}
+    - {name: u, meaning: object velocity in frame S, unit: "m/s"}
+    - {name: v, meaning: velocity of S' relative to S, unit: "m/s"}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  tags: [special relativity, velocity, Lorentz transformation]
+  keywords: [relativistic velocity addition, velocity addition formula, composition of velocities, addition of velocities, Einstein velocity addition, u prime equals u minus v over one minus u v over c squared, relativistic velocity transformation, speed of light is invariant]
+  notes: "Differentiate x' = gamma (x - v t), t' = gamma (t - v x / c^2). In rapidities (u = c tanh a) velocities add as the rapidities do. For u = c the result is c in every frame."
+- id: rel.four_momentum_invariant
+  title: Four-momentum and its invariant square
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: dimensional
+  statement_latex: 'p^{\mu}=\left(\frac{E}{c},\ \mathbf p\right),\qquad p^{\mu}p_{\mu}=\frac{E^{2}}{c^{2}}-\lvert\mathbf p\rvert^{2}=m^{2}c^{2}\quad(\text{signature}\ +---)'
+  validity: "A free particle of rest mass m; metric signature (+, -, -, -). In the (-, +, +, +) signature the square is -m^2 c^2. The square is the same in every inertial frame; for a system of particles it is the invariant mass squared of the total four-momentum (times c^2)."
+  check:
+    kind: equation
+    lhs: "En**2/c**2 - p**2"
+    rhs: "m**2*c**2"
+    units: {En: "kg*m**2/s**2", p: "kg*m/s", m: kg, c: "m/s"}
+  symbols:
+    - {name: En, meaning: total energy, unit: "kg*m**2/s**2"}
+    - {name: p, meaning: momentum magnitude, unit: "kg*m/s"}
+    - {name: m, meaning: rest mass, unit: kg}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  tags: [special relativity, four-vector, invariant mass]
+  keywords: [four-momentum, four momentum invariant, p dot p equals m squared c squared, invariant mass, Lorentz invariant, mass shell, energy momentum four vector, Mandelstam s, centre of mass energy squared, threshold energy]
+  notes: "Same content as rel.energy_momentum written as a Lorentz scalar. For two particles the invariant s = (p1 + p2)^2 c^2 gives the centre-of-mass energy and the threshold for creating a heavier state."
+- id: mech.elastic_collision_energy_transfer
+  title: Energy transfer in an elastic collision, centre-of-mass frame
+  kind: equation
+  chapter: physics.mechanics
+  section: collisions
+  verification: dimensional
+  statement_latex: '\Delta K_2=\frac{4m_1m_2}{(m_1+m_2)^{2}}\,\sin^{2}\!\frac{\theta^{*}}{2}\;K_1'
+  validity: "Non-relativistic elastic collision of a projectile m_1 with kinetic energy K_1 and a target m_2 at rest in the lab; theta* is the scattering angle of the projectile in the centre-of-mass frame. The maximum, at theta* = 180 degrees (head-on), is 4 m_1 m_2 / (m_1 + m_2)^2, and equals 1 only for equal masses."
+  check:
+    kind: equation
+    lhs: "dK2"
+    rhs: "4*m1*m2/(m1 + m2)**2*sin(theta/2)**2*K1"
+    units: {dK2: "kg*m**2/s**2", K1: "kg*m**2/s**2", m1: kg, m2: kg, theta: "1"}
+  symbols:
+    - {name: dK2, meaning: kinetic energy given to the target, unit: "kg*m**2/s**2"}
+    - {name: K1, meaning: initial kinetic energy of the projectile, unit: "kg*m**2/s**2"}
+    - {name: m1, meaning: projectile mass, unit: kg}
+    - {name: m2, meaning: target mass, unit: kg}
+    - {name: theta, meaning: scattering angle in the centre-of-mass frame, unit: "1"}
+  tags: [collision, elastic, centre of mass]
+  keywords: [elastic collision energy transfer, energy transferred in an elastic collision, centre of mass frame collision, fraction of kinetic energy transferred, 4 m1 m2 over (m1 plus m2) squared, head-on elastic collision, scattering angle in the CM frame, momentum transfer in the center of mass frame]
+  notes: "In the CM frame an elastic collision only rotates each momentum, leaving its size unchanged, so the relative speed is preserved. The target moves with speed V = m1 v / (m1 + m2) before in CM and V (rotated by theta*) after, giving a lab speed 2 V sin(theta*/2). The check is of units only."
+- id: em.statics.parallel_cylinders_capacitance
+  title: Capacitance of two parallel cylinders
+  kind: equation
+  chapter: physics.electromagnetism
+  section: statics
+  verification: dimensional
+  statement_latex: '\frac{C}{L}=\frac{\pi\varepsilon_0}{\operatorname{arccosh}\!\left(\dfrac{d}{2a}\right)}\;\approx\;\frac{\pi\varepsilon_0}{\ln(d/a)}\ \ (d\gg a)'
+  validity: "Two long parallel conducting cylinders of equal radius a, axes a distance d > 2a apart, in vacuum, length L much larger than d; end effects neglected. Equal and opposite charges, C is the capacitance between them. Unequal radii a_1 and a_2 replace the argument by (d^2 - a_1^2 - a_2^2)/(2 a_1 a_2)."
+  check:
+    kind: equation
+    lhs: "C"
+    rhs: "pi*eps0*L/acosh(d/(2*a))"
+    units: {C: "A**2*s**4/(kg*m**2)", eps0: "A**2*s**4/(kg*m**3)", L: m, d: m, a: m}
+  symbols:
+    - {name: C, meaning: capacitance between the cylinders, unit: "A**2*s**4/(kg*m**2)"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: L, meaning: length of the cylinders, unit: m}
+    - {name: d, meaning: distance between the axes, unit: m}
+    - {name: a, meaning: cylinder radius, unit: m}
+  tags: [capacitance, line charge, electrostatics, two-wire line]
+  keywords: [capacitance of two parallel cylinders, two parallel cylinders, two-wire transmission line capacitance, parallel wires capacitance, line charges, equipotential circles, arccosh d over 2a, capacitance per unit length of a two wire line, parallel conductors]
+  notes: "Two opposite line charges +/- lambda have equipotentials that are circles (geometry.apollonius_circle); a cylinder of radius a with its axis at distance d/2 from the midpoint is one of them, with potential difference V = lambda arccosh(d/(2a)) / (pi eps0). The check is of units only; the limit d >> a uses hyp.arccosh_log."
+- id: geometry.apollonius_circle
+  title: Apollonius circle (locus of a fixed distance ratio)
+  kind: theorem
+  chapter: math.plane_geometry
+  section: loci
+  verification: stated
+  validity: "Two distinct points A and B in the plane and a constant k > 0 with k not equal to 1. For k = 1 the locus is the perpendicular bisector of AB, a line. The same holds in space, where the locus is a sphere."
+  statement_latex: '\left\{P:\ \frac{\lvert PA\rvert}{\lvert PB\rvert}=k\right\}=\text{circle with centre }\ \frac{A-k^{2}B}{1-k^{2}}\ \text{and radius}\ \frac{k\,\lvert AB\rvert}{\lvert 1-k^{2}\rvert}'
+  tags: [plane geometry, locus, circle, Apollonius]
+  keywords: [Apollonius circle, Apollonian circle, locus of points with a constant ratio of distances, ratio of distances to two fixed points, circle of Apollonius, constant distance ratio, equipotential circles of two line charges, bipolar coordinates]
+  notes: "The circle meets the line AB at the two points that divide AB internally and externally in the ratio k : 1, and these are the ends of a diameter. The circles for varying k are the equipotentials of two opposite line charges and the coordinate circles of bipolar coordinates."
