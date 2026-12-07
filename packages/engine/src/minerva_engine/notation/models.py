@@ -78,6 +78,13 @@ class InputCode(StrEnum):
     UNDECLARED_MATRIX_NAME = "undeclared_matrix_name"
     MATRIX_STRUCTURE_UNSUPPORTED = "matrix_structure_unsupported"
     INVERTIBILITY_NOT_DECLARED = "invertibility_not_declared"
+    # `matrix_calculus` spellings of other languages, never rewritten: index notation (`x_i`, `L_ii`, `sum_i`, `A[i, j]`),
+    # an attribute other than `.T` (`X.shape`, `X.I`), `I` for the identity matrix (the size is the caller's: `eye(n)`),
+    # and a sum whose terms were declared with different shapes (a vector is an n x 1 matrix).
+    INDEX_NOTATION = "index_notation"
+    MATRIX_ATTRIBUTE_UNSUPPORTED = "matrix_attribute_unsupported"
+    IDENTITY_MATRIX_SIZE = "identity_matrix_size"
+    MATRIX_SHAPES_DIFFER = "matrix_shapes_differ"
     # Notation that is real mathematics but is read by another operation, or by none yet: a finite sum or product
     # outside `sums`, a prime (`x'`), a Leibniz derivative (`\frac{dn}{dy}`) outside the tools that read it, and
     # a sum's own index declared in the assumptions. Nothing is rewritten; the diagnostic names the form or the tool.
@@ -116,6 +123,11 @@ class NormalizationKind(StrEnum):
     # `m^T`, `(x - m)^\\top` of a declared matrix, read as `transpose(...)` in the gradient actions
     # (`matrix.transpose_notation`).
     TRANSPOSE_NOTATION = "transpose_notation"
+    # A closed LaTeX reading of the matrix plain-text fields (`\Sigma^{-1}`, `x^\top A x`, `\operatorname{tr}(A B)`),
+    # only for names declared in the call (`matrix.input_reading`).
+    MATRIX_LATEX = "matrix_latex"
+    # `I` for the identity matrix repaired to `eye(n)` when exactly one declared square size fits where it stands.
+    IDENTITY_SYMBOL = "identity_symbol"
 
 
 class Normalization(BaseModel):

@@ -218,6 +218,15 @@ Everything is a closed list with a test and an inverse; nothing rewrites a meani
    plain symbol, one optional subscript; `\Gamma`, `\dot{x}`, anything else is left alone), shown as a `name_spelling`
    normalization. Two spellings of one name in one mapping are never merged. The formula fields are not touched by it.
    The inverse is the corruption operator `names:latex_greek`.
+   **Matrix plain text** (`matrix/input_reading.py`, the gradient, Jacobian, Hessian and identity actions of `matrix_calculus`,
+   read by the engine after this layer): LaTeX for the names the call declares (`\Sigma^{-1}`, `x^\top A x`,
+   `\operatorname{tr}(A B)`, `\log\det\Sigma`) is read by a closed all-or-nothing rule set as one `matrix_latex`
+   normalization; `X.T` of a declared matrix is a `transpose_notation`; `I` is `eye(n)` (`identity_symbol`) only when
+   exactly one declared square size fits and is otherwise refused (`identity_matrix_size`); index notation
+   (`index_notation`), other attributes (`matrix_attribute_unsupported`), an undeclared variable
+   (`undeclared_matrix_name`) and a sum of different shapes (`matrix_shapes_differ`) are typed refusals that say the
+   whole-matrix spelling or how to declare a vector. Inverses: `syntax:matrix_latex`, `syntax:transpose_attribute`,
+   `syntax:identity_symbol`.
 3. **Shape repair** (`agent/arguments.py`): a list sent as a string, one equation where a list is wanted, JSON sent as
    text, a formula under `expression`, a number where text is wanted.
 4. **Typed diagnostics** (`notation/models.py`): `InputDiagnostic` (closed `code`, `field`, `symbols`, `suggestions`,

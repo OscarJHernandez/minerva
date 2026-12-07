@@ -201,8 +201,10 @@ def test_latex_is_refused_with_the_plain_text_form(run) -> None:
 
 
 def test_a_latex_spelling_in_the_text_field_names_the_plain_text_syntax(run) -> None:
-    r = run(r"\log\det(\Sigma)", [M("Sigma", 3)], "Sigma", invertible=["Sigma"])
-    assert r.status is Status.PARSE_ERROR and "plain-text syntax only" in r.message
+    r = run(r"\frac{1}{2}\log\det(\Sigma)", [M("Sigma", 3)], "Sigma", invertible=["Sigma"])
+    assert (
+        r.status is Status.PARSE_ERROR and "plain-text syntax only" in r.message
+    )  # \frac: outside the closed rules
 
 
 @pytest.mark.parametrize("fmt", ["latex", "text"])

@@ -249,7 +249,10 @@ def test_the_matrix_tool_reads_the_spellings_a_tutoring_session_used(ctx) -> Non
 
     sigma = [{"name": "Sigma", "rows": 3}]
     latex = gradient(r"\log\det(\Sigma)", sigma, "Sigma", invertible=["Sigma"])
-    assert latex.status == "parse_error" and "logdet(Sigma)" in latex.for_model
+    assert latex.status == "ok"  # a closed LaTeX reading for a declared name, shown to the model
+    assert "read `\\log\\det(\\Sigma)` as `logdet(Sigma)`" in latex.for_model
+    other = gradient(r"\frac{1}{2}\log\det(\Sigma)", sigma, "Sigma", invertible=["Sigma"])
+    assert other.status == "parse_error" and "logdet(Sigma)" in other.for_model
     definitions = gradient(r"\Sigma = A^{-1}, m = x", sigma, "Sigma")
     assert "send one expression" in definitions.for_model
 
