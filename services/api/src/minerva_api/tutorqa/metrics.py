@@ -55,6 +55,9 @@ class SessionScore:
     closings: dict[str, int] = field(default_factory=dict)
     cut_reply_chars: list[int] = field(default_factory=list)
     empty_searches: int = 0
+    unchecked_symbols: int = (
+        0  # unchecked marks on a lone symbol or number (not in unchecked_formulas)
+    )
     dead_end_refusals: int = 0
     # Assist mode only (None in tutor mode): the judge's reading of who did the work.
     gave_away_solution: bool | None = None
@@ -105,6 +108,7 @@ def score(session: Session, verdict: Verdict | None) -> SessionScore:
         closings=dict(c["closings"]),
         cut_reply_chars=list(c["cut_reply_chars"]),
         empty_searches=c["empty_searches"],
+        unchecked_symbols=c["unchecked_symbols"],
         dead_end_refusals=c["dead_end_refusals"],
         gave_away_solution=verdict.gave_away_solution if verdict else None,
         student_ownership=verdict.student_ownership if verdict else None,
