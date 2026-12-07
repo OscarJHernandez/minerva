@@ -40,6 +40,7 @@ from .models import (
     Verification,
 )
 from .notation.models import InputReading, Normalization
+from .operation_evidence import OperationEvidence
 from .restrictions import domain_restrictions
 from .tensor import canonicalize
 from .textparse import parse_text
@@ -629,8 +630,9 @@ def op_check_claims(payload: dict[str, Any]) -> dict[str, Any]:
     vectors = [str(v) for v in payload.get("vectors", [])]
     evidence = [ClaimEvidence(**e) for e in payload.get("evidence", [])]
     series = [SeriesEvidence(**s) for s in payload.get("series", [])]
+    operations = [OperationEvidence(**o) for o in payload.get("operations", [])]
     results = check_claims(
-        formulas, assumptions, relations, limits, matrices, vectors, evidence, series
+        formulas, assumptions, relations, limits, matrices, vectors, evidence, series, operations
     )
     return {"results": [r.model_dump() for r in results]}
 

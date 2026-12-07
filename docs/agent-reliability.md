@@ -41,6 +41,16 @@ equation is **not** shown as contradicted (a false statement about a system Mine
 told from a different system), it is simply not backed. All of these are tests
 (`packages/engine/tests/test_claim_evidence.py`, `services/api/tests/test_claim_evidence_agent.py`).
 
+**Restated derivatives and integrals** (`operation_evidence.py`). The evaluation traces showed the model writing
+`\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}` or `\int_{-\infty}^{\infty} e^{-y^2/2}\,dy = \sqrt{2\pi}` right after the
+tool verified exactly that, and the reply marked it unchecked (the left side is operator notation, which the claim
+check never reads). Of 537 unchecked formulas in turns that also had a verified card (two sessions sets, 217 replies)
+5 were such restatements; 340 were values and definitions of one symbol, matrix, statistics or sum notation, and 181
+the model's own steps, correctly unchecked. A claim is now linked to a verified `differentiate` or `integrate` call when
+the operator, variable, order or bounds and operand are the call's own and the other sides equal its result; see
+AGENTS.md for the grammar, the constant of integration and what is not read.
+
+
 One more outcome is neither: the model re-types a verified constant under the tool's own name with another
 expression (`C_4 = … r^2 \dot r\,\ddot\theta …` for `\dot\theta`, seen in issue #132). If the left side is
 exactly the name of a verified conserved quantity or momentum and the right side provably differs (a gap

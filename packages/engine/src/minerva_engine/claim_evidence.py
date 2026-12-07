@@ -94,7 +94,12 @@ class SeriesEvidence(BaseModel):
 class EvidenceMatch(BaseModel):
     source: str
     rule: Literal[
-        "same_left_side", "proportional_residual", "named_quantity", "same_indexed_label", "series"
+        "same_left_side",
+        "proportional_residual",
+        "named_quantity",
+        "same_indexed_label",
+        "series",
+        "operation",
     ]
     basis: Literal["symbolic", "numeric"]
     restrictions: list[str] = []

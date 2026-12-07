@@ -18,6 +18,7 @@ from typing import Any, Literal, Union, get_args, get_origin
 
 from minerva_engine import (
     CompareRequest,
+    DifferentiateResult,
     DiffVariable,
     DistributionInput,
     EndpointCondition,
@@ -35,6 +36,7 @@ from minerva_engine import (
     OdeNumericReport,
     OdeSolution,
     OdeSolveInput,
+    OperationEvidence,
     Pins,
     QuantitySpec,
     SeriesEvidence,
@@ -172,6 +174,10 @@ class ToolOutput:
     # the claim check links a model equation `f = P + O(...)` to it only if every part agrees, and reads the centre and
     # the places where the error was measured as parameters of this call, not definitions.
     series: dict[str, Any] | None = None
+    # A verified derivative or integral as a typed record (`OperationEvidence.model_dump()`): of which expression, with
+    # respect to which variable, with which result. Built from the engine's own result; the claim check links the
+    # model's `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` to it (`operation_evidence.py`), nothing else reads it.
+    operation: dict[str, Any] | None = None
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------
@@ -1376,7 +1382,34 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         )
         if x
     ]
-    return ToolOutput(card, text, known, result.status.value)
+    return ToolOutput(
+        card, text, known, result.status.value, operation=_derivative_record(result, args)
+    )
+
+
+def _derivative_record(
+    result: DifferentiateResult, args: DifferentiateArgs
+) -> dict[str, Any] | None:
+    """The verified derivative as a typed record: one variable (a mixed partial is not linked), the numeric check passed."""
+    if (
+        result.status.value != "ok"
+        or result.verification is None
+        or not result.verification.passed
+        or not result.input_latex
+        or not result.result_latex
+        or len(result.variables) != 1
+    ):
+        return None
+    (variable,) = result.variables
+    return OperationEvidence(
+        kind="derivative",
+        expression_latex=result.input_latex,
+        variable=variable.name,
+        order=variable.order,
+        result_latex=result.result_latex,
+        assumptions={k: list(v) for k, v in args.assumptions.items()},
+        basis="numeric",  # the derivative check has no symbolic zero: never "proved"
+    ).model_dump()
 
 
 def _constants_refusal(refusal: Refusal) -> ToolOutput:
@@ -1613,7 +1646,48 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     # Leibniz rule: the boundary terms and the differentiated integral were checked only as parts of the
     # whole, so they are not known on their own. A representation (no `result_latex`, so no result id) is
     # not a closed form and stays quoted.
-    return ToolOutput(card, text, known, result.status.value)
+    return ToolOutput(
+        card, text, known, result.status.value, operation=_integral_record(result, args)
+    )
+
+
+def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, Any] | None:
+    """The verified integral as a typed record: a closed form whose own check passed (the numeric derivative of an
+    antiderivative, the quadrature of a definite value), never a numerical estimate, a representation or a Leibniz result."""
+    checked = (
+        result.quadrature is not None and result.quadrature.passed
+        if result.definite
+        else result.verification is not None and result.verification.passed
+    )
+    if (
+        result.status.value != "ok"
+        or result.result_kind != "closed_form"
+        or result.parameter is not None
+        or result.leibniz is not None
+        or not checked
+        or not result.input_latex
+        or not result.result_latex
+        or not result.variable
+        or (result.definite and not (result.lower_latex and result.upper_latex))
+    ):
+        return None
+    symbolic = (
+        not result.definite
+        and result.verification is not None
+        and result.verification.symbolic_zero is True
+    )
+    return OperationEvidence(
+        kind="integral",
+        expression_latex=result.input_latex,
+        variable=result.variable,
+        definite=result.definite,
+        lower_latex=result.lower_latex if result.definite else None,
+        upper_latex=result.upper_latex if result.definite else None,
+        result_latex=result.result_latex,
+        assumptions={k: list(v) for k, v in args.assumptions.items()},
+        basis="symbolic" if symbolic else "numeric",
+        restrictions=list(result.conditions_latex),
+    ).model_dump()
 
 
 def _result_word(result: IntegrateResult) -> str:

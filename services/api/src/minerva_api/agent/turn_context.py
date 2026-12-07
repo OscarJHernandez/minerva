@@ -263,6 +263,8 @@ def _prior_evidence(messages: Sequence[StoredMessage]) -> list[dict[str, Any]]:
                     "series"
                 ):  # a verified Taylor series (`SeriesEvidence`), only when there is one
                     row["series"] = step["series"]
+                if step.get("operation"):  # a verified derivative or integral (`OperationEvidence`)
+                    row["operation"] = step["operation"]
                 rows.append(row)
     return rows
 

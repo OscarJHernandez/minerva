@@ -354,3 +354,219 @@ def test_a_plain_subscripted_name_keeps_the_existing_rules() -> None:
     evidence = [ClaimEvidence(latex=r"R_{t t} = 0", source="r4"), *GAMMA_EVIDENCE]
     (result,) = gamma([r"R_{tt} = 0"], evidence)
     assert result.status == "supported" and result.evidence_rule == "same_left_side"
+
+
+# --- derivative and integral notation (rule 6, `operation_evidence.py`) -----------------------------------
+#
+# A derivative or integral a tool verified is restated in the notation of the operation. The claim is linked only
+# if the operator, the variable (and order, or the bounds) and the operand are exactly the call's and the other
+# sides are equivalent to its result. Every wrong variant stays unchecked, never contradicted.
+
+from minerva_engine.operation_evidence import OperationEvidence, read_notation  # noqa: E402
+
+GAS = {"P": ["positive"], "R": ["positive"], "T": ["positive"], "n": ["positive"]}
+DERIVATIVE = OperationEvidence(
+    source="r1",
+    kind="derivative",
+    expression_latex=r"\frac{R T n}{P}",
+    variable="T",
+    result_latex=r"\frac{R n}{P}",
+    assumptions=GAS,
+    restrictions=[r"P \neq 0"],
+)
+SECOND = OperationEvidence(
+    source="r2",
+    kind="derivative",
+    expression_latex=r"x^{4}",
+    variable="x",
+    order=2,
+    result_latex=r"12 x^{2}",
+)
+ANTIDERIVATIVE = OperationEvidence(
+    source="r3",
+    kind="integral",
+    expression_latex=r"x \cos{\left(x \right)}",
+    variable="x",
+    result_latex=r"x \sin{\left(x \right)} + \cos{\left(x \right)}",
+    basis="symbolic",
+)
+GAUSS = OperationEvidence(
+    source="r4",
+    kind="integral",
+    expression_latex=r"\exp(-y^2/2)",
+    variable="y",
+    definite=True,
+    lower_latex=r"-\infty",
+    upper_latex=r"\infty",
+    result_latex=r"\sqrt{2} \sqrt{\pi}",
+    restrictions=[r"\text{converges}"],
+)
+OPERATIONS = [DERIVATIVE, SECOND, ANTIDERIVATIVE, GAUSS]
+
+
+def runo(claims: list[str], operations: list[OperationEvidence] = OPERATIONS):  # type: ignore[no-untyped-def]
+    return check_claims(claims, {}, [], budget_limits(), operations=operations)
+
+
+@pytest.mark.parametrize(
+    ("claim", "source"),
+    [
+        (r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}", "r1"),
+        (r"\frac{\partial}{\partial T}\left(\frac{nRT}{P}\right) = \frac{nR}{P}", "r1"),
+        (r"\frac{\mathrm{d}}{\mathrm{d}T}\frac{nRT}{P} = \frac{nR}{P}", "r1"),
+        (r"\dfrac{d}{dT}\left[\frac{nRT}{P}\right] = \frac{R}{P}n", "r1"),
+        (r"\frac{nR}{P} = \frac{d}{dT}\left(\frac{nRT}{P}\right)", "r1"),
+        (r"\frac{d}{dT}\left(\frac{R}{P} n T\right) = \frac{nR}{P}", "r1"),
+        (r"\frac{d^{2}}{dx^{2}}\left(x^4\right) = 12x^2", "r2"),
+        (r"\frac{\partial^2}{\partial x^2} x^4 = 12 x^2", "r2"),
+        (r"\int x\cos x\,dx = x\sin x + \cos x", "r3"),
+        (r"\int x\cos x\,dx = x\sin x + \cos x + C", "r3"),
+        (r"\int x \cos(x) \, \mathrm{d}x = \cos x + x \sin x + K", "r3"),
+        (r"\int_{-\infty}^{\infty} \exp(-y^2/2)\,dy = \sqrt{2\pi}", "r4"),
+        (r"\int_{-\infty}^{\infty}\exp(-y^2/2)\,dy = \sqrt{2}\sqrt{\pi} = \sqrt{2\pi}", "r4"),
+        (r"\sqrt{2\pi} = \int_{-\infty}^{\infty} \exp\left(-\frac{y^{2}}{2}\right) dy", "r4"),
+    ],
+)
+def test_a_restated_derivative_or_integral_is_supported(claim: str, source: str) -> None:
+    (result,) = runo([claim])
+    assert result.status == "supported", result
+    assert result.evidence_rule == "operation"
+    assert result.evidence_source == source
+
+
+def test_restrictions_and_the_way_the_tool_established_the_result_travel_with_the_match() -> None:
+    (derivative,) = runo([r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}"])
+    assert derivative.restrictions == [r"P \neq 0"]
+    assert derivative.evidence_basis == "numeric"  # the derivative check has no symbolic zero
+    (definite,) = runo([r"\int_{-\infty}^{\infty} \exp(-y^2/2)\,dy = \sqrt{2\pi}"])
+    assert definite.restrictions == [r"\text{converges}"]
+    assert definite.evidence_basis == "numeric"
+
+
+def test_it_is_proved_only_if_the_tool_check_and_the_link_were_symbolic_zeros() -> None:
+    claim = r"\int x\cos x\,dx = x\sin x + \cos x + C"
+    (both,) = runo([claim])
+    assert both.evidence_basis == "symbolic"
+    numeric_tool = ANTIDERIVATIVE.model_copy(update={"basis": "numeric"})
+    (only_link,) = runo([claim], [numeric_tool])
+    assert only_link.status == "supported"
+    assert only_link.evidence_basis == "numeric"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        # wrong right side: sign, factor, 1e-6, a dropped factor
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = -\frac{nR}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{2nR}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \left(1+10^{-6}\right)\frac{nR}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{R}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nRT}{P}",
+        # wrong variable
+        r"\frac{d}{dP}\left(\frac{nRT}{P}\right) = \frac{nR}{P}",
+        r"\frac{d}{dn}\left(\frac{nRT}{P}\right) = \frac{nR}{P}",
+        # wrong expression: a different function
+        r"\frac{d}{dT}\left(\frac{nRT}{P^2}\right) = \frac{nR}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT}{P} + T\right) = \frac{nR}{P}",
+        r"\frac{d}{dT}\left(\frac{nRT^{2}}{P}\right) = \frac{nR}{P}",
+        # wrong order: the verified ones are the first derivative, and for x^4 the second
+        r"\frac{d^{2}}{dT^{2}}\left(\frac{nRT}{P}\right) = \frac{nR}{P}",
+        r"\frac{d}{dx}\left(x^4\right) = 12x^2",
+        r"\frac{d^{3}}{dx^{3}}\left(x^4\right) = 12x^2",
+        r"\frac{d^{2}}{dx^{2}}\left(x^4\right) = 4x^3",
+    ],
+)
+def test_a_wrong_derivative_stays_unchecked_never_contradicted(claim: str) -> None:
+    (result,) = runo([claim])
+    assert result.status == "unverified", result
+    assert result.evidence_rule is None
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"\int x\cos x\,dx = x\sin x - \cos x",  # sign
+        r"\int x\cos x\,dx = 2x\sin x + \cos x",
+        r"\int x\cos x\,dx = \left(1+10^{-6}\right)\left(x\sin x + \cos x\right)",
+        r"\int x\cos x\,dx = x\sin x + \cos x + 5",  # a numeric offset is not "the constant of integration"
+        r"\int x\cos x\,dx = x\sin x + \cos x + x",  # a symbol the integrand contains is not a constant
+        r"\int x\sin x\,dx = x\sin x + \cos x",  # a different integrand
+        r"\int x\cos x\,dt = x\sin x + \cos x",  # a different variable
+        r"\int_0^1 x\cos x\,dx = x\sin x + \cos x",  # bounds the call did not have
+        r"\int_{-\infty}^{\infty}\exp(-y^2/2)\,dy = \sqrt{2\pi}\left(1+10^{-6}\right)",
+        r"\int_{-\infty}^{\infty}\exp(-y^2/2)\,dy = \sqrt{2\pi} + C",  # no constant for a definite integral
+        r"\int_{0}^{\infty}\exp(-y^2/2)\,dy = \sqrt{2\pi}",  # other bounds
+        r"\int_{\infty}^{-\infty}\exp(-y^2/2)\,dy = \sqrt{2\pi}",  # swapped bounds
+        r"\int_{-\infty}^{\infty}\exp(-y^2)\,dy = \sqrt{2\pi}",  # a different integrand
+        r"\int_{-\infty}^{\infty}\exp(-y^2/2)\,dx = \sqrt{2\pi}",  # a different variable
+        r"\int\exp(-y^2/2)\,dy = \sqrt{2\pi}",  # the call was definite: no bounds is another statement
+    ],
+)
+def test_a_wrong_integral_stays_unchecked_never_contradicted(claim: str) -> None:
+    (result,) = runo([claim])
+    assert result.status != "supported", result
+    assert result.status != "fails", result
+    assert result.evidence_rule is None
+
+
+def test_a_result_no_tool_verified_is_not_linked() -> None:
+    claim = r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}"
+    (without,) = runo([claim], [])
+    assert without.status == "unverified"
+    assert without.evidence_rule is None
+    (other,) = runo([claim], [SECOND, ANTIDERIVATIVE, GAUSS])
+    assert other.status == "unverified"
+
+
+def test_a_derivative_is_not_an_integral_of_the_same_function() -> None:
+    (result,) = runo([r"\int x^4\,dx = 12x^2"])
+    assert result.status != "supported"
+    (reverse,) = runo([r"\frac{d}{dx}\left(x\cos x\right) = x\sin x + \cos x"])
+    assert reverse.status != "supported"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"\frac{dx}{dy} = \frac{x}{y}",  # derivative notation is never a fraction of letters
+        r"\frac{d}{dT}\frac{nRT}{P} + 1 = \frac{nR}{P} + 1",  # the scope of the operator is not decided here
+        r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{d}{dT}\left(\frac{nRT}{P}\right)",  # both sides
+        r"\frac{\partial^{2}}{\partial T\,\partial P}\left(\frac{nRT}{P}\right) = -\frac{nR}{P^{2}}",
+        r"\frac{d}{dT}\left.\left(\frac{nRT}{P}\right)\right|_{T=1} = \frac{nR}{P}",  # at a point
+        r"\left(\frac{\partial V}{\partial T}\right)_P = \frac{nR}{P}",  # not a closed shape
+        r"V'(T) = \frac{nR}{P}",
+        r"\int\int \frac{nRT}{P}\,dT\,dT = \frac{nR}{P}",
+    ],
+)
+def test_notation_outside_the_closed_grammar_is_not_read(claim: str) -> None:
+    (result,) = runo([claim])
+    assert result.status != "supported", result
+    assert result.status != "fails", result
+
+
+def test_the_notation_reader_is_closed() -> None:
+    assert read_notation(r"\frac{dx}{dy}") is None
+    assert read_notation(r"\frac{d}{dx}") is None  # an operator with no operand
+    assert read_notation(r"\frac{d}{dy}\left(x\right)") is not None
+    assert read_notation(r"\frac{d}{\partial x} x") is None  # d and partial are not mixed
+    assert read_notation(r"\frac{d^2}{dx} x") is None  # the orders must agree
+    assert read_notation(r"\frac{d}{dx} -x") is None
+    assert read_notation(r"\int_0 x\,dx") is None  # both bounds or none
+    assert read_notation(r"\int x\,dx\,dy") is None  # another differential in the operand
+    assert read_notation(r"\int x dx + \int y dy") is None
+    assert read_notation(r"\int x") is None
+
+
+def test_a_declared_d_or_a_matrix_is_never_read_as_an_operator() -> None:
+    claim = r"\frac{d}{dT}\left(\frac{nRT}{P}\right) = \frac{nR}{P}"
+    declared = check_claims(
+        [claim], {"d": ["positive"]}, [], budget_limits(), operations=OPERATIONS
+    )
+    assert declared[0].status != "supported"
+    as_matrix = check_claims(
+        [claim], {}, [], budget_limits(), matrices=["P"], operations=OPERATIONS
+    )
+    assert as_matrix[0].status != "supported"
+    d_symbol = DERIVATIVE.model_copy(update={"expression_latex": r"d T"})
+    (result,) = runo([r"\frac{d}{dT}\left(dT\right) = d"], [d_symbol])
+    assert result.status != "supported"
