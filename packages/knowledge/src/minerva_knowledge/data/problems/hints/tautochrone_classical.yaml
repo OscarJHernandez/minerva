@@ -1,0 +1,11 @@
+id: tautochrone_classical
+hints:
+- The constraint force is perpendicular to the motion and does nothing. What single quantity then fixes
+  the speed at each point of the curve?
+- Write the time as an integral along the curve, then change the integration variable from arclength to
+  height. The unknown function appears inside the integral; what kind of integral relation between $T(h)$
+  and $s'(y)$ results?
+- 'Impose $T=\text{const}$. The relation has a standard inversion formula. Apply it: you get a simple
+  power law relating $s$ and $y$.'
+- Once you have $s^2$ proportional to $y$, parametrize the curve by the angle $\psi$ of its tangent with
+  the horizontal (so $dy=\sin\psi\,ds$, $dx=\cos\psi\,ds$) and integrate.

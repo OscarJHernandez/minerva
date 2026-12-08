@@ -1,0 +1,32 @@
+id: hanging_chain
+summary: $y=a\cosh(x/a)-a\cosh(d/a)$, with $a>0$ the unique root of $\ell=2a\sinh(d/a)$; the horizontal
+  tension is $\mu g a$.
+key_results:
+- $y=a\cosh\dfrac{x}{a}-a\cosh\dfrac{d}{a}$.
+- $\ell=2a\sinh\dfrac{d}{a}$ has exactly one positive root $a$ when $\ell>2d$ ($2a\sinh(d/a)$ decreases
+  strictly from $\infty$ to $2d$ as $a$ goes from $0$ to $\infty$).
+- Tension $T(x)=\mu g\,a\cosh(x/a)$; horizontal component $\mu g a$ constant; sag $=a\cosh(d/a)-a$.
+conditions:
+- $\ell>2d$; for $\ell\le2d$ no admissible configuration of this type (a taut chain at $\ell=2d$).
+- The extremal is the minimum of $E$ among graphs of length $\ell$.
+method: Isoperimetric (Lagrange multiplier) problem; first integral from the absence of explicit $x$;
+  hyperbolic integration.
+sources:
+- reference: gelfandfomin1963
+  locator: Section 12
+  note: the section on variational problems with subsidiary conditions; the hanging-chain example there
+    was not checked
+verified_by:
+- '`variation` first variation of $\int(y-\lambda)\sqrt{1+y''^2}dx$ to confirm the extremal.'
+- '`check_identity`: $1+y''^2=\cosh^2(x/a)$ and length $\int_{-d}^{d}\cosh(x/a)dx=2a\sinh(d/a)$ (`integrate`).'
+- '`check_inequality`: $2a\sinh(d/a)>2d$ for $a>0$ (monotonicity).'
+notes:
+- Uniqueness of the root follows from the strict monotonicity shown above; that the extremal is the minimum
+  (not only stationary) is standard and not source-verified.
+markers:
+- pattern: catenar
+  first_allowed: solution
+- pattern: cosh|sinh|hyperbolic
+  first_allowed: 4
+- pattern: \ba\s*\\cosh
+  first_allowed: solution

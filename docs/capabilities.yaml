@@ -46,6 +46,7 @@
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
 #                intercept (default true), show [fitted | residuals | xtx_inverse | rows | sum | sum_of_squares]
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
+#   curve_motion request {action (arc_length | time_integral | time | isochrony | compare), coordinates, metric, parameter, curve {coord: expr}, potential, start, end, starts | start_range+count, curves [{label, curve, start, end}], values, assumptions, format}
 #   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
 #                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
 #   identity     input, assumptions, along {equations, independent, unknowns, format} (optional: the relation
@@ -2539,6 +2540,104 @@ capabilities:
         input: "\\sin\\left(\\frac{1}{x}\\right)"
         variable: x
         point: "0"
+
+  - id: integral-transforms
+    title: Abel equations, fractional calculus, Laplace transforms and convolution
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives,
+      Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal
+      and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default.
+      SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees
+      at sampled points. Given a candidate, the operation only checks the user's own result against the
+      defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
+    limits:
+      - The check is numerical evidence ("checked numerically"), never a proof.
+      - Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.
+      - Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.
+      - Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused.
+    examples:
+      - id: integral-transform-abel-check
+        title: Checking a candidate Abel inversion without being given the answer
+        op: integral_transform
+        action: abel_invert
+        input: "c"
+        order: "1/2"
+        lower: "0"
+        assumptions: {c: [positive]}
+        candidate: "\\frac{c}{\\sqrt{u}}"
+      - id: integral-transform-half-integral
+        title: A Riemann-Liouville half-integral of 1
+        op: integral_transform
+        action: fractional_integral
+        input: "1"
+        order: "1/2"
+        lower: "0"
+      - id: integral-transform-kind-missing
+        title: A half-derivative needs its kind stated (Riemann-Liouville or Caputo)
+        op: integral_transform
+        action: fractional_derivative
+        input: "t"
+        order: "1/2"
+        lower: "0"
+
+  - id: curve-motion
+    title: Motion from rest along a proposed curve
+    status: available
+    group: physics
+    where: [api]
+    summary: >-
+      A point mass released from rest on a frictionless curve the user proposes, in a conservative potential and
+      a metric the user gives (Euclidean in Cartesian coordinates when none is given). Arc length, the descent
+      time integral as a formulation that is not evaluated, a verified descent time, the descent times from
+      several starts to the same end (evidence for or against isochrony on those starts) and a ranking of up to
+      four candidate curves that share their endpoints. A time is shown only if two legs that do not share a
+      route agree: quadrature of the formulation and the integrated equation of motion. It is a laboratory
+      instrument: it does not know any named curve, never proposes one and never says that a curve is optimal.
+    limits:
+      - The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).
+      - Times are "checked numerically" and are facts about the proposed curve, never about other curves; "fastest of these candidates" is a ranking of the curves given. "Consistent with isochrony" is evidence on the sampled starts, not a proof.
+      - Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates.
+    examples:
+      - id: curve-motion-incline
+        title: Descent time of a straight incline in uniform gravity, two independent legs
+        op: curve_motion
+        request:
+          action: time
+          format: text
+          coordinates: [x, y]
+          parameter: u
+          curve: {x: u, y: -u}
+          potential: g*y
+          start: "0"
+          end: "1"
+          values: {g: 1}
+      - id: curve-motion-not-isochronous
+        title: A circle arc in uniform gravity is not isochronous
+        op: curve_motion
+        request:
+          action: isochrony
+          format: text
+          coordinates: [x, y]
+          parameter: t
+          curve: {x: sin(t), y: -cos(t)}
+          potential: y
+          starts: ["pi/6", "pi/3", "pi/2"]
+          end: "0"
+      - id: curve-motion-uphill-refused
+        title: A curve that climbs first cannot be followed from rest
+        op: curve_motion
+        request:
+          action: time
+          format: text
+          coordinates: [x, y]
+          parameter: u
+          curve: {x: u, y: u}
+          potential: y
+          start: "0"
+          end: "1"
 
   - id: unit-finding
     title: Units of a quantity

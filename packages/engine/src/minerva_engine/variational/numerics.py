@@ -137,10 +137,15 @@ class Numerics:
                     values[self.jets.eta[i][k]] = e[i][k]
         return values
 
-    def random_path(self, degree: int, scale: float = 0.8) -> Poly:
-        return Poly(
-            [polypath.random_coefficients(self.rng, degree, scale) for _ in self.jets.names]
-        )
+    def random_path(self, degree: int, scale: float = 0.8, offset: float = 0.0) -> Poly:
+        """A random polynomial path; `offset` shifts every function by a constant (default none)."""
+        coefficients = [
+            polypath.random_coefficients(self.rng, degree, scale) for _ in self.jets.names
+        ]
+        if offset:
+            for c in coefficients:
+                c[0] += mp.mpf(offset)
+        return Poly(coefficients)
 
     def field(self, poly: Poly) -> PolyField:
         return PolyField(poly, self.depth)

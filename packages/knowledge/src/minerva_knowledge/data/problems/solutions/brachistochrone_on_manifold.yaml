@@ -1,0 +1,40 @@
+id: brachistochrone_on_manifold
+summary: Extremals are the geodesics of the conformally rescaled metric $\tilde g=v^{-2}g$; for symmetric
+  data a Clairaut-type first integral reduces them to quadratures.
+key_results:
+- $\mathcal T[\gamma]=\displaystyle\int\sqrt{\tilde g_{ij}\dot x^i\dot x^j}\,dt$ with $\tilde g=v^{-2}g$.
+- $\tilde\Gamma^{k}_{ij}=\Gamma^k_{ij}-\delta^k_i\,\partial_j\ln v-\delta^k_j\,\partial_i\ln v+g_{ij}\,g^{kl}\partial_l\ln
+  v$.
+- 'If $\partial_\varphi$ is a symmetry of $g$ and $v$: $\dfrac{g_{\varphi\varphi}\,\dot\varphi}{v\sqrt{g_{ij}\dot
+  x^i\dot x^j}}=c$ (conserved).'
+- 'Sphere instance: $v=\sqrt{2g_0R(\cos\vartheta-\cos\vartheta_A)}$ and the first integral reads $\dfrac{R\sin^2\vartheta\,\dot\varphi}{v\sqrt{\dot\vartheta^2+\sin^2\vartheta\,\dot\varphi^2}}=c$.'
+conditions:
+- The metric $\tilde g$ is singular where $v=0$ (at the release point and where the speed vanishes), so
+  minimizers may reach those points only as endpoints and existence needs separate argument.
+- Geodesics are stationary, not necessarily minimizing.
+method: Fermat-type reformulation (weighted length is the length of a conformally scaled metric), geodesic
+  equations, Noether's first integral.
+sources:
+- reference: gemmer2009
+  locator: Section 3.1 (Eikonal)
+  note: section title seen; the geometrical-optics equivalence is described in its abstract; formulas
+    not compared
+verified_by:
+- '`geometry` with the metric $\tilde g=v^{-2}g$ to obtain its Christoffel symbols and compare with the
+  formula above (conformal rescaling).'
+- '`geometry` quantity `geodesic_constants` for the sphere with the $\varphi$ Killing vector.'
+- '`check_identity` on the Christoffel transformation for a concrete $v$.'
+notes:
+- The conformal transformation formula is standard (it follows from $\tilde g=e^{2f}g$, $f=-\ln v$); verified
+  by hand, not read in a source.
+markers:
+- pattern: conformal
+  first_allowed: 2
+- pattern: geodesic
+  first_allowed: 2
+- pattern: Clairaut
+  first_allowed: 4
+- pattern: Fermat
+  first_allowed: 4
+- pattern: cycloid
+  first_allowed: solution

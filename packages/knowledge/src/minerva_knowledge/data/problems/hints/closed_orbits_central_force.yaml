@@ -1,0 +1,9 @@
+id: closed_orbits_central_force
+hints:
+- Linearize the radial motion about a circular orbit of radius $r_0$ and compare the radial and angular
+  frequencies.
+- 'Closure for all nearby orbits forces the frequency ratio to be rational and, by continuity in $r_0$,
+  the same for all radii: this fixes the force as a power law.'
+- For a force $F=-k\,r^{\beta^2-3}$ the frequency ratio is $\beta$ everywhere. What other orbits (far
+  from circular) can you test?
+- Look at the apsidal angle for orbits at the limits of the allowed energy range.

@@ -12,6 +12,7 @@ from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
 from .creative_telescoping.models import TelescopingInput, TelescopingResult
+from .curve_motion import CurveMotionInput, CurveMotionResult
 from .differentiate import DifferentiateResult, DiffVariable
 from .discovery import BUDGETS, DiscoveryReport, Pins
 from .distributions.models import DistributionInput, DistributionResult
@@ -21,6 +22,7 @@ from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
 from .inequality_check import DomainInterval, InequalityResult
+from .integral_transform import IntegralTransformInput, IntegralTransformResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
@@ -897,6 +899,22 @@ class Engine:
         report.duration_ms = ms
         return report
 
+    def integral_transform(self, request: IntegralTransformInput) -> IntegralTransformResult:
+        """An Abel, fractional-calculus, Laplace or convolution transform, shown only if an independent numerical
+        check of the defining integral agrees; with a candidate it only checks the user's result; sandboxed."""
+        outcome, ms = self._run("integral_transform", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return IntegralTransformResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = IntegralTransformResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def limit(self, request: LimitInput) -> LimitResult:
         """The limit of an expression (or of a Riemann sum with symbolic size) at a point, shown only if an
         independent numerical check of the original expression agrees; sandboxed."""
@@ -910,6 +928,24 @@ class Engine:
                 duration_ms=ms,
             )
         result = LimitResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def curve_motion(self, request: CurveMotionInput) -> CurveMotionResult:
+        """A point mass released from rest on the user's curve, in the user's potential and metric: arc length,
+        the formulated (unevaluated) time integral, a verified time, isochrony on sampled starts, a comparison of
+        candidate curves. A time is shown only if two independent legs agree; sandboxed."""
+        outcome, ms = self._run("curve_motion", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return CurveMotionResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = CurveMotionResult(**outcome.value)
         result.duration_ms = ms
         return result
 

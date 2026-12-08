@@ -1,0 +1,42 @@
+id: fixed_energy_geodesics
+title: Motion at fixed energy as a geodesic problem
+area: Classical mechanics / differential geometry
+kind: classical
+summary: Show that trajectories of fixed energy are geodesics of a suitable metric and find that metric.
+objective: For a particle in a potential $V$, find a metric on the region of configuration space where
+  $E>V$ whose geodesics are exactly the trajectories of energy $E$ (as unparametrized curves).
+setting: A particle of mass $m$ moves on a Riemannian manifold $(Q,g)$ with Lagrangian $L=\tfrac m2g(\dot
+  q,\dot q)-V(q)$, and has total energy $E$. Let $Q_E=\{V<E\}$.
+assumptions:
+- id: system
+  text: Conservative, no magnetic-type terms, fixed energy $E$.
+  alternatives:
+  - a charged particle with a magnetic field
+  - a time-dependent potential
+- id: region
+  text: Only the open region $V<E$ is considered.
+  alternatives:
+  - including the boundary $V=E$
+definitions:
+- A geodesic of a Riemannian metric $h$ is a curve locally extremizing $\int\sqrt{h(\dot q,\dot q)}\,dt$.
+- The time parametrization of a trajectory is recovered from its path and the energy.
+constraints:
+- $V<E$ in the interior; at $V=E$ (turning points) the speed vanishes.
+- Curves are compared with fixed endpoints in $Q_E$.
+questions:
+- Which functional of the path, free of time, is stationary on trajectories of energy $E$? (Express it
+  as an integral over the path.)
+- Is that functional the length for some metric? Which?
+- How is the time along a trajectory recovered from the path?
+- What happens at the boundary $V=E$?
+generalizations:
+- title: Magnetic field
+  change: Add a velocity-dependent force $q\,\mathbf v\times\mathbf B$.
+  caution: The fixed-energy paths are then extremals of a non-symmetric (Finsler) length, not geodesics
+    of a Riemannian metric; the statement above does not apply.
+- title: Time-dependent potential
+  change: Let $V$ depend on $t$.
+  caution: Energy is not conserved and the fixed-energy picture is unavailable.
+references:
+- landau_lifshitz_mechanics
+n_hints: 4

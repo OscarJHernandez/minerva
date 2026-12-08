@@ -1,0 +1,56 @@
+id: tautochrone_prescribed_time
+title: A curve with a prescribed descent-time law
+area: Calculus of variations / integral equations
+kind: generalization
+summary: Given the slide time as a function of release height, decide whether a curve exists and construct
+  it.
+objective: Given a function $T(h)$, find (when they exist) the planar curves on which a bead released
+  from rest at height $h$ reaches the lowest point $O$ in exactly the time $T(h)$, for all $h\in(0,H]$.
+setting: A small bead of mass $m$ slides along a fixed smooth curve that lies in a vertical plane, in
+  a uniform gravitational field of magnitude $g$. The curve has a unique lowest point $O$, taken as the
+  origin; $y$ denotes the height above $O$. The bead is released from rest at a point of the curve at
+  height $h>0$ and moves toward $O$.
+assumptions:
+- id: gravity
+  text: Uniform vertical gravity.
+  alternatives:
+  - inverse-square central attraction
+  - an arbitrary conservative potential
+- id: friction
+  text: Frictionless sliding of a point mass.
+  alternatives:
+  - friction proportional to the speed
+- id: law
+  text: $T$ is a given nonnegative continuous function on $(0,H]$ that is differentiable except possibly
+    at isolated points.
+  alternatives:
+  - a measured, noisy $T(h)$
+definitions:
+- $s(y)$ is the arclength from $O$ of the point at height $y$ on the side considered.
+- A curve is admissible if it is a regular arc along which $y$ increases strictly with $s$.
+constraints:
+- Along an admissible curve $ds\ge dy$ (arclength cannot grow slower than height).
+- The function $s$ must be $0$ at $y=0$ and finite for $0\le y\le H$.
+questions:
+- What integral relation connects $T$ and $s'(y)$, and how can it be inverted to give $s'(y)$ in terms
+  of $T$?
+- What necessary condition must $T$ satisfy for an admissible curve to exist?
+- Take $T(h)=k\,h^{\alpha}$ with $k>0$. For which $\alpha$ does a curve exist near $O$, and what happens
+  at the boundary values of $\alpha$?
+- Is the curve determined uniquely by $T$ (on one side)? What freedom appears if the bead may start on
+  both sides of $O$?
+generalizations:
+- title: Two different sides
+  change: Prescribe different laws $T_\pm(h)$ on the two sides of $O$.
+  caution: Each side is determined independently by its own law, but the two arcs must join smoothly at
+    $O$ for a regular curve; this is a further condition that may fail.
+- title: Non-monotone curves
+  change: Allow the curve to rise and fall before reaching $O$.
+  caution: The reduction to a single height variable is lost; the problem is then not covered by the method
+    of the monotone case and is not known to be solvable in general.
+references:
+- gomez2008
+- gorenflo1991
+- siboni2026
+- evangelista2026
+n_hints: 4

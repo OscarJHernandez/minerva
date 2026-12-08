@@ -1,0 +1,45 @@
+id: geodesics_torus_of_revolution
+title: Shortest paths on a torus of revolution
+area: Differential geometry
+kind: classical
+summary: 'Describe the geodesics of a torus of revolution: conserved quantities, closed geodesics and
+  their stability.'
+objective: 'Describe the geodesics of the torus of revolution: what is conserved, which geodesics close
+  up simply, and which of those are stable.'
+setting: The torus is the surface $X(u,v)=\bigl((R+r\cos v)\cos u,\ (R+r\cos v)\sin u,\ r\sin v\bigr)$
+  in $\mathbb R^3$ with $R>r>0$, $u,v\in[0,2\pi)$, with the metric induced from $\mathbb R^3$. A geodesic
+  is a curve parametrized by arclength that is a stationary point of length among nearby curves with the
+  same endpoints.
+assumptions:
+- id: surface
+  text: The torus is round (circular cross-section) and smooth.
+  alternatives:
+  - an elliptical cross-section
+  - a surface of revolution with a general profile
+- id: metric
+  text: The metric is induced from Euclidean space.
+  alternatives:
+  - a Lorentzian or other metric
+definitions:
+- A parallel is a curve $v=\text{const}$; a meridian is a curve $u=\text{const}$.
+- $\psi$ is the angle between a geodesic and the parallel through the same point.
+constraints:
+- Geodesics are parametrized by arclength.
+- Closed geodesics are considered up to reparametrization.
+questions:
+- Compute the metric in the coordinates $(u,v)$.
+- What symmetry does it have and what quantity does it conserve? Express that quantity through $\psi$
+  and the radius of the parallel.
+- Which parallels and meridians are geodesics? Which are stable?
+- Describe how geodesics that start tangent to a parallel behave, depending on which parallel they start
+  on, and which regions of the torus a geodesic can reach.
+generalizations:
+- title: General profile curve
+  change: Replace the circle by an arbitrary profile of revolution.
+  caution: The same conserved quantity exists; the global behaviour (which parallels are geodesics, existence
+    of closed geodesics) depends on the profile and is not claimed here.
+- title: Torus in other metrics
+  change: Use a flat torus or an ambient Lorentzian space.
+  caution: The geodesics differ completely; the discussion above does not transfer.
+references: []
+n_hints: 4

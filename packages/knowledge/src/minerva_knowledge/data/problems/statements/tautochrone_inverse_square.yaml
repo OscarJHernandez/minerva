@@ -1,0 +1,50 @@
+id: tautochrone_inverse_square
+title: Equal-time descent under an attracting inverse-square centre
+area: Calculus of variations / central forces
+kind: generalization
+summary: Find curves on which a bead sliding in an inverse-square attraction reaches its nearest point
+  in a release-independent time.
+objective: Find the planar curves on which a bead, attracted by a fixed point $O$ with force per unit
+  mass $k/r^2$ directed toward $O$, reaches the point $P_0$ of the curve nearest to $O$ in the same time
+  from every release point (from rest) in some range.
+setting: A bead slides without friction along a fixed planar curve $\mathcal C$ that does not pass through
+  $O$. The only force besides the normal reaction is the attraction toward $O$ of magnitude $k m/r^2$
+  ($k>0$), $r$ the distance to $O$. $P_0\in\mathcal C$ is the point of $\mathcal C$ closest to $O$ and
+  $r_0>0$ its distance.
+assumptions:
+- id: force
+  text: The force per unit mass is $k/r^2$ toward $O$.
+  alternatives:
+  - uniform gravity
+  - repulsion $-k/r^2$
+  - a power law $k/r^n$
+- id: friction
+  text: Frictionless sliding of a point mass.
+  alternatives:
+  - friction proportional to speed
+definitions:
+- $s$ is arclength along $\mathcal C$ from $P_0$ on one side; $r(s)$ is the distance from $O$ of the point
+  at arclength $s$.
+- The descent time $T(s_1)$ is the time from rest at arclength $s_1$ to $P_0$.
+constraints:
+- $\mathcal C$ is a regular arc on the side considered with $r(s)$ strictly increasing in $s>0$.
+- The property $T(s_1)=T_0$ is required for $0<s_1\le s_{\max}$; $s_{\max}>0$ is part of the answer.
+questions:
+- Along the curve, what is the potential energy as a function of arclength? What does this say the descent
+  time depends on?
+- Which dependence of the potential on $s$ gives a release-independent time? What is the relation $r(s)$?
+- Given $r(s)$, how does one recover the curve in polar coordinates $(r,\theta)$?
+- What restricts the largest admissible release distance? Is the curve unique?
+generalizations:
+- title: Repulsive centre
+  change: Change the sign of $k$.
+  caution: Then the lowest potential point on the curve is the farthest point from $O$; the geometry differs
+    and some regimes may have no solution.
+- title: Power-law forces
+  change: Use force $k/r^n$.
+  caution: The same reduction holds but the resulting curve may fail to exist for some exponents and ranges.
+references:
+- hurtado2000
+- siboni2026
+- tee1999
+n_hints: 4

@@ -1,0 +1,9 @@
+id: energy_independent_period_1d
+hints:
+- Change the integration variable in $P(E)$ from $x$ to the potential value $u=U(x)$ on each side of the
+  well.
+- After that change only the width $w(u)=x_+(u)-x_-(u)$ of the well at height $u$ enters $P(E)$, not the
+  two sides separately.
+- You obtain a first-kind integral equation for $w'$ with a $(E-u)^{-1/2}$ kernel; use its inversion.
+- 'Because $P$ depends on the sum of two contributions, the two sides are free up to the condition on
+  their difference: describe them by a mean position $m(u)$ and the width.'

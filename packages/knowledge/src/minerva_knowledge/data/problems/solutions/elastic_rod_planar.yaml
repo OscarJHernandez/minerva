@@ -1,0 +1,37 @@
+id: elastic_rod_planar
+summary: The Euler-Lagrange equation is the pendulum equation in the arclength variable; shapes are Jacobi
+  elliptic curves (elastica).
+key_results:
+- $B\theta''+F\sin(\theta-\psi)=0$, where $F\ge0$ and $\psi$ are the magnitude and direction of the end
+  force (multipliers $\lambda_x=F\cos\psi,\ \lambda_y=F\sin\psi$).
+- 'First integral: $\tfrac B2\theta''^2-F\cos(\theta-\psi)=C$.'
+- With $\phi=\theta-\psi$ this is the simple pendulum $\phi''=-(F/B)\sin\phi$; solutions are expressed
+  with the Jacobi elliptic functions $\mathrm{sn}$, $\mathrm{cn}$ (oscillating) or by hyperbolic functions
+  at the separatrix, giving the inflectional and non-inflectional elastica.
+- 'The multipliers $F,\psi$ and the integration constants are fixed by the end conditions and the two
+  integral constraints, which is a system of transcendental equations: several solutions may exist for
+  the same ends.'
+conditions:
+- Several stationary shapes may exist for given ends; minimality requires the second variation (see the
+  conjugate-point problem).
+- Planar, inextensible, constant stiffness.
+method: Multiplier method on the tangent-angle formulation; first integral; elliptic quadratures; the
+  Kirchhoff analogy with the pendulum.
+sources: []
+verified_by:
+- '`variation` first variation of $\int(\tfrac B2\theta''^2+\lambda_x\cos\theta+\lambda_y\sin\theta)ds$
+  gives the pendulum equation.'
+- '`check_identity`: the stated first integral has zero derivative along $B\theta''''=-F\sin(\theta-\psi)$.'
+notes:
+- No source locator was verified for this problem; the pendulum analogy is standard.
+markers:
+- pattern: elastica
+  first_allowed: solution
+- pattern: pendulum
+  first_allowed: 3
+- pattern: elliptic|Jacobi
+  first_allowed: 4
+- pattern: Kirchhoff
+  first_allowed: 3
+- pattern: Euler
+  first_allowed: solution

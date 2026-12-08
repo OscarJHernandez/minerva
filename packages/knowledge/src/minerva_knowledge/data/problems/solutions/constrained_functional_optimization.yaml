@@ -1,0 +1,32 @@
+id: constrained_functional_optimization
+summary: Stationarity needs $\delta(J-\lambda K)=0$; the instance gives $y=\pm\sqrt{2/\pi}\sin(nx)$, $\lambda=n^2$,
+  and the minimum is $1$ at $n=1$.
+key_results:
+- 'Necessary condition (normal case): $\dfrac{d}{dx}\dfrac{\partial H}{\partial y''}-\dfrac{\partial H}{\partial
+  y}=0$, $H=F-\lambda G$ (or $F+\lambda G$), with $K[y]=\ell$.'
+- 'Instance: $-y''''=\lambda y$, $y(0)=y(\pi)=0$, $\int y^2=1$: $y_n=\pm\sqrt{2/\pi}\sin(nx)$, $\lambda=n^2$,
+  $\int y_n''^2=n^2$.'
+- Minimum value $1$ at $y=\pm\sqrt{2/\pi}\sin x$; with $\int y^2=c$ the minimum is $c$.
+conditions:
+- The abnormal case (constraint extremal) must be excluded or treated apart; here $y\equiv0$ is the only
+  extremal of $K$ and violates the constraint, so the instance is normal.
+- Existence of the minimizer is shown by the direct method (not here).
+method: Lagrange multiplier rule for isoperimetric problems; Sturm-Liouville eigenvalue problem for the
+  instance.
+sources:
+- reference: gelfandfomin1963
+  locator: Section 12
+  note: variational problems with subsidiary conditions; the instance there was not checked
+verified_by:
+- '`variation` first variation of $\int(y''^2-\lambda y^2)dx$ gives $y''''+\lambda y=0$.'
+- '`integrate` (definite): $\int_0^\pi 2/\pi\,\sin^2x\,dx=1$ and $\int_0^\pi (2/\pi)\cos^2x\,dx=1$.'
+- '`check_inequality`: $\int y''^2\ge\int y^2$ on the class (Wirtinger) for an example.'
+notes:
+- The abnormal-case remark is standard.
+markers:
+- pattern: eigen|Sturm|Wirtinger|Rayleigh
+  first_allowed: 2
+- pattern: \\sin
+  first_allowed: solution
+- pattern: \\lambda\s*=\s*n\^2
+  first_allowed: solution

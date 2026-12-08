@@ -1,0 +1,46 @@
+id: brachistochrone_on_manifold
+title: Quickest path on a curved surface with a speed field
+area: Differential geometry / calculus of variations
+kind: generalization
+summary: Find least-time curves on a surface with a given metric when the speed depends on position.
+objective: On a two-dimensional surface with metric $g_{ij}\,dx^i dx^j$, a particle moves at a speed $v(x)>0$
+  fixed by position (energy conservation in a potential). Find the curves between two given points that
+  minimize the travel time, and describe them geometrically.
+setting: 'Let $(M,g)$ be a smooth two-dimensional Riemannian manifold in local coordinates $x=(x^1,x^2)$,
+  and $v:M\to(0,\infty)$ a smooth speed function. Instance: the sphere of radius $R$, $ds^2=R^2(d\vartheta^2+\sin^2\vartheta\,d\varphi^2)$,
+  in uniform gravity $g_0$ directed along the polar axis (potential per unit mass $g_0R\cos\vartheta$
+  on the sphere), a particle released from rest at $A=(\vartheta_A,\varphi_A)$ with $0<\vartheta_A<\pi/2$.'
+assumptions:
+- id: speed
+  text: The speed depends only on position (no velocity-dependent forces).
+  alternatives:
+  - a speed that depends on the direction of motion
+  - a magnetic-type force
+- id: smooth
+  text: The surface and $v$ are smooth where used.
+  alternatives:
+  - a surface with edges
+  - a speed function that vanishes on a curve
+definitions:
+- $ds_g=\sqrt{g_{ij}\dot x^i\dot x^j}\,dt$ is the length element of $g$.
+- $\mathcal T[\gamma]=\int_\gamma ds_g/v$ is the travel time along $\gamma$.
+constraints:
+- Curves are piecewise $C^1$ and stay in the region where $v>0$ is real.
+- Endpoints are fixed; at a point where $v=0$ the problem is degenerate and needs care.
+questions:
+- Is $\mathcal T$ the length of some curve in a modified geometry on $M$? Which geometry?
+- Write the equations for the extremals in terms of the data $g_{ij}$ and $v$. How do the Christoffel
+  symbols of the modified geometry relate to those of $g$?
+- For the instance on the sphere, what is conserved and what quadrature results?
+- What can go wrong at the point where the particle is released?
+generalizations:
+- title: Surfaces without symmetry
+  change: Take a metric and $v$ with no Killing vector.
+  caution: No first integral is available and the extremal equations must be solved numerically; global
+    existence of a minimizer is not guaranteed.
+- title: Higher dimension
+  change: Replace the surface by an $n$-dimensional manifold.
+  caution: The first part carries over unchanged; the explicit reduction above does not.
+references:
+- gemmer2009
+n_hints: 4

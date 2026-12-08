@@ -1,0 +1,8 @@
+id: inverse_central_force
+hints:
+- Angular momentum is conserved. Use it to convert time derivatives to $\theta$ derivatives.
+- 'Work with $u=1/r$ as a function of $\theta$: the radial equation of motion becomes a second-order relation
+  for $u(\theta)$.'
+- The result is a linear differential operator on $u(\theta)$ equated to an expression in $F$. Evaluate
+  it on the given orbit.
+- Finally write $u=1/r$ back to express $F$ as a function of $r$.

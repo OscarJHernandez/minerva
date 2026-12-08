@@ -1,0 +1,36 @@
+id: energy_independent_period_1d
+summary: $P\equiv P_0$ iff the width of the well at height $u$ is $w(u)=\sqrt2P_0\sqrt u/\pi$; only the
+  width is constrained, so asymmetric wells exist.
+key_results:
+- $P(E)=\sqrt2\displaystyle\int_0^E\frac{w'(u)\,du}{\sqrt{E-u}}$ with $w=x_+-x_-$.
+- $P\equiv P_0\iff w(u)=\dfrac{\sqrt2\,P_0}{\pi}\sqrt u$.
+- 'Symmetric wells: $x_\pm=\pm\dfrac{P_0}{\sqrt2\pi}\sqrt u$, i.e. $U=\dfrac{\omega^2x^2}{2}$ with $\omega=2\pi/P_0$.'
+- 'General: $x_\pm(u)=m(u)\pm\dfrac{P_0}{\sqrt2\pi}\sqrt u$ with $m(0)=0$ and $|m''(u)|<\dfrac{P_0}{2\sqrt2\pi\sqrt
+  u}$ (so that $x_+$ increases and $x_-$ decreases).'
+- 'Example $m(u)=\mu u$: $U(x)=\dfrac{4x^2}{\bigl(\beta+\sqrt{\beta^2+4\mu x}\bigr)^2}$ with $\beta=P_0/(\sqrt2\pi)$,
+  $\mu\ge0$ small enough that $\beta^2+4\mu x>0$ on the well.'
+conditions:
+- Single-well potentials; the example needs $|\mu|<P_0/(2\sqrt2\pi\sqrt{E^*})$.
+- 'Smoothness at $0$: in the example $U\simeq x^2/\beta^2$ near $0$.'
+method: Change variable to the potential value; the period is a convolution with the kernel $(E-u)^{-1/2}$
+  of $w'$; invert it.
+sources:
+- reference: landau_lifshitz_mechanics
+  locator: null
+  note: period as an integral over energy is standard; no locator verified
+verified_by:
+- '`integrate` (definite): $2\int_{x_-}^{x_+}dx/\sqrt{2(E-U)}$ for the symmetric well gives $2\pi/\omega$.'
+- '`check_identity`: $x_\pm(u)$ of the example satisfy $U(x_\pm(u))=u$ and $x_+-x_-=2\beta\sqrt u$.'
+- '`check_inequality`: $x_+''>0>x_-''$ for the chosen $\mu$ on $0<u\le E^*$.'
+notes:
+- Derived here by the substitution $x=x_\pm(u)$ and the standard inversion; not read in a source.
+- The explicit asymmetric example was derived by solving $\mu u\pm\beta\sqrt u=x$; verify numerically.
+markers:
+- pattern: harmonic|quadratic|oscillator
+  first_allowed: solution
+- pattern: isochron
+  first_allowed: solution
+- pattern: \bAbel\b
+  first_allowed: 3
+- pattern: shear
+  first_allowed: 4

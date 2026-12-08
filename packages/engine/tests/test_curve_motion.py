@@ -1,0 +1,450 @@
+"""Curve motion: references derived in this file from first principles, wrong twins, honest refusals.
+
+References (none comes from the module under test):
+- straight incline from rest: T = sqrt(2 L / (g sin a));
+- radial fall in V = -k/r from r0: t(r) = sqrt(r0^3 / (2k)) (sqrt(x(1-x)) + acos(sqrt(x))), x = r/r0;
+- the quarter period of a pendulum on a sphere of radius R: sqrt(R/g) K(sin^2(theta0/2));
+- an isochronous curve built here: with arc length s from the bottom, a height y(s) = s^2/(2 L) gives
+  y' = s/L, x' = sqrt(1 - y'^2), and the motion along it is harmonic with omega^2 = g/L, so the time
+  to the bottom is (pi/2) sqrt(L/g) whatever the start.
+"""
+
+import mpmath
+import pytest
+from minerva_engine import CurveMotionInput, CurveSpec, Status
+from minerva_engine.curve_motion import AGREE_TOL, curve_motion, times_agree
+from minerva_engine.testing import budget_limits
+
+L = budget_limits()
+
+
+def run(**kw):  # type: ignore[no-untyped-def]
+    kw.setdefault("format", "text")
+    return curve_motion(CurveMotionInput(**kw), L)
+
+
+def seconds(result, i=0):  # type: ignore[no-untyped-def]
+    return mpmath.mpf(result.times[i].value)
+
+
+# --- the agreement check and its wrong twin ---------------------------------------------------
+def test_agreement_rejects_a_time_off_by_one_in_a_million():
+    t = mpmath.mpf("2.221441469079183")
+    ok, rel = times_agree(t, t * (1 + mpmath.mpf("1e-6")))
+    assert not ok
+    assert rel == pytest.approx(1e-6, rel=1e-3)
+    assert times_agree(t, t * (1 + mpmath.mpf("1e-12")))[0]
+    assert AGREE_TOL <= 1e-8
+
+
+# --- straight incline, closed form -------------------------------------------------------------
+INCLINE = dict(
+    coordinates=["x", "y"],
+    parameter="u",
+    curve={"x": "u", "y": "-u"},
+    potential="g*y",
+    start="0",
+    end="1",
+    values={"g": 1},
+)
+
+
+def test_straight_incline_matches_the_closed_form():
+    r = run(action="time", **INCLINE)
+    assert r.status is Status.OK, r.message
+    # 45 degrees, L = sqrt(2), g = 1: T = sqrt(2 L / (g sin a)) = 2
+    assert seconds(r) == pytest.approx(2, rel=1e-12)
+    assert {c.name for c in r.checks} >= {"quadrature_of_formulation", "equation_of_motion"}
+    assert all(c.passed for c in r.checks)
+    assert "Euclidean metric in Cartesian coordinates (no metric given)" in r.metric_note
+
+
+def test_time_is_not_the_true_value_plus_a_perturbation():
+    r = run(action="time", **INCLINE)
+    assert abs(seconds(r) - 2) < 1e-10
+    assert abs(seconds(r) - 2 * (1 + 1e-6)) > 1e-7
+
+
+def test_time_integral_is_a_formulation_and_is_not_evaluated():
+    r = run(action="time_integral", **{**INCLINE, "values": {}})
+    assert r.status is Status.OK
+    assert r.result_kind == "representation"
+    assert r.representation_latex and "\\int" in r.representation_latex
+    assert r.times == []
+    assert any("V(q(p))" in c for c in r.conditions)
+
+
+def test_time_integral_with_numbers_is_checked_but_still_unevaluated():
+    r = run(action="time_integral", **INCLINE)
+    assert r.status is Status.OK and r.times == []
+    assert any(c.name == "forms_against_original_input" and c.passed for c in r.checks)
+
+
+# --- refusals ----------------------------------------------------------------------------------
+def test_missing_value_is_named_and_never_invented():
+    r = run(action="time", **{**INCLINE, "values": {}})
+    assert r.status is Status.CONDITIONS_NOT_SATISFIED
+    assert r.reason == "value_missing" and "g" in r.message
+
+
+def test_potential_has_no_default():
+    r = run(action="time", **{**INCLINE, "potential": None})
+    assert r.reason == "input_incomplete"
+
+
+def test_energy_not_sufficient_when_going_uphill():
+    r = run(action="time", **{**INCLINE, "curve": {"x": "u", "y": "u"}})
+    assert r.status is Status.CONDITIONS_NOT_SATISFIED
+    assert r.reason == "energy_not_sufficient"
+
+
+def test_energy_not_sufficient_when_the_path_climbs_first():
+    # height dips then rises above the start before the end
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "u", "y": "u*(u-1)*(u-3)"},
+        potential="y",
+        start="0",
+        end="2",
+    )
+    # y' (0) = 3 > 0: starts uphill
+    assert r.reason == "energy_not_sufficient"
+
+
+def test_start_at_the_bottom_is_an_equilibrium():
+    r = run(
+        action="time",
+        coordinates=["y"],
+        parameter="u",
+        curve={"y": "u"},
+        potential="y**2/2",
+        start="0",
+        end="1",
+    )
+    assert r.reason == "start_is_equilibrium"
+
+
+def test_too_many_coordinates():
+    r = run(
+        action="time",
+        coordinates=["a", "b", "c", "d"],
+        parameter="u",
+        curve={"a": "u", "b": "u", "c": "u", "d": "u"},
+        potential="a",
+        start="0",
+        end="1",
+    )
+    assert r.reason == "too_many_coordinates"
+
+
+def test_curve_must_give_every_coordinate():
+    r = run(action="time", **{**INCLINE, "curve": {"x": "u"}})
+    assert r.reason == "curve_incomplete"
+
+
+def test_curve_must_join_the_given_endpoint():
+    r = run(action="time", **INCLINE, end_point={"x": "1", "y": "-2"})
+    assert r.reason == "curve_misses_endpoint"
+    ok = run(action="time", **INCLINE, end_point={"x": "1", "y": "-1"})
+    assert ok.status is Status.OK
+
+
+def test_metric_not_symmetric_and_degenerate():
+    base = {**INCLINE, "values": {"g": 1}}
+    r = run(action="time", **base, metric=[["1", "u"], ["0", "1"]])
+    assert r.reason == "metric_not_symmetric"
+    r = run(action="time", **base, metric=[["1", "0"], ["0", "0"]])
+    assert r.reason == "metric_degenerate"
+
+
+def test_metric_not_positive_on_the_curve():
+    r = run(action="time", **INCLINE, metric=[["1", "0"], ["0", "-1"]])
+    # g(q', q') = 1 - 1 = 0 on the curve x = u, y = -u
+    assert r.reason == "metric_not_positive_on_curve"
+
+
+# --- uniform gravity: circle arc is not isochronous, the derived curve is ---------------------------
+def test_circle_arc_in_uniform_gravity_is_not_isochronous():
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        parameter="t",
+        curve={"x": "sin(t)", "y": "-cos(t)"},
+        potential="y",
+        starts=["pi/6", "pi/3", "pi/2"],
+        end="0",
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "not_isochronous"
+    assert r.spread_relative is not None and r.spread_relative > 0.01
+    # the pendulum period grows with amplitude: later starts take longer
+    ts = [seconds(r, i) for i in range(3)]
+    assert ts[0] < ts[1] < ts[2]
+
+
+def arc_length_curve():  # type: ignore[no-untyped-def]
+    # L = 2, g = 1: y = s^2/4, x = (s/2) sqrt(1 - s^2/4) + asin(s/2)
+    return {"x": "(s/2)*sqrt(1 - s**2/4) + asin(s/2)", "y": "s**2/4"}
+
+
+def test_curve_built_from_first_principles_is_consistent_with_isochrony():
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        parameter="s",
+        curve=arc_length_curve(),
+        potential="y",
+        starts=["1/4", "1/2", "1", "3/2"],
+        end="0",
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "consistent_with_isochrony"
+    assert r.spread_relative is not None and r.spread_relative < 1e-9
+    # (pi/2) sqrt(L/g) with L = 2
+    assert seconds(r, 0) == pytest.approx(float(mpmath.pi / 2 * mpmath.sqrt(2)), rel=1e-10)
+    assert "evidence" in r.message
+
+
+def test_start_range_with_count():
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        parameter="s",
+        curve=arc_length_curve(),
+        potential="y",
+        start_range=["1/4", "3/2"],
+        count=3,
+        end="0",
+    )
+    assert r.verdict == "consistent_with_isochrony" and len(r.times) == 3
+
+
+def test_a_slightly_wrong_curve_is_not_called_isochronous():
+    # y = s^2/4 + s^3/50: anharmonic by a few percent
+    curve = {"x": "(s/2)*sqrt(1 - s**2/4) + asin(s/2)", "y": "s**2/4 + s**3/50"}
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        parameter="s",
+        curve=curve,
+        potential="y",
+        starts=["1/4", "3/2"],
+        end="0",
+    )
+    assert r.verdict in ("not_isochronous", "undecided")
+    assert r.verdict != "consistent_with_isochrony"
+
+
+def test_isochrony_needs_two_starts():
+    r = run(action="isochrony", **{k: v for k, v in INCLINE.items() if k != "start"}, starts=["1"])
+    assert r.reason == "input_incomplete"
+
+
+# --- compare ------------------------------------------------------------------------------------
+def test_compare_ranks_candidates_and_matches_independent_times():
+    r = run(
+        action="compare",
+        coordinates=["x", "y"],
+        parameter="u",
+        potential="y",
+        curves=[
+            CurveSpec(label="line", curve={"x": "u", "y": "-u"}, start="0", end="1").model_dump(),
+            CurveSpec(
+                label="steep", curve={"x": "u**2", "y": "-u"}, start="0", end="1"
+            ).model_dump(),
+        ],
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "fastest_of_these_candidates"
+    # straight line: sqrt(2 L / (g sin a)) with L = sqrt 2 and sin a = 1/sqrt 2: 2
+    mine = {e.label: mpmath.mpf(e.value) for e in r.times}
+    assert mine["line"] == pytest.approx(2, rel=1e-12)
+    # steep: independent quadrature written here; the substitution u = w^2 removes the 1/sqrt endpoint
+    steep = mpmath.quad(lambda w: mpmath.sqrt(4 * w**4 + 1) * 2 * w / mpmath.sqrt(2 * w**2), [0, 1])
+    assert mine["steep"] == pytest.approx(float(steep), rel=1e-10)
+    assert [e.label for e in r.times] == sorted(mine, key=mine.get)  # type: ignore[arg-type]
+    assert "nothing about curves that were not compared" in r.message
+
+
+def test_compare_refuses_curves_with_different_ends():
+    r = run(
+        action="compare",
+        coordinates=["x", "y"],
+        parameter="u",
+        potential="y",
+        curves=[
+            CurveSpec(label="a", curve={"x": "u", "y": "-u"}, start="0", end="1").model_dump(),
+            CurveSpec(label="b", curve={"x": "u", "y": "-2*u"}, start="0", end="1").model_dump(),
+        ],
+    )
+    assert r.reason == "curves_do_not_share_endpoints"
+
+
+# --- inverse-square field, cross-checked by both legs and by a closed form ------------------------
+def test_radial_fall_in_an_inverse_square_field_matches_the_closed_form():
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "u", "y": "0"},
+        potential="-k/sqrt(x**2 + y**2)",
+        start="2",
+        end="1",
+        values={"k": 1},
+    )
+    assert r.status is Status.OK, r.message
+    r0 = 2
+    expected = mpmath.sqrt(mpf_(r0) ** 3 / 2) * (
+        0.5 + mpmath.pi / 4
+    )  # x = 1/2: sqrt(1/4) + acos(sqrt(1/2))
+    assert seconds(r) == pytest.approx(float(expected), rel=1e-11)
+
+
+def mpf_(x):  # type: ignore[no-untyped-def]
+    return mpmath.mpf(x)
+
+
+def test_curved_path_in_an_inverse_square_field_passes_both_legs():
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "2 - u", "y": "u**2/4"},
+        potential="-k/sqrt(x**2 + y**2)",
+        start="0",
+        end="1.5",
+        values={"k": 1},
+    )
+    # from (2, 0) the path moves inward along a parabola, so the potential falls and the mass can follow it
+    assert r.status is Status.OK, r.message
+    legs = {c.name: c for c in r.checks}
+    assert legs["quadrature_of_formulation"].passed and legs["equation_of_motion"].passed
+
+
+def test_spiral_in_an_inverse_square_field_agrees_between_legs():
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "(2 - u/2)*cos(u/2)", "y": "(2 - u/2)*sin(u/2)"},
+        potential="-k/sqrt(x**2 + y**2)",
+        start="0",
+        end="2",
+        values={"k": 3},
+    )
+    assert r.status is Status.OK, r.message
+    legs = {c.name: c for c in r.checks}
+    assert legs["equation_of_motion"].passed
+    assert legs["equation_of_motion"].relative_difference is not None
+    assert legs["equation_of_motion"].relative_difference < 1e-8
+
+
+# --- a curved surface: a meridian of a sphere ------------------------------------------------------
+def test_pendulum_on_a_sphere_matches_the_elliptic_integral():
+    theta0 = mpmath.pi / 3
+    r = run(
+        action="time",
+        coordinates=["theta", "phi"],
+        metric=[["R**2", "0"], ["0", "R**2*sin(theta)**2"]],
+        parameter="u",
+        curve={"theta": "u", "phi": "0"},
+        potential="-g*R*cos(theta)",
+        start="pi/3",
+        end="0",
+        values={"R": 2, "g": 1},
+    )
+    assert r.status is Status.OK, r.message
+    expected = mpmath.sqrt(2) * mpmath.ellipk(mpmath.sin(theta0 / 2) ** 2)
+    assert seconds(r) == pytest.approx(float(expected), rel=1e-10)
+    assert "Euclidean" not in r.metric_note
+
+
+def test_wrong_metric_gives_a_different_time():
+    good = dict(
+        action="time",
+        coordinates=["theta", "phi"],
+        parameter="u",
+        curve={"theta": "u", "phi": "0"},
+        potential="-g*R*cos(theta)",
+        start="pi/3",
+        end="0",
+        values={"R": 2, "g": 1},
+    )
+    a = run(**good, metric=[["R**2", "0"], ["0", "R**2*sin(theta)**2"]])
+    b = run(**good, metric=[["R**2*(1+1/1000000)", "0"], ["0", "R**2*sin(theta)**2"]])
+    ok, rel = times_agree(seconds(a), seconds(b), tol=1e-8)
+    assert not ok and rel > 1e-7
+
+
+def test_turning_point_end_is_a_half_swing():
+    # pendulum from pi/3 to the other turning point -pi/3: half a period = 2 K sqrt(R/g)
+    r = run(
+        action="time",
+        coordinates=["theta"],
+        metric=[["R**2"]],
+        parameter="u",
+        curve={"theta": "u"},
+        potential="-g*R*cos(theta)",
+        start="pi/3",
+        end="-pi/3",
+        values={"R": 2, "g": 1},
+    )
+    assert r.status is Status.OK, r.message
+    expected = 2 * mpmath.sqrt(2) * mpmath.ellipk(mpmath.sin(mpmath.pi / 6) ** 2)
+    assert seconds(r) == pytest.approx(float(expected), rel=1e-9)
+
+
+# --- arc length ------------------------------------------------------------------------------------
+def test_arc_length_closed_form_on_a_sphere_meridian():
+    r = run(
+        action="arc_length",
+        coordinates=["theta", "phi"],
+        metric=[["R**2", "0"], ["0", "R**2*sin(theta)**2"]],
+        parameter="u",
+        curve={"theta": "u", "phi": "0"},
+        start="0",
+        end="pi/2",
+        values={"R": 3},
+        assumptions={"R": ["positive"]},
+    )
+    assert r.status is Status.OK, r.message
+    assert mpmath.mpf(r.length) == pytest.approx(float(3 * mpmath.pi / 2), rel=1e-14)
+    assert r.result_kind in ("closed_form", "representation")
+    if r.result_kind == "closed_form":
+        assert r.result_latex
+
+
+def test_arc_length_without_values_is_an_unevaluated_representation():
+    r = run(
+        action="arc_length",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "a*u", "y": "u**2"},
+        start="0",
+        end="1",
+    )
+    assert r.status is Status.OK
+    assert r.result_kind == "representation" and r.length is None
+    assert r.representation_latex and "\\int" in r.representation_latex
+
+
+def test_arc_length_of_a_helix_checks_against_known_value():
+    r = run(
+        action="arc_length",
+        coordinates=["x", "y", "z"],
+        parameter="u",
+        curve={"x": "cos(u)", "y": "sin(u)", "z": "u"},
+        start="0",
+        end="2*pi",
+    )
+    assert mpmath.mpf(r.length) == pytest.approx(float(2 * mpmath.pi * mpmath.sqrt(2)), rel=1e-14)
+
+
+def test_engine_entry_point_runs_in_the_sandbox():
+    from minerva_engine import Engine
+
+    r = Engine(L).curve_motion(CurveMotionInput(action="time", format="text", **INCLINE))
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(2, rel=1e-12)

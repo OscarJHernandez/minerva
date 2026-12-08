@@ -1,0 +1,44 @@
+id: optimal_control_double_integrator
+title: Minimum-time control of a double integrator with bounded force
+area: Optimal control
+kind: classical
+summary: Steer a unit mass to rest at the origin in minimum time with a bounded force.
+objective: A unit mass on a line, $\dot x=v$, $\dot v=u$, with the bounded control $|u|\le1$, must be
+  moved from $(x_0,v_0)$ to $(0,0)$ in least time. Find the optimal control and the minimal time.
+setting: The state is $(x,v)\in\mathbb R^2$ and the control $u(t)$ is piecewise continuous with $|u(t)|\le1$.
+  The final time $T$ is free.
+assumptions:
+- id: dynamics
+  text: Frictionless unit mass, force equals acceleration.
+  alternatives:
+  - a mass with linear drag
+  - a bounded rate of change of the force
+- id: bound
+  text: The control bound is $|u|\le1$.
+  alternatives:
+  - a quadratic cost $\int u^2dt$ without a bound
+  - a bound on energy
+definitions:
+- A control is optimal if it reaches $(0,0)$ in the least time among all admissible controls.
+- The switching function is the quantity whose sign decides the sign of the optimal control.
+constraints:
+- $|u(t)|\le1$ for all $t$.
+- Terminal state $(x(T),v(T))=(0,0)$.
+questions:
+- Set up the necessary conditions of the maximum principle and find the structure of the optimal control
+  (how often can it change?).
+- Describe the trajectories of the constant controls $u=\pm1$ in the $(x,v)$ plane.
+- Give the optimal control as a feedback law in the state, and the minimal time.
+- What changes if the cost is $\int u^2dt$ with fixed $T$ and no bound?
+generalizations:
+- title: Quadratic cost
+  change: Minimize $\int_0^Tu^2dt$ with fixed $T$.
+  caution: The optimal control is then a continuous function of time and differs from the minimum-time
+    answer.
+- title: Higher-order integrator
+  change: Use a chain of three integrators.
+  caution: The number of switches can exceed one and the optimal feedback is no longer a simple curve
+    in a plane.
+references:
+- pontryagin1962
+n_hints: 4

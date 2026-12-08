@@ -1,0 +1,48 @@
+id: elastic_rod_planar
+title: Elastic rod of fixed length between prescribed ends
+area: Calculus of variations / elasticity
+kind: classical
+summary: Find the planar shapes of a thin inextensible rod of given length with fixed end positions and
+  end directions.
+objective: Find the stationary planar shapes of a thin elastic rod of length $L$ with bending energy $\tfrac
+  B2\int\kappa^2\,ds$, when the positions and tangent directions of its two ends are prescribed.
+setting: 'The rod is inextensible and lies in a plane. Parametrize it by arclength $s\in[0,L]$ with tangent
+  angle $\theta(s)$ measured from a fixed axis, so that position is $(x(s),y(s))$ with $x''=\cos\theta$,
+  $y''=\sin\theta$, and curvature $\kappa=\theta''$. The ends are fixed: $(x,y)(0)=(0,0)$, $(x,y)(L)=(X,Y)$
+  with $\sqrt{X^2+Y^2}<L$, and $\theta(0)=\theta_0$, $\theta(L)=\theta_L$.'
+assumptions:
+- id: energy
+  text: The only energy is bending, $\tfrac B2\int\kappa^2ds$ with constant stiffness $B$.
+  alternatives:
+  - stiffness varying along the rod
+  - bending plus a self-contact or external potential
+- id: inextensible
+  text: The rod is inextensible and unshearable.
+  alternatives:
+  - extensible rod with an axial stiffness
+- id: plane
+  text: The rod stays in a plane (no twisting out of the plane).
+  alternatives:
+  - a rod in three dimensions
+definitions:
+- $\kappa(s)=\theta'(s)$ is the signed curvature.
+- The end-to-end constraints are $\int_0^L\cos\theta\,ds=X$ and $\int_0^L\sin\theta\,ds=Y$.
+constraints:
+- $\theta(0)=\theta_0$, $\theta(L)=\theta_L$, with the two integral constraints above.
+- Shapes with self-intersection are not excluded by the mathematics but may be unphysical.
+questions:
+- Pose the problem for $\theta(s)$ with two multipliers and derive the stationarity equation.
+- Find a first integral. What known mechanical system obeys the same equation, with $s$ playing the role
+  of time?
+- Describe the families of solutions that exist and how many there are for given ends.
+- Which stationary shapes are minima of the energy, which are only critical points?
+generalizations:
+- title: Free ends
+  change: Release the tangent direction at an end.
+  caution: A natural boundary condition replaces the clamped one; the resulting shape is a different member
+    of the solution family.
+- title: Rod in three dimensions
+  change: Allow twist and non-planar shapes.
+  caution: The equations are not reducible to a single second-order ODE in general.
+references: []
+n_hints: 4

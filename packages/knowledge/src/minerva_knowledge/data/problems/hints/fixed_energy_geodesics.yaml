@@ -1,0 +1,8 @@
+id: fixed_energy_geodesics
+hints:
+- At fixed energy the speed at each point is determined by position alone.
+- 'Think of the stationary-abbreviated-action principle: the path is stationary for $\int p\cdot dq$ at
+  fixed $E$.'
+- Write $\int p\cdot dq$ with $|p|$ from the energy equation and recognise the integrand as a length element
+  times a position-dependent factor.
+- What metric has length element equal to $g$'s length element times that factor?

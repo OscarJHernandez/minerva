@@ -1,0 +1,10 @@
+id: tautochrone_prescribed_time
+hints:
+- As in the constant-time case, express $T(h)$ as an integral over height involving $s'(y)$ and the speed
+  from energy conservation.
+- The unknown $s'(y)$ enters linearly. Look up the inversion formula for first-kind integral equations
+  whose kernel behaves like $(h-y)^{-1/2}$.
+- A curve cannot be steeper than vertical, so $s'(y)\ge 1$. Test this on $T=k h^{\alpha}$ near $y=0$ to
+  see which exponents are excluded.
+- 'For $\alpha=1/2$ the inversion gives a constant $s''$: ask what very simple curve this describes, and
+  check the time directly.'

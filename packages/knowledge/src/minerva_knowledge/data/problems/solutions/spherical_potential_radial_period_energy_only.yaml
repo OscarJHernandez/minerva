@@ -1,0 +1,34 @@
+id: spherical_potential_radial_period_energy_only
+summary: 'Hénon''s isochrone: $\Phi=-GM/(b+\sqrt{b^2+r^2})$, with $T_r=2\pi GM/(-2E)^{3/2}$; Binney''s
+  review calls it the most general spherical potential with this property.'
+key_results:
+- $\Phi(r)=-\dfrac{GM}{b+\sqrt{b^2+r^2}}$.
+- $T_r(E)=\dfrac{2\pi GM}{(-2E)^{3/2}}$ for every $L$ (independent of $b$).
+- '$b\to0$: $\Phi\to-GM/r$ (Kepler); $b\to\infty$: $\Phi\to-\dfrac{GM}{2b}+\dfrac{GM r^2}{8b^3}$ (harmonic).'
+conditions:
+- Spherical symmetry; bounded orbits.
+- Uniqueness is reported by Binney's abstract as 'the most general'; the proof was not seen.
+method: Guess from limits, verify by explicit radial integral (Hénon, 1959).
+sources:
+- reference: henon1959a
+  locator: null
+  note: journal, volume and page confirmed in a bibliography; content not seen
+- reference: binney2014
+  locator: Section 2, eq. (40)
+  note: potential expression; locator from a page-fetch summary, to be confirmed
+verified_by:
+- '`integrate` (definite): $T_r$ at $L=0$ for the potential above equals $2\pi GM/(-2E)^{3/2}$.'
+- '`approximation` / series check of the limits $b\to0$ and $b\to\infty$.'
+- '`check_identity` on the circular-orbit period at several radii.'
+notes:
+- The value $T_r=2\pi GM/(-2E)^{3/2}$ matches the Kepler period for semi-major axis $a=GM/(-2E)$; derived
+  here by consistency, and quoted from the isochrone literature.
+markers:
+- pattern: H[eé]non
+  first_allowed: solution
+- pattern: isochron
+  first_allowed: solution
+- pattern: \\sqrt\{?\s*b\^2\s*\+\s*r\^2
+  first_allowed: 3
+- pattern: b\s*\+\s*\\sqrt
+  first_allowed: solution

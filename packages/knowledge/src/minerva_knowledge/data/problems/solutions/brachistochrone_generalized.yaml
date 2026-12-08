@@ -1,0 +1,35 @@
+id: brachistochrone_generalized
+summary: Extremals satisfy a first integral coming from rotational symmetry and reduce to quadratures;
+  on a cylinder they unroll to planar cycloids.
+key_results:
+- $\mathcal T=\displaystyle\int\frac{ds}{v},\qquad v=\sqrt{2\,(U_A-U)}=\sqrt{2g\,(z_A-z)}$.
+- With $w(z)=1/\sqrt{2g(z_A-z)}$ and parameter $z$, the conserved quantity is $\dfrac{\rho^2\,w\,\varphi'}{\sqrt{1+\rho'^2+\rho^2\varphi'^2}}=c$.
+- Hence $\varphi'=\dfrac{c\sqrt{1+\rho'^2}}{\rho\sqrt{\rho^2w^2-c^2}}$, a quadrature for $\varphi(z)$.
+- 'Cylinder $\rho=R$: with $u=R\varphi$, $du/dz=c/\sqrt{R^2w^2-c^2}$, which is the planar uniform-gravity
+  problem on the unrolled strip, so the extremals are cycloids.'
+conditions:
+- The parametrization by $z$ requires the optimal curve to be monotone in $z$; otherwise use another parameter.
+- Surface of revolution and potential depending on $z$ only.
+method: Weighted-length functional, conserved azimuthal momentum from the rotational symmetry, then elimination
+  of arclength.
+sources:
+- reference: gemmer2009
+  locator: Section 2.1.2 (Surfaces of revolution)
+  note: section title seen; formulas there were not compared with the above
+verified_by:
+- '`variation` (first variation) of $\int w(z)\sqrt{1+\rho''^2+\rho^2\varphi''^2}\,dz$ in $\varphi$ to
+  confirm the first integral.'
+- '`geometry` for the induced metric of the surface and the geodesic constants of the Jacobi-type metric.'
+- '`check_identity` for the algebraic step from the first integral to $\varphi''$.'
+notes:
+- The statement that extremals on a cylinder are cycloids rests on isometry with the plane, which preserves
+  length and $U$ (a function of $z$); this was reasoned, not read in a source.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: geodesic
+  first_allowed: 4
+- pattern: Clairaut
+  first_allowed: 3
+- pattern: develop|unroll
+  first_allowed: 4

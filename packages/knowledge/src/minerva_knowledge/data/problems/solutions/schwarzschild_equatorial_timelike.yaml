@@ -1,0 +1,33 @@
+id: schwarzschild_equatorial_timelike
+summary: $\dot r^2=E^2-(1-2M/r)(1+L^2/r^2)$; circular orbits exist for $r>3M$, are stable for $r>6M$;
+  the ISCO has $L^2=12M^2$, $E=2\sqrt2/3$.
+key_results:
+- $\dot r^2=E^2-\Bigl(1-\dfrac{2M}{r}\Bigr)\Bigl(1+\dfrac{L^2}{r^2}\Bigr)$.
+- 'Circular orbits: $L^2=\dfrac{Mr^2}{r-3M}$, $E=\dfrac{1-2M/r}{\sqrt{1-3M/r}}$, $r>3M$.'
+- Stable iff $r>6M$; innermost stable circular orbit at $r=6M$ with $L^2=12M^2$, $E=\dfrac{2\sqrt2}{3}$.
+- 'Marginally bound orbit: $r=4M$, $E=1$, $L=4M$.'
+- 'Weak-field apsidal advance: $\Delta\varphi\approx\dfrac{6\pi M}{p}$ per orbit ($p$ the semilatus rectum,
+  $M/p\ll1$).'
+conditions:
+- Test particle, equatorial plane, $r>2M$.
+- The apsidal advance is a leading-order result; it is standard and was not derived here.
+method: Killing conserved quantities, normalization, effective-potential analysis.
+sources: []
+verified_by:
+- '`effective_potential` with the Schwarzschild metric, normalization $\kappa=-1$ and the cyclic coordinates
+  $t,\varphi$.'
+- '`geometry` quantity `geodesic_constants` to obtain $E$ and $L$.'
+- '`check_identity` / `solve_polynomial`: at $r=6M$ the potential has a double root at the circular orbit
+  values.'
+notes:
+- No source locator was verified; these are textbook results (the apsidal advance is the least certain
+  as stated).
+markers:
+- pattern: 6\s*M|ISCO
+  first_allowed: solution
+- pattern: 3\s*M
+  first_allowed: solution
+- pattern: effective potential
+  first_allowed: 3
+- pattern: 12\s*M\^2
+  first_allowed: solution

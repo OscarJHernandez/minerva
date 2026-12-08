@@ -1,0 +1,8 @@
+id: second_variation_minimality
+hints:
+- For a quadratic functional the second variation is the functional itself evaluated at $h$.
+- 'Look for the Euler-Lagrange equation of $\delta^2J$ as a functional of $h$: it is a linear ODE.'
+- The first point after $0$ where a nonzero solution of that ODE with $h(0)=0$ vanishes again marks a
+  change of sign.
+- Test a trial function such as one that vanishes at the ends and compare $\int h'^2$ with $\int h^2$
+  using a known inequality.

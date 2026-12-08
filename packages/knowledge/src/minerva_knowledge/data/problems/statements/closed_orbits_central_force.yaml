@@ -1,0 +1,45 @@
+id: closed_orbits_central_force
+title: Which central forces close all bounded orbits?
+area: Classical mechanics
+kind: classical
+summary: Determine the central attractive potentials for which every bounded orbit is closed.
+objective: Determine the central potentials $V(r)$ for which every bounded orbit (for every angular momentum
+  and every energy admitting a bounded orbit) is a closed curve.
+setting: A particle of mass $m$ moves in a plane under the central attractive force derived from an analytic
+  potential $V(r)$ with at least one stable circular orbit. Angular momentum $L\ne0$.
+assumptions:
+- id: force
+  text: The force is central, attractive, derived from an analytic $V(r)$.
+  alternatives:
+  - a repulsive or sign-changing force
+  - a non-analytic or non-smooth potential
+- id: orbits
+  text: '''Bounded orbit'' means the radial motion is bounded between two turning points.'
+  alternatives:
+  - unbounded scattering orbits
+definitions:
+- $U_{\rm eff}(r)=V(r)+L^2/(2mr^2)$ is the radial effective potential.
+- For a bounded orbit, the apsidal angle $\Delta\theta$ is the angle swept between successive pericentres;
+  an orbit is closed iff $\Delta\theta/2\pi$ is rational.
+constraints:
+- The property must hold for all $L$ and all energies giving bounded orbits.
+- Potentials are determined up to an additive constant and a positive scale.
+questions:
+- 'Study nearly circular orbits: how does $\Delta\theta$ depend on the local behaviour of the force near
+  the circular radius?'
+- What does continuity in $r$ and closure for all nearby orbits require?
+- Which power laws survive, and what additional test eliminates the rest?
+- List all solutions.
+generalizations:
+- title: Sign-changing forces
+  change: Allow repulsive regions.
+  caution: The classification above was derived for attractive analytic potentials; other classes are
+    outside the theorem.
+- title: Curved space
+  change: Replace the plane by a surface of revolution with a different metric.
+  caution: The theorem does not apply as stated; the answer depends on the metric.
+references:
+- bertrand1873
+- santos2007
+- landau_lifshitz_mechanics
+n_hints: 4

@@ -1,0 +1,8 @@
+id: optimal_control_double_integrator
+hints:
+- Form the Hamiltonian $H=1+p_1v+p_2u$ with costates and find how $p_2$ evolves.
+- The control minimizes $H$ pointwise over $|u|\le1$; what does the sign of $p_2$ imply, and how many
+  times can a linear function change sign?
+- With constant $u$ the phase-plane curves are parabolas; list the two that end at the origin.
+- Combine the two arriving arcs into a curve in the plane and decide, for a given state, on which side
+  you start.

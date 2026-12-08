@@ -1,0 +1,39 @@
+id: kerr_equatorial_orbits
+summary: $r^4\dot r^2=[E(r^2+a^2)-aL]^2-\Delta[r^2+(L-aE)^2]$; the ISCO is given by the Bardeen-Press-Teukolsky
+  closed form, from $6M$ ($a=0$) to $M$ (prograde) or $9M$ (retrograde) at $|a|=M$.
+key_results:
+- $r^4\dot r^2=\bigl[E(r^2+a^2)-aL\bigr]^2-\Delta\bigl[r^2+(L-aE)^2\bigr]$.
+- 'Circular orbits: $\Omega=\dfrac{\pm\sqrt M}{r^{3/2}\pm a\sqrt M}$ (upper sign prograde).'
+- '$E=\dfrac{1-2M/r+a\sqrt M/r^{3/2}}{\sqrt{1-3M/r+2a\sqrt M/r^{3/2}}}$, $L=\dfrac{\sqrt{Mr}\,(1-2a\sqrt
+  M/r^{3/2}+a^2/r^2)}{\sqrt{1-3M/r+2a\sqrt M/r^{3/2}}}$ (prograde for $a>0$; retrograde: $a\to-a$).'
+- $r_{\rm ISCO}=M\bigl\{3+Z_2\mp\sqrt{(3-Z_1)(3+Z_1+2Z_2)}\bigr\}$, $Z_1=1+(1-a^2/M^2)^{1/3}\bigl[(1+a/M)^{1/3}+(1-a/M)^{1/3}\bigr]$,
+  $Z_2=\sqrt{3a^2/M^2+Z_1^2}$ (upper sign prograde).
+- 'Limits: $a=0$: $6M$; $a=M$: prograde $M$, retrograde $9M$.'
+conditions:
+- Equatorial timelike geodesics outside the horizon; test particle.
+- Limits at $|a|=M$ are the extremal value; the horizon coincides with the prograde ISCO radius in Boyer-Lindquist
+  coordinates there.
+method: Killing quantities, normalization, double and triple root conditions.
+sources:
+- reference: bpt1972
+  locator: null
+  note: ISCO formula attributed to this paper; citation not verified
+verified_by:
+- '`check_identity` / numerics: with the $E,L$ above at $r=r_{\rm ISCO}$ ($a=0.9M$, both senses) the radial
+  function and its first and second $r$-derivatives vanish (verified numerically here to $10^{-8}$).'
+- '`geometry` quantity `geodesic_constants` for the equatorial metric.'
+- '`check_identity`: $a=0$ reproduces the Schwarzschild radial equation.'
+notes:
+- The $E$, $L$, $\Omega$ and ISCO expressions are recalled from the literature; the check above is a numerical
+  consistency check of the formulas with each other, not a source verification.
+markers:
+- pattern: Z_?1|Z_?2
+  first_allowed: solution
+- pattern: 9\s*M|6\s*M
+  first_allowed: solution
+- pattern: r\^\{3/2\}
+  first_allowed: solution
+- pattern: double root
+  first_allowed: 3
+- pattern: triple root
+  first_allowed: 4

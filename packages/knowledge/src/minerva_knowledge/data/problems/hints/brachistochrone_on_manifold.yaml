@@ -1,0 +1,8 @@
+id: brachistochrone_on_manifold
+hints:
+- In the integrand, the factor $1/v$ multiplies the length element. Does that look like a length computed
+  with a different metric?
+- Rescale $g$ by a function of $v$ so that the new length element is $ds_g/v$; extremals are then geodesics
+  of the rescaled metric.
+- Compute how the Christoffel symbols change under a conformal rescaling of the metric.
+- In the sphere instance neither $g$ nor $v$ depends on $\varphi$; use the corresponding conserved quantity.

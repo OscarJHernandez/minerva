@@ -1,0 +1,53 @@
+id: tautochrone_classical
+summary: The unique smooth monotone arc is a cycloid; the descent time is $\pi\sqrt{a/g}$ whatever the
+  release height.
+key_results:
+- '$T(h)=\int_0^h \dfrac{s''(y)\,dy}{\sqrt{2g(h-y)}}$ (energy conservation: $v=\sqrt{2g(h-y)}$).'
+- $T\equiv T_0$ holds iff $s(y)=\dfrac{2T_0}{\pi}\sqrt{2g\,y}$, i.e. $s^2=\dfrac{8gT_0^2}{\pi^2}\,y=8a\,y$
+  with $a=gT_0^2/\pi^2$.
+- 'Parametrization: $x=a(\theta+\sin\theta)$, $y=a(1-\cos\theta)$, $-\pi\le\theta\le\pi$ (a cycloid with
+  cusps at $y=2a$), $s=4a\sin(\theta/2)$.'
+- $T_0=\pi\sqrt{a/g}$ (one quarter of the oscillation period); the curve exists for $h<2a$.
+conditions:
+- Frictionless point mass, uniform gravity, regular monotone arc, release from rest.
+- The solution is unique up to reflection and translation; a two-sided curve is the symmetric arc $-\pi\le\theta\le\pi$.
+method: Energy conservation reduces the motion to one dimension, the descent time becomes a first-kind
+  integral equation with kernel $(h-y)^{-1/2}$ for $s'(y)$, and the inversion formula for that kernel
+  gives $s'(y)\propto y^{-1/2}$.
+sources:
+- reference: tee1998
+  locator: null
+  note: reported to state that the cycloid is the only smooth plane isochrone in uniform gravity; locator
+    not seen
+- reference: gomez2008
+  locator: null
+  note: general tautochrone by Laplace transform; locator not seen
+- reference: hurtado2000
+  locator: null
+  note: locator not seen
+- reference: evangelista2026
+  locator: null
+  note: historical comparison; locator not seen
+verified_by:
+- '`check_identity` on the parametrization: $s^2=8a\,y$ with $s=4a\sin(\theta/2)$, $y=a(1-\cos\theta)$.'
+- '`integrate` (definite): $\int_0^{h} \frac{s''(y)\,dy}{\sqrt{2g(h-y)}}$ with $s''(y)=\sqrt{2a/y}$ equals
+  $\pi\sqrt{a/g}$ for symbolic positive $h$.'
+- '`differentiate` the parametrization to confirm $dx^2+dy^2=ds^2$ with $s=4a\sin(\theta/2)$.'
+notes:
+- The Abel inversion step and its $\pi$ come from $\int_0^h y^{-1/2}(h-y)^{-1/2}dy=\pi$; this identity
+  is standard and can be checked with `integrate`.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: \bAbel\b
+  first_allowed: 3
+- pattern: fractional
+  first_allowed: solution
+- pattern: 8\s*a\s*y
+  first_allowed: solution
+- pattern: s\^\{?2\}?\s*=
+  first_allowed: solution
+- pattern: Huygens
+  first_allowed: solution
+- pattern: \\sin\s*\(?\\theta
+  first_allowed: solution

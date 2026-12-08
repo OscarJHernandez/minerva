@@ -1,0 +1,32 @@
+id: fixed_energy_geodesics
+summary: Trajectories at energy $E$ are the geodesics of the Jacobi metric $g_J=2m\,(E-V)\,g$ on $\{V<E\}$.
+key_results:
+- $|p|=\sqrt{2m(E-V)}$; stationary $\int p\cdot dq=\int\sqrt{2m(E-V)}\,ds_g$ (abbreviated action).
+- $g_J=2m\,(E-V)\,g$, so $\int\sqrt{g_J(\dot q,\dot q)}\,dt=\int p\cdot dq$.
+- 'Time along the path: $dt=ds_g/v$ with $v=\sqrt{2(E-V)/m}$.'
+- 'At $V=E$ the metric degenerates ($g_J=0$); trajectories reach this boundary and are reflected: they
+  meet it orthogonally (turning points).'
+conditions:
+- Fixed energy $E$, conservative force, region $V<E$.
+- Geodesics are stationary; minimality holds only locally.
+method: Maupertuis' (abbreviated action) principle read as a length for the Jacobi metric.
+sources:
+- reference: landau_lifshitz_mechanics
+  locator: null
+  note: Maupertuis principle is treated there; no section verified
+verified_by:
+- '`geometry` with $g_J=2m(E-V)\delta_{ij}$ to compute its geodesic equations and compare with Newton''s
+  equations projected on the path (for a concrete $V$).'
+- '`check_identity`: $|p|\,ds_g=\sqrt{g_J(\dot q,\dot q)}\,dt$.'
+notes:
+- Normalization $2m(E-V)$ was chosen so that length equals abbreviated action; any constant factor gives
+  the same geodesics.
+markers:
+- pattern: Jacobi
+  first_allowed: 3
+- pattern: Maupertuis
+  first_allowed: 2
+- pattern: 2\s*m?\s*\(E\s*-\s*V\)
+  first_allowed: solution
+- pattern: conformal
+  first_allowed: 3

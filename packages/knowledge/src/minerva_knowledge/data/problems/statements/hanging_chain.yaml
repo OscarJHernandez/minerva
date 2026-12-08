@@ -1,0 +1,52 @@
+id: hanging_chain
+title: A uniform chain of fixed length hung between two points
+area: Calculus of variations / statics
+kind: classical
+summary: Find the equilibrium shape of a heavy flexible chain of given length hung from two points at
+  the same height.
+objective: Determine the equilibrium shape of a uniform, flexible, inextensible chain of length $\ell$
+  hanging from two fixed points at the same height, a horizontal distance $2d<\ell$ apart, in uniform
+  gravity.
+setting: The chain has uniform mass per unit length $\mu$ and lies in a vertical plane. Take the supports
+  at $(-d,0)$ and $(d,0)$ with $y$ upward. The configuration is a graph $y=y(x)$ on $[-d,d]$. Equilibrium
+  configurations are stationary points of the gravitational potential energy among admissible shapes of
+  length $\ell$.
+assumptions:
+- id: chain
+  text: The chain is perfectly flexible (no bending stiffness) and inextensible.
+  alternatives:
+  - an elastic chain with a spring constant
+  - a chain with bending stiffness
+- id: density
+  text: The linear density $\mu$ is uniform.
+  alternatives:
+  - a density $\mu(x)$ varying along the chain
+- id: gravity
+  text: Gravity is uniform and vertical.
+  alternatives:
+  - a central attraction
+  - gravity with a horizontal component
+definitions:
+- $E[y]=\mu g\int_{-d}^{d}y\sqrt{1+y'^2}\,dx$ is the potential energy.
+- $\ell[y]=\int_{-d}^{d}\sqrt{1+y'^2}\,dx$ is the length.
+constraints:
+- $y(\pm d)=0$.
+- $\ell[y]=\ell$ with $\ell>2d$ given.
+- Shapes are graphs; overhanging configurations are excluded.
+questions:
+- Pose the problem as a constrained variational problem. What does the constraint add to the Euler-Lagrange
+  equation?
+- Find the extremals and show how $\ell$ and $d$ determine their parameters.
+- For given $\ell>2d$, how many equilibria of this form exist?
+- What is the tension in the chain at each point, and how does its horizontal component behave?
+generalizations:
+- title: Supports at different heights
+  change: Let the supports be at $(-d,0)$ and $(d,\Delta)$.
+  caution: A graph satisfying the length constraint may not exist for all $(\ell,\Delta)$; check the admissible
+    range.
+- title: Non-uniform chain
+  change: Take $\mu=\mu(x)$ or $\mu(s)$.
+  caution: No closed form is expected in general.
+references:
+- gelfandfomin1963
+n_hints: 4

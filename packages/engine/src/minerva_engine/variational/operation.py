@@ -8,6 +8,7 @@ from collections.abc import Callable
 from ..errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from ..models import Limits, Status
 from .analysis import analyze
+from .constraints import augment
 from .models import Diagnostics, VariationInput, VariationReport
 from .numeric_setup import MissingValues
 from .setup import Problem, read_problem
@@ -102,7 +103,14 @@ def _second(problem: Problem, data: VariationInput, deadline: float) -> Variatio
     return second(problem, data, deadline)
 
 
+def _first_integrals(problem: Problem, data: VariationInput, deadline: float) -> VariationReport:
+    from .integrals import first_integrals
+
+    return first_integrals(problem, data, deadline)
+
+
 HANDLERS: dict[str, Handler] = {
+    "first_integrals": _first_integrals,
     "analyze": _analyze,
     "first": _first,
     "evaluate": _evaluate,
@@ -118,6 +126,7 @@ def variation(data: VariationInput, limits: Limits) -> VariationReport:
     report: VariationReport
     problem: Problem | None = None
     try:
+        data, constraints, _ = augment(data, limits)
         problem = read_problem(data, limits)
         handler = HANDLERS.get(data.action)
         if handler is None:
@@ -127,14 +136,27 @@ def variation(data: VariationInput, limits: Limits) -> VariationReport:
             report.analysis = analyze(problem)  # structure and next steps accompany every result
         report.diagnostics.functions = problem.jets.count
         report.diagnostics.highest_order = max(problem.jets.orders)
+        if constraints is not None:
+            constraints.augmented_latex = problem.latex(problem.lagrangian)
+            report.constraints = constraints
     except MissingValues as exc:
         report = VariationReport(
             status=Status.CONDITIONS_NOT_SATISFIED, action=data.action, message=str(exc)
         )
     except ParseError as exc:
-        report = VariationReport(status=Status.PARSE_ERROR, action=data.action, message=str(exc))
+        report = VariationReport(
+            status=Status.PARSE_ERROR,
+            action=data.action,
+            message=str(exc),
+            reason=getattr(exc, "reason", None),
+        )
     except UnsupportedInput as exc:
-        report = VariationReport(status=Status.UNSUPPORTED, action=data.action, message=str(exc))
+        report = VariationReport(
+            status=Status.UNSUPPORTED,
+            action=data.action,
+            message=str(exc),
+            reason=getattr(exc, "reason", None),
+        )
     except LimitError as exc:
         report = VariationReport(status=Status.RESOURCE_LIMIT, action=data.action, message=str(exc))
     except MinervaMathError as exc:  # any other user-facing error

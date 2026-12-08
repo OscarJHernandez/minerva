@@ -1,0 +1,9 @@
+id: fermat_stratified_medium
+hints:
+- Write the optical length as $\int n(y)\sqrt{1+y'^2}\,dx$. Which variable is absent from the integrand?
+- The first integral can be expressed with the angle $\alpha$ of the ray; compare it with the law of refraction
+  at an interface.
+- A ray turns where the first integral's constant equals the local index. Separate variables to get $x$
+  as an integral over $y$.
+- 'Stationary does not mean minimal: look for conjugate points (caustics) along a family of rays leaving
+  one point.'

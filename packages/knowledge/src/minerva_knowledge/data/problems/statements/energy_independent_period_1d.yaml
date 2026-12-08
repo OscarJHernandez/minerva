@@ -1,0 +1,47 @@
+id: energy_independent_period_1d
+title: Wells whose oscillation period does not depend on energy
+area: Classical mechanics / integral equations
+kind: classical
+summary: Characterize the one-dimensional potentials whose oscillation period is the same for every energy.
+objective: Find all one-dimensional potential wells $U(x)$ for which the period of oscillation is the
+  same for every energy in a range.
+setting: 'A particle of unit mass moves in one dimension in a smooth potential $U(x)$ with a single well:
+  $U(0)=0$ is the unique minimum, $U$ is strictly decreasing for $x<0$ and strictly increasing for $x>0$,
+  up to a maximum energy $E^*$. For each energy $E\in(0,E^*)$ the motion is periodic with period $P(E)$.'
+assumptions:
+- id: well
+  text: The potential has a single well and is bounded below by $0$.
+  alternatives:
+  - a double well
+  - a periodic potential
+- id: mass
+  text: Unit mass; motion is nondissipative.
+  alternatives:
+  - a position-dependent mass
+  - friction
+definitions:
+- 'For $E\in(0,E^*)$, $x_-(E)<0<x_+(E)$ are the turning points: $U(x_\pm)=E$.'
+- $P(E)=2\displaystyle\int_{x_-}^{x_+}\frac{dx}{\sqrt{2(E-U(x))}}$.
+constraints:
+- Require $P(E)=P_0$ for all $E\in(0,E^*)$.
+- $U$ continuous with the monotonicity above; no further smoothness is assumed at first.
+questions:
+- Which feature of the well, as a function of the energy, determines $P(E)$? Is $P$ sensitive to the individual
+  shapes of the two sides?
+- Find all wells with $P\equiv P_0$. What is the answer if the well is symmetric?
+- How much freedom remains when the well is allowed to be asymmetric? Construct an explicit asymmetric
+  example and verify its period.
+- Is the resulting $U$ smooth at the minimum?
+generalizations:
+- title: Prescribed period law
+  change: Prescribe $P(E)$ instead of a constant.
+  caution: Solutions exist only if the data satisfy compatibility conditions (monotone widths); the answer
+    is a family, not a single well.
+- title: Rotational motion
+  change: Consider a particle on a plane in a central potential and require the radial period to be independent
+    of angular momentum.
+  caution: A different (and more constrained) problem; do not assume the solution of the 1-D problem carries
+    over.
+references:
+- landau_lifshitz_mechanics
+n_hints: 4

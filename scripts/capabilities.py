@@ -2539,7 +2539,84 @@ def run_limit(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[s
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_integral_transform(
+    spec: dict[str, Any], engine: Engine, kb: KnowledgeBase
+) -> dict[str, Any]:
+    del kb
+    from minerva_engine import IntegralTransformInput
+
+    r = engine.integral_transform(
+        IntegralTransformInput(
+            action=spec["action"],
+            expression=spec["input"],
+            format=spec.get("format", "latex"),
+            variable=spec.get("variable"),
+            result_variable=spec.get("result_variable"),
+            order=spec.get("order"),
+            lower=spec.get("lower"),
+            second=spec.get("second"),
+            kind=spec.get("kind"),
+            assumptions=spec.get("assumptions", {}),
+            candidate=spec.get("candidate"),
+        )
+    )
+    inputs = [{"label": "Function", "source": spec["input"], "syntax": _syntax(spec)}]
+    if spec.get("candidate"):
+        inputs.append({"label": "Candidate", "source": spec["candidate"], "syntax": _syntax(spec)})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.result_latex:
+        outputs.append({"label": "Result", "latex": r.result_latex})
+    outputs.extend({"label": "Condition", "latex": c} for c in r.conditions_latex)
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict}")
+    if r.verification and r.verification.passed:
+        checks.append(
+            f"quadrature at {r.verification.numeric_points} points, max relative difference "
+            f"{r.verification.max_rel_error}"
+        )
+    return _example(spec, r.status.value, inputs, outputs, checks, [r.message, *r.notes])
+
+
+def run_curve_motion(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine import CurveMotionInput
+
+    request = CurveMotionInput(**spec["request"])
+    r = engine.curve_motion(request)
+    syntax = request.format
+    inputs: list[dict[str, str]] = [
+        {"label": "Coordinates", "source": ", ".join(request.coordinates), "syntax": "text"}
+    ]
+    for name, source in (request.curve or {}).items():
+        inputs.append({"label": f"Curve: {name}", "source": source, "syntax": syntax})
+    if request.potential:
+        inputs.append({"label": "Potential V", "source": request.potential, "syntax": syntax})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.status.value == "ok":
+        for e in r.times:
+            outputs.append(
+                {"label": f"T from {e.label or e.start}", "latex": "T \\approx " + e.value[:12]}
+            )
+        if r.representation_latex:
+            outputs.append(
+                {"label": "Formulation (not evaluated)", "latex": r.representation_latex}
+            )
+    for c in r.checks:
+        if c.passed:
+            checks.append(f"{c.name.replace('_', ' ')}: passed")
+    notes = [r.message]
+    if r.verdict:
+        notes.append(f"verdict: {r.verdict}")
+    if r.reason:
+        notes.append(f"reason: {r.reason}")
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
+    "curve_motion": run_curve_motion,
+    "integral_transform": run_integral_transform,
     "algebraic": run_algebraic,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,

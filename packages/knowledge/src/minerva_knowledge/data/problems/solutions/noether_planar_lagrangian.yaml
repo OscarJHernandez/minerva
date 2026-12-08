@@ -1,0 +1,35 @@
+id: noether_planar_lagrangian
+summary: Besides $E$ and the angular momentum $J$, two velocity-dependent symmetries give $E_x-E_y$ and
+  $C=\dot x\dot y+\omega^2xy$; there are three functionally independent integrals.
+key_results:
+- 'Time translation: $E=E_x+E_y$ with $E_x=\tfrac12(\dot x^2+\omega^2x^2)$, $E_y=\tfrac12(\dot y^2+\omega^2y^2)$.'
+- 'Rotation $\delta x=-\epsilon y,\ \delta y=\epsilon x$: $J=x\dot y-y\dot x$.'
+- '$\delta x=\epsilon\dot y,\ \delta y=\epsilon\dot x$: $\delta L=\epsilon\,\tfrac{d}{dt}(\dot x\dot y-\omega^2xy)$,
+  charge $C=\dot x\dot y+\omega^2xy$.'
+- '$\delta x=\epsilon\dot x,\ \delta y=-\epsilon\dot y$: charge $E_x-E_y$.'
+- 'Relation: $C^2+\omega^2J^2=(\dot x^2+\omega^2x^2)(\dot y^2+\omega^2y^2)=4E_xE_y$.'
+conditions:
+- Allowing velocity-dependent transformations is essential for $C$ and $E_x-E_y$.
+- At most three of $E_x,E_y,J,C$ are functionally independent (phase space is four-dimensional).
+method: Noether's theorem with generalized (velocity-dependent) symmetries; check $\delta L=dK/dt$.
+sources:
+- reference: tong_classical
+  locator: Section 2.4.1 (Noether's Theorem); Section 4.4.2 (Noether's Theorem Revisited)
+  note: section titles seen; examples there not compared
+- reference: noether1918
+  locator: null
+  note: citation not verified
+verified_by:
+- '`time_derivative` of $C$, $J$, $E_x-E_y$ along the equations of motion with the given Lagrangian.'
+- '`check_identity`: $C^2+\omega^2J^2=(\dot x^2+\omega^2x^2)(\dot y^2+\omega^2y^2)$ (polynomial identity).'
+- '`find_conserved_quantities` on this Lagrangian for a search comparison.'
+notes:
+- The two velocity-dependent symmetries and the relation were derived by hand and the identity was verified;
+  the superintegrability remark is standard.
+markers:
+- pattern: Fradkin|Runge|SU\(?2|superintegrab|su\(2\)
+  first_allowed: solution
+- pattern: \\dot\s*x\s*\\dot\s*y
+  first_allowed: solution
+- pattern: quadratic in the velocities|linear in the velocities
+  first_allowed: 2

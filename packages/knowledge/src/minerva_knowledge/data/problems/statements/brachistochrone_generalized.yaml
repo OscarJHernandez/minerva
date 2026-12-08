@@ -1,0 +1,46 @@
+id: brachistochrone_generalized
+title: Quickest descent on a surface in a force field
+area: Calculus of variations / differential geometry
+kind: generalization
+summary: Find the fastest frictionless path between two points of a smooth surface under a given conservative
+  force.
+objective: On a smooth surface $S$ in a conservative force field with potential energy per unit mass $U$,
+  find the curve on $S$ joining $A$ to $B$ along which a bead released from rest at $A$ arrives soonest.
+setting: Let $S$ be a smooth surface of revolution about the vertical $z$-axis, $\rho=\rho(z)>0$ the distance
+  from the axis, in uniform gravity $g$ (potential per unit mass $U=gz$). A bead moves on $S$ without
+  friction. It is released from rest at $A\in S$ and must reach $B\in S$ with $z_B<z_A$.
+assumptions:
+- id: surface
+  text: The surface is a surface of revolution about the vertical axis, smooth and frictionless.
+  alternatives:
+  - a general smooth surface
+  - a surface without rotational symmetry
+- id: field
+  text: The force is uniform gravity along the axis.
+  alternatives:
+  - any conservative field with a potential $U$ on $S$
+  - an inverse-square central field
+definitions:
+- $(z,\varphi)$ are coordinates on $S$ with $\varphi$ the azimuth; the line element on $S$ is $ds^2=(1+\rho'(z)^2)dz^2+\rho(z)^2d\varphi^2$.
+- The speed at $z$ is determined by energy conservation from rest at $A$.
+constraints:
+- The curve lies on $S$ and stays in the region $z\le z_A$.
+- 'Instances to try: a right circular cylinder $\rho=R$; a cone $\rho=\kappa z$; a surface with $\rho(z)$
+  given by you.'
+questions:
+- Write the descent time as a functional of the curve on $S$.
+- What symmetry does the problem have and what does it conserve?
+- Reduce the extremals to quadratures.
+- 'For the cylinder: is there a map from $S$ to a plane that preserves lengths and the potential? What
+  do the optimal paths look like in that plane?'
+generalizations:
+- title: Non-uniform potentials
+  change: Allow $U$ to depend on $\varphi$ as well.
+  caution: The symmetry is lost and the extremals are not reducible to quadratures in general.
+- title: Relativistic motion
+  change: Replace the Newtonian kinetic energy by the relativistic one.
+  caution: The speed formula changes; the literature treats a uniform electric field, other cases are
+    not covered by the argument given here.
+references:
+- gemmer2009
+n_hints: 4

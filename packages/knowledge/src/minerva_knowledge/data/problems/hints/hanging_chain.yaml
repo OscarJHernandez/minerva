@@ -1,0 +1,9 @@
+id: hanging_chain
+hints:
+- Minimize $E$ subject to $\ell[y]=\ell$ using a Lagrange multiplier; the augmented integrand is $(y-\lambda)\sqrt{1+y'^2}$
+  up to a constant factor.
+- The augmented integrand has no explicit $x$. Use the corresponding first integral.
+- The first integral gives $y'$ as an algebraic function of $y-\lambda$ with a constant $a$; separate
+  variables.
+- The integral of $1/\sqrt{u^2-a^2}$ is the inverse of a standard hyperbolic function. Impose the endpoint
+  conditions and the length.

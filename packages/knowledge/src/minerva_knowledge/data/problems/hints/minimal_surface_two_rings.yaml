@@ -1,0 +1,8 @@
+id: minimal_surface_two_rings
+hints:
+- The integrand has no explicit $z$; use the first integral of the Euler-Lagrange equation.
+- The first integral gives $r'$ as an algebraic function of $r$ with one constant; separate variables.
+- 'The integral of $1/\sqrt{u^2-a^2}$ is the inverse of a hyperbolic function. Impose $r(\pm h)=R$: you
+  obtain a transcendental equation for the constant.'
+- 'Study the function of the one unknown that appears in that equation: its range tells you for which
+  $R/h$ the equation has solutions.'

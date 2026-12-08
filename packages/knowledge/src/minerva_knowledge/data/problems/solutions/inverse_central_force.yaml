@@ -1,0 +1,32 @@
+id: inverse_central_force
+summary: Binet's relation $F=-\dfrac{L^2u^2}{m}\bigl(u''+u\bigr)$ gives $F\propto r^{-5}$ for the circle
+  through the centre and $F\propto r^{-3}$ for the logarithmic spiral.
+key_results:
+- $F(r)=-\dfrac{L^2u^2}{m}\left(\dfrac{d^2u}{d\theta^2}+u\right)$, $u=1/r$.
+- '(i) $u=\sec\theta/(2R)$: $u''''+u=\sec^3\theta/R=8R^2u^3$, so $F=-\dfrac{8R^2L^2}{m\,r^5}$ (attractive).'
+- '(ii) $u=e^{-k\theta}/r_0$: $u''''+u=(1+k^2)u$, so $F=-\dfrac{(1+k^2)L^2}{m\,r^3}$.'
+- On the range of $r$ the curve covers, $F$ is unique for given $L$ and scales as $L^2$.
+conditions:
+- Central force, nonzero $L$; $F$ is determined only on the radial range of the curve.
+method: "Eliminate time via conservation of angular momentum; the radial equation becomes linear in $u(\t\
+  heta)$."
+sources:
+- reference: landau_lifshitz_mechanics
+  locator: null
+  note: the orbit equation for central motion is standard; no locator verified
+- reference: tong_classical
+  locator: Section 2.5.4 (Two Body Problem)
+  note: section title seen; the orbit equation there was not checked
+verified_by:
+- '`differentiate` $u''''+u$ for $u=\sec\theta/(2R)$ and `check_identity` against $8R^2u^3$.'
+- '`check_identity` for $(1+k^2)u$ with $u=e^{-k\theta}/r_0$.'
+- '`integrate` the radial equation to compare the time to reach the centre in instance (i).'
+notes:
+- The formula $u''+u=-mF/(L^2u^2)$ is standard; its use here was checked symbolically by hand.
+markers:
+- pattern: Binet
+  first_allowed: 3
+- pattern: r\^\{?-?[35]\}?
+  first_allowed: solution
+- pattern: inverse fifth
+  first_allowed: solution
