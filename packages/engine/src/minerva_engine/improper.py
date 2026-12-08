@@ -1205,7 +1205,9 @@ def gate(
                     result_latex="0",
                     result_text="0",
                     numeric="0",
-                    notes=["A zero-width interval: the integral is 0 by definition, not by quadrature."],
+                    notes=[
+                        "A zero-width interval: the integral is 0 by definition, not by quadrature."
+                    ],
                     message="The interval has zero width, so the integral is 0 by definition.",
                     improper=zero_report,
                     integral_kind=None,
