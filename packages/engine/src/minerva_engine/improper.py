@@ -1191,6 +1191,28 @@ def gate(
         sc = run_with_clock(deadline, lambda: scan(f, symbol, low, high))
         if sc.trivial:
             return None, None
+        if _sign(high - low) == 0:
+            # a zero-width interval is 0 by definition, whatever the integrand does at that point (the measure of a
+            # point is 0): no singular point is classified, and no divergence or principal value arises
+            zero_report = ImproperReport(
+                requested_kind=kind,
+                verdict="converges_absolutely",
+                reason="The interval has zero width, so the integral is 0 by definition.",
+            )
+            return (
+                IntegrateResult(
+                    status=Status.OK,
+                    result_latex="0",
+                    result_text="0",
+                    numeric="0",
+                    notes=["A zero-width interval: the integral is 0 by definition, not by quadrature."],
+                    message="The interval has zero width, so the integral is 0 by definition.",
+                    improper=zero_report,
+                    integral_kind=None,
+                    **common,
+                ),
+                zero_report,
+            )
         run_with_clock(deadline, lambda: check_real_pieces(sc, symbol))
         cls = run_with_clock(deadline, lambda: classify(sc, symbol))
     except _Refuse as exc:

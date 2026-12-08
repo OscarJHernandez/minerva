@@ -403,3 +403,35 @@ def test_the_principal_value_message_points_to_a_value_only_when_one_is_shown(
         not in run(engine, "1/x", "-1", "2", "principal_value", target="log(2)").message
     )
     assert "value below" not in run(engine, "1/x", "-1", "2", "principal_value", only=True).message
+
+
+# --- a zero-width interval ---------------------------------------------------------------------------------------
+# The integral over [a, a] is 0 by definition (the measure of {a} is 0), whatever the integrand does at a. The
+# non-degenerate twins on the same integrand must still be refused (1/x diverges at 0; PV of 1/(x-1) over [0, 2] is 0
+# but over [0, 1] diverges).
+@pytest.mark.parametrize(
+    ("src", "lo", "hi", "kind"),
+    [
+        ("1/x", "0", "0", None),
+        ("1/x", "0", "0", "ordinary"),
+        ("1/(x-1)", "1", "1", "ordinary"),
+        ("1/(x-1)", "1", "1", "principal_value"),
+        ("log(x)", "0", "0", None),
+        ("1/x", "-1", "-1", None),
+    ],
+)
+def test_zero_width_interval_is_zero(engine: Engine, src, lo, hi, kind) -> None:
+    r = run(engine, src, lo, hi, kind)
+    assert r.status is Status.OK
+    assert r.result_text is not None
+    assert sp.sympify(r.result_text) == 0
+
+
+@pytest.mark.parametrize(("src", "lo", "hi"), [("1/x", "0", "1"), ("1/(x-1)", "0", "1")])
+def test_non_degenerate_twin_of_the_zero_width_cases_still_diverges(
+    engine: Engine, src, lo, hi
+) -> None:
+    r = run(engine, src, lo, hi, "ordinary")
+    assert r.improper is not None
+    assert r.improper.verdict == "diverges"
+    assert r.status is not Status.OK

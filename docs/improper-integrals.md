@@ -46,7 +46,8 @@ symmetric excision). A divergent integral has no value and shows none (`not_veri
 
 Convergence is classified on the sorted interval, and every value, principal value and target comparison carries the
 orientation sign: `\int_\infty^1 x^{-2} dx = -1`, `\int_1^0 x^{-1/2} dx = -2`, the principal value of `1/x` from 2 to -1 is
-`-\ln 2`. Equal bounds give 0.
+`-\ln 2`. Equal bounds give 0, also for an integrand that is singular at that point (`\int_0^0 1/x\,dx = 0`; the
+principal value over `[1, 1]` of `1/(x-1)` is 0): a zero-width interval has measure 0, so nothing is classified.
 
 ## A claimed value
 
