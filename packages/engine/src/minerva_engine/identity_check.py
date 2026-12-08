@@ -37,6 +37,7 @@ from typing import Any, Literal
 import sympy as sp
 from pydantic import BaseModel
 
+from .certified import CertifiedEnclosure
 from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
 from .counterexample import Budget, Counterexample, find_counterexample
 from .errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput, diagnostic_of
@@ -85,6 +86,9 @@ class IdentityCounterexample(BaseModel):
     rhs_value: str
     residual: str
     probe: str  # random | boundary | branch | special | scale
+    # Additive evidence (`certified.py`): the difference of the sides enclosed by an Arb ball that excludes 0, "certified
+    # at these points". Absent when the expressions are outside its whitelist or the backend is missing. Never changes a verdict.
+    certified: CertifiedEnclosure | None = None
 
 
 class IdentityResult(InputAware):
@@ -119,6 +123,7 @@ def _witness(found: Counterexample, lhs: sp.Expr, rhs: sp.Expr) -> IdentityCount
         rhs_value=_value_latex(rhs, found.values, found.value_b),
         residual=found.residual,
         probe=str(found.probe),
+        certified=found.certified,
     )
 
 
@@ -250,6 +255,7 @@ def _check_indexed_identity(
                     rhs_value=_value_latex(b, found.values, found.value_b),
                     residual=found.residual,
                     probe=str(found.probe),
+                    certified=found.certified,
                 ),
                 message=(
                     f"Not an identity: the two sides differ for {where} (explicit expansion, data "

@@ -48,6 +48,7 @@ import mpmath
 import sympy as sp
 from pydantic import BaseModel, Field
 
+from .certified import CertifiedEnclosure, witness_enclosure
 from .claims import applied_function_notation, clean_assumptions
 from .counterexample import _POLE, CONFIRM_DPS, NOISE_FLOOR, STABILITY, _value
 from .errors import MinervaMathError, ParseError, diagnostic_of
@@ -169,6 +170,9 @@ class InequalityCounterexample(BaseModel):
         "fails", "equal"
     ]  # `equal`: both sides are equal there, and the inequality is strict
     probe: str  # exact_roots | grid | near_end | scale | critical | end
+    # Additive evidence (`certified.py`): lhs - rhs enclosed by an Arb ball that excludes 0 at this exact point
+    # ("certified at these points"; sign included). Never for kind `equal` (a ball cannot certify equality).
+    certified: CertifiedEnclosure | None = None
 
 
 class InequalityResult(InputAware):
@@ -1353,6 +1357,11 @@ def _witness(lhs: sp.Expr, rhs: sp.Expr, violation: _Violation) -> InequalityCou
         difference=_value_latex(lhs - rhs, point),
         kind=violation.kind,
         probe=violation.probe,
+        certified=(
+            witness_enclosure(lhs, rhs, point, mpmath_says_differ=True)
+            if violation.kind == "fails"
+            else None
+        ),
     )
 
 

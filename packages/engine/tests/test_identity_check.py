@@ -141,10 +141,15 @@ def test_a_disagreement_that_cannot_be_confirmed_is_not_shown() -> None:
 def test_the_result_serialises_and_carries_no_hidden_fields(engine: Engine) -> None:
     result = check(engine, r"(x+y)^2 = x^2 + y^2")
     dumped = json.loads(result.model_dump_json())
-    assert set(dumped["counterexample"]) == {
-        "substitution",
-        "lhs_value",
-        "rhs_value",
-        "residual",
-        "probe",
-    }
+    assert (
+        set(dumped["counterexample"])
+        == {
+            "substitution",
+            "lhs_value",
+            "rhs_value",
+            "residual",
+            "probe",
+            "certified",  # additive Arb evidence (certified.py), scope "point"; never part of the verdict
+        }
+    )
+    assert dumped["counterexample"]["certified"]["scope"] == "point"

@@ -798,6 +798,22 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
   Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
   `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
+- Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
+  of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
+  gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision
+  doubling from 64 to 4096 bits. The evidence says "certified at these points: lhs - rhs in [mid +/- rad]": scope is always `point`
+  (no box, domain or integral), it is certified only when the ball EXCLUDES 0, a ball containing 0 is `inconclusive` (never
+  "equal"), and it never maps to `proved` or `symbolic_zero`. A cut or pole in the ball (`log`/`sqrt`/non-integer power of a ball that
+  may touch the non-positive real axis, `atan` on its cuts, `tan`/`gamma` poles) is refused, anything outside the whitelist (`Abs`,
+  `sign`, `Piecewise`, `floor`, `Heaviside`, user functions) is `unsupported_function`, a precision cap is `not_verified`, the clock
+  is `resource_limit`, and an import failure is `unsupported` / `certified_backend_missing` (no mpmath fallback). It is wired to witness
+  confirmation only (`counterexample.find_counterexample`, so `check_identity` and `check_inequality` witnesses carry `certified`):
+  evidence only, no verdict changes; where Arb and mpmath disagree it is recorded (`backend_disagreement`, `SearchResult.backend_disagreements`)
+  and the existing safe verdict stays. `flint.ctx.prec` is process-global: always set through `certified._precision` (restored in a
+  `finally`). **SymPy's integer backend must stay `python`** (`SYMPY_GROUND_TYPES`, set in the engine and API package inits, the sandbox
+  context, the root conftest, the API Dockerfile and the Helm chart): with python-flint installed SymPy would switch to `flint` and
+  change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
+  `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the

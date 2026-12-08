@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import uuid
 
+from minerva_engine.certified import describe as describe_certified
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from pydantic import BaseModel, Field
 
@@ -145,6 +146,8 @@ def run_check_inequality(args: CheckInequalityArgs, ctx: ToolContext) -> ToolOut
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value, cx.difference]
+        if cx.certified is not None and cx.certified.status == "certified":
+            parts.append(describe_certified(cx.certified))
     if result.enumeration is not None:
         parts.append(_enumeration_note(result.enumeration))
     if result.incomplete:

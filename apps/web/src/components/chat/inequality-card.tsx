@@ -1,3 +1,4 @@
+import { CertifiedLine } from "./certified-line";
 import { CopyMath as Math } from "@/components/copyable-math";
 import type { InequalityReport } from "@/lib/chat-types";
 import { StatusPill } from "../result-panel";
@@ -107,6 +108,7 @@ export function InequalityCard({ report }: { report: InequalityReport }) {
               ? "An exact assignment of the listed values; nothing is claimed for other values."
               : `An exact point inside the domain, checked at 60 and 120 digits (a ${cx.probe} probe).`}
           </p>
+          <CertifiedLine certified={cx.certified} />
         </div>
       )}
     </section>

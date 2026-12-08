@@ -844,8 +844,30 @@ export interface IdentityReport {
     rhs_value: string;
     residual: string;
     probe: string;
+    certified?: CertifiedEnclosure | null;
   } | null;
   message: string;
+}
+
+/**
+ * Additive evidence on a witness (`certified.py`): an Arb ball enclosing the value at the exact point. Scope is always
+ * `point`: "certified at these points", never a proof over a domain. Present only when the ball excludes 0.
+ */
+export interface CertifiedEnclosure {
+  evidence_class: "certified_enclosure";
+  scope: "point";
+  wording: "certified at these points";
+  status: "certified" | "inconclusive" | "unsupported" | "not_verified" | "resource_limit";
+  reason?: string | null;
+  quantity: "expression" | "lhs - rhs";
+  point: Record<string, string>;
+  excludes_zero: boolean;
+  sign?: "positive" | "negative" | null;
+  midpoint?: string | null;
+  midpoint_imag?: string | null;
+  radius?: string | null;
+  precision_bits?: number | null;
+  backend_disagreement: boolean;
 }
 
 /**
@@ -881,6 +903,7 @@ export interface InequalityReport {
     difference: string;
     kind: "fails" | "equal";
     probe: string;
+    certified?: CertifiedEnclosure | null;
   } | null;
   points_probed: number;
   points_skipped: number;
@@ -1203,6 +1226,7 @@ export interface Evidence {
     | "numeric"
     | "quadrature"
     | "series_checks"
+    | "certified_enclosure"
     | "structural"
     | "dimensional"
     | "lookup"

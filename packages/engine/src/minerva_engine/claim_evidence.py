@@ -100,8 +100,11 @@ class EvidenceMatch(BaseModel):
         "same_indexed_label",
         "series",
         "operation",
+        # Phase 1 (`certified.py`): a witness whose difference an Arb ball excludes 0 for. Worded "certified at these
+        # points" (never proved, never a statement over a domain); a claim is linked to it only at the exact point.
+        "certified_enclosure",
     ]
-    basis: Literal["symbolic", "numeric"]
+    basis: Literal["symbolic", "numeric", "certified"]
     restrictions: list[str] = []
     detail: str = ""
 
