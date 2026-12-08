@@ -127,7 +127,10 @@ def test_the_conditional_value_is_pi_over_two_minus_si_one(engine: Engine) -> No
 @pytest.mark.parametrize(
     ("theta0", "expected"),
     [
-        ("pi/3", "converges_absolutely"),  # cos t - cos t0 ~ sin(t0)(t0 - t): simple root, (t0 - t)^(-1/2)
+        (
+            "pi/3",
+            "converges_absolutely",
+        ),  # cos t - cos t0 ~ sin(t0)(t0 - t): simple root, (t0 - t)^(-1/2)
         ("pi/2", "converges_absolutely"),
         ("2*pi/3", "converges_absolutely"),
         ("pi", "diverges"),  # cos t + 1 ~ (pi - t)^2 / 2: double root, 1/(pi - t) (logarithmic)
@@ -226,7 +229,9 @@ def test_a_principal_value_at_infinity_is_refused(engine: Engine) -> None:
     assert verdict(engine, "x/(1+x**2)", "-oo", "oo") == "diverges"
 
 
-def test_a_convergent_integral_with_kind_principal_value_is_the_ordinary_one(engine: Engine) -> None:
+def test_a_convergent_integral_with_kind_principal_value_is_the_ordinary_one(
+    engine: Engine,
+) -> None:
     r = run(engine, "1/sqrt(1-x**2)", "-1", "1", "principal_value")
     assert r.improper is not None and r.improper.verdict == "converges_absolutely"
     assert r.integral_kind == "improper"
@@ -257,7 +262,9 @@ def test_a_root_of_a_negative_number_is_not_verified(engine: Engine) -> None:
     assert r.status is Status.NOT_VERIFIED and r.result_latex is None
 
 
-def test_a_forced_clock_cut_is_not_verified_never_a_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_forced_clock_cut_is_not_verified_never_a_verdict(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(improper, "CLASSIFY_SECONDS", -1.0)
     r = integrate_in_process(
         ExpressionInput(input="1/x", format="text"),

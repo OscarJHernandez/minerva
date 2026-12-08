@@ -72,7 +72,9 @@ def test_a_claimed_value_is_checked_and_the_true_value_is_not_revealed(ctx: Tool
 
 def test_an_ordinary_definite_integral_is_as_before(ctx: ToolContext) -> None:
     out = execute("integrate", call(latex="x^2", lower="0", upper="3"), ctx)
-    assert out.status == "ok" and "value=$9$" in out.for_model and "convergence" not in out.for_model
+    assert (
+        out.status == "ok" and "value=$9$" in out.for_model and "convergence" not in out.for_model
+    )
     assert out.operation is not None
 
 

@@ -850,9 +850,7 @@ class IntegrateArgs(SimplifyArgs):
         max_length=400,
         description="The USER's claimed value (LaTeX), checked.",
     )
-    convergence_only: bool = Field(
-        default=False, description="The user asks only if it converges."
-    )
+    convergence_only: bool = Field(default=False, description="The user asks only if it converges.")
 
 
 class IdentitiesArgs(SimplifyArgs):
@@ -1791,7 +1789,9 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         + "".join(f" note: {n}" for n in result.notes)
         + _strategy_text(result)
     )
-    pv = result.integral_kind == "principal_value"  # a principal value is quoted, never `known_latex`
+    pv = (
+        result.integral_kind == "principal_value"
+    )  # a principal value is quoted, never `known_latex`
     known = [
         x
         for x in (result.input_latex, result.notation_latex, None if pv else result.result_latex)
@@ -1903,7 +1903,10 @@ def _improper_text(result: IntegrateResult) -> str:
             f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
             "or hinted at; say only whether theirs agrees). "
         )
-    if rep.verdict in ("converges_absolutely", "converges_conditionally") and result.result_latex is None:
+    if (
+        rep.verdict in ("converges_absolutely", "converges_conditionally")
+        and result.result_latex is None
+    ):
         parts.append("no value is shown: state the verdict only. ")
     if rep.verdict == "converges_conditionally":
         parts.append("Conditional: converges, but the integral of the absolute value diverges. ")
