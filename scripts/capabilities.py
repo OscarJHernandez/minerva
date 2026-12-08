@@ -2215,13 +2215,34 @@ def run_integrate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         spec.get("upper"),
         spec.get("strategy"),
         spec.get("parameter"),
+        kind=spec.get("kind"),
+        target=spec.get("target"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     notes: list[str] = []
-    if r.notation_latex and r.parameter is not None:
+    if r.improper is not None:
+        notes.append(
+            f"Convergence verdict: {r.improper.verdict.replace('_', ' ')}"
+            + (
+                f" (ordinary integral: {r.improper.ordinary_verdict.replace('_', ' ')})"
+                if r.improper.ordinary_verdict and r.improper.ordinary_verdict != r.improper.verdict
+                else ""
+            )
+            + "."
+        )
+    if r.claim_verdict:
+        notes.append(f"Claimed value: {r.claim_verdict.replace('_', ' ')}.")
+    if r.integral_kind == "principal_value" and r.result_latex:
+        outputs.append(
+            {
+                "label": "Cauchy principal value (not the value of the integral)",
+                "latex": r.result_latex,
+            }
+        )
+    elif r.notation_latex and r.parameter is not None:
         outputs.append({"label": "Taken", "latex": r.notation_latex})
-    if r.result_latex:
+    if r.result_latex and r.integral_kind != "principal_value":
         label = "Derivative" if r.parameter else "Value" if r.definite else "Antiderivative"
         outputs.append({"label": label, "latex": r.result_latex})
     if r.representation_latex:
