@@ -1251,7 +1251,7 @@ def gate(
         report.reason = report.reason or "The integral diverges."
         return (
             refuse(
-                Status.UNSUPPORTED,
+                Status.NOT_VERIFIED,
                 "The integral diverges (verified by the comparison test). It has no value, so none is shown.",
                 report,
             ),
