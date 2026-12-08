@@ -52,8 +52,21 @@ Each equation `lhs = rhs` becomes `F = lhs - rhs = 0`.
 * **Logarithms alone**: `sum c_i log(u_i) = 0` becomes `prod u_i^(n_i) = 1` with every `u_i > 0`.
 * **One parameter**: the parameter line is cut at every real root of the coefficients, discriminants, resultants and
   interval-end values of the polynomials involved; the verdict is decided exactly at one rational point of every cell
-  and at every rational critical value. If they differ, the verdict is `conditional` and each case is listed. An
-  irrational critical value that cannot be tested exactly is `not_verified`.
+  and at every rational critical value (the zeros of a denominator that contains only the parameter are critical
+  values too). If they differ, the verdict is `conditional` and each case is listed. An irrational critical value
+  that cannot be tested exactly is `not_verified`. A parameter value that makes a written denominator zero makes that
+  equation undefined for the value (no solutions at all) and is compared as such: `x/a = 1 -> x = a` is
+  `forward_only` at `a = 0` and equivalent elsewhere, so `conditional`; both undefined is `equivalent` there.
+* **Exact constants** (no parameter): a constant factor common to every coefficient (`e x = e`, `pi x = pi^2`,
+  `sqrt(2) x = 2`) is cleared exactly (a positive constant keeps every root and sign). Otherwise, in a real domain or
+  an interval, each polynomial is factored over the field its coefficients generate: a linear factor has its root
+  `-b/a` exactly, a higher factor must have rational coefficients (up to a scalar) and then its real roots are
+  isolated exactly over the rationals (`x^2 = 2 -> x = sqrt(2)` loses `-sqrt(2)`). Roots are compared by a minimal
+  polynomial zero test (and by a certified evaluation for the sign), never by floats. A higher factor with an
+  irrational coefficient (`x^2 = sqrt(2)`), a transcendental constant that is not a common factor, `multiplicity`
+  and a complex domain are `not_verified`. Over the complex numbers a Gaussian rational constant (`a + b i`) is
+  decided by comparing the monic irreducible factors over `Q(i)` (`x^2 = -1 -> x = i` is `backward_only`); over the
+  reals a complex constant stays `not_verified`.
 
 A witness is confirmed by substitution into both equations (exact for a rational value, 60 and 120 digits otherwise);
 a disagreement between the exact comparison and the substitution is `not_verified`, never a verdict.
@@ -62,19 +75,21 @@ a disagreement between the exact comparison and the substitution is `not_verifie
 
 Periodic and transcendental equations (`sin x = 0`, `e^x = 2`), several different radicals, cube or higher roots, a root
 or logarithm over the complex numbers (branches), a logarithm mixed with other terms, several parameters, irrational
-coefficients, a change of unknown (substitution: `noninvertible_substitution`, `unsupported`), equations that hold on a
+coefficients that are not covered by "exact constants" above, a change of unknown (substitution: `noninvertible_substitution`, `unsupported`), equations that hold on a
 whole interval with a root or logarithm. A clock cut or size cap is `not_verified` (`incomplete`), never `equivalent`.
-`sqrt(x^2)` style identities are `Abs` in SymPy and are `not_verified`. Where an equation is defined is read from
+`sqrt(x^2)` style identities are `Abs` in SymPy and are `not_verified` (known limit E-002, strict xfail). Where an equation is defined is read from
 the expression as written, not from SymPy's simplified tree: the parsers record every denominator and the base of
 every negative power as they read it (`denominators`), so `x/x = 1`, `x^2/x = 0` and `1/x = 1/x` all exclude 0 and
 `1/x = 1/x -> x = x` is `forward_only` (0 is introduced). A written denominator that is not a rational function of the
 unknown (or the root of one) and was cancelled is `not_verified`. A square root that the parser cancels
 (`sqrt(x)*sqrt(x)` read as `x`) loses its radicand condition; when no root is left after parsing the step is
-`not_verified`, but a cancelled root next to a surviving one is not detected (documented limitation).
+`not_verified`, but a cancelled root next to a surviving one is not detected (documented limitation; `sqrt(x)*sqrt(x) = x -> x = x`
+is E-001, a strict xfail row in `docs/verification-defects.md`).
 
 An equation in which the unknown disappears (`x/x = 1 -> 1 = 1`) is a constant equation: every point of the domain
-or none. `e` is Euler's number unless declared as a parameter. An interval with an infinite end that is closed is
-refused. With `multiplicity` and equal solution sets, the message and `reason = multiplicity_changed` say only that a
+or none. When the unknown occurs in neither equation as written and no other symbol does, the two truth values are
+compared (`1 = 1 -> 2 = 2` and `2 = 3 -> 2 = 3` are equivalent, `1 = 1 -> 2 = 3` loses every solution). `e` is Euler's number unless declared as a parameter. An interval with an infinite end that is closed is
+refused; a closed interval `[2, 2]` is the single point 2 and is a valid domain (a half-open one with equal ends is empty and refused). With `multiplicity` and equal solution sets, the message and `reason = multiplicity_changed` say only that a
 root's multiplicity moved (`backward_only`: lower in the second equation, `forward_only`: higher, `neither`: both);
 `solution_lost` and `solution_introduced` are false. An operation (`divided by`, `multiplied by`) is named only when
 the factor is literally in the user's equations; otherwise the reason is `other`.

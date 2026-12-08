@@ -122,8 +122,8 @@ REASON_TEXT: dict[str, str] = {
         "equation has solutions that the second does not."
     ),
     "domain_changed": (
-        "The two equations are defined on different sets (for example a logarithm needs a positive argument), "
-        "so their solutions differ there."
+        "The two equations are defined on different sets (a denominator that vanishes, or a logarithm that "
+        "needs a positive argument), so their solutions differ there."
     ),
     "branch_restriction": (
         "A root or a sign condition restricts the second equation to one branch, so its solutions are not the "
@@ -142,6 +142,14 @@ REASON_TEXT: dict[str, str] = {
     ),
     "other": "The two equations do not have the same solutions on your domain.",
 }
+DOMAIN_POLE_TEXT = (
+    "The two equations are not defined at the same points: a denominator vanishes at a point for one of them "
+    "and not for the other, so their solutions differ there."
+)
+DOMAIN_LOG_TEXT = (
+    "The two equations are defined on different sets (a logarithm needs a positive argument), so their "
+    "solutions differ there."
+)
 VERDICT_TEXT: dict[str, str] = {
     "equivalent": "The two equations have exactly the same solutions on your domain.",
     "forward_only": (
@@ -250,6 +258,10 @@ class _Unsupported(Exception):
         self.status = status
 
 
+class _Irrational(_Unsupported):
+    """A coefficient is not rational and not a rational multiple of one constant: the algebraic route may decide."""
+
+
 _deadline: contextvars.ContextVar[float] = contextvars.ContextVar("equation_step_deadline")
 
 
@@ -276,15 +288,44 @@ def _poly(expr: sp.Expr, x: sp.Symbol) -> sp.Poly:
             "Not decided: an expression is not a polynomial or rational function of the unknown."
         ) from exc
     if not (p.domain.is_ZZ or p.domain.is_QQ):
-        raise _Unsupported(
-            "Not decided: the coefficients must be rational numbers (an irrational or symbolic coefficient is "
-            "not handled by the exact route)."
-        )
+        p = _clear_constant(p, x)
     if p.degree() > MAX_DEGREE:
         raise _Cut
     if p.domain.is_QQ:
         _, p = p.clear_denoms(convert=True)
     return p.set_domain(sp.ZZ)
+
+
+def _clear_constant(p: sp.Poly, x: sp.Symbol) -> sp.Poly:
+    """`p = c G` with `c > 0` an exact constant (`e`, `pi`, `sqrt(2)`...) and `G` rational: return `G`.
+
+    Dividing by a positive constant keeps every root and every sign, so the solution set and the sign conditions
+    of `p` are those of `G`. Anything else (a symbolic coefficient, an irrational ratio between coefficients) is a
+    refusal, `_Irrational` when the coefficients are plain numbers.
+    """
+    coeffs = p.all_coeffs()
+    if any(c.free_symbols for c in coeffs) or any(c.has(sp.I) for c in coeffs):
+        raise _Unsupported(
+            "Not decided: the coefficients must be rational numbers (a symbolic or complex coefficient is not "
+            "handled by the exact route)."
+        )
+    lead = next((c for c in coeffs if c != 0), None)
+    if lead is None:
+        return sp.Poly(0, x, domain=sp.ZZ)
+    positive = lead.is_positive
+    if positive is None:
+        raise _Irrational(_IRRATIONAL_REFUSAL)
+    scale = lead if positive else -lead
+    ratios = [sp.simplify(c / scale) for c in coeffs]
+    if not all(r.is_Rational for r in ratios):
+        raise _Irrational(_IRRATIONAL_REFUSAL)
+    return sp.Poly(ratios, x, domain=sp.QQ)
+
+
+_IRRATIONAL_REFUSAL = (
+    "Not decided: the coefficients must be rational numbers (an irrational coefficient is not handled by the "
+    "exact route)."
+)
 
 
 def _coeffs(p: sp.Poly) -> list[Fraction]:
@@ -966,6 +1007,10 @@ class _Read:
     params: list[sp.Symbol]
     poles1: list[sp.Expr] = field(default_factory=list)  # denominators as written, equation 1
     poles2: list[sp.Expr] = field(default_factory=list)
+    undefined1: bool = (
+        False  # a parameter value made a written denominator zero: no solutions at all
+    )
+    undefined2: bool = False
 
 
 def _clean(name: str) -> str:
@@ -1038,6 +1083,8 @@ def _reason(
 ) -> tuple[Reason, sp.Expr | None, str]:
     """`(category, the user's own factor, operation text)` for the step."""
     x = r.x
+    if (r.undefined1 or r.undefined2) and (lost or introduced):
+        return "domain_changed", None, "where an equation is defined"
     F1, F2 = sp.expand(r.lhs1 - r.rhs1), sp.expand(r.lhs2 - r.rhs2)
     nodes = _nodes(r.lhs1, r.rhs1, r.lhs2, r.rhs2)
     if multiplicity_only:
@@ -1104,27 +1151,43 @@ class _Decision:
 
 
 def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
+    try:
+        return _decide_rational(r, dom, multiplicity)
+    except _Irrational:
+        pass
+    except _Unsupported as exc:
+        return _refusal(exc)
+    try:
+        return _decide_algebraic(r, dom, multiplicity)
+    except _Unsupported as exc:
+        return _refusal(exc)
+
+
+def _refusal(exc: _Unsupported) -> _Decision:
+    return _Decision(
+        "unsupported" if exc.status is Status.UNSUPPORTED else "not_verified",
+        reason=exc.reason if exc.reason != "other" else None,
+        message=exc.message,
+        status=exc.status,
+    )
+
+
+def _decide_rational(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
     x = r.x
     F1, F2 = r.lhs1 - r.rhs1, r.lhs2 - r.rhs2
-    try:
-        e1 = _compile(F1, x, dom, multiplicity, r.poles1)
-        e2 = _compile(F2, x, dom, multiplicity, r.poles2)
-        lost = _diff(e1, e2, dom, multiplicity)
-        introduced = _diff(e2, e1, dom, multiplicity)
-        multiplicity_only = False
-        if multiplicity and (
-            (lost and lost.by_multiplicity) or (introduced and introduced.by_multiplicity)
-        ):
-            set_lost = _diff(e1, e2, dom, False)
-            set_intro = _diff(e2, e1, dom, False)
-            multiplicity_only = set_lost is None and set_intro is None
-    except _Unsupported as exc:
-        return _Decision(
-            "unsupported" if exc.status is Status.UNSUPPORTED else "not_verified",
-            reason=exc.reason if exc.reason != "other" else None,
-            message=exc.message,
-            status=exc.status,
-        )
+    if dom.is_complex and (F1.has(sp.I) or F2.has(sp.I)):
+        return _decide_gaussian(r, multiplicity)
+    e1 = _compile(F1, x, dom, multiplicity, r.poles1)
+    e2 = _compile(F2, x, dom, multiplicity, r.poles2)
+    lost = _diff(e1, e2, dom, multiplicity)
+    introduced = _diff(e2, e1, dom, multiplicity)
+    multiplicity_only = False
+    if multiplicity and (
+        (lost and lost.by_multiplicity) or (introduced and introduced.by_multiplicity)
+    ):
+        set_lost = _diff(e1, e2, dom, False)
+        set_intro = _diff(e2, e1, dom, False)
+        multiplicity_only = set_lost is None and set_intro is None
     route = {"rational": "rational_roots", "radical": "radical_squaring", "log": "log_domain"}[
         "radical"
         if "radical" in (e1.kind, e2.kind)
@@ -1179,6 +1242,322 @@ def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Constants that are not rational: algebraic coefficients (a real domain) and Gaussian rationals (the complex domain)
+
+
+def _plain_rational(F: sp.Expr, x: sp.Symbol, what: str) -> None:
+    """Refuse everything but a rational function of `x` (no root of, logarithm of or exponential of the unknown)."""
+    _rational_atoms(F, x)
+    if F.atoms(sp.log) and any(lg.has(x) for lg in F.atoms(sp.log)):
+        raise _Unsupported(f"Not decided: a logarithm is not compared with {what}.")
+    for pw in F.atoms(sp.Pow):
+        if pw.has(x) and not (pw.exp.is_Integer and not pw.exp.has(x)):
+            raise _Unsupported(
+                f"Not decided: a root or a power of the unknown is not compared with {what}."
+            )
+    if not F.is_rational_function(x):
+        raise _Unsupported(
+            "Not decided: the equation is not a polynomial or rational function of the unknown."
+        )
+
+
+def _rational_atoms(F: sp.Expr, x: sp.Symbol) -> None:
+    if F.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
+        raise _Unsupported("Not decided: the equation contains an undefined value.")
+    if F.atoms(sp.Derivative, sp.Integral, sp.Sum, sp.Product):
+        raise _Unsupported(
+            "Not decided: a derivative, integral or sum is not an equation of this kind."
+        )
+    for fn in F.atoms(sp.Function):
+        if fn.has(x) or not isinstance(fn, sp.log | sp.exp):
+            raise _Unsupported(
+                "Not decided: the equation contains a function whose solution set this check does not compare."
+            )
+
+
+def _pole_exprs(F: sp.Expr, poles: list[sp.Expr], x: sp.Symbol) -> list[sp.Expr]:
+    """Polynomials (as expressions in `x`) whose zeros the equation excludes: its denominator and every written one."""
+    d = sp.fraction(sp.together(F))[1]
+    out: list[sp.Expr] = [d]
+    for pw in F.atoms(sp.Pow):
+        if pw.exp.is_Integer and pw.exp < 0 and pw.base.has(x):
+            out += list(sp.fraction(sp.together(pw.base)))
+    still_there = {
+        pw.base for pw in F.atoms(sp.Pow) if pw.exp.is_Integer and pw.exp < 0 and pw.base.has(x)
+    }
+    for p in poles:
+        if not p.has(x):
+            continue
+        p = _rationalize_floats(p)
+        if p.is_rational_function(x):
+            out += list(sp.fraction(sp.together(p)))
+        elif p in still_there:
+            continue
+        else:
+            raise _Unsupported(_CANCELLED_REFUSAL)
+    return [e for e in out if e.has(x)]
+
+
+def _sign_of(v: sp.Expr) -> int:
+    """The exact sign of an algebraic real number: zero by its minimal polynomial, otherwise by evaluation at a
+    precision far finer than the size of any nonzero number of this size (and a cut if that does not decide)."""
+    for dps in (40, 120):
+        _tick()
+        n = sp.N(v, dps)
+        if n.has(sp.nan, sp.zoo) or n.has(sp.I):
+            raise _Unsupported("Not decided: a root is not a real number here.")
+        if abs(n) > sp.Float(10) ** (-(dps // 2)):
+            return 1 if n > 0 else -1
+    t = sp.Dummy("t")
+    try:
+        zero = sp.minimal_polynomial(v, t) == t
+    except (sp.PolynomialError, NotImplementedError, ValueError, TypeError) as exc:
+        raise _Unsupported("Not decided: a root could not be compared exactly.") from exc
+    if zero:
+        return 0
+    raise _Cut
+
+
+def _alg_equal(a: sp.Expr, b: sp.Expr) -> bool:
+    return a == b or _sign_of(a - b) == 0
+
+
+def _alg_roots(expr: sp.Expr, x: sp.Symbol) -> list[sp.Expr]:
+    """Every real root of a polynomial whose coefficients are algebraic numbers, as exact numbers.
+
+    The polynomial is factored over the field its coefficients generate: a factor of degree one has the root
+    `-b / a` in that field, a factor of higher degree is irreducible over it and must then have rational
+    coefficients (up to a scalar), so its real roots are isolated exactly over the rationals. A higher factor with
+    irrational coefficients is not handled.
+    """
+    try:
+        p = sp.Poly(expr, x, extension=True)
+    except (sp.PolynomialError, sp.CoercionFailed, NotImplementedError) as exc:
+        raise _Unsupported(_IRRATIONAL_REFUSAL) from exc
+    if p.is_zero:
+        raise _Unsupported(
+            "Not decided: an equation with irrational coefficients holds on a whole interval."
+        )
+    if p.degree() > MAX_DEGREE:
+        raise _Cut
+    _tick()
+    _, fl = p.factor_list()
+    if len(fl) > MAX_FACTORS:
+        raise _Cut
+    roots: list[sp.Expr] = []
+    for f, _m in fl:
+        if f.degree() < 1:
+            continue
+        cs = list(f.all_coeffs())
+        if any(c.has(sp.I) for c in cs):
+            raise _Unsupported(_IRRATIONAL_REFUSAL)
+        if f.degree() == 1:
+            roots.append(sp.radsimp(-cs[1] / cs[0]))
+            continue
+        ratios = [sp.simplify(c / cs[0]) for c in cs]
+        if not all(rt.is_Rational for rt in ratios):
+            raise _Unsupported(
+                "Not decided: a factor of degree two or more with irrational coefficients is not compared."
+            )
+        roots += sp.Poly(ratios, x, domain=sp.QQ).real_roots()
+    return roots
+
+
+def _alg_in_domain(v: sp.Expr, dom: _Dom) -> bool:
+    if dom.lo is not None:
+        s = _sign_of(v - sp.Rational(dom.lo.numerator, dom.lo.denominator))
+        if s < 0 or (s == 0 and not dom.lo_closed):
+            return False
+    if dom.hi is not None:
+        s = _sign_of(v - sp.Rational(dom.hi.numerator, dom.hi.denominator))
+        if s > 0 or (s == 0 and not dom.hi_closed):
+            return False
+    return True
+
+
+def _alg_solutions(F: sp.Expr, poles: list[sp.Expr], x: sp.Symbol, dom: _Dom) -> list[sp.Expr]:
+    F = _rationalize_floats(F)
+    _plain_rational(F, x, "irrational coefficients")
+    n, _d = sp.fraction(sp.together(F))
+    if not n.has(x):
+        if sp.simplify(n).is_zero is True:
+            raise _Unsupported(
+                "Not decided: an equation with irrational coefficients holds wherever it is defined, which is "
+                "not compared."
+            )
+        return []
+    candidates = [v for v in _alg_roots(n, x) if _alg_in_domain(v, dom)]
+    excluded: list[sp.Expr] = []
+    for e in _pole_exprs(F, poles, x):
+        excluded += _alg_roots(e, x)
+    out: list[sp.Expr] = []
+    for v in candidates:
+        if any(_alg_equal(v, q) for q in excluded) or any(_alg_equal(v, w) for w in out):
+            continue
+        out.append(v)
+    return out
+
+
+def _dummy_eq() -> _Eq:
+    one = sp.Poly(1, sp.Symbol("x"), domain=sp.ZZ)
+    return _Eq("rational", one, one)
+
+
+def _decide_algebraic(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
+    """Both equations as finite sets of exact real algebraic numbers (a real domain or an interval)."""
+    if dom.is_complex:
+        raise _Unsupported(
+            "Not decided: irrational coefficients are compared over the real numbers or an interval only."
+        )
+    if multiplicity:
+        raise _Unsupported(
+            "Not decided: root multiplicity is not compared when a coefficient is irrational."
+        )
+    x = r.x
+    s1 = _alg_solutions(r.lhs1 - r.rhs1, r.poles1, x, dom)
+    s2 = _alg_solutions(r.lhs2 - r.rhs2, r.poles2, x, dom)
+    lost_vals = [v for v in s1 if not any(_alg_equal(v, w) for w in s2)]
+    intro_vals = [v for v in s2 if not any(_alg_equal(v, w) for w in s1)]
+    return _finish(r, _dummy_eq(), _dummy_eq(), lost_vals, intro_vals)
+
+
+def _finish(
+    r: _Read, e1: _Eq, e2: _Eq, lost_vals: list[sp.Expr], intro_vals: list[sp.Expr]
+) -> _Decision:
+    """The decision from the exact lists of solutions of one equation that the other lacks (with confirmations)."""
+    x = r.x
+    if not lost_vals and not intro_vals:
+        return _Decision("equivalent")
+    verdict: Verdict = (
+        "neither" if lost_vals and intro_vals else "backward_only" if lost_vals else "forward_only"
+    )
+    reason, offending, operation = _reason(
+        r, e1, e2, bool(lost_vals), bool(intro_vals), False, None, None
+    )
+    dec = _Decision(verdict, reason=reason, offending=offending, operation=operation)
+    first, second = (r.lhs1, r.rhs1), (r.lhs2, r.rhs2)
+    for vals, a, b, pa, pb, lost in (
+        (lost_vals, first, second, r.poles1, r.poles2, True),
+        (intro_vals, second, first, r.poles2, r.poles1, False),
+    ):
+        if not vals:
+            continue
+        ok = _confirm(vals[0], a, b, x, pa, pb)
+        if ok is False:
+            return _Decision(
+                "not_verified",
+                message="Not decided: the exact comparison and a substitution of the solution into the two "
+                "equations disagree. This is a defect of the check, not a statement about the step.",
+                status=Status.NOT_VERIFIED,
+                contradiction=True,
+            )
+        if lost:
+            dec.lost, dec.lost_confirmed = vals[0], ok is True
+        else:
+            dec.introduced, dec.introduced_confirmed = vals[0], ok is True
+    return dec
+
+
+def _gauss_sets(
+    F: sp.Expr, poles: list[sp.Expr], x: sp.Symbol
+) -> tuple[dict[sp.Expr, sp.Poly], set[sp.Expr]]:
+    """The monic irreducible factors over the Gaussian rationals of the numerator and of everything excluded."""
+    F = _rationalize_floats(F)
+    _plain_rational(F, x, "a complex constant")
+    n, _d = sp.fraction(sp.together(F))
+
+    def factors(expr: sp.Expr) -> dict[sp.Expr, sp.Poly]:
+        try:
+            p = sp.Poly(expr, x, domain=sp.QQ_I)
+        except (sp.PolynomialError, sp.CoercionFailed) as exc:
+            raise _Unsupported(
+                "Not decided: only Gaussian rational constants (a + b i with a, b rational) are compared "
+                "over the complex numbers."
+            ) from exc
+        if p.is_zero:
+            raise _Unsupported(
+                "Not decided: the equation holds wherever it is defined, which is not compared."
+            )
+        if p.degree() > MAX_DEGREE:
+            raise _Cut
+        _tick()
+        _, fl = p.factor_list()
+        if len(fl) > MAX_FACTORS:
+            raise _Cut
+        return {sp.expand(f.monic().as_expr()): f.monic() for f, _m in fl if f.degree() >= 1}
+
+    numer = factors(n) if n.has(x) else {}
+    excluded: set[sp.Expr] = set()
+    for e in _pole_exprs(F, poles, x):
+        excluded |= set(factors(e))
+    return {k: v for k, v in numer.items() if k not in excluded}, excluded
+
+
+def _gauss_value(f: sp.Poly, x: sp.Symbol) -> sp.Expr | None:
+    cs = list(f.all_coeffs())
+    if f.degree() == 1:
+        return sp.simplify(-cs[1] / cs[0])
+    if f.degree() <= 4:
+        try:
+            found = [v for v in sp.roots(f.as_expr(), x) if v.is_number]
+        except (sp.PolynomialError, NotImplementedError):
+            return None
+        if found:
+            return min(found, key=lambda v: (abs(complex(sp.N(v, 30))), str(v)))
+    return None
+
+
+def _decide_gaussian(r: _Read, multiplicity: bool) -> _Decision:
+    """Over the complex numbers with constants `a + b i` (a, b rational): factors over `Q(i)` are compared.
+
+    Two distinct monic irreducible factors over a field have no common root, so a root of the numerator is a
+    solution exactly when its factor is not one that a denominator also has.
+    """
+    if multiplicity:
+        raise _Unsupported(
+            "Not decided: root multiplicity is not compared when a constant is complex."
+        )
+    x = r.x
+    s1, _ = _gauss_sets(r.lhs1 - r.rhs1, r.poles1, x)
+    s2, _ = _gauss_sets(r.lhs2 - r.rhs2, r.poles2, x)
+    lost = [f for k, f in s1.items() if k not in s2]
+    intro = [f for k, f in s2.items() if k not in s1]
+    if not lost and not intro:
+        return _Decision("equivalent")
+    verdict: Verdict = "neither" if lost and intro else "backward_only" if lost else "forward_only"
+    reason, offending, operation = _reason(
+        r, _dummy_eq(), _dummy_eq(), bool(lost), bool(intro), False, None, None
+    )
+    dec = _Decision(verdict, reason=reason, offending=offending, operation=operation)
+    first, second = (r.lhs1, r.rhs1), (r.lhs2, r.rhs2)
+    if lost:
+        v = _gauss_value(lost[0], x)
+        if v is not None:
+            ok = _confirm(v, first, second, x, r.poles1, r.poles2)
+            if ok is False:
+                return _contradiction()
+            dec.lost, dec.lost_confirmed = v, ok is True
+    if intro:
+        v = _gauss_value(intro[0], x)
+        if v is not None:
+            ok = _confirm(v, second, first, x, r.poles2, r.poles1)
+            if ok is False:
+                return _contradiction()
+            dec.introduced, dec.introduced_confirmed = v, ok is True
+    return dec
+
+
+def _contradiction() -> _Decision:
+    return _Decision(
+        "not_verified",
+        message="Not decided: the exact comparison and a substitution of the solution into the two "
+        "equations disagree. This is a defect of the check, not a statement about the step.",
+        status=Status.NOT_VERIFIED,
+        contradiction=True,
+    )
+
+
+# ---------------------------------------------------------------------------------------------------------
 # One parameter: cells
 
 
@@ -1205,13 +1584,16 @@ def _special_values(r: _Read, param: sp.Symbol, dom: _Dom) -> list[sp.Expr]:
             if bpow.exp.is_Integer and bpow.exp < 0 and bpow.base.has(x):
                 bn, bd = sp.fraction(sp.together(bpow.base))
                 polys += [sp.Poly(bn, x), sp.Poly(bd, x)]
+    param_exprs: list[sp.Expr] = []
     for pole in (*r.poles1, *r.poles2):
+        if param in pole.free_symbols and not pole.has(x):
+            param_exprs += list(sp.fraction(sp.together(pole)))
         if pole.has(x) and pole.is_rational_function(x):
             pn, pd = sp.fraction(sp.together(pole))
             polys += [sp.Poly(pn, x), sp.Poly(pd, x)]
         elif pole.has(x):
             raise _Unsupported(_CANCELLED_REFUSAL)
-    exprs: list[sp.Expr] = []
+    exprs: list[sp.Expr] = list(param_exprs)
     for p in polys:
         exprs += [c for c in p.all_coeffs()]
         if p.degree() >= 2:
@@ -1299,22 +1681,22 @@ def _parameter_cells(
         _tick()
         poles1 = [p.subs(param, value) for p in r.poles1]
         poles2 = [p.subs(param, value) for p in r.poles2]
-        if any(p.is_zero is True or p.has(sp.zoo, sp.nan) for p in (*poles1, *poles2)):
-            return _Decision(
-                "not_verified",
-                message="Not decided: for this value of the parameter a denominator of your equation is "
-                "zero, so the equation is not defined for it.",
-                status=Status.NOT_VERIFIED,
-            )
+
+        def undefined(poles: list[sp.Expr]) -> bool:
+            return any(p.is_zero is True or p.has(sp.zoo, sp.nan) for p in poles)
+
+        u1, u2 = undefined(poles1), undefined(poles2)
         sub = _Read(
-            r.lhs1.subs(param, value),
-            r.rhs1.subs(param, value),
-            r.lhs2.subs(param, value),
-            r.rhs2.subs(param, value),
+            sp.Integer(1) if u1 else r.lhs1.subs(param, value),
+            sp.Integer(0) if u1 else r.rhs1.subs(param, value),
+            sp.Integer(1) if u2 else r.lhs2.subs(param, value),
+            sp.Integer(0) if u2 else r.rhs2.subs(param, value),
             r.x,
             [],
-            [p for p in poles1 if p.free_symbols],
-            [p for p in poles2 if p.free_symbols],
+            [] if u1 else [p for p in poles1 if p.free_symbols],
+            [] if u2 else [p for p in poles2 if p.free_symbols],
+            u1,
+            u2,
         )
         return _decide(sub, dom, multiplicity)
 
@@ -1400,8 +1782,14 @@ def _domain_from(
             )
         flo = None if lo is None else _frac(lo)
         fhi = None if hi is None else _frac(hi)
-        if flo is not None and fhi is not None and (flo > fhi or (flo == fhi)):
-            return _failure(Status.PARSE_ERROR, "The interval is empty or a single point.")
+        if (
+            flo is not None
+            and fhi is not None
+            and (
+                flo > fhi or (flo == fhi and not (interval.lower_closed and interval.upper_closed))
+            )
+        ):
+            return _failure(Status.PARSE_ERROR, "The interval is empty.")
         dom = _Dom(
             "interval",
             flo,
@@ -1538,6 +1926,8 @@ def _check(
         "domain": step_domain,
     }
     if x is None:
+        if not symbols:
+            return _constant_equations(lhs1, rhs1, lhs2, rhs2, base)
         return _failure(
             Status.PARSE_ERROR, f"The unknown `{var}` does not occur in either equation.", **base
         )
@@ -1585,6 +1975,52 @@ def _check(
     return _result_of(dec, read, base)
 
 
+def _constant_equations(
+    lhs1: sp.Expr, rhs1: sp.Expr, lhs2: sp.Expr, rhs2: sp.Expr, base: dict[str, Any]
+) -> EquationStepResult:
+    """The unknown occurs in neither equation as written: each is true for every value or for none."""
+    truth: list[bool] = []
+    for lhs, rhs in ((lhs1, rhs1), (lhs2, rhs2)):
+        diff = lhs - rhs
+        if diff.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
+            return _failure(
+                Status.NOT_VERIFIED,
+                "Not decided: an equation contains an undefined value.",
+                verdict="not_verified",
+                **base,
+            )
+        zero = sp.simplify(diff).is_zero
+        if zero is None:
+            return _failure(
+                Status.NOT_VERIFIED,
+                "Not decided: whether a constant equation is true is not decided exactly.",
+                verdict="not_verified",
+                **base,
+            )
+        truth.append(bool(zero))
+    # a true constant equation is solved by every value of the unknown, a false one by none
+    verdict: Verdict = (
+        "equivalent" if truth[0] == truth[1] else "backward_only" if truth[0] else "forward_only"
+    )
+    message = (
+        VERDICT_TEXT[verdict]
+        if verdict == "equivalent"
+        else (VERDICT_TEXT[verdict] + " " + REASON_TEXT["other"])
+    )
+    return EquationStepResult(
+        status=Status.OK,
+        verdict=verdict,
+        reason=None if verdict == "equivalent" else "other",
+        route="rational_roots",
+        solution_lost=True if verdict == "backward_only" else None,
+        solution_introduced=True if verdict == "forward_only" else None,
+        message=message
+        + " The unknown occurs in neither equation as written."
+        + EQUATION_NOT_EXPRESSION,
+        **base,
+    )
+
+
 def _result_of(dec: _Decision, read: _Read, base: dict[str, Any]) -> EquationStepResult:
     verdict = dec.verdict
     if verdict in ("not_verified", "unsupported"):
@@ -1603,6 +2039,10 @@ def _result_of(dec: _Decision, read: _Read, base: dict[str, Any]) -> EquationSte
     elif multiplicity_only:
         message = MULTIPLICITY_TEXT[verdict]
     else:
+        if dec.reason == "domain_changed":
+            reason_text = (
+                DOMAIN_LOG_TEXT if dec.operation == "a logarithm's domain" else DOMAIN_POLE_TEXT
+            )
         message = VERDICT_TEXT[verdict] + " " + reason_text
         if offending:
             message += (
@@ -1628,7 +2068,7 @@ def _result_of(dec: _Decision, read: _Read, base: dict[str, Any]) -> EquationSte
         if multiplicity_only
         else (dec.introduced_confirmed if verdict in ("forward_only", "neither") else None),
         witness=witness if (witness.lost or witness.introduced) else None,
-        notes=dec.notes,
+        notes=list(dict.fromkeys(dec.notes)),
         message=message + EQUATION_NOT_EXPRESSION,
         **base,
     )

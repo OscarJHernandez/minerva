@@ -119,3 +119,32 @@ def test_a_multiplicity_only_change_says_so_in_chat(ctx: ToolContext) -> None:
     )
     assert "multiplicity_changed" in out.for_model
     assert "was lost" not in str(out.card.data["message"])
+
+
+def test_an_irrational_lost_root_is_withheld_unless_asked(ctx: ToolContext) -> None:
+    # x^2 = 2 has the solutions +-sqrt2; x = sqrt2 loses -sqrt2 (hand-derived)
+    args = {"before": "x^2 = 2", "after": r"x = \sqrt{2}", "variable": "x", "domain": "real"}
+    out = execute("check_equation_step", args, ctx)
+    assert out.status == "ok" and "verdict=backward_only" in out.for_model
+    assert "withheld" in out.for_model and "- \\sqrt{2}" not in out.for_model
+    assert out.card.data["witness"] is None
+    shown = execute("check_equation_step", {**args, "show_witness": True}, ctx)
+    assert shown.card.data["witness"]["lost"] == "- \\sqrt{2}"
+
+
+def test_a_parameter_that_zeroes_a_denominator_is_conditional(ctx: ToolContext) -> None:
+    # x/a = 1 -> x = a: equivalent for a != 0; at a = 0 the first equation has no solution and x = 0 has one
+    args = {
+        "before": "x/a = 1",
+        "after": "x = a",
+        "variable": "x",
+        "domain": "real",
+        "parameters": {"a": ["real"]},
+    }
+    out = execute("check_equation_step", args, ctx)
+    assert out.status == "ok" and "verdict=conditional" in out.for_model
+    assert [c["verdict"] for c in out.card.data["parameter_cases"]] == [
+        "equivalent",
+        "forward_only",
+        "equivalent",
+    ]

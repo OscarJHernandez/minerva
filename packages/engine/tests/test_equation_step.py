@@ -357,5 +357,202 @@ def test_e_is_eulers_number_unless_declared(engine) -> None:  # type: ignore[no-
     # a rational-coefficient equation with e as a declared parameter is still a parameter
     declared = run(engine, "e*x=e", "x=1", parameters={"e": ["positive"]})
     assert declared.verdict == "equivalent"
-    # and the transcendental coefficient is not decided exactly
-    assert run(engine, "e*x=e", "x=1").verdict in ("not_verified", "unsupported")
+    # a transcendental common factor is cleared exactly (e is a positive constant): e x = e has S = {1}
+    # (the earlier limitation "not decided" is lifted, see test_exact_constants_*)
+    assert run(engine, "e*x=e", "x=1").verdict == "equivalent"
+
+
+# ---------------------------------------------------------------------------------------------------------
+# QA round 2: a parameter that zeroes a written denominator, exact constants, constant equations, a single
+# point domain, the wording of a domain change.
+
+
+def _cases(result: EquationStepResult) -> list[tuple[str, str]]:
+    return [(c.condition_latex, c.verdict) for c in result.parameter_cases]
+
+
+def test_a_parameter_that_zeroes_a_written_denominator_is_a_case(engine) -> None:  # type: ignore[no-untyped-def]
+    # x/a = 1: for a != 0 the solution is x = a, the same as x = a. For a = 0 the first equation is undefined
+    # (no solution) while x = 0 has the solution 0: the second has an extra solution, forward_only.
+    for before in ("x/a=1", "(a x)/a=1"):
+        after = "x=a" if before == "x/a=1" else "x=1"
+        res = run(engine, before, after, parameters={"a": ["real"]})
+        assert res.verdict == "conditional", before
+        assert _cases(res) == [
+            ("a \\in (-\\infty, 0)", "equivalent"),
+            ("a = 0", "forward_only"),
+            ("a \\in (0, \\infty)", "equivalent"),
+        ]
+    # a declared nonzero (or positive) parameter has no degenerate case
+    assert run(engine, "x/a=1", "x=a", parameters={"a": ["positive"]}).verdict == "equivalent"
+
+
+def test_a_parameter_case_where_both_equations_are_undefined(engine) -> None:  # type: ignore[no-untyped-def]
+    # x/a = 1 has S = {a}, x/a = 2 has S = {2a} for a != 0 (neither: they differ unless a = 0); at a = 0 both
+    # are undefined, so both are empty and equivalent.
+    res = run(engine, "x/a=1", "x/a=2", parameters={"a": ["real"]})
+    assert res.verdict == "conditional"
+    assert _cases(res) == [
+        ("a \\in (-\\infty, 0)", "neither"),
+        ("a = 0", "equivalent"),
+        ("a \\in (0, \\infty)", "neither"),
+    ]
+
+
+def test_a_wrong_twin_of_the_parameter_step_is_still_rejected(engine) -> None:  # type: ignore[no-untyped-def]
+    # x/a = 1 -> x = 1: S1 = {a}, S2 = {1}; equal only at a = 1; at a = 0 S1 is empty and S2 = {1}.
+    res = run(engine, "x/a=1", "x=1", parameters={"a": ["real"]})
+    assert res.verdict == "conditional"
+    assert _cases(res) == [
+        ("a \\in (-\\infty, 0)", "neither"),
+        ("a = 0", "forward_only"),
+        ("a \\in (0, 1)", "neither"),
+        ("a = 1", "equivalent"),
+        ("a \\in (1, \\infty)", "neither"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "verdict"),
+    [
+        # e x = e: S = {1} (e > 0); x = 1: S = {1}.
+        (r"\mathrm{e}x=\mathrm{e}", "x=1", "equivalent"),
+        # wrong twin: x = 2 has S = {2}, disjoint from {1}.
+        (r"\mathrm{e}x=\mathrm{e}", "x=2", "neither"),
+        # pi x = pi^2: S = {pi}; x = pi: S = {pi}.
+        (r"\pi x=\pi^2", r"x=\pi", "equivalent"),
+        (r"\pi x=\pi^2", "x=1", "neither"),
+        # x^2 = 2: S = {-sqrt2, sqrt2}; x = sqrt2 loses -sqrt2.
+        ("x^2=2", r"x=\sqrt{2}", "backward_only"),
+        ("x^2=2", r"x=-\sqrt{2}", "backward_only"),
+        # (x - sqrt2)(x + sqrt2) = x^2 - 2.
+        ("x^2-2=0", r"(x-\sqrt{2})(x+\sqrt{2})=0", "equivalent"),
+        # x^2 = 3 has S = {+-sqrt3}: disjoint from {sqrt2}.
+        ("x^2=3", r"x=\sqrt{2}", "neither"),
+        # x^2 - 2x - 1 = (x - 1)^2 - 2: roots 1 +- sqrt2.
+        ("x^2-2x-1=0", r"x=1+\sqrt{2}", "backward_only"),
+        # x^4 = 2: real roots +-2^(1/4).
+        ("x^4=2", r"x=2^{1/4}", "backward_only"),
+        # (x - sqrt2)/(x^2 - 2): the numerator root sqrt2 is a pole (x^2-2 = 0 there): S is empty.
+        (r"(x-\sqrt{2})/(x^2-2)=0", "1=0", "equivalent"),
+    ],
+)
+def test_exact_constants_are_decided_exactly(engine, before, after, verdict) -> None:  # type: ignore[no-untyped-def]
+    res = run(engine, before, after)
+    assert res.status is Status.OK
+    assert res.verdict == verdict
+
+
+def test_an_irrational_root_is_the_lost_witness(engine) -> None:  # type: ignore[no-untyped-def]
+    res = run(engine, "x^2=2", r"x=\sqrt{2}", show_witness=True)
+    assert res.verdict == "backward_only" and res.solution_lost is True
+    assert res.witness is not None and res.witness.lost == "- \\sqrt{2}"
+    assert run(engine, "x^2=2", r"x=\sqrt{2}").witness is None
+
+
+def test_irrational_roots_respect_the_domain(engine) -> None:  # type: ignore[no-untyped-def]
+    # on [0, 2] only sqrt2 (> 0) is a solution of x^2 = 2, so x = sqrt2 is equivalent there; sqrt2 < 2.
+    assert (
+        run(engine, "x^2=2", r"x=\sqrt{2}", None, interval=interval("0", "2")).verdict
+        == "equivalent"
+    )
+    # on [0, 1] both are empty (sqrt2 > 1)
+    assert (
+        run(engine, "x^2=2", r"x=\sqrt{2}", None, interval=interval("0", "1")).verdict
+        == "equivalent"
+    )
+
+
+def test_an_undecidable_irrational_factor_is_not_verified(engine) -> None:  # type: ignore[no-untyped-def]
+    # x^2 - sqrt2 is irreducible over Q(sqrt2) with an irrational coefficient: not compared, never guessed.
+    res = run(engine, r"x^4=2", r"x^2=\sqrt{2}")
+    assert res.verdict == "not_verified" and res.status is Status.NOT_VERIFIED
+    assert run(engine, "x^2=2", r"x=\sqrt{2}", multiplicity=True).verdict in (
+        "not_verified",
+        "unsupported",
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "verdict"),
+    [
+        ("1=1", "2=2", "equivalent"),  # both true for every x
+        ("2=3", "2=3", "equivalent"),  # both false: no solution
+        ("x^{0}=1", "1=1", "equivalent"),  # x^0 = 1
+        ("1=1", "2=3", "backward_only"),  # all x -> none: every solution lost
+        ("2=3", "1=1", "forward_only"),  # none -> all x: all are extra
+    ],
+)
+def test_constant_equations_compare_their_truth(engine, before, after, verdict) -> None:  # type: ignore[no-untyped-def]
+    res = run(engine, before, after)
+    assert res.status is Status.OK and res.verdict == verdict
+
+
+def test_the_unknown_missing_but_another_symbol_present_is_still_an_error(engine) -> None:  # type: ignore[no-untyped-def]
+    assert run(engine, "y=1", "y=2").status is Status.PARSE_ERROR
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "verdict"),
+    [
+        # over C: x^2 = -1 has S = {i, -i}; x = i loses -i.
+        ("x^2=-1", r"x=\mathrm{i}", "backward_only"),
+        ("x^2=-1", "x^2+1=0", "equivalent"),
+        ("x^2=-1", r"(x-\mathrm{i})(x+\mathrm{i})=0", "equivalent"),
+        # wrong twin: x = 2i is not a solution of x^2 = -1 (it solves x^2 = -4): disjoint.
+        ("x^2=-1", r"x=2\mathrm{i}", "neither"),
+        # (x - i)/(x^2 + 1): i is a pole (x^2+1 = (x-i)(x+i)), so S is empty.
+        (r"(x-\mathrm{i})/(x^2+1)=0", "1=0", "equivalent"),
+        # x^2 = -4: S = {2i, -2i}; x = 2i loses -2i.
+        ("x^2=-4", r"x=2\mathrm{i}", "backward_only"),
+    ],
+)
+def test_gaussian_constants_over_the_complex_numbers(engine, before, after, verdict) -> None:  # type: ignore[no-untyped-def]
+    res = run(engine, before, after, "complex")
+    assert res.status is Status.OK and res.verdict == verdict
+
+
+def test_a_complex_constant_over_the_reals_is_still_refused(engine) -> None:  # type: ignore[no-untyped-def]
+    assert run(engine, "x^2=-1", r"x=\mathrm{i}").verdict == "not_verified"
+
+
+def test_a_single_point_interval_is_a_domain(engine) -> None:  # type: ignore[no-untyped-def]
+    # on [2, 2] the domain is {2}: x^2 = 4 and x = 2 both have S = {2}; x = -2 has S = {} (the loss of 2).
+    assert run(engine, "x^2=4", "x=2", None, interval=interval("2", "2")).verdict == "equivalent"
+    lost = run(engine, "x^2=4", "x=-2", None, interval=interval("2", "2"))
+    assert lost.verdict == "backward_only"
+    # a half-open single point is empty
+    res = run(engine, "x^2=4", "x=2", None, interval=interval("2", "2", closed=False))
+    assert res.status is Status.PARSE_ERROR
+
+
+def test_domain_changed_is_worded_for_its_cause(engine) -> None:  # type: ignore[no-untyped-def]
+    res = run(
+        engine, "1/x=1/x", "x=x"
+    )  # x = 0 is introduced: the first equation is undefined there
+    assert res.reason == "domain_changed"
+    assert "denominator" in res.message and "logarithm" not in res.message
+    log = run(engine, "\\log(x^2)=0", "2\\log(x)=0")
+    assert log.reason == "domain_changed"
+    assert "logarithm" in log.message and "denominator" not in log.message
+
+
+def test_the_logarithm_note_appears_once(engine) -> None:  # type: ignore[no-untyped-def]
+    res = run(engine, "\\log(x^2)=0", "2\\log(x)=0")
+    assert len(res.notes) == len(set(res.notes)) and res.notes
+
+
+# Known limits, kept as strict xfails with their defect ids (docs/verification-defects.md): fixing one must
+# promote the row.
+@pytest.mark.xfail(
+    strict=True, reason="E-001: the parser cancels sqrt(x)*sqrt(x) before it is read"
+)
+def test_known_limit_cancelled_root_product(engine) -> None:  # type: ignore[no-untyped-def]
+    # S1 = [0, inf) (sqrt x needs x >= 0), S2 = R: the second has extra solutions.
+    assert run(engine, r"\sqrt{x}\sqrt{x}=x", "x=x").verdict == "forward_only"
+
+
+@pytest.mark.xfail(strict=True, reason="E-002: sqrt(x^2) is read as |x|, which is not compared")
+def test_known_limit_sqrt_of_square(engine) -> None:  # type: ignore[no-untyped-def]
+    # S1 = {x : |x| = x} = [0, inf), S2 = R.
+    assert run(engine, r"\sqrt{x^2}=x", "x=x").verdict == "forward_only"
