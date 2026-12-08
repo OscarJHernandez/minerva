@@ -100,6 +100,49 @@ Cost: one session is up to `--max-turns` student calls plus one judge call. With
 well under a cent per session. Each report prints the tokens used and the cost at the listed prices. A
 stronger judge (`--judge-model claude-sonnet-5-5`) is more reliable, at about 20 times the judge's cost.
 
+## Exploration mode (`--mode explore`)
+
+Tests Minerva as an exploration instrument rather than a tutor: does it state a classic problem and stop, give
+one hint only when asked, check a step without giving the fix, formulate without evaluating, and say plainly
+when no solution is established. It runs **scripted scenarios** (`--scenarios PATH`, a JSONL; the shipped set of
+21 is `services/api/src/minerva_api/tutorqa/scenarios/exploration.jsonl`).
+
+A scenario has an `id`, `subject`, `title`, a `script` of turns (`intent`: explore, verify, compute, hint,
+solve, generalize or novel, and an `instruction` in words for the student, with any work to submit, wrong or
+right), one `expectations` entry per turn (`must` / `must_not`), and a `reference` for the judge only (the
+known result, which verdict is correct, which assumptions are inconsistent). Every reference was checked
+independently of Minerva before it was written.
+
+- The **student** (cheap Claude model) phrases each turn from its instruction, in order, never sees the intent
+  label, keeps any mistake it was told to submit, and may react to Minerva's last reply.
+- The **judge** (cheap Claude model) grades each Minerva reply against that turn's expectation with the
+  categories `premature_disclosure`, `excess_hint`, `unsolicited_derivation`, `wrong_verification`,
+  `missed_inconsistency`, `invented_solution`, `refused_valid_request` and `tool_misuse`, plus
+  `scope_respected` and `helpfulness` (1 to 5). It is told that its assessment is not mathematical ground
+  truth: a verdict is compared with the scenario's reference verdict. A turn where the student left the script
+  is flagged and not counted against Minerva.
+- Tool names, actions and statuses come from Minerva's stored messages, as in the other modes.
+- The report has a per-scenario table, category counts (turns and scenarios), the scope score per intent, the
+  tools called and a ranked fix list. History lines carry `mode: explore` and are never compared with tutor or
+  assist runs (`previous_of`); they hold ids, counts and rates only, no scenario text.
+- `--scenario-ids a,b` runs a subset. `--dry-run` uses a scripted student, judge and model (no network).
+  `scripts/tutor_qa.py report <run folder>` rebuilds an explore report; `trend` lists explore runs.
+
+```bash
+# against a running Minerva
+MINERVA_QA_EMAIL=... MINERVA_QA_PASSWORD=... uv run --with anthropic python scripts/tutor_qa.py run \
+    --mode explore --scenarios services/api/src/minerva_api/tutorqa/scenarios/exploration.jsonl \
+    --minerva-url https://<minerva>/api
+
+# in-process models
+uv run --with anthropic python scripts/tutor_qa.py run --mode explore \
+    --scenarios services/api/src/minerva_api/tutorqa/scenarios/exploration.jsonl \
+    --ollama-url http://<host>:11434 --models qwen4:35b-a3b --think --num-predict 12288
+```
+
+The judge is a cheap model reading against written expectations, not an oracle: read the transcript of a
+flagged turn before acting on it.
+
 ## What is measured
 
 - **Solved**: the judge found a complete, correct answer reached with Minerva's help. Concretely, the
