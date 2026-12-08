@@ -857,7 +857,7 @@ def test_a_length_limit_with_a_tool_call_is_not_an_output_limit(ctx: ToolContext
 
 
 def test_a_handbook_search_for_something_it_does_not_cover_says_so(ctx: ToolContext) -> None:
-    out = execute("search_handbook", {"query": "curve of fastest descent"}, ctx)
+    out = execute("search_handbook", {"query": "flowering of orchids"}, ctx)
     assert out.status == "no_results" and out.card.data["entries"] == []
     assert "may simply not cover it" in out.for_model and out.known_latex == []
     # a query that the handbook does cover still returns its entries

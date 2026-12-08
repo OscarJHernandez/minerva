@@ -3,7 +3,8 @@ hints:
 - Energy conservation gives the speed as a function of depth only.
 - After writing the time as an integral of a function of $y$ and $y'$ (or of the curve's parameters) notice
   which variable is absent; that yields a conserved quantity.
-- Introduce the angle between the tangent and the vertical. The conserved quantity says that the sine
-  of that angle divided by the speed is constant, much like a law from geometrical optics.
-- Parametrize by that angle (or by twice it), integrate $dx$ and $dy$, and fix the single remaining scale
-  parameter by demanding the curve pass through $B$.
+- Express the conserved quantity through the angle between the tangent and the vertical. The resulting relation
+  between that angle and the speed has the same shape as a law of geometrical optics for light in a medium
+  whose index changes with depth.
+- 'Use that angle as the parameter: write $dx$ and $dy$ in terms of it, integrate, and fix the single remaining
+  scale parameter by demanding the curve pass through $B$.'

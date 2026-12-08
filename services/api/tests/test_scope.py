@@ -567,3 +567,65 @@ def test_a_check_of_the_users_step_gets_the_verdict_note(base: ToolContext) -> N
     run(llm, base, "Can you check whether my step x^2 - 1 = (x-1)(x+1) is right?")
     tool_messages = [m for m in llm.seen[-1] if m.get("role") == "tool"]
     assert tool_messages and VERIFY_NOTE in tool_messages[-1]["content"]
+
+
+# --- the handbook is not a way around the guard ----------------------------------------------------------------
+TAUTO = "tautochrone_classical"
+EXPLORE_TAUTO = "Let's explore the classical tautochrone problem."
+TAUTO_STATEMENT = call("classic_problem", {"action": "statement", "problem": TAUTO})
+
+
+def test_a_handbook_card_that_would_reveal_is_withheld(base: ToolContext) -> None:
+    # `mech.cycloid_arc_length` names the curve and states s^2 = 8 a y: a card is shown as it is, so the
+    # reply guard alone would never see it.
+    llm = ReplayLLM(
+        [
+            TAUTO_STATEMENT,
+            call("get_entry", {"id": "mech.cycloid_arc_length"}),
+            say("The handbook has the following entry, shown above."),
+        ]
+    )
+    msg, events = run(llm, base, EXPLORE_TAUTO)
+    cards = [e["data"] for e in events if e["event"] == "card" and e["data"]["tool"] == "get_entry"]
+    assert cards and cards[0]["type"] == "error"
+    assert "cycloid" not in str(cards).lower() and "8a" not in str(cards).replace(" ", "")
+    assert "cycloid" not in str(msg["debug"]).lower()
+
+
+def test_a_handbook_search_that_would_reveal_is_withheld(base: ToolContext) -> None:
+    llm = ReplayLLM(
+        [
+            TAUTO_STATEMENT,
+            call("search_handbook", {"query": "cycloid arc length"}),
+            say("A hint or the solution is available on request."),
+        ]
+    )
+    _msg, events = run(llm, base, EXPLORE_TAUTO)
+    cards = [
+        e["data"] for e in events if e["event"] == "card" and e["data"]["tool"] == "search_handbook"
+    ]
+    assert cards and cards[0]["type"] == "error"
+    assert "cycloid" not in str(cards).lower()
+
+
+def test_a_reply_quoting_the_cycloid_entry_is_held(base: ToolContext) -> None:
+    llm = ReplayLLM(
+        [
+            TAUTO_STATEMENT,
+            say("By the handbook, $s = 4a\\sin(\\theta/2)$ on the cycloid, so $s^2 = 8ay$."),
+            say("It is a cycloid with s^2 = 8 a y."),
+        ]
+    )
+    msg, events = run(llm, base, EXPLORE_TAUTO)
+    assert shown(events) == HELD_BACK_STATEMENT
+    assert msg["debug"]["disclosure_guard"] >= 1
+
+
+def test_the_cycloid_entry_matches_markers_until_the_solution_is_delivered(
+    base: ToolContext,
+) -> None:
+    text = "Cycloid arc length: s = 4a sin(theta/2), s^2 = 8 a y"
+    early = ExplorationState(frozenset({TAUTO}))
+    late = ExplorationState(frozenset({TAUTO}), solutions=frozenset({TAUTO}))
+    assert violated_markers(text, early, [], disclosure_markers) >= 1
+    assert violated_markers(text, late, [], disclosure_markers) == 0

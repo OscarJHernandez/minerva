@@ -43,6 +43,7 @@ from .events import (
     TurnDebug,
 )
 from .evidence import measured_verify_ms
+from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
 from .params import EffectiveParams
@@ -1636,6 +1637,13 @@ async def _run_turn(
                         output.error_site = error_fields(
                             exc
                         )  # class and location, never the message
+                    if (
+                        call.name in HANDBOOK_TOOLS
+                        and output.status == "ok"
+                        and disclosure_hits(handbook_text(output)) > 0
+                    ):
+                        # a handbook card goes to the user as it is: the reply guard never sees it
+                        output = handbook_withheld(call.name)
                     if not timed_out:
                         seen[key] = call_id  # a call that never finished has no result to point to
                         if recovered_key is not None:
