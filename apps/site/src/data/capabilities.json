@@ -8932,6 +8932,248 @@
       ]
     },
     {
+      "id": "integral-transforms",
+      "title": "Abel equations, fractional calculus, Laplace transforms and convolution",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default. SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees at sampled points. Given a candidate, the operation only checks the user's own result against the defining relation (agrees, disagrees, undecided) and never reveals the correct formula.",
+      "limits": [
+        "The check is numerical evidence (\"checked numerically\"), never a proof.",
+        "Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.",
+        "Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.",
+        "Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused."
+      ],
+      "examples": [
+        {
+          "id": "integral-transform-abel-check",
+          "title": "Checking a candidate Abel inversion without being given the answer",
+          "op": "integral_transform",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Function",
+              "source": "c",
+              "syntax": "latex"
+            },
+            {
+              "label": "Candidate",
+              "source": "\\frac{c}{\\sqrt{u}}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "c positive",
+          "outputs": [],
+          "checks": [
+            "verdict: disagrees"
+          ],
+          "notes": [
+            "The candidate does not satisfy the defining relation at the points listed; no result is shown.",
+            "The function is singular at the lower terminal (about (u - a)^(-0.5)); the singularity is integrable."
+          ]
+        },
+        {
+          "id": "integral-transform-half-integral",
+          "title": "A Riemann-Liouville half-integral of 1",
+          "op": "integral_transform",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Function",
+              "source": "1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "\\frac{2 \\sqrt{x}}{\\sqrt{\\pi}}"
+            }
+          ],
+          "checks": [
+            "quadrature at 4 points, max relative difference 4.63e-18"
+          ],
+          "notes": [
+            "Checked numerically at 4 points against the defining integral (max relative difference 4.63e-18); not a proof."
+          ]
+        },
+        {
+          "id": "integral-transform-kind-missing",
+          "title": "A half-derivative needs its kind stated (Riemann-Liouville or Caputo)",
+          "op": "integral_transform",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Function",
+              "source": "t",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "For a non-integer order the Riemann-Liouville and Caputo derivatives differ: say which one you mean."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "curve-motion",
+      "title": "Motion from rest along a proposed curve",
+      "status": "available",
+      "group": "physics",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "A point mass released from rest on a frictionless curve the user proposes, in a conservative potential and a metric the user gives (Euclidean in Cartesian coordinates when none is given). Arc length, the descent time integral as a formulation that is not evaluated, a verified descent time, the descent times from several starts to the same end (evidence for or against isochrony on those starts) and a ranking of up to four candidate curves that share their endpoints. A time is shown only if two legs that do not share a route agree: quadrature of the formulation and the integrated equation of motion. It is a laboratory instrument: it does not know any named curve, never proposes one and never says that a curve is optimal.",
+      "limits": [
+        "The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).",
+        "Times are \"checked numerically\" and are facts about the proposed curve, never about other curves; \"fastest of these candidates\" is a ranking of the curves given. \"Consistent with isochrony\" is evidence on the sampled starts, not a proof.",
+        "Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates."
+      ],
+      "examples": [
+        {
+          "id": "curve-motion-incline",
+          "title": "Descent time of a straight incline in uniform gravity, two independent legs",
+          "op": "curve_motion",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "-u",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "g*y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "T from 0",
+              "latex": "T \\approx 2.0"
+            }
+          ],
+          "checks": [
+            "forms against original input: passed",
+            "energy admissible: passed",
+            "quadrature of formulation: passed",
+            "equation of motion: passed"
+          ],
+          "notes": [
+            "Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion)."
+          ]
+        },
+        {
+          "id": "curve-motion-not-isochronous",
+          "title": "A circle arc in uniform gravity is not isochronous",
+          "op": "curve_motion",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "sin(t)",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "-cos(t)",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "T from \\frac{\\pi}{6}",
+              "latex": "T \\approx 1.5981420021"
+            },
+            {
+              "label": "T from \\frac{\\pi}{3}",
+              "latex": "T \\approx 1.6857503548"
+            },
+            {
+              "label": "T from \\frac{\\pi}{2}",
+              "latex": "T \\approx 1.8540746773"
+            }
+          ],
+          "checks": [
+            "legs agree start 1: passed",
+            "legs agree start 2: passed",
+            "legs agree start 3: passed"
+          ],
+          "notes": [
+            "The times differ: relative spread 1.380e-01, from 1.598142002 to 1.854074677. This curve is not isochronous for these starts and this end.",
+            "verdict: not_isochronous"
+          ]
+        },
+        {
+          "id": "curve-motion-uphill-refused",
+          "title": "A curve that climbs first cannot be followed from rest",
+          "op": "curve_motion",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "released from rest at the start the mass cannot reach every point of the interval: V(q(p)) is not below V(q(start)) there",
+            "reason: energy_not_sufficient"
+          ]
+        }
+      ]
+    },
+    {
       "id": "unit-finding",
       "title": "Units of a quantity",
       "status": "available",

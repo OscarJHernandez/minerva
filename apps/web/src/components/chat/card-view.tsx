@@ -34,7 +34,10 @@ import { PlotCard } from "./plot-card";
 import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
 import { AlgebraicCard } from "./algebraic-card";
+import { CurveMotionCard } from "./curve-motion-card";
+import { IntegralTransformCard } from "./integral-transform-card";
 import { LimitCard } from "./limit-card";
+import { ProblemCard } from "./problem-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
 import { InequalityCard } from "./inequality-card";
@@ -242,8 +245,14 @@ function CardContent({ card }: { card: Card }) {
       );
     case "algebraic":
       return <AlgebraicCard report={card.data} />;
+    case "integral_transform":
+      return <IntegralTransformCard report={card.data} />;
+    case "curve_motion":
+      return <CurveMotionCard report={card.data} />;
     case "limit":
       return <LimitCard report={card.data} />;
+    case "problem":
+      return <ProblemCard card={card.data} title={card.title} />;
     case "solve":
       return <SolveCard report={card.data.report} methods={card.data.methods} />;
     case "lagrangian":

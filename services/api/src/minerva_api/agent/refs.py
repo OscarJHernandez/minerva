@@ -67,6 +67,9 @@ REFERENCEABLE_TOOLS = frozenset(
 # that is numbered (`@eN`, a name, no restrictions to carry); a follow-up sends the polynomial or the numbers again.
 # `limit` is NOT referenceable: its value is a numerically checked statement about one variable, point and direction,
 # and a bare `@rN` of `1/2` or `\infty` would drop all three; a follow-up re-sends the expression and the point.
+# `integral_transform` and `curve_motion` are NOT referenceable: a result holds only for the order, lower terminal and
+# kind (or the curve, potential and metric) the user chose, which a bare `@rN` would drop; the verified closed form is
+# numbered as a name (`card_equations.SINGLE_RESULT`) and a follow-up re-sends the function and the user's choices.
 # `plot` is NOT referenceable: a picture of samples has no result expression, and its curves hold their expression in a
 # nested field that reference resolution does not read; a follow-up re-sends the expression or the family itself.
 # `evaluate_numeric` is NOT referenceable: its value is a number computed from the user's numbers (numbered as a name

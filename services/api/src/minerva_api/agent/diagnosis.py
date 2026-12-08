@@ -26,6 +26,7 @@ STAGE_OF_CATEGORY: dict[str, str] = {
     "not_verified": "verifier",  # a candidate failed its independent check
     "limit_reached": "orchestrator",  # a turn or tool budget stopped the call
     "needs_user_choice": "orchestrator",
+    "not_requested": "orchestrator",
     "timeout": "infrastructure",
     "resource_limit": "infrastructure",
     "sandbox_killed": "infrastructure",

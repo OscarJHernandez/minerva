@@ -54,6 +54,7 @@ EVENTS = {
     "agent.routed",
     "agent.stopped",
     "agent.completed",
+    "agent.disclosure",
 }
 
 
@@ -363,6 +364,7 @@ def test_one_trace_id_joins_the_header_the_stream_the_stored_message_and_the_log
     assert {r["event"] for r in logged} >= EVENTS - {
         "agent.retry",
         "agent.routed",
+        "agent.disclosure",
         "tool.failed",
         "tool.declined",
     }

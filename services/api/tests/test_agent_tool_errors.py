@@ -125,7 +125,13 @@ def test_an_unchanged_result_says_it_is_the_answer(ctx: ToolContext) -> None:
 
 
 def test_definite_answers_are_not_a_stuck_loop(ctx: ToolContext) -> None:
-    assert {"unchanged", "unsupported", "conditions_not_satisfied", "no_results"} == ANSWER_STATUSES
+    assert {
+        "unchanged",
+        "unsupported",
+        "conditions_not_satisfied",
+        "no_results",
+        "not_requested",
+    } == ANSWER_STATUSES
     # Four different inputs that all come back `unchanged`: the model may explain what it found.
     inputs = ["x", "y", "z", "w"]
     llm = ReplayLLM(

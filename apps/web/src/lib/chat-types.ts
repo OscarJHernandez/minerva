@@ -716,6 +716,74 @@ export interface LimitReport {
   duration_ms: number;
 }
 
+export interface IntegralTransformReport {
+  status: Status;
+  action:
+    | "abel_forward"
+    | "abel_invert"
+    | "fractional_integral"
+    | "fractional_derivative"
+    | "laplace"
+    | "inverse_laplace"
+    | "convolution"
+    | null;
+  variable: string | null;
+  result_variable: string | null;
+  input_latex: string | null;
+  /** The verified result; null when the user gave a candidate (their work is checked, never completed). */
+  result_latex: string | null;
+  conditions_latex: string[];
+  verdict: "agrees" | "disagrees" | "undecided" | null;
+  disagreements: { point: string; relative_difference: string }[];
+  verification: {
+    method: "quadrature" | "quadrature_and_finite_differences";
+    numeric_points: number;
+    points_agreed: number;
+    parameter_sets: number;
+    max_rel_error: string | null;
+    tolerance: string;
+    symbolic_zero: boolean | null;
+    passed: boolean;
+    note: string;
+  } | null;
+  reason: string | null;
+  notes: string[];
+  message: string;
+  duration_ms: number;
+}
+
+export interface CurveMotionReport {
+  status: Status;
+  action: "arc_length" | "time_integral" | "time" | "isochrony" | "compare" | null;
+  result_kind: "closed_form" | "representation" | "numeric" | "verdict" | null;
+  /** Only a verified closed-form arc length (the one numbered result); null otherwise. */
+  result_latex: string | null;
+  /** The value or formula of any result kind, never numbered. */
+  value_latex?: string | null;
+  representation_latex: string | null;
+  metric_note: string;
+  times: { label: string; start: string; value: string; verified: boolean }[];
+  length: string | null;
+  verdict:
+    | "consistent_with_isochrony"
+    | "not_isochronous"
+    | "undecided"
+    | "fastest_of_these_candidates"
+    | null;
+  spread_relative: number | null;
+  symbolic_leg: "zero" | "not_decided" | "not_run" | null;
+  conditions: string[];
+  checks: {
+    name: string;
+    passed: boolean | null;
+    relative_difference: number | null;
+    detail: string;
+  }[];
+  reason: string | null;
+  message: string;
+  duration_ms: number;
+}
+
 export interface SolveReport {
   status: Status;
   equation_latex: string | null;
@@ -1034,6 +1102,15 @@ type CardBody =
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
   | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
+  | {
+      id: string;
+      tool: string;
+      type: "integral_transform";
+      title: string;
+      data: IntegralTransformReport;
+    }
+  | { id: string; tool: string; type: "curve_motion"; title: string; data: CurveMotionReport }
+  | { id: string; tool: string; type: "problem"; title: string; data: ProblemCardData }
   | {
       id: string;
       tool: string;
@@ -1534,3 +1611,49 @@ export type StreamEvent =
       data: { message: string; debug?: TurnDebug; trace?: TraceStep[]; trace_id?: string };
     }
   | { event: "done"; data: { trace_id?: string } };
+
+/** The exploration collection's card (`exploration_problem`): a statement, hint, solution or references. */
+export type ProblemAssumption = { id: string; text: string; alternatives: string[] };
+export type ProblemGeneralization = { title: string; change: string; caution: string };
+export type ProblemStatement = {
+  id: string;
+  title: string;
+  area: string;
+  kind: string;
+  objective: string;
+  setting: string;
+  assumptions: ProblemAssumption[];
+  definitions: string[];
+  constraints: string[];
+  questions: string[];
+  generalizations: ProblemGeneralization[];
+  n_hints: number;
+};
+export type ProblemReference = {
+  id: string;
+  citation: string;
+  locator?: string | null;
+  url?: string | null;
+  verified: boolean;
+  note?: string | null;
+};
+export type ProblemSolution = {
+  summary: string;
+  key_results: string[];
+  conditions: string[];
+  method: string;
+  verified_by: string[];
+  notes: string[];
+};
+export type ProblemCardData = {
+  action: "list" | "statement" | "references" | "hint" | "solution";
+  problem?: string;
+  problems?: { id: string; title: string; area: string; summary: string; n_hints: number }[];
+  statement?: ProblemStatement;
+  references?: ProblemReference[];
+  withheld?: number;
+  hint?: { level: number; total: number; text: string } | null;
+  exhausted?: boolean;
+  total?: number;
+  solution?: ProblemSolution;
+};

@@ -246,6 +246,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   engine-checked reference call (the test also pins the metric, coordinates and assumptions to the capabilities example), and is
   `approved` (its button shown on the site) only with five correct, engine-backed live runs of that exact prompt at the deployed 10 s
   limit in `docs/benchmarks/exploration-live.json`. Do not show a button for an unapproved entry and do not put a result in the registry.
+- Exploration problems in the chat (`exploration_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
+  `docs/exploration-problems.md`, "Interaction in the chat"): the server, not the model, decides what is disclosed. `scope.request_kind`
+  reads the latest user message with closed word lists (negations do not count); `hint` needs a hint request and its level is the hints
+  already delivered in the conversation (read from stored `problem` cards by `turn_context`) plus one, with no level argument; `solution`
+  needs an explicit request; `references` need a request, and ones marked `reveals_method` are withheld (counted) until the solution was
+  asked for or two hints were given. Refusals are typed (`hint_not_requested`, `hint_already_given`, `solution_not_requested`,
+  `references_not_requested`) with status `not_requested`, an answer and not a failure. While a problem is open the model's text is held
+  back (not streamed) and checked against that problem's disclosure markers; a match is re-asked once and then replaced by a fixed
+  sentence, and only counters and the `agent.disclosure` event (fixed words) are recorded. Never loosen a gate for a model and never log
+  a held reply or a marker. Cases: suite `scope` (`--suite scope`), offline tests `test_scope.py`.
 - Landing research sessions (`scripts/record_landing_sessions.py`, `apps/site/src/data/landing-sessions.json`,
   `docs/benchmarks/landing-live.json`, `services/api/tests/test_landing_sessions.py`, `docs/explore-in-minerva.md`): the landing
   page shows two recorded conversations (Kepler, Schwarzschild): of five live runs of the `landing-*` cases on the deployed
@@ -804,6 +814,29 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   remainder. Poles, branch points, logarithms and `|x|` are `unsupported`; there are no Laurent, Puiseux or
   asymptotic fallbacks. The error table is a measurement, never a bound. Do not loosen `check_series` (its
   tests include wrong candidates that differ by 1e-9).
+- Integral transforms (`integral_transform.py`, tool `integral_transform` in the group `transforms`, card `integral_transform`,
+  `POST /v1/compute/integral-transform`): Abel forward/inversion, Riemann-Liouville and Caputo fractional integral and
+  derivative, Laplace, inverse Laplace, convolution. The order, the lower terminal and the kind (RL or Caputo) are the USER's:
+  the schema has no default and a missing one is a typed refusal, never picked. SymPy proposes; a result is shown only if
+  mpmath quadrature of the defining integral agrees ("checked numerically", never proved). With a `candidate` the tool
+  checks the user's own result and answers agrees / disagrees / undecided plus the points of disagreement: `result_latex`
+  is forced to None, so neither the model text nor the card carries the correct formula, and the rules forbid supplying a
+  candidate for the user. The tool is a scalar tool (refuses declared matrices), is not referenceable (an `@rN` would drop
+  order, terminal and kind), and only a verified, candidate-free closed form is numbered (SINGLE_RESULT, a name).
+  `candidate` and `second` are deliberately not in `MATH_FIELDS`. Limits: Laplace at real s only; non-integrable endpoint
+  singularities refused; derivatives above order 4 and symbolic orders refused.
+- Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
+  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
+  and starts are the user's and are never invented by the model. `time_integral` is a formulation, never evaluated; a time
+  is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
+  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. Only a verified
+  closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
+  `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
+- Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
+  each shown with its numerical check along random paths and a separate symbolic leg; "none found" never says none exists),
+  and `integral_constraints` / `pointwise_constraints` (max 3 each). The constraint, its multiplier name and any prescribed
+  value are the USER's; Minerva forms the augmented integrand and the equations, never solves for a multiplier or checks
+  normality, and says so. A multiplier name is a Greek name without backslash (`lambda`) or one letter with a subscript.
 - Limits (`limit.py`, operation `limit`, tool `limit` in its own group `limit`, card `limit`, `POST /v1/compute/limit`:
   the tutoring benchmark's asymptotic claims as s -> 0 / n -> infinity and Riemann sums): the tool takes only the
   expression (a `\lim` in it is the typed refusal `limit_in_expression`), the variable, the point (a finite real constant,

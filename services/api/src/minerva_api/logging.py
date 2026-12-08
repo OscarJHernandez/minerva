@@ -189,6 +189,9 @@ ALLOWED_FIELDS = frozenset(
         # fixed sets (the tool registry, an argument model's own field names, enums), counts and code
         # locations. Never an argument value, a user's symbol name or an exception message.
         "outcome_kind",
+        # Disclosure guard (agent/scope.py): a fixed outcome word and a count, never the held reply or a marker
+        "held_as",
+        "markers_matched",
         "reason_code",
         "arg_fields",
         "invalid_fields",

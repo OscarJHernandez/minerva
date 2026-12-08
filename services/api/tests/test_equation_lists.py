@@ -78,6 +78,7 @@ def test_every_card_type_is_classified_for_equation_numbers() -> None:
 
 def test_every_exclusion_states_its_reason() -> None:
     assert set(EXCLUDED_WITH_REASON) == {
+        "problem",
         "ode_numeric",
         "motion",
         "multivariate_normal",

@@ -2587,7 +2587,7 @@ capabilities:
     title: Motion from rest along a proposed curve
     status: available
     group: physics
-    where: [api]
+    where: [chat, api]
     summary: >-
       A point mass released from rest on a frictionless curve the user proposes, in a conservative potential and
       a metric the user gives (Euclidean in Cartesian coordinates when none is given). Arc length, the descent
@@ -2599,7 +2599,7 @@ capabilities:
     limits:
       - The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).
       - Times are "checked numerically" and are facts about the proposed curve, never about other curves; "fastest of these candidates" is a ranking of the curves given. "Consistent with isochrony" is evidence on the sampled starts, not a proof.
-      - Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates.
+      - "Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates."
     examples:
       - id: curve-motion-incline
         title: Descent time of a straight incline in uniform gravity, two independent legs

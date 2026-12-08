@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Protocol
 
 from .budget import fit_history
@@ -41,6 +41,7 @@ from .equations import (
 )
 from .loop import matrix_names, vector_names
 from .refs import reference_note
+from .scope import ExplorationState, exploration_of_blocks
 from .segments import normalize, split_segments
 from .tools import ToolContext
 from .toolsets import conversation_groups
@@ -348,6 +349,9 @@ class TurnContext:
     declarations: Declarations
     constants: tuple[KnownConstant, ...]  # verified constants of earlier discovery cards
     user_messages: list[str]  # the user's messages of the whole conversation, the new one last
+    # Exploration problem cards of the conversation (hints and solutions delivered): `scope.py`. Empty, and not in
+    # `agent_kwargs`, for a conversation without any, so nothing else about the turn changes.
+    exploration: ExplorationState = field(default_factory=ExplorationState)
 
     def agent_kwargs(self) -> dict[str, Any]:
         """The keyword arguments `run_agent` takes from the conversation (not the model parameters or info)."""
@@ -374,6 +378,7 @@ class TurnContext:
         constants of earlier discovery results (from the stored cards, never from the model's text)."""
         ctx.user_messages = self.user_messages
         ctx.constants = self.constants
+        ctx.exploration = self.exploration
 
 
 def turn_context(
@@ -436,4 +441,7 @@ def turn_context(
             )
         ),
         user_messages=[t for role, t in entries if role == "user"],
+        exploration=exploration_of_blocks(
+            m.content.get("blocks", []) for m in previous if m.role == "assistant"
+        ),
     )

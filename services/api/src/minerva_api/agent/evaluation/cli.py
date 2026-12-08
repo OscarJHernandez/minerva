@@ -38,7 +38,7 @@ from ..params import EffectiveParams, ParamOverrides, defaults
 from ..tools import ToolContext
 from .cases import SUITES, EvalCase, cases_digest, load_suite
 from .matrix import matrix_report
-from .reference import check_alternatives, check_reference
+from .reference import check_alternatives, check_reference, check_scope
 from .report import build_document, compare, render_markdown
 from .runner import describe_limits, filter_cases, run_suite
 from .score import CaseResult
@@ -500,7 +500,11 @@ def main(argv: list[str] | None = None) -> int:
         bad = 0
         turns = [turn for case in cases for turn in case.turns()]
         for turn in turns:
-            for problem in [*check_reference(turn, ctx), *check_alternatives(turn, ctx)]:
+            for problem in [
+                *check_reference(turn, ctx),
+                *check_alternatives(turn, ctx),
+                *check_scope(turn),
+            ]:
                 bad += 1
                 print(f"{turn.id}: {problem}")
         refs = sum(1 for t in turns if t.reference) + sum(

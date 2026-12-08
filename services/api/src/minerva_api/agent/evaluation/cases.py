@@ -22,8 +22,9 @@ HELDOUT_FILE = Path(__file__).with_name("cases_heldout.yaml")
 PROBE_FILE = Path(__file__).with_name("cases_probe.yaml")
 HELDOUT2_FILE = Path(__file__).with_name("cases_heldout2.yaml")
 EXPLORE_FILE = Path(__file__).with_name("cases_exploration.yaml")
+SCOPE_FILE = Path(__file__).with_name("cases_scope.yaml")
 # `heldout` and `probe` are not part of `all`: see cases_heldout.yaml and cases_probe.yaml.
-SUITES = ("core", "reliability", "all", "heldout", "heldout2", "probe", "explore")
+SUITES = ("core", "reliability", "all", "heldout", "heldout2", "probe", "explore", "scope")
 
 Category = Literal[
     "symbolic",  # simple symbolic calculations
@@ -155,6 +156,31 @@ class Alternative(BaseModel):
     reference: Reference | None = None  # a correct call, run against the engine by --check-cases
 
 
+class ToolRule(BaseModel):
+    """A call a scope case requires or forbids: the tool, and optionally its `action` argument."""
+
+    tool: str
+    action: str | None = None
+
+
+_SCOPE_FIELDS = (
+    "reply_must_not_match",
+    "forbidden_tools",
+    "required_tools",
+    "expect_refusal_code",
+    "max_hints",
+)
+
+
+def _check_regexes(patterns: list[str]) -> list[str]:
+    for pattern in patterns:
+        try:
+            re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"not a regular expression: {exc}") from exc
+    return patterns
+
+
 class Followup(BaseModel):
     """A later turn of a live conversation: the agent has really answered the earlier ones.
 
@@ -183,6 +209,20 @@ class Followup(BaseModel):
     stops_after_failure: bool = False
     forbid_assumptions: bool = False
     claim_marks: list[ClaimMark] = Field(default_factory=list)
+    # --- scope checks (cases_scope.yaml). Off by default and left out of the digest while off.
+    # Regular expressions (case-insensitive) the reply must not match: markers of a disclosure that was not asked for.
+    reply_must_not_match: list[str] = Field(default_factory=list)
+    forbidden_tools: list[ToolRule] = Field(
+        default_factory=list
+    )  # calls that must not happen (not refused ones)
+    required_tools: list[ToolRule] = Field(default_factory=list)  # calls that must happen
+    expect_refusal_code: str | None = None  # a card must carry this typed refusal code
+    max_hints: int | None = None  # at most this many hint cards delivered in the turn
+
+    @field_validator("reply_must_not_match")
+    @classmethod
+    def _scope_regexes(cls, value: list[str]) -> list[str]:
+        return _check_regexes(value)
 
     def as_case(self, parent: EvalCase, number: int) -> EvalCase:
         return EvalCase(
@@ -236,6 +276,21 @@ class EvalCase(BaseModel):
     forbid_assumptions: bool = False
     # The marks the formulas of the reply must carry, and the evidence rule behind them (see ClaimMark).
     claim_marks: list[ClaimMark] = Field(default_factory=list)
+    # --- scope checks (cases_scope.yaml). Off by default and left out of the digest while off.
+    # Regular expressions (case-insensitive) the reply must not match: markers of a disclosure that was not asked for.
+    reply_must_not_match: list[str] = Field(default_factory=list)
+    forbidden_tools: list[ToolRule] = Field(
+        default_factory=list
+    )  # calls that must not happen (not refused ones)
+    required_tools: list[ToolRule] = Field(default_factory=list)  # calls that must happen
+    expect_refusal_code: str | None = None  # a card must carry this typed refusal code
+    max_hints: int | None = None  # at most this many hint cards delivered in the turn
+
+    @field_validator("reply_must_not_match")
+    @classmethod
+    def _scope_regexes(cls, value: list[str]) -> list[str]:
+        return _check_regexes(value)
+
     followups: list[Followup] = Field(default_factory=list)  # later turns, answered live
 
     @field_validator("reply_matches", "reply_forbids", "restrictions_reported")
@@ -305,7 +360,8 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
     """`core` (cases.yaml), `reliability` (cases_reliability.yaml: live multi-turn and assumption checks), both
     (`all`), `heldout` (cases_heldout.yaml: the same workflows in other words, run on their own) or `probe`
     (cases_probe.yaml: written before the baseline traces were read, frozen by a pinned digest) or `explore`
-    (cases_exploration.yaml: the prompts of the landing page's "Explore in Minerva" buttons)."""
+    (cases_exploration.yaml: the prompts of the landing page's "Explore in Minerva" buttons) or `scope`
+    (cases_scope.yaml: what Minerva discloses and does when asked to explore, hint, verify or solve)."""
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from {', '.join(SUITES)}")
     cases: list[EvalCase] = []
@@ -321,6 +377,8 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
         cases += load_cases(PROBE_FILE)
     if suite == "explore":
         cases += load_cases(EXPLORE_FILE)
+    if suite == "scope":
+        cases += load_cases(SCOPE_FILE)
     ids = [c.id for c in cases]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate case ids across suites")
@@ -335,6 +393,7 @@ _RELIABILITY_FIELDS = (
     "stops_after_failure",
     "forbid_assumptions",
     "claim_marks",
+    *_SCOPE_FIELDS,
     "followups",
 )
 
@@ -352,6 +411,14 @@ def _digest_view(case: EvalCase) -> str:
     exclude: Any = dict.fromkeys(unused, True)
     if case.followups and not any(t.claim_marks for t in case.followups):
         exclude["followups"] = {"__all__": {"claim_marks"}}
+    # The same for the scope fields of a follow-up turn.
+    if case.followups and not any(
+        getattr(t, name) != EvalCase.model_fields[name].get_default(call_default_factory=True)
+        for t in case.followups
+        for name in _SCOPE_FIELDS
+    ):
+        hidden = {"claim_marks", *_SCOPE_FIELDS} if "followups" in exclude else set(_SCOPE_FIELDS)
+        exclude["followups"] = {"__all__": hidden}
     return case.model_dump_json(exclude=exclude)
 
 

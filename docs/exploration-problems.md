@@ -105,6 +105,40 @@ section numbers only); the Binney locator comes from a page-fetch summary and sh
 | `pontryagin1962` | Pontryagin, L. S., Boltyanskii, V. G., Gamkrelidze, R. V., Mishchenko, E. F., The Mathematical Theory of Optimal Processes, Interscience (1962) | NOT verified | none | no | cite only |
 | `bpt1972` | Bardeen, J. M., Press, W. H., Teukolsky, S. A., Rotating black holes: locally nonrotating frames, energy extraction, and scalar synchrotron radiation, Astrophysical Journal 178, 347 (1972) | NOT verified | none | no | cite only |
 
+## Interaction in the chat
+
+The chat tool `exploration_problem` (group `exploration`, `services/api/src/minerva_api/agent/exploration_tools.py`) serves this
+collection. **The server decides what is disclosed; the model never does.** `agent/scope.py` reads the latest user message with closed
+word lists and gives it one request kind: `explore`, `verify`, `compute`, `hint`, `solve` or `other` (precedence solve, hint, verify,
+compute, explore). Negations are read clause by clause ("I don't want the solution", "no hints", "no spoilers", "I'll do it myself") and
+do not count as requests. Actions and their gates:
+
+| Action | Gate |
+| --- | --- |
+| `list`, `statement` | none |
+| `hint` | the latest message asks for a hint (else the typed refusal `hint_not_requested`); one hint per problem per turn (`hint_already_given`); the level is *hints already delivered in the conversation + 1*, read by `turn_context` from the stored `problem` cards (the tool has no level argument); past the last hint the card says they are exhausted |
+| `solution` | the latest message explicitly asks for the solution (`solution_not_requested`) |
+| `references` | the latest message asks about references, sources, literature or reading (`references_not_requested`). References marked `reveals_method` are withheld, and only counted, unless the solution was asked for or delivered, or at least two hints were given |
+
+A refused call is a `not_requested` answer (an answer, not a failure); it delivers nothing and is not counted as a hint or solution.
+A request to verify the user's step gets a verdict, never the fix; a compute request is answered within the scope the user set ("write the
+integral, do not evaluate it"); a problem that is not in the collection gets help with the statement only. A generalization is checked
+against the statement's own conditions and an inconsistent one is said to be so; a generalization with no known solution gets no invented one.
+
+**Disclosure guard.** While a conversation has an exploration problem open (a stored or in-turn `problem` card), no text of a model
+reply reaches the client until it has been checked against that problem's disclosure markers that are not yet allowed (`first_allowed`
+beyond the hints delivered, or `solution` before the solution). Consequently such conversations are not streamed word by word. A match
+before a tool call, or in a closing summary, is dropped. A match in the final reply is re-asked once, with thinking off and a fixed
+system note that does not quote the match; if the second reply matches too, it is replaced by "Minerva held back a reply that would
+have revealed part of the solution. Ask for a hint, or for the solution, if you want it." A marker whose matched text the user wrote
+themselves is excused (confirming the user's own claim reveals nothing). Only a counter (`debug.disclosure_guard`) and a trace event
+(`agent.disclosure`: `held_as` rewritten, replaced or dropped, and `markers_matched`) are recorded, never the text. Like the markers
+themselves this is a keyword filter: it catches the named giveaways, not every paraphrase.
+
+**Evaluation.** The `scope` suite (`--suite scope`, `agent/evaluation/cases_scope.yaml`) pins the behaviour end to end with a live model
+through the generic scorer checks `reply_must_not_match`, `forbidden_tools`, `required_tools`, `expect_refusal_code` and `max_hints`;
+the gates and the guard themselves are tested offline with a scripted model in `services/api/tests/test_scope.py`.
+
 ## Limitations
 
 - No result in a solution is computed here. Each `verified_by` entry names Minerva tools that could check the key result; none was

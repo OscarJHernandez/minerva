@@ -1053,6 +1053,14 @@ SINGLE_RESULT = frozenset(
         # numbers, never an identity. Summary rows, distances and metrics have no `result_latex` and are not
         # numbered: each is a fact about the given data, not a formula to refer back to by number.
         "numeric",
+        # `integral_transform`: the verified closed form is the card's top-level `result_latex`; the tool leaves it
+        # empty for a candidate check (the user's own work: a verdict, never numbered) and for any status but `ok`.
+        # A number is a name: it does not carry the order, terminal or kind the user chose, so there is no `@rN`.
+        "integral_transform",
+        # `curve_motion`: `run_curve_motion` writes the top-level `result_latex` only for a verified closed-form arc
+        # length `s(p) = ...`. A time (numeric), a formulated integral (representation), an isochrony verdict and a
+        # ranking keep their text under `value_latex` / `representation_latex` and are never numbered.
+        "curve_motion",
     }
 )
 
@@ -1063,6 +1071,11 @@ LIST_NOT_YET_NUMBERED: frozenset[str] = frozenset()
 # Card types that are deliberately not numbered, each with the reason a test pins. Not a gap: a number would
 # present something that is not a displayed equation, or a numerical approximation, as a result to refer to.
 EXCLUDED_WITH_REASON: dict[str, str] = {
+    "problem": (
+        "an exploration problem's statement, hint, references or known solution, served from the collection "
+        "and never computed or verified here; nothing in it is numbered, so no handle, no `@eN` and no `@rN`, "
+        "and the formulas of a solution stay the collection's own text"
+    ),
     "ode_numeric": (
         "a numerical trajectory on a stated interval: it shows values and checks, no equation to refer to"
     ),

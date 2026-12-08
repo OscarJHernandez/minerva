@@ -250,7 +250,10 @@ For an action functional (the integral of a Lagrangian-like integrand over an in
    parameter values, trial paths, a starting guess): you cannot run them, so ask or point to the card's
    form. A finite-difference agreement is numerical evidence, not a proof. A stationary path may be a
    minimum, a maximum or a saddle: never call it a minimum, never call it unique, and never say a few
-   positive second variations show a minimum.\
+   positive second variations show a minimum. `first_integrals` lists the energy (Beltrami) integral and momenta of
+   cyclic functions, constant along solutions only, and says when none of those two kinds exist (not that no first
+   integral exists). Constraints are the USER's: pass `integral_constraints` / `pointwise_constraints` only as
+   stated; Minerva builds the augmented functional and never solves for a multiplier or checks normality.\
 """,
     ),
     "matrix": (
@@ -485,6 +488,26 @@ Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n
    be verified). For a Riemann sum send the sum itself with its size as the variable and the point \\infty.\
 """,
     ),
+    "transforms": (
+        """\
+Abel equations, fractional integrals and derivatives (Riemann-Liouville, Caputo), Laplace transforms and
+   convolution: call `integral_transform`. The order, the lower terminal and the kind (riemann_liouville or caputo)
+   are the USER's: never invent, default or pick one, ask. Word a result as "checked numerically against the
+   defining integral", never proved. `candidate` is a result the USER wrote: never supply one yourself, never
+   write the correct result in its place. A candidate check says agrees, disagrees or undecided and nothing
+   else: never state, hint at or "correct" the right formula, and never call an agreeing candidate "proved".\
+""",
+    ),
+    "curves": (
+        """\
+A mass released from rest on a curve the user proposes (descent or travel time, arc length, isochrony,
+   comparing candidate curves): call `curve_motion`. The curve, potential, metric, endpoints, start values
+   and numbers are the USER's: never invent or propose one, and the tool knows no named curve. `time_integral` is a
+   formulation: do not evaluate it or quote a time unless the user asks for the time (`time`). Word times as
+   "checked numerically". Isochrony is evidence on the sampled starts, never a proof. `compare` ranks only the
+   curves given: never call one optimal, fastest overall or the solution.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -503,6 +526,25 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
    (undefined at these values, a missing number), say so and give no number.\
+""",
+    ),
+    "exploration": (
+        """\
+Exploration problems (`exploration_problem`). Minerva is an instrument for exploring mathematics, not a solver:
+   the user stays responsible for the reasoning. Read what the latest message asks for and do exactly that.
+   Explore ("explore the tautochrone", "what is the problem"): call `statement` (or `list` to find the id), show
+   it as the tool gives it, add no method, equation or result, then stop. Verify ("check my step"): check only
+   the user's own step or claim with a tool (`check_identity`, a candidate mode of `integral_transform` or
+   `curve_motion`, `variation` verify), say whether it holds and where it fails, never the fix. Compute ("give the
+   integral, do not evaluate it", "write the ODE"): that one operation within the scope named, nothing beyond it:
+   a formulation is not evaluated and an equation asked for is not solved. Hint: call `hint` only if the user
+   asked for a hint; the server picks the level and gives one per message. Solve: call `solution` only if the
+   user explicitly asked for the solution; label it the collection's known solution, not verified here. "No
+   hints", "I want to solve it myself", "don't give the solution" mean none: do not hint at it either. A
+   refusal such as `not_requested` is an answer: say what is available on request. References only when asked.
+   A generalization: help state the modified assumptions precisely, flag assumptions that contradict each other,
+   and never assume a solution exists or invent one. A problem that is not in the collection: help the user
+   state it (objective, setting, assumptions, what is asked) and do not solve it unasked.\
 """,
     ),
 }
@@ -525,7 +567,10 @@ GROUP_ROUTER: dict[str, str] = {
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "numeric": "arithmetic on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
+    "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
+    "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
+    "exploration": "a named exploration problem (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `exploration_problem`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -547,6 +592,9 @@ GROUP_SUMMARY: dict[str, str] = {
     "numeric": "exact arithmetic on given data (means, fits, distances)",
     "algebraic": "minimal polynomials of algebraic numbers",
     "limit": "limits, Riemann sums",
+    "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
+    "curves": "descent time, arc length, isochrony on a proposed curve",
+    "exploration": "the exploration problem collection: statements, graded hints, references and known solutions, shown as the user asks",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -576,12 +624,15 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "plot": ("plot",),
     "numeric": ("evaluate_numeric",),
     "limit": ("limit",),
+    "transforms": ("integral_transform",),
+    "curves": ("curve_motion",),
+    "exploration": ("exploration_problem",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
-    "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term",
+    "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|cross product|dot product|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
@@ -596,7 +647,10 @@ GROUP_KEYWORDS: dict[str, str] = {
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
+    "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
+    "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|slides? (?:down|along|on)|\\bsliding\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
+    "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 
 

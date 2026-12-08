@@ -149,6 +149,7 @@ BASE: dict[str, dict[str, Any]] = {
     "check_identity": {},
     "minimal_polynomial": {},
     "limit": {"variable": "x", "point": "0"},
+    "integral_transform": {"action": "laplace"},
     "check_units": {"quantities": [{"name": "x", "unit": "m"}, {"name": "y", "unit": "m^2"}]},
     "solve_recurrence": {"sequence": "P", "index": "m"},
     "expand_motion": {"coordinates": ["x"]},

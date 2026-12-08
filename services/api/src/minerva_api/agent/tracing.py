@@ -51,6 +51,9 @@ class ErrorCategory(StrEnum):
     REPEATED_CALL = "repeated_call"
     LIMIT_REACHED = "limit_reached"
     NEEDS_USER_CHOICE = "needs_user_choice"  # several methods apply and the user named none
+    NOT_REQUESTED = (
+        "not_requested"  # a hint, solution or reference list the user's message did not ask for
+    )
 
 
 class StopReason(StrEnum):
@@ -88,6 +91,8 @@ class RetryReason(StrEnum):
     EMPTY_REPLY = "empty_reply"
     # The reply budget went on reasoning and no answer was written: asked once more with thinking off.
     THINKING_EXHAUSTED = "thinking_exhausted"
+    # The reply would have revealed part of an exploration problem's solution: asked once more to rewrite it.
+    DISCLOSURE_GUARD = "disclosure_guard"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout", "thinking_cut"]
@@ -96,6 +101,7 @@ ToolStatus = Literal[
     "unchanged",
     "not_verified",
     "conditions_not_satisfied",
+    "not_requested",
     "unsupported",
     "parse_error",
     "resource_limit",
@@ -112,6 +118,7 @@ _STATUS_CATEGORY: dict[str, ErrorCategory] = {
     "conditions_not_satisfied": ErrorCategory.CONDITIONS_NOT_SATISFIED,
     "unsupported": ErrorCategory.UNSUPPORTED,
     "not_verified": ErrorCategory.NOT_VERIFIED,
+    "not_requested": ErrorCategory.NOT_REQUESTED,
     "resource_limit": ErrorCategory.RESOURCE_LIMIT,
     "internal_error": ErrorCategory.TOOL_FAILURE,
 }
@@ -161,6 +168,7 @@ OUTCOME_OF_CATEGORY: dict[ErrorCategory, OutcomeKind] = {
     ErrorCategory.UNSUPPORTED: "answer",
     ErrorCategory.LIMIT_REACHED: "answer",
     ErrorCategory.NEEDS_USER_CHOICE: "answer",
+    ErrorCategory.NOT_REQUESTED: "answer",
     ErrorCategory.REPEATED_CALL: "answer",
 }
 _ANSWER_STATUSES_WITHOUT_CATEGORY = frozenset({"unchanged", "no_results"})
@@ -357,6 +365,14 @@ class AgentRetry(TraceEvent):
     attempt: int = 1
 
 
+class DisclosureHeld(TraceEvent):
+    """The disclosure guard acted on a reply (`scope.py`): counts and a fixed outcome, never the text."""
+
+    event: Literal["agent.disclosure"] = "agent.disclosure"
+    held_as: Literal["rewritten", "replaced", "dropped"] = "rewritten"
+    markers_matched: int = 0  # how many disclosure markers the draft matched
+
+
 class AgentRouted(TraceEvent):
     event: Literal["agent.routed"] = "agent.routed"
     decision: Literal["routed", "declined"] = "routed"
@@ -427,6 +443,7 @@ EVENT_MODELS: tuple[type[TraceEvent], ...] = (
     ToolDeclined,
     VerificationCompleted,
     AgentRetry,
+    DisclosureHeld,
     AgentRouted,
     AgentStopped,
     AgentCompleted,

@@ -47,6 +47,13 @@ class InputCode(StrEnum):
     CONSTANT_NOT_VERIFIED = "constant_not_verified"
     # The discovery of conserved quantities supports at most `flow.MAX_COORDINATES` coordinates.
     TOO_MANY_COORDINATES = "too_many_coordinates"
+    # The exploration problem collection is shown as the user asks (`agent/scope.py`): a hint only when the latest
+    # message asks for one (one per message), the solution only when it is explicitly requested, references only
+    # when asked about. The server decides; the model has no argument that raises a level or reveals anything.
+    HINT_NOT_REQUESTED = "hint_not_requested"
+    HINT_ALREADY_GIVEN = "hint_already_given"
+    SOLUTION_NOT_REQUESTED = "solution_not_requested"
+    REFERENCES_NOT_REQUESTED = "references_not_requested"
     # A numbered equation (`@eN`) of one kind sent where the tool reads the other: a relation where it reads an
     # expression, or an expression where it needs an equation. Refused, never rewritten or split.
     EQUATION_REFERENCE_NOT_EXPRESSION = "equation_reference_not_expression"

@@ -28,6 +28,8 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
+    "integral_transform": "numeric",  # the defining integral by quadrature at sampled points; with a candidate, only the user's result is checked; no symbolic zero
+    "curve_motion": "numeric",  # a time rests on two legs that share no route (quadrature, integrated equation of motion); a formulation and an arc length are checked against the original input
     "limit": "numeric",  # the original expression at points approaching the target at two precisions; partial sums for a Riemann sum; no symbolic zero
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
@@ -60,8 +62,9 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "search_handbook": "lookup",
     "get_entry": "lookup",
     "load_tools": "lookup",  # not a result: a request for more tools
+    "exploration_problem": "lookup",  # a record of the collection: retrieved, never computed or verified here
 }
-_LOOKUPS = {"search_handbook", "get_entry", "load_tools"}
+_LOOKUPS = {"search_handbook", "get_entry", "load_tools", "exploration_problem"}
 # a picture of samples: never verified, never a result a claim or a later call can rest on
 _SAMPLED = {"plot"}
 _NESTED = ("report", "result")  # cards that wrap the engine result

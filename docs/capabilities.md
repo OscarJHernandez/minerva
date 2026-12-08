@@ -2627,6 +2627,43 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - from the left: not verified (no_candidate)
 - No single value was found (the values may oscillate, or approach different values); nothing is claimed.
 
+### Abel equations, fractional calculus, Laplace transforms and convolution
+
+*Available in:* chat, HTTP API.
+
+The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default. SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees at sampled points. Given a candidate, the operation only checks the user's own result against the defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
+
+**Limits**
+
+- The check is numerical evidence ("checked numerically"), never a proof.
+- Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.
+- Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.
+- Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused.
+
+#### Checking a candidate Abel inversion without being given the answer
+
+- **Function:** `c` (LaTeX)
+- **Candidate:** `\frac{c}{\sqrt{u}}` (LaTeX)
+- **Assumptions:** c positive
+- **Status:** `not_verified`
+- **Check:** verdict: disagrees
+- The candidate does not satisfy the defining relation at the points listed; no result is shown.
+- The function is singular at the lower terminal (about (u - a)^(-0.5)); the singularity is integrable.
+
+#### A Riemann-Liouville half-integral of 1
+
+- **Function:** `1` (LaTeX)
+- **Status:** `ok`
+- **Result:** $\frac{2 \sqrt{x}}{\sqrt{\pi}}$
+- **Check:** quadrature at 4 points, max relative difference 4.63e-18
+- Checked numerically at 4 points against the defining integral (max relative difference 4.63e-18); not a proof.
+
+#### A half-derivative needs its kind stated (Riemann-Liouville or Caputo)
+
+- **Function:** `t` (LaTeX)
+- **Status:** `conditions_not_satisfied`
+- For a non-integer order the Riemann-Liouville and Caputo derivatives differ: say which one you mean.
+
 ### Creative telescoping for integrals with a parameter
 
 *Available in:* workbench, chat, HTTP API.
@@ -3346,6 +3383,58 @@ Derivations from the field equations a user adopts as premises (Maxwell's equati
 - **Check:** the exact residual and the boundary differences were also read by Cartesian finite differences
 - Residual of laplacian(phi) + source: not zero: the candidate does not satisfy the equation.
 - the candidate does NOT satisfy every requirement: see which; a check of this candidate, not a proof that it is the only solution (uniqueness needs the boundary conditions to determine it)
+
+### Motion from rest along a proposed curve
+
+*Available in:* chat, HTTP API.
+
+A point mass released from rest on a frictionless curve the user proposes, in a conservative potential and a metric the user gives (Euclidean in Cartesian coordinates when none is given). Arc length, the descent time integral as a formulation that is not evaluated, a verified descent time, the descent times from several starts to the same end (evidence for or against isochrony on those starts) and a ranking of up to four candidate curves that share their endpoints. A time is shown only if two legs that do not share a route agree: quadrature of the formulation and the integrated equation of motion. It is a laboratory instrument: it does not know any named curve, never proposes one and never says that a curve is optimal.
+
+**Limits**
+
+- The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).
+- Times are "checked numerically" and are facts about the proposed curve, never about other curves; "fastest of these candidates" is a ranking of the curves given. "Consistent with isochrony" is evidence on the sampled starts, not a proof.
+- Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates.
+
+#### Descent time of a straight incline in uniform gravity, two independent legs
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `u` (plain text)
+- **Curve: y:** `-u` (plain text)
+- **Potential V:** `g*y` (plain text)
+- **Status:** `ok`
+- **T from 0:** $T \approx 2.0$
+- **Check:** forms against original input: passed
+- **Check:** energy admissible: passed
+- **Check:** quadrature of formulation: passed
+- **Check:** equation of motion: passed
+- Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion).
+
+#### A circle arc in uniform gravity is not isochronous
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `sin(t)` (plain text)
+- **Curve: y:** `-cos(t)` (plain text)
+- **Potential V:** `y` (plain text)
+- **Status:** `ok`
+- **T from \frac{\pi}{6}:** $T \approx 1.5981420021$
+- **T from \frac{\pi}{3}:** $T \approx 1.6857503548$
+- **T from \frac{\pi}{2}:** $T \approx 1.8540746773$
+- **Check:** legs agree start 1: passed
+- **Check:** legs agree start 2: passed
+- **Check:** legs agree start 3: passed
+- The times differ: relative spread 1.380e-01, from 1.598142002 to 1.854074677. This curve is not isochronous for these starts and this end.
+- verdict: not_isochronous
+
+#### A curve that climbs first cannot be followed from rest
+
+- **Coordinates:** `x, y` (plain text)
+- **Curve: x:** `u` (plain text)
+- **Curve: y:** `u` (plain text)
+- **Potential V:** `y` (plain text)
+- **Status:** `conditions_not_satisfied`
+- released from rest at the start the mass cannot reach every point of the interval: V(q(p)) is not below V(q(start)) there
+- reason: energy_not_sufficient
 
 ### Units of a quantity
 
