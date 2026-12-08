@@ -186,6 +186,32 @@ export interface StrategyReport {
   note: string;
 }
 
+export type ConvergenceVerdict =
+  | "converges_absolutely"
+  | "converges_conditionally"
+  | "diverges"
+  | "pv_only"
+  | "conditional"
+  | "not_verified";
+
+/** What was established about the convergence of an improper integral, per singular point or end. */
+export interface ImproperReport {
+  requested_kind: "ordinary" | "improper" | "principal_value" | null;
+  verdict: ConvergenceVerdict;
+  ordinary_verdict: ConvergenceVerdict | null;
+  condition_latex: string | null;
+  points: {
+    location_latex: string;
+    role: "lower_end" | "upper_end" | "interior" | "minus_infinity" | "plus_infinity";
+    verdict: ConvergenceVerdict;
+    leading_latex: string | null;
+    test: string;
+  }[];
+  reason_code: string | null;
+  reason: string;
+  method: string;
+}
+
 export interface IntegrateResult {
   status: Status;
   input_latex: string | null;
@@ -227,6 +253,11 @@ export interface IntegrateResult {
   parameter?: string | null;
   representation_latex?: string | null;
   leibniz?: LeibnizReport | null;
+  /** Improper integrals: the verdict, and what the number is (a principal value is never the integral). */
+  integral_kind?: "ordinary" | "improper" | "principal_value" | null;
+  improper?: ImproperReport | null;
+  claimed_latex?: string | null;
+  claim_verdict?: "confirmed" | "differs" | "not_confirmed" | null;
 }
 
 export interface LeibnizReport {
