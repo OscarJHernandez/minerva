@@ -234,7 +234,43 @@ def _value(ctx: _Context, text: str, what: str) -> sp.Expr:
     return expr
 
 
+def _bare(name: str) -> str:
+    """`\\theta`, `θ`, `\\theta_{1}` mean the symbol the parser reads, `theta`, `theta_1`."""
+    from .notation.names import read_command_name
+
+    return read_command_name(name) or name
+
+
+def _normalised(data: CurveMotionInput) -> CurveMotionInput:
+    """The declared names (coordinates, parameters, assumption and value keys) in their bare spelling."""
+
+    def keys(d: dict[str, Any] | None) -> Any:
+        return None if d is None else {_bare(k): v for k, v in d.items()}
+
+    return data.model_copy(
+        update={
+            "coordinates": [_bare(n) for n in data.coordinates],
+            "parameter": _bare(data.parameter) if data.parameter else data.parameter,
+            "curve": keys(data.curve),
+            "start_point": keys(data.start_point),
+            "end_point": keys(data.end_point),
+            "assumptions": keys(data.assumptions),
+            "values": keys(data.values),
+            "curves": [
+                spec.model_copy(
+                    update={
+                        "parameter": _bare(spec.parameter) if spec.parameter else spec.parameter,
+                        "curve": keys(spec.curve),
+                    }
+                )
+                for spec in data.curves
+            ],
+        }
+    )
+
+
 def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Context:
+    data = _normalised(data)
     if len(data.coordinates) > 3:
         raise _Stop(
             Status.UNSUPPORTED,
@@ -337,18 +373,37 @@ def _build(
             "input_incomplete",
             "a curve (each coordinate as an expression in the parameter) is needed",
         )
-    if not parameter:
-        parameter = _infer_parameter(ctx, curve)
-    if set(curve) != set(ctx.coords):
+    missing = [n for n in ctx.coords if n not in curve]
+    if set(curve) - set(ctx.coords):
         raise _Stop(
             Status.PARSE_ERROR,
             "curve_incomplete",
             "the curve must give every coordinate, and only the declared coordinates",
         )
-    if parameter in ctx.coords:
+    if not parameter:
+        if len(missing) == 1:
+            parameter = missing[0]
+            ctx.notes.append(
+                f"{PARAMETER_NOTE}{parameter} (the curve is given as a graph over {parameter})"
+            )
+        elif not missing:
+            parameter = _infer_parameter(ctx, curve)
+    graph = parameter in ctx.coords if parameter else False
+    if graph:
+        if missing not in ([], [parameter]):
+            raise _Stop(
+                Status.PARSE_ERROR,
+                "curve_incomplete",
+                "the curve must give every coordinate except the one that is the parameter",
+            )
+    elif missing or not parameter:
         raise _Stop(
-            Status.PARSE_ERROR, "input_incomplete", "the parameter must not be a coordinate name"
+            Status.PARSE_ERROR,
+            "curve_incomplete",
+            "the curve must give every coordinate, and only the declared coordinates",
         )
+    if parameter is None:  # unreachable: the branches above refuse it
+        raise _Stop(Status.PARSE_ERROR, "input_incomplete", "a parameter is needed")
     if need_potential and ctx.potential is None:
         raise _Stop(
             Status.PARSE_ERROR,
@@ -357,14 +412,26 @@ def _build(
         )
     p = sp.Symbol(parameter, **{a: True for a in ctx.assumptions.get(parameter, ["real"])})
     # assumptions given as lists of names; rebuild the symbol the parser makes for the parameter
-    raw_q: list[sp.Expr] = []
+    raw_opt: list[sp.Expr | None] = []
     for name in ctx.coords:
+        if name not in curve:
+            raw_opt.append(None)  # the graph's own coordinate: the parameter itself
+            continue
         expr = _by_name(_read(ctx, curve[name]), ctx.values)
         syms = {s.name: s for s in expr.free_symbols}
         if parameter in syms:
             p = syms[parameter]
-        raw_q.append(expr)
-    q = [e.xreplace({s: p for s in e.free_symbols if s.name == parameter}) for e in raw_q]
+        raw_opt.append(expr)
+    filled: list[sp.Expr] = [p if e is None else e for e in raw_opt]
+    if graph and parameter in curve and filled[ctx.coords.index(parameter)] != p:
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "input_incomplete",
+            f"the parameter {parameter} is also a coordinate: its own curve entry must be omitted "
+            f"or be exactly {parameter}",
+        )
+    raw_q = filled
+    q = [e.xreplace({s: p for s in e.free_symbols if s.name == parameter}) for e in filled]
     sub = dict(zip(ctx.coords, q, strict=True))
     dq = [sp.diff(e, p) for e in q]
     if ctx.metric is None:
@@ -639,11 +706,23 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
                 "speed_not_real",
                 "the potential is not real at the start",
             )
-        # equilibrium at the start: the force along the curve is zero, the mass never moves
+        # equilibrium at the start: the force along the arc, dV/ds = U'(p)/sqrt(G), is zero
         dU = sp.diff(U, c.p)
-        dU0 = _real(_call(_fn(dU, c.p), p0m))
+        dU_fn = _fn(dU, c.p)
+        dU0 = _real(_call(dU_fn, p0m))
         scale = 1 + abs(U0)
-        if dU0 is None or abs(dU0) <= mpmath.mpf(10) ** -30 * scale:
+        G0 = _real(_call(G_fn, p0m))
+        g_ref = _real(_call(G_fn, (p0m + p1m) / 2))
+        singular = (
+            G0 is not None
+            and g_ref is not None
+            and abs(G0) <= mpmath.mpf(10) ** -30 * (1 + abs(g_ref))
+        )
+        if singular:
+            # g(q', q') = 0 at the start (a cusp of the parametrisation): U'(p) = 0 there tells nothing
+            # about the force along the arc, so the limit of U'/sqrt(G) towards the end decides it
+            _decide_cusp_force(dU_fn, G_fn, p0m, delta, scale)
+        elif dU0 is None or abs(dU0) <= mpmath.mpf(10) ** -30 * scale:
             raise _Stop(
                 Status.CONDITIONS_NOT_SATISFIED,
                 "start_is_equilibrium",
@@ -698,11 +777,16 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         # leg 1: tanh-sinh quadrature of the formulation, ends regularised by p = p0 + delta sin^2(pi u / 2)
         sqrtG_fn = G_fn
 
+        # at a cusp U0 - U(p) vanishes like (p - p0)^2: the nodes next to the start need more digits
+        dps = 3 * EVAL_DPS if singular else EVAL_DPS
+        with mpmath.workdps(dps):
+            U0_hi = _call_real(U_fn, p0m)
+
         def integrand(u: Any) -> Any:
-            with mpmath.workdps(EVAL_DPS):
+            with mpmath.workdps(dps):
                 s = mpmath.sin(mpmath.pi * u / 2)
                 p = p0m + delta * s * s
-                dUv = U0 - _call_real(U_fn, p)
+                dUv = U0_hi - _call_real(U_fn, p)
                 g = _call_real(sqrtG_fn, p)
                 if dUv <= 0 or g <= 0:
                     raise _QuadFail
@@ -735,7 +819,7 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
             )
         )
     # leg 2: the equation of motion
-    t_motion = _integrate_motion(c, p0, p1, float(value), turning, float(delta))
+    t_motion = _integrate_motion(c, p0, p1, float(value), turning, float(delta), singular)
     if t_motion is None:
         raise _Stop(
             Status.NOT_VERIFIED,
@@ -759,6 +843,40 @@ def _time(c: _Curve, p0: sp.Expr, p1: sp.Expr, checks: list[CurveMotionCheck]) -
         )
     _check_time(ctx)
     return _Timed(value, float(err / abs(value)), t_motion, rel, turning)
+
+
+def _decide_cusp_force(dU_fn: Any, G_fn: Any, p0m: Any, delta: Any, scale: Any) -> None:
+    """At a start where g(q', q') = 0 the tangential force U'/sqrt(G) is its limit towards the end.
+
+    Evaluated at p0 + delta 10^-k for several k: the values must be stable (successive ones within 1e-3)
+    and nonzero; values that shrink towards zero are an equilibrium, anything else is undecided. Both are
+    refused: nothing is guessed.
+    """
+    vals: list[Any] = []
+    for k in (4, 6, 8, 10, 12):
+        p = p0m + delta * mpmath.mpf(10) ** -k
+        d, g = _real(_call(dU_fn, p)), _real(_call(G_fn, p))
+        if d is None or g is None or g <= 0:
+            vals = []
+            break
+        vals.append(d / mpmath.sqrt(g))
+    floor = mpmath.mpf(10) ** -20 * scale
+    if vals and all(abs(v) <= floor for v in vals):
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "start_is_equilibrium",
+            "the force along the curve is zero at the start: released from rest the mass does not move",
+        )
+    stable = len(vals) == 5 and all(
+        v * vals[0] > 0 and abs(v - vals[0]) <= mpmath.mpf(10) ** -3 * abs(vals[0]) for v in vals
+    )
+    if not stable or abs(vals[0]) <= floor:
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "start_is_equilibrium",
+            "g(q', q') is zero at the start and the force along the curve there could not be decided "
+            "from its limit, so nothing is shown",
+        )
 
 
 def _need_potential(c: _Curve) -> sp.Expr:
@@ -809,8 +927,17 @@ def _float_fn(expr: sp.Expr, p: sp.Symbol, at: float) -> Any:
     return m
 
 
+CUSP_OFFSET = 1e-4  # share of the span at which the motion is started from a cusp (g(q', q') = 0)
+
+
 def _integrate_motion(
-    c: _Curve, p0: sp.Expr, p1: sp.Expr, t_hint: float, turning: bool, delta: float
+    c: _Curve,
+    p0: sp.Expr,
+    p1: sp.Expr,
+    t_hint: float,
+    turning: bool,
+    delta: float,
+    singular: bool = False,
 ) -> float | None:
     """Arrival time of the equation of motion `G p'' + G'/2 p'^2 + U' = 0` released from rest at p0."""
     import numpy as np
@@ -821,13 +948,21 @@ def _integrate_motion(
     G = _float_fn(c.G, c.p, P0)
     dG = _float_fn(sp.diff(c.G, c.p), c.p, P0)
     dU = _float_fn(sp.diff(U, c.p), c.p, P0)
-    a = -dU(P0) / G(P0)
-    if not np.isfinite(a) or a == 0:
-        return None
-    direction = 1.0 if a > 0 else -1.0
     span = abs(P1 - P0)
-    t0 = START_OFFSET * float(np.sqrt(2 * span / abs(a)))
-    y0 = [P0 + a * t0 * t0 / 2, a * t0]
+    if singular:
+        start = _cusp_start(c, p0, p1)
+        if start is None:
+            return None
+        t0, pe, ve = start
+        direction = 1.0 if P1 > P0 else -1.0
+        y0 = [pe, ve]
+    else:
+        a = -dU(P0) / G(P0)
+        if not np.isfinite(a) or a == 0:
+            return None
+        direction = 1.0 if a > 0 else -1.0
+        t0 = START_OFFSET * float(np.sqrt(2 * span / abs(a)))
+        y0 = [P0 + a * t0 * t0 / 2, a * t0]
 
     def rhs(_t: float, y: list[float]) -> list[float]:
         g = G(y[0])
@@ -865,6 +1000,57 @@ def _integrate_motion(
     return float(sol.t_events[0][0])
 
 
+def _cusp_start(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> tuple[float, float, float] | None:
+    """Where and how fast to start the equation of motion when g(q', q') = 0 at the start.
+
+    At the cusp the acceleration -U'/G is infinite, so the motion is started at p_e a small share of the span
+    from it: the speed there is `sqrt(2 (U0 - U(p_e)) / G(p_e))` (energy conservation) and the time to get
+    there is the quadrature of the formulation over [p0, p_e] (same regularising substitution).
+    """
+    U = _need_potential(c)
+    with mpmath.workdps(EVAL_DPS):
+        p0m, p1m = _mpf(p0), _mpf(p1)
+        de = (p1m - p0m) * mpmath.mpf(CUSP_OFFSET)
+        pe = p0m + de
+        U_fn, G_fn = _fn(U, c.p), _fn(c.G, c.p)
+        U0 = _call_real(U_fn, p0m)
+        du_e, g_e = U0 - _call_real(U_fn, pe), _call_real(G_fn, pe)
+        if du_e <= 0 or g_e <= 0:
+            return None
+        v = mpmath.sqrt(2 * du_e / g_e)
+        v = v if de > 0 else -v
+
+        dps = 3 * EVAL_DPS
+        with mpmath.workdps(dps):
+            U0_hi = _call_real(U_fn, p0m)
+
+        def integrand(u: Any) -> Any:
+            with mpmath.workdps(dps):
+                s = mpmath.sin(mpmath.pi * u / 2)
+                dUv = U0_hi - _call_real(U_fn, p0m + de * s * s)
+                g = _call_real(G_fn, p0m + de * s * s)
+                if dUv <= 0 or g <= 0:
+                    raise _QuadFail
+                return (
+                    mpmath.sqrt(g)
+                    / mpmath.sqrt(2 * dUv)
+                    * abs(de)
+                    * mpmath.pi
+                    / 2
+                    * mpmath.sin(mpmath.pi * u)
+                )
+
+        try:
+            with mpmath.workdps(QUAD_DPS):
+                t0, err = mpmath.quad(integrand, [0, 1], error=True, maxdegree=10)
+        except (_QuadFail, ZeroDivisionError, ValueError, TypeError):
+            return None
+        t0 = _real(t0)
+        if t0 is None or t0 <= 0 or err > QUAD_ERROR_MAX * abs(t0):
+            return None
+        return float(t0), float(pe), float(v)
+
+
 # --- actions -------------------------------------------------------------------------------------
 def _ends(ctx: _Context, start: str | None, end: str | None) -> tuple[sp.Expr, sp.Expr]:
     if start is None or end is None:
@@ -876,27 +1062,72 @@ def _ends(ctx: _Context, start: str | None, end: str | None) -> tuple[sp.Expr, s
     return _value(ctx, start, "start value"), _value(ctx, end, "end value")
 
 
+def _energy_difference(c: _Curve, u0: sp.Expr, U: sp.Expr) -> str:
+    """`2 (V(start) - V(q(p)))` simplified for display (never for the checks); the raw form if that fails."""
+    raw = 2 * (u0 - U)
+    shown = raw
+    try:
+        with stop_at(min(c.ctx.deadline, time.monotonic() + 3.0)):
+            simplified = sp.simplify(raw)
+        if simplified.count_ops() <= raw.count_ops():
+            shown = simplified
+    except (TimeUp, RecursionError, ValueError, TypeError, ArithmeticError):
+        shown = raw
+    if shown is raw:
+        return "2\\left(" + to_latex(u0) + " - \\left(" + to_latex(U) + "\\right)\\right)"
+    return to_latex(shown)
+
+
+def _symbolic_end(ctx: _Context, text: str, what: str) -> sp.Expr:
+    """An end of a FORMULATION: it may keep the user's symbols (b, R...), but must not be known non-real."""
+    expr = _by_name(_read(ctx, text), ctx.values)
+    if expr.is_real is False:
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "value_missing",
+            f"the {what} must be real",
+        )
+    return expr
+
+
+def _ordered(p0: sp.Expr, p1: sp.Expr) -> tuple[sp.Expr, sp.Expr, bool]:
+    """(lower, upper, decided): the written order is kept when the assumptions do not decide it."""
+    less = sp.Lt(p0, p1)
+    if less is sp.true:
+        return p0, p1, True
+    if less is sp.false:
+        return p1, p0, True
+    return p0, p1, False
+
+
 def _formulation(c: _Curve, p0: sp.Expr, p1: sp.Expr) -> str:
     U = _need_potential(c)
-    lo, hi = (p0, p1) if bool(p0 < p1) else (p1, p0)
+    lo, hi, _decided = _ordered(p0, p1)
     u0 = U.xreplace({c.p: p0})
     p = to_latex(c.p)
     return (
         "T = \\int_{" + to_latex(lo) + "}^{" + to_latex(hi) + "} "
         "\\frac{\\sqrt{" + to_latex(c.G) + "}}"
-        "{\\sqrt{2\\left("
-        + to_latex(u0)
-        + " - \\left("
-        + to_latex(U)
-        + "\\right)\\right)}}\\,d"
-        + p
+        "{\\sqrt{" + _energy_difference(c, u0, U) + "}}\\,d" + p
     )
 
 
 def _action_time_integral(ctx: _Context) -> CurveMotionResult:
     data = ctx.data
     c = _build(ctx, data.parameter, data.curve, True)
-    p0, p1 = _ends(ctx, data.start, data.end)
+    if data.start is None or data.end is None:
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "input_incomplete",
+            "the start and end values of the parameter are the user's: give both",
+        )
+    p0 = _symbolic_end(ctx, data.start, "start value")
+    p1 = _symbolic_end(ctx, data.end, "end value")
+    end_symbols = sorted(
+        (p0.free_symbols | p1.free_symbols) - set(c.free) - {c.p}, key=lambda s: s.name
+    )
+    if end_symbols:
+        c.free = sorted(set(c.free) | set(end_symbols), key=lambda s: s.name)
     checks: list[CurveMotionCheck] = []
     conditions = [
         "the integrand is real on the interval: V(q(p)) < V(q(p_start)) for p strictly between "
@@ -904,6 +1135,11 @@ def _action_time_integral(ctx: _Context) -> CurveMotionResult:
         "g(q', q') > 0 on the interval (a real length element)",
         "the start is not an equilibrium of the motion along the curve (U'(p_start) != 0)",
     ]
+    if not _ordered(p0, p1)[2]:
+        conditions.append(
+            "the bounds are written start to end; the declared assumptions do not decide which is "
+            "smaller, and the integral is over the interval between them"
+        )
     if c.free:
         conditions.append("not checked numerically: no value was given for " + _names(c.free))
         checks.append(

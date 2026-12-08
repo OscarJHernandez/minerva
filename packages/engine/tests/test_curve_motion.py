@@ -517,3 +517,273 @@ def test_a_symbol_of_the_potential_or_a_value_is_not_the_parameter():
 def test_no_free_symbol_means_no_parameter():
     r = run(action="arc_length", coordinates=["x"], curve={"x": "3"}, start="0", end="1")
     assert r.status is Status.PARSE_ERROR and "parameter" in r.message
+
+
+# --- the cycloid from its cusp (g(q', q') = 0 at theta = 0) --------------------------------------
+CYCLOID = dict(
+    coordinates=["x", "y"],
+    parameter="theta",
+    curve={"x": "R*(theta-sin(theta))", "y": "R*(1-cos(theta))"},
+    potential="-g*y",
+    values={"g": "9.81", "R": "1"},
+)
+# independent: the tautochrone time pi sqrt(R/g) (Huygens), from any start down to the bottom
+CYCLOID_T = mpmath.pi * mpmath.sqrt(mpmath.mpf(1) / mpmath.mpf("9.81"))
+
+
+def test_cycloid_from_the_cusp_gives_the_huygens_time():
+    r = run(action="time", start="0", end="pi", **CYCLOID)
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(CYCLOID_T, rel=1e-12)
+    assert float(CYCLOID_T) == pytest.approx(1.00303334, abs=1e-8)
+    assert all(c.passed in (True, None) for c in r.checks)
+    # wrong twin: a time off by one in a million is not this one
+    assert abs(seconds(r) - CYCLOID_T * (1 + mpmath.mpf("1e-6"))) > 1e-7
+
+
+def test_a_cusp_that_is_really_an_equilibrium_is_still_refused():
+    # x = u^2 along y = u^2 in V = y^2: g(q',q') = 8 u^2 = 0 at 0 and the force along the arc there is 0
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="u",
+        curve={"x": "u**2", "y": "u**2"},
+        potential="y**2",
+        start="0",
+        end="1",
+    )
+    assert r.reason == "start_is_equilibrium"
+
+
+def test_cycloid_beats_line_and_circle_between_the_same_two_points():
+    # y points down: V = -g y. Endpoints (0, 0) and (pi R, 2 R), R = 1.
+    # the circle is the quarter arc about C = (a, b), a = pi/2 + 1, b = 1 - pi/2, rotated by -t from P0
+    a, b = "(pi/2+1)", "(1-pi/2)"
+    circle = {
+        "x": f"{a} + (-{a}*cos(t) - {b}*sin(t))",
+        "y": f"{b} + ({a}*sin(t) - {b}*cos(t))",
+    }
+    r = run(
+        action="compare",
+        coordinates=["x", "y"],
+        potential="-g*y",
+        values={"g": "9.81"},
+        curves=[
+            CurveSpec(
+                label="line", parameter="u", curve={"x": "pi*u", "y": "2*u"}, start="0", end="1"
+            ),
+            CurveSpec(label="circle", parameter="t", curve=circle, start="0", end="pi/2"),
+            CurveSpec(
+                label="cycloid",
+                parameter="theta",
+                curve={"x": "theta-sin(theta)", "y": "1-cos(theta)"},
+                start="0",
+                end="pi",
+            ),
+        ],
+    )
+    assert r.status is Status.OK, r.message
+    assert r.verdict == "fastest_of_these_candidates"
+    assert next(t.label for t in r.times) == "cycloid"
+    by_label = {t.label: mpmath.mpf(t.value) for t in r.times}
+    assert by_label["cycloid"] == pytest.approx(CYCLOID_T, rel=1e-12)
+    # the straight line: T = sqrt(2 L^2 / (g h)), L^2 = pi^2 + 4, h = 2
+    line = mpmath.sqrt(2 * (mpmath.pi**2 + 4) / (mpmath.mpf("9.81") * 2))
+    assert by_label["line"] == pytest.approx(line, rel=1e-12)
+    assert by_label["cycloid"] < by_label["circle"] and by_label["cycloid"] < by_label["line"]
+
+
+def test_cycloid_is_consistent_with_isochrony_and_works_from_the_cusp():
+    for starts in (["0.5", "1.5", "2.5"], ["0", "1", "2"]):
+        r = run(action="isochrony", end="pi", starts=starts, **CYCLOID)
+        assert r.status is Status.OK, r.message
+        assert r.verdict == "consistent_with_isochrony"
+        for i in range(len(starts)):
+            assert seconds(r, i) == pytest.approx(CYCLOID_T, rel=1e-10)
+
+
+# --- a curve written as a graph y = f(x) ------------------------------------------------------------
+GRAPH = dict(
+    coordinates=["x", "y"],
+    potential="g*y",
+    values={"g": "9.81"},
+    start="0",
+    end="-1",
+)
+# a straight incline of length L = sqrt 2 and drop h = 1: T = sqrt(2 L^2 / (g h))
+INCLINE_T = mpmath.sqrt(2 * 2 / mpmath.mpf("9.81"))
+
+
+def test_graph_form_with_the_coordinate_as_parameter():
+    for curve in ({"y": "x"}, {"x": "x", "y": "x"}):
+        r = run(action="time", parameter="x", curve=curve, **GRAPH)
+        assert r.status is Status.OK, r.message
+        assert seconds(r) == pytest.approx(INCLINE_T, rel=1e-12)
+        assert abs(seconds(r) - INCLINE_T * (1 + mpmath.mpf("1e-6"))) > 1e-7
+
+
+def test_graph_form_is_read_when_exactly_one_coordinate_is_missing():
+    r = run(action="time", curve={"y": "x"}, **GRAPH)
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(INCLINE_T, rel=1e-12)
+    assert any(
+        n.startswith("parameter read as x (the curve is given as a graph over x)") for n in r.notes
+    )
+
+
+def test_graph_form_potential_and_metric_substitute_simultaneously():
+    # y = -x^2/... a parabola y = a x^2 with the potential also written in x and y
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        parameter="x",
+        curve={"y": "-x*(2-x)"},
+        potential="g*y + 0*x",
+        values={"g": "9.81"},
+        start="0",
+        end="1",
+    )
+    assert r.status is Status.OK, r.message
+
+    # independent: energy conservation along the graph, v = sqrt(2 g (-y)), ds = sqrt(1 + y'^2) dx
+    def f(x):  # type: ignore[no-untyped-def]
+        y = -x * (2 - x)
+        dy = -2 + 2 * x
+        return mpmath.sqrt(1 + dy**2) / mpmath.sqrt(2 * mpmath.mpf("9.81") * (-y))
+
+    ref = mpmath.quad(f, [0, 1])
+    assert seconds(r) == pytest.approx(ref, rel=1e-9)
+
+
+def test_graph_form_refuses_a_coordinate_that_is_not_the_parameter():
+    r = run(action="time", parameter="x", curve={"x": "2*x", "y": "x"}, **GRAPH)
+    assert r.status is Status.PARSE_ERROR and r.reason == "input_incomplete"
+    # two missing coordinates cannot be a graph over one of them
+    r2 = run(
+        action="time",
+        coordinates=["x", "y", "z"],
+        curve={"y": "x"},
+        potential="g*y",
+        values={"g": 1},
+        start="0",
+        end="1",
+        parameter="x",
+    )
+    assert r2.reason == "curve_incomplete"
+
+
+def test_graph_form_in_compare():
+    r = run(
+        action="compare",
+        coordinates=["x", "y"],
+        potential="g*y",
+        values={"g": "9.81"},
+        curves=[
+            CurveSpec(label="line", curve={"y": "-x"}, start="0", end="1"),
+            CurveSpec(label="steep", curve={"y": "-x*(2-x)"}, parameter="x", start="0", end="1"),
+        ],
+    )
+    assert r.status is Status.OK, r.message
+    by = {t.label: mpmath.mpf(t.value) for t in r.times}
+    assert by["line"] == pytest.approx(INCLINE_T, rel=1e-12)
+    assert by["steep"] < by["line"]
+    assert any("graph over x" in n for n in r.notes)
+
+
+# --- LaTeX and Unicode names for the parameter --------------------------------------------------
+LATEX_CYCLOID = dict(
+    format="latex",
+    coordinates=["x", "y"],
+    curve={"x": "R(\\theta-\\sin\\theta)", "y": "R(1-\\cos\\theta)"},
+    potential="-g y",
+    assumptions={"g": ["positive"], "R": ["positive"]},
+    start="0",
+    end="\\pi",
+)
+
+
+def test_latex_parameter_name_is_the_symbol_the_parser_reads():
+    for name in ("\\theta", "θ"):
+        r = run(action="time_integral", parameter=name, **LATEX_CYCLOID)
+        assert r.status is Status.OK, r.message
+        assert "\\sqrt{0}" not in r.representation_latex
+        assert "\\theta" in r.representation_latex
+        assert not any("theta" in c and "no value" in c for c in r.conditions)
+        assert any("R" in c and "g" in c for c in r.conditions)  # only g and R lack values
+
+
+def test_latex_cycloid_time_with_values_and_latex_named_keys():
+    r = run(
+        action="time",
+        parameter="\\theta",
+        **{**LATEX_CYCLOID, "values": {"g": "9.81", "R": "1"}},
+    )
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(CYCLOID_T, rel=1e-12)
+
+
+# --- the formulation is shown tidily, the checks read the original ------------------------------
+def test_formulation_shows_the_simplified_energy_difference():
+    r = run(
+        action="time_integral",
+        **{**INCLINE, "curve": {"x": "t", "y": "-t"}, "parameter": "t", "values": {}},
+    )
+    assert r.status is Status.OK, r.message
+    assert "\\sqrt{2 g t}" in r.representation_latex
+    assert "0 -" not in r.representation_latex
+    assert r.times == []
+    # with numbers the original input is still what is checked, and the time is still the same
+    r2 = run(
+        action="time_integral", **{**INCLINE, "curve": {"x": "t", "y": "-t"}, "parameter": "t"}
+    )
+    assert any(c.name == "forms_against_original_input" and c.passed for c in r2.checks)
+
+
+def test_time_integral_keeps_a_symbolic_end_of_a_graph():
+    """y = a x^2 from 0 to b: the user's b stays a symbol in the formulation, nothing is evaluated."""
+    r = run(
+        action="time_integral",
+        coordinates=["x", "y"],
+        potential="-g*y",
+        format="text",
+        assumptions={"g": ["positive"], "a": ["positive"], "b": ["positive"]},
+        parameter="x",
+        curve={"y": "a*x**2"},
+        start="0",
+        end="b",
+    )
+    assert r.status == Status.OK, r.message
+    assert r.representation_latex is not None
+    assert "\\int_{0}^{b}" in r.representation_latex
+    assert any("no value was given for" in c and "b" in c for c in r.conditions)
+
+
+def test_time_integral_end_order_not_decided_is_said():
+    r = run(
+        action="time_integral",
+        coordinates=["x", "y"],
+        potential="-g*y",
+        format="text",
+        assumptions={"g": ["positive"]},
+        parameter="t",
+        curve={"x": "t", "y": "t"},
+        start="0",
+        end="c",
+    )
+    assert r.status == Status.OK, r.message
+    assert any("do not decide which is smaller" in c for c in r.conditions)
+
+
+def test_time_with_a_symbolic_end_is_still_refused():
+    r = run(
+        action="time",
+        coordinates=["x", "y"],
+        potential="-g*y",
+        format="text",
+        values={"g": "9.81"},
+        parameter="t",
+        curve={"x": "t", "y": "t"},
+        start="0",
+        end="b",
+    )
+    assert r.status != Status.OK
