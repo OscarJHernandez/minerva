@@ -841,6 +841,18 @@ class IntegrateArgs(SimplifyArgs):
         "reflection, frullani, schwinger, parameter_differentiation, numerical), or `auto` to get "
         "a result explained by the technique that finds it. Never invent a technique.",
     )
+    kind: Literal["ordinary", "improper", "principal_value"] | None = Field(
+        default=None,
+        description="Only as the USER said it; never choose principal_value.",
+    )
+    target: str | None = Field(
+        default=None,
+        max_length=400,
+        description="The USER's claimed value (LaTeX), checked.",
+    )
+    convergence_only: bool = Field(
+        default=False, description="The user asks only if it converges."
+    )
 
 
 class IdentitiesArgs(SimplifyArgs):
@@ -1736,7 +1748,15 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
 
 def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     result = ctx.engine.integrate(
-        _expr(args), args.variable, args.lower, args.upper, args.strategy, args.parameter
+        _expr(args),
+        args.variable,
+        args.lower,
+        args.upper,
+        args.strategy,
+        args.parameter,
+        kind=args.kind,
+        target=args.target,
+        verdict_only=args.convergence_only,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1752,6 +1772,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     text = (
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
+        + _improper_text(result)
         + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
@@ -1770,12 +1791,16 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         + "".join(f" note: {n}" for n in result.notes)
         + _strategy_text(result)
     )
+    pv = result.integral_kind == "principal_value"  # a principal value is quoted, never `known_latex`
     known = [
-        x for x in (result.input_latex, result.notation_latex, result.result_latex) if x
+        x
+        for x in (result.input_latex, result.notation_latex, None if pv else result.result_latex)
+        if x
     ] + result.conditions_latex
     if (
         result.status.value == "ok"
         and result.definite
+        and not pv
         and result.result_kind == "closed_form"
         and result.notation_latex
         and result.result_latex
@@ -1807,6 +1832,8 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
         or result.result_kind != "closed_form"
         or result.parameter is not None
         or result.leibniz is not None
+        or result.integral_kind == "principal_value"
+        or result.claim_verdict is not None
         or not checked
         or not result.input_latex
         or not result.result_latex
@@ -1836,7 +1863,51 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
 def _result_word(result: IntegrateResult) -> str:
     if result.parameter is not None:
         return f"derivative with respect to {result.parameter}"
+    if result.integral_kind == "principal_value":
+        return "CAUCHY PRINCIPAL VALUE (not the value of the integral, which diverges)"
     return "value" if result.definite else "antiderivative"
+
+
+def _improper_text(result: IntegrateResult) -> str:
+    """What the model may say about convergence: the engine's verdict and test, never a verdict of its own."""
+    rep = result.improper
+    if rep is None:
+        return ""
+    parts = [f"convergence verdict={rep.verdict}; "]
+    if rep.ordinary_verdict:
+        parts.append(f"the ordinary improper integral {rep.ordinary_verdict}; ")
+    if rep.condition_latex:
+        parts.append(f"converges exactly when ${rep.condition_latex}$ (parameter declared real); ")
+    for point in rep.points[:6]:
+        parts.append(
+            f"at ${point.location_latex}$ ({point.role}): {point.verdict}"
+            + (f" [{point.test}]" if point.test else "")
+            + "; "
+        )
+    if rep.verdict == "diverges":
+        parts.append(
+            "VERIFIED DIVERGENCE by the comparison test: it is an answer, not a failure and not a reason to retry "
+            "with other input; say it has no value; never write a number for it. "
+        )
+    if rep.verdict == "pv_only":
+        parts.append(
+            "The ordinary integral DIVERGES; only the Cauchy principal value exists (symmetric excision of simple "
+            "poles). Always call it the principal value, never the integral. "
+        )
+    if result.diagnostic is not None and result.diagnostic.code.value == "improper_kind_missing":
+        parts.append(
+            "ASK THE USER whether they mean the Cauchy principal value; do not choose it for them. "
+        )
+    if result.claim_verdict is not None:
+        parts.append(
+            f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
+            "or hinted at; say only whether theirs agrees). "
+        )
+    if rep.verdict in ("converges_absolutely", "converges_conditionally") and result.result_latex is None:
+        parts.append("no value is shown: state the verdict only. ")
+    if rep.verdict == "converges_conditionally":
+        parts.append("Conditional: converges, but the integral of the absolute value diverges. ")
+    return "".join(parts)
 
 
 def _leibniz_text(result: IntegrateResult) -> str:
@@ -4429,7 +4500,7 @@ TOOLS: dict[str, Tool] = {
             "if an independent numerical derivative of it matches the integrand. With both bounds "
             "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
             "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
-            "its derivative by it (Leibniz rule). Reports "
+            "its derivative by it (Leibniz rule); improper ones get a convergence verdict. Reports "
             "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
             "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
             "none exists).",
