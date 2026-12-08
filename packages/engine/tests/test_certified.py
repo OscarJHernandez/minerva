@@ -258,6 +258,35 @@ def test_sympy_ground_types_are_pinned_to_python_in_the_sandbox_child() -> None:
     process.join(30)
 
 
+def test_every_entry_point_pins_sympy_before_it_can_import_sympy() -> None:
+    """QA F4: SymPy picks `flint` ground types when python-flint is installed and SymPy is imported first. An entry
+    point (a script, the API, a package) must set the pin, or import a Minerva package that does, before `sympy`."""
+    import ast
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parents[3]
+    minerva = ("minerva_engine", "minerva_api", "minerva_knowledge")
+    sources = sorted((root / "scripts").glob("*.py"))
+    sources += [root / "services/api/src/minerva_api/__init__.py", root / "conftest.py"]
+    for path in sources:
+        for node in ast.parse(path.read_text()).body:
+            text = ast.unparse(node)
+            if "SYMPY_GROUND_TYPES" in text:
+                break
+            names = (
+                [a.name for a in node.names]
+                if isinstance(node, ast.Import)
+                else [node.module or ""]
+                if isinstance(node, ast.ImportFrom)
+                else []
+            )
+            assert not any(n == "sympy" or n.startswith("sympy.") for n in names), (
+                f"{path.name} imports sympy before the ground types are pinned"
+            )
+            if any(n.startswith(minerva) for n in names):
+                break
+
+
 # --- evidence on witnesses ------------------------------------------------------------------------------
 def test_a_false_identity_witness_carries_a_point_scoped_enclosure() -> None:
     found = find_counterexample(

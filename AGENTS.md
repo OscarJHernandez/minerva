@@ -829,10 +829,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `sign`, `Piecewise`, `floor`, `Heaviside`, user functions) is `unsupported_function`, a precision cap is `not_verified`, the clock
   is `resource_limit`, and an import failure is `unsupported` / `certified_backend_missing` (no mpmath fallback). It is wired to witness
   confirmation only (`counterexample.find_counterexample`, so `check_identity` and `check_inequality` witnesses carry `certified`):
-  evidence only, no verdict changes; where Arb and mpmath disagree it is recorded (`backend_disagreement`, `SearchResult.backend_disagreements`)
+  evidence only, no verdict changes, with ONE exception: before `check_identity` returns `numerically_equal` it tries an Arb enclosure of lhs - rhs (the constant itself, or up to 3 exact rational points) and a ball that excludes 0 makes the verdict `not_identity` with that point and the evidence (V-019: `\\sin(\\pi) = 10^{-300}`; it can only refute, never produce equal or proved); where Arb and mpmath disagree it is recorded (`backend_disagreement`, `SearchResult.backend_disagreements`)
   and the existing safe verdict stays. `flint.ctx.prec` is process-global: always set through `certified._precision` (restored in a
   `finally`). **SymPy's integer backend must stay `python`** (`SYMPY_GROUND_TYPES`, set in the engine and API package inits, the sandbox
-  context, the root conftest, the API Dockerfile and the Helm chart): with python-flint installed SymPy would switch to `flint` and
+  context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not

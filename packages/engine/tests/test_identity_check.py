@@ -153,3 +153,72 @@ def test_the_result_serialises_and_carries_no_hidden_fields(engine: Engine) -> N
         }
     )
     assert dumped["counterexample"]["certified"]["scope"] == "point"
+
+
+# --- a difference below the sampler's noise floor is still a difference (certified, Arb) ------------
+# Hand-derived: sin(pi) = 0 exactly, so `sin(pi) = 10^-300` differs by -10^-300; `sin(x) = sin(x) + 10^-300` and
+# `x = x + 10^-50` differ by exactly -10^-300 and -10^-50 at every point. NOISE_FLOOR (1e-20) reads these as noise.
+@pytest.mark.parametrize(
+    ("latex", "tiny"),
+    [
+        (r"\sin(\pi) = 10^{-300}", "1.0e-300"),
+        (r"\sin(x) = \sin(x) + 10^{-300}", "1.0e-300"),
+        (r"\sin(x) = \sin(x) + 10^{-20}", "1.0e-20"),
+        (r"x = x + 10^{-50}", "1.0e-50"),
+    ],
+)
+def test_a_constant_difference_below_the_noise_floor_is_certified_not_numerically_equal(
+    engine: Engine, latex: str, tiny: str
+) -> None:
+    from decimal import Decimal
+
+    result = check(engine, latex)
+    assert result.verdict == "not_identity", result.message
+    witness = result.counterexample
+    assert witness is not None and witness.certified is not None
+    cert = witness.certified
+    assert cert.status == "certified" and cert.excludes_zero and cert.scope == "point"
+    assert cert.sign in (None, "negative")  # lhs - rhs = -10^-k (no sign at a complex point)
+    assert abs(Decimal(cert.midpoint or "0") + Decimal(tiny)) < Decimal(tiny) * Decimal("1e-6")
+    assert "proved false" not in result.message and "domain" not in result.message
+    assert "may still hold for some values" in result.message
+
+
+@pytest.mark.parametrize(
+    ("latex", "assumptions"),
+    [
+        (r"\sin^2(x) + \cos^2(x) = 1", {}),
+        (r"\exp(\ln x) = x", {"x": ["positive"]}),
+        (r"(x+1)^2 = x^2 + 2x + 1", {}),
+        (r"\sin(\pi) = 0", {}),  # the ball of 0 contains 0: nothing is refuted
+        (r"\sin(x) = \sin(x) + 10^{-300} - 10^{-300}", {}),
+    ],
+)
+def test_true_identities_are_never_refuted_by_the_certified_check(
+    engine: Engine, latex: str, assumptions: dict[str, list[str]]
+) -> None:
+    result = engine.check_identity(latex, assumptions)
+    assert result.verdict in ("proved_equal", "numerically_equal"), result.message
+    assert result.counterexample is None
+
+
+def test_the_certified_check_never_turns_anything_into_equal(engine: Engine) -> None:
+    # An unsupported function (Abs) cannot be enclosed: the certified check changes nothing, so the sampler's own
+    # verdict stands (here: sampling sees the 1e-3 gap).
+    assert check(engine, r"|x| = |x| + 10^{-3}").verdict == "not_identity"
+
+
+def test_a_certified_check_that_finds_a_ball_around_zero_leaves_the_verdict(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from minerva_engine import identity_check as module
+    from minerva_engine.certified import CertifiedEnclosure
+
+    def inconclusive(*_: object, **__: object) -> CertifiedEnclosure:
+        return CertifiedEnclosure(status="inconclusive", reason="ball_contains_zero")
+
+    monkeypatch.setattr(module, "certify_differs", inconclusive)
+    import sympy as sp
+
+    x = sp.Symbol("x")
+    assert module._certified_refutation([sp.sin(x), sp.sin(x) + sp.Rational(1, 10**300)]) is None

@@ -86,6 +86,24 @@ CASES: list[Case] = [
         "differs by 1e-11 everywhere",
     ),
     _no("algebra", "scaled_tiny", 10**10 * xr + 5, 10**10 * xr, "relative error 5e-11"),
+    # `verify_equal` still reads these as noise (NOISE_FLOOR 1e-20); `check_identity` refutes them with an Arb
+    # enclosure of the exact difference (identity_check._certified_refutation, tests in test_identity_check.py).
+    # The difference is the exact constant -10^-300 at every point (hand-derived).
+    _no(
+        "algebra",
+        "tiny_constant_1e300",
+        sp.sin(xr),
+        sp.sin(xr) + sp.Rational(1, 10**300),
+        "differs by exactly 1e-300 everywhere; sampling cannot see it, check_identity certifies it",
+        defect="V-019",
+    ),
+    _id(
+        "algebra",
+        "tiny_constant_1e300_twin",
+        sp.sin(xr),
+        sp.sin(xr) + sp.Rational(1, 10**300) - sp.Rational(1, 10**300),
+        "true twin: the tiny terms cancel exactly",
+    ),
     # --- singularities: removable, one-sided, and shifted poles ------------------------------------------
     _id("singularity", "removable", (x**2 - 3025) / (x - 55), x + 55, "removable at x = 55"),
     _id(
