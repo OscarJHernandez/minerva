@@ -10823,6 +10823,96 @@
             "Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.",
             "With t only real, x + t may vanish between the bounds; declare t positive to differentiate."
           ]
+        },
+        {
+          "id": "improper-diverges",
+          "title": "An integral that diverges is said to diverge, and shows no value",
+          "op": "integrate",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Convergence verdict: diverges.",
+            "The integral diverges (verified by the comparison test). It has no value, so none is shown."
+          ]
+        },
+        {
+          "id": "improper-interior-pole-asks",
+          "title": "A pole inside the interval is a question, not a guess",
+          "op": "integrate",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Convergence verdict: diverges.",
+            "The integrand has a non-integrable singularity at an interior point, so the ordinary integral diverges. Say whether you mean the Cauchy principal value."
+          ]
+        },
+        {
+          "id": "improper-principal-value",
+          "title": "The Cauchy principal value, labelled as such, only on request",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Cauchy principal value (not the value of the integral)",
+              "latex": "\\log{\\left(2 \\right)}"
+            }
+          ],
+          "checks": [
+            "quadrature at 1/1 parameter points"
+          ],
+          "notes": [
+            "Convergence verdict: pv only (ordinary integral: diverges).",
+            "The ordinary improper integral diverges, but the Cauchy principal value exists (symmetric excision of simple poles). The value below is the principal value, not the integral."
+          ]
+        },
+        {
+          "id": "improper-gaussian-claim",
+          "title": "A claimed value is checked and the true value is not revealed",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\exponentialE^{-x^2}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "quadrature at 1/1 parameter points"
+          ],
+          "notes": [
+            "Convergence verdict: converges absolutely.",
+            "Claimed value: confirmed.",
+            "The integral converges absolutely (comparison test at every singular point or end). Your value agrees with the verified value."
+          ]
         }
       ]
     },
@@ -10969,6 +11059,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: reflection (reflection_simplifies); verification: numerically_checked.",
             "Integrated by reflection; the result was verified independently of the technique."
           ]
@@ -11009,6 +11100,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: frullani (difference_at_two_scalings_over_x); verification: numerically_checked.",
             "Integrated by frullani; the result was verified independently of the technique."
           ]
@@ -11053,6 +11145,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: schwinger (negative_power_of_a_positive_base); verification: numerically_checked.",
             "Integrated by schwinger; the result was verified independently of the technique."
           ]
@@ -11101,6 +11194,7 @@
           "outputs": [],
           "checks": [],
           "notes": [
+            "Convergence verdict: not verified.",
             "frullani: blocked (scales_not_provably_positive)",
             "No closed form was found. This does not prove that none exists."
           ]
@@ -11122,6 +11216,7 @@
           "outputs": [],
           "checks": [],
           "notes": [
+            "Convergence verdict: diverges.",
             "parity: blocked (convergence_not_established)",
             "SymPy reports that the integral diverges or is undefined. Minerva does not verify divergence, so it shows no value."
           ]

@@ -515,7 +515,15 @@ def integrate(
     _guard_continuation_domain(db, user, body)
     expression = _expr(body)
     result = engine.integrate(
-        expression, body.variable, body.lower, body.upper, body.strategy, body.parameter
+        expression,
+        body.variable,
+        body.lower,
+        body.upper,
+        body.strategy,
+        body.parameter,
+        kind=body.kind,
+        target=body.target,
+        verdict_only=body.convergence_only,
     )
     log.info(
         "compute",

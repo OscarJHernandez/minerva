@@ -131,6 +131,13 @@ class InputCode(StrEnum):
     ALONG_ODE_NOT_EXPLICIT = "along_ode_not_explicit"
     ALONG_PARTIAL_DERIVATIVE = "along_partial_derivative"
     ALONG_ODE_UNREADABLE = "along_ode_unreadable"
+    # `integrate` (`improper.py`): an interior singularity that makes the ordinary integral diverge, with no kind stated, is
+    # a question (principal value or not); a principal value is refused for a pole of order 2 or more (a Hadamard finite
+    # part), for a singularity that is not a simple pole and at infinite ends (a symmetric limit, not an improper integral).
+    IMPROPER_KIND_MISSING = "improper_kind_missing"
+    PV_NOT_DEFINED_HIGHER_ORDER_POLE = "pv_not_defined_higher_order_pole"
+    PV_NOT_SIMPLE_POLE = "pv_not_simple_pole"
+    PV_AT_INFINITY_UNSUPPORTED = "pv_at_infinity_unsupported"
 
 
 class NormalizationKind(StrEnum):

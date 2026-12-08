@@ -65,6 +65,11 @@ class IntegrateRequest(Linked):
     strategy: StrategyName | None = None
     # Differentiate the definite integral with respect to this parameter (Leibniz rule).
     parameter: str | None = Field(default=None, min_length=1, max_length=32)
+    # Improper integrals (`minerva_engine.improper`): the kind the user means, a value they claim, and a question
+    # about convergence only (the verdict, no value).
+    kind: Literal["ordinary", "improper", "principal_value"] | None = None
+    target: str | None = Field(default=None, min_length=1, max_length=400)
+    convergence_only: bool = False
 
 
 class IdentitiesRequest(Linked):

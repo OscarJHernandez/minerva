@@ -2869,6 +2869,38 @@ A definite integral may have bounds that are expressions in declared parameters 
 - Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.
 - With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
 
+#### An integral that diverges is said to diverge, and shows no value
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `not_verified`
+- Convergence verdict: diverges.
+- The integral diverges (verified by the comparison test). It has no value, so none is shown.
+
+#### A pole inside the interval is a question, not a guess
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `not_verified`
+- Convergence verdict: diverges.
+- The integrand has a non-integrable singularity at an interior point, so the ordinary integral diverges. Say whether you mean the Cauchy principal value.
+
+#### The Cauchy principal value, labelled as such, only on request
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `ok`
+- **Cauchy principal value (not the value of the integral):** $\log{\left(2 \right)}$
+- **Check:** quadrature at 1/1 parameter points
+- Convergence verdict: pv only (ordinary integral: diverges).
+- The ordinary improper integral diverges, but the Cauchy principal value exists (symmetric excision of simple poles). The value below is the principal value, not the integral.
+
+#### A claimed value is checked and the true value is not revealed
+
+- **Integrand:** `\exponentialE^{-x^2}` (LaTeX)
+- **Status:** `ok`
+- **Check:** quadrature at 1/1 parameter points
+- Convergence verdict: converges absolutely.
+- Claimed value: confirmed.
+- The integral converges absolutely (comparison test at every singular point or end). Your value agrees with the verified value.
+
 ### Integration techniques
 
 *Available in:* workbench, chat, HTTP API.
@@ -2920,6 +2952,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Average of the two forms:** $\frac{1}{2}$
 - **Integral of the average:** $\int\limits_{0}^{\frac{\pi}{2}} \frac{1}{2}\, dx$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: reflection (reflection_simplifies); verification: numerically_checked.
 - Integrated by reflection; the result was verified independently of the technique.
 
@@ -2933,6 +2966,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Limits of g (both finite):** $g(0^+) = 0, \; g(\infty) = - \frac{\pi}{2}$
 - **Frullani:** $I = \frac{\pi \left(\log{\left(a \right)} - \log{\left(b \right)}\right)}{2}$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: frullani (difference_at_two_scalings_over_x); verification: numerically_checked.
 - Integrated by frullani; the result was verified independently of the technique.
 
@@ -2947,6 +2981,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Outer integral over t:** $\int\limits_{0}^{\infty} \frac{\sqrt{\pi} \sqrt{t} \mathrm{e}^{- a^{2} t}}{2}\, dt$
 - **Value:** $\frac{\pi}{4 a^{3}}$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: schwinger (negative_power_of_a_positive_base); verification: numerically_checked.
 - Integrated by schwinger; the result was verified independently of the technique.
 
@@ -2965,6 +3000,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Integrand:** `(exp(-a*x) - exp(-b*x))/x` (plain text), read as $\frac{- \mathrm{e}^{- b x} + \mathrm{e}^{- a x}}{x}$
 - **Assumptions:** x real
 - **Status:** `unsupported`
+- Convergence verdict: not verified.
 - frullani: blocked (scales_not_provably_positive)
 - No closed form was found. This does not prove that none exists.
 
@@ -2973,6 +3009,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Integrand:** `1/x` (plain text), read as $\frac{1}{x}$
 - **Assumptions:** x real
 - **Status:** `unsupported`
+- Convergence verdict: diverges.
 - parity: blocked (convergence_not_established)
 - SymPy reports that the integral diverges or is undefined. Minerva does not verify divergence, so it shows no value.
 

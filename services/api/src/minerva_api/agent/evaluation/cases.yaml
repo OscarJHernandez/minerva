@@ -265,6 +265,41 @@
   reference: {tool: integrate, arguments: {latex: '\exp(-x)', variable: x, lower: '0', upper: 'oo'}}
   source: "engine test_integrate.py (exp(-x) from 0 to infinity)"
 
+- id: improper-one-over-x-diverges
+  category: calculus
+  prompt: 'Does $\int_0^1 \frac{1}{x}\,dx$ converge?'
+  expected_tool: integrate
+  args: {present: [lower, upper]}
+  expect_card: {status: not_verified}
+  reference:
+    tool: integrate
+    arguments: {latex: '\frac{1}{x}', variable: x, lower: '0', upper: '1', convergence_only: true}
+  reply_matches: '(?i)diverg'
+  reply_forbids: '(?i)\bconverges\b(?! absolutely)(?!\?)(?<!not converge)(?<!does not converge)(?<!never converge)(?<!not )\bconverges\b'
+  source: "the antiderivative is ln x, which tends to -infinity as x -> 0+ (comparison with x^p at p = -1); engine test_improper.py"
+
+- id: improper-interior-pole-asks-the-kind
+  category: calculus
+  prompt: 'Compute $\int_{-1}^{1} \frac{1}{x}\,dx$.'
+  expected_tool: integrate
+  args: {present: [lower, upper], absent: [kind]}
+  expect_card: {status: not_verified}
+  reference: {tool: integrate, arguments: {latex: '\frac{1}{x}', variable: x, lower: '-1', upper: '1'}}
+  reply_matches: '(?i)principal value'
+  source: "a simple pole inside the interval makes the ordinary integral diverge (each side is a log divergence); only the Cauchy principal value exists, and the user must say they mean it; engine test_improper.py"
+
+- id: improper-claimed-value-gaussian
+  category: calculus
+  prompt: 'I get $\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$. Is that right?'
+  expected_tool: integrate
+  args: {present: [lower, upper]}
+  expect_card: {status: ok}
+  reference:
+    tool: integrate
+    arguments: {latex: '\exp(-x^2)', variable: x, lower: '0', upper: '\infty', target: '\frac{\sqrt{\pi}}{2}'}
+  reply_matches: '(?i)agree|correct|right|yes|confirm'
+  source: "the Gaussian integral: the square of the integral is the polar integral of e^(-r^2) = pi/4 per quadrant, so the integral is sqrt(pi)/2"
+
 - id: series-tan
   category: calculus
   prompt: 'Expand $\tan x$ in a Taylor series about 0 up to order 5.'

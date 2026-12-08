@@ -67,7 +67,7 @@ engine. "Oracle" is the independent check named in `AGENTS.md`.
 | `solve_polynomial` | core | 3 / 3 | substitution and numerical roots | degree 3+ symbolic is unsupported | reference case |
 | `differentiate` | core | 10 / 10 | independent numerical derivative, real and imaginary direction | partial derivative only | wrong-candidate test |
 | `series` | core | 2 / 2 | Cauchy-integral coefficients and remainder decay | finite real point, no poles | wrong-by-1e-9 test |
-| `integrate` | core | 12 / 11 | numerical derivative (antiderivative), quadrature (definite) | "no closed form" is not "none exists" | reference problem |
+| `integrate` | core | 15 / 14 | numerical derivative (antiderivative), quadrature (definite), exact comparison test and endpoint-aware quadrature (improper) | "no closed form" is not "none exists"; a divergent integral has no value; a principal value is never the integral | reference problem |
 | `creative_telescoping` | core | 3 / 3 | exact certificate check plus quadrature | hyperexponential integrands only | benchmark case |
 | `substitute` | core | 3 / 3 | whole-expression re-verification, restrictions carried | a premise is never checked | reference case |
 | `rewrite_part` | core | 1 / 1 | whole-expression re-verification through the rule matcher | one step chosen by the user | reference case |

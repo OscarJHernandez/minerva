@@ -926,6 +926,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- Improper integrals (`improper.py`, `integrate(kind=, target=, convergence_only=)`, `docs/improper-integrals.md`): singular points
+  are located exactly (else `not_verified`) and each end is classified by an exact leading term `C|x-c|^a log^b` and the
+  comparison test with a symbolic ratio-limit cross-check (Dirichlet for oscillatory tails); the verdict is
+  `converges_absolutely|converges_conditionally|diverges|pv_only|not_verified`, and a symbolic exponent decides only for a
+  declared real parameter. A divergent integral has no value and shows none. An interior non-integrable singularity with no
+  `kind` is the typed question `improper_kind_missing`: the model never picks `principal_value`. A principal value is for simple
+  interior poles on a finite interval only (`pv_not_defined_higher_order_pole`, infinite ends refused), is labelled "Cauchy
+  principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
+  pole is blocked (`\int_{-1}^{1} x^{-2}` is never -2); a value needs independent endpoint-aware quadrature. A `target` is
+  `confirmed`/`differs`/`not_confirmed` and the true value is not revealed. Do not add a symbolic-only path or loosen the
+  comparison test.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a

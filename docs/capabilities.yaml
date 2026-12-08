@@ -84,7 +84,8 @@
 #                variables/points only with multivariable or auto, and variable must be a symbol of the expression)
 #   integrate    input, variable, lower, upper (numbers, oo, or expressions in declared parameters), assumptions,
 #                strategy (auto | a technique name; leave out for SymPy's route first), parameter (differentiate the
-#                definite integral with respect to it, Leibniz rule)
+#                definite integral with respect to it, Leibniz rule), kind (improper | principal_value: only as the
+#                user said it), target (the user's claimed value, checked, never revealed)
 #   entry        entry [handbook entry id]
 #   read_formulas formulas [LaTeX strings, as a vision model would transcribe them]
 #   substitute   input, relations [LaTeX `left = right`], order (given | simultaneous), assumptions
@@ -3152,6 +3153,38 @@ capabilities:
         upper: "1"
         parameter: t
         assumptions: { t: [real] }
+      - id: improper-diverges
+        title: An integral that diverges is said to diverge, and shows no value
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "0"
+        upper: "1"
+        kind: improper
+      - id: improper-interior-pole-asks
+        title: A pole inside the interval is a question, not a guess
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "-1"
+        upper: "2"
+      - id: improper-principal-value
+        title: The Cauchy principal value, labelled as such, only on request
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "-1"
+        upper: "2"
+        kind: principal_value
+      - id: improper-gaussian-claim
+        title: A claimed value is checked and the true value is not revealed
+        op: integrate
+        input: '\exponentialE^{-x^2}'
+        variable: x
+        lower: "0"
+        upper: '\infty'
+        kind: improper
+        target: '\frac{\sqrt{\pi}}{2}'
 
   - id: integration-strategies
     title: Integration techniques

@@ -52,6 +52,10 @@ def result_formula(card_type: object, data: dict[str, Any]) -> str | None:
     """
     top = _text(data.get("result_latex"))
     if top is not None:
+        # A Cauchy principal value is not the value of the integral (which diverges): no number, no `@rN`, so it
+        # can never be reused as if it were one (`minerva_engine.improper`).
+        if card_type == "integrate" and data.get("integral_kind") == "principal_value":
+            return None
         return top
     if card_type in _REPORT_RESULT_CARDS:
         return _approximation_formula(data.get("report"))
