@@ -44,3 +44,11 @@ references:
 - landau_lifshitz_mechanics
 - tong_classical
 n_hints: 4
+aliases:
+- inverse central force
+- inverse central force problem
+- inverse kepler problem
+- inverse orbit problem
+- force law from an orbit
+- central force from a given orbit
+- newton inverse problem

@@ -1612,7 +1612,7 @@ export type StreamEvent =
     }
   | { event: "done"; data: { trace_id?: string } };
 
-/** The exploration collection's card (`exploration_problem`): a statement, hint, solution or references. */
+/** The exploration collection's card (`classic_problem`): a statement, hint, solution or references. */
 export type ProblemAssumption = { id: string; text: string; alternatives: string[] };
 export type ProblemGeneralization = { title: string; change: string; caution: string };
 export type ProblemStatement = {
@@ -1646,9 +1646,12 @@ export type ProblemSolution = {
   notes: string[];
 };
 export type ProblemCardData = {
-  action: "list" | "statement" | "references" | "hint" | "solution";
+  action: "statement" | "references" | "hint" | "solution" | "not_stored" | "ambiguous";
   problem?: string;
-  problems?: { id: string; title: string; area: string; summary: string; n_hints: number }[];
+  /** The name the user used, when no single stored problem matched it (`not_stored`, `ambiguous`). */
+  query?: string;
+  /** The titles of the stored problems an `ambiguous` name points at. */
+  candidates?: string[];
   statement?: ProblemStatement;
   references?: ProblemReference[];
   withheld?: number;

@@ -85,13 +85,16 @@ describe("ProblemCard", () => {
     expect(screen.getByText(/2 further reference\(s\) held back/)).toBeInTheDocument();
   });
 
-  it("lists the problems of the collection", () => {
-    show({
-      action: "list",
-      problems: [
-        { id: "demo", title: "A demo problem", area: "Variations", summary: "Short.", n_hints: 3 },
-      ],
-    });
-    expect(screen.getByTestId("problem-list")).toHaveTextContent("A demo problem");
+  it("says when a name has no stored statement", () => {
+    show({ action: "not_stored", query: "a tunnel through the Earth", candidates: [] });
+    expect(screen.getByTestId("problem-not-stored")).toHaveTextContent("no stored statement");
+  });
+
+  it("lists only the titles an ambiguous name matches", () => {
+    show({ action: "ambiguous", query: "isochrone", candidates: ["First title", "Second title"] });
+    const box = screen.getByTestId("problem-ambiguous");
+    expect(box).toHaveTextContent("First title");
+    expect(box).toHaveTextContent("Second title");
+    expect(screen.queryByTestId("problem-list")).not.toBeInTheDocument();
   });
 });

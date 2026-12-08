@@ -1,10 +1,14 @@
-"""Agent tool `exploration_problem`: the exploration problem collection, shown as the user asks for it.
+"""Agent tool `classic_problem`: a classic problem the user NAMES, stated as they ask for it.
 
-Minerva is an instrument for exploring mathematics; the user stays responsible for the reasoning. The tool
-serves a problem's statement, its references, graded hints and its known solution, and the SERVER decides
-what the user's latest message entitles them to (`scope.py`), not the model:
+Minerva is a toolkit for exploring mathematics, not a problem suggester: the model never browses or proposes
+problems. The user names one ("the tautochrone", "Dido's problem"); the server resolves the name
+(`minerva_knowledge.problems.find_problem`), and the tool serves that problem's statement, references, graded
+hints and known solution. The SERVER decides what the user's latest message entitles them to (`scope.py`),
+not the model:
 
-* `list` and `statement`: always (the statement never names the method or the answer);
+* `statement`: always (the statement never names the method or the answer); a name that is not in the
+  collection is an answer, not an error: the model helps the user formulate the problem; a name that does not
+  identify one problem lists only the titles it matches and asks which one is meant;
 * `hint`: only if the user's latest message asks for a hint (`hint_not_requested` otherwise); the level is
   counted from the hint cards already in the conversation (+1); the model has no argument for it, and one
   hint is given per message; past the last level the card says that none is left;
@@ -29,21 +33,23 @@ from . import scope
 from .events import Card
 from .tools import ToolContext, ToolOutput
 
-Action = Literal["list", "statement", "references", "hint", "solution"]
+Action = Literal["statement", "references", "hint", "solution"]
 
 
 class ExplorationArgs(BaseModel):
     action: Action = Field(
-        description="`list`: the problems of the collection (ids, titles, one-line summaries). `statement`: "
-        "the statement of one problem; it never names a method or the answer. `hint`: the next hint of a "
-        "problem, only when the user asked for a hint in their latest message (the server picks the level). "
-        "`solution`: the known solution, only when the user explicitly asked for it. `references`: the "
-        "bibliography, only when the user asked for references or reading."
+        description="`statement`: the statement of the problem the user named; it never names a method or "
+        "the answer. `hint`: the next hint of that problem, only when the user asked for a hint in their "
+        "latest message (the server picks the level). `solution`: the known solution, only when the user "
+        "explicitly asked for it. `references`: the bibliography, only when the user asked for references "
+        "or reading."
     )
-    problem: str | None = Field(
-        default=None,
-        max_length=80,
-        description="The problem id (from `list`), for every action except `list`.",
+    problem: str = Field(
+        min_length=1,
+        max_length=120,
+        description='The NAME of the problem as the user wrote it ("tautochrone", "the brachistochrone in '
+        'an inverse-square field", "Dido\'s problem"). Never a name the user did not use, and never a '
+        "suggestion of yours.",
     )
 
 
@@ -52,7 +58,7 @@ def _refusal(
 ) -> ToolOutput:
     card = Card(
         id=uuid.uuid4().hex[:8],
-        tool="exploration_problem",
+        tool="classic_problem",
         type="error",
         title="Not shown",
         data={"message": message, "code": code.value},
@@ -60,30 +66,44 @@ def _refusal(
     return ToolOutput(card, f"not shown: {message}", [], status, reason_code=code.value)
 
 
-def _unknown(problem: str | None) -> ToolOutput:
-    known = ", ".join(p.id for p in collection.list_problems())
-    shown = "no problem id" if not problem else "that problem id"
+NOT_STORED = (
+    "Minerva has no stored statement for this problem. Help the user formulate it precisely from what "
+    "they say (unknowns, assumptions, constraints, boundary conditions), flag inconsistent assumptions, "
+    "and do not assume a solution exists; do not invent a reference. Do not offer other problems."
+)
+
+
+def _unresolved(args: ExplorationArgs, candidates: list[collection.ProblemSummary]) -> ToolOutput:
+    """The name identifies no single problem: an answer (status `ok`), never an error to retry."""
     card = Card(
         id=uuid.uuid4().hex[:8],
-        tool="exploration_problem",
-        type="error",
-        title="Could not run",
-        data={"message": f"{shown} is not in the collection"},
+        tool="classic_problem",
+        type="problem",
+        title="Problem not stored" if not candidates else "Which problem?",
+        data={
+            "action": "not_stored" if not candidates else "ambiguous",
+            "query": args.problem,
+            "candidates": [c.title for c in candidates],
+        },
     )
-    return ToolOutput(
-        card,
-        f"error: {shown} is not in the collection. Call `list` and use one of its ids: {known}.",
-        [],
-        "error",
-        arguments_valid=False,
-        error_category="invalid_arguments",
+    if not candidates:
+        return ToolOutput(card, NOT_STORED, [], "ok")
+    titles = "\n".join(f"- {c.title}" for c in candidates)
+    text = (
+        "The user's name does not identify one stored problem. The stored problems it points at:\n"
+        f"{titles}\n"
+        "Ask the user which of these they mean (name only these titles), or whether they mean something "
+        "else. If it is something else, Minerva has no stored statement for it: help the user formulate it "
+        "precisely from what they say (unknowns, assumptions, constraints, boundary conditions), flag "
+        "inconsistent assumptions, do not assume a solution exists and do not invent a reference."
     )
+    return ToolOutput(card, text, [], "ok")
 
 
 def _card(action: str, problem: str, title: str, **data: Any) -> Card:
     return Card(
         id=uuid.uuid4().hex[:8],
-        tool="exploration_problem",
+        tool="classic_problem",
         type="problem",
         title=title,
         data={"action": action, "problem": problem, **data},
@@ -112,26 +132,11 @@ def _statement_text(s: collection.ProblemStatement) -> str:
 def run_exploration(args: ExplorationArgs, ctx: ToolContext) -> ToolOutput:
     state = ctx.exploration
     user_text = scope.latest_user_text(ctx.user_messages)
-    if args.action == "list":
-        items = collection.list_problems()
-        card = Card(
-            id=uuid.uuid4().hex[:8],
-            tool="exploration_problem",
-            type="problem",
-            title="Exploration problems",
-            data={
-                "action": "list",
-                "problems": [p.model_dump(mode="json") for p in items],
-            },
-        )
-        text = "\n".join(f"- {p.id}: {p.title} ({p.area}): {p.summary}" for p in items)
-        return ToolOutput(card, f"{len(items)} exploration problems:\n{text}", [], "ok")
-
-    problem = args.problem or ""
-    try:
-        statement = collection.problem_statement(problem)
-    except (KeyError, ValueError):
-        return _unknown(args.problem)
+    resolution = collection.find_problem(args.problem)
+    if resolution.match is None:
+        return _unresolved(args, resolution.candidates)
+    problem = resolution.match
+    statement = collection.problem_statement(problem)
 
     if args.action == "statement":
         card = _card(

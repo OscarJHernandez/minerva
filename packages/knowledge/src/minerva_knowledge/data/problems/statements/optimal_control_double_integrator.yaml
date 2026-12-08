@@ -42,3 +42,12 @@ generalizations:
 references:
 - pontryagin1962
 n_hints: 4
+aliases:
+- double integrator
+- double integrator minimum time
+- minimum time double integrator
+- minimum time control
+- time optimal control
+- time optimal control of a double integrator
+- pontryagin double integrator
+- bang bang control

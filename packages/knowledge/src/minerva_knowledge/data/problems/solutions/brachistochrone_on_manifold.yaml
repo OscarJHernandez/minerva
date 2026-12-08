@@ -7,7 +7,7 @@ key_results:
   v$.
 - 'If $\partial_\varphi$ is a symmetry of $g$ and $v$: $\dfrac{g_{\varphi\varphi}\,\dot\varphi}{v\sqrt{g_{ij}\dot
   x^i\dot x^j}}=c$ (conserved).'
-- 'Sphere instance: $v=\sqrt{2g_0R(\cos\vartheta-\cos\vartheta_A)}$ and the first integral reads $\dfrac{R\sin^2\vartheta\,\dot\varphi}{v\sqrt{\dot\vartheta^2+\sin^2\vartheta\,\dot\varphi^2}}=c$.'
+- 'Sphere instance: $v=\sqrt{2g_0R(\cos\vartheta_A-\cos\vartheta)}$ and the first integral reads $\dfrac{R\sin^2\vartheta\,\dot\varphi}{v\sqrt{\dot\vartheta^2+\sin^2\vartheta\,\dot\varphi^2}}=c$.'
 conditions:
 - The metric $\tilde g$ is singular where $v=0$ (at the release point and where the speed vanishes), so
   minimizers may reach those points only as endpoints and existence needs separate argument.

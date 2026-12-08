@@ -23,9 +23,11 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from minerva_knowledge.problems import find_problem
+
 RequestKind = Literal["explore", "verify", "compute", "hint", "solve", "other"]
 
-PROBLEM_CARD = "problem"  # the card type of the `exploration_problem` tool
+PROBLEM_CARD = "problem"  # the card type of the `classic_problem` tool
 # Reading the user's message: clauses, and the words that cancel a request inside one.
 _CLAUSE_SPLIT = re.compile(
     r"[.;:!?\n]+|,|\s+(?:but|however|though|although|then|while)\s+", re.IGNORECASE
@@ -245,7 +247,7 @@ def exploration_of_blocks(
         if not isinstance(data, Mapping):
             continue
         problem, action = data.get("problem"), data.get("action")
-        if not isinstance(problem, str) or action == "list":
+        if not isinstance(problem, str) or action in ("not_stored", "ambiguous"):
             continue
         active.add(problem)
         if action == "hint":
@@ -262,12 +264,16 @@ def with_turn_calls(
     state: ExplorationState, calls: Iterable[tuple[dict[str, Any], str | None]]
 ) -> ExplorationState:
     """The state including the calls of the turn being run: `(arguments, status)` of each earlier
-    `exploration_problem` call. Only a call that delivered something counts (status `ok`)."""
+    `classic_problem` call. Only a call that delivered something counts (status `ok`); its `problem` is the
+    name the user used, resolved the way the tool resolved it (a name that identifies no problem delivered nothing)."""
     active, hints = set(state.active), dict(state.hints)
     solutions, hinted = set(state.solutions), set(state.hinted_this_turn)
     for arguments, status in calls:
-        problem, action = arguments.get("problem"), arguments.get("action")
-        if status != "ok" or not isinstance(problem, str) or action in (None, "list"):
+        name, action = arguments.get("problem"), arguments.get("action")
+        if status != "ok" or not isinstance(name, str) or action is None:
+            continue
+        problem = find_problem(name).match
+        if problem is None:
             continue
         active.add(problem)
         if action == "hint":

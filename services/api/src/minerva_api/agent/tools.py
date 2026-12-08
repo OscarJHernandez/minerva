@@ -5306,7 +5306,7 @@ _EXPRESSION_FIELDS = MATH_FIELDS
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
-    "exploration_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",
+    "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",
     "matrix_calculus": "the matrix tool itself: matrices are noncommutative symbols there",
     "vector_calculus": "typed vector fields; refuses what it cannot type",
     "check_units": "compares dimensions only; it makes no claim that two sides are equal",
@@ -5756,16 +5756,18 @@ TOOLS["curve_motion"] = Tool(
 
 from .exploration_tools import ExplorationArgs, run_exploration  # noqa: E402
 
-TOOLS["exploration_problem"] = Tool(
-    "exploration_problem",
-    "The exploration problem collection (tautochrone, brachistochrone, catenary, minimal surfaces, Bertrand, "
-    "Hamilton-Jacobi, optimal control, ...): `list` the problems, show a problem's `statement` (it never names "
-    "the method or the answer), its `references`, the next `hint`, or its `solution`. Minerva is for exploring: "
-    "show the statement and let the user work. The server decides what the user's latest message entitles them "
-    "to: a hint only when they asked for one (one per message, the level is counted by the server), the solution "
+TOOLS["classic_problem"] = Tool(
+    "classic_problem",
+    "A classic problem the USER NAMES (tautochrone, brachistochrone, Dido's problem, catenary, minimal surface, "
+    "Bertrand, Hamilton-Jacobi, optimal control, ...): pass their name for it as `problem` and Minerva "
+    "resolves it. `statement` shows the stored statement (it never names the method or the answer); "
+    "`references`, `hint` and `solution` serve the rest. Minerva is a toolkit, not a problem suggester: never "
+    "list, browse or propose problems. The server decides what the user's latest message entitles them to: a "
+    "hint only when they asked for one (one per message, the level is counted by the server), the solution "
     "only when they explicitly asked for it, references only when they asked about references. There is no "
-    "argument for a hint level. Never solve, hint at the method or add an equation of your own to a statement. "
-    "Not for a problem that is not in the collection: help the user state it precisely instead.",
+    "argument for a hint level. Never solve, hint at the method or add an equation of your own to a "
+    "statement. A name that is not stored comes back as an answer: help the user formulate the problem "
+    "instead. A name that matches several stored problems comes back with their titles: ask which one.",
     ExplorationArgs,
     run_exploration,
 )

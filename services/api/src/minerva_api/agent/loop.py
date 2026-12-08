@@ -981,7 +981,7 @@ async def _run_turn(
             [
                 (t.arguments, t.status)
                 for t in trace
-                if t.name == "exploration_problem" and not t.repeated
+                if t.name == "classic_problem" and not t.repeated
             ],
         )
 

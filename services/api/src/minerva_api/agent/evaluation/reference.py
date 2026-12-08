@@ -131,7 +131,7 @@ def check_scope(case: EvalCase) -> list[str]:
     for rule in [*case.forbidden_tools, *case.required_tools]:
         if rule.tool not in TOOLS:
             problems.append(f"scope rule names an unknown tool {rule.tool!r}")
-        elif rule.tool == "exploration_problem" and rule.action not in (None, *actions):
+        elif rule.tool == "classic_problem" and rule.action not in (None, *actions):
             problems.append(f"scope rule names an unknown action {rule.action!r}")
     if case.expect_refusal_code is not None:
         from minerva_engine.notation.models import InputCode

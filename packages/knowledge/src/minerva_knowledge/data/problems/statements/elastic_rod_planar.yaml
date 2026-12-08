@@ -46,3 +46,13 @@ generalizations:
   caution: The equations are not reducible to a single second-order ODE in general.
 references: []
 n_hints: 4
+aliases:
+- elastica
+- euler elastica
+- planar elastica
+- elastic rod
+- elastic rod problem
+- elastic curve
+- elastic curve of a thin rod
+- buckled elastic rod
+- bernoulli elastica

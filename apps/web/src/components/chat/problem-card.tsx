@@ -102,21 +102,28 @@ function Statement({ s }: { s: ProblemStatement }) {
 }
 
 /**
- * The exploration collection's card. It shows stored text and verifies nothing: a statement, a graded hint
+ * The classic-problem card. It shows stored text and verifies nothing: a statement, a graded hint
  * ("level k of n"), the collection's known solution (labelled as such, only on an explicit request) or the
  * references (those that would reveal the method are held back and counted).
  */
 export function ProblemCard({ card, title }: { card: ProblemCardData; title: string }) {
-  if (card.action === "list") {
+  if (card.action === "not_stored") {
     return (
-      <ul data-testid="problem-list" className="space-y-1.5 text-sm">
-        {(card.problems ?? []).map((p) => (
-          <li key={p.id}>
-            <strong>{p.title}</strong> <span className="text-muted">({p.area})</span>{" "}
-            <Text text={p.summary} />
-          </li>
-        ))}
-      </ul>
+      <p data-testid="problem-not-stored" className="text-sm">
+        Minerva has no stored statement for this problem. It can help you formulate it precisely.
+      </p>
+    );
+  }
+  if (card.action === "ambiguous") {
+    return (
+      <div data-testid="problem-ambiguous" className="text-sm">
+        <p>This name could mean more than one stored problem:</p>
+        <ul className="ml-5 mt-1 list-disc space-y-1">
+          {(card.candidates ?? []).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </div>
     );
   }
   if (card.action === "statement" && card.statement) {

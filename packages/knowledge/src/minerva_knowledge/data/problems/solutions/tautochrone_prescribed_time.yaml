@@ -11,7 +11,7 @@ key_results:
   $s''\to\infty$ at $O$ (horizontal tangent), and $s''\ge1$ on $(0,H]$ holds iff the coefficient times
   $H^{\alpha-1/2}\ge1$.'
 conditions:
-- $T$ continuous with $T(0^+)$ finite; $s'(y)\ge1$ on $(0,H]$ is necessary and sufficient for an admissible
+- $T$ continuous on $(0,H]$ with $T(h)=O(h^{\alpha})$, $\alpha>-1/2$, as $h\to0^+$ (so that the inversion integral converges); $s'(y)\ge1$ on $(0,H]$ is necessary and sufficient for an admissible
   monotone arc.
 - Frictionless point mass in uniform gravity.
 method: Energy conservation gives the first-kind integral equation; it is inverted with the classical

@@ -41,3 +41,11 @@ generalizations:
 references:
 - gelfandfomin1963
 n_hints: 4
+aliases:
+- constrained functional optimization
+- constrained variational problem
+- variational problem with an integral constraint
+- functional with an integral constraint
+- integral constraint functional
+- lagrange multiplier rule for functionals
+- multiplier rule for functionals

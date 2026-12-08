@@ -9,8 +9,8 @@ key_results:
 - $\mathcal T=\dfrac1c\displaystyle\int w^2 r^2\,d\theta$.
 conditions:
 - The extremal is a stationary curve; minimality and existence are separate questions.
-- 'The reported literature: for the potential $-1/r^n$ the optimal paths lie in a sector of half-angle
-  $2\pi/(n+2)$ (so $2\pi/3$ for $n=1$); existence of minimizers on the full disk was reported open (Grimm-Gemmer).'
+- 'The reported literature: for the potential $-1/r^n$ the optimal paths lie in a sector of total opening angle
+  $2\pi/(n+2)$, i.e. half-angle $\pi/(n+2)$ about the release direction ($\pi/3$ for $n=1$; checked numerically as the limit $c\to0$ of the angle from the release point to the centre); existence of minimizers on the full disk was reported open (Grimm-Gemmer).'
 method: Weighted-length functional in polar form, Beltrami first integral, elliptic quadrature; numerical
   shooting on $c$.
 sources:
@@ -32,8 +32,8 @@ verified_by:
   above (numerical).'
 - '`integrate` (definite, numerical) of the quadrature for chosen $r_A,k,c$.'
 notes:
-- The radicand $r_Ar^3+2kc^2r-2kc^2r_A$ was derived by hand from the Beltrami integral; the sector half-angle
-  $2\pi/(n+2)$ is quoted from a summary and was not checked in the paper.
+- The radicand $r_Ar^3+2kc^2r-2kc^2r_A$ was derived by hand from the Beltrami integral; the sector angle
+  $2\pi/(n+2)$ (total opening; half-angle $\pi/(n+2)$) is quoted from a summary and was not checked in the paper, but the half-angle was confirmed numerically as the $c\to0$ limit of the extremals.
 markers:
 - pattern: cycloid
   first_allowed: solution

@@ -105,8 +105,19 @@ class _StatementFile(_Model):
     generalizations: list[Generalization] = []
     references: list[str] = []
     n_hints: int
+    aliases: list[str] = []
 
     _id = field_validator("id")(_check_id)
+
+    @field_validator("aliases")
+    @classmethod
+    def _aliases(cls, value: list[str]) -> list[str]:
+        for a in value:
+            if a != a.lower().strip() or not _tokens(a):
+                raise ValueError(f"alias {a!r} must be lower-case, trimmed and have a content word")
+        if len(set(value)) != len(value):
+            raise ValueError("duplicate aliases")
+        return value
 
     @field_validator("summary")
     @classmethod
@@ -280,6 +291,140 @@ def list_problems() -> list[ProblemSummary]:
         ProblemSummary(id=s.id, title=s.title, area=s.area, summary=s.summary, n_hints=s.n_hints)
         for s in _statements().values()
     ]
+
+
+class Resolution(_Model):
+    """What a name resolved to: one problem (`match`), or none; `candidates` are the stored problems the
+    name points at without identifying one (an ambiguous name, or a bare name given extra qualifiers)."""
+
+    match: str | None
+    candidates: list[ProblemSummary] = []
+
+
+_STOP = frozenset(
+    [
+        "the",
+        "a",
+        "an",
+        "of",
+        "in",
+        "on",
+        "for",
+        "to",
+        "and",
+        "with",
+        "by",
+        "at",
+        "from",
+        "under",
+        "through",
+        "between",
+        "as",
+        "is",
+        "are",
+        "or",
+    ]
+)
+
+
+def _stem(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+def _tokens(text: str) -> list[str]:
+    """Lower-cased content words: apostrophes and punctuation dropped, hyphens split, stop words removed,
+    a plural 's' tolerated."""
+    t = re.sub(r"['\u2019]s\b", "", text.lower()).replace("'", "").replace("\u2019", "")
+    return [_stem(w) for w in re.findall(r"[a-z0-9]+", t) if w not in _STOP]
+
+
+# Words that ask for a statement and say nothing about which problem.
+_GENERIC = frozenset(
+    _stem(w)
+    for w in [
+        "state",
+        "statement",
+        "problem",
+        "please",
+        "me",
+        "give",
+        "show",
+        "tell",
+        "about",
+        "what",
+        "explain",
+        "describe",
+        "formulate",
+        "classic",
+        "classical",
+        "famous",
+        "standard",
+        "usual",
+        "original",
+        "explore",
+        "exploring",
+        "exploration",
+        "help",
+        "want",
+        "i",
+        "can",
+        "you",
+        "could",
+        "would",
+        "like",
+        "lets",
+        "let",
+        "us",
+        "my",
+        "we",
+        "this",
+        "that",
+        "version",
+        "curve",
+    ]
+)
+
+
+def _summary(s: _StatementFile) -> ProblemSummary:
+    return ProblemSummary(id=s.id, title=s.title, area=s.area, summary=s.summary, n_hints=s.n_hints)
+
+
+def find_problem(name: str) -> Resolution:
+    """Resolve the name a user used ("tautochrone", "the brachistochrone in an inverse-square field")
+    to a problem. Reads statements only.
+
+    A problem's phrases are its id, its title and its aliases. A phrase matches when all its content words
+    occur in the name; per problem the most specific (most words) matching phrase counts, and the problem
+    with the most specific one wins. Several problems equally specific: no match, those problems are the
+    candidates. A winner that is a single bare word while the name carries other content words
+    ("brachistochrone on a torus") is not a match either: it is the one candidate. Nothing matches: no
+    match and no candidates."""
+    query = set(_tokens(name))
+    best: dict[str, frozenset[str]] = {}
+    for s in _statements().values():
+        for phrase in (s.id.replace("_", " "), s.title, *s.aliases):
+            words = frozenset(_tokens(phrase))
+            if words and words <= query and len(words) > len(best.get(s.id, ())):
+                best[s.id] = words
+    if not best:
+        return Resolution(match=None)
+    top = max(len(w) for w in best.values())
+    winners = [pid for pid, w in best.items() if len(w) == top]
+    if len(winners) > 1:
+        return Resolution(match=None, candidates=[_summary(_statements()[p]) for p in winners])
+    winner = winners[0]
+    if top == 1 and query - best[winner] - _GENERIC:
+        return Resolution(match=None, candidates=[_summary(_statements()[winner])])
+    return Resolution(match=winner)
+
+
+def problem_aliases(problem_id: str) -> list[str]:
+    """The names a user may call the problem by. Matching keys only: never shown to a model or a user."""
+    return list(_statement_file(problem_id).aliases)
 
 
 def problem_statement(problem_id: str) -> ProblemStatement:

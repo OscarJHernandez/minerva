@@ -1,6 +1,6 @@
 # Exploration problem collection
 
-Minerva is an instrument for exploring mathematics, not a solver. This collection holds 27 problems whose
+Minerva is a toolkit for exploring mathematics, not a solver and not a problem suggester: the user names a classic problem and Minerva states it and guides the exploration. This collection holds 27 problems whose
 statements are rigorous and self-contained (objective, setting, assumptions, definitions, constraints) but never name the
 governing equation, the substitution, the method or the answer.
 
@@ -26,7 +26,9 @@ number of references and hints.
 ## Python API
 
 ```python
-list_problems() -> list[ProblemSummary]          # id, title, area, summary, n_hints
+list_problems() -> list[ProblemSummary]          # id, title, area, summary, n_hints (tests and docs only: no chat tool lists)
+find_problem(name) -> Resolution                 # match: id | None, candidates: [ProblemSummary] (see "Names")
+problem_aliases(id) -> list[str]                 # the names a user may call it by (matching keys, never shown)
 problem_statement(id) -> ProblemStatement        # no solution, method or reference titles
 problem_references(id) -> list[Reference]        # citation, locator|None, url, doi, licence, verified, reveals_method, note
 problem_hint(id, level) -> Hint                  # level from 1; ValueError beyond `total`
@@ -36,6 +38,19 @@ disclosure_markers(id) -> list[Marker]           # pattern (regex, case-insensit
 
 Loading is cached (`functools.lru_cache`) and validated with pydantic; ids must match `[a-z0-9_]+` and the file name. `clear_caches()`
 is for tests.
+
+## Names
+
+Every statement file has `aliases`: lower-case names people use ("tautochrone", "tautochrone in an inverse-square field", "dido
+problem", "kepler orbits in schwarzschild"). `find_problem(name)` lower-cases, drops apostrophes and punctuation, splits hyphens,
+removes stop words and tolerates a plural `s`, then looks at the id, the title and the aliases of each problem. A phrase matches when
+all its content words occur in the name; per problem the phrase with most words counts, and the problem with the most specific phrase
+wins ("tautochrone in an inverse-square field" beats "tautochrone"). Equally specific phrases of different problems give
+`match=None` and those problems as `candidates` ("the isochrone"); a winner that is a single word while the name carries other content
+words ("brachistochrone on a torus": `torus` is not generic) is not a match either, it is the one candidate; words that only ask for a
+statement (state, problem, classical, curve...) do not count as extra. A name nothing matches gives no match and no candidates ("the
+fastest descent through a tunnel in the Earth"). Aliases are matching keys and are never shown; an alias may contain a marker of its
+own problem only if the name itself is the answer's name (catenary, elastica, Bertrand): those are listed in `test_problems.py`.
 
 ## Disclosure markers
 
@@ -107,22 +122,23 @@ section numbers only); the Binney locator comes from a page-fetch summary and sh
 
 ## Interaction in the chat
 
-The chat tool `exploration_problem` (group `exploration`, `services/api/src/minerva_api/agent/exploration_tools.py`) serves this
-collection. **The server decides what is disclosed; the model never does.** `agent/scope.py` reads the latest user message with closed
+The chat tool `classic_problem` (group `exploration`, `services/api/src/minerva_api/agent/exploration_tools.py`) serves this
+collection for a problem the USER names: its `problem` argument is the name as the user wrote it, resolved by `find_problem`. The
+model cannot list, browse or propose problems; the prompt says never to offer others unprompted. **The server decides what is disclosed; the model never does.** `agent/scope.py` reads the latest user message with closed
 word lists and gives it one request kind: `explore`, `verify`, `compute`, `hint`, `solve` or `other` (precedence solve, hint, verify,
 compute, explore). Negations are read clause by clause ("I don't want the solution", "no hints", "no spoilers", "I'll do it myself") and
 do not count as requests. Actions and their gates:
 
 | Action | Gate |
 | --- | --- |
-| `list`, `statement` | none |
+| `statement` | none |
 | `hint` | the latest message asks for a hint (else the typed refusal `hint_not_requested`); one hint per problem per turn (`hint_already_given`); the level is *hints already delivered in the conversation + 1*, read by `turn_context` from the stored `problem` cards (the tool has no level argument); past the last hint the card says they are exhausted |
 | `solution` | the latest message explicitly asks for the solution (`solution_not_requested`) |
 | `references` | the latest message asks about references, sources, literature or reading (`references_not_requested`). References marked `reveals_method` are withheld, and only counted, unless the solution was asked for or delivered, or at least two hints were given |
 
 A refused call is a `not_requested` answer (an answer, not a failure); it delivers nothing and is not counted as a hint or solution.
 A request to verify the user's step gets a verdict, never the fix; a compute request is answered within the scope the user set ("write the
-integral, do not evaluate it"); a problem that is not in the collection gets help with the statement only. A generalization is checked
+integral, do not evaluate it"); a name that is not in the collection comes back as an answer (card action `not_stored`, status `ok`, never an error to retry) that tells the model Minerva has no stored statement and to help the user formulate the problem (unknowns, assumptions, constraints, boundary conditions), flag inconsistent assumptions, assume no solution exists and invent no reference; a name that does not identify one problem (card action `ambiguous`) lists only the titles it matches and asks which is meant. `hint`, `solution` and `references` take the same name, resolve it the same way and keep their gates. A generalization is checked
 against the statement's own conditions and an inconsistent one is said to be so; a generalization with no known solution gets no invented one.
 
 **Disclosure guard.** While a conversation has an exploration problem open (a stored or in-turn `problem` card), no text of a model

@@ -530,10 +530,15 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
     ),
     "exploration": (
         """\
-Exploration problems (`exploration_problem`). Minerva is an instrument for exploring mathematics, not a solver:
-   the user stays responsible for the reasoning. Read what the latest message asks for and do exactly that.
-   Explore ("explore the tautochrone", "what is the problem"): call `statement` (or `list` to find the id), show
-   it as the tool gives it, add no method, equation or result, then stop. Verify ("check my step"): check only
+Classic problems (`classic_problem`). Minerva is a toolkit for exploring mathematics, not a solver and not a
+   problem suggester: the user stays responsible for the reasoning, and you never offer, list or propose other
+   problems unprompted. Read what the latest message asks for and do exactly that. When the user names a
+   classic problem and asks for it to be stated ("state the tautochrone", "Dido's problem", "explore the
+   catenary"), call `classic_problem` `statement` with THEIR name for it as `problem`, show it as the tool gives
+   it, add no method, equation or result, then stop. If the tool says the name matches several stored problems,
+   ask which one, naming only the titles it gave. If it says there is no stored statement, help the user
+   formulate the problem precisely (unknowns, assumptions, constraints, boundary conditions), flag inconsistent
+   assumptions, and do not assume a solution exists or invent a reference. Verify ("check my step"): check only
    the user's own step or claim with a tool (`check_identity`, a candidate mode of `integral_transform` or
    `curve_motion`, `variation` verify), say whether it holds and where it fails, never the fix. Compute ("give the
    integral, do not evaluate it", "write the ODE"): that one operation within the scope named, nothing beyond it:
@@ -543,7 +548,7 @@ Exploration problems (`exploration_problem`). Minerva is an instrument for explo
    hints", "I want to solve it myself", "don't give the solution" mean none: do not hint at it either. A
    refusal such as `not_requested` is an answer: say what is available on request. References only when asked.
    A generalization: help state the modified assumptions precisely, flag assumptions that contradict each other,
-   and never assume a solution exists or invent one. A problem that is not in the collection: help the user
+   and never assume a solution exists or invent one. A problem that is not stored: help the user
    state it (objective, setting, assumptions, what is asked) and do not solve it unasked.\
 """,
     ),
@@ -570,7 +575,7 @@ GROUP_ROUTER: dict[str, str] = {
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
-    "exploration": "a named exploration problem (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `exploration_problem`.",
+    "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -594,7 +599,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "limit": "limits, Riemann sums",
     "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
     "curves": "descent time, arc length, isochrony on a proposed curve",
-    "exploration": "the exploration problem collection: statements, graded hints, references and known solutions, shown as the user asks",
+    "exploration": "classic problems the user names: statements, graded hints, references and known solutions, shown as the user asks",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -626,7 +631,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "limit": ("limit",),
     "transforms": ("integral_transform",),
     "curves": ("curve_motion",),
-    "exploration": ("exploration_problem",),
+    "exploration": ("classic_problem",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
@@ -648,9 +653,9 @@ GROUP_KEYWORDS: dict[str, str] = {
     "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
-    "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|slides? (?:down|along|on)|\\bsliding\\b|arc[- ]?length|along the curve",
+    "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
-    "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
+    "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 
 

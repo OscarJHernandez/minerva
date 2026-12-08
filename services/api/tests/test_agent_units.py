@@ -235,7 +235,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "search_handbook",
             "get_entry",
             "load_tools",  # asks for more tools; computes nothing
-            "exploration_problem",  # serves a stored statement, hint or solution, gated by the server
+            "classic_problem",  # serves a stored statement, hint or solution, gated by the server
             "simplify",
             "check_identity",  # a verdict on one stated equation; computes nothing of its own
             "check_inequality",  # a verdict on one stated inequality on the user's own domain

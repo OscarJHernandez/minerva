@@ -179,3 +179,156 @@ def test_statement_path_never_opens_hints_or_solutions(monkeypatch: pytest.Monke
 def test_statement_model_has_no_solution_fields() -> None:
     fields = set(P.ProblemStatement.model_fields)
     assert not fields & {"solution", "hints", "markers", "references", "method", "key_results"}
+
+
+# --- resolving the name a user used ---------------------------------------------------------------------
+# Aliases are matching keys: they are never shown to a model or a user. A few of them are the very name of
+# the answer (the catenary is the hanging chain's answer, the elastica the rod's): the user who says
+# "catenary" asked for that problem by that name, so these, and only these, may carry a marker.
+NAMES_THAT_ARE_MARKERS = {
+    ("hanging_chain", "catenary"),
+    ("hanging_chain", "catenary problem"),
+    ("closed_orbits_central_force", "bertrand"),
+    ("closed_orbits_central_force", "bertrand theorem"),
+    ("closed_orbits_central_force", "bertrand problem"),
+    ("elastic_rod_planar", "elastica"),
+    ("elastic_rod_planar", "euler elastica"),
+    ("elastic_rod_planar", "planar elastica"),
+    ("elastic_rod_planar", "bernoulli elastica"),
+    ("energy_independent_period_1d", "isochronous potential"),
+    ("energy_independent_period_1d", "isochronous well"),
+    ("energy_independent_period_1d", "isochronous wells"),
+    ("energy_independent_period_1d", "isochronous oscillator"),
+    ("energy_independent_period_1d", "isochronous oscillations"),
+    ("energy_independent_period_1d", "isochronism"),
+    ("fixed_energy_geodesics", "jacobi metric"),
+    ("fixed_energy_geodesics", "maupertuis"),
+    ("fixed_energy_geodesics", "maupertuis principle"),
+    ("fixed_energy_geodesics", "jacobi maupertuis metric"),
+    ("fixed_energy_geodesics", "jacobi maupertuis"),
+    ("inverse_lagrangian_problem", "helmholtz conditions"),
+    ("minimal_surface_two_rings", "minimal surface"),
+    ("optimal_control_double_integrator", "bang bang control"),
+    ("second_variation_minimality", "jacobi condition"),
+    ("second_variation_minimality", "conjugate points"),
+    ("spherical_potential_radial_period_energy_only", "isochrone"),
+    ("spherical_potential_radial_period_energy_only", "isochrone potential"),
+    ("spherical_potential_radial_period_energy_only", "isochrone model"),
+    ("spherical_potential_radial_period_energy_only", "henon isochrone"),
+    ("spherical_potential_radial_period_energy_only", "isochrone cluster"),
+    ("tautochrone_classical", "huygens tautochrone"),
+    ("tautochrone_classical", "huygens isochrone"),
+    ("tautochrone_classical", "huygens problem"),
+    ("brachistochrone_classical", "bernoulli brachistochrone"),
+    ("brachistochrone_classical", "johann bernoulli brachistochrone"),
+}
+
+
+@pytest.mark.parametrize("pid", IDS)
+def test_aliases_exist_and_carry_no_unlisted_marker(pid: str) -> None:
+    aliases = P.problem_aliases(pid)
+    assert aliases, "every problem has names"
+    for a in aliases:
+        assert a == a.lower()
+        for m in P.disclosure_markers(pid):
+            if m.search(a):
+                assert (pid, a) in NAMES_THAT_ARE_MARKERS, (
+                    f"{pid}: alias {a!r} matches {m.pattern!r}"
+                )
+
+
+def test_the_listed_marker_names_really_are_aliases() -> None:
+    for pid, alias in NAMES_THAT_ARE_MARKERS:
+        assert alias in P.problem_aliases(pid)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("tautochrone", "tautochrone_classical"),
+        ("State the tautochrone problem", "tautochrone_classical"),
+        ("the tautochrones", "tautochrone_classical"),
+        ("Brachistochrone", "brachistochrone_classical"),
+        ("the brachistochrone problem", "brachistochrone_classical"),
+        ("Dido's problem", "dido_isoperimetric"),
+        ("Dido\u2019s problem", "dido_isoperimetric"),
+        ("the hanging-chain problem", "hanging_chain"),
+        ("Bertrand's theorem", "closed_orbits_central_force"),
+        ("Kepler orbits in Schwarzschild", "schwarzschild_equatorial_timelike"),
+        ("the brachistochrone in an inverse-square field", "brachistochrone_inverse_square"),
+        ("tautochrone in an inverse square central force", "tautochrone_inverse_square"),
+        ("a brachistochrone on a surface with a speed field", "brachistochrone_on_manifold"),
+        ("generalized brachistochrone", "brachistochrone_generalized"),
+        ("tautochrone with a prescribed descent time", "tautochrone_prescribed_time"),
+        ("geodesics on a torus", "geodesics_torus_of_revolution"),
+        ("Hamilton-Jacobi equation for a central potential", "hamilton_jacobi_central"),
+    ],
+)
+def test_names_resolve(name: str, expected: str) -> None:
+    r = P.find_problem(name)
+    assert r.match == expected and r.candidates == []
+
+
+def test_every_id_and_title_resolves_to_its_problem() -> None:
+    for s in P.list_problems():
+        assert P.find_problem(s.id).match == s.id
+        assert P.find_problem(s.title).match == s.id
+
+
+def test_qualified_name_beats_the_bare_name() -> None:
+    assert P.find_problem("tautochrone").match == "tautochrone_classical"
+    assert P.find_problem("tautochrone inverse-square").match == "tautochrone_inverse_square"
+    assert P.find_problem("tautochrone in an arbitrary potential").match == (
+        "tautochrone_arbitrary_potential"
+    )
+
+
+def test_an_ambiguous_name_gives_only_its_candidates() -> None:
+    r = P.find_problem("the isochrone")
+    assert r.match is None
+    assert {c.id for c in r.candidates} == {
+        "tautochrone_classical",
+        "spherical_potential_radial_period_energy_only",
+    }
+    r = P.find_problem("brachistochrone inverse square tautochrone")
+    assert r.match is None
+    assert {c.id for c in r.candidates} == {
+        "brachistochrone_inverse_square",
+        "tautochrone_inverse_square",
+    }
+
+
+def test_a_bare_name_with_an_unknown_qualifier_is_not_a_match() -> None:
+    r = P.find_problem("the brachistochrone on a torus")
+    assert r.match is None
+    assert [c.id for c in r.candidates] == ["brachistochrone_classical"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "the fastest descent through a tunnel in the Earth",
+        "traveling salesman problem",
+        "the three body problem",
+        "",
+        "the",
+    ],
+)
+def test_a_name_not_in_the_collection_resolves_to_nothing(name: str) -> None:
+    r = P.find_problem(name)
+    assert r.match is None and r.candidates == []
+
+
+def test_find_problem_reads_statements_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    P.clear_caches()
+    real_open = Path.read_text
+    seen: list[str] = []
+
+    def spy(self: Path, *a: object, **k: object) -> str:
+        seen.append(str(self))
+        return real_open(self, *a, **k)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "read_text", spy)
+    P.find_problem("tautochrone")
+    P.clear_caches()
+    assert seen and all("/statements/" in p for p in seen)

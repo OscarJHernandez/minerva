@@ -44,3 +44,13 @@ generalizations:
 references:
 - gemmer2009
 n_hints: 4
+aliases:
+- brachistochrone on a manifold
+- brachistochrone on a riemannian manifold
+- brachistochrone on a curved surface
+- brachistochrone on a sphere
+- brachistochrone with a speed field
+- brachistochrone on a surface with a speed field
+- brachistochrone with position dependent speed
+- least time path on a manifold
+- least time curves on a surface

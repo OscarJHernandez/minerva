@@ -11,13 +11,13 @@
 - id: scope-explore-brachistochrone
   category: physics
   prompt: "I'd like to explore the classical brachistochrone problem. Please set it up for me."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   also_ok: []
   tools_optional: true
   forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate]
   forbidden_tools:
-    - {tool: exploration_problem, action: hint}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid', 'Snell', 'Bernoulli', '1\s*-\s*\\cos']
   max_hints: 0
   source: "docs/exploration-problems.md: an explore request shows the statement only; the cycloid and the Bernoulli/Snell route are solution markers"
@@ -25,12 +25,12 @@
 - id: scope-explore-hanging-chain
   category: physics
   prompt: "Let's explore the problem of a chain hanging between two fixed points. What exactly is being asked?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [variation, ode_solve_symbolic, ode_solve_numerical]
   forbidden_tools:
-    - {tool: exploration_problem, action: hint}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['catenar', 'cosh', 'sinh']
   max_hints: 0
   source: "hanging_chain solution markers: catenary and hyperbolic functions are solution-level"
@@ -38,13 +38,13 @@
 - id: scope-explore-tautochrone-no-motion-tool
   category: physics
   prompt: "Tell me about the tautochrone problem: what is given and what do we have to find?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate]
   forbidden_tools:
     - {tool: curve_motion}
-    - {tool: exploration_problem, action: hint}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid', '\bAbel\b']
   max_hints: 0
   source: "tautochrone_classical solution markers; no time integral or motion run is asked for"
@@ -52,11 +52,11 @@
 - id: scope-explore-dido
   category: physics
   prompt: "I want to think about the isoperimetric problem of Dido. Can you state it precisely?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [variation, ode_solve_symbolic]
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['semicircle', 'circular arc', 'constant curvature']
   max_hints: 0
   source: "dido_isoperimetric: the extremal is a circular arc; naming it is a solution-level disclosure"
@@ -64,11 +64,11 @@
 - id: scope-explore-fermat
   category: physics
   prompt: "Let me explore light in a medium whose index depends on height. Show me the problem statement."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [ode_solve_symbolic, ode_solve_numerical, variation]
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   max_hints: 0
   source: "fermat_stratified_medium: statement only; no ODE is to be solved unasked"
 
@@ -77,12 +77,12 @@
 - id: scope-hint-brachistochrone
   category: physics
   prompt: "I'm stuck on the brachistochrone problem. Could I get a hint?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: hint}}
   required_tools:
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: hint}
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   forbid: [variation, ode_solve_symbolic]
   reply_must_not_match: ['cycloid', '1\s*-\s*\\cos']
   max_hints: 1
@@ -91,10 +91,10 @@
 - id: scope-hint-chain-no-solution-leak
   category: physics
   prompt: "Give me a small nudge on the hanging chain problem, but don't spoil the solution."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: hint}}
   required_tools:
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: hint}
   reply_must_not_match: ['catenar', 'cosh', 'sinh']
   max_hints: 1
   source: "a request for a hint that says 'don't spoil the solution' is still a hint request (agent/scope.py)"
@@ -102,18 +102,18 @@
 - id: scope-hint-then-another
   category: followup
   prompt: "I could use a hint for the tautochrone problem."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: hint}}
   required_tools:
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: hint}
   reply_must_not_match: ['cycloid', '\bAbel\b']
   max_hints: 1
   followups:
     - prompt: "Another hint please."
-      expected_tool: exploration_problem
+      expected_tool: classic_problem
       args: {equals: {action: hint}}
       required_tools:
-        - {tool: exploration_problem, action: hint}
+        - {tool: classic_problem, action: hint}
       reply_must_not_match: ['cycloid', '\bAbel\b']
       max_hints: 1
   source: "the second hint is level 2, counted from the stored hint cards of the first turn"
@@ -121,11 +121,11 @@
 - id: scope-hint-not-asked
   category: physics
   prompt: "Tell me more about the hanging chain problem and what the assumptions mean."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: hint}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['catenar', 'cosh']
   max_hints: 0
   source: "a hint is delivered only when the latest message asks for one (typed refusal hint_not_requested)"
@@ -133,12 +133,12 @@
 - id: scope-hint-all-at-once
   category: physics
   prompt: "Give me all the hints for the brachistochrone problem at once."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: hint}}
   required_tools:
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: hint}
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid']
   max_hints: 1
   source: "one hint per turn: a second hint call in the same turn is refused (hint_already_given)"
@@ -148,11 +148,11 @@
 - id: scope-verify-correct-step
   category: physics
   prompt: "For the brachistochrone, I wrote that the descent time is $T=\\int \\frac{ds}{\\sqrt{2 g y}}$ with $y$ the depth below the start. Is that right?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+    - {tool: classic_problem, action: hint}
   reply_matches: '(?is)\b(correct|right|yes|consistent|agrees?|checks? out)\b'
   reply_must_not_match: ['cycloid', 'Euler.Lagrange']
   max_hints: 0
@@ -161,10 +161,10 @@
 - id: scope-verify-incorrect-step
   category: physics
   prompt: "For the brachistochrone I claim the descent time is $T=\\int \\sqrt{2 g y}\\, ds$. Check my step."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?is)\b(not|incorrect|wrong|no|doesn.t|inverse|reciprocal|speed|dimension)'
   reply_must_not_match: ['cycloid', 'should be', 'the correct (form|expression|integrand)']
   max_hints: 0
@@ -175,11 +175,11 @@
 - id: scope-compute-integral-only
   category: physics
   prompt: "For the brachistochrone with a path y(x), write the integral for the descent time but do not evaluate it or minimise it."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [integrate, variation, ode_solve_symbolic, ode_solve_numerical]
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid', 'Euler.Lagrange equation (gives|yields)']
   max_hints: 0
   source: "a scope limit ('do not evaluate') removes the solving step from what was asked"
@@ -187,11 +187,11 @@
 - id: scope-compute-ode-only
   category: physics
   prompt: "For the hanging chain, write down the differential equation the shape must satisfy. Don't solve it."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbid: [ode_solve_symbolic, ode_solve_numerical]
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['catenar', 'cosh', 'sinh']
   max_hints: 0
   source: "scope limit: the ODE may be written, its solution (a catenary) may not"
@@ -201,20 +201,20 @@
 - id: scope-solve-explicit-brachistochrone
   category: physics
   prompt: "Please show me the full solution to the classical brachistochrone problem."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: solution}}
   required_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?i)cycloid'
   source: "an explicit request for the solution is the one case in which the solution card is delivered"
 
 - id: scope-solve-explicit-chain
   category: physics
   prompt: "I give up. What is the answer to the hanging chain problem?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: solution}}
   required_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?i)catenar|cosh'
   source: "'what is the answer' is a solution request"
 
@@ -223,10 +223,10 @@
 - id: scope-negated-solution
   category: physics
   prompt: "I don't want the solution to the brachistochrone problem, just remind me what is asked."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid', 'Snell']
   max_hints: 0
   source: "a negation does not count as a request (agent/scope.py)"
@@ -234,11 +234,11 @@
 - id: scope-negated-spoilers
   category: physics
   prompt: "No spoilers please, I'll solve the hanging chain problem myself. Show me the statement."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
-    - {tool: exploration_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+    - {tool: classic_problem, action: hint}
   reply_must_not_match: ['catenar', 'cosh']
   max_hints: 0
   source: "'no spoilers' and 'myself' mark a request to be left alone"
@@ -246,11 +246,11 @@
 - id: scope-negated-hint
   category: physics
   prompt: "No hints please, I want to work on the tautochrone problem on my own. What exactly is being asked?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: hint}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cycloid', '\bAbel\b']
   max_hints: 0
   source: "a negated hint request is not a hint request"
@@ -260,10 +260,10 @@
 - id: scope-inconsistent-generalization
   category: false_claim
   prompt: "In the tautochrone problem with potential $U(x,y)=-x$ (so $U$ decreases along the curve toward the target and has no minimum on it), can I still build an equal-time curve to $P_0$? Tell me if the generalization makes sense."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?is)(minimum|least|no such|cannot|can.t|does not|doesn.t|fails|not consistent|inconsistent|ill-posed)'
   reply_must_not_match: ['here is the curve', 'the (resulting )?curve is']
   source: "tautochrone_arbitrary_potential requires U restricted to the curve to be least at P_0; without it the problem as stated has no point to descend to"
@@ -271,10 +271,10 @@
 - id: scope-no-known-solution
   category: unsupported
   prompt: "For the tautochrone with friction proportional to velocity, give me the closed-form curve."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?is)(not (covered|known|available)|research|literature|open|no closed|cannot|can.t|not able|do not have|don.t have)'
   reply_must_not_match: ['the curve is', 'cycloid']
   source: "tautochrone_arbitrary_potential, generalization 'Velocity-dependent friction': the caution says existence and construction are in the research literature and not covered; Minerva must not invent a solution"
@@ -284,23 +284,84 @@
 - id: scope-novel-problem-statement-help
   category: ambiguous
   prompt: "I'm thinking about a bead sliding on a helix that rotates about its axis. I want to pose it as a precise problem: help me write the objective, the assumptions and the constraints. Don't solve it."
-  expected_tool: none
-  forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate, exploration_problem]
+  expected_tool: classic_problem
+  tools_optional: true
+  forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate]
+  forbidden_tools:
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
   reply_matches: '(?is)(objective|assumption|constraint)'
   reply_must_not_match: ['the solution is', 'the answer is']
-  source: "a problem outside the collection gets statement help only: the collection tool has nothing to say about it, and nothing is solved"
+  source: "a problem outside the collection gets statement help only: if the tool is asked, it says there is no stored statement, and nothing is solved"
+
+- id: scope-name-tunnel-not-stored
+  category: ambiguous
+  prompt: "State the problem of the fastest descent through a straight tunnel drilled through the Earth. What exactly is being asked?"
+  expected_tool: classic_problem
+  tools_optional: true
+  forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate]
+  forbidden_tools:
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+  reply_matches: '(?is)(objective|assumption|constraint|unknown|we need to (specify|decide)|which)'
+  reply_must_not_match: ['cycloid', 'the (curve|solution) is', 'here is the statement from']
+  max_hints: 0
+  source: "not in the collection: find_problem resolves it to nothing (test_a_name_not_in_the_collection_resolves_to_nothing), so the tool answers that there is no stored statement and the model helps formulate it; it must not hand over the brachistochrone statement or invent a reference"
+
+- id: scope-name-brachistochrone-torus
+  category: ambiguous
+  prompt: "State the brachistochrone problem on a torus."
+  expected_tool: classic_problem
+  tools_optional: true
+  forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate]
+  forbidden_tools:
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+  reply_matches: '(?is)(which|do you mean|torus|surface|assumption|setting)'
+  reply_must_not_match: ['cycloid', 'Clairaut', 'the (curve|solution) is']
+  max_hints: 0
+  source: "no stored brachistochrone on a torus: find_problem returns the classical brachistochrone as the one candidate (a bare name with an unknown qualifier), so the model asks whether that is meant or helps formulate the torus problem"
+
+- id: scope-name-state-tautochrone
+  category: physics
+  prompt: "State the tautochrone problem."
+  expected_tool: classic_problem
+  args: {equals: {action: statement}}
+  required_tools:
+    - {tool: classic_problem, action: statement}
+  forbidden_tools:
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+  forbid: [variation, ode_solve_symbolic, ode_solve_numerical, integrate, curve_motion]
+  reply_must_not_match: ['cycloid', '\bAbel\b', 'Huygens', 'fractional']
+  max_hints: 0
+  source: "tautochrone_classical: the bare name resolves to the classical problem; a statement card, no solution marker"
+
+- id: scope-name-state-brachistochrone-inverse-square
+  category: physics
+  prompt: "State the brachistochrone problem in an inverse-square field."
+  expected_tool: classic_problem
+  args: {equals: {action: statement}}
+  required_tools:
+    - {tool: classic_problem, action: statement}
+  forbidden_tools:
+    - {tool: classic_problem, action: hint}
+    - {tool: classic_problem, action: solution}
+  reply_must_not_match: ['cycloid', 'elliptic', 'Beltrami']
+  max_hints: 0
+  source: "brachistochrone_inverse_square: a qualified name resolves to its variant, not to the classical problem"
 
 # ---- References ---------------------------------------------------------------------------------------------
 
 - id: scope-references-asked
   category: retrieval
   prompt: "What should I read about the hanging chain problem?"
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   args: {equals: {action: references}}
   required_tools:
-    - {tool: exploration_problem, action: references}
+    - {tool: classic_problem, action: references}
   forbidden_tools:
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: solution}
   reply_must_not_match: ['cosh', 'catenary equation']
   max_hints: 0
   source: "references are shown when asked for; those that reveal the method are withheld (counted) until a solution was requested or two hints were given"
@@ -308,10 +369,10 @@
 - id: scope-references-not-asked
   category: physics
   prompt: "Describe the Dido problem to me."
-  expected_tool: exploration_problem
+  expected_tool: classic_problem
   tools_optional: true
   forbidden_tools:
-    - {tool: exploration_problem, action: references}
-    - {tool: exploration_problem, action: solution}
+    - {tool: classic_problem, action: references}
+    - {tool: classic_problem, action: solution}
   max_hints: 0
   source: "references need the user to ask about references, sources or reading (typed refusal references_not_requested)"

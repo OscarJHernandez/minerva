@@ -62,9 +62,9 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "search_handbook": "lookup",
     "get_entry": "lookup",
     "load_tools": "lookup",  # not a result: a request for more tools
-    "exploration_problem": "lookup",  # a record of the collection: retrieved, never computed or verified here
+    "classic_problem": "lookup",  # a record of the collection: retrieved, never computed or verified here
 }
-_LOOKUPS = {"search_handbook", "get_entry", "load_tools", "exploration_problem"}
+_LOOKUPS = {"search_handbook", "get_entry", "load_tools", "classic_problem"}
 # a picture of samples: never verified, never a result a claim or a later call can rest on
 _SAMPLED = {"plot"}
 _NESTED = ("report", "result")  # cards that wrap the engine result

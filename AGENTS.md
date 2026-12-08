@@ -246,8 +246,15 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   engine-checked reference call (the test also pins the metric, coordinates and assumptions to the capabilities example), and is
   `approved` (its button shown on the site) only with five correct, engine-backed live runs of that exact prompt at the deployed 10 s
   limit in `docs/benchmarks/exploration-live.json`. Do not show a button for an unapproved entry and do not put a result in the registry.
-- Exploration problems in the chat (`exploration_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
-  `docs/exploration-problems.md`, "Interaction in the chat"): the server, not the model, decides what is disclosed. `scope.request_kind`
+- Classic problems in the chat (`classic_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
+  `docs/exploration-problems.md`, "Interaction in the chat"): Minerva is a toolkit, not a problem suggester. The user NAMES a
+  problem and the tool takes that name as its `problem` argument; `minerva_knowledge.problems.find_problem` resolves it (id, title
+  or `aliases` of a statement file; the most specific alias wins, a tie or a bare name with an unknown qualifier gives
+  candidates and no match, an unknown name gives nothing). There is no `list` action and no way for the model to browse or
+  propose problems (`list_problems()` is for tests and docs only); an unresolved name is an `ok` answer telling the model to help
+  the user formulate the problem (never an error to retry), an ambiguous one lists only the matching titles and asks which. An
+  alias that is itself a disclosure marker (catenary, elastica, Bertrand) is allowed only through the allowlist in
+  `test_problems.py`: aliases are matching keys and are never shown. The server, not the model, decides what is disclosed. `scope.request_kind`
   reads the latest user message with closed word lists (negations do not count); `hint` needs a hint request and its level is the hints
   already delivered in the conversation (read from stored `problem` cards by `turn_context`) plus one, with no level argument; `solution`
   needs an explicit request; `references` need a request, and ones marked `reveals_method` are withheld (counted) until the solution was
