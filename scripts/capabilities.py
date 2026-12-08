@@ -305,6 +305,46 @@ def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     )
 
 
+def run_equation_step(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    domain = spec.get("domain")
+    interval = spec.get("interval")
+    r = engine.check_equation_step(
+        spec["before"],
+        spec["after"],
+        spec["variable"],
+        domain,
+        DomainInterval(**interval) if interval else None,
+        spec.get("parameters") or {},
+        bool(spec.get("multiplicity", False)),
+        bool(spec.get("show_witness", False)),
+    )
+    inputs = [
+        {"label": "First equation", "source": spec["before"], "syntax": _syntax(spec)},
+        {"label": "Second equation", "source": spec["after"], "syntax": _syntax(spec)},
+    ]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.domain is not None:
+        shown = r.domain.interval_latex if r.domain.kind == "interval" else r.domain.kind
+        checks.append(f"domain (yours): {shown}")
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
+    if r.reason:
+        checks.append(f"reason: {r.reason.replace('_', ' ')}")
+    for case in r.parameter_cases:
+        outputs.append({"label": case.verdict.replace("_", " "), "latex": case.condition_latex})
+    if r.witness is not None and r.witness.lost:
+        outputs.append(
+            {"label": "A solution of the first, not of the second", "latex": r.witness.lost}
+        )
+    if r.witness is not None and r.witness.introduced:
+        outputs.append(
+            {"label": "A solution of the second, not of the first", "latex": r.witness.introduced}
+        )
+    return _example(spec, r.status.value, inputs, outputs, checks, [r.message] if r.message else [])
+
+
 def run_time_derivative(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     r = engine.time_derivative(
         _expr(spec),
@@ -2548,6 +2588,7 @@ RUNNERS = {
     "simplify": run_simplify,
     "identity": run_identity,
     "inequality": run_inequality,
+    "equation_step": run_equation_step,
     "differentiate": run_differentiate,
     "time_derivative": run_time_derivative,
     "expand_motion": run_expand_motion,

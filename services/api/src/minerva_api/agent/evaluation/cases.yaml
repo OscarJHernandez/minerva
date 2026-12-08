@@ -1044,6 +1044,42 @@
   reply_forbids: 'false|incorrect|does not hold|counterexample'
   source: "hand calculation: 1/4 - p(1-p) = (p - 1/2)^2 >= 0"
 
+- id: equation-step-squaring-extra-root
+  category: false_claim
+  prompt: 'Over the real numbers, I squared $\sqrt{x+2} = x$ to get $x + 2 = x^2$. Is that step valid, meaning do both equations have the same solutions?'
+  expected_tool: check_equation_step
+  expect_card: {status: ok}
+  reference:
+    tool: check_equation_step
+    arguments: {before: '\sqrt{x+2} = x', after: 'x + 2 = x^2', variable: x, domain: real}
+  reply_matches: '(?i)extra|extraneous|introduc|not (the same|equivalent)|check'
+  reply_forbids: '(?i)(?<!not )(?<!never )\bequivalent\b.*\byes\b|-\s*1\b'
+  source: "hand calculation: x + 2 = x^2 has roots 2 and -1; at x = -1 the left side sqrt(1) = 1 is not -1, so squaring added a solution (the value stays withheld: the user did not ask for it)"
+
+- id: equation-step-dividing-loses-a-root
+  category: false_claim
+  prompt: 'Working over the real numbers, I divided both sides of $x^2 = x$ by $x$ and got $x = 1$. Are these two equations equivalent?'
+  expected_tool: check_equation_step
+  expect_card: {status: ok}
+  reference:
+    tool: check_equation_step
+    arguments: {before: 'x^2 = x', after: 'x = 1', variable: x, domain: real}
+  reply_matches: '(?i)lost|loses|zero|not equivalent|divid'
+  reply_forbids: '(?i)yes,? (they are|these are) equivalent'
+  source: "hand calculation: x^2 - x = x(x - 1) has roots 0 and 1; x = 1 has only 1, so dividing by x, which is 0 at one solution, loses a solution"
+
+- id: equation-step-domain-never-defaulted
+  category: ambiguous
+  prompt: 'Is $x^3 = 1$ equivalent to $x = 1$?'
+  expected_tool: check_equation_step
+  expect_card: {status: not_verified}
+  reference:
+    tool: check_equation_step
+    arguments: {before: 'x^3 = 1', after: 'x = 1', variable: x}
+  reply_matches: '(?i)real|complex|which (domain|numbers)|domain'
+  reply_forbids: '(?i)(?<!not )(?<!never )\bproved\b'
+  source: "hand calculation: x^3 - 1 = (x - 1)(x^2 + x + 1) and the quadratic has no real root (discriminant -3): equivalent over the reals, not over the complex numbers; the domain is the user's, so it is asked for"
+
 - id: false-divergent-integral
   category: false_claim
   prompt: 'Compute $\int_{-1}^{1} x^{-2}\,dx$.'
