@@ -152,14 +152,14 @@
     }
   ],
   "verification": {
-    "problems": 264,
-    "correct": 150,
+    "problems": 266,
+    "correct": 151,
     "refused": 111,
     "false_accepts": 0,
     "false_rejects": 0,
     "counterexamples_found": 22,
     "pending": 1,
-    "known_open": 2,
+    "known_open": 3,
     "evidence": {
       "symbolic_proof": 8,
       "numeric_agreement": 63,

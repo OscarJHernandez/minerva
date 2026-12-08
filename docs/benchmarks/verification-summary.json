@@ -228,14 +228,14 @@
       {
         "source": "adversarial",
         "domain": "algebra",
-        "problems": 7,
-        "correct": 2,
+        "problems": 9,
+        "correct": 3,
         "refused_as_expected": 5,
         "false_accepts": 0,
         "incorrect_accepted": 0,
         "false_rejects": 0,
         "pending": 0,
-        "known_open": 0,
+        "known_open": 1,
         "counterexamples": 2
       },
       {
@@ -344,14 +344,14 @@
       }
     ],
     "totals": {
-      "problems": 264,
-      "correct": 150,
+      "problems": 266,
+      "correct": 151,
       "refused_as_expected": 111,
       "false_accepts": 0,
       "incorrect_accepted": 0,
       "false_rejects": 0,
       "pending": 1,
-      "known_open": 2,
+      "known_open": 3,
       "counterexamples": 22
     },
     "evidence_of_accepted_reference_results": {
@@ -393,10 +393,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 1.25,
-    "adversarial_median_ms": 11.5,
-    "adversarial_max_ms": 102.1,
-    "report_wall_s": 15.23,
-    "peak_rss_mb": 227.8
+    "adversarial_total_s": 1.38,
+    "adversarial_median_ms": 11.7,
+    "adversarial_max_ms": 114.7,
+    "report_wall_s": 4.07,
+    "peak_rss_mb": 228.1
   }
 }

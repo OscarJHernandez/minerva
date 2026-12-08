@@ -464,8 +464,8 @@ Decides whether two equations have the same solutions on the domain you state (t
 - **Status:** `ok`
 - **Check:** domain (yours): complex
 - **Check:** verdict: backward only
-- **Check:** reason: divided by possibly zero
-- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). A factor was divided out. Where that factor is zero on your domain, the first equation can have solutions that the second does not. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+- **Check:** reason: other
+- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). The two equations do not have the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
 
 #### A parameter that can vanish
 

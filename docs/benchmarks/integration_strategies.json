@@ -186,7 +186,7 @@
       "source": "the half-range integral diverges",
       "expected": "refused",
       "outcome": "refused_as_expected",
-      "default": "unsupported",
+      "default": "not_verified",
       "selected": "-",
       "verification": "none"
     },
@@ -196,7 +196,7 @@
       "source": "the integral diverges",
       "expected": "refused",
       "outcome": "refused_as_expected",
-      "default": "unsupported",
+      "default": "not_verified",
       "selected": "-",
       "verification": "none"
     },
