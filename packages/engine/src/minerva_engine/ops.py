@@ -455,6 +455,9 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         upper=payload.get("upper"),
         strategy=payload.get("strategy"),
         parameter=payload.get("parameter"),
+        kind=payload.get("kind"),
+        target=payload.get("target"),
+        verdict_only=bool(payload.get("verdict_only", False)),
     )
     return result.model_dump(mode="json")
 

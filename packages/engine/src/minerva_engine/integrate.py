@@ -43,6 +43,7 @@ from .differentiate import (
     check_derivative,
 )
 from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput, diagnostic_of
+from .improper import ClaimVerdict, ImproperReport, IntegralKind
 from .indexed.guard import contains_indexed
 from .integration_strategy.models import StrategyReport
 from .latexprint import to_latex
@@ -142,6 +143,13 @@ class IntegrateResult(InputAware):
     parameter: str | None = None
     leibniz: LeibnizReport | None = None
     representation_latex: str | None = None
+    # Improper integrals (`improper.py`): the convergence verdict with its exact argument per singular point, and what
+    # the number is (`improper`: a convergent improper integral; `principal_value`: a Cauchy principal value, never the
+    # ordinary integral). A claimed value (`target`) is confirmed or differs without the true value being shown.
+    integral_kind: IntegralKind | None = None
+    improper: ImproperReport | None = None
+    claimed_latex: str | None = None
+    claim_verdict: ClaimVerdict | None = None
 
 
 def _fail(status: Status, message: str, **extra: object) -> IntegrateResult:
@@ -726,6 +734,80 @@ DIRECT_SHARE = 0.6  # of the time budget, when strategies are available to take 
 
 
 def integrate(
+    data: ExpressionInput,
+    variable: str,
+    limits: Limits,
+    lower: str | None = None,
+    upper: str | None = None,
+    strategy: str | None = None,
+    parameter: str | None = None,
+    kind: IntegralKind | None = None,
+    target: str | None = None,
+    verdict_only: bool = False,
+) -> IntegrateResult:
+    """Improper integrals first (`improper.gate`: singular points, infinite ends, principal value), then the ordinary
+    routes (`_integrate_routes`), whose result carries the convergence report when there is one."""
+    if kind is not None and (lower is None or upper is None):
+        return _fail(Status.PARSE_ERROR, "A kind of integral needs both bounds.")
+    if (target is not None or verdict_only) and (lower is None or upper is None or parameter):
+        return _fail(
+            Status.PARSE_ERROR,
+            "A claimed value or a convergence question needs a definite integral (both bounds).",
+        )
+    report: ImproperReport | None = None
+    if lower is not None and upper is not None and parameter is None:
+        from .improper import gate
+        from .ops import parse_expression
+
+        started = time.monotonic()
+        deadline = started + 0.8 * limits.timeout_seconds
+        try:
+            f = parse_expression(data, limits)
+            symbol = Builder(data.assumptions, limits).symbol(variable)
+            low, high = _bound(lower, data, limits), _bound(upper, data, limits)
+            ok = not (symbol.is_integer or symbol.is_rational) and (
+                bound_conditions(low, high, symbol) is None
+            )
+        except MinervaMathError:
+            ok = False
+        if ok:
+            done, report = gate(
+                f,
+                symbol,
+                low,
+                high,
+                kind=kind,
+                target=target,
+                verdict_only=verdict_only,
+                data=data,
+                limits=limits,
+                base={"input_latex": to_latex(f), "variable": variable},
+                notation=str(to_latex(sp.Integral(f, (symbol, low, high)))),
+                deadline=deadline,
+            )
+            if isinstance(done, IntegrateResult):
+                blocking = done.status is not Status.OK
+                if strategy is None:
+                    done.strategy = StrategyReport(
+                        technique="direct", verification="numerically_checked"
+                    )
+                    return done
+                # an explicit strategy: the ordinary routes run, but a verdict that no value exists is final
+                routed = _integrate_routes(
+                    data, variable, limits, lower, upper, strategy, parameter
+                )
+                if blocking and routed.status is Status.OK:
+                    return done
+                if routed.improper is None:
+                    routed.improper = done.improper
+                return routed
+    result = _integrate_routes(data, variable, limits, lower, upper, strategy, parameter)
+    if report is not None and result.improper is None:
+        result.improper = report
+    return result
+
+
+def _integrate_routes(
     data: ExpressionInput,
     variable: str,
     limits: Limits,

@@ -279,6 +279,9 @@ class Engine:
         upper: str | None = None,
         strategy: str | None = None,
         parameter: str | None = None,
+        kind: Literal["ordinary", "improper", "principal_value"] | None = None,
+        target: str | None = None,
+        verdict_only: bool = False,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
@@ -293,6 +296,9 @@ class Engine:
             "upper": upper,
             "strategy": strategy,
             "parameter": parameter,
+            "kind": kind,
+            "target": target,
+            "verdict_only": verdict_only,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:
