@@ -660,6 +660,13 @@ def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+# --- is the step from one equation to another valid on the stated domain? -----------------
+def op_check_equation_step(payload: dict[str, Any]) -> dict[str, Any]:
+    from .equation_step import op_check_equation_step as run
+
+    return run(payload)
+
+
 # --- formulas transcribed from an image ----------------------------------------------
 def op_read_formulas(payload: dict[str, Any]) -> dict[str, Any]:
     """Parse each transcribed formula strictly and show how it was read. Never simplifies."""
@@ -1067,6 +1074,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "check_claims": op_check_claims,
     "check_identity": op_check_identity,
     "check_inequality": op_check_inequality,
+    "check_equation_step": op_check_equation_step,
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,

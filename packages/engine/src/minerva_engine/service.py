@@ -16,6 +16,7 @@ from .differentiate import DifferentiateResult, DiffVariable
 from .discovery import BUDGETS, DiscoveryReport, Pins
 from .distributions.models import DistributionInput, DistributionResult
 from .effective_potential import EffectivePotentialInput, EffectivePotentialReport
+from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .identity_check import IdentityResult
@@ -826,6 +827,49 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return InequalityResult(status=status, message=message, duration_ms=ms)
         result = InequalityResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def check_equation_step(
+        self,
+        before: str,
+        after: str,
+        variable: str,
+        domain: str | None = None,
+        interval: DomainInterval | None = None,
+        parameters: dict[str, list[str]] | None = None,
+        multiplicity: bool = False,
+        show_witness: bool = False,
+    ) -> EquationStepResult:
+        """Do two equations have the same solutions on the stated domain, and if not, which way does the step
+        fail? Exact routes only (see `equation_step.py`); the domain is the caller's, never defaulted; the lost or
+        extra solution values are returned only with `show_witness`."""
+        outcome, ms = self._run(
+            "check_equation_step",
+            {
+                "before": before,
+                "after": after,
+                "variable": variable,
+                "domain": domain,
+                "interval": interval.model_dump() if interval else None,
+                "parameters": parameters or {},
+                "multiplicity": multiplicity,
+                "show_witness": show_witness,
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            if outcome.outcome in (Outcome.TIMEOUT, Outcome.KILLED, Outcome.BUSY):
+                return EquationStepResult(
+                    status=Status.NOT_VERIFIED,
+                    verdict="not_verified",
+                    incomplete=True,
+                    message="Not decided: the check was cut short (time or resource limit); nothing is "
+                    "concluded about the step.",
+                    duration_ms=ms,
+                )
+            return EquationStepResult(status=status, message=message, duration_ms=ms)
+        result = EquationStepResult(**outcome.value)
         result.duration_ms = ms
         return result
 

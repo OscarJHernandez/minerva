@@ -423,7 +423,7 @@ def test_claim_marks_change_the_digest_only_where_a_case_uses_them() -> None:
     from minerva_api.agent.evaluation.cases import cases_digest, load_cases, load_suite
 
     assert (
-        cases_digest(load_cases()) == "78ee8c00206c"
+        cases_digest(load_cases()) == "ba65f4a38b0b"
     )  # the pinned core digest (b7d2202c3d87 before the limit cases)
     cases = load_suite("reliability")
     plain = cases_digest(cases)

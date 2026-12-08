@@ -415,6 +415,71 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Check:** sampled points 4/4
 - checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
 
+### Is this step from one equation to another valid?
+
+*Available in:* chat, HTTP API.
+
+Decides whether two equations have the same solutions on the domain you state (the real numbers, the complex numbers or an interval), and, if not, which way the step fails: `forward_only` (every solution of the first equation solves the second, which can have extra ones, as after squaring), `backward_only` (a solution of the first was lost, as after dividing by something that can be zero), `neither`, or `conditional` on a parameter. It names the reason (squaring, dividing, multiplying, cancelling, a logarithm's domain, a root's sign condition, a root's multiplicity) and the factor you wrote where there is one. This compares the solution SETS of two equations; it is not a check that two expressions are equal. Only exact routes decide it. The lost or extra solution itself is shown only if you ask to see it.
+
+**Limits**
+
+- The domain is yours. None stated is a question (`domain_missing`), never a default (x^3 = 1 and x = 1 agree over the reals and not over the complex numbers).
+- Decided exactly for polynomial and rational equations in one unknown (a denominator's zero is never a solution, even when it cancels), for one square root (by exact squaring, with the sign condition squaring forgets, over the reals or an interval) and for logarithms alone (positive arguments), and for one parameter you declare (one exact verdict per cell and per critical value). Periodic and transcendental equations, several different roots, higher roots, several parameters, irrational coefficients and a change of unknown are `not_verified` or `unsupported` with the reason; a time or size cut is `not_verified`, never equivalent.
+- Multiplicity does not count unless you say it does (x^2 = 0 and x = 0 have the same solutions).
+
+#### Squaring adds a solution (the value is withheld)
+
+- **First equation:** `\sqrt{x+2} = x` (LaTeX)
+- **Second equation:** `x + 2 = x^2` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): real
+- **Check:** verdict: forward only
+- **Check:** reason: squared both sides
+- Every solution of the first equation is a solution of the second, but the second can have solutions that the first does not (extra solutions). Squaring both sides keeps every solution but can add solutions that make the two sides of the original equation opposite in sign. Check every solution of the squared equation in the original. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### Dividing by x loses a solution (shown on request)
+
+- **First equation:** `x^2 = x` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **A solution of the first, not of the second:** $0$
+- **Check:** domain (yours): real
+- **Check:** verdict: backward only
+- **Check:** reason: cancelled common factor
+- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). A factor common to both sides was cancelled. Where that factor is zero on your domain, the first equation has solutions that the second does not. The factor $x$ of your equation is where this happens on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### A denominator's zero is not a solution, so the step is valid
+
+- **First equation:** `\frac{x^2-1}{x-1} = 0` (LaTeX)
+- **Second equation:** `x + 1 = 0` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): real
+- **Check:** verdict: equivalent
+- The two equations have exactly the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### The domain decides it
+
+- **First equation:** `x^3 = 1` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): complex
+- **Check:** verdict: backward only
+- **Check:** reason: divided by possibly zero
+- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). A factor was divided out. Where that factor is zero on your domain, the first equation can have solutions that the second does not. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### A parameter that can vanish
+
+- **First equation:** `a x = a` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **equivalent:** $a \in (-\infty, 0)$
+- **backward only:** $a = 0$
+- **equivalent:** $a \in (0, \infty)$
+- **Check:** domain (yours): real
+- **Check:** verdict: conditional
+- **Check:** reason: parameter degenerate
+- The step is valid only for some values of the parameter $a$: the verdict differs between the cases listed. For some values of the parameter the step is not valid (for example a factor that contains the parameter becomes zero). This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
 ### Is this inequality true on a domain?
 
 *Available in:* chat, HTTP API.

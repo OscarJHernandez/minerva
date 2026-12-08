@@ -40,6 +40,7 @@ class Card(BaseModel):
         "simplify",
         "identity",
         "inequality",
+        "equation_step",
         "differentiate",
         "series",
         "integrate",

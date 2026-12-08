@@ -5208,6 +5208,8 @@ SCALAR_TOOLS = frozenset(
         "check_identity",
         # an inequality on a stated domain: sampling commuting numbers decides nothing for a declared matrix
         "check_inequality",
+        # one equation compared with another by exact solution sets: a declared matrix has no solution set here
+        "check_equation_step",
         "distribution",
         "ode_analyze",
         "ode_solve_symbolic",
@@ -5684,6 +5686,22 @@ TOOLS["check_inequality"] = Tool(
     "integers and matrices.",
     CheckInequalityArgs,
     run_check_inequality,
+)
+
+from .equation_step_tools import CheckEquationStepArgs, run_check_equation_step  # noqa: E402
+
+TOOLS["check_equation_step"] = Tool(
+    "check_equation_step",
+    "Is the user's step from ONE equation to ANOTHER valid on THEIR domain (`\\sqrt{x+2}=x` to `x+2=x^2`, dividing "
+    "by x, taking a log)? Compares the two SOLUTION SETS exactly (not whether the expressions are equal): "
+    "equivalent, forward_only (every solution of the first solves the second; extras may appear, as after "
+    "squaring), backward_only (solutions were lost, as after dividing by something that can be zero), neither, "
+    "conditional on a parameter, or not decided. Gives the reason and the user's own factor. The domain (real, "
+    "complex or an interval) is the user's: ask if it is missing, never choose one. Set show_witness true ONLY if "
+    "the user asked to see the lost or extra solution; otherwise never name or compute it. Polynomial, rational, "
+    "one square root or logarithm equations in one unknown; periodic or transcendental ones are not decided.",
+    CheckEquationStepArgs,
+    run_check_equation_step,
 )
 
 from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402

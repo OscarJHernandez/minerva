@@ -660,6 +660,27 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   inequalities there stay unchecked. Not covered: integer or discrete domains, bounds in symbols (a parameter gets its own
   interval), several variables mixing the whole line with other intervals (sampled only), exponentials and roots in a
   proof (sampled only), and a failure at an irrational point as a witness. Wrong twins: `test_inequality_check.py`.
+- Equation steps (`equation_step.py`, `Engine.check_equation_step`, tool `check_equation_step` in the group `identity`, card
+  `equation_step`, `POST /v1/compute/equation-step`, `equation_step_tools.py`, `docs/equation-steps.md`): do the user's two
+  equations have the same SOLUTION SETS on the user's domain, and which way does the step fail? It compares equations, not
+  expressions (`check_identity` never judges a relation between equations). Verdicts (closed): `equivalent`, `forward_only`
+  (squaring: extras may appear), `backward_only` (dividing by something that can vanish: a solution was lost), `neither`,
+  `conditional` (one declared parameter; cases listed), `domain_missing`, `not_verified`, `unsupported`; reason categories
+  are a closed list (`squared_both_sides`, `divided_by_possibly_zero`, `multiplied_by_possibly_zero`, `cancelled_common_factor`,
+  `domain_changed`, `branch_restriction`, `noninvertible_substitution`, `multiplicity_changed`, `parameter_degenerate`, `other`).
+  **Exact routes only, never sampling** (solution sets have measure zero): irreducible factors over the rationals, exact
+  real-root isolation with rational interval arithmetic, exact squaring of one square root with the recorded conditions
+  `u >= 0` and `A B <= 0`, positive arguments for logarithms, exact cells for one parameter. A zero of a denominator is never a
+  solution, even when it cancels. **The domain is the user's** (`real`, `complex` or an interval; none is `domain_missing`,
+  never defaulted) and a parameter must be declared. **Disclosure is enforced in the engine**: the lost or extra solution VALUE
+  (`witness`) is computed and confirmed by substitution into both equations but returned, shown on the card and given to the
+  model only with `show_witness`, which the model sets only if the user asked to see it; the offending factor is named only
+  if it is literally part of the user's own equations. Multiplicity counts only with `multiplicity`. Evidence kind
+  `symbolic_zero` only for `equivalent`/`forward_only`/`backward_only`/`neither`; nothing is numbered or referenceable. Periodic
+  and transcendental equations, several roots, a complex domain with a root or logarithm, several parameters and a change of
+  unknown are `not_verified`/`unsupported` with the reason; a clock cut or size cap is `not_verified` (`incomplete`), never
+  equivalent. Tests: `test_equation_step.py` (hand-derived, wrong twins, a Hypothesis property on dropping a factor),
+  `test_check_equation_step_tool.py`, three `equation-step-*` evaluation cases.
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.

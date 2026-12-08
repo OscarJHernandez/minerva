@@ -1077,6 +1077,11 @@ EXCLUDED_WITH_REASON: dict[str, str] = {
         "a plot is a picture of samples, not an equation, and not proof; nothing in it is numbered, so no "
         "handle, no `@eN` and no `@rN`"
     ),
+    "equation_step": (
+        "a verdict on the user's own two equations and domain: it displays no formula of its own to refer to (the "
+        "values of a lost or extra solution are withheld unless asked); nothing is numbered, so no handle, no `@eN` "
+        "and no `@rN`"
+    ),
     "limit": (
         "a limit is a numerically checked statement about a variable, a point and a direction; its bare value "
         "(`1/2`, `\\infty`) would lose all three, so it gets no number, no `@eN` and no `@rN`"
