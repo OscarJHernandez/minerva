@@ -2858,7 +2858,7 @@ A definite integral may have bounds that are expressions in declared parameters 
 - **Assumptions:** a real; L real
 - **Status:** `conditions_not_satisfied`
 - **Needs:** $a \le L$
-- The order of the bounds cannot be decided from the declared assumptions. Declare the signs of the parameters (for example that one is positive) and try again.
+- The order of the bounds cannot be decided from the declared assumptions: it needs a \le L (or the reverse). Assumptions state signs only, so declare signs under which the order follows (for example that one bound is positive and the other is zero), or write the upper bound as the lower bound plus a new symbol declared positive, and try again.
 
 #### Differentiating under the integral sign with a moving bound
 

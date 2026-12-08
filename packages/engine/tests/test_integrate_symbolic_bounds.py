@@ -107,6 +107,15 @@ def test_convergence_with_a_symbolic_bound_is_never_assumed(engine: Engine) -> N
     assert result.result_latex is None
 
 
+def test_the_undecided_order_names_the_condition_the_user_can_declare(engine: Engine) -> None:
+    # The integral of x from r to R: the refusal says which order is needed and how to state it.
+    result = definite(engine, "x", "r", "R", r=["real"], R=["real"])
+    assert result.status is Status.CONDITIONS_NOT_SATISFIED
+    assert result.result_latex is None
+    text = " ".join([result.message or "", *result.conditions_latex])
+    assert "r \\le R" in text and "positive" in text
+
+
 def test_the_variable_in_a_bound_is_a_parse_error(engine: Engine) -> None:
     assert definite(engine, "x", "0", "2 x").status is Status.PARSE_ERROR
 

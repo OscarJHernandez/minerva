@@ -313,8 +313,11 @@ def bound_conditions(
     if not (gap.is_extended_nonnegative or gap.is_extended_nonpositive):
         return (
             Status.CONDITIONS_NOT_SATISFIED,
-            "The order of the bounds cannot be decided from the declared assumptions. Declare the "
-            "signs of the parameters (for example that one is positive) and try again.",
+            "The order of the bounds cannot be decided from the declared assumptions: it needs "
+            f"{to_latex(lower)} \\le {to_latex(upper)} (or the reverse). Assumptions state signs only, so "
+            "declare signs under which the order follows (for example that one bound is positive and "
+            "the other is zero), or write the upper bound as the lower bound plus a new symbol declared "
+            "positive, and try again.",
             [f"{to_latex(lower)} \\le {to_latex(upper)}"],
         )
     return None

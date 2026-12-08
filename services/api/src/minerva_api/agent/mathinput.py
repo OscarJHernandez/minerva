@@ -28,6 +28,7 @@ from minerva_engine.notation.transport import (
     clean_transport,
     localize_symbols,
     read_braced_exponents,
+    restore_control_escapes,
 )
 
 # Every argument that carries mathematics as one string, in every tool (the single list: references
@@ -227,7 +228,12 @@ def map_names(
 
 
 def _clean_names(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[Normalization]]:
-    out, changes = map_names(arguments, read_command_name)
+    def read(name: str) -> str | None:
+        # A name mangled by JSON (TAB + `heta` for `\\theta`) is restored first, by the same closed rule as a formula.
+        restored, _ = restore_control_escapes(name)
+        return read_command_name(restored)
+
+    out, changes = map_names(arguments, read)
     return out, [_name_note(before, after) for before, after in changes]
 
 

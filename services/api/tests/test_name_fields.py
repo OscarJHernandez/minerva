@@ -172,6 +172,33 @@ def test_the_corruption_operator_is_the_inverse_of_the_reading() -> None:
     assert operator("integrate", {"latex": "x", "variable": "x"}) is None
 
 
+def test_a_name_mangled_by_a_single_backslash_in_json_is_restored_and_read() -> None:
+    # `"\\theta"` in JSON with one backslash arrives as TAB + `heta`.
+    cleaned, notes = prepare_arguments(
+        "integrate", {"latex": "x", "variable": "\theta", "constants": ["\tau_1", "m"]}
+    )
+    assert cleaned["variable"] == "theta" and cleaned["constants"] == ["tau_1", "m"]
+    assert all(n.kind is NormalizationKind.NAME_SPELLING for n in notes)
+    # a name that is not a command with a tab in it is left to be refused as before
+    same, none = prepare_arguments("integrate", {"latex": "x", "variable": "a\tb"})
+    assert same["variable"] == "a\tb" and none == ()
+
+
+def test_the_control_escape_operator_is_the_inverse_of_the_restoration() -> None:
+    operator = OPERATORS["names:control_escape"]
+    clean = {"latex": "x", "variable": "theta", "constants": ["tau_1", "m"]}
+    damaged = operator("integrate", clean)
+    assert damaged is not None and damaged["variable"] == "\theta"
+    restored, _ = prepare_arguments("integrate", damaged)
+    assert restored == clean
+
+
+def test_the_formula_field_of_a_call_is_restored_and_noted() -> None:
+    cleaned, notes = prepare_arguments("differentiate", {"latex": "\theta^2 + \x0crac{1}{x}"})
+    assert cleaned["latex"] == "\\theta^2 + \\frac{1}{x}"
+    assert {n.target for n in notes} == {"\\theta", "\\frac"}
+
+
 def test_map_names_reports_what_it_changed() -> None:
     out, changes = map_names({"variable": "nu", "constants": ["a", "rho"]}, spell_as_command)
     assert out == {"variable": r"\nu", "constants": ["a", r"\rho"]}

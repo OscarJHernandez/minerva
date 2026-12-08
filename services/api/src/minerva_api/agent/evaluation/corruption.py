@@ -36,7 +36,7 @@ from typing import Any
 
 from minerva_engine.notation.models import Normalization
 from minerva_engine.notation.names import spell_as_command
-from minerva_engine.notation.transport import DAMAGE
+from minerva_engine.notation.transport import DAMAGE, control_escapes
 
 from ..arguments import repair_arguments
 from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, map_names, prepare_arguments
@@ -153,6 +153,15 @@ def _latex_greek_names(tool: str, arguments: Arguments) -> Arguments | None:
     """A Greek declared name written as the LaTeX command (`nu` -> `\\nu`, `theta_1` -> `\\theta_{1}`) in a field
     that holds a bare name. The inverse of `names.read_command_name`, which `mathinput` applies to those fields."""
     out, changes = map_names(arguments, spell_as_command)
+    return out if changes else None
+
+
+def _control_escape_names(tool: str, arguments: Arguments) -> Arguments | None:
+    """A Greek declared name written as the LaTeX command with one backslash in JSON (`theta` -> TAB + `heta`).
+    The inverse of the control-character restoration `mathinput` applies before `names.read_command_name`."""
+    out, changes = map_names(
+        arguments, lambda name: control_escapes(spell_as_command(name) or name)
+    )
     return out if changes else None
 
 
@@ -419,6 +428,7 @@ OPERATORS: dict[str, Operator] = {
     "syntax:transpose_attribute": _transpose_attribute,
     "syntax:identity_symbol": _identity_symbol,
     "names:latex_greek": _latex_greek_names,
+    "names:control_escape": _control_escape_names,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,
     "shape:json_as_string": _json_as_string,

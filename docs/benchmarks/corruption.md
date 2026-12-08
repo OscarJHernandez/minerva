@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1098 corrupted calls over 190 reference calls (42 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1085 recovered without a model call (98.8%), 13 diagnosed.
+1168 corrupted calls over 190 reference calls (42 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1155 recovered without a model call (98.9%), 13 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | derivative:leibniz | 3 | 0 | 0 | 3 | 0 | 0 |
 | derivative:spaced | 3 | 3 | 0 | 0 | 0 | 0 |
 | derivative:upper | 3 | 3 | 0 | 0 | 0 | 0 |
+| names:control_escape | 10 | 0 | 10 | 0 | 0 | 0 |
 | names:latex_greek | 10 | 0 | 10 | 0 | 0 | 0 |
 | shape:assignment_prefix | 23 | 0 | 23 | 0 | 0 | 0 |
 | shape:flat_entries | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -22,6 +23,7 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | shape:redundant_size | 1 | 0 | 1 | 0 | 0 | 0 |
 | syntax:braced_exponent | 3 | 3 | 0 | 0 | 0 | 0 |
 | transport:code_fence | 156 | 0 | 156 | 0 | 0 | 0 |
+| transport:control_escape | 60 | 0 | 60 | 0 | 0 | 0 |
 | transport:dollar_wrapper | 156 | 0 | 156 | 0 | 0 | 0 |
 | transport:doubled_backslash | 114 | 0 | 114 | 0 | 0 | 0 |
 | transport:markdown_escape | 93 | 0 | 93 | 0 | 0 | 0 |

@@ -1,5 +1,5 @@
 {
-  "applied": 1098,
+  "applied": 1168,
   "by_operator": {
     "derivative:joined": {
       "diagnosed": 0,
@@ -34,6 +34,13 @@
       "different_verified_result": 0,
       "same": 3,
       "same_after_cleaning": 0,
+      "untyped_failure": 0
+    },
+    "names:control_escape": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 10,
       "untyped_failure": 0
     },
     "names:latex_greek": {
@@ -113,6 +120,13 @@
       "same_after_cleaning": 156,
       "untyped_failure": 0
     },
+    "transport:control_escape": {
+      "diagnosed": 0,
+      "different_verified_result": 0,
+      "same": 0,
+      "same_after_cleaning": 60,
+      "untyped_failure": 0
+    },
     "transport:dollar_wrapper": {
       "diagnosed": 0,
       "different_verified_result": 0,
@@ -154,14 +168,14 @@
       "diagnosed": 2,
       "different_verified_result": 0,
       "same": 4,
-      "same_after_cleaning": 84,
+      "same_after_cleaning": 90,
       "untyped_failure": 0
     },
     "approximation": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 37,
+      "same_after_cleaning": 39,
       "untyped_failure": 0
     },
     "check_identity": {
@@ -175,14 +189,14 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 18,
+      "same_after_cleaning": 19,
       "untyped_failure": 0
     },
     "check_units": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 21,
+      "same_after_cleaning": 22,
       "untyped_failure": 0
     },
     "creative_telescoping": {
@@ -210,7 +224,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 31,
+      "same_after_cleaning": 32,
       "untyped_failure": 0
     },
     "electromagnetism": {
@@ -224,7 +238,7 @@
       "diagnosed": 1,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 31,
+      "same_after_cleaning": 36,
       "untyped_failure": 0
     },
     "expectation": {
@@ -238,14 +252,14 @@
       "diagnosed": 2,
       "different_verified_result": 0,
       "same": 4,
-      "same_after_cleaning": 52,
+      "same_after_cleaning": 57,
       "untyped_failure": 0
     },
     "find_identities": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 27,
+      "same_after_cleaning": 28,
       "untyped_failure": 0
     },
     "geometry": {
@@ -259,28 +273,28 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 94,
+      "same_after_cleaning": 98,
       "untyped_failure": 0
     },
     "integrate_motion": {
       "diagnosed": 1,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 9,
+      "same_after_cleaning": 10,
       "untyped_failure": 0
     },
     "isolate_variable": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 17,
+      "same_after_cleaning": 18,
       "untyped_failure": 0
     },
     "limit": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 24,
+      "same_after_cleaning": 28,
       "untyped_failure": 0
     },
     "matrix_calculus": {
@@ -329,7 +343,7 @@
       "diagnosed": 1,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 9,
+      "same_after_cleaning": 10,
       "untyped_failure": 0
     },
     "plot": {
@@ -357,14 +371,14 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 1,
-      "same_after_cleaning": 24,
+      "same_after_cleaning": 29,
       "untyped_failure": 0
     },
     "simplify": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 145,
+      "same_after_cleaning": 152,
       "untyped_failure": 0
     },
     "solve_polynomial": {
@@ -378,14 +392,14 @@
       "diagnosed": 2,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 15,
+      "same_after_cleaning": 18,
       "untyped_failure": 0
     },
     "statistical_model": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 5,
+      "same_after_cleaning": 6,
       "untyped_failure": 0
     },
     "substitute": {
@@ -406,21 +420,21 @@
       "diagnosed": 1,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 25,
+      "same_after_cleaning": 28,
       "untyped_failure": 0
     },
     "variation": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 27,
+      "same_after_cleaning": 30,
       "untyped_failure": 0
     },
     "vector_calculus": {
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 91,
+      "same_after_cleaning": 106,
       "untyped_failure": 0
     }
   },
@@ -433,6 +447,7 @@
     "derivative:leibniz": 184,
     "derivative:spaced": 184,
     "derivative:upper": 184,
+    "names:control_escape": 180,
     "names:latex_greek": 180,
     "shape:assignment_prefix": 167,
     "shape:flat_entries": 189,
@@ -448,21 +463,22 @@
     "syntax:transpose_attribute": 190,
     "syntax:transpose_notation": 190,
     "transport:code_fence": 34,
+    "transport:control_escape": 130,
     "transport:dollar_wrapper": 34,
     "transport:doubled_backslash": 76,
     "transport:markdown_escape": 97,
     "transport:trailing_period": 65,
     "transport:unicode_look_alikes": 72
   },
-  "recovered_without_a_model_call": 1085,
-  "recovery_rate": 0.9882,
+  "recovered_without_a_model_call": 1155,
+  "recovery_rate": 0.9889,
   "references": 190,
   "tools_covered": 42,
   "totals": {
     "diagnosed": 13,
     "different_verified_result": 0,
     "same": 17,
-    "same_after_cleaning": 1068,
+    "same_after_cleaning": 1138,
     "untyped_failure": 0
   }
 }
