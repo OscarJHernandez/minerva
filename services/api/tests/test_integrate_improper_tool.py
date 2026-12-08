@@ -92,3 +92,22 @@ def test_the_direct_route(authed: TestClient) -> None:
     assert pv["integral_kind"] == "principal_value" and pv["improper"]["verdict"] == "pv_only"
     bad = authed.post("/v1/compute/integrate", json={**body, "kind": "nonsense"})
     assert bad.status_code == 422
+
+
+def test_reversed_bounds_keep_the_orientation_sign_in_the_chat(ctx: ToolContext) -> None:
+    # int_1^oo x^-2 dx = 1, so with the bounds swapped the value is -1 (hand-derived).
+    right = execute(
+        "integrate", call(latex=r"\frac{1}{x^2}", lower=r"\infty", upper="1", target="-1"), ctx
+    )
+    assert "the user's value: confirmed" in right.for_model
+    wrong = execute(
+        "integrate", call(latex=r"\frac{1}{x^2}", lower=r"\infty", upper="1", target="1"), ctx
+    )
+    assert "the user's value: differs" in wrong.for_model
+    # PV int_-1^2 dx/x = ln 2, so from 2 to -1 it is -ln 2.
+    pv = execute(
+        "integrate",
+        call(lower="2", upper="-1", kind="principal_value", target=r"-\ln 2"),
+        ctx,
+    )
+    assert "the user's value: confirmed" in pv.for_model

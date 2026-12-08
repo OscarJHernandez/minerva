@@ -336,3 +336,70 @@ def test_proper_integrals_are_untouched(engine: Engine) -> None:
     r = run(engine, "x**2", "0", "3")
     assert r.status is Status.OK and r.result_text == "9" and r.improper is None
     assert r.integral_kind is None
+
+
+# --- reversed bounds: convergence is a property of the interval, the value carries the orientation sign ------------
+# Hand-derived: int_1^oo x^-2 = 1; int_0^1 x^-1/2 = 2; int_-oo^oo 1/(1+x^2) = pi; PV int_-1^2 dx/x = ln 2.
+# Swapping the bounds negates each value.
+@pytest.mark.parametrize(
+    ("src", "lo", "hi", "kind", "expected", "right", "wrong"),
+    [
+        ("1/x**2", "oo", "1", None, -1, "-1", "1"),
+        ("1/sqrt(x)", "1", "0", None, -2, "-2", "2"),
+        ("1/(1+x**2)", "oo", "-oo", None, -sp.pi, "-pi", "pi"),
+        ("1/x", "2", "-1", "principal_value", -sp.log(2), "-log(2)", "log(2)"),
+    ],
+)
+def test_reversed_bounds_negate_the_value_and_the_target(
+    engine: Engine, src, lo, hi, kind, expected, right, wrong
+) -> None:
+    shown = run(engine, src, lo, hi, kind)
+    assert shown.status is Status.OK and shown.result_text is not None
+    assert sp.simplify(sp.sympify(shown.result_text) - expected) == 0
+    assert abs(float(shown.numeric) - float(expected)) < 1e-9
+    assert run(engine, src, lo, hi, kind, target=right).claim_verdict == "confirmed"
+    assert run(engine, src, lo, hi, kind, target=wrong).claim_verdict == "differs"
+
+
+def test_forward_twins_of_the_reversed_bounds_keep_their_sign(engine: Engine) -> None:
+    assert run(engine, "1/x**2", "1", "oo", target="1").claim_verdict == "confirmed"
+    assert run(engine, "1/x**2", "1", "oo", target="-1").claim_verdict == "differs"
+    assert (
+        run(engine, "1/x", "-1", "2", "principal_value", target="log(2)").claim_verdict
+        == "confirmed"
+    )
+
+
+def test_reversed_bounds_do_not_change_the_convergence_verdict(engine: Engine) -> None:
+    assert verdict(engine, "1/x**2", "oo", "1") == "converges_absolutely"
+    assert verdict(engine, "1/x", "1", "0") == "diverges"
+    assert verdict(engine, "1/x", "oo", "1") == "diverges"
+
+
+def test_equal_bounds_are_zero(engine: Engine) -> None:
+    # int_a^a f = 0 for any f; no singular point is crossed.
+    r = run(engine, "1/x**2", "1", "1")
+    assert r.status is Status.OK and sp.sympify(r.result_text) == 0
+
+
+# --- messages -------------------------------------------------------------------------------------------------------
+def test_an_undeclared_exponent_is_named_as_the_reason(engine: Engine) -> None:
+    r = run(engine, "x**a", "0", "1")
+    assert "quadrature" not in r.message.lower()
+    assert "declare" in r.message.lower() and "real" in r.message.lower()
+
+
+def test_plain_messages_carry_no_latex(engine: Engine) -> None:
+    r = run(engine, "x**p", "1", "oo", p=["real"])
+    assert "$" not in r.message and "p < -1" in r.message
+
+
+def test_the_principal_value_message_points_to_a_value_only_when_one_is_shown(
+    engine: Engine,
+) -> None:
+    assert "value below" in run(engine, "1/x", "-1", "2", "principal_value").message
+    assert (
+        "value below"
+        not in run(engine, "1/x", "-1", "2", "principal_value", target="log(2)").message
+    )
+    assert "value below" not in run(engine, "1/x", "-1", "2", "principal_value", only=True).message

@@ -804,6 +804,17 @@ def integrate(
     result = _integrate_routes(data, variable, limits, lower, upper, strategy, parameter)
     if report is not None and result.improper is None:
         result.improper = report
+    if (
+        report is not None
+        and report.verdict == "not_verified"
+        and "declared real" in (report.reason or "")
+        and result.status is Status.NOT_VERIFIED
+        and "quadrature" in result.message
+    ):
+        result.message = (
+            "The sign or real-ness of a parameter in the exponent is not declared, so convergence cannot be "
+            "decided. Declare the parameter real (or give its sign) and ask again."
+        )
     return result
 
 

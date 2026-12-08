@@ -131,6 +131,9 @@ class Scan:
     lower: sp.Expr
     upper: sp.Expr
     params: set[sp.Symbol]
+    orientation: int = (
+        1  # -1 when the bounds were given reversed: values are negated, convergence is not
+    )
 
     @property
     def trivial(self) -> bool:
@@ -288,7 +291,8 @@ def scan(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr, *, locate: bo
     """Singular points of `f` on [lower, upper]: exact, or a refusal. Infinite ends are always listed."""
     f = prepare(f, x)
     params = f.free_symbols - {x}
-    lo, hi = (lower, upper) if _sign(upper - lower) >= 0 else (upper, lower)
+    reversed_bounds = _sign(upper - lower) < 0
+    lo, hi = (upper, lower) if reversed_bounds else (lower, upper)
     pts: list[sp.Expr] = []
     if locate:
         for base in _bases(f, x):
@@ -310,7 +314,14 @@ def scan(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr, *, locate: bo
             points.append(_Point(p, "interior"))
     if hi is sp.oo:
         points.append(_Point(sp.oo, "plus_infinity"))
-    return Scan(f=f, points=points, lower=lo, upper=hi, params=params)
+    return Scan(
+        f=f,
+        points=points,
+        lower=lo,
+        upper=hi,
+        params=params,
+        orientation=-1 if reversed_bounds else 1,
+    )
 
 
 def check_real_pieces(sc: Scan, x: sp.Symbol) -> None:
@@ -810,6 +821,12 @@ def _pieces(sc: Scan) -> list[sp.Expr]:
     )
 
 
+def _neg(value: mpmath.mpf) -> mpmath.mpf:
+    """-value without rounding to the working precision of the caller (mpmath rounds a negation to it)."""
+    with mpmath.workdps(VALUE_DPS + 10):
+        return -value
+
+
 def numeric_value(
     sc: Scan, x: sp.Symbol, *, oscillation: sp.Expr | None = None
 ) -> tuple[mpmath.mpf, float] | None:
@@ -1265,7 +1282,7 @@ def gate(
                 status=Status.OK,
                 message=(
                     f"Convergence depends on the parameter: it converges exactly when "
-                    f"${report.condition_latex}$ (and diverges otherwise). The parameter is declared real."
+                    f"{sp.sstr(cls.condition)} (and diverges otherwise). The parameter is declared real."
                 ),
                 improper=report,
                 integral_kind="improper",
@@ -1279,6 +1296,8 @@ def gate(
     # a convergent improper integral
     slope = _slope(f, symbol) if infinite else None
     pair = run_numeric(sc, symbol, slope)
+    if pair is not None and sc.orientation < 0:
+        pair = (_neg(pair[0]), pair[1])  # the scan integrates over the sorted interval
     value_text: tuple[sp.Expr | None, str | None] = (None, None)
     if not verdict_only and target is None:
         value_text = (_closed_form(sc, symbol, pair, deadline), None)
@@ -1369,6 +1388,8 @@ def _closed_form(
         value = _by_antiderivative(sc, x, deadline)
         if value is None:
             return None
+    if sc.orientation < 0:
+        value = -value  # integrated over the sorted interval
     try:
         with mpmath.workdps(VALUE_DPS + 10):
             cand = sp.N(value, VALUE_DPS + 10)
@@ -1482,17 +1503,23 @@ def _principal_value_result(
     report.verdict = "pv_only"
     report.ordinary_verdict = "diverges"
     numeric_pv = pv.numeric
+    pv_value = pv.value
+    if sc.orientation < 0:  # the principal value was taken over the sorted interval
+        numeric_pv = None if numeric_pv is None else _neg(numeric_pv)
+        pv_value = None if pv_value is None else -pv_value
     claim: ClaimVerdict | None = None
     claimed_latex: str | None = None
     if target is not None:
         read = _read_target(target, data, limits)
         claimed_latex = None if read is None else str(to_latex(read))
         claim = _claim(read, target, numeric_pv, None)
-    shown = pv.value if claim in (None, "confirmed") and not verdict_only else None
+    shown = pv_value if claim in (None, "confirmed") and not verdict_only else None
     message = (
         "The ordinary improper integral diverges, but the Cauchy principal value exists "
-        "(symmetric excision of simple poles). The value below is the principal value, not the integral."
+        "(symmetric excision of simple poles)."
     )
+    if shown is not None:
+        message += " The value below is the principal value, not the integral."
     if claim == "confirmed":
         message += " Your value agrees with the principal value."
     elif claim == "differs":

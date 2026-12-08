@@ -2,7 +2,8 @@
 
 `integrate` (tool, endpoint `POST /v1/compute/integrate`, `Engine.integrate`) takes three optional arguments for
 definite integrals that are not ordinary Riemann integrals: `kind` (`ordinary`, `improper`, `principal_value`),
-`target` (a value the user claims) and `convergence_only` (the user asks only whether it converges). Code:
+`target` (a value the user claims) and `verdict_only` (the user asks only whether it converges; the chat tool and the
+HTTP body spell it `convergence_only` and pass it to the engine's `verdict_only`). Code:
 `packages/engine/src/minerva_engine/improper.py`, wired into `integrate.py` as a gate in front of the existing routes.
 
 ## What it decides
@@ -41,10 +42,16 @@ independent endpoint-aware quadrature agrees (mpmath tanh-sinh with every singul
 exponential substitution for logarithmic singularities, `quadosc` for oscillatory tails; the principal value by
 symmetric excision). A divergent integral has no value and shows none (`not_verified`).
 
+## Reversed bounds
+
+Convergence is classified on the sorted interval, and every value, principal value and target comparison carries the
+orientation sign: `\int_\infty^1 x^{-2} dx = -1`, `\int_1^0 x^{-1/2} dx = -2`, the principal value of `1/x` from 2 to -1 is
+`-\ln 2`. Equal bounds give 0.
+
 ## A claimed value
 
 `target` is the user's number. The result says `confirmed`, `differs` or `not_confirmed`. When it differs, the true
-value is not revealed unless the user asked for it; `convergence_only` never shows one.
+value is not revealed unless the user asked for it; `verdict_only` never shows one.
 
 ## Not covered
 
