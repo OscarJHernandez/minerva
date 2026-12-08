@@ -131,15 +131,27 @@ def test_stop_at_interrupts_the_block_and_a_past_deadline_never_enters_it() -> N
 
 @pytest.mark.extended
 @pytest.mark.wallclock
-@pytest.mark.parametrize(
-    ("lagrangian", "coordinates"),
-    [(RING, RING_COORDINATES), (TRIANGLE, TRIANGLE_COORDINATES)],
-    ids=["ring", "triangle"],
-)
-def test_three_particles_fit_the_production_limit(lagrangian: str, coordinates: list[str]) -> None:
-    """Wall-clock dependent, so not part of the pull-request tier. On the deployed pods (about three times
-    slower) the triangle is expected to return its equations with part of the search listed as not searched."""
+def test_the_ring_fits_the_production_limit() -> None:
+    """Wall-clock dependent, so not part of the pull-request tier: the ring's whole search fits the deployed 10 s."""
     live = Engine(Limits(timeout_seconds=10, max_concurrency=1))
-    report = live.analyze_lagrangian(lagrangian, coordinates, "t", {})
+    report = live.analyze_lagrangian(RING, RING_COORDINATES, "t", {})
     assert report.status is Status.OK, report.message
     assert report.not_searched == [], report.message
+
+
+@pytest.mark.extended
+@pytest.mark.wallclock
+def test_the_triangle_returns_its_equations_at_the_production_limit() -> None:
+    """Wall-clock dependent, so not part of the pull-request tier. The six-coordinate triangle needs about 3.5 s on a
+    workstation; on the deployed pods and CI runners (two to three times slower) the search for constants may stop
+    part-way. What must hold at the deployed 10 s is the partial-result contract: the checked equations of motion are
+    returned, and every candidate the search did not reach is named, never reported as ruled out."""
+    live = Engine(Limits(timeout_seconds=10, max_concurrency=1))
+    report = live.analyze_lagrangian(TRIANGLE, TRIANGLE_COORDINATES, "t", {})
+    assert report.status is Status.OK, report.message
+    assert len(report.equations) == 6 and all(e.verification for e in report.equations)
+    assert len(report.accelerations) == 6
+    if report.not_searched:
+        assert "not searched" in report.message
+        every_pair = "rotations of each pair of coordinates (as Cartesian): none leaves L unchanged"
+        assert every_pair not in report.tested
