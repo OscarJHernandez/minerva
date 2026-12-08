@@ -11,6 +11,7 @@ import re
 
 import pytest
 from minerva_api.agent import toolsets
+from minerva_api.agent.arguments import repair_arguments
 from minerva_api.agent.card_equations import SINGLE_RESULT, result_formula
 from minerva_api.agent.numeric_tools import NOT_FROM_USER
 from minerva_api.agent.prompts import CORE_RULES, GROUP_KEYWORDS, GROUP_TOOLS
@@ -248,3 +249,16 @@ def test_root_schema_names_the_new_fields() -> None:
     for name in ("variable", "lower", "upper"):
         assert "root:" in schema[name]["description"]
     assert "\\theta" in schema["variable"]["description"]
+
+
+def test_an_equation_sent_under_equation_is_the_formula(ctx: ToolContext) -> None:
+    # A model wrote the root's equation under `equation`; the shape repair moves it to the one formula field and
+    # says so (a closed alias list, never a guess about another field).
+    sent = {k: v for k, v in CYCLOID_ROOT.items() if k != "latex"} | {
+        "equation": CYCLOID_ROOT["latex"]
+    }
+    repaired, notes = repair_arguments(TOOLS["evaluate_numeric"].args_model, sent)
+    assert repaired["latex"] == CYCLOID_ROOT["latex"] and "equation" not in repaired
+    assert [n.source for n in notes] == ["equation: the formula"] and notes[0].target == "latex"
+    out = execute("evaluate_numeric", repaired, with_messages(ctx, "solve it between 1 and 3"))
+    assert out.status == "ok" and "2.41201114391353" in out.for_model

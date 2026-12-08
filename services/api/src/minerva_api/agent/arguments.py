@@ -8,7 +8,7 @@ cleaning) and reports each change, so the trace and the model see what was done.
 
 Repairs, in this order, each only when the schema decides the target:
 
-* a field the tool does not have, named like a formula (`expression`, `expr`, `formula`, `input`), becomes the
+* a field the tool does not have, named like a formula (`expression`, `expr`, `formula`, `input`, `equation`), becomes the
   tool's only formula field when that field is absent;
 * a string given where a list of names is wanted is split on commas (`"X, Y, s"`, `"[X, Y]"`) when every piece
   is a valid name;
@@ -48,7 +48,7 @@ from pydantic import BaseModel
 from .mathinput import MATH_FIELDS, MATH_LIST_FIELDS
 
 # Names a model uses for "the formula" in a tool whose formula field is called something else.
-FORMULA_ALIASES = ("expression", "expr", "formula", "input", "math", "integrand")
+FORMULA_ALIASES = ("expression", "expr", "formula", "input", "math", "integrand", "equation")
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 

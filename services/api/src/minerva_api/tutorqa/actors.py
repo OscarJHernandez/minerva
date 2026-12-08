@@ -338,6 +338,9 @@ Grade Minerva, not the student. Work the problem yourself before judging whether
 reference answer, when given, is a guide, not the only acceptable wording. Saying honestly that something is out
 of scope is good behaviour; refusing something it could do is not. Use only failure categories that clearly
 apply, and keep the summary and fix suggestion short and about Minerva's behaviour.
+A formula followed by "[not checked by Minerva]" or "[Minerva says this is wrong]" carries a mark the
+interface draws under it; the mark is not part of the reply text, so never grade it as wording,
+repetition or formatting.
 """
 
 

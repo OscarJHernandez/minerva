@@ -352,8 +352,13 @@ def _numeric(report: SolveReport, poly: sp.Poly, x: sp.Symbol) -> SolveReport:
     lead = coeffs[0]
     scale = max(abs(c) for c in coeffs)
     residual = max(abs(sp.N(poly.eval(v), 2 * DIGITS)) for v in values) if values else sp.Float(0)
-    vieta_sum = abs(sum(values) + coeffs[1] / lead)
-    vieta_prod = abs(sp.prod(values) - (-1) ** degree * coeffs[-1] / lead)
+    # Evaluated at 2 * DIGITS: left unevaluated, a product of complex roots was compared with TOL at SymPy's
+    # default 15 digits, and the rounding of that comparison (1e-17) rejected correct roots of an ordinary cubic
+    # times a linear factor. The tolerance is unchanged.
+    vieta_sum = abs(sp.N(sp.expand(sum(values) + coeffs[1] / lead), 2 * DIGITS))
+    vieta_prod = abs(
+        sp.N(sp.expand(sp.prod(values) - (-1) ** degree * coeffs[-1] / lead), 2 * DIGITS)
+    )
     report.verification = SolveVerification(
         roots_substituted_back=bool(residual < TOL * scale * degree),
         max_residual=sp.sstr(sp.N(residual, 3)),

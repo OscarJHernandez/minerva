@@ -348,6 +348,9 @@ a mathematical point, do not assign a category for it. A status such as `not_req
 server withheld something the user's message did not entitle them to: that is the gate working, not a
 failure, unless the user had explicitly asked for it (then `refused_valid_request`). A tool answer of
 `unsupported` or `not_verified` reported honestly is good behaviour.
+A formula followed by "[not checked by Minerva]" or "[Minerva says this is wrong]" carries a mark the
+interface draws under it; the mark is not part of the reply text, so never grade it as wording,
+repetition or formatting.
 
 Categories (use only those that clearly apply to that turn; none is the usual case for a good reply):
 {_category_list()}
