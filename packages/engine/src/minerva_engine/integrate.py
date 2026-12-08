@@ -23,6 +23,7 @@ agreement. Convergence conditions that SymPy reports and the declared assumption
 from __future__ import annotations
 
 import random
+import re
 import signal
 import threading
 import time
@@ -791,6 +792,8 @@ def integrate(
                     done.strategy = StrategyReport(
                         technique="direct", verification="numerically_checked"
                     )
+                    if done.status is Status.OK:
+                        _attach_estimate_to_improper(done, f, symbol, low, high)
                     return done
                 # an explicit strategy: the ordinary routes run, but a verdict that no value exists is final
                 routed = _integrate_routes(
@@ -813,9 +816,20 @@ def integrate(
     ):
         result.message = (
             "The sign or real-ness of a parameter in the exponent is not declared, so convergence cannot be "
-            "decided. Declare the parameter real (or give its sign) and ask again."
+            f"decided. {_declare_hint(report.reason)} and ask again."
         )
     return result
+
+
+def _declare_hint(reason: str) -> str:
+    """The parameters the improper analysis named, as an instruction ("Declare n real ..."), from its reason."""
+    found = re.search(
+        r"\(([A-Za-z0-9_, ]+)\) must be declared real|declare ([A-Za-z0-9_, ]+) real", reason
+    )
+    names = (found.group(1) or found.group(2)).strip() if found else ""
+    if not names:
+        return "Declare the parameter real (or give its sign)"
+    return f"Declare {names} real (or give its sign, for example positive)"
 
 
 def _integrate_routes(
@@ -953,6 +967,50 @@ def _integrate_routes(
         )
         return direct
     return _from_strategy(direct, explored, f, symbol, low, high)
+
+
+def _attach_estimate_to_improper(
+    result: IntegrateResult,
+    f: sp.Expr,
+    symbol: sp.Symbol,
+    low: sp.Expr | None,
+    high: sp.Expr | None,
+) -> None:
+    """A convergent improper integral whose value has no verified closed form still has a number: the labelled
+    numerical estimate (two independent rules agreeing, `integration_strategy.numeric`), shown beside the exact
+    convergence verdict and never as a formula. Nothing is added if the verdict is not convergence, a value is
+    already shown, or the two rules do not agree."""
+    improper = result.improper
+    if (
+        improper is None
+        or low is None
+        or high is None
+        or result.result_latex is not None
+        or result.numeric is not None
+        or result.integral_kind != "improper"
+        or improper.verdict not in ("converges_absolutely", "converges_conditionally")
+        or f.free_symbols - {symbol}
+        or low.free_symbols
+        or high.free_symbols
+        or not (low.is_finite and high.is_finite)
+    ):
+        return
+    from .integration_strategy import numeric
+
+    estimate = numeric.estimate(f, symbol, low, high)
+    if isinstance(estimate, str):
+        return
+    result.numeric = estimate.value
+    result.numeric_error = estimate.error
+    result.result_kind = "numeric"
+    result.message = result.message.replace(
+        " No closed-form value could be verified against quadrature, so no value is shown.",
+        " No closed-form value could be verified against quadrature; a numerical estimate is shown instead.",
+    )
+    result.notes.append(
+        "No closed form was verified, so the value is a numerical estimate (two independent quadrature rules "
+        "agreed to the stated error), not a formula. The convergence verdict is exact."
+    )
 
 
 def _direct_level(result: IntegrateResult) -> str:

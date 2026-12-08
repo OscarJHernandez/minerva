@@ -173,3 +173,78 @@ def test_numbers_no_user_message_wrote_are_labelled(ctx: ToolContext) -> None:
     )
     assert out.card.data["provenance"]["not_from_user"] == []
     assert NOT_FROM_USER not in out.for_model
+
+
+# ---------------------------------------------------------------------------------- the root action
+
+CYCLOID_ROOT = {
+    "action": "root",
+    "latex": r"\theta - \sin\theta = 1 - \cos\theta",
+    "variable": r"\theta",
+    "lower": "1",
+    "upper": "3",
+}
+
+
+def test_root_finds_the_cycloid_angle_and_says_numerically(ctx: ToolContext) -> None:
+    out = execute("evaluate_numeric", CYCLOID_ROOT, with_messages(ctx, "solve it between 1 and 3"))
+    assert out.status == "ok", out.for_model
+    assert "2.41201114391353" in out.for_model
+    assert "found numerically" in out.for_model and "not an exact value" in out.for_model
+    assert "computed exactly" not in out.for_model.lower()
+    assert out.known_latex == []  # a numerical root is never a verified formula
+    assert out.card.data["result"]["values"][0]["key"] == "root"
+    assert "result_latex" not in out.card.data  # not numbered
+    assert "evaluate_numeric" not in REFERENCEABLE_TOOLS
+
+
+def test_root_bracket_and_unknown_are_never_defaulted_and_provenance_is_shown(
+    ctx: ToolContext,
+) -> None:
+    for field in ("variable", "lower", "upper"):
+        out = execute(
+            "evaluate_numeric", {k: v for k, v in CYCLOID_ROOT.items() if k != field}, ctx
+        )
+        assert out.status == "parse_error" and "result=none" in out.for_model, field
+    out = execute("evaluate_numeric", CYCLOID_ROOT, with_messages(ctx, "the angle for the cycloid"))
+    assert out.card.data["provenance"]["not_from_user"] == ["1", "3"]  # labelled, not refused
+
+
+def test_root_refusals_tell_the_model_what_to_ask(ctx: ToolContext) -> None:
+    several = execute(
+        "evaluate_numeric",
+        {
+            "action": "root",
+            "latex": "sin(x)",
+            "format": "text",
+            "variable": "x",
+            "lower": "1",
+            "upper": "10",
+        },
+        ctx,
+    )
+    assert several.status == "not_verified" and "several_roots" in several.for_model
+    assert "which root" in several.for_model and "result=none" in several.for_model
+    none = execute("evaluate_numeric", {**CYCLOID_ROOT, "lower": "0.5", "upper": "1"}, ctx)
+    assert "no_sign_change" in none.for_model and "does not show" in none.for_model
+    pole = execute(
+        "evaluate_numeric",
+        {
+            "action": "root",
+            "latex": "1/x",
+            "format": "text",
+            "variable": "x",
+            "lower": "-1",
+            "upper": "2",
+        },
+        ctx,
+    )
+    assert pole.status == "unsupported" and "result=none" in pole.for_model
+
+
+def test_root_schema_names_the_new_fields() -> None:
+    schema = TOOLS["evaluate_numeric"].args_model.model_json_schema()["properties"]
+    assert "root" in schema["action"]["enum"]
+    for name in ("variable", "lower", "upper"):
+        assert "root:" in schema[name]["description"]
+    assert "\\theta" in schema["variable"]["description"]

@@ -532,7 +532,10 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
-   (undefined at these values, a missing number), say so and give no number.\
+   (undefined at these values, a missing number), say so and give no number. A root of one equation in one
+   unknown that has no closed form (`\\theta - \\sin\\theta = 1 - \\cos\\theta`) is the `root` action: the unknown
+   and the bracket are the user's, ask if they are missing; if it finds several sign changes, ask which root
+   they want; call it "found numerically in the bracket", never an exact value.\
 """,
     ),
     "exploration": (
@@ -605,7 +608,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on given data (means, fits, distances)",
+    "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers",
     "limit": "limits, Riemann sums",
     "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
@@ -661,7 +664,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",

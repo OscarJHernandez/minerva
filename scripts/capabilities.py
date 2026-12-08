@@ -2408,6 +2408,9 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
         "predictors",
         "intercept",
         "show",
+        "variable",
+        "lower",
+        "upper",
     )
     r = engine.numeric(NumericInput.model_validate({k: spec[k] for k in fields if k in spec}))
     inputs: list[dict[str, str]] = [{"label": "Action", "source": spec["action"]}]

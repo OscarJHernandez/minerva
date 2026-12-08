@@ -1656,6 +1656,14 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
   given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
   metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
+  Action `root` (`numeric/roots.py`): one root of an equation or expression of one variable in a bracket the USER gives (no
+  default; `invalid_bracket` otherwise). A 1001-point scan must find exactly one sign change (`no_sign_change`, `several_roots`
+  with the sub-brackets, a pole is `undefined_at_values`); bisection at high precision is cross-checked against mpmath's
+  Illinois method, the sign change at root -/+ a small step is confirmed at 60 and 120 digits and |f(root)| must be tiny
+  against the terms. Worded "found numerically in [a, b]", never exact, never numbered, no `known_latex`. Greek names
+  (`\theta`, `θ`, `theta`) are one symbol in every name field including ODE `conditions`/`compare_with` (`name_spelling`).
+  A convergent improper definite integral with no closed form and no free symbol carries a labelled numerical estimate
+  (`integration_strategy/numeric.py`: two unrelated rules, exponentially mapped ends confirmed by QUADPACK), never a formula.
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.

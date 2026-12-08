@@ -47,6 +47,10 @@ NOT_IDENTITY = (
     "computed exactly from the given numbers and confirmed by an independent second computation; a numerical "
     "fact about these numbers, not an identity"
 )
+NOT_EXACT = (
+    "a numerical root found in the user's bracket and confirmed by an independent route; not an exact value and "
+    "not an identity"
+)
 NOT_FROM_USER = "numbers not found in the user's messages"
 MAX_LISTED = 40  # values written into the tool text; the card lists them all
 
@@ -62,6 +66,15 @@ _ASK = {
         "Tell the user the predictors are linearly dependent (a constant or repeated column, or one a "
         "combination of the others), so there is no unique fit; ask which columns to use"
     ),
+    "no_sign_change": (
+        "Say the function keeps one sign on that bracket, which does not show there is no root; ask the user for "
+        "another bracket"
+    ),
+    "several_roots": (
+        "Tell the user the function changes sign several times in the bracket (the card lists where) and ask "
+        "which root they want, then call again with a bracket around that one only"
+    ),
+    "invalid_bracket": "Ask the user for the end points of the bracket in increasing order",
     "undefined_at_values": (
         "Say the expression is not defined at these values (no number exists); do not give a limit or a value "
         "instead unless the user asks for one"
@@ -92,26 +105,47 @@ class NumericArgs(BaseModel):
     """Arguments of `evaluate_numeric`. Every number is one the USER gave; nothing is defaulted."""
 
     action: Literal[
-        "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows"
+        "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows", "root"
     ] = Field(
         description="evaluate: an expression at given values; summary: mean, median, min, max, variance and "
         "standard deviation of a list; distances: Euclidean distances between points, or from each point to "
         "each center with the nearest center; classification: precision, recall, F1, accuracy from counts; "
         "regression: least squares of one data column on others (coefficients, RSS, sigma^2 = RSS/(N - p), "
-        "R^2); evaluate_rows: one expression for each row of data columns, with their sum or sum of squares."
+        "R^2); evaluate_rows: one expression for each row of data columns, with their sum or sum of squares; "
+        "root: one root of an equation (or of an expression, meaning = 0) in the unknown `variable` inside the "
+        "bracket [lower, upper] the user gave, found numerically (never an exact value)."
     )
     latex: str | None = Field(
         default=None,
         max_length=2_000,
-        description="evaluate, evaluate_rows: the expression in LaTeX, e.g. \\frac{\\pi r^2}{h} or "
+        description="evaluate, evaluate_rows: the expression in LaTeX; root: the equation `left = right` (or one "
+        "expression, meaning = 0), e.g. \\frac{\\pi r^2}{h} or "
         "y - (a + b x) (not an equation; no \\sum: use evaluate_rows with show).",
     )
     format: SkipJsonSchema[SyntaxChoice] = "latex"
+    variable: str | None = Field(
+        default=None,
+        max_length=32,
+        description="root: the unknown to solve for, e.g. theta (a Greek name may be written `theta`, `\\theta` "
+        "or the letter). The user's choice: ask if the equation has several symbols and they did not say.",
+    )
+    lower: str | None = Field(
+        default=None,
+        max_length=100,
+        description="root: the lower end of the bracket to search in, a number (1, 3/2, 0.5) or a constant such "
+        "as 2\\pi, as the USER gave it. Never choose it; ask.",
+    )
+    upper: str | None = Field(
+        default=None,
+        max_length=100,
+        description="root: the upper end of the bracket (above `lower`), as the USER gave it. Never choose it.",
+    )
     values: dict[str, str] = Field(
         default_factory=dict,
         max_length=MAX_VALUES,
         description='evaluate: a number for EVERY symbol, as the user gave it, e.g. {"r": "6/5", "h": "1.5"}. '
-        "Integers, decimals (read exactly) or fractions p/q.",
+        "Integers, decimals (read exactly) or fractions p/q. A Greek name may be written `theta`, `\\theta` or "
+        "the letter itself: all are the symbol theta.",
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
@@ -154,7 +188,8 @@ class NumericArgs(BaseModel):
         max_length=MAX_COLUMNS,
         description=f"regression, evaluate_rows: named data columns of equal length (at most {MAX_ROWS} rows), "
         'exactly as the user gave them, e.g. {"x": ["1", "2", "3"], "y": ["2.1", "3.9", "6.2"]}. In '
-        "evaluate_rows a column name is the symbol of the expression; a constant goes in `values`.",
+        "evaluate_rows a column name is the symbol of the expression; a constant goes in `values`. A "
+        "Greek column name is read the same way (`theta`, `\\theta`, the letter).",
     )
     response: str | None = Field(
         default=None,
@@ -212,6 +247,7 @@ def _entries(args: NumericArgs) -> list[str]:
     counts = args.counts
     return [
         *args.values.values(),
+        *([e for e in (args.lower, args.upper) if e is not None]),
         *args.data,
         *(c for column in args.columns.values() for c in column),
         *(c for p in (*args.points, *args.centers) for c in p),
@@ -257,6 +293,9 @@ def _request(args: NumericArgs) -> NumericInput:
         predictors=args.predictors,
         intercept=args.intercept,
         show=list(args.show),
+        variable=args.variable,
+        lower=args.lower,
+        upper=args.upper,
     )
 
 
@@ -300,7 +339,8 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
     if status == "ok":
         check = result.check
         route = check.route if check else "second computation"
-        head = f"status=ok; action={result.action}; {NOT_IDENTITY} ({route})"
+        what = NOT_EXACT if result.action == "root" else NOT_IDENTITY
+        head = f"status=ok; action={result.action}; {what} ({route})"
         lines = _lines(result)
         if result.action == "evaluate" and result.input_latex:
             lines.insert(0, f"input_as_read=${result.input_latex}$")
@@ -309,6 +349,11 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
             lines.append(
                 "State p and N - p as shown, and whether the intercept was included (the default, unless "
                 "the user said otherwise)"
+            )
+        if result.action == "root":
+            lines.append(
+                "Say 'found numerically in the bracket' (a numerical root to the digits shown, not an exact value); "
+                "one sign change was found, so it is a root in the bracket and not necessarily the only one"
             )
         if result.action == "summary" and args.variance is None:
             lines.append(
@@ -329,7 +374,11 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
             f"{NOT_FROM_USER}: {', '.join(outside[:12])}. The card says so. Say where they came from (an "
             "earlier result), or ask the user to confirm them"
         )
-    known = [v.exact_latex for v in result.values if v.exact_latex] if status == "ok" else []
+    known = (
+        [v.exact_latex for v in result.values if v.exact_latex]
+        if status == "ok" and result.action != "root"
+        else []
+    )
     if result.input_latex:
         known.append(result.input_latex)  # the user's input as read: quoted, never verified
     return ToolOutput(card, "\n".join([head, *lines]), known, status)

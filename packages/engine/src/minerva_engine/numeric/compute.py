@@ -1,6 +1,6 @@
 """Exact numbers from the user's numbers, each confirmed by a second implementation (operation `numeric`).
 
-Six actions, all about numbers the USER gave; none states an identity (`regression` and `evaluate_rows` are in
+Seven actions, all about numbers the USER gave; none states an identity (`regression` and `evaluate_rows` are in
 `regression.py`: ordinary least squares on data columns, exact normal equations against an mpmath QR, and one
 expression for each row with its sum or sum of squares):
 
@@ -20,6 +20,10 @@ expression for each row with its sum or sum of squares):
 * `classification`: precision, recall, F1 and (with true negatives) accuracy of a binary confusion matrix, as
   exact fractions; independent: mpmath, F1 as the harmonic mean of precision and recall (a different formula from
   the exact 2 TP / (2 TP + FP + FN)). A quantity whose denominator is zero is listed as not defined, with why.
+
+* `root` (`roots.py`): one root of one equation in one unknown inside a bracket the user gives, found numerically
+  (bisection against the Illinois method), shown only if a sign change around it is confirmed at 60 and 120 digits;
+  several roots, no sign change, a pole and an undefined point are typed refusals. Never an exact value.
 
 Sizes are bounded by `models.NumericInput`; numbers are integers, decimals (read exactly: 0.1 is 1/10) or
 fractions, at most `MAX_NUMBER_CHARS` characters with an exponent of at most `MAX_EXPONENT`.
@@ -767,6 +771,10 @@ def numeric(data: NumericInput, limits: Limits) -> NumericResult:
             from .regression import evaluate_rows
 
             result = evaluate_rows(data, limits)
+        elif data.action == "root":
+            from .roots import root
+
+            result = root(data, limits)
         else:
             result = _classification(data)
     except NumericRefusal as exc:

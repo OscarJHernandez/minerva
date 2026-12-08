@@ -1936,6 +1936,8 @@ def _improper_text(result: IntegrateResult) -> str:
             + (f" [{point.test}]" if point.test else "")
             + "; "
         )
+    if rep.verdict == "not_verified" and rep.reason:
+        parts.append(f"why convergence is not decided: {rep.reason}; ")
     if rep.verdict == "diverges":
         parts.append(
             "VERIFIED DIVERGENCE by the comparison test: it is an answer, not a failure and not a reason to retry "
@@ -1959,7 +1961,11 @@ def _improper_text(result: IntegrateResult) -> str:
         rep.verdict in ("converges_absolutely", "converges_conditionally")
         and result.result_latex is None
     ):
-        parts.append("no value is shown: state the verdict only. ")
+        parts.append(
+            "no closed-form value is shown: state the verdict, and the numerical estimate only as an estimate. "
+            if result.numeric
+            else "no value is shown: state the verdict only. "
+        )
     if rep.verdict == "converges_conditionally":
         parts.append("Conditional: converges, but the integral of the absolute value diverges. ")
     return "".join(parts)
@@ -5876,7 +5882,9 @@ TOOLS["evaluate_numeric"] = Tool(
     "distances between points or to cluster centers (nearest center, ties listed), and precision, recall, F1 "
     "and accuracy from confusion-matrix counts, least-squares regression on data columns (coefficients, RSS, "
     "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
-    "row of data columns with their sum or sum of squares (a \\sum). Use it instead of doing any arithmetic yourself. Each value is "
+    "row of data columns with their sum or sum of squares (a \\sum), and (action root) one root of an equation in one "
+    "unknown inside a bracket the user gave, found numerically (never an exact value; several sign changes, none, "
+    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Each value is "
     "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
     "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
     "(division by zero): never report NaN or a value there.",

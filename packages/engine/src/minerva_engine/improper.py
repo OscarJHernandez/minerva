@@ -242,7 +242,7 @@ def _zeros(base: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> list[sp.Exp
     """The real zeros of `base` in the closed interval [lo, hi], exactly, or a refusal."""
     if base.free_symbols - {x}:
         raise _Refuse(
-            "a base that contains a parameter has zeros that cannot be located exactly",
+            "a base that contains a parameter has zeros that cannot be located exactly (with a numeric value for the parameter, such as an exponent of 1/2, they can)",
             "unlocatable",
         )
     found: list[sp.Expr] = []
@@ -543,9 +543,11 @@ def local(f: sp.Expr, x: sp.Symbol, c: sp.Expr, direction: int) -> _Local:
     if parts is not None:
         return _from_lead(*parts, at_infinity)
     if g.free_symbols - {_T}:
+        names = ", ".join(sorted(s.name for s in g.free_symbols - {_T}))
         return _Local(
             "unknown",
-            "a parameter in an exponent or coefficient must be declared real (and the leading behaviour is then decided only for a power of the variable)",
+            f"a parameter in an exponent or coefficient ({names}) must be declared real, for example positive "
+            "(and the leading behaviour is then decided only for a power of the variable)",
         )
     return _from_limits(g, _T, at_infinity)
 
@@ -773,7 +775,8 @@ def classify(sc: Scan, x: sp.Symbol, *, deadline: float | None = None) -> Classi
                 None,
                 [],
                 False,
-                "a parameter in an exponent must be declared real to state when the integral converges",
+                "a parameter in an exponent must be declared real to state when the integral converges: "
+                f"declare {', '.join(sorted(s.name for s in bad))} real (or give its sign, for example positive)",
                 locs,
                 sc,
             )

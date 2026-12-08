@@ -28,7 +28,7 @@ MAX_PREDICTORS = 8  # predictor columns of a regression
 MAX_COLUMNS = MAX_PREDICTORS + 1  # named data columns (the response and the predictors)
 
 NumericAction = Literal[
-    "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows"
+    "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows", "root"
 ]
 NumericShow = Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]
 VarianceKind = Literal["population", "sample", "both"]
@@ -43,6 +43,9 @@ NumericReason = Literal[
     "dimension_mismatch",  # points of different lengths
     "too_few_data",  # e.g. fewer than two points for distances, or no more rows than fitted parameters
     "rank_deficient",  # the design matrix of a regression has dependent columns: no unique fit
+    "no_sign_change",  # root: the function keeps one sign on the bracket (says nothing about whether a root exists)
+    "several_roots",  # root: more than one sign change in the bracket: the user chooses one
+    "invalid_bracket",  # root: lower is not below upper
     "routes_disagree",  # the exact route and the independent route did not agree: nothing is shown
     "resource_limit",
 ]
@@ -85,6 +88,10 @@ class NumericInput(BaseModel):
     predictors: list[str] = Field(default_factory=list, max_length=MAX_PREDICTORS)
     intercept: bool = True  # least squares with a constant term unless the user says otherwise
     show: list[NumericShow] = Field(default_factory=list, max_length=6)
+    # root: the unknown and the bracket [lower, upper] to search it in, all the user's (a number or a constant such as 2\pi)
+    variable: str | None = Field(default=None, max_length=32)
+    lower: str | None = Field(default=None, max_length=100)
+    upper: str | None = Field(default=None, max_length=100)
 
     @field_validator("columns")
     @classmethod
