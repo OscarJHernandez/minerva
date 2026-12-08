@@ -222,3 +222,140 @@ def test_dropping_a_factor_loses_exactly_the_unshared_roots_in_the_domain(
     assert result.verdict == ("backward_only" if lost else "equivalent"), (before, after, lo, hi)
     if lost:
         assert result.witness is not None and result.witness.lost == str(roots[drop])
+
+
+# --- the domain of each equation is read from the expression AS WRITTEN (verification defects F1-F8) ----------
+WRITTEN_DOMAIN = [
+    # F1: 1/x is undefined at 0, so S(before) = R \ {0}; x = x holds everywhere: 0 is introduced.
+    ("1/x=1/x", "x=x"),
+    # 1/x - (2/x - 1/x) = 0 for x != 0 (undefined at 0); x = x: 0 introduced.
+    ("1/x=2/x-1/x", "x=x"),
+    ("x/x=x/x", "x=x"),  # x/x is undefined at 0
+    ("1/x=1/x", "x^2=x^2"),
+    # F2: x^2/x = 0 means x = 0 with x != 0 (x^2/x undefined at 0): S = {} ; x = 0 has S = {0}.
+    ("x^2/x=0", "x=0"),
+    # F3: x/x = 1 holds on R \ {0}; 1 = 1 holds on all of R: 0 introduced.
+    ("x/x=1", "1=1"),
+    ("x^2/x^2=1", "1=1"),  # same: undefined at 0 only
+    # (x-1)/(x-1) = 1 != 0 wherever defined: S = {}; 0 = 0 holds for every x: everything introduced.
+    ("(x-1)/(x-1)=0", "0=0"),
+]
+
+
+@pytest.mark.parametrize(("before", "after"), WRITTEN_DOMAIN)
+def test_a_cancelled_denominator_still_excludes_its_zero(engine, before, after) -> None:  # type: ignore[no-untyped-def]
+    result = run(engine, before, after, show_witness=True)
+    assert result.status is Status.OK
+    assert result.verdict == "forward_only", result.message
+    assert result.solution_introduced is True and result.solution_lost is not True
+
+
+def test_the_introduced_pole_is_zero_and_the_reverse_step_loses_it(engine) -> None:  # type: ignore[no-untyped-def]
+    forward = run(engine, "x/x=1", "1=1", show_witness=True)
+    assert forward.witness is not None and forward.witness.introduced == "0"
+    # the converse is backward_only: every solution of 1 = 1 ... except 0 solves x/x = 1, and 0 is lost
+    back = run(engine, "1=1", "x/x=1", show_witness=True)
+    assert back.verdict == "backward_only"
+    assert back.witness is not None and back.witness.lost == "0"
+    # correct twin: writing the same denominator on both sides keeps the domain, so the step is equivalent
+    assert run(engine, "1/x=1/x", "1/x=1/x").verdict == "equivalent"
+    assert run(engine, "x^2/x=0", "x/x*x=0").verdict == "equivalent"
+
+
+def test_a_pole_inside_a_parameter_equation_is_kept(engine) -> None:  # type: ignore[no-untyped-def]
+    # a/x = a/x on R \ {0} for every real a; x = x on R: 0 is introduced whatever a is
+    result = run(engine, "a/x=a/x", "x=x", parameters={"a": ["real"]})
+    assert result.verdict == "forward_only"
+
+
+def test_a_root_cancelled_by_the_parser_is_not_verified(engine) -> None:  # type: ignore[no-untyped-def]
+    # sqrt(x)*sqrt(x) is read as x, losing x >= 0; the check refuses instead of deciding on the wrong set
+    result = run(engine, "sqrt(x)*sqrt(x)=1", "x=1")
+    assert result.verdict == "not_verified" and result.verdict != "equivalent"
+
+
+# F4: `\left(` begins with `\le`, which is not an inequality.
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (r"\left(x-1\right)(x+1)=0", "x^2=1"),  # (x-1)(x+1) = x^2 - 1: S = {1,-1}
+        (r"\left(x-1\right)\left(x+1\right)=0", "(x-1)(x+1)=0"),
+    ],
+)
+def test_left_and_right_delimiters_are_not_an_inequality(engine, before, after) -> None:  # type: ignore[no-untyped-def]
+    assert run(engine, before, after).verdict == "equivalent"
+
+
+@pytest.mark.parametrize(
+    "text", ["x<1", "x>1", r"x\le 1", r"x\leq 1", r"x\ge 1", r"x\geq 1", r"x\neq 1", r"x \lt 1"]
+)
+def test_real_inequality_tokens_are_still_refused(engine, text) -> None:  # type: ignore[no-untyped-def]
+    assert run(engine, text, "x=1").status is Status.PARSE_ERROR
+    assert run(engine, "x=1", text).status is Status.PARSE_ERROR
+
+
+# F5: only the multiplicity moves: no solution is lost or added.
+@pytest.mark.parametrize(
+    ("before", "after", "verdict"),
+    [
+        ("x^3=0", "x=0", "backward_only"),  # multiplicity 3 -> 1: lower in the second
+        ("x^2=0", "x^3=0", "forward_only"),  # 2 -> 3: higher in the second
+        ("x^2*(x-1)=0", "x*(x-1)^2=0", "neither"),  # root 0: 2 -> 1, root 1: 1 -> 2
+    ],
+)
+def test_a_multiplicity_only_change_does_not_claim_a_lost_solution(
+    engine, before, after, verdict
+) -> None:  # type: ignore[no-untyped-def]
+    result = run(engine, before, after, multiplicity=True, show_witness=True)
+    assert result.verdict == verdict and result.reason == "multiplicity_changed"
+    assert result.solution_lost is False and result.solution_introduced is False
+    assert result.witness is None
+    assert "multiplicity" in result.message
+    assert "extra solutions" not in result.message and "was lost" not in result.message
+    # without the flag the sets are equal
+    assert run(engine, before, after).verdict == "equivalent"
+
+
+# F6: an operation is named only when it is recognisable in the user's own equations.
+@pytest.mark.parametrize(
+    ("before", "after", "verdict"),
+    [
+        ("x^2=49", "x=7", "backward_only"),  # -7 lost; no factor x+7 was written
+        ("x=1", "x^2=1", "forward_only"),  # -1 introduced; no factor x+1 was written
+    ],
+)
+def test_no_operation_is_named_when_none_is_recognisable(engine, before, after, verdict) -> None:  # type: ignore[no-untyped-def]
+    result = run(engine, before, after)
+    assert result.verdict == verdict
+    assert result.reason == "other" and result.operation_text is None
+    assert "divided out" not in result.message and "multiplied by" not in result.message
+
+
+# F7
+@pytest.mark.parametrize(
+    "iv",
+    [
+        DomainInterval(variable="x", lower="0", upper=None, lower_closed=True, upper_closed=True),
+        DomainInterval(variable="x", lower=None, upper="3", lower_closed=True, upper_closed=False),
+    ],
+)
+def test_a_closed_infinite_end_is_refused(engine, iv) -> None:  # type: ignore[no-untyped-def]
+    assert run(engine, "x=1", "x=1", None, interval=iv).status is Status.PARSE_ERROR
+
+
+def test_an_open_infinite_end_is_accepted(engine) -> None:  # type: ignore[no-untyped-def]
+    iv = DomainInterval(variable="x", lower="0", upper=None, lower_closed=True, upper_closed=False)
+    # x^2 = 4 on [0, oo) has the one solution 2
+    assert run(engine, "x^2=4", "x=2", None, interval=iv).verdict == "equivalent"
+
+
+# F8: e is Euler's number unless declared.
+def test_e_is_eulers_number_unless_declared(engine) -> None:  # type: ignore[no-untyped-def]
+    result = run(engine, "e^{x}=1", "x=0")
+    assert result.verdict == "not_verified" and result.status is Status.NOT_VERIFIED
+    assert "declare" not in result.message and "parameter" not in result.message
+    # a rational-coefficient equation with e as a declared parameter is still a parameter
+    declared = run(engine, "e*x=e", "x=1", parameters={"e": ["positive"]})
+    assert declared.verdict == "equivalent"
+    # and the transcendental coefficient is not decided exactly
+    assert run(engine, "e*x=e", "x=1").verdict in ("not_verified", "unsupported")

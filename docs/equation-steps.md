@@ -64,8 +64,20 @@ Periodic and transcendental equations (`sin x = 0`, `e^x = 2`), several differen
 or logarithm over the complex numbers (branches), a logarithm mixed with other terms, several parameters, irrational
 coefficients, a change of unknown (substitution: `noninvertible_substitution`, `unsupported`), equations that hold on a
 whole interval with a root or logarithm. A clock cut or size cap is `not_verified` (`incomplete`), never `equivalent`.
-`sqrt(x^2)` style identities are `Abs` in SymPy and are `not_verified`. A parser that evaluates an expression before
-this check sees it (`x/x` is read as `1`) cannot report a pole the parser removed.
+`sqrt(x^2)` style identities are `Abs` in SymPy and are `not_verified`. Where an equation is defined is read from
+the expression as written, not from SymPy's simplified tree: the parsers record every denominator and the base of
+every negative power as they read it (`denominators`), so `x/x = 1`, `x^2/x = 0` and `1/x = 1/x` all exclude 0 and
+`1/x = 1/x -> x = x` is `forward_only` (0 is introduced). A written denominator that is not a rational function of the
+unknown (or the root of one) and was cancelled is `not_verified`. A square root that the parser cancels
+(`sqrt(x)*sqrt(x)` read as `x`) loses its radicand condition; when no root is left after parsing the step is
+`not_verified`, but a cancelled root next to a surviving one is not detected (documented limitation).
+
+An equation in which the unknown disappears (`x/x = 1 -> 1 = 1`) is a constant equation: every point of the domain
+or none. `e` is Euler's number unless declared as a parameter. An interval with an infinite end that is closed is
+refused. With `multiplicity` and equal solution sets, the message and `reason = multiplicity_changed` say only that a
+root's multiplicity moved (`backward_only`: lower in the second equation, `forward_only`: higher, `neither`: both);
+`solution_lost` and `solution_introduced` are false. An operation (`divided by`, `multiplied by`) is named only when
+the factor is literally in the user's equations; otherwise the reason is `other`.
 
 ## Tests
 

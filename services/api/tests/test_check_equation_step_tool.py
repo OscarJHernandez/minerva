@@ -92,3 +92,30 @@ def test_the_direct_route(authed: TestClient) -> None:
 
 def test_the_direct_route_requires_authentication(client: TestClient) -> None:
     assert client.post("/v1/compute/equation-step", json=SQUARING).status_code == 401
+
+
+def test_a_cancelled_pole_is_not_called_equivalent_in_chat(ctx: ToolContext) -> None:
+    # 1/x = 1/x is undefined at 0, x = x is not: 0 is introduced (forward_only), never equivalent.
+    out = execute(
+        "check_equation_step",
+        {"before": "1/x = 1/x", "after": "x = x", "variable": "x", "domain": "real"},
+        ctx,
+    )
+    assert "verdict=forward_only" in out.for_model and "verdict=equivalent" not in out.for_model
+    assert out.card.data["solution_introduced"] is True
+
+
+def test_a_multiplicity_only_change_says_so_in_chat(ctx: ToolContext) -> None:
+    out = execute(
+        "check_equation_step",
+        {
+            "before": "x^3 = 0",
+            "after": "x = 0",
+            "variable": "x",
+            "domain": "real",
+            "multiplicity": True,
+        },
+        ctx,
+    )
+    assert "multiplicity_changed" in out.for_model
+    assert "was lost" not in str(out.card.data["message"])

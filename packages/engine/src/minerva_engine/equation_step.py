@@ -45,6 +45,7 @@ from __future__ import annotations
 import contextvars
 import itertools
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -154,6 +155,23 @@ VERDICT_TEXT: dict[str, str] = {
     "neither": (
         "A solution of the first equation is not a solution of the second, and a solution of the second is "
         "not a solution of the first."
+    ),
+}
+# Only the multiplicity differs (the solution SETS are equal): no solution was lost or added, so the text
+# says which way the multiplicity moved. The verdict keeps its direction (`backward_only`: the second equation
+# has the lower multiplicity somewhere; `forward_only`: the higher; `neither`: both).
+MULTIPLICITY_TEXT: dict[str, str] = {
+    "forward_only": (
+        "The two equations have the same solutions, but a root has a higher multiplicity in the second "
+        "equation than in the first."
+    ),
+    "backward_only": (
+        "The two equations have the same solutions, but a root has a lower multiplicity in the second "
+        "equation than in the first."
+    ),
+    "neither": (
+        "The two equations have the same solutions, but the multiplicity of a root is higher in the second "
+        "equation for some roots and lower for others."
     ),
 }
 EQUATION_NOT_EXPRESSION = " This compares the solution sets of two equations, not whether two expressions are equal as functions."
@@ -490,6 +508,41 @@ def _pole_polys(
     return out
 
 
+def _written_poles(poles: list[sp.Expr], x: sp.Symbol, F: sp.Expr) -> list[sp.Poly]:
+    """The zeros of every denominator AS WRITTEN (before SymPy cancelled it): `x/x = 1` is undefined at 0.
+
+    A denominator that is not a rational function of the unknown is accepted only when it is a root of one
+    (zero where its radicand is) or is still a denominator of `F`; anything else is a refusal, never skipped.
+    """
+    out: list[sp.Poly] = []
+    still_there = {
+        pw.base for pw in F.atoms(sp.Pow) if pw.exp.is_Integer and pw.exp < 0 and pw.base.has(x)
+    }
+    for p in poles:
+        if not p.has(x):
+            continue
+        p = _rationalize_floats(p)
+        if p.is_rational_function(x):
+            n, d = sp.fraction(sp.together(p))
+            out += [_poly(n, x), _poly(d, x)]
+        elif isinstance(p, sp.Pow) and p.exp.is_Rational and p.exp > 0 and p.base.has(x):
+            if not p.base.is_rational_function(x):
+                raise _Unsupported(_CANCELLED_REFUSAL)
+            n, d = sp.fraction(sp.together(p.base))
+            out += [_poly(n, x), _poly(d, x)]
+        elif p in still_there:
+            continue
+        else:
+            raise _Unsupported(_CANCELLED_REFUSAL)
+    return out
+
+
+_CANCELLED_REFUSAL = (
+    "Not decided: a denominator of your equation involves a root or a logarithm in a way that cannot be "
+    "read before simplification, so where the equation is defined is not decided."
+)
+
+
 def _rationalize_floats(expr: sp.Expr) -> sp.Expr:
     floats = expr.atoms(sp.Float)
     return expr.xreplace({f: sp.nsimplify(f, rational=True) for f in floats}) if floats else expr
@@ -510,6 +563,11 @@ def _check_atoms(expr: sp.Expr, x: sp.Symbol) -> None:
     for fn in expr.atoms(sp.Function):
         if isinstance(fn, sp.log):
             continue
+        if isinstance(fn, sp.exp) and fn.has(x):
+            raise _Unsupported(
+                "Not decided: an exponential of the unknown is outside the polynomial, rational, "
+                "square-root and logarithm equations this check compares."
+            )
         if isinstance(fn, _TRIG) and fn.has(x):
             raise _Unsupported(
                 "Not decided: a periodic (trigonometric) equation has infinitely many solutions and its "
@@ -527,7 +585,7 @@ def _check_atoms(expr: sp.Expr, x: sp.Symbol) -> None:
             )
 
 
-def _compile(F: sp.Expr, x: sp.Symbol, dom: _Dom, multiplicity: bool) -> _Eq:
+def _compile(F: sp.Expr, x: sp.Symbol, dom: _Dom, multiplicity: bool, poles: list[sp.Expr]) -> _Eq:
     F = _rationalize_floats(F)
     _check_atoms(F, x)
     logs = [lg for lg in F.atoms(sp.log) if lg.has(x)]
@@ -547,20 +605,21 @@ def _compile(F: sp.Expr, x: sp.Symbol, dom: _Dom, multiplicity: bool) -> _Eq:
             raise _Unsupported(
                 "Not decided: root multiplicity is not compared for an equation with a root or a logarithm."
             )
+    written = _written_poles(poles, x, F)
     if logs:
-        return _compile_log(F, x)
+        return _compile_log(F, x, written)
     if rads:
-        return _compile_radical(F, x, rads)
+        return _compile_radical(F, x, rads, written)
     if not F.is_rational_function(x):
         raise _Unsupported(
             "Not decided: the equation is not a polynomial or rational function of the unknown."
         )
     numer, denom = _numden(F, x)
     excluded = _pole_polys(F, x)
-    return _Eq("rational", numer, _product([denom, *excluded], x))
+    return _Eq("rational", numer, _product([denom, *excluded, *written], x))
 
 
-def _compile_radical(F: sp.Expr, x: sp.Symbol, rads: list[sp.Pow]) -> _Eq:
+def _compile_radical(F: sp.Expr, x: sp.Symbol, rads: list[sp.Pow], written: list[sp.Poly]) -> _Eq:
     if any(p.exp.q != 2 for p in rads):
         raise _Unsupported(
             "Not decided: only square roots are compared (not a cube or higher root)."
@@ -593,7 +652,7 @@ def _compile_radical(F: sp.Expr, x: sp.Symbol, rads: list[sp.Pow]) -> _Eq:
         else (sp.Poly(0, x, domain=sp.ZZ), sp.Poly(1, x, domain=sp.ZZ))
     )
     skip = {p.base for p in rads}
-    excluded = [qu, _poly(Ds, x), *_pole_polys(F, x, skip)]
+    excluded = [qu, _poly(Ds, x), *_pole_polys(F, x, skip), *written]
     excluded += _pole_polys(sp.together(n0) + sp.together(n1), x)
     if any(p.exp < 0 for p in rads):
         excluded.append(pu)
@@ -603,7 +662,7 @@ def _compile_radical(F: sp.Expr, x: sp.Symbol, rads: list[sp.Pow]) -> _Eq:
     return eq
 
 
-def _compile_log(F: sp.Expr, x: sp.Symbol) -> _Eq:
+def _compile_log(F: sp.Expr, x: sp.Symbol, written: list[sp.Poly]) -> _Eq:
     terms: dict[sp.Expr, sp.Rational] = {}
     for term in sp.Add.make_args(sp.expand(F, log=False, power_base=False, multinomial=False)):
         c, rest = term.as_coeff_Mul()
@@ -628,7 +687,7 @@ def _compile_log(F: sp.Expr, x: sp.Symbol) -> _Eq:
         cons.append(_Cons(n, d, ">0"))
         excluded += [d, n]
     excluded.append(_poly(sp.fraction(sp.together(prod - 1))[1], x))
-    excluded += _pole_polys(F, x)
+    excluded += [*_pole_polys(F, x), *written]
     eq = _Eq("log", numer, _product(excluded, x), cons)
     eq.notes.append("logarithms: prod u_i^n_i = 1 with every u_i > 0 recorded")
     return eq
@@ -739,8 +798,41 @@ def _root_value(q: sp.Poly, root: _Root) -> sp.Expr:
     return min(reals, key=lambda r: abs(sp.N(r - target, 30)))
 
 
-def _solves(lhs: sp.Expr, rhs: sp.Expr, x: sp.Symbol, value: sp.Expr, exact: bool) -> bool | None:
+def _undefined_at(poles: list[sp.Expr], x: sp.Symbol, value: sp.Expr) -> bool | None:
+    """Whether a denominator, as written, is zero (or itself undefined) at `x = value`; None if undecided."""
+    for p in poles:
+        if not p.has(x):
+            continue
+        v = p.subs(x, value)
+        if v.has(sp.zoo, sp.nan):
+            return True
+        zero = sp.simplify(v).is_zero
+        if zero is True:
+            return True
+        if zero is None:
+            try:
+                with mpmath.workdps(80):
+                    if abs(sp.N(v, 60)) < sp.Float(10) ** (-40):
+                        return True
+            except (TypeError, ValueError, ArithmeticError):
+                return None
+    return False
+
+
+def _solves(
+    lhs: sp.Expr,
+    rhs: sp.Expr,
+    x: sp.Symbol,
+    value: sp.Expr,
+    exact: bool,
+    poles: list[sp.Expr],
+) -> bool | None:
     """Whether `lhs = rhs` holds at `x = value`: True/False when decided, None otherwise."""
+    hit = _undefined_at(poles, x, value)
+    if hit is None:
+        return None
+    if hit:
+        return False
     diff = (lhs - rhs).subs(x, value)
     if diff.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
         return False
@@ -774,11 +866,13 @@ def _confirm(
     in_first: tuple[sp.Expr, sp.Expr],
     not_in_second: tuple[sp.Expr, sp.Expr],
     x: sp.Symbol,
+    poles_first: list[sp.Expr],
+    poles_second: list[sp.Expr],
 ) -> bool | None:
     """True if `value` solves the first equation and not the second; False on a contradiction; None if undecided."""
     exact = value.is_Rational
-    a = _solves(*in_first, x, value, exact)
-    b = _solves(*not_in_second, x, value, exact)
+    a = _solves(*in_first, x, value, exact, poles_first)
+    b = _solves(*not_in_second, x, value, exact, poles_second)
     if a is None or b is None:
         return None
     return a and not b
@@ -794,6 +888,12 @@ def _point_for(diff: _Diff) -> sp.Expr:
 
 # ---------------------------------------------------------------------------------------------------------
 # Reading
+
+
+# Relation tokens as whole tokens: `\\le` must not match the start of `\\left`, nor `\\ne` the start of `\\neg`.
+_INEQUALITY = re.compile(
+    r"[<>]|\\(?:leqslant|geqslant|leqq|geqq|leq|geq|neq|lneq|gneq|le|ge|ne|lt|gt|ll|gg)(?![A-Za-z])"
+)
 
 
 def _split_equation(text: str) -> tuple[str, str] | str:
@@ -812,7 +912,7 @@ def _split_equation(text: str) -> tuple[str, str] | str:
             if prev in "<>!:=" or nxt == "=":
                 continue
             cut.append(i)
-    if any(tok in text for tok in ("<", ">", "\\le", "\\ge", "\\ne", "\\lt", "\\gt")):
+    if _INEQUALITY.search(text):
         return "Send one equation with a single `=`; an inequality goes to check_inequality."
     if len(cut) != 1:
         return "Send exactly one equation with a single `=` for each of the two steps."
@@ -822,16 +922,38 @@ def _split_equation(text: str) -> tuple[str, str] | str:
     return left, right
 
 
-def _read_side(text: str, assumptions: dict[str, list[str]], limits: Limits) -> sp.Expr:
+def _read_side(
+    text: str, assumptions: dict[str, list[str]], limits: Limits
+) -> tuple[sp.Expr, list[sp.Expr]]:
+    """The side as SymPy has it, and every denominator exactly as written (the parser's own record).
+
+    SymPy cancels `x/x` and `x^2/x` while it builds the tree, so the poles of the written expression cannot be
+    read from the result; the parsers hand over each denominator (and the base of each negative power) as it was
+    read, before any cancellation.
+    """
+    sink: list[sp.Expr] = []
     try:
-        return parse_latex(text, assumptions, limits)
+        return parse_latex(text, assumptions, limits, denominators=sink), sink
     except MinervaMathError as first:
         if "\\" in text:
             raise
+        sink = []
         try:
-            return parse_text(text, assumptions, limits)
+            return parse_text(text, assumptions, limits, denominators=sink), sink
         except MinervaMathError:
             raise first from None
+
+
+_RADICAL_TEXT = re.compile(r"sqrt|root|\^\s*[({]\s*(?:\\frac|\d+\s*/)")
+
+
+def _radical_lost(text: str, expr: sp.Expr, sink: list[sp.Expr]) -> bool:
+    """A root was written but none is left after parsing (`sqrt(x)*sqrt(x)` became `x`): its sign condition is lost."""
+    if not _RADICAL_TEXT.search(text):
+        return False
+    if expr.atoms(sp.Abs) or not (expr.free_symbols or sink):
+        return False
+    return not any(p.exp.is_Rational and not p.exp.is_Integer for p in expr.atoms(sp.Pow))
 
 
 @dataclass
@@ -842,6 +964,8 @@ class _Read:
     rhs2: sp.Expr
     x: sp.Symbol
     params: list[sp.Symbol]
+    poles1: list[sp.Expr] = field(default_factory=list)  # denominators as written, equation 1
+    poles2: list[sp.Expr] = field(default_factory=list)
 
 
 def _clean(name: str) -> str:
@@ -891,6 +1015,17 @@ def _ratio(F1: sp.Expr, F2: sp.Expr) -> tuple[sp.Expr, sp.Expr] | None:
     return num, den
 
 
+def _at_a_pole(diff: _Diff | None, other: _Eq) -> bool:
+    """Whether the difference is a point the OTHER equation excludes because a denominator vanishes there."""
+    return bool(
+        diff is not None
+        and diff.q is not None
+        and not diff.by_multiplicity
+        and other.denom.degree() >= 1
+        and _divides(diff.q, other.denom)
+    )
+
+
 def _reason(
     r: _Read,
     e1: _Eq,
@@ -898,6 +1033,8 @@ def _reason(
     lost: bool,
     introduced: bool,
     multiplicity_only: bool,
+    lost_diff: _Diff | None = None,
+    intro_diff: _Diff | None = None,
 ) -> tuple[Reason, sp.Expr | None, str]:
     """`(category, the user's own factor, operation text)` for the step."""
     x = r.x
@@ -912,14 +1049,17 @@ def _reason(
         num, den = rat
         if den.is_Number and num.has(x) and sp.Poly(num, x).degree() >= 1:
             node = _user_factor(num, nodes, x)
-            return "multiplied_by_possibly_zero", node, "multiplied by a factor"
+            if (
+                node is not None
+            ):  # only when the factor is the user's own: otherwise no operation is named
+                return "multiplied_by_possibly_zero", node, "multiplied by a factor"
     if lost and rat is not None:
         num, den = rat
         if num.is_Number and den.has(x) and sp.Poly(den, x).degree() >= 1:
             node = _user_factor(den, nodes, x)
             common = False
             try:
-                for side in (r.lhs1, r.rhs1):
+                for side in () if node is None else (r.lhs1, r.rhs1):
                     if side != 0:
                         q = sp.cancel(sp.together(side / den))
                         _n2, d2 = sp.fraction(q)
@@ -931,15 +1071,14 @@ def _reason(
                 common = False
             if common:
                 return "cancelled_common_factor", node, "cancelled a common factor"
-            return "divided_by_possibly_zero", node, "divided by a factor"
+            if node is not None:
+                return "divided_by_possibly_zero", node, "divided by a factor"
     if "log" in (e1.kind, e2.kind) and (lost or introduced):
         return "domain_changed", None, "a logarithm's domain"
     if "radical" in (e1.kind, e2.kind) and (lost or introduced):
         return "branch_restriction", None, "a square root's sign condition"
-    if lost and e1.kind == "rational" and e2.kind == "rational" and rat is not None:
-        num, den = rat
-        if num.is_Number:
-            return "divided_by_possibly_zero", None, "dropped a factor"
+    if _at_a_pole(lost_diff, e2) or _at_a_pole(intro_diff, e1):
+        return "domain_changed", None, "where an equation is defined"
     return "other", None, ""
 
 
@@ -968,8 +1107,8 @@ def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
     x = r.x
     F1, F2 = r.lhs1 - r.rhs1, r.lhs2 - r.rhs2
     try:
-        e1 = _compile(F1, x, dom, multiplicity)
-        e2 = _compile(F2, x, dom, multiplicity)
+        e1 = _compile(F1, x, dom, multiplicity, r.poles1)
+        e2 = _compile(F2, x, dom, multiplicity, r.poles2)
         lost = _diff(e1, e2, dom, multiplicity)
         introduced = _diff(e2, e1, dom, multiplicity)
         multiplicity_only = False
@@ -999,7 +1138,7 @@ def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
         "neither" if lost and introduced else "backward_only" if lost else "forward_only"
     )
     reason, offending, operation = _reason(
-        r, e1, e2, lost is not None, introduced is not None, multiplicity_only
+        r, e1, e2, lost is not None, introduced is not None, multiplicity_only, lost, introduced
     )
     dec = _Decision(
         verdict,
@@ -1012,7 +1151,7 @@ def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
     first, second = (r.lhs1, r.rhs1), (r.lhs2, r.rhs2)
     if lost is not None and not lost.by_multiplicity:
         value = _point_for(lost)
-        ok = _confirm(value, first, second, x)
+        ok = _confirm(value, first, second, x, r.poles1, r.poles2)
         if ok is False:
             return _Decision(
                 "not_verified",
@@ -1024,7 +1163,7 @@ def _decide(r: _Read, dom: _Dom, multiplicity: bool) -> _Decision:
         dec.lost, dec.lost_confirmed = value, ok is True
     if introduced is not None and not introduced.by_multiplicity:
         value = _point_for(introduced)
-        ok = _confirm(value, second, first, x)
+        ok = _confirm(value, second, first, x, r.poles2, r.poles1)
         if ok is False:
             return _Decision(
                 "not_verified",
@@ -1066,6 +1205,12 @@ def _special_values(r: _Read, param: sp.Symbol, dom: _Dom) -> list[sp.Expr]:
             if bpow.exp.is_Integer and bpow.exp < 0 and bpow.base.has(x):
                 bn, bd = sp.fraction(sp.together(bpow.base))
                 polys += [sp.Poly(bn, x), sp.Poly(bd, x)]
+    for pole in (*r.poles1, *r.poles2):
+        if pole.has(x) and pole.is_rational_function(x):
+            pn, pd = sp.fraction(sp.together(pole))
+            polys += [sp.Poly(pn, x), sp.Poly(pd, x)]
+        elif pole.has(x):
+            raise _Unsupported(_CANCELLED_REFUSAL)
     exprs: list[sp.Expr] = []
     for p in polys:
         exprs += [c for c in p.all_coeffs()]
@@ -1152,6 +1297,15 @@ def _parameter_cells(
 
     def run(value: sp.Rational) -> _Decision:
         _tick()
+        poles1 = [p.subs(param, value) for p in r.poles1]
+        poles2 = [p.subs(param, value) for p in r.poles2]
+        if any(p.is_zero is True or p.has(sp.zoo, sp.nan) for p in (*poles1, *poles2)):
+            return _Decision(
+                "not_verified",
+                message="Not decided: for this value of the parameter a denominator of your equation is "
+                "zero, so the equation is not defined for it.",
+                status=Status.NOT_VERIFIED,
+            )
         sub = _Read(
             r.lhs1.subs(param, value),
             r.rhs1.subs(param, value),
@@ -1159,6 +1313,8 @@ def _parameter_cells(
             r.rhs2.subs(param, value),
             r.x,
             [],
+            [p for p in poles1 if p.free_symbols],
+            [p for p in poles2 if p.free_symbols],
         )
         return _decide(sub, dom, multiplicity)
 
@@ -1217,6 +1373,13 @@ def _domain_from(
             verdict="domain_missing",
         )
     if interval is not None:
+        if (interval.lower is None and interval.lower_closed) or (
+            interval.upper is None and interval.upper_closed
+        ):
+            return _failure(
+                Status.PARSE_ERROR,
+                "An unbounded end of an interval cannot be closed: infinity is not a point of the interval.",
+            )
         if _clean(interval.variable) != variable:
             return _failure(
                 Status.PARSE_ERROR, "The interval must be the interval of the unknown of the step."
@@ -1338,12 +1501,34 @@ def _check(
     }
     if dom.kind != "complex":
         assumptions[var] = ["real"]
+    texts = (*split_b, *split_a)
     try:
-        sides = [_read_side(t, assumptions, limits) for t in (*split_b, *split_a)]
+        read_sides = [_read_side(t, assumptions, limits) for t in texts]
     except MinervaMathError as exc:
         return _failure(Status.PARSE_ERROR, str(exc), diagnostic=diagnostic_of(exc, "before"))
+    # `e` is Euler's number unless the user declared it (or it is the unknown), as in the claim checker.
+    euler = {
+        s
+        for expr, sink in read_sides
+        for s in expr.free_symbols.union(*(p.free_symbols for p in sink))
+        if s.name == "e" and "e" not in flags and var != "e"
+    }
+    swap: dict[sp.Basic, sp.Basic] = {s: sp.E for s in euler}
+    sides = [expr.xreplace(swap) for expr, _sink in read_sides]
+    sinks = [[_rationalize_floats(p.xreplace(swap)) for p in sink] for _expr, sink in read_sides]
     lhs1, rhs1, lhs2, rhs2 = (_rationalize_floats(s) for s in sides)
-    symbols = lhs1.free_symbols | rhs1.free_symbols | lhs2.free_symbols | rhs2.free_symbols
+    poles1 = [*sinks[0], *sinks[1]]
+    poles2 = [*sinks[2], *sinks[3]]
+    base_failure: dict[str, Any] = {}
+    if any(_radical_lost(t, e, k) for t, e, k in zip(texts, sides, (*sinks,), strict=True)):
+        base_failure["radical"] = True
+    symbols = (
+        lhs1.free_symbols
+        | rhs1.free_symbols
+        | lhs2.free_symbols
+        | rhs2.free_symbols
+        | set().union(*(p.free_symbols for p in (*poles1, *poles2)))
+    )
     x = next((s for s in symbols if s.name == var), None)
     before_latex = f"{to_latex(lhs1)} = {to_latex(rhs1)}"
     after_latex = f"{to_latex(lhs2)} = {to_latex(rhs2)}"
@@ -1356,7 +1541,9 @@ def _check(
         return _failure(
             Status.PARSE_ERROR, f"The unknown `{var}` does not occur in either equation.", **base
         )
-    in_before = lhs1.free_symbols | rhs1.free_symbols
+    in_before = (
+        lhs1.free_symbols | rhs1.free_symbols | set().union(*(p.free_symbols for p in poles1))
+    )
     others = sorted((s for s in symbols if s != x), key=lambda s: s.name)
     new_unknown = [s for s in others if s.name not in flags and s not in in_before]
     if new_unknown:
@@ -1382,7 +1569,16 @@ def _check(
         )
     params = [s for s in others]
     base["parameters"] = [p.name for p in params]
-    read = _Read(lhs1, rhs1, lhs2, rhs2, x, params)
+    if base_failure:
+        return _failure(
+            Status.NOT_VERIFIED,
+            "Not decided: a square root you wrote is cancelled by the parser before it can be read (for "
+            "example `sqrt(x)*sqrt(x)`), and its condition (the radicand must not be negative) is not "
+            "recoverable. Write the step without cancelling a root.",
+            verdict="not_verified",
+            **base,
+        )
+    read = _Read(lhs1, rhs1, lhs2, rhs2, x, params, poles1, poles2)
     if params:
         return _check_parameter(read, params[0], flags[params[0].name], dom, multiplicity, base)
     dec = _decide(read, dom, multiplicity)
@@ -1401,8 +1597,11 @@ def _result_of(dec: _Decision, read: _Read, base: dict[str, Any]) -> EquationSte
         )
     offending = None if dec.offending is None else str(to_latex(dec.offending))
     reason_text = REASON_TEXT[dec.reason] if dec.reason else ""
+    multiplicity_only = dec.reason == "multiplicity_changed"
     if verdict == "equivalent":
         message = VERDICT_TEXT["equivalent"]
+    elif multiplicity_only:
+        message = MULTIPLICITY_TEXT[verdict]
     else:
         message = VERDICT_TEXT[verdict] + " " + reason_text
         if offending:
@@ -1422,10 +1621,12 @@ def _result_of(dec: _Decision, read: _Read, base: dict[str, Any]) -> EquationSte
         offending_latex=offending,
         operation_text=dec.operation or None,
         route=dec.route,
-        solution_lost=dec.lost_confirmed if verdict in ("backward_only", "neither") else None,
-        solution_introduced=dec.introduced_confirmed
-        if verdict in ("forward_only", "neither")
-        else None,
+        solution_lost=False
+        if multiplicity_only
+        else (dec.lost_confirmed if verdict in ("backward_only", "neither") else None),
+        solution_introduced=False
+        if multiplicity_only
+        else (dec.introduced_confirmed if verdict in ("forward_only", "neither") else None),
         witness=witness if (witness.lost or witness.introduced) else None,
         notes=dec.notes,
         message=message + EQUATION_NOT_EXPRESSION,
