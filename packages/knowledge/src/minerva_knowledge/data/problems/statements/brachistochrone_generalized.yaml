@@ -29,14 +29,12 @@ constraints:
   given by you.'
 questions:
 - Write the descent time as a functional of the curve on $S$.
-- What symmetry does the problem have and what does it conserve?
-- Reduce the extremals to quadratures.
-- 'For the cylinder: is there a map from $S$ to a plane that preserves lengths and the potential? What
-  do the optimal paths look like in that plane?'
+- Find the extremal curves.
+- 'For the cylinder: find the optimal paths and describe them.'
 generalizations:
 - title: Non-uniform potentials
   change: Allow $U$ to depend on $\varphi$ as well.
-  caution: The symmetry is lost and the extremals are not reducible to quadratures in general.
+  caution: The extremals are not expected to have a closed-form description in general.
 - title: Relativistic motion
   change: Replace the Newtonian kinetic energy by the relativistic one.
   caution: The speed formula changes; the literature treats a uniform electric field, other cases are

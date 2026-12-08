@@ -28,19 +28,18 @@ constraints:
 - Curves are piecewise $C^1$ and stay in the region where $v>0$ is real.
 - Endpoints are fixed; at a point where $v=0$ the problem is degenerate and needs care.
 questions:
-- Is $\mathcal T$ the length of some curve in a modified geometry on $M$? Which geometry?
-- Write the equations for the extremals in terms of the data $g_{ij}$ and $v$. How do the Christoffel
-  symbols of the modified geometry relate to those of $g$?
-- For the instance on the sphere, what is conserved and what quadrature results?
+- Describe the minimizing curves geometrically.
+- Write the equations for the extremals in terms of the data $g_{ij}$ and $v$.
+- For the instance on the sphere, find the extremals through $A$.
 - What can go wrong at the point where the particle is released?
 generalizations:
 - title: Surfaces without symmetry
   change: Take a metric and $v$ with no Killing vector.
-  caution: No first integral is available and the extremal equations must be solved numerically; global
-    existence of a minimizer is not guaranteed.
+  caution: The extremal equations must in general be solved numerically; global existence of a minimizer
+    is not guaranteed.
 - title: Higher dimension
   change: Replace the surface by an $n$-dimensional manifold.
-  caution: The first part carries over unchanged; the explicit reduction above does not.
+  caution: The first part carries over unchanged; the explicit treatment of the sphere instance does not.
 references:
 - gemmer2009
 n_hints: 4

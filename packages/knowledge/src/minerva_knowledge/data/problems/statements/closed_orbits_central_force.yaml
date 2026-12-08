@@ -25,16 +25,14 @@ constraints:
 - The property must hold for all $L$ and all energies giving bounded orbits.
 - Potentials are determined up to an additive constant and a positive scale.
 questions:
-- 'Study nearly circular orbits: how does $\Delta\theta$ depend on the local behaviour of the force near
-  the circular radius?'
-- What does continuity in $r$ and closure for all nearby orbits require?
-- Which power laws survive, and what additional test eliminates the rest?
+- Which potentials $V(r)$ have this property?
+- Is each such potential unique up to the additive constant and positive scale?
 - List all solutions.
 generalizations:
 - title: Sign-changing forces
   change: Allow repulsive regions.
-  caution: The classification above was derived for attractive analytic potentials; other classes are
-    outside the theorem.
+  caution: The result above was derived for attractive analytic potentials; other classes are outside
+    the theorem.
 - title: Curved space
   change: Replace the plane by a surface of revolution with a different metric.
   caution: The theorem does not apply as stated; the answer depends on the metric.

@@ -24,9 +24,8 @@ constraints:
 - $L$ is prescribed.
 - In the shoreline version the endpoints lie on a fixed line.
 questions:
-- Pose the problem with a Lagrange multiplier. What condition on the geometry of the curve does stationarity
-  impose?
-- Which curves satisfy it? Why does stationarity not by itself show a maximum exists?
+- What conditions characterize a maximizer?
+- Which curves satisfy them? Why does stationarity not by itself show a maximum exists?
 - What is the maximal area as a function of $L$?
 - Solve the shoreline version.
 generalizations:

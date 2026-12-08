@@ -30,10 +30,9 @@ constraints:
 - $\mathcal C$ is a regular arc on the side considered with $r(s)$ strictly increasing in $s>0$.
 - The property $T(s_1)=T_0$ is required for $0<s_1\le s_{\max}$; $s_{\max}>0$ is part of the answer.
 questions:
-- Along the curve, what is the potential energy as a function of arclength? What does this say the descent
-  time depends on?
-- Which dependence of the potential on $s$ gives a release-independent time? What is the relation $r(s)$?
-- Given $r(s)$, how does one recover the curve in polar coordinates $(r,\theta)$?
+- Write the descent time $T(s_1)$ for a given curve.
+- Which curves make $T(s_1)$ independent of $s_1$?
+- Describe such curves in polar coordinates $(r,\theta)$.
 - What restricts the largest admissible release distance? Is the curve unique?
 generalizations:
 - title: Repulsive centre
@@ -42,7 +41,7 @@ generalizations:
     and some regimes may have no solution.
 - title: Power-law forces
   change: Use force $k/r^n$.
-  caution: The same reduction holds but the resulting curve may fail to exist for some exponents and ranges.
+  caution: The analysis is similar but the resulting curve may fail to exist for some exponents and ranges.
 references:
 - hurtado2000
 - siboni2026

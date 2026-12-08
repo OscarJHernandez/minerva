@@ -20,14 +20,11 @@ assumptions:
   - a bound on energy
 definitions:
 - A control is optimal if it reaches $(0,0)$ in the least time among all admissible controls.
-- The switching function is the quantity whose sign decides the sign of the optimal control.
 constraints:
 - $|u(t)|\le1$ for all $t$.
 - Terminal state $(x(T),v(T))=(0,0)$.
 questions:
-- Set up the necessary conditions of the maximum principle and find the structure of the optimal control
-  (how often can it change?).
-- Describe the trajectories of the constant controls $u=\pm1$ in the $(x,v)$ plane.
+- Find the structure of the optimal control (how often can it change?).
 - Give the optimal control as a feedback law in the state, and the minimal time.
 - What changes if the cost is $\int u^2dt$ with fixed $T$ and no bound?
 generalizations:

@@ -24,8 +24,7 @@ constraints:
 - $V<E$ in the interior; at $V=E$ (turning points) the speed vanishes.
 - Curves are compared with fixed endpoints in $Q_E$.
 questions:
-- Which functional of the path, free of time, is stationary on trajectories of energy $E$? (Express it
-  as an integral over the path.)
+- Describe the trajectories of energy $E$ as curves, without reference to time.
 - Is that functional the length for some metric? Which?
 - How is the time along a trajectory recovered from the path?
 - What happens at the boundary $V=E$?

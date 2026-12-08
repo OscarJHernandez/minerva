@@ -262,7 +262,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `references_not_requested`) with status `not_requested`, an answer and not a failure. While a problem is open the model's text is held
   back (not streamed) and checked against that problem's disclosure markers; a match is re-asked once and then replaced by a fixed
   sentence, and only counters and the `agent.disclosure` event (fixed words) are recorded. Never loosen a gate for a model and never log
-  a held reply or a marker. Cases: suite `scope` (`--suite scope`), offline tests `test_scope.py`.
+  a held reply or a marker. A bare name the model passes is refined by the user's own words (`problems.resolve_named`: "brachistochrone" with "inverse-square centre" in the message is that variant, never a problem of another name) and the other stored variants of the name are listed to the model (`variants_named`). A problem the user names in words is guarded before any tool call (`scope.mentioned_problems`) while the latest message explores, checks their step or is `other`; a compute or solution request is theirs. "Give me the closed-form equation of the quickest curve", "which curve is the fastest", "derive the brachistochrone curve" are solution requests (`_ANSWER_OBJECT`, first person excluded). A turn whose latest message checks the user's own step appends `VERIFY_NOTE` to its tool results (verdict and reason, never the fix). A refusal card shows the user a fixed line (`_SHOWN_TO_USER`), never the gate's instruction to the model; a reply replaced after a statement card says the statement is shown. Cases: suite `scope` (`--suite scope`), offline tests `test_scope.py`.
 - Landing research sessions (`scripts/record_landing_sessions.py`, `apps/site/src/data/landing-sessions.json`,
   `docs/benchmarks/landing-live.json`, `services/api/tests/test_landing_sessions.py`, `docs/explore-in-minerva.md`): the landing
   page shows two recorded conversations (Kepler, Schwarzschild): of five live runs of the `landing-*` cases on the deployed
@@ -871,7 +871,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   singularities refused; derivatives above order 4 and symbolic orders refused.
 - Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
   `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
-  and starts are the user's and are never invented by the model. `time_integral` is a formulation, never evaluated; a time
+  and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). `time_integral` is a formulation, never evaluated; a time
   is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
   the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. Only a verified
   closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in

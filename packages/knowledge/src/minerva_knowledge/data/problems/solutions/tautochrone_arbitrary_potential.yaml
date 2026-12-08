@@ -34,5 +34,5 @@ markers:
   first_allowed: 3
 - pattern: fractional
   first_allowed: solution
-- pattern: \\tfrac12K\s*s|K\s*s\^2|quadratic|harmonic
+- pattern: \\tfrac12K\s*s|K\s*s\^2|harmonic|quadratic in (?:the )?(?:arclength|s)\b
   first_allowed: solution

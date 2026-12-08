@@ -27,10 +27,9 @@ constraints:
   with $s$.
 - The release range is $0<s\le s_{\max}$; $s_{\max}$ is part of the answer.
 questions:
-- What property must $U$, restricted to the curve and written as a function of $s$, have for the descent
-  time to be independent of the release point?
-- Turn that property into a condition on the direction $\mathbf t(s)$ of the curve in terms of $\nabla
-  U$. What system of ODEs results, and with what initial data?
+- How does the descent time from release point $s_1$ depend on the curve?
+- Which curves make the descent time independent of the release point? What system of ODEs results, and
+  with what initial data?
 - Where can the construction fail or become non-unique?
 - Check the construction on uniform gravity.
 generalizations:

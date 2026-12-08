@@ -68,8 +68,11 @@ from .refs import (
 from .routing import RouteContext, plan_route
 from .scope import (
     HELD_BACK,
+    HELD_BACK_STATEMENT,
     REWRITE_NOTICE,
+    VERIFY_NOTE,
     ExplorationState,
+    verify_note_due,
     violated_markers,
     with_turn_calls,
 )
@@ -974,6 +977,8 @@ async def _run_turn(
     def remaining() -> float:
         return limits.max_seconds - (time.monotonic() - started)
 
+    checking_own_step = verify_note_due(user_messages)
+
     def exploration_now() -> ExplorationState:
         """What exploration cards the conversation holds, with this turn's own earlier calls counted."""
         return with_turn_calls(
@@ -983,6 +988,7 @@ async def _run_turn(
                 for t in trace
                 if t.name == "classic_problem" and not t.repeated
             ],
+            user_messages[-1] if user_messages else "",
         )
 
     def disclosure_hits(reply: str) -> int:
@@ -1041,7 +1047,13 @@ async def _run_turn(
                     and not looks_like_tool_call(again.text)
                     and not disclosure_hits(again.text)
                 )
-                final = again.text if usable else HELD_BACK
+                stated = any(
+                    t.name == "classic_problem"
+                    and t.status == "ok"
+                    and t.arguments.get("action") == "statement"
+                    for t in trace
+                )
+                final = again.text if usable else (HELD_BACK_STATEMENT if stated else HELD_BACK)
                 tracer.emit(
                     DisclosureHeld,
                     at_step,
@@ -1858,6 +1870,8 @@ async def _run_turn(
                     content += "\n" + dead_end_note
                 if dropped:
                     content += "\n" + DROPPED_ASSUMPTIONS_NOTE.format(symbols=", ".join(dropped))
+                if checking_own_step:
+                    content += "\n" + VERIFY_NOTE
                 messages.append(
                     {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": content}
                 )

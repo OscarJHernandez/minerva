@@ -27,16 +27,15 @@ assumptions:
   - a rolling body with a given moment of inertia
 definitions:
 - $T(h)$ is the time from rest at height $h$ to $O$.
-- $s$ is arclength along the curve measured from $O$ on one side, so $s(y)$ is the arclength of the point
-  at height $y$ on that side.
+- $s$ is arclength along the curve measured from $O$ on one side.
 constraints:
 - The curve is a regular $C^1$ arc on the side considered, along which the height $y$ increases strictly
   with $s$.
 - The property $T(h)=\text{const}$ is required for every $h\in(0,H]$, with $H>0$ part of the answer.
 - Curves are not required to be graphs over the horizontal axis.
 questions:
-- How can $T(h)$ be written in terms of the unknown function $s(y)$ alone?
-- For which $s(y)$ is $T(h)$ independent of $h$? Is the answer unique within the class above?
+- Express $T(h)$ in terms of the shape of the curve.
+- Which curves make $T(h)$ independent of $h$? Is the answer unique within the class above?
 - How does the common value of $T$ relate to the parameters of the curve you find?
 - What limits $H$? What happens if the bead may start on both sides of $O$?
 generalizations:
@@ -46,11 +45,11 @@ generalizations:
     of the problem.
 - title: Other force fields
   change: Replace uniform gravity by a conservative force field with potential $V$.
-  caution: The reduction used in the uniform case may still apply but the resulting curve depends on how
-    $V$ varies in the plane; existence of a curve through a given point is not guaranteed.
+  caution: The treatment of the uniform case may still apply but the resulting curve depends on how $V$
+    varies in the plane; existence of a curve through a given point is not guaranteed.
 - title: Velocity-dependent friction
   change: Add a friction force proportional to the speed.
-  caution: The energy argument is lost; solutions are in the research literature and may not exist for
+  caution: Energy is no longer conserved; solutions are in the research literature and may not exist for
     all friction strengths.
 references:
 - hurtado2000

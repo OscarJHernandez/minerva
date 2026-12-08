@@ -145,6 +145,7 @@ class CurveMotionResult(InputAware):
     result_latex: str | None = None
     representation_latex: str | None = None
     metric_note: str = ""
+    notes: list[str] = Field(default_factory=list)  # e.g. "parameter read as t"
     times: list[TimeEntry] = Field(default_factory=list)
     length: str | None = None
     verdict: Verdict | None = None
@@ -157,6 +158,7 @@ class CurveMotionResult(InputAware):
     duration_ms: int = 0
 
 
+PARAMETER_NOTE = "parameter read as "
 EUCLIDEAN_NOTE = "Euclidean metric in Cartesian coordinates (no metric given)"
 
 
@@ -284,15 +286,59 @@ def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Contex
     return ctx
 
 
-def _build(
-    ctx: _Context, parameter: str | None, curve: dict[str, str] | None, need_potential: bool
-) -> _Curve:
-    if not parameter or not curve:
+def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
+    """The curve's parameter when the caller left it out: only if exactly one symbol can be it.
+
+    Candidates are the free symbols of the curve expressions that are not a coordinate, not a name
+    given under `values`, and not a symbol the potential or the metric uses (those are constants of
+    the problem: g, m, R...). Zero or several candidates are refused, naming them: never a guess.
+    """
+    if set(curve) != set(ctx.coords):
+        return ""  # reported as curve_incomplete by the caller
+    used: set[str] = set(ctx.values) | set(ctx.coords)
+    if ctx.potential is not None:
+        used |= {s.name for s in ctx.potential.free_symbols}
+    if ctx.metric is not None:
+        used |= {s.name for row in ctx.metric for e in row for s in e.free_symbols}
+    found: set[str] = set()
+    for text in curve.values():
+        found |= {s.name for s in _read(ctx, text).free_symbols}
+    candidates = sorted(found - used)
+    if len(candidates) == 1:
+        name = candidates[0]
+        ctx.assumptions.setdefault(name, ["real"])
+        ctx.notes.append(
+            f"{PARAMETER_NOTE}{name} (the only free symbol of the curve that is not a coordinate, "
+            "a given value, or a symbol of the potential or metric)"
+        )
+        return name
+    if not candidates:
         raise _Stop(
             Status.PARSE_ERROR,
             "input_incomplete",
-            "a parameter name and a curve (each coordinate as an expression in the parameter) are needed",
+            "no parameter was given and the curve has no free symbol that could be one; "
+            "pass `parameter`",
         )
+    raise _Stop(
+        Status.PARSE_ERROR,
+        "input_incomplete",
+        "no parameter was given and several symbols of the curve could be it ("
+        + ", ".join(candidates)
+        + "); pass `parameter`",
+    )
+
+
+def _build(
+    ctx: _Context, parameter: str | None, curve: dict[str, str] | None, need_potential: bool
+) -> _Curve:
+    if not curve:
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "input_incomplete",
+            "a curve (each coordinate as an expression in the parameter) is needed",
+        )
+    if not parameter:
+        parameter = _infer_parameter(ctx, curve)
     if set(curve) != set(ctx.coords):
         raise _Stop(
             Status.PARSE_ERROR,
@@ -1240,6 +1286,7 @@ _ACTIONS = {
 def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
     started = time.monotonic()
     deadline = started + TIME_SHARE * limits.timeout_seconds
+    ctx: _Context | None = None
     try:
         ctx = _context(data, limits, deadline)
         result = _ACTIONS[data.action](ctx)
@@ -1290,5 +1337,7 @@ def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
             reason="unreadable_input",
             message=str(exc),
         )
+    if ctx is not None:
+        result.notes = [n for n in ctx.notes if n.startswith(PARAMETER_NOTE)]
     result.duration_ms = int((time.monotonic() - started) * 1000)
     return result

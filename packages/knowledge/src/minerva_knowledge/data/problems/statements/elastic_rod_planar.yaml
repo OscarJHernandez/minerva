@@ -31,9 +31,8 @@ constraints:
 - $\theta(0)=\theta_0$, $\theta(L)=\theta_L$, with the two integral constraints above.
 - Shapes with self-intersection are not excluded by the mathematics but may be unphysical.
 questions:
-- Pose the problem for $\theta(s)$ with two multipliers and derive the stationarity equation.
-- Find a first integral. What known mechanical system obeys the same equation, with $s$ playing the role
-  of time?
+- Pose the problem for $\theta(s)$ and derive the stationarity equation.
+- Describe the solutions of the stationarity equation.
 - Describe the families of solutions that exist and how many there are for given ends.
 - Which stationary shapes are minima of the energy, which are only critical points?
 generalizations:

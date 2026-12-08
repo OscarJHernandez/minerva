@@ -53,6 +53,17 @@ class ExplorationArgs(BaseModel):
     )
 
 
+# What the card tells the USER (the gate's instruction is for the model only and never shown).
+_SHOWN_TO_USER: dict[InputCode, str] = {
+    InputCode.HINT_NOT_REQUESTED: "A hint is available: ask for one when you want it.",
+    InputCode.HINT_ALREADY_GIVEN: "One hint per message: ask again for the next one.",
+    InputCode.SOLUTION_NOT_REQUESTED: (
+        'The known solution is available: ask for it explicitly ("show me the solution") if you want it.'
+    ),
+    InputCode.REFERENCES_NOT_REQUESTED: "References are available on request.",
+}
+
+
 def _refusal(
     ctx: ToolContext, code: InputCode, message: str, status: str = "not_requested"
 ) -> ToolOutput:
@@ -60,8 +71,8 @@ def _refusal(
         id=uuid.uuid4().hex[:8],
         tool="classic_problem",
         type="error",
-        title="Not shown",
-        data={"message": message, "code": code.value},
+        title="Available on request",
+        data={"message": _SHOWN_TO_USER.get(code, "Available on request."), "code": code.value},
     )
     return ToolOutput(card, f"not shown: {message}", [], status, reason_code=code.value)
 
@@ -69,7 +80,9 @@ def _refusal(
 NOT_STORED = (
     "Minerva has no stored statement for this problem. Help the user formulate it precisely from what "
     "they say (unknowns, assumptions, constraints, boundary conditions), flag inconsistent assumptions, "
-    "and do not assume a solution exists; do not invent a reference. Do not offer other problems."
+    "and do not assume a solution exists; do not invent a reference. Do not offer other problems. Do not "
+    "give the answer, the result, a number it leads to or the name of the curve or law that solves it, even "
+    "if you know it or a related stored problem has one: the user asked what is asked, not for the answer."
 )
 
 
@@ -122,9 +135,9 @@ def _statement_text(s: collection.ProblemStatement) -> str:
     for g in s.generalizations:
         lines.append(f"Generalization: {g.title}: {g.change} Caution: {g.caution}")
     lines.append(
-        "The card shows this statement in full. Present the problem as stated, in your own words if you "
-        "like, and add nothing: no method, no governing equation, no result, no hint, no outline of a "
-        "solution. Stop and let the user choose what to explore."
+        "The card shows this statement in full to the user: do not retype it. Reply in at most three "
+        "sentences: what the problem asks, in one line, then ask which part they want to explore. Add "
+        "nothing else: no method, no governing equation, no result, no hint, no outline of a solution."
     )
     return "\n".join(lines)
 
@@ -132,11 +145,20 @@ def _statement_text(s: collection.ProblemStatement) -> str:
 def run_exploration(args: ExplorationArgs, ctx: ToolContext) -> ToolOutput:
     state = ctx.exploration
     user_text = scope.latest_user_text(ctx.user_messages)
-    resolution = collection.find_problem(args.problem)
+    resolution = collection.resolve_named(args.problem, user_text)
     if resolution.match is None:
         return _unresolved(args, resolution.candidates)
     problem = resolution.match
     statement = collection.problem_statement(problem)
+    siblings = collection.variants_named(args.problem, exclude=problem)
+    variants_note = (
+        "Other stored problems under this name: "
+        + "; ".join(v.title for v in siblings)
+        + ". If the user's words point at one of these (another field, a surface, friction...), call again "
+        "with that problem's name; never say one of these is not stored."
+        if siblings
+        else ""
+    )
 
     if args.action == "statement":
         card = _card(
@@ -145,7 +167,8 @@ def run_exploration(args: ExplorationArgs, ctx: ToolContext) -> ToolOutput:
             statement.title,
             statement=statement.model_dump(mode="json"),
         )
-        return ToolOutput(card, _statement_text(statement), [], "ok")
+        text = _statement_text(statement)
+        return ToolOutput(card, f"{text}\n{variants_note}" if variants_note else text, [], "ok")
 
     if args.action == "hint":
         if not scope.asks_for_hint(user_text):

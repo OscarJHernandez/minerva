@@ -26,18 +26,17 @@ constraints:
 - Paths are piecewise $C^1$ curves joining the two given points.
 - Rays stay in the region where $n$ is defined.
 questions:
-- Write the optical length as a functional of $y(x)$. What is conserved along rays?
-- Reduce the ray equation to a quadrature $x(y)$. Where are the turning points?
+- Write the optical length as a functional of $y(x)$.
+- Find the rays as curves and locate where $dy/ds=0$.
 - For the instance above, find the rays through a given point with a given launch angle.
 - Is every ray a minimizer of the optical length between its endpoints?
 generalizations:
 - title: Index depending on both coordinates
   change: Take $n(x,y)$.
-  caution: No first integral is available in general; rays must be integrated numerically and may focus
-    in some regions.
+  caution: Rays must in general be integrated numerically and may focus in some regions.
 - title: Anisotropic or moving media
   change: Use a direction-dependent index or a moving medium.
-  caution: The functional is of Finsler type and the reduction above does not apply.
+  caution: The functional is of Finsler type and the treatment above does not apply.
 references:
 - gemmer2009
 n_hints: 4

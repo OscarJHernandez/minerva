@@ -87,7 +87,9 @@ class CurveMotionArgs(BaseModel):
     parameter: str | None = Field(
         default=None,
         max_length=40,
-        description="The curve's parameter name, as the user writes it.",
+        description="The curve's parameter name, as the user writes it. May be left out only when exactly one "
+        "symbol of the curve can be it (not a coordinate, a given value, or a symbol of the potential or metric): "
+        "it is then read as the parameter and the result says so; otherwise it is refused.",
     )
     curve: dict[str, str] | None = Field(
         default=None,
@@ -199,6 +201,7 @@ def _lines(result: CurveMotionResult) -> list[str]:
         )
         lines.extend(f"- {t.label}: T = {t.value}" for t in result.times)
     lines.append(f"metric: {result.metric_note}")
+    lines.extend(f"note: {n}" for n in result.notes)
     lines.extend(f"- condition: {c}" for c in result.conditions)
     lines.extend(
         f"- check {c.name}: {'passed' if c.passed else 'not run' if c.passed is None else 'FAILED'}"

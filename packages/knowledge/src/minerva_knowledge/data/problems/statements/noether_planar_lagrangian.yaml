@@ -28,8 +28,7 @@ constraints:
 - Quantities obtained from a symmetry are defined up to an additive constant.
 questions:
 - Which obvious symmetries does $L$ have, and what do they conserve?
-- Are there further symmetries beyond the obvious ones, for a suitably enlarged class of transformations?
-  State the class and find them.
+- Are there further symmetries? State the class of transformations you allow, and find them.
 - How many functionally independent conserved quantities exist, and is there an algebraic relation among
   them?
 - What do the answers say about the shapes of orbits?

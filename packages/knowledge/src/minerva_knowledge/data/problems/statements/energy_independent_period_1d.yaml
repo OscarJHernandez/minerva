@@ -26,8 +26,7 @@ constraints:
 - Require $P(E)=P_0$ for all $E\in(0,E^*)$.
 - $U$ continuous with the monotonicity above; no further smoothness is assumed at first.
 questions:
-- Which feature of the well, as a function of the energy, determines $P(E)$? Is $P$ sensitive to the individual
-  shapes of the two sides?
+- How does $P(E)$ depend on the well $U$? Is $P$ sensitive to the individual shapes of the two sides?
 - Find all wells with $P\equiv P_0$. What is the answer if the well is symmetric?
 - How much freedom remains when the well is allowed to be asymmetric? Construct an explicit asymmetric
   example and verify its period.
@@ -35,8 +34,8 @@ questions:
 generalizations:
 - title: Prescribed period law
   change: Prescribe $P(E)$ instead of a constant.
-  caution: Solutions exist only if the data satisfy compatibility conditions (monotone widths); the answer
-    is a family, not a single well.
+  caution: Solutions exist only if the data satisfy compatibility conditions; the answer is a family,
+    not a single well.
 - title: Rotational motion
   change: Consider a particle on a plane in a central potential and require the radial period to be independent
     of angular momentum.

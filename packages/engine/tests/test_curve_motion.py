@@ -448,3 +448,72 @@ def test_engine_entry_point_runs_in_the_sandbox():
     r = Engine(L).curve_motion(CurveMotionInput(action="time", format="text", **INCLINE))
     assert r.status is Status.OK, r.message
     assert seconds(r) == pytest.approx(2, rel=1e-12)
+
+
+# --- the parameter may be left out when exactly one symbol can be it -----------------------------
+CIRCLE = {"x": "sin(t)", "y": "-cos(t)"}
+
+
+def _circle(**kw):  # type: ignore[no-untyped-def]
+    return run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        curve=CIRCLE,
+        potential="y",
+        starts=["pi/6", "pi/3"],
+        end="0",
+        **kw,
+    )
+
+
+def test_a_one_symbol_curve_needs_no_parameter_and_says_so():
+    r = _circle()
+    assert r.status is Status.OK, r.message
+    assert any("parameter read as t" in n for n in r.notes)
+    explicit = _circle(parameter="t")
+    assert [t.value for t in r.times] == [t.value for t in explicit.times]
+    assert r.verdict == explicit.verdict
+    assert not any("parameter read as" in n for n in explicit.notes)
+
+
+def test_two_candidate_symbols_are_refused_and_named():
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        curve={"x": "R*sin(t)", "y": "-R*cos(t)"},
+        potential="y",
+        starts=["pi/6", "pi/3"],
+        end="0",
+    )
+    assert r.status is Status.PARSE_ERROR
+    assert r.reason == "input_incomplete"
+    assert "R" in r.message and "t" in r.message and "parameter" in r.message
+
+
+def test_a_symbol_of_the_potential_or_a_value_is_not_the_parameter():
+    r = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        curve={"x": "R*sin(t)", "y": "-R*cos(t)"},
+        potential="g*y",
+        values={"g": 1, "R": 1},
+        starts=["pi/6", "pi/3"],
+        end="0",
+    )
+    assert r.status is Status.OK, r.message
+    assert any("parameter read as t" in n for n in r.notes)
+    # the potential's constant is never the parameter, even when it is the only free symbol
+    r2 = run(
+        action="isochrony",
+        coordinates=["x", "y"],
+        curve={"x": "g", "y": "g"},
+        potential="g*y",
+        starts=["1", "2"],
+        end="0",
+    )
+    assert r2.status is Status.PARSE_ERROR and r2.reason == "input_incomplete"
+
+
+def test_no_free_symbol_means_no_parameter():
+    r = run(action="arc_length", coordinates=["x"], curve={"x": "3"}, start="0", end="1")
+    assert r.status is Status.PARSE_ERROR and "parameter" in r.message

@@ -2,8 +2,8 @@ id: constrained_functional_optimization
 title: Extremizing a functional under an integral constraint
 area: Calculus of variations
 kind: classical
-summary: State and use the multiplier rule for a functional subject to an integral constraint, with a
-  worked instance.
+summary: State the necessary condition for a functional subject to an integral constraint, with a worked
+  instance.
 objective: 'For functionals $J[y]=\int_a^bF(x,y,y'')dx$ subject to $K[y]=\int_a^bG(x,y,y'')dx=\ell$ with
   fixed endpoints, state the necessary condition for an extremum, and apply it to: minimize $\int_0^\pi
   y''^2dx$ subject to $\int_0^\pi y^2dx=1$, $y(0)=y(\pi)=0$.'
@@ -20,24 +20,22 @@ assumptions:
   - several constraints
   - a pointwise constraint $\phi(x,y)=0$
 definitions:
-- A multiplier $\lambda$ is a real number to be determined together with $y$.
 - The constraint level $\ell$ is part of the data.
 constraints:
 - $y(a)$ and $y(b)$ are fixed.
 - The constraint must hold exactly.
 questions:
-- State the necessary condition in terms of an augmented integrand and an unknown real number.
+- State the necessary condition for an extremum under the constraint.
 - What happens if $y$ is itself an extremal of $K$ (the abnormal case)?
 - 'Solve the instance: find all stationary $y$ and identify the minimizer and the minimum value.'
 - How does the minimum depend on the constraint level $c$ in $\int y^2=c$?
 generalizations:
 - title: Several constraints
   change: Impose $m$ integral constraints.
-  caution: One multiplier per constraint; the regularity condition (independence of the constraint gradients)
-    is needed and may fail.
+  caution: A regularity condition (independence of the constraint gradients) is needed and may fail.
 - title: Pointwise constraints
   change: Replace the integral constraint by a pointwise one.
-  caution: The multiplier becomes a function of $x$ and the argument above changes.
+  caution: The argument above changes.
 references:
 - gelfandfomin1963
 n_hints: 4

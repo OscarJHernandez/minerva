@@ -26,7 +26,7 @@ notes:
 - Derived here by the substitution $x=x_\pm(u)$ and the standard inversion; not read in a source.
 - The explicit asymmetric example was derived by solving $\mu u\pm\beta\sqrt u=x$; verify numerically.
 markers:
-- pattern: harmonic|quadratic|oscillator
+- pattern: harmonic|(?:quadratic|parabolic) (?:well|potential)
   first_allowed: solution
 - pattern: isochron
   first_allowed: solution

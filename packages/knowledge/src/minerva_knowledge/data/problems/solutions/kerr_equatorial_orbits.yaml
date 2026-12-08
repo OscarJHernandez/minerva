@@ -29,7 +29,7 @@ notes:
 markers:
 - pattern: Z_?1|Z_?2
   first_allowed: solution
-- pattern: 9\s*M|6\s*M
+- pattern: \b[96]\s*M\b
   first_allowed: solution
 - pattern: r\^\{3/2\}
   first_allowed: solution

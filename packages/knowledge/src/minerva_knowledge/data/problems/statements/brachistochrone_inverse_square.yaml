@@ -28,15 +28,14 @@ constraints:
 - The speed is real only for $r\le r_A$.
 questions:
 - Write the travel time as a functional in polar coordinates.
-- Is there a quantity conserved along extremals? Use it to reduce to a quadrature and describe the integrand's
-  singularities.
-- Can the extremal curve be expressed through elementary functions? What does the problem need numerically?
+- Find the extremal curves and describe where they are singular.
+- How can the extremals be computed for given $A$ and $B$?
 - Is the existence of a minimizer guaranteed for every pair $A,B$?
 generalizations:
 - title: Power-law potentials
   change: Replace $-k/r$ by $-k/r^n$.
-  caution: The same first integral exists; the angular range reachable by optimal paths depends on $n$
-    and is not guaranteed to cover the plane.
+  caution: The angular range reachable by optimal paths depends on $n$ and is not guaranteed to cover
+    the plane.
 - title: Repulsive centre
   change: Change the sign of $k$.
   caution: The geometry of the extremals differs and existence results are separate from the attractive

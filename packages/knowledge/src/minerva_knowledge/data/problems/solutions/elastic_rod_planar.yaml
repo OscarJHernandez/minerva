@@ -33,5 +33,5 @@ markers:
   first_allowed: 4
 - pattern: Kirchhoff
   first_allowed: 3
-- pattern: Euler
+- pattern: Euler(?![\s-]*Lagrange)
   first_allowed: solution

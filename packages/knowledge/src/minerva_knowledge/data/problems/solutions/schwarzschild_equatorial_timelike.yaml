@@ -23,9 +23,9 @@ notes:
 - No source locator was verified; these are textbook results (the apsidal advance is the least certain
   as stated).
 markers:
-- pattern: 6\s*M|ISCO
+- pattern: \b6\s*M\b|ISCO
   first_allowed: solution
-- pattern: 3\s*M
+- pattern: \b3\s*M\b
   first_allowed: solution
 - pattern: effective potential
   first_allowed: 3

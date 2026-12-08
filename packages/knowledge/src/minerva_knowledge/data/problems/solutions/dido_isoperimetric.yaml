@@ -24,7 +24,7 @@ verified_by:
 notes:
 - The existence/maximality proof (Steiner, Hurwitz) is standard; no source locator was verified.
 markers:
-- pattern: circle|circular|semicircle|disk|disc
+- pattern: \bcircle\b|semi-?circle|circular arc|\bdisk\b|\bdisc\b
   first_allowed: solution
 - pattern: constant curvature
   first_allowed: 3

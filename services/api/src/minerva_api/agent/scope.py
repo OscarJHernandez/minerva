@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from minerva_knowledge.problems import find_problem
+from minerva_knowledge.problems import find_problem, resolve_named
 
 RequestKind = Literal["explore", "verify", "compute", "hint", "solve", "other"]
 
@@ -100,6 +100,25 @@ _SOLUTION = re.compile(
     r"|^\s*(?:the\s+)?(?:full\s+|complete\s+)?(?:solutions?|answers?)\s*(?:please|now)?\s*$",
     re.IGNORECASE,
 )
+# The answer itself, asked for without the word "solution": "give me the closed-form equation of the quickest
+# curve", "what is the optimal curve?", "which curve is the fastest?". Only the extremal object of the problem
+# (a curve, path, shape or surface qualified as the optimal one) counts: "write the equation of motion" or "the
+# equation of the curve I found" do not.
+_OPTIMAL = (
+    r"(?:quickest|fastest|optimal|optimum|best|minimi[sz]ing|maximi[sz]ing|extremal|stationary|"
+    r"least[- ]time|shortest|required|sought|unknown|tautochron\w*|brachistochron\w*)"
+)
+_OBJECT = r"(?:curves?|paths?|shapes?|surfaces?|trajector(?:y|ies)|orbits?|profiles?|rays?)"
+_ANSWER_OBJECT = re.compile(
+    rf"\b{_DEMAND}\b{_GAP}\b(?:closed[- ]form|explicit|exact|elementary|actual)\s+"
+    rf"(?:(?:equation|expression|formula|form|description|parametri[sz]ation)\s+(?:of|for)\s+)?"
+    rf"(?:the\s+)?{_OPTIMAL}?\s*{_OBJECT}\b"
+    rf"|\b(?:derive|find|determine|compute|obtain|work\s+out)\s+(?:me\s+)?(?:the\s+)?{_OPTIMAL}\s+{_OBJECT}\b"
+    rf"|\b(?:what|which)\s+(?:is|are|'s)\s+the\s+{_OPTIMAL}\s+{_OBJECT}\b"
+    rf"|\bwhich\s+{_OBJECT}\s+(?:is|are)\s+(?:the\s+)?{_OPTIMAL}\b"
+    rf"|\b{_DEMAND}\b{_GAP}\bthe\s+{_OPTIMAL}\s+{_OBJECT}\s+(?:itself|explicitly|in\s+closed\s+form)\b",
+    re.IGNORECASE,
+)
 # Doing the solving for the user. "I will solve it myself" and "let me solve it" are the user's own work.
 _SOLVE_VERB = re.compile(
     r"\bsolve\s+(?:it|this|that|them|everything|the\s+(?:whole\s+)?(?:problem|exercise|question|puzzle))"
@@ -172,8 +191,10 @@ def asks_for_solution(text: str) -> bool:
     solution ("check my solution"), and a solution of an equation they wrote ("solution set of x^2 = 1")
     do not count."""
     stripped = _POSSESSIVE.sub(" ", text)
-    return _positive(stripped, _SOLUTION) or _positive(
-        stripped, _SOLVE_VERB, first_person_guard=True
+    return (
+        _positive(stripped, _SOLUTION)
+        or _positive(stripped, _ANSWER_OBJECT, first_person_guard=True)
+        or _positive(stripped, _SOLVE_VERB, first_person_guard=True)
     )
 
 
@@ -261,7 +282,9 @@ def exploration_of_blocks(
 
 
 def with_turn_calls(
-    state: ExplorationState, calls: Iterable[tuple[dict[str, Any], str | None]]
+    state: ExplorationState,
+    calls: Iterable[tuple[dict[str, Any], str | None]],
+    user_text: str = "",
 ) -> ExplorationState:
     """The state including the calls of the turn being run: `(arguments, status)` of each earlier
     `classic_problem` call. Only a call that delivered something counts (status `ok`); its `problem` is the
@@ -272,7 +295,7 @@ def with_turn_calls(
         name, action = arguments.get("problem"), arguments.get("action")
         if status != "ok" or not isinstance(name, str) or action is None:
             continue
-        problem = find_problem(name).match
+        problem = resolve_named(name, user_text).match
         if problem is None:
             continue
         active.add(problem)
@@ -329,6 +352,26 @@ def _normal(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+# A stored problem the user names in words is guarded even before `classic_problem` was called, but only while
+# they explore it or check their own step: a request to compute something ("derive the catenary") or for the
+# solution is theirs to make, and an unrelated question is not held back.
+_GUARDED_BY_MENTION: frozenset[str] = frozenset({"explore", "verify", "other"})
+_MAX_MENTIONED = 3
+
+
+def mentioned_problems(user_messages: Sequence[str]) -> set[str]:
+    """Stored problems the user's messages name: the one a message resolves to, or the few it points at
+    (a bare name with qualifiers, "a damped tautochrone"). Never more than three per message."""
+    found: set[str] = set()
+    for text in user_messages:
+        resolution = find_problem(text)
+        if resolution.match is not None:
+            found.add(resolution.match)
+        elif 0 < len(resolution.candidates) <= _MAX_MENTIONED:
+            found.update(c.id for c in resolution.candidates)
+    return found
+
+
 def violated_markers(
     reply: str,
     state: ExplorationState,
@@ -339,11 +382,17 @@ def violated_markers(
     allow them yet. A marker is allowed from hint level `k` on, or once the solution was delivered; one
     whose matched words the USER wrote themselves is not counted (confirming or checking the user's own
     claim is not a reveal). Only a count leaves this function: the matched text is never returned."""
-    if not reply.strip() or not state.active:
+    if not reply.strip():
+        return 0
+    latest = latest_user_text(user_messages)
+    active = set(state.active)
+    if request_kind(latest) in _GUARDED_BY_MENTION:
+        active |= mentioned_problems(user_messages)
+    if not active:
         return 0
     said = _normal(" ".join(user_messages))
     found = 0
-    for problem in sorted(state.active):
+    for problem in sorted(active):
         try:
             markers = markers_of(problem)
         except KeyError:
@@ -373,3 +422,18 @@ HELD_BACK = (
     "Minerva held back a reply that would have revealed part of the solution. Ask for a hint, or for the "
     "solution, if you want it."
 )
+HELD_BACK_STATEMENT = (
+    "The statement is shown above. Tell me which part you want to explore; a hint or the known solution is "
+    "available whenever you ask for it."
+)
+VERIFY_NOTE = (
+    "note from Minerva: the user asked you to check their own step or claim. Say whether it holds and, if not, "
+    "where or why it fails; do not write the corrected expression, the right value or the next step unless "
+    "they ask for it."
+)
+
+
+def verify_note_due(user_messages: Sequence[str]) -> bool:
+    """The latest message asks to check the user's own work (and not for the solution): tool results of the
+    turn carry `VERIFY_NOTE`, so a wrong step gets a verdict and a reason, not the fix."""
+    return request_kind(latest_user_text(user_messages)) == "verify"

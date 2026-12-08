@@ -23,13 +23,12 @@ assumptions:
   - a rotating centre
 definitions:
 - $L=mr^2\dot\theta$ is the (conserved) angular momentum.
-- $u(\theta)=1/r(\theta)$.
 constraints:
 - The curve $r=f(\theta)$ is $C^2$ and is traversed in one direction.
 - $F$ is to be determined only on the range of $r$ the curve covers.
 questions:
-- Which equation connects $F$, $L$ and the orbit $u(\theta)$, with time eliminated?
-- Use it for the two instances. What does the answer say about the dependence on $L$?
+- Find $F(r)$ for a given orbit and angular momentum $L$.
+- Do this for the two instances. What does the answer say about the dependence on $L$?
 - Does the curve determine $F$ uniquely on its range of $r$? What about different values of $L$?
 - For instance (i), how long does the particle take to reach the centre and what is its speed there?
 generalizations:

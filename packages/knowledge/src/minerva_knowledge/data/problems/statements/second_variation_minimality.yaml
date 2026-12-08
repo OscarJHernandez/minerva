@@ -2,10 +2,9 @@ id: second_variation_minimality
 title: When is an extremal a minimum? The second variation
 area: Calculus of variations
 kind: classical
-summary: Decide for which interval lengths the zero function minimizes a quadratic functional, using the
-  second variation.
+summary: Decide for which interval lengths the zero function minimizes a quadratic functional.
 objective: For $J[y]=\int_0^{\ell}(y'^2-y^2)\,dx$ with $y(0)=y(\ell)=0$, decide for which $\ell>0$ the
-  function $y\equiv0$ is a (weak) local minimum, and identify the geometric reason.
+  function $y\equiv0$ is a (weak) local minimum, and explain why.
 setting: Admissible functions are $C^1$ on $[0,\ell]$ with $y(0)=y(\ell)=0$. The function $y\equiv0$ is
   an extremal.
 assumptions:
@@ -25,7 +24,7 @@ constraints:
 - $h(0)=h(\ell)=0$.
 - The Legendre condition $F_{y'y'}>0$ holds.
 questions:
-- Compute $\delta^2J[h]$ and the linear ODE for $h$ that it leads to.
+- Compute $\delta^2J[h]$.
 - For which $\ell$ is $\delta^2J[h]>0$ for all admissible $h\ne0$? For which is it negative somewhere?
   What is special at the borderline?
 - Is $y\equiv0$ then a minimum in the sense of the full functional, not only to second order?
@@ -37,8 +36,7 @@ generalizations:
     for a strong one.
 - title: Variable coefficient
   change: Take $q(x)$ non-constant.
-  caution: The associated linear ODE has no elementary solution in general; its first sign change must
-    be found numerically.
+  caution: The threshold has no closed form in general and must be found numerically.
 references:
 - gelfandfomin1963
 n_hints: 4

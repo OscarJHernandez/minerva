@@ -422,6 +422,42 @@ def find_problem(name: str) -> Resolution:
     return Resolution(match=winner)
 
 
+def variants_named(name: str, exclude: str | None = None) -> list[ProblemSummary]:
+    """The stored problems one of whose phrases (id, title, alias) contains every content word of `name`
+    ("brachistochrone" names the classical, the generalized, the inverse-square and the manifold one).
+    Generic words ("problem", "state") are ignored; a name with no content word names nothing."""
+    query = frozenset(_tokens(name)) - _GENERIC
+    if not query:
+        return []
+    out: list[ProblemSummary] = []
+    for s in _statements().values():
+        if s.id == exclude:
+            continue
+        if any(
+            query <= frozenset(_tokens(p)) for p in (s.id.replace("_", " "), s.title, *s.aliases)
+        ):
+            out.append(_summary(s))
+    return sorted(out, key=lambda x: x.id)
+
+
+def resolve_named(name: str, context: str = "") -> Resolution:
+    """`find_problem(name)`, refined by the user's own words: when `name` resolves to a problem that has
+    variants under the same name and `context` (the user's latest message) identifies one of those variants,
+    that variant is the match ("brachistochrone" with "in an inverse-square field" in the message is the
+    inverse-square brachistochrone, not the classical one). The context never moves a match to a problem
+    that does not share the name."""
+    resolution = find_problem(name)
+    if resolution.match is None or not context.strip():
+        return resolution
+    siblings = {v.id for v in variants_named(name, exclude=resolution.match)}
+    if not siblings:
+        return resolution
+    from_context = find_problem(context).match
+    if from_context in siblings:
+        return Resolution(match=from_context)
+    return resolution
+
+
 def problem_aliases(problem_id: str) -> list[str]:
     """The names a user may call the problem by. Matching keys only: never shown to a model or a user."""
     return list(_statement_file(problem_id).aliases)

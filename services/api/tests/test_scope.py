@@ -12,13 +12,16 @@ from minerva_api.agent.exploration_tools import ExplorationArgs
 from minerva_api.agent.loop import AgentLimits, run_agent
 from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.scope import (
-    HELD_BACK,
+    HELD_BACK_STATEMENT,
+    VERIFY_NOTE,
     ExplorationState,
     asks_for_hint,
     asks_for_references,
     asks_for_solution,
     exploration_of_blocks,
+    mentioned_problems,
     request_kind,
+    verify_note_due,
     violated_markers,
     with_turn_calls,
 )
@@ -29,7 +32,12 @@ from minerva_engine import Engine
 from minerva_engine.notation.models import InputCode
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
-from minerva_knowledge.problems import disclosure_markers, list_problems
+from minerva_knowledge.problems import (
+    disclosure_markers,
+    list_problems,
+    resolve_named,
+    variants_named,
+)
 
 FAST = AgentLimits(retry_delay_seconds=0)
 BRACH = "brachistochrone_classical"
@@ -395,7 +403,7 @@ def test_a_reply_that_reveals_is_asked_again_once(base: ToolContext) -> None:
 def test_a_reply_that_still_reveals_is_replaced(base: ToolContext) -> None:
     llm = ReplayLLM([STATEMENT, say("It is a cycloid."), say("Yes, a cycloid indeed.")])
     msg, events = run(llm, base, EXPLORE)
-    assert shown(events) == HELD_BACK
+    assert shown(events) == HELD_BACK_STATEMENT  # the card already shows the statement: say so
     assert "cycloid" not in str(msg["debug"])
     assert [e for e in msg["debug"]["events"] if e["event"] == "agent.disclosure"][-1][
         "held_as"
@@ -438,3 +446,124 @@ def test_exploration_group_loads_for_problem_talk_only() -> None:
     assert "exploration" in groups_in_text("Is the hanging chain a catenary?")
     assert "exploration" not in groups_in_text("explore the data in this table")
     assert "exploration" not in groups_in_text("Simplify (x^2-1)/(x-1)")
+
+
+# --- live QA, 2026-12-08: variants, answer requests, gate text, leaks without a tool call, verify ------------------
+INV_SQ = "brachistochrone_inverse_square"
+INV_SQ_ASK = (
+    "In the brachistochrone with an inverse-square attracting centre, give me the closed-form equation of "
+    "the quickest curve as an elementary function."
+)
+
+
+def test_a_bare_name_takes_the_variant_the_user_named() -> None:
+    assert INV_SQ in {v.id for v in variants_named("brachistochrone")}
+    assert resolve_named("brachistochrone", INV_SQ_ASK).match == INV_SQ
+    # without qualifiers, or with an unrelated message, the bare name keeps its problem
+    assert resolve_named("brachistochrone", "State the brachistochrone.").match == BRACH
+    # the context never moves the match to a problem of another name
+    assert (
+        resolve_named("brachistochrone", "the tautochrone in an inverse-square field").match
+        == BRACH
+    )
+
+
+def test_the_tool_states_the_named_variant_and_lists_the_others(base: ToolContext) -> None:
+    out = execute(
+        "classic_problem",
+        {"action": "statement", "problem": "brachistochrone"},
+        ctx_for(base, INV_SQ_ASK),
+    )
+    assert out.status == "ok" and out.card.data["problem"] == INV_SQ
+    plain = execute(
+        "classic_problem",
+        {"action": "statement", "problem": "brachistochrone"},
+        ctx_for(base, "State the brachistochrone."),
+    )
+    assert plain.card.data["problem"] == BRACH
+    assert "Other stored problems under this name" in plain.for_model
+    assert "never say one of these is not stored" in plain.for_model
+    assert "do not retype it" in plain.for_model
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        INV_SQ_ASK,
+        "what is the optimal curve?",
+        "which curve is the fastest?",
+        "show me the explicit curve",
+        "Derive the brachistochrone curve.",
+        "can you find the fastest path",
+    ],
+)
+def test_asking_for_the_answer_object_is_a_solution_request(text: str) -> None:
+    assert request_kind(text) == "solve"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "write the equation of motion",
+        "write the descent-time integral, do not evaluate it",
+        "don't tell me the optimal curve",
+        "I want to find the optimal curve myself",
+        "check the equation of the curve I found",
+        "is my curve the fastest?",
+        "let me find the fastest path",
+        "I will derive the brachistochrone curve",
+    ],
+)
+def test_look_alikes_of_the_answer_object_are_not(text: str) -> None:
+    assert request_kind(text) != "solve"
+
+
+def test_a_refusal_card_shows_the_user_no_gate_instruction(base: ToolContext) -> None:
+    for action, text in (
+        ("solution", "Tell me about it"),
+        ("hint", "Tell me about it"),
+        ("references", "hi"),
+    ):
+        out = execute("classic_problem", {"action": action, "problem": BRACH}, ctx_for(base, text))
+        assert out.status == "not_requested"
+        shown_to_user = out.card.data["message"]
+        assert "Do not" not in shown_to_user and "available" in shown_to_user.lower(), action
+        assert out.for_model.startswith("not shown: the user's latest message")
+
+
+def test_a_named_problem_is_guarded_before_any_tool_call() -> None:
+    assert BRACH in mentioned_problems(["Let's explore the brachistochrone problem."])
+    state = ExplorationState()
+    reveal = "The answer is a cycloid."
+    assert (
+        violated_markers(reveal, state, ["Explore the brachistochrone."], disclosure_markers) >= 1
+    )
+    assert (
+        violated_markers(
+            reveal, state, ["Is my step for the brachistochrone right?"], disclosure_markers
+        )
+        >= 1
+    )
+    # computing or asking for the solution is the user's call; an unrelated chat is not guarded
+    assert (
+        violated_markers(reveal, state, ["Derive the brachistochrone curve."], disclosure_markers)
+        == 0
+    )
+    assert (
+        violated_markers(
+            reveal, state, ["Show me the solution of the brachistochrone."], disclosure_markers
+        )
+        == 0
+    )
+    assert violated_markers(reveal, state, ["Hello"], disclosure_markers) == 0
+
+
+def test_a_check_of_the_users_step_gets_the_verdict_note(base: ToolContext) -> None:
+    assert verify_note_due(["Is my first integral right? I got F - y' F_{y'} = -1/sqrt(y)"])
+    assert not verify_note_due(["Show me the solution"])
+    llm = ReplayLLM(
+        [call("check_identity", {"equation": "x^2 - 1 = (x-1)(x+1)"}), say("It holds.")]
+    )
+    run(llm, base, "Can you check whether my step x^2 - 1 = (x-1)(x+1) is right?")
+    tool_messages = [m for m in llm.seen[-1] if m.get("role") == "tool"]
+    assert tool_messages and VERIFY_NOTE in tool_messages[-1]["content"]

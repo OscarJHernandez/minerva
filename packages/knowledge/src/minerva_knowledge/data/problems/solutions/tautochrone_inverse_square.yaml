@@ -37,7 +37,7 @@ markers:
   first_allowed: 3
 - pattern: fractional
   first_allowed: solution
-- pattern: quadratic|harmonic|\bs\^2|s\^\{2\}
+- pattern: harmonic|quadratic in (?:the )?(?:arclength|s)\b|\bs\^2|s\^\{2\}
   first_allowed: solution
 - pattern: elliptic
   first_allowed: solution

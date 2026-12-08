@@ -34,8 +34,7 @@ constraints:
 - $\ell[y]=\ell$ with $\ell>2d$ given.
 - Shapes are graphs; overhanging configurations are excluded.
 questions:
-- Pose the problem as a constrained variational problem. What does the constraint add to the Euler-Lagrange
-  equation?
+- Pose the problem mathematically.
 - Find the extremals and show how $\ell$ and $d$ determine their parameters.
 - For given $\ell>2d$, how many equilibria of this form exist?
 - What is the tension in the chain at each point, and how does its horizontal component behave?

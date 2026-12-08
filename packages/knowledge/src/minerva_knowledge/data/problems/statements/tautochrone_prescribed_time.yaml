@@ -32,8 +32,7 @@ constraints:
 - Along an admissible curve $ds\ge dy$ (arclength cannot grow slower than height).
 - The function $s$ must be $0$ at $y=0$ and finite for $0\le y\le H$.
 questions:
-- What integral relation connects $T$ and $s'(y)$, and how can it be inverted to give $s'(y)$ in terms
-  of $T$?
+- How is $T(h)$ determined by the curve, and how can the curve be recovered from $T$?
 - What necessary condition must $T$ satisfy for an admissible curve to exist?
 - Take $T(h)=k\,h^{\alpha}$ with $k>0$. For which $\alpha$ does a curve exist near $O$, and what happens
   at the boundary values of $\alpha$?

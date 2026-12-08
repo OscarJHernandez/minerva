@@ -32,7 +32,6 @@ constraints:
 - The curve may be parametrized as a graph over $x$ only if you check that this loses nothing.
 questions:
 - Write $\mathcal T[\gamma]$ as a functional. What is the speed at depth $y$?
-- Find the curves that make $\mathcal T$ stationary. Is there a quantity that stays constant along them?
 - For which $B$ is the straight segment from $A$ to $B$ not the fastest path? Does the optimal curve ever
   descend below $B$?
 - How does the minimal time depend on $B$, and is the minimizer unique?
@@ -43,8 +42,8 @@ generalizations:
     stationary curve must be rechecked.
 - title: Other potentials
   change: Replace uniform gravity by another conservative field.
-  caution: The first integral used in the uniform case may disappear; existence of a minimizer is not
-    guaranteed in general.
+  caution: The structure of the stationary curves may change; existence of a minimizer is not guaranteed
+    in general.
 references:
 - gemmer2009
 n_hints: 4

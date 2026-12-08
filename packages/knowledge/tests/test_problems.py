@@ -332,3 +332,18 @@ def test_find_problem_reads_statements_only(monkeypatch: pytest.MonkeyPatch) -> 
     P.find_problem("tautochrone")
     P.clear_caches()
     assert seen and all("/statements/" in p for p in seen)
+
+
+def test_bertrand_markers_catch_the_answer_pair_not_one_force_law() -> None:
+    markers = P.disclosure_markers("closed_orbits_central_force")
+
+    def hit(text: str) -> bool:
+        return any(m.search(text) for m in markers)
+
+    assert not hit("Consider a $1/r$ potential and study its nearly circular orbits.")
+    assert not hit("The oscillation is harmonic for small amplitudes.")
+    assert not hit("Why must the effective potential $L^2/(2mr^2)$ have a minimum?")
+    assert hit("only the Kepler 1/r and the harmonic r^2 potentials")
+    assert hit("The answer is the inverse-square force and Hooke's law.")
+    assert hit("Only the Kepler and Hooke laws close every orbit.")
+    assert hit("This is Bertrand's theorem.")
