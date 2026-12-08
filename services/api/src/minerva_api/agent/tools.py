@@ -901,6 +901,10 @@ class IntegrateArgs(SimplifyArgs):
         description="The USER's claimed value (LaTeX), checked.",
     )
     convergence_only: bool = Field(default=False, description="The user asks only if it converges.")
+    bound_order: Literal["lower_lt_upper", "upper_lt_lower"] | None = Field(
+        default=None,
+        description="Only if the USER stated which bound is smaller. Never infer.",
+    )
 
 
 class IdentitiesArgs(SimplifyArgs):
@@ -1807,6 +1811,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         kind=args.kind,
         target=args.target,
         verdict_only=args.convergence_only,
+        bound_order=args.bound_order,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1837,13 +1842,18 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
             else ""
         )
         + "".join(f"condition: ${c}$; " for c in result.conditions_latex)
+        + "".join(
+            f"HOLDS ONLY GIVEN ${g.latex}$, the order of the bounds the user stated (a premise Minerva "
+            "did not check); say so and quote, never state it as unconditional; "
+            for g in result.given
+        )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
         + _strategy_text(result)
     )
     pv = (
-        result.integral_kind == "principal_value"
-    )  # a principal value is quoted, never `known_latex`
+        result.integral_kind == "principal_value" or result.evidence == "conditional"
+    )  # a principal value or a result given a premise is quoted, never `known_latex`
     known = [
         x
         for x in (result.input_latex, result.notation_latex, None if pv else result.result_latex)
@@ -1856,6 +1866,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         and result.result_kind == "closed_form"
         and result.notation_latex
         and result.result_latex
+        and result.evidence != "conditional"
     ):
         # The equation the tool verified (quadrature of this integral against this value), written out. The
         # integral alone is the user's input and stays quoted; the value alone is not a statement about it.
@@ -1885,6 +1896,8 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
         or result.parameter is not None
         or result.leibniz is not None
         or result.integral_kind == "principal_value"
+        or result.evidence
+        == "conditional"  # holds given the user's premise: not evidence for a claim
         or result.claim_verdict is not None
         or not checked
         or not result.input_latex

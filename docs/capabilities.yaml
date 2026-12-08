@@ -86,7 +86,8 @@
 #   integrate    input, variable, lower, upper (numbers, oo, or expressions in declared parameters), assumptions,
 #                strategy (auto | a technique name; leave out for SymPy's route first), parameter (differentiate the
 #                definite integral with respect to it, Leibniz rule), kind (improper | principal_value: only as the
-#                user said it), target (the user's claimed value, checked, never revealed)
+#                user said it), target (the user's claimed value, checked, never revealed), bound_order
+#                (lower_lt_upper | upper_lt_lower: the order of symbolic bounds, only as the user stated it)
 #   entry        entry [handbook entry id]
 #   read_formulas formulas [LaTeX strings, as a vision model would transcribe them]
 #   substitute   input, relations [LaTeX `left = right`], order (given | simultaneous), assumptions
@@ -3214,6 +3215,18 @@ capabilities:
         lower: "a"
         upper: "L"
         assumptions: { a: [real], L: [real] }
+      - id: definite-bound-order-stated
+        title: The order of the bounds, when you state it, is a premise of the result
+        note: >-
+          Assumptions state signs only, so r_1 < r_0 cannot be declared. If you say it, the value holds given it:
+          Minerva does not check it, samples only parameters in that order, and says so.
+        op: integrate
+        input: '\frac{1}{r^{2}}'
+        variable: r
+        lower: "r_1"
+        upper: "r_0"
+        bound_order: lower_lt_upper
+        assumptions: { r_0: [positive], r_1: [positive] }
       - id: leibniz-moving-bound
         title: Differentiating under the integral sign with a moving bound
         op: integrate

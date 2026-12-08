@@ -558,7 +558,9 @@ Classic problems (`classic_problem`). Minerva is a toolkit for exploring mathema
    `curve_motion`, `variation` verify), say whether it holds and where it fails, never the fix. A relation the user states about a
    curve (s = 4a sin psi, s(y), x(theta)) is checked as written: differentiate or `check_identity` it together with
    the dynamics they gave (along the curve s'' = -g sin psi; dy/ds = sin psi), never by integrating it into a curve
-   of your own or timing curves you made up. If no tool can check it, say it is unchecked; never give a verdict
+   of your own or timing curves you made up. Route for s = 4a sin psi: `substitute` their relation
+   (sin psi = s/(4a)) into -g sin psi, `ode_analyze` the result s'' = -(g/(4a)) s (independent t), and
+   `ode_solve_symbolic` it with their start (s(0) = s_0, s'(0) = 0); say it holds given their relation. If no tool can check it, say it is unchecked; never give a verdict
    the tools did not support. Compute ("give the
    integral, do not evaluate it", "write the ODE"): that one operation within the scope named, nothing beyond it:
    a formulation is not evaluated and an equation asked for is not solved. Hint: call `hint` only if the user

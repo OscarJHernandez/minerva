@@ -116,6 +116,13 @@ class LeibnizReport(BaseModel):
     verification: FiniteDifferenceVerification
 
 
+class OrderPremise(BaseModel):
+    """The user's stated order of two bounds, carried by a result that needed it."""
+
+    latex: str  # e.g. `r_{1} < r_{0}`
+    stated_by: Literal["user"] = "user"
+
+
 class IntegrateResult(InputAware):
     status: Status
     input_latex: str | None = None
@@ -151,6 +158,10 @@ class IntegrateResult(InputAware):
     improper: ImproperReport | None = None
     claimed_latex: str | None = None
     claim_verdict: ClaimVerdict | None = None
+    # A bound order the USER stated (`bound_order`), used because the assumptions cannot decide it: the result then
+    # holds only given that relation (`evidence == "conditional"`), which Minerva never checks.
+    evidence: Literal["conditional"] | None = None
+    given: list[OrderPremise] = Field(default_factory=list)
 
 
 def _fail(status: Status, message: str, **extra: object) -> IntegrateResult:
@@ -280,8 +291,26 @@ def _bound(text: str, data: ExpressionInput, limits: Limits) -> sp.Expr:
     return value
 
 
+BOUND_ORDERS = ("lower_lt_upper", "upper_lt_lower")
+
+
+def order_relation(lower: sp.Expr, upper: sp.Expr, order: str) -> tuple[sp.Expr, sp.Expr]:
+    """(smaller, larger) bound for a stated order."""
+    return (lower, upper) if order == "lower_lt_upper" else (upper, lower)
+
+
+def order_premise_latex(lower: sp.Expr, upper: sp.Expr, order: str) -> str:
+    small, large = order_relation(lower, upper, order)
+    return f"{to_latex(small)} < {to_latex(large)}"
+
+
 def bound_conditions(
-    lower: sp.Expr, upper: sp.Expr, var: sp.Symbol, *, always: bool = False
+    lower: sp.Expr,
+    upper: sp.Expr,
+    var: sp.Symbol,
+    *,
+    always: bool = False,
+    order: str | None = None,
 ) -> tuple[Status, str, list[str]] | None:
     """Why symbolic bounds cannot be used as given, or None when they can.
 
@@ -289,6 +318,10 @@ def bound_conditions(
     the order of the two bounds must be decided by them: the interval is what quadrature samples
     and what convergence and continuity are judged on. Numeric bounds are not checked here unless
     `always` (they were accepted as they are before symbolic bounds existed).
+
+    `order` is a relation the USER stated (`bound_order`): it stands in for the order only where the
+    assumptions leave it undecided, and an order the assumptions decide the other way is refused.
+    It is a premise, never inferred, and the caller must carry it on the result.
     """
     if var in lower.free_symbols or var in upper.free_symbols:
         return (
@@ -310,14 +343,30 @@ def bound_conditions(
     gap = upper - lower
     if not (gap.is_extended_nonnegative or gap.is_extended_nonpositive):
         gap = sp.simplify(gap)
-    if not (gap.is_extended_nonnegative or gap.is_extended_nonpositive):
+    decided = gap.is_extended_nonnegative or gap.is_extended_nonpositive
+    if order is not None:
+        if order not in BOUND_ORDERS:
+            return (Status.PARSE_ERROR, "Unknown bound order.", [])
+        wants_up = order == "lower_lt_upper"
+        if (wants_up and gap.is_extended_nonpositive) or (
+            not wants_up and gap.is_extended_nonnegative
+        ):
+            return (
+                Status.CONDITIONS_NOT_SATISFIED,
+                "The bound order you stated contradicts the declared assumptions, which decide the "
+                "opposite order (or equal bounds).",
+                [order_premise_latex(lower, upper, order)],
+            )
+        return None
+    if not decided:
         return (
             Status.CONDITIONS_NOT_SATISFIED,
             "The order of the bounds cannot be decided from the declared assumptions: it needs "
             f"{to_latex(lower)} \\le {to_latex(upper)} (or the reverse). Assumptions state signs only, so "
             "declare signs under which the order follows (for example that one bound is positive and "
-            "the other is zero), or write the upper bound as the lower bound plus a new symbol declared "
-            "positive, and try again.",
+            "the other is zero), or, if the order is a fact you know, state it with `bound_order` (it is "
+            "then a premise of yours, never checked), or write the upper bound as the lower bound plus a "
+            "new symbol declared positive, and try again.",
             [f"{to_latex(lower)} \\le {to_latex(upper)}"],
         )
     return None
@@ -340,8 +389,12 @@ def check_definite(
     *,
     deadline: float,
     seed: int = 20260101,
+    order: str | None = None,
 ) -> QuadratureVerification:
-    """Compare `value` with adaptive quadrature of `f`, at sampled parameter values."""
+    """Compare `value` with adaptive quadrature of `f`, at sampled parameter values.
+
+    `order` (a stated `bound_order`) restricts the sampled parameters to points where the bounds
+    are in that order; it never relaxes any other requirement."""
     if contains_indexed(f) or contains_indexed(value):
         return QuadratureVerification(
             passed=False,
@@ -349,7 +402,7 @@ def check_definite(
         )
     if lower.free_symbols or upper.free_symbols:
         return _check_definite_symbolic_bounds(
-            f, var, lower, upper, value, deadline=deadline, seed=seed
+            f, var, lower, upper, value, deadline=deadline, seed=seed, order=order
         )
     params = sorted((f.free_symbols | value.free_symbols) - {var}, key=lambda s: s.name)
     rng = random.Random(seed)  # noqa: S311 - deterministic sampling, not cryptographic
@@ -399,6 +452,7 @@ def _check_definite_symbolic_bounds(
     *,
     deadline: float,
     seed: int,
+    order: str | None = None,
 ) -> QuadratureVerification:
     """`check_definite` when a bound depends on parameters: stricter than with numeric bounds.
 
@@ -421,6 +475,10 @@ def _check_definite_symbolic_bounds(
             values = {p: _sample(p, rng) for p in params}
             try:
                 lo, hi = lower.xreplace(values), upper.xreplace(values)
+                if order is not None:
+                    small, large = order_relation(lo, hi, order)
+                    if not bool(large > small):
+                        continue  # outside the user's stated order: not a point of the claim
                 a, b = _mp(lo), _mp(hi)
                 want = complex(value.xreplace(values).evalf(QUAD_DPS))
                 fn = sp.lambdify(var, f.xreplace(values), "mpmath")
@@ -488,6 +546,7 @@ def definite_value(
     notation: str,
     base: dict[str, object],
     deadline: float,
+    order: str | None = None,
 ) -> tuple[sp.Expr | None, IntegrateResult]:
     """A verified definite integral as an expression, with the full result.
 
@@ -530,7 +589,7 @@ def definite_value(
             "divergence, so it shows no value.",
             **common,
         )
-    check = check_definite(f, symbol, lower, upper, value, deadline=deadline)
+    check = check_definite(f, symbol, lower, upper, value, deadline=deadline, order=order)
     if not check.passed:
         return None, _fail(
             Status.NOT_VERIFIED,
@@ -545,14 +604,27 @@ def definite_value(
             numeric = str(sp.N(value, 15))
         except (TypeError, ValueError):
             numeric = None
+    premise: dict[str, object] = {}
+    notes = ["Checked against numerical quadrature, not against an antiderivative."]
+    message = "Integrated with SymPy; the value was verified by independent quadrature."
+    if order is not None:
+        text = order_premise_latex(lower, upper, order)
+        premise = {"evidence": "conditional", "given": [OrderPremise(latex=text)]}
+        notes.append(
+            f"Holds given ${text}$, the order of the bounds that you stated: the declared assumptions "
+            "cannot decide it and Minerva did not check it. Quadrature sampled only parameters with "
+            "that order."
+        )
+        message = f"Holds given {text} (your premise); the value was verified by independent quadrature there."
     return value, IntegrateResult(
         status=Status.OK,
         result_latex=to_latex(value),
         result_text=str(value),
         numeric=numeric,
         quadrature=check,
-        notes=["Checked against numerical quadrature, not against an antiderivative."],
-        message="Integrated with SymPy; the value was verified by independent quadrature.",
+        notes=notes,
+        message=message,
+        **premise,
         **common,
     )
 
@@ -566,10 +638,11 @@ def _definite(
     notation: str,
     base: dict[str, object],
     deadline: float,
+    order: str | None = None,
 ) -> IntegrateResult:
-    return definite_value(f, symbol, lower, upper, notation=notation, base=base, deadline=deadline)[
-        1
-    ]
+    return definite_value(
+        f, symbol, lower, upper, notation=notation, base=base, deadline=deadline, order=order
+    )[1]
 
 
 def _integrate_direct(
@@ -578,8 +651,9 @@ def _integrate_direct(
     limits: Limits,
     lower: str | None = None,
     upper: str | None = None,
+    bound_order: str | None = None,
 ) -> IntegrateResult:
-    """SymPy's own route, verified. The original `integrate`, unchanged."""
+    """SymPy's own route, verified. The original `integrate`; `bound_order` is the user's premise."""
     from .ops import parse_expression  # local import: ops imports this module
 
     started = time.monotonic()
@@ -607,10 +681,12 @@ def _integrate_direct(
             **base,
         )
     if low is not None and high is not None:
-        problem = bound_conditions(low, high, symbol)
+        problem = bound_conditions(low, high, symbol, order=bound_order)
         if problem is not None:
             status, message, conditions = problem
             return _fail(status, message, conditions_latex=conditions, **base)
+        # the premise is used only where the assumptions leave the order open
+        needs = bound_order is not None and bound_conditions(low, high, symbol) is not None
         return _definite(
             f,
             symbol,
@@ -619,6 +695,7 @@ def _integrate_direct(
             notation=str(to_latex(sp.Integral(f, (symbol, low, high)))),
             base=base,
             deadline=deadline,
+            order=bound_order if needs else None,
         )
     notation = str(to_latex(sp.Integral(f, symbol)))
 
@@ -748,6 +825,7 @@ def integrate(
     kind: IntegralKind | None = None,
     target: str | None = None,
     verdict_only: bool = False,
+    bound_order: str | None = None,
 ) -> IntegrateResult:
     """Improper integrals first (`improper.gate`: singular points, infinite ends, principal value), then the ordinary
     routes (`_integrate_routes`), whose result carries the convergence report when there is one."""
@@ -757,6 +835,20 @@ def integrate(
         return _fail(
             Status.PARSE_ERROR,
             "A claimed value or a convergence question needs a definite integral (both bounds).",
+        )
+    if bound_order is not None:
+        return _integrate_ordered(
+            data,
+            variable,
+            limits,
+            lower,
+            upper,
+            bound_order,
+            strategy,
+            parameter,
+            kind,
+            target,
+            verdict_only,
         )
     report: ImproperReport | None = None
     if lower is not None and upper is not None and parameter is None:
@@ -822,6 +914,62 @@ def integrate(
             f"decided. {_declare_hint(report.reason)} and ask again."
         )
     return result
+
+
+def _integrate_ordered(
+    data: ExpressionInput,
+    variable: str,
+    limits: Limits,
+    lower: str | None,
+    upper: str | None,
+    bound_order: str,
+    strategy: str | None,
+    parameter: str | None,
+    kind: IntegralKind | None,
+    target: str | None,
+    verdict_only: bool,
+) -> IntegrateResult:
+    """A definite integral whose bound order is the USER's premise (`bound_order`).
+
+    Only where the declared assumptions leave the order undecided: if they decide it (and agree) the
+    ordinary routes run unchanged and the result carries no premise. Only SymPy's direct route runs
+    with a premise: the strategies and the convergence analysis sample or reason about the interval
+    without knowing the order, so they are not used, and a request that needs them is refused.
+    """
+    if bound_order not in BOUND_ORDERS:
+        return _fail(Status.PARSE_ERROR, "`bound_order` is lower_lt_upper or upper_lt_lower.")
+    if lower is None or upper is None:
+        return _fail(Status.PARSE_ERROR, "`bound_order` needs both bounds.")
+    if (
+        parameter is not None
+        or strategy is not None
+        or kind is not None
+        or target is not None
+        or verdict_only
+    ):
+        return _fail(
+            Status.PARSE_ERROR,
+            "`bound_order` cannot be combined with parameter, strategy, kind, target or "
+            "convergence_only: ask for the plain value first.",
+        )
+    from .ops import parse_expression
+
+    try:
+        parse_expression(data, limits)
+        symbol = Builder(data.assumptions, limits).symbol(variable)
+        low, high = _bound(lower, data, limits), _bound(upper, data, limits)
+    except MinervaMathError:
+        return _integrate_direct(data, variable, limits, lower, upper)  # reports the parse problem
+    undecided = bound_conditions(low, high, symbol) is not None
+    contradicted = bound_conditions(low, high, symbol, order=bound_order) is not None
+    if not undecided and not contradicted:
+        return integrate(
+            data, variable, limits, lower, upper
+        )  # decided by the assumptions: no premise
+    # The improper gate is not run (it samples without the order): a singularity inside the interval
+    # shows as unreliable quadrature, which counts as no agreement. A contradiction is reported by the
+    # direct route's bound check.
+    return _integrate_direct(data, variable, limits, lower, upper, bound_order)
 
 
 def _declare_hint(reason: str) -> str:

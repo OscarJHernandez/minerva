@@ -10920,7 +10920,35 @@
           ],
           "checks": [],
           "notes": [
-            "The order of the bounds cannot be decided from the declared assumptions: it needs a \\le L (or the reverse). Assumptions state signs only, so declare signs under which the order follows (for example that one bound is positive and the other is zero), or write the upper bound as the lower bound plus a new symbol declared positive, and try again."
+            "The order of the bounds cannot be decided from the declared assumptions: it needs a \\le L (or the reverse). Assumptions state signs only, so declare signs under which the order follows (for example that one bound is positive and the other is zero), or, if the order is a fact you know, state it with `bound_order` (it is then a premise of yours, never checked), or write the upper bound as the lower bound plus a new symbol declared positive, and try again."
+          ]
+        },
+        {
+          "id": "definite-bound-order-stated",
+          "title": "The order of the bounds, when you state it, is a premise of the result",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{r^{2}}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "r_0 positive; r_1 positive",
+          "outputs": [
+            {
+              "label": "Value",
+              "latex": "\\frac{1}{r_{1}} - \\frac{1}{r_{0}}"
+            }
+          ],
+          "checks": [
+            "quadrature at 8/8 parameter points"
+          ],
+          "notes": [
+            "Holds given $r_{1} < r_{0}$ (your stated order).",
+            "Holds given r_{1} < r_{0} (your premise); the value was verified by independent quadrature there.",
+            "Assumptions state signs only, so r_1 < r_0 cannot be declared. If you say it, the value holds given it: Minerva does not check it, samples only parameters in that order, and says so."
           ]
         },
         {

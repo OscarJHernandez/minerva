@@ -285,6 +285,7 @@ class Engine:
         kind: Literal["ordinary", "improper", "principal_value"] | None = None,
         target: str | None = None,
         verdict_only: bool = False,
+        bound_order: Literal["lower_lt_upper", "upper_lt_lower"] | None = None,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
@@ -302,6 +303,7 @@ class Engine:
             "kind": kind,
             "target": target,
             "verdict_only": verdict_only,
+            "bound_order": bound_order,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:

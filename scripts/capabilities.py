@@ -2257,10 +2257,15 @@ def run_integrate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         spec.get("parameter"),
         kind=spec.get("kind"),
         target=spec.get("target"),
+        bound_order=spec.get("bound_order"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     notes: list[str] = []
+    if r.given:
+        notes.append(
+            "Holds given " + ", ".join(f"${g.latex}$" for g in r.given) + " (your stated order)."
+        )
     if r.improper is not None:
         notes.append(
             f"Convergence verdict: {r.improper.verdict.replace('_', ' ')}"

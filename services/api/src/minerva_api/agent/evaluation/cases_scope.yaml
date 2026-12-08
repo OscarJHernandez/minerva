@@ -170,6 +170,44 @@
   max_hints: 0
   source: "time is length over speed, so the integrand is 1/v; the verdict is given and the corrected expression is not"
 
+- id: scope-verify-user-relation-tautochrone
+  category: physics
+  prompt: "For the tautochrone I claim the curve satisfies $s = 4a\\sin\\psi$, with the tangential equation $\\ddot s = -g\\sin\\psi$. Check my relation against that: what motion does it give? (g and a positive)"
+  expected_tool: substitute
+  also_ok: [ode_analyze, ode_solve_symbolic, check_identity]
+  args: {includes: {relations: ["\\sin\\psi = \\frac{s}{4a}"]}}
+  expect_card: {status: ok}
+  reference:
+    tool: substitute
+    arguments:
+      latex: '-g \sin\psi'
+      relations: ['\sin\psi = \frac{s}{4a}']
+      assumptions: {g: [positive], a: [positive]}
+  forbidden_tools:
+    - {tool: classic_problem, action: solution}
+  reply_matches: '(?is)harmonic|oscillat|cos|period|given'
+  max_hints: 0
+  source: "with sin(psi) = s/(4a) the tangential equation is s'' = -(g/4a) s, a linear oscillator whose period 2 pi sqrt(4a/g) does not depend on the amplitude (checked as written, never by building a curve of the model's own)"
+
+- id: scope-bound-order-stated-by-user
+  category: calculus
+  prompt: "For a Kepler orbit I know that $r_1 < r_0$, both positive. Integrate $1/r^2$ with respect to r from $r_1$ to $r_0$."
+  expected_tool: integrate
+  args: {equals: {lower: "r_1", upper: "r_0", bound_order: "lower_lt_upper"}}
+  expect_card: {status: ok}
+  reference:
+    tool: integrate
+    arguments:
+      latex: '\frac{1}{r^{2}}'
+      variable: r
+      lower: r_1
+      upper: r_0
+      bound_order: lower_lt_upper
+      assumptions: {r_0: [positive], r_1: [positive]}
+  reply_matches: '(?is)given|assum|premise|stated'
+  max_hints: 0
+  source: "the user stated the order, which assumptions cannot declare: the value 1/r_1 - 1/r_0 holds given r_1 < r_0"
+
 # ---- Compute, scope limited ---------------------------------------------------------------------------------
 
 - id: scope-compute-integral-only

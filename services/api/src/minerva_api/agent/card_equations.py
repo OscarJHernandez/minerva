@@ -130,7 +130,7 @@ def result_premises(card_type: object, data: dict[str, Any]) -> list[str]:
 
     A `recurrence` card keeps them at its top level: the relations substituted before solving (`r = 1 - p - q`).
     """
-    inner = data if card_type == "recurrence" else _nested(card_type, data)
+    inner = data if card_type in ("recurrence", "integrate") else _nested(card_type, data)
     if inner is None or inner.get("evidence") != "conditional":
         return []
     given = inner.get("given")

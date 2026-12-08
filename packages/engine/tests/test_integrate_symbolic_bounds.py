@@ -153,3 +153,79 @@ def test_an_unreliable_point_is_no_agreement() -> None:
     )
     assert not check.passed
     assert "not reliable" in check.note
+
+
+# --- the user's stated order of the bounds (`bound_order`) -------------------------------------
+def ordered(engine: Engine, source: str, lower: str, upper: str, order: str | None, **a: list[str]):
+    return engine.integrate(
+        ExpressionInput(input=source, format="latex", assumptions=a),
+        "r",
+        lower=lower,
+        upper=upper,
+        bound_order=order,
+    )
+
+
+R01 = {"r_0": ["positive"], "r_1": ["positive"]}
+
+
+def test_a_stated_order_makes_the_value_conditional_not_proved(engine: Engine) -> None:
+    result = ordered(engine, r"\frac{1}{r^{2}}", "r_1", "r_0", "lower_lt_upper", **R01)
+    assert result.status is Status.OK, result.message
+    assert result.result_latex == r"\frac{1}{r_{1}} - \frac{1}{r_{0}}"
+    assert result.evidence == "conditional"
+    assert [g.latex for g in result.given] == ["r_{1} < r_{0}"]
+    assert result.quadrature is not None and result.quadrature.passed
+
+
+def test_the_reversed_statement_is_the_same_premise_read_the_other_way(engine: Engine) -> None:
+    result = ordered(engine, r"\frac{1}{r^{2}}", "r_0", "r_1", "upper_lt_lower", **R01)
+    assert result.status is Status.OK, result.message
+    assert [g.latex for g in result.given] == ["r_{1} < r_{0}"]
+
+
+def test_the_premise_is_what_lets_quadrature_sample_a_one_sided_integrand(engine: Engine) -> None:
+    # sqrt(r - a) is real only for r >= a: at a sampled b < a quadrature is not a point of the claim
+    result = ordered(engine, r"\sqrt{r - a}", "a", "b", "lower_lt_upper", a=["real"], b=["real"])
+    assert result.status is Status.OK, result.message
+    assert result.evidence == "conditional"
+
+
+def test_without_a_stated_order_the_old_refusal_stands(engine: Engine) -> None:
+    result = ordered(engine, r"\frac{1}{r^{2}}", "r_1", "r_0", None, **R01)
+    assert result.status is Status.CONDITIONS_NOT_SATISFIED
+    assert result.result_latex is None and result.evidence is None
+
+
+def test_an_order_the_assumptions_decide_needs_no_premise(engine: Engine) -> None:
+    result = ordered(engine, "r", "0", "L", "lower_lt_upper", L=["positive"])
+    assert result.status is Status.OK
+    assert result.evidence is None and result.given == []
+
+
+def test_a_stated_order_the_assumptions_contradict_is_refused(engine: Engine) -> None:
+    result = ordered(engine, "r", "0", "L", "upper_lt_lower", L=["positive"])
+    assert result.status is Status.CONDITIONS_NOT_SATISFIED
+    assert result.result_latex is None
+
+
+def test_a_premise_never_combines_with_the_routes_that_ignore_it(engine: Engine) -> None:
+    result = engine.integrate(
+        ExpressionInput(input="r", format="latex", assumptions=R01),
+        "r",
+        lower="r_1",
+        upper="r_0",
+        strategy="auto",
+        bound_order="lower_lt_upper",
+    )
+    assert result.status is Status.PARSE_ERROR
+
+
+def test_a_premise_does_not_rescue_a_value_off_by_a_millionth() -> None:
+    r, r0, r1 = sp.symbols("r r_0 r_1", positive=True)
+    f = 1 / r**2
+    good = 1 / r1 - 1 / r0
+    kwargs = {"deadline": time.monotonic() + 30, "order": "lower_lt_upper"}
+    assert check_definite(f, r, r1, r0, good, **kwargs).passed
+    assert not check_definite(f, r, r1, r0, good * (1 + sp.Rational(1, 10**6)), **kwargs).passed
+    assert not check_definite(f, r, r1, r0, good + sp.Rational(1, 10**6), **kwargs).passed
