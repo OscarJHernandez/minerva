@@ -49,6 +49,7 @@ from minerva_engine import (
     VectorInput,
     VectorResult,
 )
+from minerva_engine.certified import describe as describe_certified
 from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
@@ -1447,6 +1448,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]
+        if cx.certified is not None and cx.certified.status == "certified":
+            parts.append(describe_certified(cx.certified))
     text = "; ".join(parts) + "; " + result.message
     if result.status.value == "resource_limit" and "too long" in result.message:
         text += " " + TOO_LONG_HINT

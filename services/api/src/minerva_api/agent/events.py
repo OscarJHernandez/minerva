@@ -95,6 +95,7 @@ CheckKind = Literal[
     "numeric",  # independent numeric agreement at sample points
     "quadrature",  # independent adaptive quadrature
     "series_checks",  # coefficients and remainder checked without sympy.series
+    "certified_enclosure",  # an Arb ball excludes 0 at the exact point(s) shown: "certified at these points", never proved
     "structural",  # canonical form of a tensor expression
     "dimensional",  # dimensions only
     "lookup",  # a handbook record: retrieved, not computed

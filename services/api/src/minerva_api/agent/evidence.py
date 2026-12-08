@@ -113,6 +113,12 @@ def measured_verify_ms(card_data: dict[str, Any]) -> int | None:
     return None
 
 
+def _certified_point(data: dict[str, Any]) -> bool:
+    witness = _dict(data.get("counterexample"))
+    certified = _dict(witness.get("certified"))
+    return certified.get("status") == "certified" and certified.get("scope") == "point"
+
+
 def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     """The evidence record of one tool result; `status` is the tool's own status."""
     data = _inner(card_data)
@@ -153,6 +159,15 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         and data.get("verdict") in ("holds_on_all", "fails_on_assignment")
     ):
         check = "symbolic_zero"  # exact substitution of every listed value (finite_domains), never sampling
+    elif (
+        tool in ("check_identity", "check_inequality")
+        and status == "ok"
+        and _certified_point(data)
+        and check != "symbolic_zero"
+    ):
+        # A certified enclosure at the witness point (`certified.py`): stronger than a sampled check, scoped to the
+        # point, and never `symbolic_zero`: the verdict itself is unchanged.
+        check = "certified_enclosure"
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
     if tool == "creative_telescoping" and status == "ok":
