@@ -1,5 +1,12 @@
 """Minerva symbolic computation engine."""
 
+import os as _os
+
+# SymPy picks its integer backend when it is first imported, and python-flint (the certified backend) being
+# installed would switch it to `flint`, which changes factor/solve/poly code paths and every baseline. Pinned to
+# the pure-Python types before any SymPy import in this package; the sandbox child and the API do the same.
+_os.environ["SYMPY_GROUND_TYPES"] = "python"
+
 from .algebraic import AlgebraicReport
 from .approx import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence, SeriesTermEvidence

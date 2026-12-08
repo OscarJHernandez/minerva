@@ -474,6 +474,9 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         upper=payload.get("upper"),
         strategy=payload.get("strategy"),
         parameter=payload.get("parameter"),
+        kind=payload.get("kind"),
+        target=payload.get("target"),
+        verdict_only=bool(payload.get("verdict_only", False)),
     )
     return result.model_dump(mode="json")
 
@@ -675,6 +678,13 @@ def op_check_identity(payload: dict[str, Any]) -> dict[str, Any]:
 # --- is a stated inequality true on the stated domain? --------------------------------
 def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
     from .inequality_check import op_check_inequality as run
+
+    return run(payload)
+
+
+# --- is the step from one equation to another valid on the stated domain? -----------------
+def op_check_equation_step(payload: dict[str, Any]) -> dict[str, Any]:
+    from .equation_step import op_check_equation_step as run
 
     return run(payload)
 
@@ -1087,6 +1097,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "check_claims": op_check_claims,
     "check_identity": op_check_identity,
     "check_inequality": op_check_inequality,
+    "check_equation_step": op_check_equation_step,
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,

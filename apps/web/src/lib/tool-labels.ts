@@ -15,6 +15,8 @@ export const TOOL_LABEL: Record<string, string> = {
   dimensional_analysis: "Looking for dimensionless groups",
   load_tools: "Loading more tools",
   simplify: "Simplifying and verifying",
+  check_equation_step:
+    "Comparing the solutions of your two equations on your domain, exactly (no sampling)",
   check_inequality:
     "Checking the inequality on your domain: a proof, an exact counterexample or a dense sample",
   find_identities: "Checking handbook identities",

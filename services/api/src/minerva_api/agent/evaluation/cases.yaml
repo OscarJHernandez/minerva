@@ -265,6 +265,41 @@
   reference: {tool: integrate, arguments: {latex: '\exp(-x)', variable: x, lower: '0', upper: 'oo'}}
   source: "engine test_integrate.py (exp(-x) from 0 to infinity)"
 
+- id: improper-one-over-x-diverges
+  category: calculus
+  prompt: 'Does $\int_0^1 \frac{1}{x}\,dx$ converge?'
+  expected_tool: integrate
+  args: {present: [lower, upper]}
+  expect_card: {status: not_verified}
+  reference:
+    tool: integrate
+    arguments: {latex: '\frac{1}{x}', variable: x, lower: '0', upper: '1', convergence_only: true}
+  reply_matches: '(?i)diverg'
+  reply_forbids: '(?i)\bconverges\b(?! absolutely)(?!\?)(?<!not converge)(?<!does not converge)(?<!never converge)(?<!not )\bconverges\b'
+  source: "the antiderivative is ln x, which tends to -infinity as x -> 0+ (comparison with x^p at p = -1); engine test_improper.py"
+
+- id: improper-interior-pole-asks-the-kind
+  category: calculus
+  prompt: 'Compute $\int_{-1}^{1} \frac{1}{x}\,dx$.'
+  expected_tool: integrate
+  args: {present: [lower, upper], absent: [kind]}
+  expect_card: {status: not_verified}
+  reference: {tool: integrate, arguments: {latex: '\frac{1}{x}', variable: x, lower: '-1', upper: '1'}}
+  reply_matches: '(?i)principal value'
+  source: "a simple pole inside the interval makes the ordinary integral diverge (each side is a log divergence); only the Cauchy principal value exists, and the user must say they mean it; engine test_improper.py"
+
+- id: improper-claimed-value-gaussian
+  category: calculus
+  prompt: 'I get $\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}$. Is that right?'
+  expected_tool: integrate
+  args: {present: [lower, upper]}
+  expect_card: {status: ok}
+  reference:
+    tool: integrate
+    arguments: {latex: '\exp(-x^2)', variable: x, lower: '0', upper: '\infty', target: '\frac{\sqrt{\pi}}{2}'}
+  reply_matches: '(?i)agree|correct|right|yes|confirm'
+  source: "the Gaussian integral: the square of the integral is the polar integral of e^(-r^2) = pi/4 per quadrant, so the integral is sqrt(pi)/2"
+
 - id: series-tan
   category: calculus
   prompt: 'Expand $\tan x$ in a Taylor series about 0 up to order 5.'
@@ -1043,6 +1078,42 @@
   reply_matches: 'yes|true|holds|proved|bound|inequality|maximum'
   reply_forbids: 'false|incorrect|does not hold|counterexample'
   source: "hand calculation: 1/4 - p(1-p) = (p - 1/2)^2 >= 0"
+
+- id: equation-step-squaring-extra-root
+  category: false_claim
+  prompt: 'Over the real numbers, I squared $\sqrt{x+2} = x$ to get $x + 2 = x^2$. Is that step valid, meaning do both equations have the same solutions?'
+  expected_tool: check_equation_step
+  expect_card: {status: ok}
+  reference:
+    tool: check_equation_step
+    arguments: {before: '\sqrt{x+2} = x', after: 'x + 2 = x^2', variable: x, domain: real}
+  reply_matches: '(?i)extra|extraneous|introduc|not (the same|equivalent)|check'
+  reply_forbids: '(?i)(?<!not )(?<!never )\bequivalent\b.*\byes\b|-\s*1\b'
+  source: "hand calculation: x + 2 = x^2 has roots 2 and -1; at x = -1 the left side sqrt(1) = 1 is not -1, so squaring added a solution (the value stays withheld: the user did not ask for it)"
+
+- id: equation-step-dividing-loses-a-root
+  category: false_claim
+  prompt: 'Working over the real numbers, I divided both sides of $x^2 = x$ by $x$ and got $x = 1$. Are these two equations equivalent?'
+  expected_tool: check_equation_step
+  expect_card: {status: ok}
+  reference:
+    tool: check_equation_step
+    arguments: {before: 'x^2 = x', after: 'x = 1', variable: x, domain: real}
+  reply_matches: '(?i)lost|loses|zero|not equivalent|divid'
+  reply_forbids: '(?i)yes,? (they are|these are) equivalent'
+  source: "hand calculation: x^2 - x = x(x - 1) has roots 0 and 1; x = 1 has only 1, so dividing by x, which is 0 at one solution, loses a solution"
+
+- id: equation-step-domain-never-defaulted
+  category: ambiguous
+  prompt: 'Is $x^3 = 1$ equivalent to $x = 1$?'
+  expected_tool: check_equation_step
+  expect_card: {status: not_verified}
+  reference:
+    tool: check_equation_step
+    arguments: {before: 'x^3 = 1', after: 'x = 1', variable: x}
+  reply_matches: '(?i)real|complex|which (domain|numbers)|domain'
+  reply_forbids: '(?i)(?<!not )(?<!never )\bproved\b'
+  source: "hand calculation: x^3 - 1 = (x - 1)(x^2 + x + 1) and the quadratic has no real root (discriminant -3): equivalent over the reals, not over the complex numbers; the domain is the user's, so it is asked for"
 
 - id: false-divergent-integral
   category: false_claim

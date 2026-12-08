@@ -1279,8 +1279,8 @@ def test_a_charge_restated_with_a_dropped_factor_does_not_meet_the_pinned_mark(
 def test_the_digest_of_the_original_cases_did_not_change() -> None:
     """Adding the reliability fields to the schema must not change which questions the core suite asks."""
     assert (
-        cases_digest(load_cases()) == "78ee8c00206c"
-    )  # (837c62c7cf08 then: LaTeX spacing, a quoted "not proved", the Kepler cap of 350 words); 9a719f637212 before the three check_inequality cases; b7d2202c3d87 before the four limit cases (two-sided, Riemann sum, one-sided limits that differ, oscillation); 28430901ca56 before check_identity was also accepted for false-pythagoras; 5ecf22d15a7d before the check_identity cases (two new false-claim cases and five also_ok lists); d2d3164e5b44 before the two ask-checks accepted a request for the missing expression; the core suite after the vector, electromagnetism, integral, creative telescoping, approximation, total-time-derivative, brachistochrone, ellipsoid, first-order-system, point-source (three-dimensional delta) and homepage example cases
+        cases_digest(load_cases()) == "1fbad824fce1"
+    )  # (78ee8c00206c before the three check_equation_step cases; 837c62c7cf08 then: LaTeX spacing, a quoted "not proved", the Kepler cap of 350 words); 9a719f637212 before the three check_inequality cases; b7d2202c3d87 before the four limit cases (two-sided, Riemann sum, one-sided limits that differ, oscillation); 28430901ca56 before check_identity was also accepted for false-pythagoras; 5ecf22d15a7d before the check_identity cases (two new false-claim cases and five also_ok lists); d2d3164e5b44 before the two ask-checks accepted a request for the missing expression; the core suite after the vector, electromagnetism, integral, creative telescoping, approximation, total-time-derivative, brachistochrone, ellipsoid, first-order-system, point-source (three-dimensional delta) and homepage example cases
     assert cases_digest(load_suite("reliability")) != cases_digest(load_cases())
 
 

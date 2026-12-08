@@ -415,6 +415,71 @@ Decides whether one stated equation holds as an identity under the declared assu
 - **Check:** sampled points 4/4
 - checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size.
 
+### Is this step from one equation to another valid?
+
+*Available in:* chat, HTTP API.
+
+Decides whether two equations have the same solutions on the domain you state (the real numbers, the complex numbers or an interval), and, if not, which way the step fails: `forward_only` (every solution of the first equation solves the second, which can have extra ones, as after squaring), `backward_only` (a solution of the first was lost, as after dividing by something that can be zero), `neither`, or `conditional` on a parameter. It names the reason (squaring, dividing, multiplying, cancelling, a logarithm's domain, a root's sign condition, a root's multiplicity) and the factor you wrote where there is one. This compares the solution SETS of two equations; it is not a check that two expressions are equal. Only exact routes decide it. The lost or extra solution itself is shown only if you ask to see it.
+
+**Limits**
+
+- The domain is yours. None stated is a question (`domain_missing`), never a default (x^3 = 1 and x = 1 agree over the reals and not over the complex numbers).
+- Decided exactly for polynomial and rational equations in one unknown (a denominator's zero is never a solution, even when it cancels), for one square root (by exact squaring, with the sign condition squaring forgets, over the reals or an interval) and for logarithms alone (positive arguments), and for one parameter you declare (one exact verdict per cell and per critical value). Periodic and transcendental equations, several different roots, higher roots, several parameters, irrational coefficients and a change of unknown are `not_verified` or `unsupported` with the reason; a time or size cut is `not_verified`, never equivalent.
+- Multiplicity does not count unless you say it does (x^2 = 0 and x = 0 have the same solutions).
+
+#### Squaring adds a solution (the value is withheld)
+
+- **First equation:** `\sqrt{x+2} = x` (LaTeX)
+- **Second equation:** `x + 2 = x^2` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): real
+- **Check:** verdict: forward only
+- **Check:** reason: squared both sides
+- Every solution of the first equation is a solution of the second, but the second can have solutions that the first does not (extra solutions). Squaring both sides keeps every solution but can add solutions that make the two sides of the original equation opposite in sign. Check every solution of the squared equation in the original. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### Dividing by x loses a solution (shown on request)
+
+- **First equation:** `x^2 = x` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **A solution of the first, not of the second:** $0$
+- **Check:** domain (yours): real
+- **Check:** verdict: backward only
+- **Check:** reason: cancelled common factor
+- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). A factor common to both sides was cancelled. Where that factor is zero on your domain, the first equation has solutions that the second does not. The factor $x$ of your equation is where this happens on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### A denominator's zero is not a solution, so the step is valid
+
+- **First equation:** `\frac{x^2-1}{x-1} = 0` (LaTeX)
+- **Second equation:** `x + 1 = 0` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): real
+- **Check:** verdict: equivalent
+- The two equations have exactly the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### The domain decides it
+
+- **First equation:** `x^3 = 1` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **Check:** domain (yours): complex
+- **Check:** verdict: backward only
+- **Check:** reason: other
+- Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). The two equations do not have the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
+#### A parameter that can vanish
+
+- **First equation:** `a x = a` (LaTeX)
+- **Second equation:** `x = 1` (LaTeX)
+- **Status:** `ok`
+- **equivalent:** $a \in (-\infty, 0)$
+- **backward only:** $a = 0$
+- **equivalent:** $a \in (0, \infty)$
+- **Check:** domain (yours): real
+- **Check:** verdict: conditional
+- **Check:** reason: parameter degenerate
+- The step is valid only for some values of the parameter $a$: the verdict differs between the cases listed. For some values of the parameter the step is not valid (for example a factor that contains the parameter becomes zero). This compares the solution sets of two equations, not whether two expressions are equal as functions.
+
 ### Is this inequality true on a domain?
 
 *Available in:* chat, HTTP API.
@@ -2841,6 +2906,38 @@ A definite integral may have bounds that are expressions in declared parameters 
 - Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.
 - With t only real, x + t may vanish between the bounds; declare t positive to differentiate.
 
+#### An integral that diverges is said to diverge, and shows no value
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `not_verified`
+- Convergence verdict: diverges.
+- The integral diverges (verified by the comparison test). It has no value, so none is shown.
+
+#### A pole inside the interval is a question, not a guess
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `not_verified`
+- Convergence verdict: diverges.
+- The integrand has a non-integrable singularity at an interior point, so the ordinary integral diverges. Say whether you mean the Cauchy principal value.
+
+#### The Cauchy principal value, labelled as such, only on request
+
+- **Integrand:** `\frac{1}{x}` (LaTeX)
+- **Status:** `ok`
+- **Cauchy principal value (not the value of the integral):** $\log{\left(2 \right)}$
+- **Check:** quadrature at 1/1 parameter points
+- Convergence verdict: pv only (ordinary integral: diverges).
+- The ordinary improper integral diverges, but the Cauchy principal value exists (symmetric excision of simple poles). The value below is the principal value, not the integral.
+
+#### A claimed value is checked and the true value is not revealed
+
+- **Integrand:** `\exponentialE^{-x^2}` (LaTeX)
+- **Status:** `ok`
+- **Check:** quadrature at 1/1 parameter points
+- Convergence verdict: converges absolutely.
+- Claimed value: confirmed.
+- The integral converges absolutely (comparison test at every singular point or end). Your value agrees with the verified value.
+
 ### Integration techniques
 
 *Available in:* workbench, chat, HTTP API.
@@ -2892,6 +2989,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Average of the two forms:** $\frac{1}{2}$
 - **Integral of the average:** $\int\limits_{0}^{\frac{\pi}{2}} \frac{1}{2}\, dx$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: reflection (reflection_simplifies); verification: numerically_checked.
 - Integrated by reflection; the result was verified independently of the technique.
 
@@ -2905,6 +3003,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Limits of g (both finite):** $g(0^+) = 0, \; g(\infty) = - \frac{\pi}{2}$
 - **Frullani:** $I = \frac{\pi \left(\log{\left(a \right)} - \log{\left(b \right)}\right)}{2}$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: frullani (difference_at_two_scalings_over_x); verification: numerically_checked.
 - Integrated by frullani; the result was verified independently of the technique.
 
@@ -2919,6 +3018,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Outer integral over t:** $\int\limits_{0}^{\infty} \frac{\sqrt{\pi} \sqrt{t} \mathrm{e}^{- a^{2} t}}{2}\, dt$
 - **Value:** $\frac{\pi}{4 a^{3}}$
 - **Check:** quadrature at 8/8 parameter points
+- Convergence verdict: not verified.
 - Technique: schwinger (negative_power_of_a_positive_base); verification: numerically_checked.
 - Integrated by schwinger; the result was verified independently of the technique.
 
@@ -2937,6 +3037,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Integrand:** `(exp(-a*x) - exp(-b*x))/x` (plain text), read as $\frac{- \mathrm{e}^{- b x} + \mathrm{e}^{- a x}}{x}$
 - **Assumptions:** x real
 - **Status:** `unsupported`
+- Convergence verdict: not verified.
 - frullani: blocked (scales_not_provably_positive)
 - No closed form was found. This does not prove that none exists.
 
@@ -2945,6 +3046,7 @@ Where SymPy's route does not find a verified integral, a deterministic strategy 
 - **Integrand:** `1/x` (plain text), read as $\frac{1}{x}$
 - **Assumptions:** x real
 - **Status:** `unsupported`
+- Convergence verdict: diverges.
 - parity: blocked (convergence_not_established)
 - SymPy reports that the integral diverges or is undefined. Minerva does not verify divergence, so it shows no value.
 

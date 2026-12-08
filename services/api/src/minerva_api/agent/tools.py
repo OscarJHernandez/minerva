@@ -49,6 +49,7 @@ from minerva_engine import (
     VectorInput,
     VectorResult,
 )
+from minerva_engine.certified import describe as describe_certified
 from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
@@ -890,6 +891,16 @@ class IntegrateArgs(SimplifyArgs):
         "reflection, frullani, schwinger, parameter_differentiation, numerical), or `auto` to get "
         "a result explained by the technique that finds it. Never invent a technique.",
     )
+    kind: Literal["ordinary", "improper", "principal_value"] | None = Field(
+        default=None,
+        description="Only as the USER said it; never choose principal_value.",
+    )
+    target: str | None = Field(
+        default=None,
+        max_length=400,
+        description="The USER's claimed value (LaTeX), checked.",
+    )
+    convergence_only: bool = Field(default=False, description="The user asks only if it converges.")
 
 
 class IdentitiesArgs(SimplifyArgs):
@@ -1496,6 +1507,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]
+        if cx.certified is not None and cx.certified.status == "certified":
+            parts.append(describe_certified(cx.certified))
     text = "; ".join(parts) + "; " + result.message
     if result.status.value == "resource_limit" and "too long" in result.message:
         text += " " + TOO_LONG_HINT
@@ -1785,7 +1798,15 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
 
 def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     result = ctx.engine.integrate(
-        _expr(args), args.variable, args.lower, args.upper, args.strategy, args.parameter
+        _expr(args),
+        args.variable,
+        args.lower,
+        args.upper,
+        args.strategy,
+        args.parameter,
+        kind=args.kind,
+        target=args.target,
+        verdict_only=args.convergence_only,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1801,6 +1822,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     text = (
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
+        + _improper_text(result)
         + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
@@ -1819,12 +1841,18 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         + "".join(f" note: {n}" for n in result.notes)
         + _strategy_text(result)
     )
+    pv = (
+        result.integral_kind == "principal_value"
+    )  # a principal value is quoted, never `known_latex`
     known = [
-        x for x in (result.input_latex, result.notation_latex, result.result_latex) if x
+        x
+        for x in (result.input_latex, result.notation_latex, None if pv else result.result_latex)
+        if x
     ] + result.conditions_latex
     if (
         result.status.value == "ok"
         and result.definite
+        and not pv
         and result.result_kind == "closed_form"
         and result.notation_latex
         and result.result_latex
@@ -1856,6 +1884,8 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
         or result.result_kind != "closed_form"
         or result.parameter is not None
         or result.leibniz is not None
+        or result.integral_kind == "principal_value"
+        or result.claim_verdict is not None
         or not checked
         or not result.input_latex
         or not result.result_latex
@@ -1885,7 +1915,54 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
 def _result_word(result: IntegrateResult) -> str:
     if result.parameter is not None:
         return f"derivative with respect to {result.parameter}"
+    if result.integral_kind == "principal_value":
+        return "CAUCHY PRINCIPAL VALUE (not the value of the integral, which diverges)"
     return "value" if result.definite else "antiderivative"
+
+
+def _improper_text(result: IntegrateResult) -> str:
+    """What the model may say about convergence: the engine's verdict and test, never a verdict of its own."""
+    rep = result.improper
+    if rep is None:
+        return ""
+    parts = [f"convergence verdict={rep.verdict}; "]
+    if rep.ordinary_verdict:
+        parts.append(f"the ordinary improper integral {rep.ordinary_verdict}; ")
+    if rep.condition_latex:
+        parts.append(f"converges exactly when ${rep.condition_latex}$ (parameter declared real); ")
+    for point in rep.points[:6]:
+        parts.append(
+            f"at ${point.location_latex}$ ({point.role}): {point.verdict}"
+            + (f" [{point.test}]" if point.test else "")
+            + "; "
+        )
+    if rep.verdict == "diverges":
+        parts.append(
+            "VERIFIED DIVERGENCE by the comparison test: it is an answer, not a failure and not a reason to retry "
+            "with other input; say it has no value; never write a number for it. "
+        )
+    if rep.verdict == "pv_only":
+        parts.append(
+            "The ordinary integral DIVERGES; only the Cauchy principal value exists (symmetric excision of simple "
+            "poles). Always call it the principal value, never the integral. "
+        )
+    if result.diagnostic is not None and result.diagnostic.code.value == "improper_kind_missing":
+        parts.append(
+            "ASK THE USER whether they mean the Cauchy principal value; do not choose it for them. "
+        )
+    if result.claim_verdict is not None:
+        parts.append(
+            f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
+            "or hinted at; say only whether theirs agrees). "
+        )
+    if (
+        rep.verdict in ("converges_absolutely", "converges_conditionally")
+        and result.result_latex is None
+    ):
+        parts.append("no value is shown: state the verdict only. ")
+    if rep.verdict == "converges_conditionally":
+        parts.append("Conditional: converges, but the integral of the absolute value diverges. ")
+    return "".join(parts)
 
 
 def _leibniz_text(result: IntegrateResult) -> str:
@@ -4506,7 +4583,7 @@ TOOLS: dict[str, Tool] = {
             "if an independent numerical derivative of it matches the integrand. With both bounds "
             "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
             "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
-            "its derivative by it (Leibniz rule). Reports "
+            "its derivative by it (Leibniz rule); improper ones get a convergence verdict. Reports "
             "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
             "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
             "none exists).",
@@ -5282,6 +5359,8 @@ SCALAR_TOOLS = frozenset(
         "check_identity",
         # an inequality on a stated domain: sampling commuting numbers decides nothing for a declared matrix
         "check_inequality",
+        # one equation compared with another by exact solution sets: a declared matrix has no solution set here
+        "check_equation_step",
         "distribution",
         "ode_analyze",
         "ode_solve_symbolic",
@@ -5819,6 +5898,22 @@ TOOLS["check_inequality"] = Tool(
     "integers and matrices.",
     CheckInequalityArgs,
     run_check_inequality,
+)
+
+from .equation_step_tools import CheckEquationStepArgs, run_check_equation_step  # noqa: E402
+
+TOOLS["check_equation_step"] = Tool(
+    "check_equation_step",
+    "Is the user's step from ONE equation to ANOTHER valid on THEIR domain (`\\sqrt{x+2}=x` to `x+2=x^2`, dividing "
+    "by x, taking a log)? Compares the two SOLUTION SETS exactly (not whether the expressions are equal): "
+    "equivalent, forward_only (every solution of the first solves the second; extras may appear, as after "
+    "squaring), backward_only (solutions were lost, as after dividing by something that can be zero), neither, "
+    "conditional on a parameter, or not decided. Gives the reason and the user's own factor. The domain (real, "
+    "complex or an interval) is the user's: ask if it is missing, never choose one. Set show_witness true ONLY if "
+    "the user asked to see the lost or extra solution; otherwise never name or compute it. Polynomial, rational, "
+    "one square root or logarithm equations in one unknown; periodic or transcendental ones are not decided.",
+    CheckEquationStepArgs,
+    run_check_equation_step,
 )
 
 from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402

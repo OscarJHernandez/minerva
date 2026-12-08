@@ -131,3 +131,80 @@ describe("IntegralPanel", () => {
     expect(screen.getByText(/6 of 6 parameter values agree/)).toBeInTheDocument();
   });
 });
+
+describe("IntegralPanel: improper integrals", () => {
+  const improper = {
+    requested_kind: "principal_value" as const,
+    verdict: "pv_only" as const,
+    ordinary_verdict: "diverges" as const,
+    condition_latex: null,
+    points: [
+      {
+        location_latex: "0",
+        role: "interior" as const,
+        verdict: "diverges" as const,
+        leading_latex: "1\\,|x - c|^{-1}",
+        test: "comparison",
+      },
+    ],
+    reason_code: null,
+    reason: "",
+    method: "",
+  };
+
+  it("labels a principal value as one, and never as the value of the integral", () => {
+    render(
+      <IntegralPanel
+        result={{
+          ...okIntegral,
+          definite: true,
+          integral_kind: "principal_value",
+          improper,
+          result_latex: "\\ln 2",
+          result_text: "log(2)",
+          verification: null,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/Cauchy principal value \(not the value of the integral\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Diverges as an ordinary integral/)).toBeInTheDocument();
+    expect(screen.queryByText("Value")).not.toBeInTheDocument();
+  });
+
+  it("shows a divergence verdict with no value", () => {
+    render(
+      <IntegralPanel
+        result={{
+          ...okIntegral,
+          status: "unsupported",
+          result_latex: null,
+          result_text: null,
+          verification: null,
+          improper: { ...improper, verdict: "diverges", ordinary_verdict: null },
+        }}
+      />,
+    );
+    expect(screen.getByTestId("improper-block")).toHaveTextContent("Diverges");
+    expect(screen.queryByLabelText("Result")).not.toBeInTheDocument();
+  });
+
+  it("states whether the user's value agrees without showing the verified one", () => {
+    render(
+      <IntegralPanel
+        result={{
+          ...okIntegral,
+          result_latex: null,
+          result_text: null,
+          verification: null,
+          claimed_latex: "1",
+          claim_verdict: "differs",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("claim-verdict")).toHaveTextContent(
+      "Differs from the verified value",
+    );
+  });
+});

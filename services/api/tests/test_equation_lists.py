@@ -84,6 +84,7 @@ def test_every_exclusion_states_its_reason() -> None:
         "multivariate_normal",
         "plot",
         "inequality",
+        "equation_step",
         "limit",
     }
     assert all(len(reason) > 30 for reason in EXCLUDED_WITH_REASON.values())

@@ -677,6 +677,27 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   inequalities there stay unchecked. Not covered: integer or discrete domains, bounds in symbols (a parameter gets its own
   interval), several variables mixing the whole line with other intervals (sampled only), exponentials and roots in a
   proof (sampled only), and a failure at an irrational point as a witness. Wrong twins: `test_inequality_check.py`.
+- Equation steps (`equation_step.py`, `Engine.check_equation_step`, tool `check_equation_step` in the group `identity`, card
+  `equation_step`, `POST /v1/compute/equation-step`, `equation_step_tools.py`, `docs/equation-steps.md`): do the user's two
+  equations have the same SOLUTION SETS on the user's domain, and which way does the step fail? It compares equations, not
+  expressions (`check_identity` never judges a relation between equations). Verdicts (closed): `equivalent`, `forward_only`
+  (squaring: extras may appear), `backward_only` (dividing by something that can vanish: a solution was lost), `neither`,
+  `conditional` (one declared parameter; cases listed), `domain_missing`, `not_verified`, `unsupported`; reason categories
+  are a closed list (`squared_both_sides`, `divided_by_possibly_zero`, `multiplied_by_possibly_zero`, `cancelled_common_factor`,
+  `domain_changed`, `branch_restriction`, `noninvertible_substitution`, `multiplicity_changed`, `parameter_degenerate`, `other`).
+  **Exact routes only, never sampling** (solution sets have measure zero): irreducible factors over the rationals, exact
+  real-root isolation with rational interval arithmetic, exact squaring of one square root with the recorded conditions
+  `u >= 0` and `A B <= 0`, positive arguments for logarithms, exact cells for one parameter. A zero of a denominator is never a
+  solution, even when it cancels. **The domain is the user's** (`real`, `complex` or an interval; none is `domain_missing`,
+  never defaulted) and a parameter must be declared. **Disclosure is enforced in the engine**: the lost or extra solution VALUE
+  (`witness`) is computed and confirmed by substitution into both equations but returned, shown on the card and given to the
+  model only with `show_witness`, which the model sets only if the user asked to see it; the offending factor is named only
+  if it is literally part of the user's own equations. Multiplicity counts only with `multiplicity`. Evidence kind
+  `symbolic_zero` only for `equivalent`/`forward_only`/`backward_only`/`neither`; nothing is numbered or referenceable. Periodic
+  and transcendental equations, several roots, a complex domain with a root or logarithm, several parameters and a change of
+  unknown are `not_verified`/`unsupported` with the reason; a clock cut or size cap is `not_verified` (`incomplete`), never
+  equivalent. Tests: `test_equation_step.py` (hand-derived, wrong twins, a Hypothesis property on dropping a factor),
+  `test_check_equation_step_tool.py`, three `equation-step-*` evaluation cases.
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.
@@ -815,6 +836,22 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
   Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
   `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
+- Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
+  of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
+  gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision
+  doubling from 64 to 4096 bits. The evidence says "certified at these points: lhs - rhs in [mid +/- rad]": scope is always `point`
+  (no box, domain or integral), it is certified only when the ball EXCLUDES 0, a ball containing 0 is `inconclusive` (never
+  "equal"), and it never maps to `proved` or `symbolic_zero`. A cut or pole in the ball (`log`/`sqrt`/non-integer power of a ball that
+  may touch the non-positive real axis, `atan` on its cuts, `tan`/`gamma` poles) is refused, anything outside the whitelist (`Abs`,
+  `sign`, `Piecewise`, `floor`, `Heaviside`, user functions) is `unsupported_function`, a precision cap is `not_verified`, the clock
+  is `resource_limit`, and an import failure is `unsupported` / `certified_backend_missing` (no mpmath fallback). It is wired to witness
+  confirmation only (`counterexample.find_counterexample`, so `check_identity` and `check_inequality` witnesses carry `certified`):
+  evidence only, no verdict changes, with ONE exception: before `check_identity` returns `numerically_equal` it tries an Arb enclosure of lhs - rhs (the constant itself, or up to 3 exact rational points) and a ball that excludes 0 makes the verdict `not_identity` with that point and the evidence (V-019: `\\sin(\\pi) = 10^{-300}`; it can only refute, never produce equal or proved); where Arb and mpmath disagree it is recorded (`backend_disagreement`, `SearchResult.backend_disagreements`)
+  and the existing safe verdict stays. `flint.ctx.prec` is process-global: always set through `certified._precision` (restored in a
+  `finally`). **SymPy's integer backend must stay `python`** (`SYMPY_GROUND_TYPES`, set in the engine and API package inits, the sandbox
+  context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
+  change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
+  `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -929,6 +966,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- Improper integrals (`improper.py`, `integrate(kind=, target=, convergence_only=)`, `docs/improper-integrals.md`): singular points
+  are located exactly (else `not_verified`) and each end is classified by an exact leading term `C|x-c|^a log^b` and the
+  comparison test with a symbolic ratio-limit cross-check (Dirichlet for oscillatory tails); the verdict is
+  `converges_absolutely|converges_conditionally|diverges|pv_only|not_verified`, and a symbolic exponent decides only for a
+  declared real parameter. A divergent integral has no value and shows none. An interior non-integrable singularity with no
+  `kind` is the typed question `improper_kind_missing`: the model never picks `principal_value`. A principal value is for simple
+  interior poles on a finite interval only (`pv_not_defined_higher_order_pole`, infinite ends refused), is labelled "Cauchy
+  principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
+  pole is blocked (`\int_{-1}^{1} x^{-2}` is never -2); a value needs independent endpoint-aware quadrature. A `target` is
+  `confirmed`/`differs`/`not_confirmed` and the true value is not revealed. Do not add a symbolic-only path or loosen the
+  comparison test.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a

@@ -30,15 +30,18 @@ caller and never logged (`test_counterexample_privacy.py`).
 
 from __future__ import annotations
 
+import random
 import re
 import time
+from decimal import Decimal
 from typing import Any, Literal
 
 import sympy as sp
 from pydantic import BaseModel
 
+from .certified import CertifiedEnclosure, certify_differs
 from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
-from .counterexample import Budget, Counterexample, find_counterexample
+from .counterexample import Budget, Counterexample, _draw_all, find_counterexample
 from .errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput, diagnostic_of
 from .finite_enumeration import (
     FiniteEnumeration,
@@ -85,6 +88,9 @@ class IdentityCounterexample(BaseModel):
     rhs_value: str
     residual: str
     probe: str  # random | boundary | branch | special | scale
+    # Additive evidence (`certified.py`): the difference of the sides enclosed by an Arb ball that excludes 0, "certified
+    # at these points". Absent when the expressions are outside its whitelist or the backend is missing. Never changes a verdict.
+    certified: CertifiedEnclosure | None = None
 
 
 class IdentityResult(InputAware):
@@ -119,6 +125,73 @@ def _witness(found: Counterexample, lhs: sp.Expr, rhs: sp.Expr) -> IdentityCount
         rhs_value=_value_latex(rhs, found.values, found.value_b),
         residual=found.residual,
         probe=str(found.probe),
+        certified=found.certified,
+    )
+
+
+CERTIFY_POINTS = 3  # sample points tried by the certified check of a "numerically equal" verdict
+CERTIFY_SECONDS = 2.0  # one clock for the whole certified check
+
+
+def _certified_refutation(
+    sides: list[sp.Expr],
+) -> tuple[sp.Expr, sp.Expr, dict[sp.Symbol, sp.Expr], CertifiedEnclosure] | None:
+    """A point where Arb certifies that two sides differ (the ball of lhs - rhs excludes 0), or None.
+
+    Sampling treats a difference below its noise floor as noise, so a constant such as `10^-300` was "numerically
+    equal". This looks for the exact nonzero value the floats cannot see. A constant difference is enclosed once; with
+    symbols, at up to `CERTIFY_POINTS` exact rational points drawn like the sampler's. Only a certified ball counts:
+    a ball containing 0, an unsupported function, a cap or the clock leaves the verdict as it was. It can turn an
+    unproved "numerically equal" into a refutation and never anything into equal or proved."""
+    deadline = time.monotonic() + CERTIFY_SECONDS
+    symbols = sorted(set().union(*(side.free_symbols for side in sides)), key=lambda t: t.name)
+    rng = random.Random(20260101)  # noqa: S311 - deterministic probing, not cryptographic
+    for other in sides[1:]:
+        tried: set[tuple[str, ...]] = set()
+        for _ in range(1 if not symbols else CERTIFY_POINTS * 2):
+            if len(tried) >= (1 if not symbols else CERTIFY_POINTS):
+                break
+            point = _draw_all(symbols, rng, 3.5)
+            key = tuple(str(point[t]) for t in symbols)
+            if key in tried:
+                continue
+            tried.add(key)
+            if time.monotonic() > deadline:
+                return None
+            try:
+                found = certify_differs(
+                    sides[0],
+                    other,
+                    {t.name: v for t, v in point.items()},
+                    deadline=deadline,
+                )
+            except Exception:  # noqa: S112 - evidence only: any failure leaves the existing verdict
+                continue
+            if found.status == "certified" and found.excludes_zero:
+                return sides[0], other, point, found
+    return None
+
+
+def _short(decimal_text: str | None) -> str:
+    """The enclosure's midpoint to 8 significant digits, in scientific form (a 1e-300 value is not 300 zeros)."""
+    if not decimal_text:
+        return ""
+    try:
+        return format(Decimal(decimal_text), ".7e")
+    except ArithmeticError:
+        return decimal_text
+
+
+def _certified_witness(
+    lhs: sp.Expr, rhs: sp.Expr, point: dict[sp.Symbol, sp.Expr], found: CertifiedEnclosure
+) -> IdentityCounterexample:
+    return IdentityCounterexample(
+        substitution={str(sym.name): str(to_latex(value)) for sym, value in point.items()},
+        lhs_value=_value_latex(lhs, point, ""),
+        rhs_value=_value_latex(rhs, point, ""),
+        residual=_short(found.midpoint),
+        probe="certified",
+        certified=found,
     )
 
 
@@ -250,6 +323,7 @@ def _check_indexed_identity(
                     rhs_value=_value_latex(b, found.values, found.value_b),
                     residual=found.residual,
                     probe=str(found.probe),
+                    certified=found.certified,
                 ),
                 message=(
                     f"Not an identity: the two sides differ for {where} (explicit expansion, data "
@@ -400,6 +474,18 @@ def check_identity(
             # `conditional` here means equal as functions but not defined at the same points (a cancelled
             # factor): the equality is real and the points where it does not apply are stated.
             proved = all(v.symbolic_zero for v in verifications)
+            if not proved:
+                refuted = _certified_refutation(parsed)
+                if refuted is not None:
+                    r_lhs, r_rhs, r_point, r_cert = refuted
+                    return IdentityResult(
+                        status=Status.OK,
+                        verdict="not_identity",
+                        verification=verifications[0],
+                        counterexample=_certified_witness(r_lhs, r_rhs, r_point, r_cert),
+                        message=_not_identity_message(certified=True),
+                        **base,
+                    )
             note = (
                 "The symbolic zero test found zero and the sampled points agree."
                 if proved
@@ -498,7 +584,13 @@ def _if_clause(detail: str) -> str:
     return f"if{tail}" if sep else "under weaker assumptions"
 
 
-def _not_identity_message() -> str:
+def _not_identity_message(*, certified: bool = False) -> str:
+    if certified:
+        return (
+            "Not an identity: the two sides differ at the point shown, and an interval enclosure of their "
+            "difference at that exact point excludes 0 (the difference is tiny, below what sampling can see). "
+            "The equation may still hold for some values; this says it does not hold for all."
+        )
     return (
         "Not an identity: the two sides differ at the point shown (exact values, checked at 60 and 120 "
         "digits). The equation may still hold for some values; this says it does not hold for all."

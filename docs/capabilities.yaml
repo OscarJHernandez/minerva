@@ -23,6 +23,8 @@
 #                every assignment substituted exactly; `E_{uv}(0,1)` is then a table-entry symbol)
 #   inequality   input (one inequality), finite_domains (as for identity; then no domain), domain [{variable, lower, upper, lower_closed, upper_closed}] (the user's: never
 #                defaulted), assumptions (signs)
+#   equation_step before, after (one equation each), variable, domain (real | complex) or interval {variable, lower, upper,
+#                lower_closed, upper_closed} (the user's: never defaulted), parameters {name: [flags]}, multiplicity, show_witness
 #   series       input, variable, point, order, assumptions
 #   matrix       input, matrices [{name, rows, cols | entries, depends_on}], action (evaluate | simplify |
 #                differentiate | integrate | evolve), variable, lower, upper, commuting [[A, B]],
@@ -83,7 +85,8 @@
 #                variables/points only with multivariable or auto, and variable must be a symbol of the expression)
 #   integrate    input, variable, lower, upper (numbers, oo, or expressions in declared parameters), assumptions,
 #                strategy (auto | a technique name; leave out for SymPy's route first), parameter (differentiate the
-#                definite integral with respect to it, Leibniz rule)
+#                definite integral with respect to it, Leibniz rule), kind (improper | principal_value: only as the
+#                user said it), target (the user's claimed value, checked, never revealed)
 #   entry        entry [handbook entry id]
 #   read_formulas formulas [LaTeX strings, as a vision model would transcribe them]
 #   substitute   input, relations [LaTeX `left = right`], order (given | simultaneous), assumptions
@@ -389,6 +392,71 @@ capabilities:
         input: '\sum_{i=1}^{N} (x_i - \bar x) = 0'
         assumptions: { N: [integer, positive], x: [real] }
         sample_means: [x]
+
+  - id: equation-step-check
+    title: Is this step from one equation to another valid?
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      Decides whether two equations have the same solutions on the domain you state (the real numbers, the complex
+      numbers or an interval), and, if not, which way the step fails: `forward_only` (every solution of the first
+      equation solves the second, which can have extra ones, as after squaring), `backward_only` (a solution of the
+      first was lost, as after dividing by something that can be zero), `neither`, or `conditional` on a parameter.
+      It names the reason (squaring, dividing, multiplying, cancelling, a logarithm's domain, a root's sign condition,
+      a root's multiplicity) and the factor you wrote where there is one. This compares the solution SETS of two
+      equations; it is not a check that two expressions are equal. Only exact routes decide it. The lost or extra
+      solution itself is shown only if you ask to see it.
+    limits:
+      - The domain is yours. None stated is a question (`domain_missing`), never a default (x^3 = 1 and x = 1 agree over
+        the reals and not over the complex numbers).
+      - >-
+        Decided exactly for polynomial and rational equations in one unknown (a denominator's zero is never a
+        solution, even when it cancels), for one square root (by exact squaring, with the sign condition
+        squaring forgets, over the reals or an interval) and for logarithms alone (positive arguments), and for one
+        parameter you declare (one exact verdict per cell and per critical value). Periodic and transcendental
+        equations, several different roots, higher roots, several parameters, irrational coefficients and a
+        change of unknown are `not_verified` or `unsupported` with the reason; a time or size cut is `not_verified`,
+        never equivalent.
+      - Multiplicity does not count unless you say it does (x^2 = 0 and x = 0 have the same solutions).
+    examples:
+      - id: equation-step-squaring
+        title: Squaring adds a solution (the value is withheld)
+        op: equation_step
+        before: '\sqrt{x+2} = x'
+        after: 'x + 2 = x^2'
+        variable: x
+        domain: real
+      - id: equation-step-dividing
+        title: Dividing by x loses a solution (shown on request)
+        op: equation_step
+        before: 'x^2 = x'
+        after: 'x = 1'
+        variable: x
+        domain: real
+        show_witness: true
+      - id: equation-step-denominator
+        title: A denominator's zero is not a solution, so the step is valid
+        op: equation_step
+        before: '\frac{x^2-1}{x-1} = 0'
+        after: 'x + 1 = 0'
+        variable: x
+        domain: real
+      - id: equation-step-domain
+        title: The domain decides it
+        op: equation_step
+        before: 'x^3 = 1'
+        after: 'x = 1'
+        variable: x
+        domain: complex
+      - id: equation-step-parameter
+        title: A parameter that can vanish
+        op: equation_step
+        before: 'a x = a'
+        after: 'x = 1'
+        variable: x
+        domain: real
+        parameters: { a: [real] }
 
   - id: inequality-check
     title: Is this inequality true on a domain?
@@ -3184,6 +3252,38 @@ capabilities:
         upper: "1"
         parameter: t
         assumptions: { t: [real] }
+      - id: improper-diverges
+        title: An integral that diverges is said to diverge, and shows no value
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "0"
+        upper: "1"
+        kind: improper
+      - id: improper-interior-pole-asks
+        title: A pole inside the interval is a question, not a guess
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "-1"
+        upper: "2"
+      - id: improper-principal-value
+        title: The Cauchy principal value, labelled as such, only on request
+        op: integrate
+        input: '\frac{1}{x}'
+        variable: x
+        lower: "-1"
+        upper: "2"
+        kind: principal_value
+      - id: improper-gaussian-claim
+        title: A claimed value is checked and the true value is not revealed
+        op: integrate
+        input: '\exponentialE^{-x^2}'
+        variable: x
+        lower: "0"
+        upper: '\infty'
+        kind: improper
+        target: '\frac{\sqrt{\pi}}{2}'
 
   - id: integration-strategies
     title: Integration techniques

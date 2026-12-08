@@ -56,8 +56,8 @@ def test_the_smallest_request_stays_far_below_a_small_window() -> None:
     prompt = toolsets.prompt_for([], "auto")
     tools = _schemas_for(toolsets.tool_names([], "auto"))
     assert (
-        estimate_tokens(request_chars(prompt, tools, [])) < 9300
-    )  # was 8000 before creative_telescoping joined the core; 9000 before each new group's one-line summary
+        estimate_tokens(request_chars(prompt, tools, [])) < 9500
+    )  # was 8000 before creative_telescoping joined the core; 9000 before integrate took `kind`, `target`, `convergence_only` and each new group got its one-line summary
     full = estimate_tokens(
         request_chars(SYSTEM_PROMPT, _schemas_for(toolsets.tool_names([], "all")), [])
     )

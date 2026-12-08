@@ -45,6 +45,7 @@ spec:
             - name: MINERVA_SESSION_SECRET
               valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: session-secret } }
             - { name: MINERVA_ENV, value: production }
+            - { name: SYMPY_GROUND_TYPES, value: python }
             - { name: MINERVA_COOKIE_SECURE, value: "true" }
             - name: MINERVA_ALLOWED_ORIGINS
               value: {{ if .Values.hosts.app }}{{ printf "https://%s" .Values.hosts.app | quote }}{{ else }}""{{ end }}

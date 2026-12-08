@@ -15,6 +15,7 @@ from .events import CheckKind, Evidence, EvidenceReason
 _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "simplify": "numeric",
     "check_identity": "numeric",  # sampled points and targeted probes; a symbolic zero is reported as such
+    "check_equation_step": "numeric",  # only an exact route decides; see `evidence_for` (symbolic_zero)
     "check_inequality": "numeric",  # a witness or a dense sample; a symbolic proof of the sign is `symbolic_zero`
     "differentiate": "numeric",
     "time_derivative": "numeric",  # central difference of the input along random polynomial motions
@@ -116,6 +117,12 @@ def measured_verify_ms(card_data: dict[str, Any]) -> int | None:
     return None
 
 
+def _certified_point(data: dict[str, Any]) -> bool:
+    witness = _dict(data.get("counterexample"))
+    certified = _dict(witness.get("certified"))
+    return certified.get("status") == "certified" and certified.get("scope") == "point"
+
+
 def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     """The evidence record of one tool result; `status` is the tool's own status."""
     data = _inner(card_data)
@@ -148,6 +155,12 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     symbolic = symbolic_zero if isinstance(symbolic_zero, bool) else None
     if symbolic and not lookup:
         check = "symbolic_zero"
+    elif (
+        tool == "check_equation_step"
+        and status == "ok"
+        and data.get("verdict") in ("equivalent", "forward_only", "backward_only", "neither")
+    ):
+        check = "symbolic_zero"  # exact solution sets (irreducible factors, exact real-root isolation), never sampling
     elif tool == "check_inequality" and status == "ok" and data.get("verdict") == "proved":
         check = "symbolic_zero"  # a proof by a named symbolic method (exact roots, a sum of squares, ...)
     elif (
@@ -156,6 +169,15 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         and data.get("verdict") in ("holds_on_all", "fails_on_assignment")
     ):
         check = "symbolic_zero"  # exact substitution of every listed value (finite_domains), never sampling
+    elif (
+        tool in ("check_identity", "check_inequality")
+        and status == "ok"
+        and _certified_point(data)
+        and check != "symbolic_zero"
+    ):
+        # A certified enclosure at the witness point (`certified.py`): stronger than a sampled check, scoped to the
+        # point, and never `symbolic_zero`: the verdict itself is unchanged.
+        check = "certified_enclosure"
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
     if tool == "creative_telescoping" and status == "ok":

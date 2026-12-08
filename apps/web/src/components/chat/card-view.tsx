@@ -41,6 +41,7 @@ import { ProblemCard } from "./problem-card";
 import { SolveCard } from "./solve-card";
 import { IdentityCard } from "./identity-card";
 import { InequalityCard } from "./inequality-card";
+import { EquationStepCard } from "./equation-step-card";
 import { UnitsCard } from "./units-card";
 import { VariationCard } from "./variation-card";
 import { ResultPanel, StatusPill } from "../result-panel";
@@ -125,6 +126,8 @@ function CardContent({ card }: { card: Card }) {
       return <ResultPanel result={card.data} />;
     case "identity":
       return <IdentityCard report={card.data} />;
+    case "equation_step":
+      return <EquationStepCard report={card.data} />;
     case "inequality":
       return <InequalityCard report={card.data} />;
     case "differentiate":

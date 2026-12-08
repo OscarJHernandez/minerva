@@ -37,6 +37,7 @@ from typing import Literal
 import mpmath
 import sympy as sp
 
+from .certified import CertifiedEnclosure, witness_enclosure
 from .distributions.guard import contains_distribution
 from .ncverify import noncommuting_symbols
 
@@ -86,6 +87,9 @@ class Counterexample:
     seed: int
     minimised: bool
     values: dict[sp.Symbol, sp.Expr] = field(repr=False, compare=False)
+    # Extra evidence only (`certified.py`): an Arb enclosure of a - b at this exact point, when it excludes 0 and the
+    # expressions are in its whitelist. Never decides anything; `backend_disagreement` is recorded on it.
+    certified: CertifiedEnclosure | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -100,6 +104,10 @@ class SearchResult:
     # how loaded the machine was, so a search that found nothing is incomplete, and `verify` does not pass it (V-017).
     clock_cut: bool = False
     unsupported: str | None = None  # "distribution" or "noncommutative": nothing was searched
+    # Points screened as different that mpmath rejected (cancellation) but Arb's ball excludes 0 for: recorded, the
+    # point is still skipped (the safe verdict stands). The first such enclosure is kept.
+    backend_disagreements: int = 0
+    disagreement: CertifiedEnclosure | None = field(default=None, repr=False, compare=False)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -174,6 +182,7 @@ def _has_symbolic_power(expr: sp.Expr) -> bool:
 
 
 GUARD_DIGITS = 80
+MAX_DISAGREEMENT_CHECKS = 3  # Arb calls on cancellation-screened points per search (evidence only)
 
 
 def _inputs(expr: sp.Expr, values: dict[sp.Symbol, sp.Expr], dps: int) -> dict[sp.Symbol, sp.Expr]:
@@ -621,6 +630,9 @@ def find_counterexample(
     tried = 0
     cancelled = 0
     domain = 0
+    disagreements = 0
+    disagreement_checks = 0
+    first_disagreement: CertifiedEnclosure | None = None
     seen: set[tuple[str, ...]] = set()
     kinds_tried: list[ProbeKind] = []
     active = list(streams)
@@ -646,6 +658,8 @@ def find_counterexample(
                     exhausted=True,
                     clock_cut=tried
                     < budget.points,  # the cap is checked first: otherwise the clock ended it
+                    backend_disagreements=disagreements,
+                    disagreement=first_disagreement,
                 )
             tried += 1
             screen = _gap(a, b, point, SCREEN_DPS)
@@ -657,9 +671,16 @@ def find_counterexample(
             gap = _confirmed(a, b, point)
             if gap is None:
                 cancelled += 1
+                if disagreement_checks < MAX_DISAGREEMENT_CHECKS:
+                    disagreement_checks += 1
+                    other = witness_enclosure(a, b, point, mpmath_says_differ=False)
+                    if other is not None:
+                        disagreements += 1
+                        first_disagreement = first_disagreement or other
                 continue
             final, minimised = _minimise(a, b, symbols, point)
             gap = _confirmed(a, b, final) or gap
+            proof = witness_enclosure(a, b, final, mpmath_says_differ=True)
             return SearchResult(
                 Counterexample(
                     expression_a=str(a),
@@ -674,10 +695,21 @@ def find_counterexample(
                     seed=seed,
                     minimised=minimised,
                     values=final,
+                    certified=proof,
                 ),
                 tried,
                 tuple(kinds_tried),
                 cancelled,
                 domain,
+                backend_disagreements=disagreements,
+                disagreement=first_disagreement,
             )
-    return SearchResult(None, tried, tuple(kinds_tried), cancelled, domain)
+    return SearchResult(
+        None,
+        tried,
+        tuple(kinds_tried),
+        cancelled,
+        domain,
+        backend_disagreements=disagreements,
+        disagreement=first_disagreement,
+    )
