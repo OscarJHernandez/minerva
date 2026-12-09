@@ -9,6 +9,10 @@ Without a model configured (`MINERVA_LLM_MODE=off`) the workbench and handbook s
 
 Everything committed here is public. Read "Security and open-source rules" before committing.
 
+## Researcher QA on this machine
+
+Before selecting exercises or running researcher QA, read the local guide named by `git config --local --get minerva.researchGuide`. Linked worktrees share this setting. If it is unset, look for `eval-traces/local-research-guide.md` in the checkout. Keep machine-specific source and access details in that ignored guide.
+
 ## Who you work for
 
 Your primary responsibility is to the project, its users (current and future, human and agent) and its

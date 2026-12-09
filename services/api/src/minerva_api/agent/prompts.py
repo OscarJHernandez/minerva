@@ -175,6 +175,10 @@ Which tool: simplify, expand or factor an expression: `simplify`; identities mat
 GROUP_RULES: dict[str, tuple[str, ...]] = {
     "stochastic": (
         "Use `stochastic_process` with the researcher's actual drift, noise and initial condition. "
+        "For constant isotropic free-space diffusion, use action isotropic_diffusion; keep a symbolic "
+        "diffusivity symbolic. Distinguish the point-source kernel and radius about its start from "
+        "convolution with a general initial density and radius about another origin. Attribute checks "
+        "to the specific rows on the card and identify any additional deductions in the explanation. "
         "Preserve a named initial value on a retry. For a state-dependent noise generator use the stated "
         "Itô or Stratonovich convention. If it is missing, ask. For a path functional distinguish "
         "real moment sources from imaginary characteristic sources. In an exploration, check the "
@@ -291,7 +295,9 @@ For matrices (noncommuting products, matrix exponentials, matrix derivatives and
    equation, a representation or a numerical approximation: say which, say that nothing was evaluated in
    closed form, and do not present it as entries or as a proof. Only `verified` results are shown; a numeric
    check is evidence, not proof. A stated equation with inverses, transposes or determinants (Woodbury,
-   Kalman, det(U L U^T)) is checked with action `identity` (plain text, every matrix declared in this call).\
+   Kalman, det(U L U^T)) is checked with action `identity` (plain text, every matrix declared in this call).
+   For an inner product of supplied spinor components, use the conjugated row times the column with action
+   `evaluate`. A successful product checks the given components; it does not establish their physical representation.\
 """,
     ),
     "vector": (
@@ -553,7 +559,8 @@ To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the La
 Arithmetic on given numbers (a value at given numbers, a mean or variance, a distance or nearest center, a
    precision, recall or F1, a least-squares fit, a sum over data rows) is `evaluate_numeric`, never mental
    arithmetic or one number at a time, however small. Pass only numbers the
-   user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
+   user gave, exact factors from stated definitions or unit conversions, or earlier tool results used in a
+   follow-up. Explain where those factors came from and ask for any missing physical inputs. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
    (undefined at these values, a missing number), say so and give no number. A root of one equation in one
@@ -604,7 +611,7 @@ Physics in a step you state (a force along a path, an acceleration, a time from 
 }
 
 GROUP_ROUTER: dict[str, str] = {
-    "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics or Fokker-Planck density/current: `stochastic_process`.",
+    "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics, free-space heat kernel or Fokker-Planck density/current: `stochastic_process`.",
     "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
     "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
     "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
@@ -630,7 +637,7 @@ GROUP_ROUTER: dict[str, str] = {
 }
 
 GROUP_SUMMARY: dict[str, str] = {
-    "stochastic": "scalar linear Itô SDEs: transitions, covariance, Fokker-Planck density/current and finite characteristic functions",
+    "stochastic": "linear Itô SDEs and free-space isotropic diffusion: transitions, covariance, and density/current",
     "quantum_fields": "finite quadratic field modes, Euclidean kernels, bosonic and fermionic Gaussian generating functionals",
     "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
@@ -690,16 +697,16 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
-    "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian motion",
+    "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
-    "matrix": "matri(x|ces)|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
+    "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|cross product|dot product|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
     "statmech": "partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
-    "statistics": "expectation|variance|covariance|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
+    "statistics": "expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
@@ -707,7 +714,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",

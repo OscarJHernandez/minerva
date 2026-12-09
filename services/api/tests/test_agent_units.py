@@ -411,8 +411,30 @@ def test_lagrangian_tool_returns_equations_constants_and_methods(ctx: ToolContex
     ids = [m["id"] for m in out.card.data["methods"]]
     assert "method.mech.euler_lagrange" in ids and "method.mech.cyclic_coordinate" in ids
     assert "conserved (cyclic, verified on the equations of motion)" in out.for_model
+    assert f"input_as_read=${report['lagrangian_latex']}$" in out.for_model
     bad = execute("analyze_lagrangian", {"lagrangian": "x", "coordinates": []}, ctx)
     assert bad.card.type == "error"
+
+
+@pytest.mark.parametrize(
+    ("syntax", "lagrangian", "message"),
+    [
+        ("auto", r"\frac{m}{2}(\dot{x}^2+\dot{y}^2)-V(r)", "ambiguous_notation"),
+        ("auto", "m*(x_dot^2+y_dot^2)/2-V(r)", "unsupported function"),
+        ("text", "m*(x_dot^2+y_dot^2)/2-V(r)", "unsupported function"),
+    ],
+)
+def test_lagrangian_tool_refuses_an_undeclared_potential_call(
+    ctx: ToolContext, syntax: str, lagrangian: str, message: str
+) -> None:
+    out = execute(
+        "analyze_lagrangian",
+        {"lagrangian": lagrangian, "coordinates": ["x", "y"], "format": syntax},
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.card.data["report"]["equations"] == []
+    assert message in out.for_model
 
 
 def test_lagrangian_tool_offers_the_numerical_solution_and_echoes_the_request(

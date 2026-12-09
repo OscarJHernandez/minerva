@@ -147,6 +147,8 @@ class ToolContext:
     # being run, from its own earlier calls (the loop): the hint level and the solution of an exploration problem
     # are decided by the server from this and the user's latest message (`scope.py`), never by the model.
     exploration: ExplorationState = field(default_factory=ExplorationState)
+    # A stored checked field card selected by an explicit follow-up reference. Not claim evidence.
+    earlier_field_card: Card | None = None
 
 
 @dataclass
@@ -3100,6 +3102,8 @@ def run_lagrangian(args: AnalyzeLagrangianArgs, ctx: ToolContext) -> ToolOutput:
         },
     )
     lines = [f"status={report.status.value}; {report.message}"]
+    if report.lagrangian_latex:
+        lines.append(f"input_as_read=${report.lagrangian_latex}$")
     known: list[str] = [report.lagrangian_latex] if report.lagrangian_latex else []
     quoted: list[tuple[str, str]] = []
     roles: dict[str, str] = {}
@@ -4488,6 +4492,13 @@ def run_isolate(args: IsolateArgs, ctx: ToolContext) -> ToolOutput:
         known += [*result.conditions_latex, *result.excluded_latex, *result.exceptional]
     else:
         head += "; result=none (do not offer a partial answer)"
+        if result.status.value == "unsupported":
+            lines.append(
+                "If the user asked about branches as a named parameter varies, check whether that "
+                "parameter enters linearly. If it does, isolate the parameter in the same equation "
+                "to describe the branch and keep the returned division conditions. This does not "
+                "solve for the original unknown."
+            )
     return ToolOutput(card, "\n".join([head, result.message, *lines]), known, result.status.value)
 
 
@@ -5171,6 +5182,10 @@ def _validation_fields(
 # Fixed advice appended when a field of a tool fails validation, for mistakes the benchmark showed repeating.
 # Text only: nothing is rewritten, and no value of the call is quoted.
 _FIELD_HINTS: dict[tuple[str, str], str] = {
+    ("NumericArgs", "action"): (
+        ' For the numerical value of a single expression, send action="evaluate" with latex. '
+        'For a root, send action="root" with the unknown and the supplied bracket.'
+    ),
     ("StatMechArgs", "quantities"): (
         " Heat capacity, pressure and other derivatives are not quantities: put them in `partials`, for "
         'example heat capacity is {"of": "U", "variable": "T", "held_fixed": [], "label": "C"}.'
@@ -5378,8 +5393,10 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: E, I, pi and oo are reserved names; rename a symbol called E or I (for example "
-            "En or Ik) and try again."
+            "hint: E, I, pi and oo are reserved names. If a name denotes a user-defined quantity, "
+            "use a distinct name consistently in the expression and declarations. In LaTeX use "
+            "`E_{n}` or `I_{k}` with assumption keys `E_n` or `I_k`; plain `En` or `Ik` in "
+            "LaTeX is a product of letters. In text syntax, `En` and `Ik` are single names."
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
@@ -5561,6 +5578,12 @@ def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> T
         items = arguments.get(list_field)
         if isinstance(items, list):
             texts.extend((list_field, value) for value in items if isinstance(value, str))
+    if (
+        name == "stochastic_process"
+        and isinstance(isotropic := arguments.get("isotropic"), dict)
+        and isinstance(diffusivity := isotropic.get("diffusivity"), str)
+    ):
+        texts.append(("isotropic.diffusivity", diffusivity))
     declared_here = _declared_noncommutative(arguments) if aware else set()
     # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
     # expression fields of a scalar tool and nothing else.

@@ -43,6 +43,7 @@ from .events import (
     TurnDebug,
 )
 from .evidence import measured_verify_ms
+from .field_followup import is_card_restatement
 from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
@@ -255,10 +256,9 @@ THINKING_EXHAUSTED_NOTICE = (
 )
 WRAP_UP_NOTICE = (
     NOTICE_PREFIX
-    + "Stop calling tools. Answer the user's question now, as completely as you can, using the results "
-    "above and your own reasoning. Say once which steps a tool verified and which are your own reasoning; "
-    "do not present your own reasoning as verified. If something could not be established, say so in one "
-    "sentence."
+    + "Stop calling tools. Answer the user's question now using the tool results above. Say once which "
+    "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
+    "without supplying a new computed result."
 )
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
@@ -1143,8 +1143,24 @@ async def _run_turn(
         max_tool_calls=limits.max_tool_calls,
         history_messages=len(history),
     )
+
+    def redisplay_field_card(card: Card) -> Card:
+        return card.model_copy(
+            update={
+                "id": uuid.uuid4().hex[:8],
+                "title": f"Earlier checked result · {card.title}",
+            }
+        )
+
     pre: _Routed | None = None
+    restated = False
     try:
+        if ctx.earlier_field_card is not None and is_card_restatement(user_text):
+            redisplayed = redisplay_field_card(ctx.earlier_field_card)
+            order.append(redisplayed)
+            restated = True
+            info.snapshot.record(trace, result_ids, debug, tracer)
+            yield {"event": "card", "data": redisplayed.model_dump(mode="json")}
         route_context = RouteContext(
             user_messages=user_messages,
             results=store.results,
@@ -1153,6 +1169,7 @@ async def _run_turn(
         )
         if (
             info.routing
+            and not restated
             and not replying
             and (route := plan_route(user_text, route_context)) is not None
         ):
@@ -1164,7 +1181,7 @@ async def _run_turn(
                 active = grow(active, [needed] if needed else [])
                 if needed:
                     causes.setdefault(needed, "route")
-        while step < limits.max_steps:
+        while not restated and step < limits.max_steps:
             if remaining() <= 0:
                 stop = StopReason.TIME_LIMIT
                 break
@@ -1245,8 +1262,18 @@ async def _run_turn(
                         and cap is not None
                     ):
                         cap = min(cap, limits.retry_thinking_seconds)
+                call_seconds = remaining()
+                if (
+                    cap is not None
+                    and tools_now
+                    and callable(getattr(client, "without_thinking", None))
+                ):
+                    # A thinking-only request used the entire 180 s researcher turn. The closing
+                    # request has no tools. Leave a tool-capable retry time inside the turn.
+                    retry_seconds = min(THINKING_MIN_SECONDS, call_seconds / 3)
+                    cap = min(cap, call_seconds - retry_seconds)
                 async for ev in _model_step(
-                    client, messages, tools_now, remaining(), cap, hold=hold_now
+                    client, messages, tools_now, call_seconds, cap, hold=hold_now
                 ):
                     if ev["event"] == "_step":
                         result = ev["data"]
@@ -1969,7 +1996,8 @@ async def _run_turn(
                     "content": f"{messages[-1]['content']}\n{STEP_BUDGET_NOTE}",
                 }
         else:
-            stop = StopReason.STEP_LIMIT
+            if not restated:
+                stop = StopReason.STEP_LIMIT
 
         summarised = False
         verified_close = _verified_free_field_close(pre, trace) if stop in CLOSING_STOPS else ""
@@ -1980,6 +2008,23 @@ async def _run_turn(
             debug.closing = "verified_route_summary"
             info.snapshot.record(trace, result_ids, debug, tracer)
             yield {"event": "text", "data": {"delta": verified_close}}
+        if (
+            not summarised
+            and stop is StopReason.TIME_LIMIT
+            and not full_text
+            and ctx.earlier_field_card is not None
+            and not any(t.status == "ok" and not t.repeated and t.name != LOAD_TOOLS for t in trace)
+        ):
+            redisplayed = redisplay_field_card(ctx.earlier_field_card)
+            order.append(redisplayed)
+            recovered = "These rows come from the earlier checked card. The follow-up calculation remains open."
+            full_text.append(recovered)
+            order.append(recovered)
+            summarised = True
+            debug.closing = "server_summary"
+            info.snapshot.record(trace, result_ids, debug, tracer)
+            yield {"event": "card", "data": redisplayed.model_dump(mode="json")}
+            yield {"event": "text", "data": {"delta": recovered}}
         # A turn cut by the time limit gets the closing call too, with a short grace period beyond the limit
         # (`AgentLimits.wrap_up_grace_seconds`), unless the cut came while the model was already writing its
         # answer. Without it such a turn ended with no answer at all (tutor QA, 2026-12-07: 17 turns).
@@ -2010,18 +2055,22 @@ async def _run_turn(
             # results so far, and a reasoning model could spend the whole reply budget before writing it.
             switch = getattr(llm, "without_thinking", None)
             closer = switch() if callable(switch) else llm
-            # A tool-free closing call cannot substantiate a new calculation. Hold it until
-            # we know whether it contains a mathematical claim. Ordinary hints can still pass.
+            # A tool-free closing call cannot substantiate a new result by pointing to an unrelated
+            # checked card. Hold its displayed equations until they can be checked.
+            time_limit_close = stop is StopReason.TIME_LIMIT
             no_evidence = (
-                stop is StopReason.TIME_LIMIT
-                and not trace
+                time_limit_close
+                and not any(
+                    not t.repeated
+                    and t.name != LOAD_TOOLS
+                    and (t.verified_latex or (t.evidence and t.evidence.accepted))
+                    for t in trace
+                )
                 and not prior_known
                 and not prior_evidence
                 and not prior_results
-                and not prior_quoted
-                and not any(message.get("role") == "tool" for message in history)
             )
-            hold_closing = bool(exploration_now().active) or no_evidence
+            hold_closing = bool(exploration_now().active) or time_limit_close
             async for ev in _model_step(
                 closer, messages, [], remaining() + grace, hold=hold_closing
             ):
@@ -2029,12 +2078,47 @@ async def _run_turn(
                     summary = ev["data"]
                 else:
                     yield ev
-            withheld_equation = no_evidence and any(
-                segment.type != "text" and is_claim(segment.value)
-                for segment in split_segments(summary.text, set())
-            )
-            if withheld_equation:
-                summary.text = "No tool result arrived to verify the requested calculation."
+            withheld_equation = False
+            if time_limit_close and summary.text:
+                claims = Block(
+                    kind="text",
+                    segments=[
+                        segment
+                        for segment in split_segments(
+                            summary.text, known_formulas(outputs) | prior_known
+                        )
+                        if (
+                            segment.type == "display_math"
+                            or (no_evidence and segment.type == "math")
+                        )
+                        and is_claim(segment.value)
+                        and segment.status != "from_tool"
+                    ],
+                )
+                if claims.segments and not no_evidence:
+                    await _check_claims_in_budget(
+                        [claims],
+                        ctx,
+                        trace,
+                        0.0,
+                        prior_relations,
+                        prior_assumptions,
+                        prior_matrices,
+                        prior_evidence,
+                        prior_vectors,
+                        scalar_names,
+                    )
+                withheld_equation = any(
+                    segment.status not in {"from_tool", "checked"} for segment in claims.segments
+                )
+                if withheld_equation:
+                    if no_evidence:
+                        summary.text = "No tool result arrived to verify the requested calculation."
+                    else:
+                        summary.text = (
+                            "The checked results are shown in the tool cards. "
+                            "I did not verify the conclusion of the requested calculation."
+                        )
             if summary.text and hold_closing:
                 guarded = ""
                 async for gev in guard_reply(summary.text, False, step, closing=True):

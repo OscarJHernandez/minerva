@@ -182,10 +182,13 @@ def _density_form_error() -> ParseError:
 
 
 class _Parser:
-    def __init__(self, tokens: list[Token], builder: Builder) -> None:
+    def __init__(
+        self, tokens: list[Token], builder: Builder, *, reject_bare_symbol_calls: bool = False
+    ) -> None:
         self.t = tokens
         self.i = 0
         self.b = builder
+        self.reject_bare_symbol_calls = reject_bare_symbol_calls
         self.abs_depth = 0
         self.depth = 0
         # Token index just after the last compound command (`\\frac{1}{2}`, `\\sqrt{x}`...): a bracket
@@ -523,6 +526,16 @@ class _Parser:
                 symbols=[name],
                 recoverable=True,
             )
+        if self.reject_bare_symbol_calls and self._lone_argument_group():
+            raise ParseError(
+                f"{name}(…) is ambiguous: an unspecified function or a product. "
+                f"Write {name}\\cdot(…) if you mean a product. For a function, provide its formula "
+                "in the declared coordinates, or check any structural identities separately.",
+                code=InputCode.AMBIGUOUS_NOTATION,
+                symbols=[name],
+                suggestions=[f"{name}\\cdot(…)", "write the function in the declared coordinates"],
+                recoverable=True,
+            )
         if self.b.strict_calls and self.cur.kind == "op" and self.cur.text == "(":
             raise ParseError(
                 f"{name}(…) is ambiguous: declare {name} as a function, "
@@ -546,6 +559,8 @@ class _Parser:
             if toks[k].kind == "op" and toks[k].text == "{":
                 while toks[k].kind != "end" and not (toks[k].kind == "op" and toks[k].text == "}"):
                     k += 1
+            if toks[k].kind == "end":
+                return False
             k += 1
         return toks[k].kind == "op" and toks[k].text == ")"
 
@@ -1371,6 +1386,7 @@ def parse_latex(
     normalizations: list[Normalization] | None = None,
     indexed_bases: Iterable[str] = (),
     moment_notation: bool = False,
+    reject_bare_symbol_calls: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1378,6 +1394,8 @@ def parse_latex(
     `normalizations` when the caller reports it. `indexed_bases` (with `allow_sums`) names sequences whose
     subscript is always an index expression, `P_{m+1}` being the element `P[m + 1]` whether or not a sum binds
     the index (the recurrence reader, `recurrence.py`).
+    With `reject_bare_symbol_calls`, an undeclared `f(x)` requires explicit multiplication
+    or a supported function. Grouped products such as `m(x+y)` are still accepted.
     """
     limits = limits or Limits()
     if len(source) > limits.max_input_chars:
@@ -1414,7 +1432,7 @@ def parse_latex(
                 recoverable=True,
             ) from exc
         raise
-    parser = _Parser(tokens, builder)
+    parser = _Parser(tokens, builder, reject_bare_symbol_calls=reject_bare_symbol_calls)
     if indexed_bases:
         builder.require_sums()
         parser._indexed_bases = parser._indexed_bases | frozenset(indexed_bases)

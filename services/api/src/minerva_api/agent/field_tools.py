@@ -61,7 +61,12 @@ def run_free_field_kernel(args: FreeFieldKernelInput, ctx: ToolContext) -> ToolO
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "stochastic_process",
-        "Analyze a scalar linear Itô SDE with deterministic initial value. Supply a(t) as drift_linear, "
+        "For free-space Brownian diffusion with no drift in one, two or three dimensions, use "
+        "action isotropic_diffusion and nested isotropic with dimension and diffusivity D "
+        "from the heat equation. For symbolic D, set diffusivity to D and parameters to "
+        '{"D":"positive"}. Returns the checked point-source kernel, current, moments and radial '
+        "density about the initial point, plus the 3D radial law about a displaced origin. "
+        "For a scalar linear Itô SDE, supply a(t) as drift_linear, "
         "b(t) as drift_offset and sigma(t) as diffusion in text syntax for dX=(a(t)X+b(t))dt+sigma(t)dW. "
         "Declare any parameters and their signs. Derives transition mean and variance, two-time covariance "
         "and Fokker-Planck density/current where available. Characteristic action takes sample_times and "

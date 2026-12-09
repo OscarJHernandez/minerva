@@ -1145,6 +1145,12 @@ capabilities:
           parameters: { eps: positive }
           initial_value: x0
           source_convention: moment
+      - id: free-diffusion-kernel
+        title: Check the point-source heat kernel and mean-square displacement in three dimensions
+        op: stochastic_process
+        request:
+          action: isotropic_diffusion
+          isotropic: { dimension: 3, diffusivity: D, parameters: { D: positive } }
       - id: stochastic-source-characteristic
         title: A two-time characteristic function for drifted Brownian motion
         op: stochastic_process

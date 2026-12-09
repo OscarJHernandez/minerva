@@ -54,6 +54,13 @@ def test_wrong_shaped_arguments_get_every_error_and_the_right_shape(ctx: ToolCon
     assert out.for_model.count(":") >= 3
 
 
+def test_missing_numeric_action_explains_the_choice(ctx: ToolContext) -> None:
+    result = execute("evaluate_numeric", {"latex": r"2\sqrt{6}/3"}, ctx)
+    assert not result.arguments_valid
+    assert 'action="evaluate"' in result.for_model
+    assert 'action="root"' in result.for_model
+
+
 SYSTEM = {
     "equations": ["dy1/dt = y2", "dy2/dt = -y1"],
     "format": "text",

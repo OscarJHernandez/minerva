@@ -59,6 +59,7 @@ def test_the_wrap_up_asks_for_the_answer_not_a_status_note() -> None:
     assert "Stop calling tools" in WRAP_UP_NOTICE and "Answer the user's question" in WRAP_UP_NOTICE
     assert "80 words" not in WRAP_UP_NOTICE
     assert "verified" in WRAP_UP_NOTICE  # it still has to say what a tool verified
+    assert "without supplying a new computed result" in WRAP_UP_NOTICE
 
 
 def test_empty_handbook_searches_do_not_end_the_turn(ctx: ToolContext) -> None:

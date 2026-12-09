@@ -12,6 +12,7 @@ from sympy.core.expr import Expr
 from sympy.core.function import AppliedUndef
 
 from .errors import LimitError, ParseError, diagnostic_of
+from .heat_kernel import IsotropicDiffusionInput, isotropic_diffusion_law
 from .latexprint import to_latex
 from .models import Limits, Status
 from .stochastic_multivariate import (
@@ -44,6 +45,7 @@ class StochasticProcessInput(BaseModel):
         default=None, description="Scalar Brownian amplitude sigma(t), plain text syntax."
     )
     linear_system: LinearStochasticSystemInput | None = None
+    isotropic: IsotropicDiffusionInput | None = None
     initial_value: Formula | None = Field(
         default=None,
         description="Deterministic X(0), plain text syntax. Omit for a symbolic real x_0.",
@@ -72,7 +74,9 @@ class StochasticProcessInput(BaseModel):
     noise: str = Field(
         default="brownian", max_length=32, description="Only standard Brownian noise is supported."
     )
-    action: Literal["analyze", "characteristic", "generator", "multivariate"] = "analyze"
+    action: Literal[
+        "analyze", "characteristic", "generator", "multivariate", "isotropic_diffusion"
+    ] = "analyze"
     sample_times: list[Formula] = Field(
         default_factory=list,
         max_length=6,
@@ -547,6 +551,26 @@ def stochastic_process(request: StochasticProcessInput, limits: Limits) -> dict[
         if request.action != "analyze" and "source_convention" in request.model_fields_set:
             raise _Refusal(
                 Status.PARSE_ERROR, "Choosing the path source convention requires action analyze."
+            )
+        if request.isotropic is not None and request.action != "isotropic_diffusion":
+            raise _Refusal(Status.PARSE_ERROR, "Use action isotropic_diffusion with isotropic.")
+        if request.action == "isotropic_diffusion":
+            if request.isotropic is None or request.model_fields_set - {"action", "isotropic"}:
+                raise _Refusal(
+                    Status.PARSE_ERROR,
+                    "Isotropic free-space diffusion takes only the nested isotropic input.",
+                )
+            rows, checks, conditions = isotropic_diffusion_law(request.isotropic, limits)
+            if not all(checks.values()):
+                return _result(
+                    Status.NOT_VERIFIED, "Could not verify the heat kernel.", checks=checks
+                )
+            return _result(
+                Status.OK,
+                "Exact isotropic free-space heat kernel.",
+                rows=rows,
+                checks=checks,
+                conditions=conditions,
             )
         if request.action == "multivariate":
             if request.linear_system is None:

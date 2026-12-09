@@ -3703,6 +3703,75 @@
           ]
         },
         {
+          "id": "free-diffusion-kernel",
+          "title": "Check the point-source heat kernel and mean-square displacement in three dimensions",
+          "op": "stochastic_process",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"isotropic_diffusion\", \"isotropic\": {\"diffusivity\": \"D\", \"dimension\": 3, \"parameters\": {\"D\": \"positive\"}}}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "heat_equation",
+              "latex": "\\frac{\\partial}{\\partial t} p\\left(x_{1}, x_{2}, x_{3}, t\\right) = D \\left(\\frac{\\partial^{2}}{\\partial x_{1}^{2}} p\\left(x_{1}, x_{2}, x_{3}, t\\right) + \\frac{\\partial^{2}}{\\partial x_{2}^{2}} p\\left(x_{1}, x_{2}, x_{3}, t\\right) + \\frac{\\partial^{2}}{\\partial x_{3}^{2}} p\\left(x_{1}, x_{2}, x_{3}, t\\right)\\right)"
+            },
+            {
+              "label": "heat_kernel",
+              "latex": "\\frac{\\mathrm{e}^{\\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{8 \\pi^{\\frac{3}{2}} D^{\\frac{3}{2}} t^{\\frac{3}{2}}}"
+            },
+            {
+              "label": "heat_kernel_current",
+              "latex": "\\left[\\begin{matrix}\\frac{x_{1} \\mathrm{e}^{\\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \\pi^{\\frac{3}{2}} D^{\\frac{3}{2}} t^{\\frac{5}{2}}}\\\\\\frac{x_{2} \\mathrm{e}^{\\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \\pi^{\\frac{3}{2}} D^{\\frac{3}{2}} t^{\\frac{5}{2}}}\\\\\\frac{x_{3} \\mathrm{e}^{\\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \\pi^{\\frac{3}{2}} D^{\\frac{3}{2}} t^{\\frac{5}{2}}}\\end{matrix}\\right]"
+            },
+            {
+              "label": "heat_kernel_mean_displacement",
+              "latex": "\\left[\\begin{matrix}0\\\\0\\\\0\\end{matrix}\\right]"
+            },
+            {
+              "label": "heat_kernel_displacement_covariance",
+              "latex": "\\left[\\begin{matrix}2 D t & 0 & 0\\\\0 & 2 D t & 0\\\\0 & 0 & 2 D t\\end{matrix}\\right]"
+            },
+            {
+              "label": "heat_kernel_mean_square_displacement",
+              "latex": "6 D t"
+            },
+            {
+              "label": "heat_kernel_radial_density (rho >= 0)",
+              "latex": "\\frac{\\rho^{2} \\mathrm{e}^{- \\frac{\\rho^{2}}{4 D t}}}{2 \\sqrt{\\pi} D^{\\frac{3}{2}} t^{\\frac{3}{2}}}"
+            },
+            {
+              "label": "heat_kernel_displaced_radial_density (rho >= 0, b > 0)",
+              "latex": "\\frac{\\rho \\mathrm{e}^{- \\frac{b^{2}}{4 D t}} \\mathrm{e}^{- \\frac{\\rho^{2}}{4 D t}} \\sinh{\\left(\\frac{b \\rho}{2 D t} \\right)}}{\\sqrt{\\pi} \\sqrt{D} b \\sqrt{t}}"
+            }
+          ],
+          "checks": [
+            "heat_equation_from_continuity",
+            "heat_kernel_continuity_equation",
+            "heat_kernel_positive",
+            "heat_kernel_standard_gaussian_scaling",
+            "heat_kernel_scale_vanishes",
+            "heat_kernel_unit_gaussian_normalization",
+            "heat_kernel_unit_gaussian_mean",
+            "heat_kernel_unit_gaussian_variance",
+            "heat_kernel_radial_normalization",
+            "heat_kernel_displaced_radial_angular_integral",
+            "heat_kernel_displaced_radial_centered_limit",
+            "heat_kernel_displaced_radial_normalization"
+          ],
+          "notes": [
+            "Constant positive diffusivity in Euclidean free space, zero drift and no boundaries. All rows use elapsed time t > 0.",
+            "The x components are displacement from the initial point, and rho is distance from that point. The radial density uses d rho.",
+            "The kernel solves continuity with current equal to minus diffusivity times the spatial gradient.",
+            "The point-source initial limit is weak: the verified Gaussian scaling and vanishing scale imply convergence against bounded continuous test functions.",
+            "For arbitrary nonnegative normalized initial density, convolve it with the point-source kernel. Positivity and unit mass follow by Tonelli; the displayed moments and radial law are for displacement from a fixed starting point.",
+            "In the displaced radial row rho is distance from the chosen origin, and b is the distance from that origin to the source. At b = 0 use the centered radial row."
+          ]
+        },
+        {
           "id": "stochastic-source-characteristic",
           "title": "A two-time characteristic function for drifted Brownian motion",
           "op": "stochastic_process",

@@ -4405,6 +4405,37 @@ Work from a drift, noise amplitude and initial condition to an additive linear G
 - Use each Gaussian density and the probability current only at positive variance. At zero variance the corresponding law is the displayed point mass, including at t = 0 for the marginal and s = t for the transition. The variance is nonnegative by its integral-of-a-square representation.
 - Declared time functions in the additive drift must be real and continuous.
 
+#### Check the point-source heat kernel and mean-square displacement in three dimensions
+
+- **Tool arguments:** `{"action": "isotropic_diffusion", "isotropic": {"diffusivity": "D", "dimension": 3, "parameters": {"D": "positive"}}}`
+- **Status:** `ok`
+- **heat_equation:** $\frac{\partial}{\partial t} p\left(x_{1}, x_{2}, x_{3}, t\right) = D \left(\frac{\partial^{2}}{\partial x_{1}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right) + \frac{\partial^{2}}{\partial x_{2}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right) + \frac{\partial^{2}}{\partial x_{3}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right)\right)$
+- **heat_kernel:** $\frac{\mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{8 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{3}{2}}}$
+- **heat_kernel_current:** $\left[\begin{matrix}\frac{x_{1} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\\\frac{x_{2} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\\\frac{x_{3} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\end{matrix}\right]$
+- **heat_kernel_mean_displacement:** $\left[\begin{matrix}0\\0\\0\end{matrix}\right]$
+- **heat_kernel_displacement_covariance:** $\left[\begin{matrix}2 D t & 0 & 0\\0 & 2 D t & 0\\0 & 0 & 2 D t\end{matrix}\right]$
+- **heat_kernel_mean_square_displacement:** $6 D t$
+- **heat_kernel_radial_density (rho >= 0):** $\frac{\rho^{2} \mathrm{e}^{- \frac{\rho^{2}}{4 D t}}}{2 \sqrt{\pi} D^{\frac{3}{2}} t^{\frac{3}{2}}}$
+- **heat_kernel_displaced_radial_density (rho >= 0, b > 0):** $\frac{\rho \mathrm{e}^{- \frac{b^{2}}{4 D t}} \mathrm{e}^{- \frac{\rho^{2}}{4 D t}} \sinh{\left(\frac{b \rho}{2 D t} \right)}}{\sqrt{\pi} \sqrt{D} b \sqrt{t}}$
+- **Check:** heat_equation_from_continuity
+- **Check:** heat_kernel_continuity_equation
+- **Check:** heat_kernel_positive
+- **Check:** heat_kernel_standard_gaussian_scaling
+- **Check:** heat_kernel_scale_vanishes
+- **Check:** heat_kernel_unit_gaussian_normalization
+- **Check:** heat_kernel_unit_gaussian_mean
+- **Check:** heat_kernel_unit_gaussian_variance
+- **Check:** heat_kernel_radial_normalization
+- **Check:** heat_kernel_displaced_radial_angular_integral
+- **Check:** heat_kernel_displaced_radial_centered_limit
+- **Check:** heat_kernel_displaced_radial_normalization
+- Constant positive diffusivity in Euclidean free space, zero drift and no boundaries. All rows use elapsed time t > 0.
+- The x components are displacement from the initial point, and rho is distance from that point. The radial density uses d rho.
+- The kernel solves continuity with current equal to minus diffusivity times the spatial gradient.
+- The point-source initial limit is weak: the verified Gaussian scaling and vanishing scale imply convergence against bounded continuous test functions.
+- For arbitrary nonnegative normalized initial density, convolve it with the point-source kernel. Positivity and unit mass follow by Tonelli; the displayed moments and radial law are for displacement from a fixed starting point.
+- In the displaced radial row rho is distance from the chosen origin, and b is the distance from that origin to the source. At b = 0 use the centered radial row.
+
 #### A two-time characteristic function for drifted Brownian motion
 
 - **Tool arguments:** `{"action": "characteristic", "diffusion": "3", "drift_offset": "2", "initial_value": "1", "sample_times": ["1", "2"], "source_weights": ["1", "-1"]}`

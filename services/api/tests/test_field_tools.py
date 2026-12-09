@@ -193,6 +193,11 @@ def test_repeated_mode_and_state_declarations_only_collapse_on_exact_agreement()
     ("question", "expected"),
     [
         ("My SDE has state-dependent noise.", "stochastic"),
+        (
+            "For three-dimensional Brownian-motion, how does a localized particle spread?",
+            "stochastic",
+        ),
+        ("Can we check the free-space heat kernel?", "stochastic"),
         ("Can we check a Euclidean vacuum oscillator?", "quantum_fields"),
         ("I want a path-integral derivation of the covariance.", "quantum_fields"),
         ("I am exploring a regulated Gaussian field.", "quantum_fields"),
@@ -203,3 +208,39 @@ def test_research_questions_load_the_relevant_tools(question, expected):
     from minerva_api.agent.toolsets import groups_in_text
 
     assert expected in groups_in_text(question)
+
+
+def test_chat_isotropic_diffusion_checks_symbolic_diffusivity_and_rejects_matrix(
+    tool_context: ToolContext,
+) -> None:
+    arguments = {
+        "action": "isotropic_diffusion",
+        "isotropic": {"dimension": 3, "diffusivity": "D", "parameters": {"D": "positive"}},
+    }
+    output = execute("stochastic_process", arguments, tool_context)
+    assert output.status == "ok"
+    assert "heat_kernel_displaced_radial_density" in output.for_model
+    assert "6 D t" in output.for_model
+    assert all(check["passed"] for check in output.card.data["checks"])
+
+    matrix_context = ToolContext(
+        engine=tool_context.engine, kb=tool_context.kb, matrices=frozenset({"D"})
+    )
+    refused = execute("stochastic_process", arguments, matrix_context)
+    assert refused.card.type == "error"
+    assert "declared as a matrix" in refused.for_model
+
+
+def test_compute_route_returns_isotropic_heat_kernel(authed: TestClient) -> None:
+    response = authed.post(
+        "/v1/compute/stochastic-process",
+        json={
+            "action": "isotropic_diffusion",
+            "isotropic": {"dimension": 3, "diffusivity": "D", "parameters": {"D": "positive"}},
+        },
+    )
+    assert response.status_code == 200
+    report = response.json()
+    assert report["status"] == "ok"
+    assert all(check["passed"] for check in report["checks"])
+    assert any(row["label"] == "heat_kernel_displaced_radial_density" for row in report["rows"])

@@ -224,6 +224,28 @@ export default function ResearchGuide() {
             supply one real source weight per time using{" "}
             <code>action: &quot;characteristic&quot;</code>.
           </p>
+          <p>
+            For free isotropic diffusion, specify the dimension and the constant positive
+            diffusivity D in the heat equation. The point-source kernel gives the spatial density
+            per unit volume. Its radial density includes the spherical area factor and uses distance
+            from the initial point. For a radial measurement about another origin, choose the
+            displaced radial density. Its checks include the angular integral and the limit as the
+            source approaches the origin.
+          </p>
+          <CheckedExample
+            id="free-diffusion-kernel"
+            rows={[
+              "heat_kernel",
+              "heat_kernel_mean_square_displacement",
+              "heat_kernel_radial_density",
+              "heat_kernel_displaced_radial_density",
+            ]}
+          />
+          <p>
+            Ask “Show the previous card” to inspect a single earlier field result again. You can use
+            its rows and assumptions when you change the initial condition or pose a new question. A
+            redisplayed row carries the evidence from the original calculation.
+          </p>
           <CheckedExample id="stochastic-source-characteristic" rows={["joint_characteristic"]} />
           <p>
             For scalar state-dependent noise, choose <code>action: &quot;generator&quot;</code>,

@@ -205,6 +205,10 @@ one most likely to be wrong.
     exceeding the step cap or the time budget is `resource_limit`. Parameters and initial values must respect
     the declared assumptions; a missing or unknown parameter is a `parse_error`; a singular mass matrix is
     `unsupported`. Stored series are rounded to 10 significant digits and capped at about 20 000 numbers.
+    A bare LaTeX application like `V(r)` in a Lagrangian is ambiguous. Use `V\cdot(r)` for multiplication,
+    or write the potential explicitly in the declared coordinates. Grouped LaTeX products such as
+    `m(x^2+y^2)` remain multiplication, so use an explicit potential formula for a compound argument as well.
+    The mechanics tool returns the Lagrangian as read alongside the checked results.
     Not covered: field Lagrangians, generalised forces (damping, driving not derived from L), constraints,
     stiff solvers, sweeping initial conditions.
   - `distributions/` (`distribution`: simplify, integrate or differentiate with `DiracDelta` and `Heaviside`).
