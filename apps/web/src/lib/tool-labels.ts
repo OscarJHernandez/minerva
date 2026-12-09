@@ -39,8 +39,7 @@ export const TOOL_LABEL: Record<string, string> = {
     "Abel, fractional and Laplace transforms, checked numerically against the defining integral",
   curve_motion:
     "Arc length and descent time along a curve you give, checked by two independent legs",
-  classic_problem:
-    "Looking up the classic problem you named (what is shown is up to you)",
+  classic_problem: "Looking up the classic problem you named (what is shown is up to you)",
   limit: "Proposing a limit and checking it numerically against the original expression",
   minimal_polynomial: "Finding the minimal polynomial and checking it to 120 digits",
   analyze_lagrangian: "Deriving equations of motion and checking symmetries",

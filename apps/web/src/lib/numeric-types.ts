@@ -29,7 +29,14 @@ export interface NumericValue {
 
 export interface NumericResult {
   status: Status;
-  action: "evaluate" | "summary" | "distances" | "classification" | "regression" | "evaluate_rows" | "root";
+  action:
+    | "evaluate"
+    | "summary"
+    | "distances"
+    | "classification"
+    | "regression"
+    | "evaluate_rows"
+    | "root";
   reason: NumericReason | null;
   message: string;
   input_latex: string | null;

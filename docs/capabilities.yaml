@@ -425,14 +425,14 @@ capabilities:
         title: Squaring adds a solution (the value is withheld)
         op: equation_step
         before: '\sqrt{x+2} = x'
-        after: 'x + 2 = x^2'
+        after: "x + 2 = x^2"
         variable: x
         domain: real
       - id: equation-step-dividing
         title: Dividing by x loses a solution (shown on request)
         op: equation_step
-        before: 'x^2 = x'
-        after: 'x = 1'
+        before: "x^2 = x"
+        after: "x = 1"
         variable: x
         domain: real
         show_witness: true
@@ -440,21 +440,21 @@ capabilities:
         title: A denominator's zero is not a solution, so the step is valid
         op: equation_step
         before: '\frac{x^2-1}{x-1} = 0'
-        after: 'x + 1 = 0'
+        after: "x + 1 = 0"
         variable: x
         domain: real
       - id: equation-step-domain
         title: The domain decides it
         op: equation_step
-        before: 'x^3 = 1'
-        after: 'x = 1'
+        before: "x^3 = 1"
+        after: "x = 1"
         variable: x
         domain: complex
       - id: equation-step-parameter
         title: A parameter that can vanish
         op: equation_step
-        before: 'a x = a'
-        after: 'x = 1'
+        before: "a x = a"
+        after: "x = 1"
         variable: x
         domain: real
         parameters: { a: [real] }
@@ -2635,7 +2635,7 @@ capabilities:
         input: "c"
         order: "1/2"
         lower: "0"
-        assumptions: {c: [positive]}
+        assumptions: { c: [positive] }
         candidate: "\\frac{c}{\\sqrt{u}}"
       - id: integral-transform-half-integral
         title: A Riemann-Liouville half-integral of 1
@@ -2678,11 +2678,11 @@ capabilities:
           format: text
           coordinates: [x, y]
           parameter: u
-          curve: {x: u, y: -u}
+          curve: { x: u, y: -u }
           potential: g*y
           start: "0"
           end: "1"
-          values: {g: 1}
+          values: { g: 1 }
       - id: curve-motion-not-isochronous
         title: A circle arc in uniform gravity is not isochronous
         op: curve_motion
@@ -2691,7 +2691,7 @@ capabilities:
           format: text
           coordinates: [x, y]
           parameter: t
-          curve: {x: sin(t), y: -cos(t)}
+          curve: { x: sin(t), y: -cos(t) }
           potential: y
           starts: ["pi/6", "pi/3", "pi/2"]
           end: "0"
@@ -2703,7 +2703,7 @@ capabilities:
           format: text
           coordinates: [x, y]
           parameter: u
-          curve: {x: u, y: u}
+          curve: { x: u, y: u }
           potential: y
           start: "0"
           end: "1"
