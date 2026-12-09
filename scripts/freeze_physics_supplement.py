@@ -46,7 +46,9 @@ TOPIC_PATTERNS = {
     "thermodynamics-statistical-physics": r"\b(thermodynamics|statistical physics|statistical mechanics)\b",
     "relativity": r"\brelativity\b",
 }
-PROBLEM_STEM = re.compile(r"(?:[0-9]+(?:[._][0-9]+)*|[pP][0-9]+|(?:ch[0-9]+_)?problem_[0-9]+)")
+PROBLEM_STEM = re.compile(
+    r"(?:[0-9]+(?:[._][0-9]+)*|[pP][0-9]+|(?:ch[0-9]+_)?problem_[0-9]+|ch[0-9]+_exercise_[0-9]+)"
+)
 PROBLEMS_PER_BOOK = 2
 
 

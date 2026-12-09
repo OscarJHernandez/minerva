@@ -127,3 +127,17 @@ def test_archive_unavailability_and_selected_image_failure_do_not_change_stratum
         == "split_archive_unavailable"
     )
     assert manifest["frozen_problem_count"] == 1
+
+
+def test_chapter_exercise_scans_are_eligible_but_solutions_stay_excluded(tmp_path):
+    write_archive(
+        tmp_path,
+        "123",
+        {
+            "ch06_exercise_016.png": scan("exercise"),
+            "ch06_exercise_016_solution.png": scan("solution"),
+            "solutions/ch06_exercise_017.png": scan("nested"),
+        },
+    )
+    found = supplement.candidate_scans(tmp_path / "123.tar.gz", "123", set(), set())
+    assert list(found) == ["ch06_exercise_016"]
