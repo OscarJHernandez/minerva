@@ -1643,6 +1643,18 @@ export interface HostStatus {
   gpu_busy: number | null;
   /** Share 0..1. */
   memory_free: number | null;
+  /** GB (10^9 bytes) as the host's load endpoint reports them; absent from older servers. */
+  memory_total_gb?: number | null;
+  memory_available_gb?: number | null;
+  /** Median seconds of this server's last replies on that host (whole turns), and how many. */
+  recent_reply_seconds?: number | null;
+  recent_replies?: number;
+  /** Median tokens per second the host generated on Minerva's recent model calls there (its own counters). */
+  gen_tokens_per_s?: number | null;
+  /** Median tokens per second it read prompts at, over the same calls. */
+  prompt_tokens_per_s?: number | null;
+  /** How many model calls the generation median is over. */
+  speed_calls?: number;
   light: "ok" | "busy" | "down";
   reason: string;
 }

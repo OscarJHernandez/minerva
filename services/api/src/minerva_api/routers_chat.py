@@ -1407,6 +1407,12 @@ async def send_message(
                         if c.get("completion_tokens") is not None
                     ]
                     cost = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
+                    if board is not None and host_label:
+                        board.record_speeds(
+                            host_label,
+                            [c.get("gen_tokens_per_s") for c in calls],
+                            [c.get("prompt_tokens_per_s") for c in calls],
+                        )
                     counts = {
                         "steps": len(calls),
                         "tool_calls": len(trace),

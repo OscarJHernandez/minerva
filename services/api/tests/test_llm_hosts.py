@@ -4,13 +4,21 @@ Every host is a mock with a made-up address. Nothing here depends on a real mach
 """
 
 import json
+from collections import deque
 from typing import Any
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from minerva_api.agent.llm import _usage
 from minerva_api.agent.scripted import ScriptedLLM
-from minerva_api.llm_hosts import HostBoard, ModelHost, parse_hosts
+from minerva_api.llm_hosts import (
+    RECENT_CALLS,
+    RECENT_REPLIES,
+    HostBoard,
+    ModelHost,
+    parse_hosts,
+)
 from minerva_api.settings import Settings
 
 from .conftest import build_app, register
@@ -218,6 +226,92 @@ async def test_auto_keeps_the_conversation_on_its_host_unless_that_host_is_busy(
     assert gone is not None and gone.label == "alpha"  # a host that is down is never kept
     nowhere = await board.choose_auto(MODEL, hosts.transport, prefer="gamma")
     assert nowhere is not None and nowhere.label == "alpha"  # an unknown label is ignored
+
+
+@pytest.mark.anyio
+async def test_the_status_reports_memory_in_gb_and_recent_reply_times(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hosts = Hosts()
+    hosts.load["alpha.test"] = {
+        "cpus": 32,
+        "load1": 3.2,
+        "mem_total": 64e9,
+        "mem_available": 56.04e9,
+    }
+    board = HostBoard(parse_hosts(HOSTS), {"alpha": "http://alpha.test/load"})
+    clock = iter([0.0, 100.0, 200.0, 230.0, 300.0, 380.0])
+    monkeypatch.setattr("minerva_api.llm_hosts.time.monotonic", lambda: next(clock, 1000.0))
+    for _ in range(3):
+        with board.turn("alpha"):  # turns of 100 s, 30 s and 80 s
+            pass
+    alpha, beta = await board.status(MODEL, hosts.transport)
+    assert alpha.memory_total_gb == 64.0 and alpha.memory_available_gb == 56.0
+    assert alpha.cpu_load == 0.1 and alpha.light == "ok"
+    assert alpha.recent_reply_seconds == 80.0 and alpha.recent_replies == 3  # the median
+    assert beta.recent_reply_seconds is None and beta.recent_replies == 0
+    assert beta.memory_total_gb is None and not beta.load_reported
+    public = alpha.public()
+    assert public["recent_reply_seconds"] == 80.0 and public["memory_available_gb"] == 56.0
+
+
+@pytest.mark.anyio
+async def test_recent_reply_times_keep_only_the_last_ten_and_bypass_the_cache() -> None:
+    hosts = Hosts()
+    board = HostBoard(parse_hosts(HOSTS))
+    first = (await board.status(MODEL, hosts.transport))[0]
+    assert first.recent_replies == 0
+    for seconds in [500.0] * 5 + [10.0] * 10:
+        board.durations.setdefault("alpha", deque(maxlen=RECENT_REPLIES)).append(seconds)
+    again = (await board.status(MODEL, hosts.transport))[0]  # served from the cache
+    assert again.recent_replies == 10 and again.recent_reply_seconds == 10.0
+
+
+@pytest.mark.anyio
+async def test_a_load_answer_with_impossible_memory_reports_no_gb() -> None:
+    hosts = Hosts()
+    hosts.load["alpha.test"] = {"cpus": 4, "load1": 1.0, "mem_total": 0, "mem_available": -5}
+    board = HostBoard(parse_hosts(HOSTS), {"alpha": "http://alpha.test/load"})
+    alpha = (await board.status(MODEL, hosts.transport))[0]
+    assert alpha.memory_total_gb is None and alpha.memory_available_gb is None
+
+
+@pytest.mark.anyio
+async def test_the_status_reports_the_hosts_own_token_speeds_as_medians() -> None:
+    hosts = Hosts()
+    board = HostBoard(parse_hosts(HOSTS))
+    board.record_speeds("alpha", [30.0, None, 34.0, 29.0], [480.0, 650.0])
+    board.record_speeds("alpha", [float("nan"), 0.0], [None])  # unusable values are dropped
+    alpha, beta = await board.status(MODEL, hosts.transport)
+    assert alpha.gen_tokens_per_s == 30.0 and alpha.speed_calls == 3
+    assert alpha.prompt_tokens_per_s == 565.0
+    assert beta.gen_tokens_per_s is None and beta.speed_calls == 0
+    for _ in range(RECENT_CALLS):
+        board.record_speeds("alpha", [10.0], [])
+    again = (await board.status(MODEL, hosts.transport))[0]
+    assert again.gen_tokens_per_s == 10.0 and again.speed_calls == RECENT_CALLS
+    assert again.public()["gen_tokens_per_s"] == 10.0
+
+
+def test_ollama_speeds_come_from_its_own_counters() -> None:
+    usage = _usage(
+        {
+            "done": True,
+            "done_reason": "stop",
+            "prompt_eval_count": 1000,
+            "prompt_eval_duration": 2_000_000_000,
+            "eval_count": 300,
+            "eval_duration": 10_000_000_000,
+        }
+    )
+    assert usage is not None
+    assert usage.gen_tokens_per_s == 30.0 and usage.prompt_tokens_per_s == 500.0
+    tiny = _usage(
+        {"done": True, "prompt_eval_count": 3, "prompt_eval_duration": 1000, "eval_count": 50}
+    )
+    assert tiny is not None
+    assert tiny.prompt_tokens_per_s is None  # a cached prompt says nothing about speed
+    assert tiny.gen_tokens_per_s is None  # no duration reported
 
 
 # --- the API -------------------------------------------------------------------------------------
