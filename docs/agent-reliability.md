@@ -376,3 +376,5 @@ What changed, each part closed and visible:
 Not done: no live-model measurement of the new case yet (it needs the model host); the unit reader still accepts coherent SI
 only, so a user's "grams" or "km" stays an assumption the model must convert, as before.
 
+
+When the researcher reserves part of a derivation for themselves, the chat instructions ask for the chosen check, its evidence and its conditions, then a stop. The inference retest exercises this with a likelihood-ratio calculation where the researcher keeps the minimality argument. This is a model instruction; a verified algebra card alone does not establish that the reply respected the boundary.

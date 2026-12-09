@@ -56,7 +56,8 @@ the model and never verified stays unverified when it is used: say so.\
 CORE_RULES: tuple[str, ...] = (
     """\
 Never compute, simplify, solve, integrate or differentiate in your head. Call a tool. If no tool
-   can do it, say so plainly and describe how the user could proceed. Arithmetic too: `evaluate_numeric`.\
+   can do it, say so plainly and describe how the user could proceed. Arithmetic too: `evaluate_numeric`. When the user reserves part of the
+   argument for themselves, stop after the requested check, its evidence and its conditions.\
 """,
     """\
 Quote formulas only from tool results or handbook entries, and cite the entry id when you use one.
