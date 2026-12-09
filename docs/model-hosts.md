@@ -36,6 +36,14 @@ Without a load endpoint the light only knows what Ollama reports, so work that d
 second Ollama on the same machine, a training job) is invisible, and the host's text says the load is not reported.
 The status is cached for 10 seconds.
 
+Next to the light, each host shows what it reported, so the user can see which machine is better to use: CPU load (the
+one-minute load average as a share of its CPUs), GPU busy, memory free in GB (`memory_available_gb` of
+`memory_total_gb`), and how long Minerva's recent replies there took (`recent_reply_seconds`: the median of the last
+10 replies this API ran on that host, `recent_replies` of them, whole turns as the user waited for them, kept in memory
+only and reset when the API restarts). A reply's time depends on the question as much as on the machine (a reply with
+many tool calls takes longer anywhere), so the median is a hint, not a benchmark, and with few replies it says little.
+The chip in the composer carries the same summary as its tooltip.
+
 **Auto** picks, per reply, a host that is not down and whose model digest equals the default host's: green before
 amber, then fewer running replies, fewer other models loaded, lower GPU and CPU load, the model already loaded, the
 default host. If no host can serve, the default host is used and the reply fails like any failing host: there is no

@@ -259,6 +259,30 @@ describe("host chooser", () => {
     expect(screen.getByRole("radio", { name: /old/ })).toBeDisabled();
   });
 
+  it("shows memory in GB and recent reply times when the server reports them", () => {
+    const hosts = [
+      host({
+        memory_total_gb: 130.1,
+        memory_available_gb: 126.3,
+        recent_reply_seconds: 101,
+        recent_replies: 8,
+      }),
+      host({ label: "laptop", default: false }),
+    ];
+    render(<ModelSettingsPanel status={withHosts(hosts)} onClose={() => undefined} />);
+    expect(screen.getByText(/CPU 12% · GPU 40% · 126 of 130 GB free/)).toBeInTheDocument();
+    expect(screen.getByText("recent replies: 1m 41s (median of 8)")).toBeInTheDocument();
+    expect(screen.queryAllByText(/recent replies/).length).toBe(1);
+  });
+
+  it("puts each host's load in the chip's tooltip", () => {
+    render(<ModelPicker status={withHosts(twoHosts)} open={false} onToggle={() => undefined} />);
+    const tip = screen.getByRole("button").getAttribute("title") ?? "";
+    expect(tip).toContain("main: idle · CPU 12% · GPU 40% · 55% memory free");
+    expect(tip).toContain("laptop: CPU load 75%");
+    expect(tip).toContain("old: not reachable");
+  });
+
   it("sends the chosen host, and auto", () => {
     render(<ModelSettingsPanel status={withHosts(twoHosts)} onClose={() => undefined} />);
     fireEvent.click(screen.getByRole("radio", { name: /laptop/ }));

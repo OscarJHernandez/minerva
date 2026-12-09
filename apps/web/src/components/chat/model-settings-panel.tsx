@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { chatApi } from "@/lib/chat-api";
 import type { ChatStatus, ConnectionResult, HostStatus } from "@/lib/chat-types";
+import { hostLoadLine, hostSpeedLine } from "@/lib/host-load";
 import { useLocalModelInfo } from "@/lib/use-model-info";
 import { memoryLine } from "@/lib/usage";
 import { isValidModelId, modelSettings, useModelSettings } from "@/lib/model-settings";
@@ -12,16 +13,6 @@ import { ModelDetails } from "./model-details";
 const CUSTOM = "__custom__";
 
 const LIGHT_CLASS = { ok: "bg-ok", busy: "bg-warn", down: "bg-bad" } as const;
-
-/** "CPU 12% · GPU 40% · 55% memory free": only what the host reported. */
-export function hostLoadLine(h: HostStatus): string {
-  if (!h.load_reported) return "";
-  const parts: string[] = [];
-  if (h.cpu_load != null) parts.push(`CPU ${Math.round(h.cpu_load * 100)}%`);
-  if (h.gpu_busy != null) parts.push(`GPU ${Math.round(h.gpu_busy)}%`);
-  if (h.memory_free != null) parts.push(`${Math.round(h.memory_free * 100)}% memory free`);
-  return parts.join(" · ");
-}
 
 function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
   const row = "flex cursor-pointer items-start gap-2 rounded px-1.5 py-1 hover:bg-sunk";
@@ -40,6 +31,7 @@ function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
       </label>
       {hosts.map((h) => {
         const load = hostLoadLine(h);
+        const speed = hostSpeedLine(h);
         return (
           <label key={h.label} className={`${row} ${h.light === "down" ? "opacity-50" : ""}`}>
             <input
@@ -64,6 +56,7 @@ function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
                 {h.reason}
                 {load ? ` · ${load}` : ""}
               </span>
+              {speed && <span className="block text-xs text-muted">{speed}</span>}
               {h.same_model === false && (
                 <span className="block text-xs text-warn">
                   different weights from the default host

@@ -4,13 +4,14 @@ Every host is a mock with a made-up address. Nothing here depends on a real mach
 """
 
 import json
+from collections import deque
 from typing import Any
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 from minerva_api.agent.scripted import ScriptedLLM
-from minerva_api.llm_hosts import HostBoard, ModelHost, parse_hosts
+from minerva_api.llm_hosts import RECENT_REPLIES, HostBoard, ModelHost, parse_hosts
 from minerva_api.settings import Settings
 
 from .conftest import build_app, register
@@ -218,6 +219,54 @@ async def test_auto_keeps_the_conversation_on_its_host_unless_that_host_is_busy(
     assert gone is not None and gone.label == "alpha"  # a host that is down is never kept
     nowhere = await board.choose_auto(MODEL, hosts.transport, prefer="gamma")
     assert nowhere is not None and nowhere.label == "alpha"  # an unknown label is ignored
+
+
+@pytest.mark.anyio
+async def test_the_status_reports_memory_in_gb_and_recent_reply_times(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    hosts = Hosts()
+    hosts.load["alpha.test"] = {
+        "cpus": 32,
+        "load1": 3.2,
+        "mem_total": 64e9,
+        "mem_available": 56.04e9,
+    }
+    board = HostBoard(parse_hosts(HOSTS), {"alpha": "http://alpha.test/load"})
+    clock = iter([0.0, 100.0, 200.0, 230.0, 300.0, 380.0])
+    monkeypatch.setattr("minerva_api.llm_hosts.time.monotonic", lambda: next(clock, 1000.0))
+    for _ in range(3):
+        with board.turn("alpha"):  # turns of 100 s, 30 s and 80 s
+            pass
+    alpha, beta = await board.status(MODEL, hosts.transport)
+    assert alpha.memory_total_gb == 64.0 and alpha.memory_available_gb == 56.0
+    assert alpha.cpu_load == 0.1 and alpha.light == "ok"
+    assert alpha.recent_reply_seconds == 80.0 and alpha.recent_replies == 3  # the median
+    assert beta.recent_reply_seconds is None and beta.recent_replies == 0
+    assert beta.memory_total_gb is None and not beta.load_reported
+    public = alpha.public()
+    assert public["recent_reply_seconds"] == 80.0 and public["memory_available_gb"] == 56.0
+
+
+@pytest.mark.anyio
+async def test_recent_reply_times_keep_only_the_last_ten_and_bypass_the_cache() -> None:
+    hosts = Hosts()
+    board = HostBoard(parse_hosts(HOSTS))
+    first = (await board.status(MODEL, hosts.transport))[0]
+    assert first.recent_replies == 0
+    for seconds in [500.0] * 5 + [10.0] * 10:
+        board.durations.setdefault("alpha", deque(maxlen=RECENT_REPLIES)).append(seconds)
+    again = (await board.status(MODEL, hosts.transport))[0]  # served from the cache
+    assert again.recent_replies == 10 and again.recent_reply_seconds == 10.0
+
+
+@pytest.mark.anyio
+async def test_a_load_answer_with_impossible_memory_reports_no_gb() -> None:
+    hosts = Hosts()
+    hosts.load["alpha.test"] = {"cpus": 4, "load1": 1.0, "mem_total": 0, "mem_available": -5}
+    board = HostBoard(parse_hosts(HOSTS), {"alpha": "http://alpha.test/load"})
+    alpha = (await board.status(MODEL, hosts.transport))[0]
+    assert alpha.memory_total_gb is None and alpha.memory_available_gb is None
 
 
 # --- the API -------------------------------------------------------------------------------------

@@ -1643,6 +1643,12 @@ export interface HostStatus {
   gpu_busy: number | null;
   /** Share 0..1. */
   memory_free: number | null;
+  /** GB (10^9 bytes) as the host's load endpoint reports them; absent from older servers. */
+  memory_total_gb?: number | null;
+  memory_available_gb?: number | null;
+  /** Median seconds of this server's last replies on that host (whole turns), and how many. */
+  recent_reply_seconds?: number | null;
+  recent_replies?: number;
   light: "ok" | "busy" | "down";
   reason: string;
 }

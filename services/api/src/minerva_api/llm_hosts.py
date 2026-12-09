@@ -23,7 +23,9 @@ from __future__ import annotations
 
 import asyncio
 import re
+import statistics
 import time
+from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -40,6 +42,8 @@ MAX_HOSTS = 6
 BUSY_LOAD_PER_CPU = 0.5  # one-minute load average divided by the number of CPUs
 BUSY_GPU_PERCENT = 50.0
 BUSY_MEMORY_FREE = 0.10  # share of memory still available
+# How long Minerva's recent replies on a host took (whole turns, as the user waited), kept in memory only.
+RECENT_REPLIES = 10
 
 Light = Literal["ok", "busy", "down"]
 
@@ -91,6 +95,12 @@ class HostStatus:
     cpu_load: float | None = None  # one-minute load average per CPU (1.0: every CPU busy)
     gpu_busy: float | None = None  # percent, where the kernel reports it
     memory_free: float | None = None  # share of memory available
+    memory_total_gb: float | None = None  # GB (10^9 bytes), as the load endpoint reports them
+    memory_available_gb: float | None = None
+    recent_reply_seconds: float | None = (
+        None  # median of this API's last RECENT_REPLIES replies there
+    )
+    recent_replies: int = 0  # how many replies that median is over
     light: Light = "down"
     reason: str = ""
 
@@ -109,6 +119,10 @@ class HostStatus:
             "cpu_load": self.cpu_load,
             "gpu_busy": self.gpu_busy,
             "memory_free": self.memory_free,
+            "memory_total_gb": self.memory_total_gb,
+            "memory_available_gb": self.memory_available_gb,
+            "recent_reply_seconds": self.recent_reply_seconds,
+            "recent_replies": self.recent_replies,
             "light": self.light,
             "reason": self.reason,
         }
@@ -147,10 +161,17 @@ def _number(data: dict[str, Any], key: str) -> float | None:
     return float(value)
 
 
-async def _probe_load(
-    url: str, transport: httpx.AsyncBaseTransport | None
-) -> tuple[float | None, float | None, float | None] | None:
-    """(cpu load per CPU, GPU busy percent, share of memory free) from a host_load.py endpoint, or None."""
+@dataclass(frozen=True)
+class LoadReading:
+    cpu_load: float | None  # load average per CPU
+    gpu_busy: float | None  # percent
+    memory_free: float | None  # share
+    memory_total_gb: float | None
+    memory_available_gb: float | None
+
+
+async def _probe_load(url: str, transport: httpx.AsyncBaseTransport | None) -> LoadReading | None:
+    """What a host_load.py endpoint reports, or None."""
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(PROBE_TIMEOUT), follow_redirects=False, transport=transport
@@ -166,7 +187,19 @@ async def _probe_load(
     gpu = _number(data, "gpu_busy_percent")
     cpu_load = round(load1 / cpus, 3) if cpus and load1 is not None and cpus > 0 else None
     free = round(available / total, 3) if total and available is not None and total > 0 else None
-    return cpu_load, (min(100.0, max(0.0, gpu)) if gpu is not None else None), free
+    total_gb = round(total / 1e9, 1) if total and total > 0 else None
+    available_gb = (
+        round(min(available, total) / 1e9, 1)
+        if total and total > 0 and available is not None and available >= 0
+        else None
+    )
+    return LoadReading(
+        cpu_load=cpu_load,
+        gpu_busy=min(100.0, max(0.0, gpu)) if gpu is not None else None,
+        memory_free=free,
+        memory_total_gb=total_gb,
+        memory_available_gb=available_gb,
+    )
 
 
 async def _probe(
@@ -216,6 +249,9 @@ class HostBoard:
     hosts: list[ModelHost]
     load_urls: dict[str, str] = field(default_factory=dict)  # label -> host_load.py address
     running: dict[str, int] = field(default_factory=dict)
+    durations: dict[str, deque[float]] = field(
+        default_factory=dict
+    )  # label -> recent reply seconds
     _cache: tuple[float, str, list[HostStatus]] | None = None
 
     @property
@@ -227,14 +263,25 @@ class HostBoard:
 
     @contextmanager
     def turn(self, label: str) -> Iterator[None]:
-        """Count a running chat turn on a host (released however the turn ends)."""
+        """Count a running chat turn on a host (released however the turn ends) and remember how long it took."""
         self.running[label] = self.running.get(label, 0) + 1
         self._cache = None
+        started = time.monotonic()
         try:
             yield
         finally:
             self.running[label] = max(0, self.running.get(label, 1) - 1)
+            self.durations.setdefault(label, deque(maxlen=RECENT_REPLIES)).append(
+                time.monotonic() - started
+            )
             self._cache = None
+
+    def recent(self, label: str) -> tuple[float | None, int]:
+        """(median seconds, count) of the last RECENT_REPLIES replies this API ran on a host."""
+        seen = self.durations.get(label)
+        if not seen:
+            return None, 0
+        return round(statistics.median(seen), 1), len(seen)
 
     async def status(
         self, model: str, transport: httpx.AsyncBaseTransport | None = None, *, fresh: bool = False
@@ -247,7 +294,7 @@ class HostBoard:
             and now - self._cache[0] < STATUS_TTL
         ):
             # the running counts change without a probe; keep them current
-            return [_judge(_with_running(s, self.running.get(s.label, 0))) for s in self._cache[2]]
+            return [_judge(self._live(s)) for s in self._cache[2]]
         probes, loads = await asyncio.gather(
             asyncio.gather(*(_probe(h, model, transport) for h in self.hosts)),
             asyncio.gather(*(self._load(h.label, transport) for h in self.hosts)),
@@ -256,7 +303,6 @@ class HostBoard:
         for index, (host, (reachable, digest, has_model, warm, others), load) in enumerate(
             zip(self.hosts, probes, loads, strict=True)
         ):
-            cpu_load, gpu_busy, memory_free = load or (None, None, None)
             found.append(
                 HostStatus(
                     label=host.label,
@@ -266,24 +312,31 @@ class HostBoard:
                     digest=digest,
                     warm=warm,
                     other_models_loaded=others,
-                    running_turns=self.running.get(host.label, 0),
                     load_reported=load is not None,
-                    cpu_load=cpu_load,
-                    gpu_busy=gpu_busy,
-                    memory_free=memory_free,
+                    cpu_load=load.cpu_load if load else None,
+                    gpu_busy=load.gpu_busy if load else None,
+                    memory_free=load.memory_free if load else None,
+                    memory_total_gb=load.memory_total_gb if load else None,
+                    memory_available_gb=load.memory_available_gb if load else None,
                 )
             )
         reference = found[0].digest if found else None
         for item in found:
             if item.digest and reference:
                 item.same_model = item.digest == reference
-        found = [_judge(s) for s in found]
+        found = [_judge(self._live(s)) for s in found]
         self._cache = (now, model, found)
         return found
 
+    def _live(self, status: HostStatus) -> HostStatus:
+        """What changes without a probe: the turns running there and the recent reply times."""
+        status.running_turns = self.running.get(status.label, 0)
+        status.recent_reply_seconds, status.recent_replies = self.recent(status.label)
+        return status
+
     async def _load(
         self, label: str, transport: httpx.AsyncBaseTransport | None
-    ) -> tuple[float | None, float | None, float | None] | None:
+    ) -> LoadReading | None:
         url = self.load_urls.get(label)
         return await _probe_load(url, transport) if url else None
 
@@ -318,8 +371,3 @@ class HostBoard:
                 not s.default,
             ),
         )
-
-
-def _with_running(status: HostStatus, running: int) -> HostStatus:
-    status.running_turns = running
-    return status

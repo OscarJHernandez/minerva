@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChatStatus } from "@/lib/chat-types";
+import { hostSummary } from "@/lib/host-load";
 import { modelLabel } from "@/lib/model-info";
 import { useModelSettings } from "@/lib/model-settings";
 import { useLocalModelInfo } from "@/lib/use-model-info";
@@ -36,13 +37,18 @@ export function ModelPicker({
   const hostName = hostChoice === "auto" ? "auto" : chosenHost?.label;
   const fullLabel = !cloud && hostLight && hostName ? `${label} · ${hostName}` : label;
   const bad = !cloud && status?.providers?.ollama.reachable === false;
+  // With several hosts, the tooltip says how busy each one is and how fast it has been answering.
+  const tip =
+    !cloud && hosts.length >= 2
+      ? ["Change model", ...hosts.map(hostSummary)].join("\n")
+      : "Change model";
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={open}
       aria-label={`Model: ${fullLabel}. Change model`}
-      title="Change model"
+      title={tip}
       className="flex h-9 min-w-0 max-w-[11rem] shrink items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted hover:bg-sunk hover:text-ink sm:max-w-[16rem]"
     >
       <span
