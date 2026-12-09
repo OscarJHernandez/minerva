@@ -3095,42 +3095,48 @@ def _declared_lagrangian_call(source: str, user_messages: Sequence[str]) -> tupl
     return None
 
 
+def _lagrangian_function_refusal(tool: str, args: BaseModel, ctx: ToolContext) -> ToolOutput | None:
+    lagrangian = getattr(args, "lagrangian", None)
+    if not isinstance(lagrangian, str) or not ctx.user_messages:
+        return None
+    declared_call = _declared_lagrangian_call(lagrangian, ctx.user_messages)
+    if declared_call is None:
+        return None
+    name, defined = declared_call
+    latest = ctx.user_messages[-1]
+    if defined:
+        why = f"You supplied a formula for {name}. This tool requires that formula written out in the declared coordinates."
+        suggestion = f"Substitute the user's stated formula for {name} before calling again"
+    else:
+        why = (
+            f"You declared {name} an arbitrary function or potential. This tool cannot read that "
+            "application as a function. Do not replace it with multiplication or choose a particular potential."
+        )
+        if re.search(r"\bradial\b", latest, re.IGNORECASE) and re.search(
+            r"\brotat\w*\b", latest, re.IGNORECASE
+        ):
+            suggestion = (
+                "For the radial rotation, use check_identity to verify the separate variations of "
+                "the squared radius and squared speed, then the signed momentum contraction. The radial "
+                "invariance follows from those checks and the chain rule, without deriving equations of motion"
+            )
+        else:
+            suggestion = "Ask for an explicit formula, or check the structural identities that do not need one"
+    return reference_refusal(
+        tool,
+        f"{why} {suggestion}.",
+        InputDiagnostic(
+            code=InputCode.AMBIGUOUS_NOTATION,
+            field="lagrangian",
+            symbols=[name],
+            suggestions=[suggestion],
+            recoverable=True,
+        ),
+    )
+
+
 def run_lagrangian(args: AnalyzeLagrangianArgs, ctx: ToolContext) -> ToolOutput:
     source = strip_assignment(args.lagrangian, "L")
-    user_messages = ctx.user_messages or ()
-    declared_call = _declared_lagrangian_call(source, user_messages)
-    if declared_call is not None:
-        name, defined = declared_call
-        latest = user_messages[-1]
-        if defined:
-            why = f"You supplied a formula for {name}. This tool requires that formula written out in the declared coordinates."
-            suggestion = f"Substitute the user's stated formula for {name} before calling again"
-        else:
-            why = (
-                f"You declared {name} an arbitrary function or potential. This tool cannot read that "
-                "application as a function. Do not replace it with multiplication or choose a particular potential."
-            )
-            if re.search(r"\bradial\b", latest, re.IGNORECASE) and re.search(
-                r"\brotat\w*\b", latest, re.IGNORECASE
-            ):
-                suggestion = (
-                    "For the radial rotation, use check_identity to verify the separate variations of "
-                    "the squared radius and squared speed, then the signed momentum contraction. The radial "
-                    "invariance follows from those checks and the chain rule, without deriving equations of motion"
-                )
-            else:
-                suggestion = "Ask for an explicit formula, or check the structural identities that do not need one"
-        return reference_refusal(
-            "analyze_lagrangian",
-            f"{why} {suggestion}.",
-            InputDiagnostic(
-                code=InputCode.AMBIGUOUS_NOTATION,
-                field="lagrangian",
-                symbols=[name],
-                suggestions=[suggestion],
-                recoverable=True,
-            ),
-        )
     report = ctx.engine.analyze_lagrangian(
         source,
         args.coordinates,
@@ -5742,7 +5748,11 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         return invalid
     except TypeError:
         return _error(name, "invalid arguments", "invalid_arguments", arguments_valid=False)
-    refused = _matrix_refusal(name, arguments, ctx) or _redeclare_refusal(name, args, ctx)
+    refused = (
+        _matrix_refusal(name, arguments, ctx)
+        or _redeclare_refusal(name, args, ctx)
+        or _lagrangian_function_refusal(name, args, ctx)
+    )
     if refused is not None:
         return refused
     try:

@@ -495,6 +495,32 @@ def test_lagrangian_uses_the_users_latest_explicit_potential(ctx: ToolContext) -
     assert out.card.data["report"]["equations"][0]["latex"] == r"k x + m \ddot{x} = 0"
 
 
+def test_total_derivative_respects_the_same_declared_lagrangian_function(
+    ctx: ToolContext,
+) -> None:
+    ctx = dataclasses.replace(
+        ctx,
+        user_messages=["V is any differentiable radial potential. Check rotational invariance."],
+    )
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2+\dot{z}^2\right)"
+    arguments = {
+        "latex": r"m\left(x\dot{y}-y\dot{x}\right)",
+        "lagrangian": kinetic + r" - V\left(\sqrt{x^2+y^2+z^2}\right)",
+        "coordinates": ["x", "y", "z"],
+    }
+    out = execute("time_derivative", arguments, ctx)
+    assert out.status == "error" and not out.known_latex
+    assert out.reason_code == "ambiguous_notation"
+    assert out.for_model.count("diagnostic:") == 1
+
+    explicit_product = {
+        **arguments,
+        "lagrangian": kinetic + r" - V\cdot\left(\sqrt{x^2+y^2+z^2}\right)",
+    }
+    out = execute("time_derivative", explicit_product, ctx)
+    assert out.status == "ok" and "zero on the equations of motion" in out.for_model
+
+
 def test_lagrangian_tool_offers_the_numerical_solution_and_echoes_the_request(
     ctx: ToolContext,
 ) -> None:
