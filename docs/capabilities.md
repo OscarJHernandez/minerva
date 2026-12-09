@@ -4627,6 +4627,7 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 
 - Estimates that lie outside the parameter space for the data (a Bernoulli sample of all zeros, identical normal observations) are declined, not invented.
 - Families whose support depends on the parameter (uniform on (0, theta)) have no score or information.
+- For one Normal, Poisson or Gamma observation, select mgf to obtain the real moment-generating function and its convergence domain. Gamma takes a shape and a rate. For a known positive scale use its reciprocal as the rate.
 - The score equations are solved one parameter at a time (triangular systems); moments of the Cauchy family do not exist and are declined.
 - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
 - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
@@ -4710,6 +4711,16 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 - **Check:** the posterior density integrates to 1 (quadrature): 4 of 4
 - Holds given: the prior is as stated; it is an assumption, not a fact.
 - equal to prior times likelihood divided by its integral (quadrature) at sampled values; numerical agreement is evidence, not a proof
+
+#### Derive a Gamma moment-generating function and its convergence domain
+
+- **Model:** `gamma, action mgf`
+- **Known parameters:** `alpha = 3, beta = 2`
+- **Status:** `ok`
+- **MGF:** $\frac{8}{\left(2 - t\right)^{3}}$
+- **real convergence domain:** $\left(-\infty, 2\right)$
+- **Check:** symbolic tilted-integrand ratio equals one; normalized transform at t=0: 0 of 0
+- The tilted Gamma rate must be positive. At the boundary the tail is a power with exponent shape minus one; beyond it the exponential grows.
 
 #### Moments derived from a density
 

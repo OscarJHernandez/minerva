@@ -38,7 +38,7 @@
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
-#                action (moments | log_likelihood | score | mle | fisher_information | posterior), prior {family,
+#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior), prior {family,
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
@@ -3907,6 +3907,7 @@ capabilities:
     limits:
       - Estimates that lie outside the parameter space for the data (a Bernoulli sample of all zeros, identical normal observations) are declined, not invented.
       - Families whose support depends on the parameter (uniform on (0, theta)) have no score or information.
+      - For one Normal, Poisson or Gamma observation, select mgf to obtain the real moment-generating function and its convergence domain. Gamma takes a shape and a rate. For a known positive scale use its reciprocal as the rate.
       - The score equations are solved one parameter at a time (triangular systems); moments of the Cauchy family do not exist and are declined.
       - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
       - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
@@ -3971,6 +3972,12 @@ capabilities:
         action: posterior
         assumptions:
           { n: [integer, positive], k: [integer, nonnegative], alpha: [positive], beta: [positive] }
+      - id: gamma-mgf-rate
+        title: Derive a Gamma moment-generating function and its convergence domain
+        op: statistics
+        family: gamma
+        parameters: { alpha: "3", beta: "2" }
+        action: mgf
       - id: gamma-moments
         title: Moments derived from a density
         op: statistics

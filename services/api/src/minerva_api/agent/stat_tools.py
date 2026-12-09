@@ -133,9 +133,9 @@ class StatModelArgs(BaseModel):
         "wanted (fisher_information) or to update (posterior: exactly one).",
     )
     action: Literal[
-        "moments", "log_likelihood", "score", "mle", "fisher_information", "posterior"
+        "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
     ] = Field(
-        description="moments: mean, variance and E[X^2] derived from the density. log_likelihood and "
+        description="mgf: derive the moment-generating function and real convergence domain for one Normal, Gamma (shape/rate) or Poisson observation. moments: mean, variance and E[X^2] derived from the density. log_likelihood and "
         "score. mle: the maximum-likelihood estimator, with its admissibility conditions and whether "
         "the optimum is global (only when concavity is proved) or local. fisher_information. "
         "posterior: needs `prior`; found by matching the kernel, never from a table.",
@@ -340,6 +340,9 @@ def run_statistical_model(args: StatModelArgs, ctx: ToolContext) -> ToolOutput:
         for name, latex in result.expressions_latex.items():
             lines.append(f"- {name}: ${latex}$")
             formulas.append(latex)
+        if result.action == "mgf":
+            lines.append(result.message)
+            lines.extend(f"{step.title}: ${step.after_latex}$" for step in result.steps[:2])
         for e in result.estimates:
             optimum = f"; optimum={e.optimum} ({e.optimum_evidence})" if e.optimum else ""
             lines.append(f"- estimate {e.parameter} = ${e.latex}${optimum}")

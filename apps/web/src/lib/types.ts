@@ -1209,7 +1209,7 @@ export type SumsAction =
   "expand" | "evaluate_constant" | "factor" | "log_of_product" | "differentiate" | "check";
 export type ExpectationAction = "expand" | "to_moments" | "check";
 export type StatAction =
-  "moments" | "log_likelihood" | "score" | "mle" | "fisher_information" | "posterior";
+  "moments" | "mgf" | "log_likelihood" | "score" | "mle" | "fisher_information" | "posterior";
 
 /** A condition a result holds under, and whether the declarations establish it or it is assumed. */
 export interface ResultCondition {

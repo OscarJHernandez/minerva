@@ -84,7 +84,9 @@ class ExpectationResult(BaseModel):
 
 # ---------------------------------------------------------------------------------- statistical models
 
-StatAction = Literal["moments", "log_likelihood", "score", "mle", "fisher_information", "posterior"]
+StatAction = Literal[
+    "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
+]
 StatReason = Literal[
     "unsupported_family",
     "parameter_invalid",

@@ -47,6 +47,11 @@ export const STAT_ACTIONS: { id: StatAction; label: string; hint: string }[] = [
     label: "Moments",
     hint: "mean, variance and second moment, derived and checked",
   },
+  {
+    id: "mgf",
+    label: "Moment-generating function",
+    hint: "one Normal, Poisson or Gamma observation and its real convergence domain",
+  },
   { id: "log_likelihood", label: "Log-likelihood", hint: "of one or several observations" },
   { id: "score", label: "Score", hint: "derivative of the log-likelihood" },
   { id: "mle", label: "Maximum likelihood", hint: "solve the score equations, check the maximum" },
@@ -135,6 +140,18 @@ export function buildStatRequest(form: StatForm): BuiltStat {
   const names = paramNames(form.family, form.parametrization);
   const unknown = names.filter((n) => form.params[n]?.unknown);
   const needsUnknown = ["score", "mle", "fisher_information", "posterior"].includes(form.action);
+  if (form.action === "mgf" && !["normal", "poisson", "gamma"].includes(form.family)) {
+    return {
+      ok: false,
+      error: "Choose Normal, Poisson or Gamma for a moment-generating function.",
+    };
+  }
+  if (form.action === "mgf" && unknown.length > 0) {
+    return {
+      ok: false,
+      error: "Supply each distribution parameter for the moment-generating function.",
+    };
+  }
   if (form.action === "moments" && unknown.length > 0) {
     return { ok: false, error: "Moments need a value for every parameter: clear “unknown”." };
   }

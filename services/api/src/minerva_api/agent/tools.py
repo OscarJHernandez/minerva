@@ -5921,7 +5921,7 @@ TOOLS["expectation"] = Tool(
 )
 TOOLS["statistical_model"] = Tool(
     "statistical_model",
-    "Probability models derived from their density: moments (mean, variance), log-likelihood and "
+    "Probability models derived from their density: moments, moment-generating functions (mgf) with convergence domains, log-likelihood and "
     "score, the maximum-likelihood estimator (with admissibility conditions, boundary cases refused, "
     "and the optimum called global only when concavity is proved), Fisher information, and the "
     "posterior for a prior (found by matching the kernel, never from a table). Ask the USER for the "
