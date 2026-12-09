@@ -44,6 +44,9 @@ BUSY_GPU_PERCENT = 50.0
 BUSY_MEMORY_FREE = 0.10  # share of memory still available
 # How long Minerva's recent replies on a host took (whole turns, as the user waited), kept in memory only.
 RECENT_REPLIES = 10
+# How fast the host itself generated and read prompts on Minerva's recent model calls there (Ollama's own counters).
+# This compares machines; reply time also depends on how hard the conversation was.
+RECENT_CALLS = 20
 
 Light = Literal["ok", "busy", "down"]
 
@@ -101,6 +104,11 @@ class HostStatus:
         None  # median of this API's last RECENT_REPLIES replies there
     )
     recent_replies: int = 0  # how many replies that median is over
+    gen_tokens_per_s: float | None = (
+        None  # median generation speed over the last RECENT_CALLS model calls
+    )
+    prompt_tokens_per_s: float | None = None  # median prompt-reading speed over the same calls
+    speed_calls: int = 0  # how many model calls the generation median is over
     light: Light = "down"
     reason: str = ""
 
@@ -123,6 +131,9 @@ class HostStatus:
             "memory_available_gb": self.memory_available_gb,
             "recent_reply_seconds": self.recent_reply_seconds,
             "recent_replies": self.recent_replies,
+            "gen_tokens_per_s": self.gen_tokens_per_s,
+            "prompt_tokens_per_s": self.prompt_tokens_per_s,
+            "speed_calls": self.speed_calls,
             "light": self.light,
             "reason": self.reason,
         }
@@ -252,6 +263,8 @@ class HostBoard:
     durations: dict[str, deque[float]] = field(
         default_factory=dict
     )  # label -> recent reply seconds
+    gen_speeds: dict[str, deque[float]] = field(default_factory=dict)  # label -> tokens/s per call
+    prompt_speeds: dict[str, deque[float]] = field(default_factory=dict)
     _cache: tuple[float, str, list[HostStatus]] | None = None
 
     @property
@@ -275,6 +288,26 @@ class HostBoard:
                 time.monotonic() - started
             )
             self._cache = None
+
+    def record_speeds(
+        self, label: str, gen: list[float | None], prompt: list[float | None]
+    ) -> None:
+        """Remember the speeds a host measured for a turn's model calls (numbers only)."""
+        for store, values in ((self.gen_speeds, gen), (self.prompt_speeds, prompt)):
+            kept = [v for v in values if v is not None and v > 0 and v == v]  # drop NaN and zero
+            if kept:
+                store.setdefault(label, deque(maxlen=RECENT_CALLS)).extend(kept)
+        self._cache = None
+
+    def speeds(self, label: str) -> tuple[float | None, float | None, int]:
+        """(median generation tokens/s, median prompt tokens/s, calls the first is over)."""
+        gen = self.gen_speeds.get(label)
+        prompt = self.prompt_speeds.get(label)
+        return (
+            round(statistics.median(gen), 1) if gen else None,
+            round(statistics.median(prompt), 1) if prompt else None,
+            len(gen) if gen else 0,
+        )
 
     def recent(self, label: str) -> tuple[float | None, int]:
         """(median seconds, count) of the last RECENT_REPLIES replies this API ran on a host."""
@@ -332,6 +365,9 @@ class HostBoard:
         """What changes without a probe: the turns running there and the recent reply times."""
         status.running_turns = self.running.get(status.label, 0)
         status.recent_reply_seconds, status.recent_replies = self.recent(status.label)
+        status.gen_tokens_per_s, status.prompt_tokens_per_s, status.speed_calls = self.speeds(
+            status.label
+        )
         return status
 
     async def _load(

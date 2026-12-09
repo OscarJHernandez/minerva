@@ -1038,6 +1038,10 @@ async def _run_turn(
                         prompt_tokens=again.usage.prompt_tokens if again.usage else None,
                         completion_tokens=again.usage.completion_tokens if again.usage else None,
                         cost_usd=again.usage.cost_usd if again.usage else None,
+                        gen_tokens_per_s=again.usage.gen_tokens_per_s if again.usage else None,
+                        prompt_tokens_per_s=again.usage.prompt_tokens_per_s
+                        if again.usage
+                        else None,
                         **_thinking_fields(again),
                     )
                 )
@@ -1219,6 +1223,8 @@ async def _run_turn(
                         prompt_tokens=usage.prompt_tokens if usage else None,
                         completion_tokens=usage.completion_tokens if usage else None,
                         cost_usd=usage.cost_usd if usage else None,
+                        gen_tokens_per_s=usage.gen_tokens_per_s if usage else None,
+                        prompt_tokens_per_s=usage.prompt_tokens_per_s if usage else None,
                         request_sha=sent_sha,
                         groups=list(active),
                         tools_offered=len(tools_now),
@@ -1982,6 +1988,10 @@ async def _run_turn(
                     prompt_tokens=summary.usage.prompt_tokens if summary.usage else None,
                     completion_tokens=summary.usage.completion_tokens if summary.usage else None,
                     cost_usd=summary.usage.cost_usd if summary.usage else None,
+                    gen_tokens_per_s=summary.usage.gen_tokens_per_s if summary.usage else None,
+                    prompt_tokens_per_s=summary.usage.prompt_tokens_per_s
+                    if summary.usage
+                    else None,
                     **_thinking_fields(summary),
                 )
             )

@@ -30,7 +30,20 @@ export function hostSpeedLine(h: HostStatus): string {
   return `recent replies: ${shortDuration(h.recent_reply_seconds)} (${of})`;
 }
 
+/** "generates 34 tokens/s · reads prompts at 640 tokens/s (20 calls)": the machine's own speed, or "". */
+export function hostTokensLine(h: HostStatus): string {
+  if (h.gen_tokens_per_s == null || !h.speed_calls) return "";
+  const parts = [`generates ${Math.round(h.gen_tokens_per_s)} tokens/s`];
+  if (h.prompt_tokens_per_s != null) {
+    parts.push(`reads prompts at ${Math.round(h.prompt_tokens_per_s)} tokens/s`);
+  }
+  const calls = h.speed_calls === 1 ? "1 call" : `${h.speed_calls} calls`;
+  return `${parts.join(" · ")} (${calls})`;
+}
+
 /** One line per host for a tooltip: label, reason, load and recent reply times. */
 export function hostSummary(h: HostStatus): string {
-  return [`${h.label}: ${h.reason}`, hostLoadLine(h), hostSpeedLine(h)].filter(Boolean).join(" · ");
+  return [`${h.label}: ${h.reason}`, hostLoadLine(h), hostTokensLine(h), hostSpeedLine(h)]
+    .filter(Boolean)
+    .join(" · ");
 }

@@ -36,6 +36,9 @@ class Usage:
     completion_tokens: int | None = None
     cost_usd: float | None = None
     finish_reason: str | None = None  # stop | length | other
+    # Speeds the host measured itself (Ollama's eval and prompt_eval durations), tokens per second.
+    gen_tokens_per_s: float | None = None
+    prompt_tokens_per_s: float | None = None
 
 
 @dataclass
@@ -294,4 +297,19 @@ def _usage(data: dict[str, Any]) -> Usage | None:
         prompt_tokens=prompt if isinstance(prompt, int) else None,
         completion_tokens=completion if isinstance(completion, int) else None,
         finish_reason=_FINISH.get(str(reason), "other") if reason is not None else None,
+        gen_tokens_per_s=_rate(completion, data.get("eval_duration")),
+        prompt_tokens_per_s=_rate(prompt, data.get("prompt_eval_duration")),
     )
+
+
+def _rate(tokens: Any, nanoseconds: Any) -> float | None:
+    """Tokens per second from a count and a duration in nanoseconds, as Ollama reports them; None when unusable."""
+    if isinstance(tokens, bool) or isinstance(nanoseconds, bool):
+        return None
+    if not isinstance(tokens, int) or not isinstance(nanoseconds, (int, float)):
+        return None
+    if (
+        tokens < 8 or nanoseconds <= 0
+    ):  # a handful of tokens (a cached prompt) says nothing about speed
+        return None
+    return round(tokens / (nanoseconds / 1e9), 1)

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { HostStatus } from "./chat-types";
-import { hostLoadLine, hostSpeedLine, hostSummary, shortDuration } from "./host-load";
+import {
+  hostLoadLine,
+  hostSpeedLine,
+  hostSummary,
+  hostTokensLine,
+  shortDuration,
+} from "./host-load";
 
 const host = (over: Partial<HostStatus>): HostStatus => ({
   label: "box-b",
@@ -39,6 +45,16 @@ describe("host load and speed", () => {
     );
     expect(hostSpeedLine(host({}))).toBe("");
     expect(hostSpeedLine(host({ recent_reply_seconds: null, recent_replies: 0 }))).toBe("");
+  });
+
+  it("states the machine's own token speeds, and nothing before any call", () => {
+    expect(
+      hostTokensLine(host({ gen_tokens_per_s: 34.5, prompt_tokens_per_s: 644, speed_calls: 20 })),
+    ).toBe("generates 35 tokens/s · reads prompts at 644 tokens/s (20 calls)");
+    expect(hostTokensLine(host({ gen_tokens_per_s: 29.9, speed_calls: 1 }))).toBe(
+      "generates 30 tokens/s (1 call)",
+    );
+    expect(hostTokensLine(host({}))).toBe("");
   });
 
   it("formats durations", () => {

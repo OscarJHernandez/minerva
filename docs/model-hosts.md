@@ -42,6 +42,11 @@ one-minute load average as a share of its CPUs), GPU busy, memory free in GB (`m
 10 replies this API ran on that host, `recent_replies` of them, whole turns as the user waited for them, kept in memory
 only and reset when the API restarts). A reply's time depends on the question as much as on the machine (a reply with
 many tool calls takes longer anywhere), so the median is a hint, not a benchmark, and with few replies it says little.
+To compare the machines themselves, each host also shows the speed it measured on Minerva's last 20 model calls there
+(`gen_tokens_per_s`, `prompt_tokens_per_s`: medians of Ollama's own `eval_count / eval_duration` and
+`prompt_eval_count / prompt_eval_duration`, `speed_calls` of them; a prompt of fewer than 8 new tokens is skipped,
+because a cached prompt says nothing about speed). The same speeds are stored per model call in the reply's debug
+(`llm_calls[i].gen_tokens_per_s`). They are numbers only, kept in memory, and do not change the light or Auto.
 The chip in the composer carries the same summary as its tooltip.
 
 **Auto** picks, per reply, a host that is not down and whose model digest equals the default host's: green before

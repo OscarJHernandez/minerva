@@ -224,6 +224,9 @@ class LLMCallDebug(BaseModel):
     prompt_tokens: int | None = None  # as reported by the provider, when it reports them
     completion_tokens: int | None = None
     cost_usd: float | None = None
+    # Generation and prompt-reading speed the host measured for this call (tokens per second, Ollama only).
+    gen_tokens_per_s: float | None = None
+    prompt_tokens_per_s: float | None = None
     # Where the request's size came from, in estimated tokens (budget.estimate_tokens, pessimistic):
     # the system prompt, the tool schemas, the earlier conversation and this turn's own messages.
     est_system: int | None = None

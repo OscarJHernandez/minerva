@@ -1649,6 +1649,12 @@ export interface HostStatus {
   /** Median seconds of this server's last replies on that host (whole turns), and how many. */
   recent_reply_seconds?: number | null;
   recent_replies?: number;
+  /** Median tokens per second the host generated on Minerva's recent model calls there (its own counters). */
+  gen_tokens_per_s?: number | null;
+  /** Median tokens per second it read prompts at, over the same calls. */
+  prompt_tokens_per_s?: number | null;
+  /** How many model calls the generation median is over. */
+  speed_calls?: number;
   light: "ok" | "busy" | "down";
   reason: string;
 }

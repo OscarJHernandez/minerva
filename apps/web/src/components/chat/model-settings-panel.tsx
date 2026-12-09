@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { chatApi } from "@/lib/chat-api";
 import type { ChatStatus, ConnectionResult, HostStatus } from "@/lib/chat-types";
-import { hostLoadLine, hostSpeedLine } from "@/lib/host-load";
+import { hostLoadLine, hostSpeedLine, hostTokensLine } from "@/lib/host-load";
 import { useLocalModelInfo } from "@/lib/use-model-info";
 import { memoryLine } from "@/lib/usage";
 import { isValidModelId, modelSettings, useModelSettings } from "@/lib/model-settings";
@@ -32,6 +32,7 @@ function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
       {hosts.map((h) => {
         const load = hostLoadLine(h);
         const speed = hostSpeedLine(h);
+        const tokens = hostTokensLine(h);
         return (
           <label key={h.label} className={`${row} ${h.light === "down" ? "opacity-50" : ""}`}>
             <input
@@ -56,6 +57,11 @@ function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
                 {h.reason}
                 {load ? ` · ${load}` : ""}
               </span>
+              {tokens && (
+                <span className="block text-xs text-muted" data-testid="host-tokens">
+                  {tokens}
+                </span>
+              )}
               {speed && <span className="block text-xs text-muted">{speed}</span>}
               {h.same_model === false && (
                 <span className="block text-xs text-warn">
