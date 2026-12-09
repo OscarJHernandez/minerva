@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -56,6 +57,15 @@ export default function Benchmarks() {
           outside Minerva where possible. A refusal with a stated reason counts as correct, a wrong
           answer that is shown as verified counts against us, and known gaps are listed, not
           dropped.
+        </p>
+
+        <p className="mt-4 text-sm">
+          <Link
+            className="underline hover:text-muted"
+            href="/docs/field-and-stochastic-research#evidence"
+          >
+            Read the Apollo QFT retest and researcher-session findings
+          </Link>
         </p>
 
         <section aria-labelledby="engine-h" className="mt-14 border-t border-rule pt-12">

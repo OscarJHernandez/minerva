@@ -78,6 +78,7 @@ def test_every_card_type_is_classified_for_equation_numbers() -> None:
 
 def test_every_exclusion_states_its_reason() -> None:
     assert set(EXCLUDED_WITH_REASON) == {
+        "field_tool",
         "problem",
         "ode_numeric",
         "motion",
@@ -88,6 +89,24 @@ def test_every_exclusion_states_its_reason() -> None:
         "limit",
     }
     assert all(len(reason) > 30 for reason in EXCLUDED_WITH_REASON.values())
+
+
+def test_field_rows_keep_their_conditions_without_reusable_equation_numbers() -> None:
+    card = Card(
+        id="field",
+        tool="free_field_kernel",
+        type="field_tool",
+        title="Free-field vacuum kernel",
+        data={
+            "status": "ok",
+            "rows": [{"label": "retarded branch", "latex": "0", "condition": "t < 0"}],
+        },
+    )
+    table = EquationTable()
+    number(card, table)
+    assert card.numbers == {} and card.number is None
+    assert table.counter == 0
+    assert card.data["rows"][0]["condition"] == "t < 0"
 
 
 def test_each_christoffel_symbol_gets_its_own_whole_number_in_display_order(

@@ -1078,6 +1078,86 @@ capabilities:
         action: evolve
         variable: t
 
+  - id: free-field-research
+    title: Canonical quantization, Gaussian integrals and free-field Green functions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: Derive a stable quadratic oscillator or scalar mode, check its Euclidean covariance, compute finite-regulator bosonic or Grassmann Gaussian correlators, and compare the distinct real-time kernels of a free scalar or photon.
+    limits:
+      - Canonical mode calculations require a stable quadratic system with verifiable coefficients. The free-field kernels assume a flat vacuum, explicit ordering and the displayed Fourier convention.
+      - Finite Gaussian kernels have up to four components and exact rational entries. A boson kernel must be positive definite. The perturbation action computes coefficients through a stated order for a finite-regulator monomial interaction.
+      - Gauge-dependent photon inverses are verified off shell. Real-time photon kernels require Feynman gauge. Interacting continuum renormalization is outside these operations.
+    examples:
+      - id: quadratic-action-to-hamiltonian
+        title: Derive the canonical quantities from an oscillator Lagrangian
+        op: field_quantization
+        request: { action: canonical, coordinates: [q], velocities: [v], lagrangian: "v^2 - 4*q^2" }
+      - id: oscillator-euclidean-junction
+        title: Compare a Euclidean covariance with its two one-sided derivatives
+        op: field_quantization
+        request:
+          {
+            action: euclidean_kernel,
+            coordinates: [q],
+            velocities: [v],
+            lagrangian: "v^2 - 4*q^2",
+            hbar: "1",
+          }
+      - id: relative-photon-commutator
+        title: Measure the photon tensor relative to a matched scalar commutator
+        op: free_field_kernel
+        request:
+          {
+            field: photon,
+            observable: commutator,
+            representation: relative_to_scalar,
+            mass: "0",
+            gauge_parameter: "1",
+          }
+      - id: finite-gaussian-quartic-moment
+        title: A four-point function with a non-diagonal Gaussian covariance
+        op: gaussian_functional
+        request: { action: correlator, kernel: [["3", "1"], ["1", "2"]], indices: [0, 0, 1, 1] }
+      - id: retarded-free-mode
+        title: Verify the causal support and delta-source normalization of a retarded mode
+        op: free_field_kernel
+        request: { field: scalar, observable: retarded, mass: "2", momentum: ["0", "0", "0"] }
+
+  - id: stochastic-processes
+    title: Stochastic differential equations, transition laws and correlations
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Work from a drift, noise amplitude and initial condition to an additive linear Gaussian process. Inspect its transition law, covariance, normalized source functional and forward equation.
+    limits:
+      - A closed Gaussian transition law needs a supported linear drift and additive Brownian noise. The probability-current and generator calculations for a state-dependent scalar diffusion take its stated stochastic convention. Constant linear systems can include correlated noise and an independent Gaussian initial law in the supported finite dimensions.
+      - The zero-noise law is a point mass. The density formula requires positive transition variance and the displayed time ordering.
+    examples:
+      - id: additive-noise-law
+        title: Derive the law of a diffusion with deterministic time-dependent drift
+        op: stochastic_process
+        request:
+          action: analyze
+          drift_offset: "f(t)"
+          time_functions: [f]
+          diffusion: eps
+          parameters: { eps: positive }
+          initial_value: x0
+          source_convention: moment
+      - id: stochastic-source-characteristic
+        title: A two-time characteristic function for drifted Brownian motion
+        op: stochastic_process
+        request:
+          {
+            action: characteristic,
+            drift_offset: "2",
+            diffusion: "3",
+            initial_value: "1",
+            sample_times: ["1", "2"],
+            source_weights: ["1", "-1"],
+          }
+
   - id: statistical-mechanics
     title: Statistical mechanics of explicit systems
     status: available
@@ -3605,7 +3685,7 @@ capabilities:
       when it is a literature record that is never applied.
     limits:
       - Entries recorded from the literature ("stated") carry no rule and are never used to rewrite anything.
-      - Coverage is limited and growing; quantum field theory is stated entries only.
+      - The handbook lists QFT entries as stated. Separate chat and compute tools derive results for supported free fields and finite Gaussian actions.
     examples:
       - id: entry-log-product
         title: A checked identity with its condition

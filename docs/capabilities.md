@@ -3110,6 +3110,93 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
 
+### Canonical quantization, Gaussian integrals and free-field Green functions
+
+*Available in:* chat, HTTP API.
+
+Derive a stable quadratic oscillator or scalar mode, check its Euclidean covariance, compute finite-regulator bosonic or Grassmann Gaussian correlators, and compare the distinct real-time kernels of a free scalar or photon.
+
+**Limits**
+
+- Canonical mode calculations require a stable quadratic system with verifiable coefficients. The free-field kernels assume a flat vacuum, explicit ordering and the displayed Fourier convention.
+- Finite Gaussian kernels have up to four components and exact rational entries. A boson kernel must be positive definite. The perturbation action computes coefficients through a stated order for a finite-regulator monomial interaction.
+- Gauge-dependent photon inverses are verified off shell. Real-time photon kernels require Feynman gauge. Interacting continuum renormalization is outside these operations.
+
+#### Derive the canonical quantities from an oscillator Lagrangian
+
+- **Tool arguments:** `{"action": "canonical", "coordinates": ["q"], "lagrangian": "v^2 - 4*q^2", "velocities": ["v"]}`
+- **Status:** `ok`
+- **Mass matrix:** $\left[\begin{matrix}2\end{matrix}\right]$
+- **Stiffness matrix:** $\left[\begin{matrix}8\end{matrix}\right]$
+- **Canonical momentum p = M qdot:** $\left[\begin{matrix}2 v\end{matrix}\right]$
+- **Hamiltonian:** $\frac{p_{0}^{2}}{4} + 4 q^{2}$
+- **Static force shifts the vacuum coordinate to:** $\left[\begin{matrix}0\end{matrix}\right]$
+- **Mass-normalized normal coordinates:** $\left[\begin{matrix}\sqrt{2} q\end{matrix}\right]$
+- **Normal-mode Hamiltonian:** $\frac{P_{0}^{2}}{2} + 2 Q_{0}^{2}$
+- **Canonical commutation and ladder brackets:** $[q_i,p_j]=i\hbar\delta_{ij},\quad [Q_i,P_j]=i\hbar\delta_{ij},\quad a_i=\frac{\sqrt{\Omega_i}Q_i+iP_i/\sqrt{\Omega_i}}{\sqrt{2\hbar}},\quad [a_i,a_j^\dagger]=\delta_{ij}$
+- **Ground-state pairing and Heisenberg evolution:** $\langle 0|a_i a_j^\dagger|0\rangle=\delta_{ij},\quad \langle 0|a_i^\dagger a_j|0\rangle=0,\quad [H,a_i]=-\hbar\Omega_i a_i,\quad \dot a_i=-i\Omega_i a_i$
+- **Normal-mode Hamiltonian in ladder operators:** $\hbar 2\left(a_{0}^\dagger a_{0}+\frac12\right)$
+- **Check:** Legendre transform and positive-definite M,K
+- **Check:** M-orthonormal normal-mode transform preserves canonical brackets and Hamiltonian
+- Finite oscillator-mode regulator; M and K are symmetric positive definite.
+- Canonical brackets are the quantization convention; the displayed pairing assumes the stable ground-state vacuum.
+- Euclidean weight exp(-S_E/hbar); the inverse kernel is hbar-free and physical covariances include hbar.
+
+#### Compare a Euclidean covariance with its two one-sided derivatives
+
+- **Tool arguments:** `{"action": "euclidean_kernel", "coordinates": ["q"], "hbar": "1", "lagrangian": "v^2 - 4*q^2", "velocities": ["v"]}`
+- **Status:** `ok`
+- **Euclidean inverse kernel (hbar-free):** $\left[\begin{matrix}\frac{1}{2 \left(\omega_{E}^{2} + 4\right)}\end{matrix}\right]$
+- **Physical Euclidean two-point kernel:** $\left[\begin{matrix}\frac{1}{2 \left(\omega_{E}^{2} + 4\right)}\end{matrix}\right]$
+- **Decaying time kernel:** $\left[\begin{matrix}\frac{\mathrm{e}^{- 2 \left|{\tau}\right|}}{8}\end{matrix}\right]$
+- **Time kernel branch for tau > 0:** $\left[\begin{matrix}\frac{\mathrm{e}^{- 2 \tau}}{8}\end{matrix}\right]$
+- **Time kernel branch for tau < 0:** $\left[\begin{matrix}\frac{\mathrm{e}^{2 \tau}}{8}\end{matrix}\right]$
+- **Right derivative at coincidence (tau = 0+):** $\left[\begin{matrix}- \frac{1}{4}\end{matrix}\right]$
+- **Left derivative at coincidence (tau = 0-):** $\left[\begin{matrix}\frac{1}{4}\end{matrix}\right]$
+- **Equal-time derivative jump (Right derivative minus left derivative.):** $\left[\begin{matrix}- \frac{1}{2}\end{matrix}\right]$
+- **Check:** (K + omega_E^2 M) G_E = I
+- **Check:** Independent tau branches give jump = -hbar M^{-1}
+- Finite oscillator-mode regulator; M and K are symmetric positive definite.
+- Canonical brackets are the quantization convention; the displayed pairing assumes the stable ground-state vacuum.
+- Euclidean weight exp(-S_E/hbar); the inverse kernel is hbar-free and physical covariances include hbar.
+
+#### Measure the photon tensor relative to a matched scalar commutator
+
+- **Tool arguments:** `{"field": "photon", "gauge_parameter": "1", "mass": "0", "observable": "commutator", "representation": "relative_to_scalar"}`
+- **Status:** `ok`
+- **Upper-index photon commutator relative to the scalar commutator:** $[A^{\mu}(x),A^{\nu}(y)] = -\eta^{\mu\nu}[\phi(x),\phi(y)]$
+- **Check:** The exact inverse of the Feynman-gauge kinetic tensor is the displayed multiplier.
+- **Check:** The multiplier times the gauge-fixed kinetic tensor equals the identity.
+- Free massless Abelian field in Feynman gauge, Minkowski signature (+---), upper-index potentials.
+- The scalar commutator is supplied with matched normalization; its sign convention is left to that supplied definition.
+
+#### A four-point function with a non-diagonal Gaussian covariance
+
+- **Tool arguments:** `{"action": "correlator", "indices": [0, 0, 1, 1], "kernel": [["3", "1"], ["1", "2"]]}`
+- **Status:** `ok`
+- **Covariance:** $\left[\begin{matrix}\frac{2}{5} & - \frac{1}{5}\\- \frac{1}{5} & \frac{3}{5}\end{matrix}\right]$
+- **Full correlator:** $\frac{8}{25}$
+- **Check:** All leading principal minors are positive and K times the covariance is exactly the identity.
+- **Check:** The source Hessian equals the covariance and the normalized log functional vanishes at zero source.
+- **Check:** The requested Wick moment satisfies integration by parts in every coordinate of the input action.
+- Real Euclidean Gaussian on the stated finite regulator; centered measure, normalized at zero source.
+
+#### Verify the causal support and delta-source normalization of a retarded mode
+
+- **Tool arguments:** `{"field": "scalar", "mass": "2", "momentum": ["0", "0", "0"], "observable": "retarded"}`
+- **Status:** `ok`
+- **Mode frequency:** $2$
+- **Scalar mode for t < 0:** $0$
+- **Scalar mode for t > 0:** $\frac{\sin{\left(2 t \right)}}{2}$
+- **Scalar coefficient of delta(t) in the wave equation:** $1$
+- **Check:** Each branch agrees with its requested ordering of canonically normalized vacuum modes.
+- **Check:** The normalized positive-frequency mode and its conjugate have canonical Wronskian i.
+- **Check:** Both time branches obey the dispersion equation exactly.
+- **Check:** The field is continuous at the junction. The derivative jump equals the displayed delta-source coefficient, including its sign.
+- Free field in 3+1 dimensional Minkowski vacuum, signature (+---), hbar=c=1; spatial Fourier synthesis with exp(i k dot x) d^3k/(2 pi)^3.
+- Positive mode frequency; results apply away from a zero mode.
+- Response kernel normalized to a unit delta source. The vanishing time branch fixes its support.
+
 ### Statistical mechanics of explicit systems
 
 *Available in:* workbench, chat, HTTP API.
@@ -4240,7 +4327,7 @@ Handbook entries state identities, integrals, series, special functions and phys
 **Limits**
 
 - Entries recorded from the literature ("stated") carry no rule and are never used to rewrite anything.
-- Coverage is limited and growing; quantum field theory is stated entries only.
+- The handbook lists QFT entries as stated. Separate chat and compute tools derive results for supported free fields and finite Gaussian actions.
 
 #### A checked identity with its condition
 
@@ -4262,6 +4349,78 @@ Handbook entries state identities, integrals, series, special functions and phys
 ## Statistics
 
 Sums, expectations, probability models, estimators, information and Bayesian updates, derived and checked rather than looked up.
+
+### Stochastic differential equations, transition laws and correlations
+
+*Available in:* chat, HTTP API.
+
+Work from a drift, noise amplitude and initial condition to an additive linear Gaussian process. Inspect its transition law, covariance, normalized source functional and forward equation.
+
+**Limits**
+
+- A closed Gaussian transition law needs a supported linear drift and additive Brownian noise. The probability-current and generator calculations for a state-dependent scalar diffusion take its stated stochastic convention. Constant linear systems can include correlated noise and an independent Gaussian initial law in the supported finite dimensions.
+- The zero-noise law is a point mass. The density formula requires positive transition variance and the displayed time ordering.
+
+#### Derive the law of a diffusion with deterministic time-dependent drift
+
+- **Tool arguments:** `{"action": "analyze", "diffusion": "eps", "drift_offset": "f(t)", "initial_value": "x0", "parameters": {"eps": "positive"}, "source_convention": "moment", "time_functions": ["f"]}`
+- **Status:** `ok`
+- **mean:** $x_{0} + \int\limits_{0}^{t} f\left(r\right)\, dr$
+- **variance:** $eps^{2} t$
+- **transition_mean:** $x_{s} - \int\limits_{0}^{s} f\left(r\right)\, dr + \int\limits_{0}^{t} f\left(r\right)\, dr$
+- **transition_variance:** $- eps^{2} s + eps^{2} t$
+- **covariance:** $eps^{2} \min\left(s, t\right)$
+- **full_two_time_moment:** $eps^{2} \min\left(s, t\right) + \left(x_{0} + \int\limits_{0}^{s} f\left(r\right)\, dr\right) \left(x_{0} + \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **gaussian_source_functional:** $\mathrm{e}^{\frac{\int\limits_{0}^{T} eps^{2} \left(\int\limits_{u}^{T} J\left(v\right)\, dv\right)^{2}\, du}{2} + \int\limits_{0}^{T} \left(x_{0} + \int\limits_{0}^{u} f\left(r\right)\, dr\right) J\left(u\right)\, du}$
+- **marginal_density (V(0,t) > 0):** $\frac{\sqrt{2} \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{2 \sqrt{\pi} eps \sqrt{t}}$
+- **transition_density (V(s,t) > 0):** $\frac{\sqrt{2} \mathrm{e}^{- \frac{\left(x - x_{s} + \int\limits_{0}^{s} f\left(r\right)\, dr - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{- 2 eps^{2} s + 2 eps^{2} t}}}{2 \sqrt{\pi} \sqrt{- eps^{2} s + eps^{2} t}}$
+- **probability_current (V(0,t) > 0):** $\frac{\sqrt{2} f\left(t\right) \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{2 \sqrt{\pi} eps \sqrt{t}} + \frac{\sqrt{2} \left(2 x - 2 x_{0} - 2 \int\limits_{0}^{t} f\left(r\right)\, dr\right) \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{8 \sqrt{\pi} eps t^{\frac{3}{2}}}$
+- **conditional_joint_density_on_a_time_grid (Increasing times and positive transition variance on each interval; p is the displayed transition density.):** $\prod_{i=1}^{N} p\left(x_{i}, t_{i}, x_{i - 1}, t_{i - 1}\right)$
+- **marginal_point_mass (V(0,t) = 0):** $\operatorname{DiracDelta}\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **transition_point_mass (V(s,t) = 0):** $\operatorname{DiracDelta}\left(x - x_{s} + \int\limits_{0}^{s} f\left(r\right)\, dr - \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **Check:** mean_ode
+- **Check:** variance_ode
+- **Check:** initial_mean
+- **Check:** initial_variance
+- **Check:** transition_mean_ode
+- **Check:** transition_variance_ode
+- **Check:** transition_initial_mean
+- **Check:** transition_initial_variance
+- **Check:** covariance_diagonal
+- **Check:** covariance_symmetry
+- **Check:** ordered_covariance_ode
+- **Check:** ordered_covariance_boundary
+- **Check:** zero_source_normalization
+- **Check:** first_log_source_derivative
+- **Check:** second_log_source_derivative
+- **Check:** source_response_adjoint_ode
+- **Check:** source_response_terminal_value
+- **Check:** markov_mean_composition
+- **Check:** markov_variance_composition
+- **Check:** fokker_planck_residual
+- **Check:** gaussian_normalization
+- Standard Brownian motion and deterministic initial value at t = 0.
+- The transition is from state x_s at time s with 0 <= s <= t.
+- The source row is E[exp(integral_0^T J(u) X(u) du)] for real deterministic square-integrable J and finite T >= 0.
+- Use each Gaussian density and the probability current only at positive variance. At zero variance the corresponding law is the displayed point mass, including at t = 0 for the marginal and s = t for the transition. The variance is nonnegative by its integral-of-a-square representation.
+- Declared time functions in the additive drift must be real and continuous.
+
+#### A two-time characteristic function for drifted Brownian motion
+
+- **Tool arguments:** `{"action": "characteristic", "diffusion": "3", "drift_offset": "2", "initial_value": "1", "sample_times": ["1", "2"], "source_weights": ["1", "-1"]}`
+- **Status:** `ok`
+- **projected_mean:** $-2$
+- **projected_variance:** $9$
+- **joint_characteristic:** $\mathrm{e}^{- \frac{9}{2} - 2 \mathrm{i}}$
+- **Check:** mean_ode
+- **Check:** variance_ode
+- **Check:** initial_mean
+- **Check:** initial_variance
+- **Check:** covariance_symmetric
+- **Check:** zero_source_normalization
+- **Check:** first_moment
+- **Check:** second_cumulant
+- Sample times may coincide; characteristic functions also cover singular joint laws.
 
 ### Finite sums and products
 

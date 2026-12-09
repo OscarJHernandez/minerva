@@ -5,7 +5,7 @@ from __future__ import annotations
 import contextlib
 import re
 import time
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
@@ -19,6 +19,7 @@ from .distributions.models import DistributionInput, DistributionResult
 from .effective_potential import EffectivePotentialInput, EffectivePotentialReport
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
+from .field_report import FieldToolReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
@@ -76,6 +77,14 @@ from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, S
 from .stats.mvn_models import MvnInput, MvnResult
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
+
+if TYPE_CHECKING:
+    from pydantic import BaseModel
+
+    from .field_quantization import FieldQuantizationInput
+    from .free_field_kernel import FreeFieldKernelInput
+    from .gaussian_functional import GaussianFunctionalInput
+    from .stochastic_process import StochasticProcessInput
 
 # Operations that read `noncommutative` declarations (polynomial expressions only; see ncverify.py).
 NONCOMMUTATIVE_OPERATIONS = frozenset({"substitute", "rewrite_at", "subterms"})
@@ -413,6 +422,37 @@ class Engine:
         report = ApproximationReport(**outcome.value)
         report.duration_ms = ms
         return report
+
+    def _field_report(
+        self,
+        operation: str,
+        request: BaseModel,
+    ) -> FieldToolReport:
+        outcome, ms = self._run(
+            operation, {"input": request.model_dump(mode="json", exclude_unset=True)}
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def stochastic_process(self, request: StochasticProcessInput) -> FieldToolReport:
+        """Analyze a one-dimensional linear Itô process in the sandbox."""
+        return self._field_report("stochastic_process", request)
+
+    def field_quantization(self, request: FieldQuantizationInput) -> FieldToolReport:
+        """Analyze a finite quadratic mode system in the sandbox."""
+        return self._field_report("field_quantization", request)
+
+    def gaussian_functional(self, request: GaussianFunctionalInput) -> FieldToolReport:
+        """Compute a finite Gaussian generating functional or its moments in the sandbox."""
+        return self._field_report("gaussian_functional", request)
+
+    def free_field_kernel(self, request: FreeFieldKernelInput) -> FieldToolReport:
+        """Compute a supported free-field vacuum kernel in the sandbox."""
+        return self._field_report("free_field_kernel", request)
 
     def creative_telescoping(self, request: TelescopingInput) -> TelescopingResult:
         """Find and prove a telescoping relation for a parameterised integral, derive the ODE of

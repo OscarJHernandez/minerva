@@ -94,7 +94,7 @@ from .mathinput import (
     strip_assignment,
     transport_line,
 )
-from .prompts import GROUP_SUMMARY, GROUP_TOOLS
+from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
 from .segments import normalize
 from .toolsets import GROUPS, requested_groups
@@ -4896,9 +4896,7 @@ TOOLS: dict[str, Tool] = {
 
 TOOLS["load_tools"] = Tool(
     "load_tools",
-    "Load the tools of a group that is not in your tool list yet, when the user's problem needs them. "
-    "Groups: " + "; ".join(f"{n} ({sm})" for n, sm in GROUP_SUMMARY.items()) + ". "
-    "The tools are available from your next step.",
+    "Load tools from the groups described in the system prompt. The selected tools are available on the next step.",
     LoadToolsArgs,
     run_load_tools,
 )
@@ -5419,6 +5417,8 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
 SCALAR_TOOLS = frozenset(
     {
         "simplify",
+        "stochastic_process",
+        "free_field_kernel",
         "differentiate",
         "time_derivative",
         "series",
@@ -5452,6 +5452,20 @@ SCALAR_TOOLS = frozenset(
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
 
+# Additional strict text fields in the field tools. They get matrix checking but do not use
+# the general LaTeX transport/hint pipeline.
+_FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "stochastic_process": (
+        ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
+        ("sample_times", "source_weights"),
+    ),
+    "free_field_kernel": (("mass", "gauge_parameter"), ("momentum",)),
+    "field_quantization": (
+        ("kinetic", "mass_squared", "gradient_coefficient", "hbar"),
+        ("momentum",),
+    ),
+}
+
 
 # Every other tool, and why a declared matrix cannot make it show a wrong result as verified. A new tool must be in exactly one
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
@@ -5467,6 +5481,7 @@ MATRIX_SAFE: dict[str, str] = {
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
+    "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
     "curve_motion": "coordinates, a metric and a potential typed by its own schema; every symbol needs a number in a numeric action (the engine refuses `value_missing`), so a matrix is never sampled as a number",
@@ -5509,6 +5524,7 @@ NONCOMMUTATIVE_AWARE_TOOLS = frozenset({"substitute", "rewrite_part"})
 MATRIX_ONLY_TOOLS = frozenset(
     {
         "sums",
+        "field_quantization",
         "analyze_lagrangian",
         "routh_reduce",
         "expand_motion",
@@ -5537,6 +5553,14 @@ def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> T
     if not (name in SCALAR_TOOLS or aware or matrix_only) or not ctx.matrices:
         return None
     texts = _argument_texts(arguments)
+    fields, lists = _FIELD_EXPRESSIONS.get(name, ((), ()))
+    texts.extend(
+        (field, value) for field in fields if isinstance(value := arguments.get(field), str)
+    )
+    for list_field in lists:
+        items = arguments.get(list_field)
+        if isinstance(items, list):
+            texts.extend((list_field, value) for value in items if isinstance(value, str))
     declared_here = _declared_noncommutative(arguments) if aware else set()
     # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
     # expression fields of a scalar tool and nothing else.
@@ -6070,3 +6094,7 @@ TOOLS["approximation"] = Tool(
     ApproximationArgs,
     run_approximation,
 )
+
+from .field_tools import FIELD_TOOLS  # noqa: E402
+
+TOOLS.update((tool.name, tool) for tool in FIELD_TOOLS)

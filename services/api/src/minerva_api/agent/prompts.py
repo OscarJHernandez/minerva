@@ -173,6 +173,21 @@ Which tool: simplify, expand or factor an expression: `simplify`; identities mat
 
 # name -> summary, tools, rule bodies, router clause, keyword pattern (lower-case text of a user message)
 GROUP_RULES: dict[str, tuple[str, ...]] = {
+    "stochastic": (
+        "Use `stochastic_process` with the researcher's actual drift, noise and initial condition. "
+        "Preserve a named initial value on a retry. For a state-dependent noise generator use the stated "
+        "Itô or Stratonovich convention. If it is missing, ask. For a path functional distinguish "
+        "real moment sources from imaginary characteristic sources. In an exploration, check the "
+        "requested step and explain which assumptions a follow-up can vary.",
+    ),
+    "quantum_fields": (
+        "For finite quadratic mode quantization, call `field_quantization`. For a centered finite Gaussian "
+        "source functional, Wick moments, connected correlators or a formal bosonic perturbation coefficient, "
+        "call `gaussian_functional`. For supported free scalar or photon vacuum kernels in mixed time and "
+        "spatial momentum, call `free_field_kernel`. Keep the regulator and ordering conventions explicit. "
+        "When guiding an exploration, check the step the researcher chose; ask about an ordering, state "
+        "or gauge if the result depends on an unspecified choice. Keep the scope of each check visible.",
+    ),
     "mechanics": (
         """\
 A derivative with respect to time of a quantity that contains velocities (a momentum, an energy, a
@@ -589,6 +604,8 @@ Physics in a step you state (a force along a path, an acceleration, a time from 
 }
 
 GROUP_ROUTER: dict[str, str] = {
+    "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics or Fokker-Planck density/current: `stochastic_process`.",
+    "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
     "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
     "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
@@ -613,6 +630,8 @@ GROUP_ROUTER: dict[str, str] = {
 }
 
 GROUP_SUMMARY: dict[str, str] = {
+    "stochastic": "scalar linear Itô SDEs: transitions, covariance, Fokker-Planck density/current and finite characteristic functions",
+    "quantum_fields": "finite quadratic field modes, Euclidean kernels, bosonic and fermionic Gaussian generating functionals",
     "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
@@ -637,6 +656,8 @@ GROUP_SUMMARY: dict[str, str] = {
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
+    "stochastic": ("stochastic_process",),
+    "quantum_fields": ("field_quantization", "gaussian_functional", "free_field_kernel"),
     "mechanics": (
         "analyze_lagrangian",
         "time_derivative",
@@ -669,6 +690,8 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
+    "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian motion",
+    "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",

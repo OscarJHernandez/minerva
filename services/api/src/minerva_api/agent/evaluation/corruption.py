@@ -463,7 +463,7 @@ class Reference:
 def references() -> list[Reference]:
     """Every reference call of the benchmark that needs no earlier result."""
     out: list[Reference] = []
-    for case in load_suite("all"):
+    for case in (*load_suite("all"), *load_suite("fields")):
         for turn in case.turns():
             ref = turn.reference
             if ref is not None and "@" not in str(ref.arguments):

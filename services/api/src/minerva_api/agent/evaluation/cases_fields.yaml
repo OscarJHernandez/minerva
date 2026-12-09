@@ -1,0 +1,56 @@
+- id: ito-constant-coefficients
+  category: physics
+  prompt: "For the Itô process dX = 3 dt + 2 dW starting at X_0=1, derive the transition mean and variance."
+  expected_tool: stochastic_process
+  max_calls: 2
+  args: { equals: { drift_offset: "3", diffusion: "2", initial_value: "1" } }
+  expect_card: { status: ok, row_latex: { mean: "3 t + 1", variance: "4 t" } }
+  reference:
+    tool: stochastic_process
+    arguments: { drift_offset: "3", diffusion: "2", initial_value: "1" }
+  source: "Direct integration gives X_t = 1 + 3t + 2 W_t, so the mean is 1+3t and the variance is 4t."
+
+- id: quadratic-field-single-mode
+  category: physics
+  prompt: "For one canonical quadratic field mode q with mass matrix [[2]] and stiffness matrix [[8]], derive its momentum and Hamiltonian."
+  expected_tool: field_quantization
+  max_calls: 2
+  args: { equals: { mass_matrix: [["2"]], stiffness_matrix: [["8"]] } }
+  expect_card:
+    status: ok
+    row_latex:
+      Hamiltonian: '\frac{p_{0}^{2}}{4} + 4 q^{2}'
+      "Canonical momentum p = M qdot": '\left[\begin{matrix}2 \dot{q}\end{matrix}\right]'
+  reference:
+    tool: field_quantization
+    arguments: { coordinates: [q], mass_matrix: [["2"]], stiffness_matrix: [["8"]], action: canonical }
+  source: "Differentiate the kinetic term to get p=2 dq/dt, then take p dq/dt minus L to get H=p^2/4+4q^2."
+
+- id: finite-gaussian-fourth-moment
+  category: physics
+  prompt: "For a centered finite bosonic Gaussian generating functional with kernel [[2]], compute the fourth moment of its only component using Wick contractions."
+  expected_tool: gaussian_functional
+  max_calls: 2
+  args: { equals: { kernel: [["2"]], action: correlator, indices: [0, 0, 0, 0] } }
+  expect_card: { status: ok, row_latex: { Full correlator: '\frac{3}{4}' } }
+  reference:
+    tool: gaussian_functional
+    arguments: { kernel: [["2"]], action: correlator, indices: [0, 0, 0, 0] }
+  source: "The inverse of kernel [2] is [1/2], so the three Wick pairings give 3/(2^2)=3/4."
+
+- id: free-field-retarded-rest-mode
+  category: physics
+  prompt: "For a free real scalar field of mass 2 in natural units at zero spatial momentum, derive the retarded kernel in time and check the delta jump."
+  expected_tool: free_field_kernel
+  max_calls: 2
+  args: { equals: { field: scalar, observable: retarded, mass: "2", momentum: ["0", "0", "0"] } }
+  expect_card:
+    status: ok
+    row_latex:
+      "Scalar mode for t < 0": "0"
+      "Scalar mode for t > 0": '\frac{\sin{\left(2 t \right)}}{2}'
+      "Scalar coefficient of delta(t) in the wave equation": "1"
+  reference:
+    tool: free_field_kernel
+    arguments: { field: scalar, observable: retarded, mass: "2", momentum: ["0", "0", "0"] }
+  source: "The retarded inverse of d_t^2+4 vanishes for t<0 and is sin(2t)/2 for t>0, giving a unit jump in its first derivative at zero."

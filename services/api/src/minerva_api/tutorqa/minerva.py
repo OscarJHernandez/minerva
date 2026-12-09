@@ -19,7 +19,7 @@ import json
 import os
 import re
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any, Protocol
@@ -60,6 +60,7 @@ class Reply:
     model: dict[str, Any] = field(
         default_factory=dict
     )  # what answered, as the reply or backend reports it
+    partial_message: dict[str, Any] | None = None  # emitted content when no final message arrived
 
 
 class MinervaBackend(Protocol):
@@ -102,6 +103,89 @@ def render_reply(message: Mapping[str, Any] | None) -> str:
             parts.append(render_card(block["card"]))
     text = "\n\n".join(p.strip() for p in parts if p.strip())
     return text or str(message.get("text", ""))
+
+
+def render_partial_reply(partial: Mapping[str, Any]) -> str:
+    """Show only content already emitted, clearly separated from a completed answer."""
+    parts = ["Turn incomplete: no final Minerva answer was received."]
+    if partial.get("text"):
+        parts.append("Unverified text already streamed:\n" + str(partial["text"]))
+    for card in partial.get("cards") or []:
+        if isinstance(card, Mapping):
+            parts.append(render_card(card))
+    if partial.get("truncated"):
+        parts.append("(Some already-emitted content was omitted at the capture limit.)")
+    return "\n\n".join(part for part in parts if part)
+
+
+_PARTIAL_TEXT_CHARS = 8000
+_PARTIAL_EVENTS = 12
+_PARTIAL_CARD_BYTES = 12000
+_PARTIAL_CALL_BYTES = 8000
+
+
+@dataclass
+class PartialEvents:
+    """One bounded accumulator for SSE and in-process observer events."""
+
+    text: str = ""
+    calls: list[dict[str, Any]] = field(default_factory=list)
+    cards: list[dict[str, Any]] = field(default_factory=list)
+    truncated: bool = False
+
+    def consume(self, kind: str, data: Mapping[str, Any]) -> None:
+        if kind == "text":
+            delta = data.get("delta")
+            if isinstance(delta, str):
+                self.add_text(delta)
+        elif kind == "tool_call":
+            self.add_call({k: data[k] for k in ("id", "name", "arguments") if k in data})
+        elif kind == "card":
+            self.add_card(data)
+
+    def add_text(self, value: str) -> None:
+        room = _PARTIAL_TEXT_CHARS - len(self.text)
+        self.text += value[: max(0, room)]
+        self.truncated = self.truncated or len(value) > max(0, room)
+
+    def add_call(self, value: Mapping[str, Any]) -> None:
+        if len(self.calls) >= _PARTIAL_EVENTS:
+            self.truncated = True
+            return
+        item = dict(value)
+        arguments = item.get("arguments")
+        if (
+            arguments is not None
+            and len(json.dumps(arguments, ensure_ascii=False, default=str).encode("utf-8"))
+            > _PARTIAL_CALL_BYTES
+        ):
+            item.pop("arguments", None)
+            item["arguments_omitted"] = True
+            self.truncated = True
+        self.calls.append(item)
+
+    def add_card(self, value: Mapping[str, Any]) -> None:
+        if len(self.cards) >= _PARTIAL_EVENTS:
+            self.truncated = True
+            return
+        if (
+            len(json.dumps(value, ensure_ascii=False, default=str).encode("utf-8"))
+            > _PARTIAL_CARD_BYTES
+        ):
+            self.truncated = True
+            return
+        self.cards.append(dict(value))
+
+    def snapshot(self) -> dict[str, Any] | None:
+        if not (self.text or self.calls or self.cards):
+            return None
+        return {
+            "text": self.text,
+            "calls": self.calls,
+            "cards": self.cards,
+            "truncated": self.truncated,
+            "incomplete": True,
+        }
 
 
 MAX_ENTRIES = 5  # handbook entries shown from one search card
@@ -251,6 +335,14 @@ def render_card(card: Mapping[str, Any]) -> str:
     if explains and merged.get("message") and card.get("type") != "error":
         details.append(f"Note: {_clip(merged['message'], ROW_CHARS)}")
     details += _rows(merged)
+    if card.get("type") == "field_tool":
+        for row in (data.get("rows") or [])[:MAX_ROWS]:
+            condition = f" ({row['condition']})" if row.get("condition") else ""
+            details.append(_clip(f"- {row['label']}: {_math(row['latex'])}{condition}", ROW_CHARS))
+        details.extend(
+            f"Condition: {_clip(condition, ROW_CHARS)}"
+            for condition in data.get("conditions") or []
+        )
     entries = data.get("entries")
     if isinstance(entries, list):
         if entries:
@@ -355,6 +447,7 @@ class HttpMinerva:
     async def _stream(self, url: str, text: str) -> Reply | None:
         final: dict[str, Any] | None = None
         error = ""
+        emitted = PartialEvents()
         body: dict[str, Any] = {"content": text}
         if self.host:
             body["provider"] = {"kind": "ollama", "host": self.host}
@@ -363,12 +456,29 @@ class HttpMinerva:
                 return None
             if response.status_code != 200:
                 return Reply(text="", error=f"http_{response.status_code}")
-            for event, data in await _read_sse(response):
-                if event == "message":
-                    final = data
-                elif event == "error":
-                    error = "turn_error"
-        reply = Reply(text=render_reply(final), message=final, error=error if final is None else "")
+            try:
+                async for event, data in _iter_sse(response):
+                    if event == "message":
+                        final = data
+                    elif event == "error":
+                        error = "turn_error"
+                    else:
+                        emitted.consume(event, data)
+            except httpx.HTTPError as exc:
+                error = f"transport: {type(exc).__name__}"
+        partial = emitted.snapshot() if final is None else None
+        reply = Reply(
+            text=(
+                render_reply(final)
+                if final is not None
+                else render_partial_reply(partial)
+                if partial is not None
+                else ""
+            ),
+            message=final,
+            error="" if final is not None else error,
+            partial_message=partial,
+        )
         if final and final.get("model_info"):
             reply.model = dict(final["model_info"])
         return reply
@@ -392,6 +502,24 @@ async def _read_sse(response: httpx.Response) -> list[tuple[str, dict[str, Any]]
     if data_lines:
         events.extend(_event(event, data_lines))
     return events
+
+
+async def _iter_sse(response: httpx.Response) -> AsyncIterator[tuple[str, dict[str, Any]]]:
+    """Yield complete SSE events as they arrive, retaining earlier events if the stream fails."""
+    event, data_lines = "message", list[str]()
+    async for line in response.aiter_lines():
+        if not line:
+            if data_lines:
+                for item in _event(event, data_lines):
+                    yield item
+            event, data_lines = "message", []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].lstrip())
+    if data_lines:
+        for item in _event(event, data_lines):
+            yield item
 
 
 def _event(event: str, data_lines: Sequence[str]) -> list[tuple[str, dict[str, Any]]]:
@@ -461,6 +589,7 @@ class InProcessMinerva:
             expected_tool=NO_TOOL,
             source="tutor QA: an open conversation, scored by the judge, not by the case",
         )
+        emitted = PartialEvents()
         obs = await observe(
             self.llm,
             case,
@@ -469,17 +598,28 @@ class InProcessMinerva:
             stored=stored,
             params=self.params,
             routing=self.routing,
+            on_visible_event=emitted.consume,
         )
         final = obs.final
         if final is not None:
             stored.append(SimpleNamespace(role="user", content={"text": case.prompt}))
             stored.append(SimpleNamespace(role="assistant", content=final))
+        partial = None
+        if final is None:
+            partial = emitted.snapshot()
         reply = Reply(
-            text=render_reply(final),
+            text=(
+                render_reply(final)
+                if final is not None
+                else render_partial_reply(partial)
+                if partial is not None
+                else ""
+            ),
             message=final,
             error="" if final is not None else ("turn_error" if obs.error else "no_reply"),
             seconds=obs.seconds,
             model=dict(self.identity),
+            partial_message=partial,
         )
         return reply
 

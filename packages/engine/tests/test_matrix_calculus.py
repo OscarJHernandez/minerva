@@ -58,12 +58,46 @@ DIAG = explicit("A", [["1", "0"], ["0", "2"]])
 NILPOTENT = explicit("B", [["0", "1"], ["0", "0"]])
 
 
+def test_explicit_rectangular_product_preserves_shape_and_order(engine: Engine) -> None:
+    column = explicit("A", [["2"], ["-1"]])
+    row = explicit("B", [["3", "0", "-4"]])
+    forward = mc(engine, "A B", [column, row], action="evaluate")
+    assert forward.status is Status.OK and forward.result_kind == "explicit" and forward.evaluated
+    assert forward.result_entries == [["6", "0", "-8"], ["-3", "0", "4"]]
+    assert forward.method == "evaluate_explicit"
+    assert forward.verification is not None and forward.verification.passed
+    assert "ordered matrix arithmetic" in forward.verification.method
+    assert "expm" not in forward.verification.method
+
+
+def test_explicit_complex_product_respects_the_supplied_conjugation(engine: Engine) -> None:
+    column = explicit("A", [[r"1+\imaginaryI"], [r"2-\imaginaryI"]])
+    adjoint = explicit("B", [[r"1-\imaginaryI", r"2+\imaginaryI"]])
+    transpose = explicit("B", [[r"1+\imaginaryI", r"2-\imaginaryI"]])
+    hermitian_product = mc(engine, "B A", [column, adjoint], action="evaluate")
+    bilinear_product = mc(engine, "B A", [column, transpose], action="evaluate")
+    assert hermitian_product.status is bilinear_product.status is Status.OK
+    assert same(entries(hermitian_product), sp.Matrix([[7]]))
+    assert same(entries(bilinear_product), sp.Matrix([[3 - 2 * sp.I]]))
+    for result in (hermitian_product, bilinear_product):
+        assert result.verification is not None and result.verification.passed
+        assert result.verification.symbolic_zero is None
+
+
+def test_a_rectangular_exponential_is_still_refused(engine: Engine) -> None:
+    matrix = explicit("A", [["1", "2"]])
+    result = mc(engine, r"\exp(A)", [matrix], action="evaluate")
+    assert result.status is not Status.OK and result.result_entries is None
+    assert "square" in result.message.lower()
+
+
 # -- 1, 2, 8: explicit matrix exponentials ----------------------------------------------------
 def test_exponential_of_a_diagonal_matrix(engine: Engine) -> None:
     r = mc(engine, r"\exp(tA)", [DIAG], action="evaluate")
     assert r.status is Status.OK and r.result_kind == "explicit" and r.evaluated
     assert same(entries(r), sp.Matrix([[sp.exp(t), 0], [0, sp.exp(2 * t)]]))
     assert r.verification is not None and r.verification.passed
+    assert r.method == "exp_explicit" and "mpmath.expm" in r.verification.method
 
 
 def test_exponential_of_a_non_diagonalisable_matrix(engine: Engine) -> None:

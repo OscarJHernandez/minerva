@@ -217,6 +217,45 @@ def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
     assert msg["text"].rstrip().endswith("time limit for one answer.")
 
 
+@pytest.mark.parametrize("with_prior_timeout", [False, True])
+def test_tool_free_timeout_does_not_stream_or_store_a_new_equation(
+    ctx: ToolContext, with_prior_timeout: bool
+) -> None:
+    class UncheckedCloser(SlowThinker):
+        def without_thinking(self):
+            return self
+
+        async def chat(self, messages, tools):
+            if tools:
+                await asyncio.sleep(10)
+            yield Chunk(text="I calculated the source normalization: $G(0)=999$.")
+            yield Chunk(usage=Usage(finish_reason="stop"))
+
+    async def events():
+        limits = AgentLimits(max_seconds=0.5, max_thinking_seconds=None, wrap_up_grace_seconds=10)
+        history = []
+        if with_prior_timeout:
+            history.extend(
+                [
+                    {"role": "user", "content": "Check the normalization."},
+                    {
+                        "role": "assistant",
+                        "content": "No tool result arrived to verify the calculation.",
+                    },
+                ]
+            )
+        history.append({"role": "user", "content": "Check the squared overlap."})
+        return [event async for event in run_agent(UncheckedCloser(), history, ctx, limits)]
+
+    emitted = asyncio.run(events())
+    final = next(event["data"] for event in emitted if event["event"] == "message")
+    streamed = "".join(event["data"]["delta"] for event in emitted if event["event"] == "text")
+    assert final["stop_reason"] == "time_limit"
+    assert final["debug"]["closing"] == "server_summary"
+    assert "No tool result arrived" in final["text"] and "No tool result arrived" in streamed
+    assert "999" not in final["text"] and "999" not in streamed
+
+
 def test_no_grace_means_no_closing_call(ctx: ToolContext) -> None:
     llm = SlowThinker(chunks=10_000, delay=0.01)
     limits = AgentLimits(

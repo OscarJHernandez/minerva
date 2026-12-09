@@ -86,7 +86,7 @@ FORMAT_DESCRIPTION = (
 AUTO_TOOLS = frozenset(
     {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities"}
 )
-TEXT_TOOLS = frozenset({"tensor_canonicalize"})
+TEXT_TOOLS = frozenset({"tensor_canonicalize", "field_quantization"})
 _ASSIGNED = {"lagrangian": "L", "hamiltonian": "H"}
 
 

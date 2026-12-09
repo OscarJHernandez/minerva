@@ -610,3 +610,22 @@ def test_the_certificate_budget_follows_the_calls_time_limit() -> None:
     assert budget(10) == ic.CERT_SECONDS == 4.0
     assert budget(60) == 24.0
     assert budget(2) == 4.0  # never below the fixed floor; the sandbox limit still applies
+
+
+@pytest.mark.parametrize(
+    ("expression", "verdict"),
+    [
+        ("2 < 3", "proved"),
+        (r"\frac{5}{7} < 1", "proved"),
+        ("2 > 3", "counterexample"),
+        ("3 < 3", "counterexample"),
+        (r"3 \ne 3", "counterexample"),
+    ],
+)
+def test_constant_comparisons_have_one_empty_assignment(engine, expression, verdict):
+    result = run(engine, expression)
+    assert result.status == Status.OK
+    assert result.verdict == verdict
+    if verdict == "counterexample":
+        assert result.counterexample is not None
+        assert result.counterexample.substitution == {}

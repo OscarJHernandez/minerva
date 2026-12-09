@@ -61,9 +61,14 @@ from minerva_engine import (
     trace_scope,
 )
 from minerva_engine.equation_step import EquationStepResult
+from minerva_engine.field_quantization import FieldQuantizationInput
+from minerva_engine.field_report import FieldToolReport
+from minerva_engine.free_field_kernel import FreeFieldKernelInput
+from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
+from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
     EntrySummary,
@@ -663,6 +668,67 @@ def telescoping(
     )
     log_telescoping(result)
     return result
+
+
+def _finish_field_compute(
+    operation: str, result: FieldToolReport, user: UserDep
+) -> FieldToolReport:
+    log.info(
+        "compute",
+        operation=operation,
+        status=result.status.value,
+        duration_ms=result.duration_ms,
+        user_id=str(user.id),
+    )
+    return result
+
+
+@router.post("/stochastic-process", response_model=FieldToolReport)
+def stochastic_process(
+    body: StochasticProcessInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("stochastic_process", engine.stochastic_process(body), user)
+
+
+@router.post("/field-quantization", response_model=FieldToolReport)
+def field_quantization(
+    body: FieldQuantizationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("field_quantization", engine.field_quantization(body), user)
+
+
+@router.post("/gaussian-functional", response_model=FieldToolReport)
+def gaussian_functional(
+    body: GaussianFunctionalInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("gaussian_functional", engine.gaussian_functional(body), user)
+
+
+@router.post("/free-field-kernel", response_model=FieldToolReport)
+def free_field_kernel(
+    body: FreeFieldKernelInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("free_field_kernel", engine.free_field_kernel(body), user)
 
 
 def _geometry_length(body: GeometryRequest) -> int:

@@ -209,7 +209,8 @@ loop was cancelled); the prose that arrived is stored unchecked. Same access rul
   nothing, the turn is wrapped up: one last model call with no tools asks the model to answer the question
   from the results so far, saying once which steps a tool verified, and the stop reason is `repeated_calls`
   (`debug.stop_trigger`: `identical_repeat` or `unproductive_streak`; `debug.closing`: `model_wrap_up`,
-  `server_summary` or `none`, also on `agent.stopped`). An honest answer that establishes nothing new
+  `server_summary`, `verified_route_summary` for a closing summary grounded in the completed free-field card,
+  or `none`, also on `agent.stopped`). An honest answer that establishes nothing new
   (`unchanged`, `unsupported`, `conditions_not_satisfied`, an empty handbook search) is not an unproductive
   call, but a tool that gives one twice in a row is not run again in the turn (`policy: dead_end`,
   `debug.dead_end_tools`) and the model is told to answer. Each model call records its `purpose` (`step` or

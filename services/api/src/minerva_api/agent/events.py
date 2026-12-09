@@ -81,6 +81,7 @@ class Card(BaseModel):
         "telescoping",
         "approximation",
         "dimensional",
+        "field_tool",
         "units",
         "step",
         "note",
@@ -290,7 +291,8 @@ class TurnDebug(BaseModel):
     # Which rule ended a `repeated_calls` turn: `identical_repeat` or `unproductive_streak`; None otherwise.
     stop_trigger: str | None = None
     # How a turn that stopped early closed: `model_wrap_up` (one last call without tools answered),
-    # `server_summary` (the fixed text from the trace) or `none`; empty for a turn that completed.
+    # `server_summary` (fixed text from the trace), `verified_route_summary` (from an emitted
+    # scope-complete routed card), or `none`; empty for a turn that completed.
     closing: str = ""
     # Tools not run again this turn because they kept answering without a new result (`policy: dead_end`).
     dead_end_tools: list[str] = Field(default_factory=list)

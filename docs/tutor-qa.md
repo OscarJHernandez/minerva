@@ -240,3 +240,11 @@ python scripts/freeze_physics_supplement.py --catalog "$APOLLO_CATALOG" \
 ```
 
 Review this sample into `$PHYSICS/prompts.json` and record the independent references separately. Use the same run, review and report commands above with `PILOT="$PHYSICS"` for all paths. The report labels the source `apollo-archive` and gives denominators by physics topic and book. Keep the two sources in separate reports.
+
+### Researcher-led physics sessions
+
+For an exploratory session, give a researcher the frozen problem image and access to a fresh Minerva conversation. Have them choose a research step, state the assumptions they actually need, inspect the first reply and choose their own follow-up. Record source dependencies and distinguish their independent check from the evidence that Minerva returned. A book with several subjects needs topic review at the exercise level.
+
+The [field and stochastic researcher guide](field-and-stochastic-research.md) records such sessions on local Qwen 4. To check the underlying tool contracts separately, run `uv run python scripts/eval_models.py --suite fields --check-cases`. Those opt-in cases have fixed reference calls for the four specialist tools.
+
+On an interrupted turn the private transcript keeps a bounded snapshot of visible text and emitted cards. Streamed prose is marked unverified, unfinished calls carry no result, and the turn retains its error status. The evaluation watchdog now allows the model's existing wrap-up budget before applying its guard margin. With a 180-second turn, a 45-second closing budget and a 30-second watchdog margin, the outer deadline is 255 seconds. Historical comparisons using the earlier 210-second deadline retain their original results.

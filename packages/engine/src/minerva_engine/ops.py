@@ -1081,6 +1081,30 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_stochastic_process(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stochastic_process import op_stochastic_process as run
+
+    return run(payload)
+
+
+def op_field_quantization(payload: dict[str, Any]) -> dict[str, Any]:
+    from .field_quantization import op_field_quantization as run
+
+    return run(payload)
+
+
+def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
+    from .gaussian_functional import op_gaussian_functional as run
+
+    return run(payload)
+
+
+def op_free_field_kernel(payload: dict[str, Any]) -> dict[str, Any]:
+    from .free_field_kernel import op_free_field_kernel as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1113,6 +1137,10 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "series": op_series,
     "integrate": op_integrate,
     "creative_telescoping": op_creative_telescoping,
+    "stochastic_process": op_stochastic_process,
+    "field_quantization": op_field_quantization,
+    "gaussian_functional": op_gaussian_functional,
+    "free_field_kernel": op_free_field_kernel,
     "approximation": op_approximation,
     "distribution": op_distribution,
     "matrix_calculus": op_matrix_calculus,

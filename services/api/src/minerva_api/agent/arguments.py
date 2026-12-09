@@ -94,6 +94,72 @@ def repair_arguments(
     out = dict(arguments)
     notes: list[Normalization] = []
 
+    if model.__name__ in {"StochasticProcessInput", "FreeFieldKernelInput"}:
+        parameters = out.get("parameters")
+        if isinstance(parameters, dict):
+            repaired = dict(parameters)
+            for symbol, kinds in parameters.items():
+                if (
+                    isinstance(kinds, list)
+                    and len(kinds) == 1
+                    and kinds[0] in ("real", "positive", "nonnegative")
+                ):
+                    repaired[symbol] = kinds[0]
+                    notes.append(
+                        _note(
+                            "parameters", str(kinds), kinds[0], "read one declared parameter domain"
+                        )
+                    )
+            if repaired != parameters:
+                out["parameters"] = repaired
+
+    # A model sometimes repeats a real mode or the explicit state domain among its
+    # scalar parameters. Remove only an identical assumption; conflicting ones stay visible.
+    if model.__name__ == "FieldQuantizationInput":
+        assumptions = out.get("assumptions")
+        coords, velocities = out.get("coordinates", []), out.get("velocities", [])
+        if (
+            isinstance(assumptions, dict)
+            and isinstance(coords, list)
+            and isinstance(velocities, list)
+        ):
+            repeated = {
+                name
+                for name in (*coords, *velocities)
+                if isinstance(name, str) and assumptions.get(name) == ["real"]
+            }
+            if repeated:
+                out["assumptions"] = {
+                    name: flags for name, flags in assumptions.items() if name not in repeated
+                }
+                for name in sorted(repeated):
+                    notes.append(
+                        _note(
+                            "assumptions",
+                            name,
+                            name,
+                            "real domain already declared by the real mode",
+                        )
+                    )
+    elif model.__name__ == "StochasticProcessInput" and out.get("action") == "generator":
+        params, state = out.get("parameters"), out.get("state", "x")
+        domain = out.get("state_domain", "real")
+        if (
+            isinstance(params, dict)
+            and isinstance(state, str)
+            and domain in ("real", "positive")
+            and params.get(state) == domain
+        ):
+            out["parameters"] = {name: kind for name, kind in params.items() if name != state}
+            notes.append(
+                _note(
+                    "parameters",
+                    state,
+                    state,
+                    "same domain already declared for the diffusion state",
+                )
+            )
+
     formula_fields = [f for f in fields if f in MATH_FIELDS]
     if len(formula_fields) == 1 and formula_fields[0] not in out:
         for alias in FORMULA_ALIASES:

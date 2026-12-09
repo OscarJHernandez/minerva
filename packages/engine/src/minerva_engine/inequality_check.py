@@ -1307,7 +1307,10 @@ def _sample(
         _sample_values(iv, h, {s: v for s, v in mids.items() if s != iv.symbol}) for iv in ivs
     ]
     streams: list[tuple[str, dict[sp.Symbol, sp.Expr]]] = []
-    if len(symbols) == 1:
+    if not symbols:
+        # A constant has exactly one assignment, the empty substitution.
+        streams = [("constant", {})]
+    elif len(symbols) == 1:
         streams = [(tag, {symbols[0]: q}) for tag, q in per_symbol[0]]
     elif len(symbols) == 2:
         lead = [list(per_symbol[i]) for i in range(2)]

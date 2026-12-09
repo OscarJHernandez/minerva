@@ -65,7 +65,7 @@ one most likely to be wrong.
     `expressions.py` turns the parsed SymPy tree (declared names are noncommutative symbols) into a normal form
     (sum of scalar x ordered product of matrices and exponentials of sums of scalar multiples of matrices) and
     rejects everything else as `unsupported`; dimensions are checked on every product and sum. `methods.py` is a
-    deterministic registry tried in a fixed order: `exp_explicit`, `exp_merge_commuting`, `exp_derivative`,
+    deterministic registry tried in a fixed order: `evaluate_explicit`, `exp_explicit`, `exp_merge_commuting`, `exp_derivative`,
     `exp_frechet_derivative` (`frechet.py`: d/dt exp(X) as the Frechet integral when X and X' are not known to
     commute, never rewritten as X' exp(X)), `evolution_commuting` and `evolution_numeric` (`evolution.py`:
     dU/dt = A(t)U, U(t0) = I, the closed form exp(integral of A) only for a generator that commutes with itself

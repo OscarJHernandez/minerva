@@ -453,6 +453,7 @@ class _Routed:
 
     call: ToolCall
     output: ToolOutput
+    reason: RouteReason
     duration_ms: int = (
         0  # what the computation cost, measured where it ran (not when it is recorded)
     )
@@ -508,7 +509,47 @@ async def _run_route(
         return None
     tracer.emit(AgentRouted, decision="routed", reason=reason, tool=route.tool)
     debug.routing = {"decision": "routed", "reason": reason.value, "tool": route.tool}
-    return _Routed(call, output, duration, sandbox)
+    return _Routed(call, output, reason, duration, sandbox)
+
+
+def _verified_free_field_close(routed: _Routed | None, trace: Sequence[TraceStep]) -> str:
+    """Close scope-complete free-field routes from their emitted card and its engine checks."""
+    if routed is None or routed.reason not in (
+        RouteReason.FREE_SCALAR_POSITION_KERNEL,
+        RouteReason.PHOTON_SCALAR_COMMUTATOR,
+    ):
+        return ""
+    card = routed.output.card
+    if (
+        card.tool != "free_field_kernel"
+        or routed.output.status != "ok"
+        or not any(step.id == card.id and step.routed and step.status == "ok" for step in trace)
+    ):
+        return ""
+    if routed.reason is RouteReason.PHOTON_SCALAR_COMMUTATOR:
+        return (
+            "The checked card gives the photon commutator relative to the scalar commutator. "
+            "Inverting the gauge-fixed kinetic tensor fixes its tensor multiplier and sign "
+            "in the stated convention."
+        )
+    rows = {row["label"]: row["latex"] for row in card.data.get("rows", [])}
+    if (
+        "Position-space distribution (Abel limit, r is spatial radius)" in rows
+        and rows.get("Scalar coefficient of delta(t) in the wave equation") == "0"
+        and any(
+            isinstance(check, str) and "mass-shell multiplier" in check
+            for check in card.data.get("checks", [])
+        )
+    ):
+        return (
+            "The checked card gives the normalized principal-value distribution and a zero contact term. "
+            "The wave operator multiplies the Fourier distribution by a factor that vanishes on the "
+            "mass shell, so the scalar anticommutator solves the homogeneous wave equation."
+        )
+    return (
+        "The checked card gives the requested scalar kernel and its wave-equation source "
+        "in the stated convention."
+    )
 
 
 async def _cancellable(timeout: float, make: Any, *args: Any) -> Any:
@@ -1931,6 +1972,14 @@ async def _run_turn(
             stop = StopReason.STEP_LIMIT
 
         summarised = False
+        verified_close = _verified_free_field_close(pre, trace) if stop in CLOSING_STOPS else ""
+        if verified_close:
+            full_text.append(verified_close)
+            order.append(verified_close)
+            summarised = True
+            debug.closing = "verified_route_summary"
+            info.snapshot.record(trace, result_ids, debug, tracer)
+            yield {"event": "text", "data": {"delta": verified_close}}
         # A turn cut by the time limit gets the closing call too, with a short grace period beyond the limit
         # (`AgentLimits.wrap_up_grace_seconds`), unless the cut came while the model was already writing its
         # answer. Without it such a turn ended with no answer at all (tutor QA, 2026-12-07: 17 turns).
@@ -1940,8 +1989,10 @@ async def _run_turn(
             else 0.0  # a turn that never reached the model (no time at all) gets no extra call
         )
         if (
-            (stop in WRAP_UP_STOPS and trace) or grace > 0
-        ) and remaining() + grace > MIN_WRAP_UP_SECONDS:
+            not summarised
+            and ((stop in WRAP_UP_STOPS and trace) or grace > 0)
+            and remaining() + grace > MIN_WRAP_UP_SECONDS
+        ):
             # One last call without tools, so the user gets what was and was not established.
             messages.append({"role": "user", "content": WRAP_UP_NOTICE})
             step += 1
@@ -1959,14 +2010,32 @@ async def _run_turn(
             # results so far, and a reasoning model could spend the whole reply budget before writing it.
             switch = getattr(llm, "without_thinking", None)
             closer = switch() if callable(switch) else llm
+            # A tool-free closing call cannot substantiate a new calculation. Hold it until
+            # we know whether it contains a mathematical claim. Ordinary hints can still pass.
+            no_evidence = (
+                stop is StopReason.TIME_LIMIT
+                and not trace
+                and not prior_known
+                and not prior_evidence
+                and not prior_results
+                and not prior_quoted
+                and not any(message.get("role") == "tool" for message in history)
+            )
+            hold_closing = bool(exploration_now().active) or no_evidence
             async for ev in _model_step(
-                closer, messages, [], remaining() + grace, hold=bool(exploration_now().active)
+                closer, messages, [], remaining() + grace, hold=hold_closing
             ):
                 if ev["event"] == "_step":
                     summary = ev["data"]
                 else:
                     yield ev
-            if summary.text and exploration_now().active:
+            withheld_equation = no_evidence and any(
+                segment.type != "text" and is_claim(segment.value)
+                for segment in split_segments(summary.text, set())
+            )
+            if withheld_equation:
+                summary.text = "No tool result arrived to verify the requested calculation."
+            if summary.text and hold_closing:
                 guarded = ""
                 async for gev in guard_reply(summary.text, False, step, closing=True):
                     if gev["event"] == "_text":
@@ -2009,7 +2078,7 @@ async def _run_turn(
                 full_text.append(summary.text)
                 order.append(summary.text)
                 summarised = True
-                debug.closing = "model_wrap_up"
+                debug.closing = "server_summary" if withheld_equation else "model_wrap_up"
         if stop in CLOSING_STOPS and not summarised:
             closing = closing_summary(trace)
             if closing:

@@ -48,6 +48,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     ("variation", "integrand"): ("expression_only", "the integrand parser refuses a relation"),
     # These Lagrangian readers do not read off a leading `L =` (unlike `analyze_lagrangian`): any `=` is refused
     # with "Send only the Lagrangian as an expression, not an equation".
+    ("field_quantization", "lagrangian"): (
+        "expression_only",
+        "the finite-mode Lagrangian is parsed as one quadratic expression",
+    ),
     ("time_derivative", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
     ("expand_motion", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),
     ("perturbation_solve", "lagrangian"): ("expression_only", "refuses an equation, `L = ...` too"),

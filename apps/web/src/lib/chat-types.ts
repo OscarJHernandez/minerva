@@ -1172,6 +1172,19 @@ type CardBody =
       title: string;
       data: IntegralTransformReport;
     }
+  | {
+      id: string;
+      tool: string;
+      type: "field_tool";
+      title: string;
+      data: {
+        status: Status;
+        message: string;
+        rows: { label: string; latex: string; condition?: string | null }[];
+        checks: (string | { name: string; passed: boolean })[];
+        conditions: string[];
+      };
+    }
   | { id: string; tool: string; type: "curve_motion"; title: string; data: CurveMotionReport }
   | { id: string; tool: string; type: "problem"; title: string; data: ProblemCardData }
   | {

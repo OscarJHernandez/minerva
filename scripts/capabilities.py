@@ -1562,6 +1562,40 @@ _READING_WORDS = {
 }
 
 
+def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine.field_quantization import FieldQuantizationInput
+    from minerva_engine.free_field_kernel import FreeFieldKernelInput
+    from minerva_engine.gaussian_functional import GaussianFunctionalInput
+    from minerva_engine.stochastic_process import StochasticProcessInput
+
+    request = spec["request"]
+    if spec["op"] == "field_quantization":
+        report = engine.field_quantization(FieldQuantizationInput(**request))
+    elif spec["op"] == "free_field_kernel":
+        report = engine.free_field_kernel(FreeFieldKernelInput(**request))
+    elif spec["op"] == "gaussian_functional":
+        report = engine.gaussian_functional(GaussianFunctionalInput(**request))
+    else:
+        report = engine.stochastic_process(StochasticProcessInput(**request))
+    if report.status.value != "ok":
+        raise ValueError(f"{spec['id']}: {report.status.value}, {report.message}")
+    inputs = [{"label": "Tool arguments", "source": json.dumps(request, sort_keys=True)}]
+    outputs = [
+        {
+            "label": row.label if not row.condition else f"{row.label} ({row.condition})",
+            "latex": row.latex,
+        }
+        for row in report.rows
+    ]
+    checks = [
+        check if isinstance(check, str) else check.name
+        for check in report.checks
+        if isinstance(check, str) or check.passed
+    ]
+    return _example(spec, report.status.value, inputs, outputs, checks, report.conditions)
+
+
 def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = StatMechInput(**spec["request"])
@@ -2712,6 +2746,10 @@ RUNNERS = {
     "electromagnetism": run_electromagnetism,
     "distribution": run_distribution,
     "statmech": run_statmech,
+    "gaussian_functional": run_field_tool,
+    "field_quantization": run_field_tool,
+    "free_field_kernel": run_field_tool,
+    "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,
     "solve": run_solve,

@@ -82,6 +82,8 @@ class RouteReason(StrEnum):
     ODE_ANALYZE = "ode_analyze"
     MATRIX_SIMPLIFY = "matrix_simplify"
     EXPLICIT_OPERATION = "explicit_operation"
+    FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"
+    PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"
     DECLINED = "not_verified_or_refused"
 
 
@@ -389,7 +391,9 @@ class AgentStopped(TraceEvent, ErrorSite):
     error_category: ErrorCategory | None = None
     # Which rule ended a `repeated_calls` turn, and how a turn that stopped early closed (TurnDebug).
     stop_trigger: Literal["identical_repeat", "unproductive_streak"] | None = None
-    closing: Literal["model_wrap_up", "server_summary", "none"] | None = None
+    closing: Literal["model_wrap_up", "server_summary", "verified_route_summary", "none"] | None = (
+        None
+    )
 
 
 class AgentCompleted(TraceEvent, ErrorSite):

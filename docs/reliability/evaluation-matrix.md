@@ -94,6 +94,10 @@ engine. "Oracle" is the independent check named in `AGENTS.md`.
 | `electromagnetism` | vector | 5 / 5 | two methods that must agree, exact-solution consistency | premises are the user's | `vector/benchmark.py` |
 | `geometry` | geometry | 2 / 0 | numerical recomputation and identity legs | Levi-Civita only; no reference call | `geometry/benchmark.py` |
 | `tensor_canonicalize` | geometry | 2 / 2 | monoterm symmetries only | multi-term identities out of scope | reference case |
+| `stochastic_process` | stochastic | — | linear Itô transition and forward-equation checks | scalar linear drift, state-independent diffusion, deterministic start | benchmark case and engine tests |
+| `field_quantization` | quantum_fields | — | canonical inversion and Euclidean kernel identities within the supplied mode system | finite quadratic regulators | benchmark case and engine tests |
+| `free_field_kernel` | quantum_fields | — | causal and distributional identities in the stated convention | free scalar or Feynman-gauge photon in mixed representation | benchmark case and engine tests |
+| `gaussian_functional` | quantum_fields | — | exact Gaussian moments and independent finite expansions | finite kernels and supported insertions only | benchmark case and engine tests |
 | `statistical_mechanics` | statmech | 9 / 9 | enumeration and quadrature oracle | conventions are the user's | `statmech/benchmark.py` |
 | `expectation` | statistics | 1 / 1 | explicit finite joint distributions | one independence group | reference case |
 | `multivariate_normal` | statistics | 1 / 1 | SciPy quadrature of the printed density, moments, marginal, conditional and affine image | the user's mean and 2 x 2 covariance only (a zero off-diagonal entry is the user's claim); exact symmetry and positive definiteness checked first | reliability cases `bivariate-normal-density-marginal-conditional`, `bivariate-normal-covariance-missing-is-asked` |

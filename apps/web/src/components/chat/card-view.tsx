@@ -250,6 +250,55 @@ function CardContent({ card }: { card: Card }) {
       return <AlgebraicCard report={card.data} />;
     case "integral_transform":
       return <IntegralTransformCard report={card.data} />;
+    case "field_tool":
+      return (
+        <section
+          className="min-w-0 rounded-lg border border-rule bg-raised p-4"
+          aria-label={card.title}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-lg">{card.title}</h3>
+            <StatusPill status={card.data.status} okLabel="Computed" />
+          </div>
+          {card.data.message && <p className="mt-2 text-sm text-muted">{card.data.message}</p>}
+          {card.data.rows.length > 0 && (
+            <dl className="mt-3 space-y-3">
+              {card.data.rows.map((row) => (
+                <div key={row.label}>
+                  <dt className="text-sm font-medium">
+                    {row.label.replaceAll("_", " ").replace(/^ito /, "Itô ")}
+                  </dt>
+                  <dd className="overflow-x-auto">
+                    <Math latex={row.latex} display />
+                  </dd>
+                  {row.condition && <dd className="text-sm text-muted">{row.condition}</dd>}
+                </div>
+              ))}
+            </dl>
+          )}
+          {card.data.checks.length > 0 && (
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted" aria-label="Checks">
+              {card.data.checks.map((check) => (
+                <li key={typeof check === "string" ? check : check.name}>
+                  {typeof check === "string"
+                    ? check
+                    : `${check.name} (${check.passed ? "passed" : "did not pass"})`}
+                </li>
+              ))}
+            </ul>
+          )}
+          {card.data.conditions.length > 0 && (
+            <ul
+              className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted"
+              aria-label="Conditions"
+            >
+              {card.data.conditions.map((condition) => (
+                <li key={condition}>{condition}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      );
     case "curve_motion":
       return <CurveMotionCard report={card.data} />;
     case "limit":

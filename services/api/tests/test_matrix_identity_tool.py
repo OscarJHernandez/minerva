@@ -72,6 +72,53 @@ def test_an_identity_result_is_never_a_verified_formula_of_the_reply(ctx) -> Non
     assert wrong.known_latex == []
 
 
+def test_evaluate_rectangular_spinor_contraction_and_wrong_sign_twin(ctx: ToolContext) -> None:
+    def contract(lower: str) -> dict[str, Any]:
+        out = execute(
+            "matrix_calculus",
+            {
+                "action": "evaluate",
+                "latex": r"\frac{1}{\sqrt{2}} H P",
+                "matrices": [
+                    {"name": "H", "entries": [["-3", "3", lower, "-1"]]},
+                    {"name": "P", "entries": [["3"], ["0"], ["1"], ["0"]]},
+                ],
+            },
+            ctx,
+        )
+        assert out.status == "ok", out.for_model
+        assert out.evidence is not None and out.evidence.accepted
+        result: dict[str, Any] = out.card.data["result"]
+        return result
+
+    correct = contract("1")
+    wrong = contract("-1")
+    assert correct["result_entries"] == [["-4*sqrt(2)"]]
+    assert wrong["result_entries"] == [["-5*sqrt(2)"]]
+    for result in (correct, wrong):
+        assert result["method"] == "evaluate_explicit"
+        assert result["verification"]["passed"]
+        assert "ordered matrix arithmetic" in result["verification"]["method"]
+        assert result["verification"]["symbolic_zero"] is None
+
+
+def test_real_identity_transpose_does_not_infer_a_complex_adjoint(ctx: ToolContext) -> None:
+    out = execute(
+        "matrix_calculus",
+        identity(
+            "transpose(A)*A = R",
+            [
+                {"name": "A", "entries": [[r"1+\imaginaryI"], [r"2-\imaginaryI"]]},
+                {"name": "R", "entries": [["7"]]},
+            ],
+        ),
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert "works over the real numbers" in out.for_model
+    assert out.card.data["result"]["equation_latex"] is None
+
+
 # ----------------------------------------------------------------------- declarations between calls
 
 

@@ -551,6 +551,19 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   missing is never "same" (exit status 3, not 0). A new kind of stored context the route reads must go into `turn_context`, into the
   report (`reportData`) and into `replay_trace.missing_context`.
 
+The researcher tools `field_quantization`, `free_field_kernel`, `gaussian_functional` and
+`stochastic_process` use the sandboxed engine through the compute API and the chat loop.
+Keep conventions, source normalization, row conditions and checks on the returned card.
+A self-contained, unambiguous free-field request can also produce a first card before the model replies.
+The scalar position-space route requires the field, normalization, vacuum, dimensions, signature,
+units and one named observable. The photon route reads the upper indices and the scalar
+commutator definition to check the tensor multiplier in a specified covariant Feynman gauge.
+Unrecognized premises, prior context and conflicting conventions leave the choice to the researcher and model.
+An exact finite-regulator calculation, a formal expansion through a fixed order and a continuum
+distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
+stochastic convention when extending these operations. The supported workflows and API examples
+are in [the field and stochastic research guide](docs/field-and-stochastic-research.md).
+
 ## Mathematical correctness (non-negotiable)
 
 - Never return a result that was not verified. Statuses are explicit: `ok`, `unchanged`,

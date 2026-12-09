@@ -1075,6 +1075,10 @@ LIST_NOT_YET_NUMBERED: frozenset[str] = frozenset()
 # Card types that are deliberately not numbered, each with the reason a test pins. Not a gap: a number would
 # present something that is not a displayed equation, or a numerical approximation, as a result to refer to.
 EXCLUDED_WITH_REASON: dict[str, str] = {
+    "field_tool": (
+        "a list of results with row-specific branches and conditions and card-wide model conventions; an "
+        "equation number would let a bare expression be reused without those conditions or conventions"
+    ),
     "problem": (
         "an exploration problem's statement, hint, references or known solution, served from the collection "
         "and never computed or verified here; nothing in it is numbered, so no handle, no `@eN` and no `@rN`, "

@@ -402,6 +402,24 @@ def turn_records(scenario: Scenario, session: Session) -> list[TurnRecord]:
             rec.minerva = replies[i].text
             rec.error = replies[i].error
             rec.tools = turn_tools(replies[i].message)
+            partial = replies[i].partial_message
+            if replies[i].message is None and partial is not None:
+                cards = {
+                    str(card.get("id")): card
+                    for card in partial.get("cards") or []
+                    if isinstance(card, dict) and card.get("id") is not None
+                }
+                rec.tools = []
+                for call in partial.get("calls") or []:
+                    if not isinstance(call, dict):
+                        continue
+                    item = {
+                        "name": str(call.get("name") or "unknown"),
+                        "status": "card emitted"
+                        if str(call.get("id")) in cards
+                        else "no card observed before incomplete turn",
+                    }
+                    rec.tools.append(item)
             rec.stop_reason = str((replies[i].message or {}).get("stop_reason") or "")
         records.append(rec)
     return records
@@ -523,6 +541,7 @@ async def run_scenario(
                 text=reply.text,
                 seconds=reply.seconds,
                 message=reply.message,
+                partial_message=reply.partial_message,
                 error=reply.error,
             )
         )

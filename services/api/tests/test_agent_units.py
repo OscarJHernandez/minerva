@@ -283,6 +283,10 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "evaluate_numeric",
             "minimal_polynomial",
             "statistical_mechanics",
+            "stochastic_process",
+            "field_quantization",
+            "gaussian_functional",
+            "free_field_kernel",
         }
     )
     for tool in TOOLS.values():
