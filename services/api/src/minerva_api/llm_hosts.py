@@ -288,13 +288,23 @@ class HostBoard:
         return await _probe_load(url, transport) if url else None
 
     async def choose_auto(
-        self, model: str, transport: httpx.AsyncBaseTransport | None = None
+        self,
+        model: str,
+        transport: httpx.AsyncBaseTransport | None = None,
+        prefer: str | None = None,
     ) -> HostStatus | None:
-        """The least busy host that has the same model as the default host; None if none can serve."""
+        """The least busy host that has the same model as the default host; None if none can serve.
+
+        `prefer` is the host that answered the conversation's last turn: it is kept while it can serve and
+        is not busy (its model is warm with this conversation), or while no other host is free.
+        """
         statuses = await self.status(model, transport)
         usable = [s for s in statuses if s.light != "down" and (s.default or s.same_model is True)]
         if not usable:
             return None
+        kept = next((s for s in usable if s.label == prefer), None)
+        if kept is not None and (kept.light == "ok" or not any(s.light == "ok" for s in usable)):
+            return kept
         order = {"ok": 0, "busy": 1}
         return min(
             usable,

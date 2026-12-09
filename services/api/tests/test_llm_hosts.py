@@ -199,6 +199,27 @@ async def test_auto_has_no_choice_when_every_host_is_down() -> None:
     assert await board.choose_auto(MODEL, hosts.transport) is None
 
 
+@pytest.mark.anyio
+async def test_auto_keeps_the_conversation_on_its_host_unless_that_host_is_busy() -> None:
+    hosts = Hosts()
+    hosts.ps["alpha.test"] = [{"name": MODEL}]  # alpha is warm: a fresh choice would take it
+    board = HostBoard(parse_hosts(HOSTS))
+    kept = await board.choose_auto(MODEL, hosts.transport, prefer="beta")
+    assert kept is not None and kept.label == "beta"
+    with board.turn("beta"):  # busy and alpha is free: move
+        moved = await board.choose_auto(MODEL, hosts.transport, prefer="beta")
+        assert moved is not None and moved.label == "alpha"
+        with board.turn("alpha"):  # nothing free: stay where the conversation is
+            stay = await board.choose_auto(MODEL, hosts.transport, prefer="beta")
+            assert stay is not None and stay.label == "beta"
+    hosts.down.add("beta.test")
+    board._cache = None
+    gone = await board.choose_auto(MODEL, hosts.transport, prefer="beta")
+    assert gone is not None and gone.label == "alpha"  # a host that is down is never kept
+    nowhere = await board.choose_auto(MODEL, hosts.transport, prefer="gamma")
+    assert nowhere is not None and nowhere.label == "alpha"  # an unknown label is ignored
+
+
 # --- the API -------------------------------------------------------------------------------------
 
 
@@ -243,6 +264,28 @@ def test_auto_sends_the_turn_to_the_free_host() -> None:
     hosts.ps["alpha.test"] = [{"name": MODEL}, {"name": "qwen3:30b"}]  # someone else is on alpha
     c = client(hosts)
     assert reply_info(c, "auto")["host"] == "beta"
+
+
+def test_auto_keeps_a_conversation_on_the_host_of_its_last_reply() -> None:
+    hosts = Hosts()
+    hosts.ps["alpha.test"] = [
+        {"name": MODEL},
+        {"name": "qwen3:30b"},
+    ]  # alpha busy: first turn on beta
+    c = client(hosts)
+    cid = str(c.post("/v1/chat/conversations", json={}).json()["id"])
+    auto = {"kind": "ollama", "host": "auto"}
+
+    def host_of_turn() -> str:
+        events = sse(c, cid, "hello", provider=auto)
+        return str(next(d for e, d in events if e == "message")["model_info"]["host"])
+
+    assert host_of_turn() == "beta"
+    hosts.ps["alpha.test"] = [{"name": MODEL}]  # alpha now free and warm
+    c.app.state.hosts._cache = None  # type: ignore[attr-defined]
+    assert host_of_turn() == "beta"  # the conversation stays where it started
+    fresh = reply_info(c, "auto")  # a new conversation takes the warm host
+    assert fresh["host"] == "alpha"
 
 
 def test_an_unknown_host_or_one_without_the_model_is_refused() -> None:

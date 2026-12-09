@@ -191,13 +191,17 @@ def _other_local_model(
 
 
 async def choose_host(
-    request: Request, settings: Settings, choice: ProviderChoice | None
+    request: Request,
+    settings: Settings,
+    choice: ProviderChoice | None,
+    previous_host: str | None = None,
 ) -> ModelHost | None:
     """The Ollama host for this turn: the one the user named, the least busy one for "auto", else the default.
 
     A named host must be configured and must have the configured model (the status says so); otherwise the
     request is refused with a safe message. "Auto" never picks a host whose copy of the model has a different
     digest from the default host's, and takes the default when no host can serve (that turn then fails visibly).
+    It keeps a conversation on `previous_host` (the host of its last reply) while that host is not busy.
     """
     board: HostBoard | None = getattr(request.app.state, "hosts", None)
     if board is None or not board.hosts or (choice is not None and choice.kind != "ollama"):
@@ -207,7 +211,7 @@ async def choose_host(
         return board.hosts[0]
     transport = getattr(request.app.state, "ollama_probe_transport", None)
     if wanted == "auto":
-        best = await board.choose_auto(settings.llm_model, transport)
+        best = await board.choose_auto(settings.llm_model, transport, prefer=previous_host)
         return board.get(best.label) if best else board.hosts[0]
     host = board.get(wanted)
     if host is None:

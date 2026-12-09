@@ -289,10 +289,12 @@ class HttpMinerva:
         timeout: float = 600.0,
         transport: httpx.AsyncBaseTransport | None = None,
         rate_limit_wait: float = 20.0,
+        host: str | None = None,
     ) -> None:
         self.base = base.rstrip("/")
         self.email, self.password, self.register = email, password, register
-        self.label = "deployed"
+        self.host = host  # a model-host label of the deployment, or "auto"; None: the default host
+        self.label = "deployed" if host is None else f"deployed@{host}"
         self.rate_limit_wait = rate_limit_wait
         headers: dict[str, str] = {}
         cid = os.environ.get("MINERVA_CF_ACCESS_CLIENT_ID")
@@ -318,7 +320,7 @@ class HttpMinerva:
             doc = status.json()
             model = doc.get("model") or doc.get("model_name")
             if model:
-                self.label = f"deployed:{model}"
+                self.label = f"deployed:{model}" + (f"@{self.host}" if self.host else "")
         self._signed_in = True
 
     async def start(self) -> str:
@@ -353,7 +355,10 @@ class HttpMinerva:
     async def _stream(self, url: str, text: str) -> Reply | None:
         final: dict[str, Any] | None = None
         error = ""
-        async with self.client.stream("POST", url, json={"content": text}) as response:
+        body: dict[str, Any] = {"content": text}
+        if self.host:
+            body["provider"] = {"kind": "ollama", "host": self.host}
+        async with self.client.stream("POST", url, json=body) as response:
             if response.status_code == 429:
                 return None
             if response.status_code != 200:

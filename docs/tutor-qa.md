@@ -61,7 +61,8 @@ What a live run needs, all from the environment or the command line and never fr
     `/api`), with `MINERVA_QA_EMAIL` and `MINERVA_QA_PASSWORD` for a dedicated QA account (`--register`
     creates it). A Cloudflare Access token in front of Minerva goes in `MINERVA_CF_ACCESS_CLIENT_ID` and
     `MINERVA_CF_ACCESS_CLIENT_SECRET`. The chat allows 20 messages a minute per account; the client waits
-    and retries on 429.
+    and retries on 429. With several model hosts, `--host big,small,auto` runs the same problems on
+    each named host (or Auto) side by side, each as its own backend (`deployed:<model>@<host>`).
   - `--ollama-url` with `--models a,b,...`, to run the real agent loop, tools and checks in this process on
     each named Ollama model. This is how models are compared without redeploying. `--think` and
     `--num-predict` apply to all of them. Match the deployed chart's settings (the deployment runs with

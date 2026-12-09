@@ -554,6 +554,36 @@ def test_http_minerva_register_and_stream(monkeypatch: pytest.MonkeyPatch) -> No
     assert reply.model == {"name": "qwen-test"}
 
 
+def test_http_minerva_sends_the_chosen_model_host() -> None:
+    sent: list[Any] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/v1/auth/login":
+            return httpx.Response(200, json={})
+        if path == "/v1/chat/status":
+            return httpx.Response(200, json={"model": "qwen-x"})
+        if path == "/v1/chat/conversations":
+            return httpx.Response(201, json={"id": "conv-1"})
+        sent.append(json.loads(request.content))
+        return httpx.Response(
+            200, content=sse_body().encode(), headers={"content-type": "text/event-stream"}
+        )
+
+    async def go(host: str | None) -> str:
+        backend = make_http(handler, host=host)
+        try:
+            await backend.send(await backend.start(), "hi")
+            return backend.label
+        finally:
+            await backend.close()
+
+    assert asyncio.run(go("beta")) == "deployed:qwen-x@beta"
+    assert sent[-1]["provider"] == {"kind": "ollama", "host": "beta"}
+    assert asyncio.run(go(None)) == "deployed:qwen-x"
+    assert "provider" not in sent[-1]  # no choice: the deployment's default host
+
+
 def test_http_minerva_label_and_login_failure() -> None:
     async def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/auth/login":
