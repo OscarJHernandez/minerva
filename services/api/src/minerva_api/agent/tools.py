@@ -3063,8 +3063,74 @@ def _right_side(latex: str) -> list[str]:
     return [right]
 
 
+_ARBITRARY_FUNCTION = re.compile(
+    r"(?<![\w\\])(?P<name>[A-Za-z][A-Za-z0-9_]{0,31})"
+    r"(?:\([^()\n]{1,48}\))?[$\x60]?\s+(?:is|be|denotes)\s+(?:an?\s+)?(?:arbitrary|any)"
+    r"(?:\s+[\w-]+){0,6}\s+(?:function|potential)\b",
+    re.IGNORECASE,
+)
+_FUNCTION_SPACING = r"(?:\s|\\[!,:;]|\\(?:left|bigl|Bigl|biggl|Biggl|quad|qquad)\b)*"
+_FUNCTION_DEFINITION = re.compile(
+    r"(?:(?<![\w\\])(?P<applied>[A-Za-z][A-Za-z0-9_]{0,31})\([^()\n]{1,48}\)"
+    r"|\b(?:take|set|define|choose|use|specialize\s+to)\s+[$\x60]?"
+    r"(?P<named>[A-Za-z][A-Za-z0-9_]{0,31}))[$\x60]?\s*=(?!=)"
+    r"\s*[$\x60]?\s*(?=[^$\x60\s])",
+    re.IGNORECASE,
+)
+
+
+def _declared_lagrangian_call(source: str, user_messages: Sequence[str]) -> tuple[str, bool] | None:
+    """Find a user's declared function in the call and whether they later gave its formula."""
+    defined: set[str] = set()
+    for text in reversed(user_messages):
+        definitions = {
+            match["applied"] or match["named"]: match.start()
+            for match in _FUNCTION_DEFINITION.finditer(text)
+        }
+        for match in reversed(list(_ARBITRARY_FUNCTION.finditer(text))):
+            name = match["name"]
+            if re.search(rf"(?<![\w\\]){re.escape(name)}{_FUNCTION_SPACING}\(", source):
+                return name, name in defined or definitions.get(name, -1) > match.start()
+        defined.update(definitions)
+    return None
+
+
 def run_lagrangian(args: AnalyzeLagrangianArgs, ctx: ToolContext) -> ToolOutput:
     source = strip_assignment(args.lagrangian, "L")
+    user_messages = ctx.user_messages or ()
+    declared_call = _declared_lagrangian_call(source, user_messages)
+    if declared_call is not None:
+        name, defined = declared_call
+        latest = user_messages[-1]
+        if defined:
+            why = f"You supplied a formula for {name}. This tool requires that formula written out in the declared coordinates."
+            suggestion = f"Substitute the user's stated formula for {name} before calling again"
+        else:
+            why = (
+                f"You declared {name} an arbitrary function or potential. This tool cannot read that "
+                "application as a function. Do not replace it with multiplication or choose a particular potential."
+            )
+            if re.search(r"\bradial\b", latest, re.IGNORECASE) and re.search(
+                r"\brotat\w*\b", latest, re.IGNORECASE
+            ):
+                suggestion = (
+                    "For the radial rotation, use check_identity to verify the separate variations of "
+                    "the squared radius and squared speed, then the signed momentum contraction. The radial "
+                    "invariance follows from those checks and the chain rule, without deriving equations of motion"
+                )
+            else:
+                suggestion = "Ask for an explicit formula, or check the structural identities that do not need one"
+        return reference_refusal(
+            "analyze_lagrangian",
+            f"{why} {suggestion}.",
+            InputDiagnostic(
+                code=InputCode.AMBIGUOUS_NOTATION,
+                field="lagrangian",
+                symbols=[name],
+                suggestions=[suggestion],
+                recoverable=True,
+            ),
+        )
     report = ctx.engine.analyze_lagrangian(
         source,
         args.coordinates,

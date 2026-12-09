@@ -437,6 +437,64 @@ def test_lagrangian_tool_refuses_an_undeclared_potential_call(
     assert message in out.for_model
 
 
+@pytest.mark.parametrize(
+    ("declaration", "name", "argument", "advice"),
+    [
+        (
+            "V is any differentiable radial potential for r>0. Check rotational invariance.",
+            "V",
+            r"\sqrt{x^2+y^2+z^2}",
+            "use check_identity",
+        ),
+        (
+            "Let f(r) be an arbitrary smooth function.",
+            "f",
+            r"x^2+y^2+z^2",
+            "Ask for an explicit formula",
+        ),
+    ],
+)
+def test_lagrangian_respects_user_declared_functions(
+    ctx: ToolContext, declaration: str, name: str, argument: str, advice: str
+) -> None:
+    ctx = dataclasses.replace(ctx, user_messages=[declaration])
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2+\dot{z}^2\right)"
+    apply = {
+        "lagrangian": kinetic + rf" - {name}\left({argument}\right)",
+        "coordinates": ["x", "y", "z"],
+    }
+    out = execute("analyze_lagrangian", apply, ctx)
+    assert out.status == "error" and not out.known_latex
+    assert out.card.data["diagnostic"]["symbols"] == [name]
+    assert out.reason_code == "ambiguous_notation"
+    assert advice in out.for_model
+
+    explicit_product = {**apply, "lagrangian": kinetic + rf" - {name}\cdot({argument})"}
+    out = execute("analyze_lagrangian", explicit_product, ctx)
+    assert out.status == "ok" and out.card.data["report"]["equations"]
+
+
+def test_lagrangian_uses_the_users_latest_explicit_potential(ctx: ToolContext) -> None:
+    ctx = dataclasses.replace(
+        ctx,
+        user_messages=["V is an arbitrary radial potential.", "Now use $V(r)=kr^2/2$."],
+    )
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2\right)"
+    arguments = {
+        "lagrangian": kinetic + r" - V\left(\sqrt{x^2+y^2}\right)",
+        "coordinates": ["x", "y"],
+    }
+    out = execute("analyze_lagrangian", arguments, ctx)
+    assert out.status == "error"
+    assert "You supplied a formula for V" in out.for_model
+    assert "arbitrary function" not in out.for_model
+
+    explicit_formula = {**arguments, "lagrangian": kinetic + r" - \frac{k}{2}(x^2+y^2)"}
+    out = execute("analyze_lagrangian", explicit_formula, ctx)
+    assert out.status == "ok"
+    assert out.card.data["report"]["equations"][0]["latex"] == r"k x + m \ddot{x} = 0"
+
+
 def test_lagrangian_tool_offers_the_numerical_solution_and_echoes_the_request(
     ctx: ToolContext,
 ) -> None:

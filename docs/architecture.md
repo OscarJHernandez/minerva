@@ -209,6 +209,8 @@ one most likely to be wrong.
     or write the potential explicitly in the declared coordinates. Grouped LaTeX products such as
     `m(x^2+y^2)` remain multiplication, so use an explicit potential formula for a compound argument as well.
     The mechanics tool returns the Lagrangian as read alongside the checked results.
+    In chat, when the user explicitly names an arbitrary function or potential, its application is refused
+    even with a compound argument. The reply can check the structural identities of the stated rotation.
     Not covered: field Lagrangians, generalised forces (damping, driving not derived from L), constraints,
     stiff solvers, sweeping initial conditions.
   - `distributions/` (`distribution`: simplify, integrate or differentiate with `DiracDelta` and `Heaviside`).
