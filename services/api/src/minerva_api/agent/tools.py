@@ -5259,6 +5259,46 @@ RESOURCE_LIMIT_HINTS = {
 
 
 _SUM_OVER_SET = re.compile(r"\\(?:sum|prod)_\{?\s*[A-Za-z][A-Za-z_0-9]*\s*\}?(?![\w^=\\])")
+_ORDER_RELATION = re.compile(r"\\(?:leq?|geq?|neq|ne)(?![A-Za-z])|(?<![<>])(?:<=|>=|<|>)(?![=>])")
+_IFF_RELATION = re.compile(r"\\iff(?![A-Za-z])")
+
+
+def _inequality_followup(arguments: dict[str, Any]) -> dict[str, Any] | None:
+    """Suggest a matching inequality-tool call after the identity checker refuses an inequality.
+
+    This does not run or rewrite the call. A single order relation or one `\\iff` between two single
+    inequalities is supported; chains and equivalences over finite domains are left without a suggestion.
+    The complete input and every destination-compatible domain/assumption are copied and schema-validated.
+    """
+    if set(arguments) - {"latex", "format", "domain", "assumptions", "finite_domains"}:
+        return None
+    if arguments.get("format", "latex") != "latex":
+        return None
+    latex = arguments.get("latex")
+    if not isinstance(latex, str) or not latex.strip():
+        return None
+    # Treat a single equivalence as two clauses, each containing exactly one order relation. Never split the
+    # user's input in the suggestion: the engine's equivalence check needs both inequalities together.
+    equivalences = list(_IFF_RELATION.finditer(latex))
+    if equivalences:
+        if len(equivalences) != 1:
+            return None
+        halves = [latex[: equivalences[0].start()], latex[equivalences[0].end() :]]
+        if any(len(_ORDER_RELATION.findall(part)) != 1 for part in halves):
+            return None
+    elif len(_ORDER_RELATION.findall(latex)) != 1:
+        return None
+
+    suggested = {key: value for key, value in arguments.items() if key != "format"}
+    # Do not silently drop an argument. `format=latex` is the identity tool's default, and the inequality tool
+    # reads the same LaTeX field; every other argument must exist in the destination schema unchanged.
+    try:
+        TOOLS["check_inequality"].args_model.model_validate(suggested)
+    except ValidationError:
+        return None
+    if equivalences and suggested.get("finite_domains"):
+        return None  # the engine does not check equivalences over finite_domains
+    return {"tool": "check_inequality", "arguments": suggested}
 
 
 def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> list[str]:
@@ -5290,6 +5330,19 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
         and output.status in ("parse_error", "unsupported")
         and isinstance(latex, str)
     ):
+        suggestion = _inequality_followup(arguments)
+        if suggestion is not None and _ORDER_RELATION.search(latex):
+            hints.append(
+                "next-call suggestion (not run): if checking the same claim, call exactly this tool with these "
+                "arguments; it preserves the full statement and stated constraints: "
+                + json.dumps(suggestion, ensure_ascii=False, sort_keys=True)
+            )
+        elif _IFF_RELATION.search(latex) and _ORDER_RELATION.search(latex):
+            hints.append(
+                "hint: this is one equivalence between inequality statements. `check_inequality` can check that "
+                "whole `\\iff` statement only when each side has one inequality and the domain is stated; do not "
+                "split it, drop a side, or use it for an equivalence with `finite_domains`."
+            )
         if re.search(r"\\prod(?![a-zA-Z])", latex) and "\\mid" in latex:
             hints.append(
                 "hint: check_identity reads neither a conditional probability (`\\mid`) nor a product over an "
@@ -5909,14 +5962,17 @@ from .inequality_tools import CheckInequalityArgs, run_check_inequality  # noqa:
 
 TOOLS["check_inequality"] = Tool(
     "check_inequality",
-    'Is ONE inequality or sign condition the user stated true on the domain THE USER stated? For "is it '
-    'positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound or a tail estimate. The domain '
-    "(an interval per variable, or a stated sign) is the user's: ask if it is missing, never choose one. Returns "
+    "Checks one inequality or sign condition the user stated, or one intact `A \\iff B` with one inequality on "
+    "each side (for example `p_0 < 0 \\iff -p_0 > 0`). Preserve the whole equivalence; do not split it or "
+    'drop either side. For "is it positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound '
+    "or a tail estimate, use the same tool. The domain (an interval per variable, or a stated sign) is the "
+    "user's: ask if it is missing, never choose one. Returns "
     "proved (a symbolic proof, with its method), a counterexample (an exact rational point inside the domain "
     "where it fails, or where a strict inequality becomes an equality), or numerically supported (no violation "
     "found; evidence, not proof). A pole or a point where the expression is not real is never a counterexample. "
-    "Refuses a symbol with no stated domain, bounds that are not numbers, an equation (use check_identity), "
-    "integers and matrices.",
+    "A single inequality may use `finite_domains` with every symbol listed. Refuses an equivalence with "
+    "`finite_domains`, a chained inequality, a symbol with no stated domain, bounds that are not numbers, an "
+    "equation (use check_identity), and matrices.",
     CheckInequalityArgs,
     run_check_inequality,
 )

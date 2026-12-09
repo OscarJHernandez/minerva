@@ -62,9 +62,12 @@ class DomainArgs(BaseModel):
 class CheckInequalityArgs(BaseModel):
     latex: str = Field(
         max_length=2_000,
-        description="ONE inequality in LaTeX, as the user wrote it, with a single `<`, `\\le`, `>`, `\\ge` or "
-        "`\\neq`: `\\log x \\le x - 1`, `p(1-p) \\le \\frac14`. A chain `a < b < c` is two inequalities; an "
-        "equation goes to check_identity.",
+        description="One inequality in LaTeX, as the user wrote it, with a single `<`, `\\le`, `>`, `\\ge` or "
+        "`\\neq`: `\\log x \\le x - 1`, `p(1-p) \\le \\frac14`. Also accepts one intact equivalence "
+        "`A \\iff B` when A and B are each one inequality, such as `p_0 < 0 \\iff -p_0 > 0`; keep the full "
+        "statement in `latex` and use the user's stated interval or sign assumptions. Equivalences with "
+        "`finite_domains` are unsupported. A chain such as `a < b < c` is two inequalities and is not accepted; "
+        "an equation goes to check_identity.",
     )
     domain: list[DomainArgs] = Field(
         default_factory=list,

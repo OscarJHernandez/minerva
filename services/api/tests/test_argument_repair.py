@@ -401,3 +401,50 @@ def test_a_size_that_contradicts_the_entries_is_refused_naming_both_shapes(
     assert notes == () and repaired["matrices"][0]["rows"] == size["rows"]
     assert not check_arguments("matrix_calculus", _matrix_call(entries=S4, **size))
     assert message in _refusal(_matrix_call(entries=S4, **size), ctx)
+
+
+@pytest.mark.parametrize("brackets", [("[", "]"), (r"\left[", r"\right]")])
+def test_unbraced_expectation_glyph_is_a_visible_transport_repair(
+    ctx: ToolContext, brackets: tuple[str, str]
+) -> None:
+    opening, closing = brackets
+    sent = {
+        "latex": rf"\mathbb E{opening}(U-c)(V-d){closing}",
+        "random": ["U", "V"],
+        "constants": ["c", "d"],
+        "action": "to_moments",
+    }
+    canonical = {**sent, "latex": sent["latex"].replace(r"\mathbb E", r"\mathbb{E}")}
+    from minerva_api.agent.evaluation.corruption import run_call
+
+    repaired = run_call("expectation", sent, ctx)
+    direct = run_call("expectation", canonical, ctx)
+    assert repaired.status == direct.status == "ok"
+    assert {
+        key: value for key, value in repaired.card.data["result"].items() if key != "duration_ms"
+    } == {key: value for key, value in direct.card.data["result"].items() if key != "duration_ms"}
+    assert repaired.card.data["request"]["constants"] == sent["constants"]
+    assert repaired.card.data["request"]["independent"] == []
+    assert repaired.card.data["input_cleaned"][0]["source"] == r"\mathbb E"
+    assert repaired.card.data["input_cleaned"][0]["target"] == r"\mathbb{E}"
+
+
+@pytest.mark.parametrize(
+    ("tool", "latex"),
+    [
+        ("expectation", r"\mathbb E_0[U]"),
+        ("expectation", r"\mathbb En[U]"),
+        ("expectation", r"\mathbb E(U)"),
+        ("expectation", r"\mathbb{E}[U]"),
+        ("simplify", r"\mathbb E[U]"),
+    ],
+)
+def test_expectation_glyph_rule_only_matches_the_one_bracketed_operator(
+    tool: str, latex: str
+) -> None:
+    from minerva_api.agent.mathinput import prepare_arguments
+
+    given = {"latex": latex}
+    prepared, notes = prepare_arguments(tool, given)
+    assert prepared is given
+    assert not notes
