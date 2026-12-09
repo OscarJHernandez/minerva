@@ -210,7 +210,9 @@ function checkLines(
   } else {
     for (const c of (result as StatModelResult).checks) {
       lines.push({
-        text: `${c.method}: ${c.points_agreed} of ${c.points_checked} points agree`,
+        text: c.points_checked
+          ? `${c.method}: ${c.points_agreed} of ${c.points_checked} points agree`
+          : c.method,
         ok: c.passed,
       });
     }

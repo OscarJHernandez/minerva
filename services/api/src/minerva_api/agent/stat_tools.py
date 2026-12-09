@@ -165,7 +165,8 @@ class StatModelArgs(BaseModel):
 
 def _lines_for_checks(result: Any) -> list[str]:
     return [
-        f"- check ({c.kind}): {c.method}: {c.points_agreed}/{c.points_checked}"
+        f"- check ({c.kind}): {c.method}"
+        + (f": {c.points_agreed}/{c.points_checked}" if c.points_checked else "")
         + ("" if c.passed else " FAILED")
         for c in result.checks
     ]
@@ -341,7 +342,10 @@ def run_statistical_model(args: StatModelArgs, ctx: ToolContext) -> ToolOutput:
             lines.append(f"- {name}: ${latex}$")
             formulas.append(latex)
         if result.action == "mgf":
-            lines.append(result.message)
+            formulas.append(f"M(t) = {result.expressions_latex['MGF']}")
+            premises.extend(
+                c.latex for c in result.conditions if c.role != "given" and not c.established
+            )
             lines.extend(f"{step.title}: ${step.after_latex}$" for step in result.steps[:2])
         for e in result.estimates:
             optimum = f"; optimum={e.optimum} ({e.optimum_evidence})" if e.optimum else ""
