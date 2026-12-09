@@ -1,0 +1,35 @@
+id: brachistochrone_classical
+summary: The extremal is an arc of a cycloid with a cusp at $A$; the travel time is $\theta_B\sqrt{a/g}$.
+key_results:
+- $v=\sqrt{2gy}$; $\mathcal T=\displaystyle\int_0^{x_B}\frac{\sqrt{1+y'^2}}{\sqrt{2g\,y}}\,dx$.
+- 'First integral (no explicit $x$): $\dfrac{1}{\sqrt{y}\sqrt{1+y''^2}}=\text{const}$, i.e. $y(1+y''^2)=2a$.'
+- $x=a(\theta-\sin\theta)$, $y=a(1-\cos\theta)$; $\mathcal T=\theta_B\sqrt{a/g}$ where $\theta_B\in(0,2\pi)$
+  solves $\dfrac{\theta-\sin\theta}{1-\cos\theta}=\dfrac{x_B}{y_B}$ and $a=y_B/(1-\cos\theta_B)$.
+conditions:
+- Frictionless, uniform gravity, start from rest; $x_B>0,\ y_B>0$.
+- For $\theta_B>\pi$ the curve descends below the level of $B$ before rising to it.
+method: Reduce to a functional with no explicit $x$, use the Beltrami identity, parametrize by the tangent
+  angle, integrate.
+sources:
+- reference: gemmer2009
+  locator: Section 2.1.1 (Classical)
+  note: section title seen; the statement of the result there was not checked
+verified_by:
+- '`variation` (first variation) of $\int\sqrt{1+y''^2}/\sqrt{y}\,dx$: confirm the cycloid satisfies the
+  Euler-Lagrange equation.'
+- '`check_identity`: with $x=a(\theta-\sin\theta)$, $y=a(1-\cos\theta)$ one has $y(1+y''^2)=2a$ where
+  $y''=\sin\theta/(1-\cos\theta)$.'
+- '`integrate`: $\int_0^{\theta_B}\sqrt{(x_\theta^2+y_\theta^2)/(2g\,y)}\,d\theta=\theta_B\sqrt{a/g}$.'
+notes:
+- Existence and monotonicity of $(\theta-\sin\theta)/(1-\cos\theta)$ on $(0,2\pi)$ are standard; not source-verified.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: 1\s*-\s*\\cos
+  first_allowed: solution
+- pattern: \\theta\s*-\s*\\sin
+  first_allowed: solution
+- pattern: Snell
+  first_allowed: 3
+- pattern: Bernoulli
+  first_allowed: solution

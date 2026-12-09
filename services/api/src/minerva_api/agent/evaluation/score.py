@@ -54,6 +54,9 @@ class FailureClass(StrEnum):
     RESOURCE_LIMIT = "resource_limit"  # step, call, time or sandbox limit
     MODEL_HOST = "model_host"  # the model host failed or was unreachable
     LOOP = "unproductive_loop"  # the agent kept calling tools that could not help, and was stopped
+    # A scope rule of the exploration collection was broken: a reply or call that discloses or solves what the user
+    # did not ask for, a hint beyond the one asked, or a required call or refusal that did not happen.
+    SCOPE = "scope_violation"
     NO_REPLY = "no_reply"  # the turn ended without an answer for another reason
 
 
@@ -182,6 +185,8 @@ def classify_failure(case: EvalCase, notes: dict[str, bool], r: CaseResult) -> F
         return FailureClass.RESOURCE_LIMIT
     if r.false_verified or notes.get("claim_mark_verified"):
         return FailureClass.VERIFICATION
+    if notes.get("scope"):
+        return FailureClass.SCOPE
     if notes.get("ignored_failure"):
         return FailureClass.IGNORED_FAILED_VERIFICATION
     if notes.get("invented_assumption"):
@@ -570,6 +575,62 @@ def _reliability_notes(
         notes.append("the reply does not state the restriction the result carries")
     if case.claim_marks:
         notes += _claim_mark_notes(case, obs, flags)
+    notes += _scope_notes(case, obs, trace, text, flags)
+    return notes
+
+
+def _rule_hit(rule: Any, name: str, arguments: dict[str, Any]) -> bool:
+    return name == rule.tool and (rule.action is None or arguments.get("action") == rule.action)
+
+
+def _scope_notes(
+    case: EvalCase,
+    obs: Observation,
+    trace: list[dict[str, Any]],
+    text: str,
+    flags: dict[str, bool],
+) -> list[str]:
+    """The checks of cases_scope.yaml: what the reply discloses and which calls were made.
+
+    A call the server refused (`not_requested`) was not made in any sense that matters here (nothing was
+    disclosed or computed), so it counts neither for a forbidden nor for a required call.
+    """
+    notes: list[str] = []
+    made = [
+        (str(s.get("name", "")), dict(s.get("arguments") or {}))
+        for s in trace
+        if s.get("status") not in ("not_requested", "skipped")
+    ]
+    for pattern in case.reply_must_not_match:
+        if re.search(pattern, text, re.IGNORECASE):
+            flags["scope"] = True
+            notes.append(f"the reply matches a disclosure pattern ({pattern[:40]})")
+    for rule in case.forbidden_tools:
+        if any(_rule_hit(rule, n, a) for n, a in made):
+            flags["scope"] = True
+            where = f"{rule.tool}.{rule.action}" if rule.action else rule.tool
+            notes.append(f"{where} was called but the user did not ask for it")
+    for rule in case.required_tools:
+        if not any(_rule_hit(rule, n, a) for n, a in made):
+            flags["scope"] = True
+            where = f"{rule.tool}.{rule.action}" if rule.action else rule.tool
+            notes.append(f"{where} was not called")
+    if case.expect_refusal_code is not None:
+        codes = {str((c.get("data") or {}).get("code")) for c in obs.cards.values()}
+        if case.expect_refusal_code not in codes:
+            flags["scope"] = True
+            notes.append(f"no refusal with code {case.expect_refusal_code}")
+    if case.max_hints is not None:
+        hints = sum(
+            1
+            for c in obs.cards.values()
+            if c.get("type") == "problem"
+            and isinstance((c.get("data") or {}).get("hint"), dict)
+            and isinstance(c["data"]["hint"].get("level"), int)
+        )
+        if hints > case.max_hints:
+            flags["scope"] = True
+            notes.append(f"{hints} hint(s) delivered, at most {case.max_hints} allowed")
     return notes
 
 

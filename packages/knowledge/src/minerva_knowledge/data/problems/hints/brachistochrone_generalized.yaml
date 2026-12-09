@@ -1,0 +1,10 @@
+id: brachistochrone_generalized
+hints:
+- The speed depends on position only, through $U$. Write the time as the integral of $ds$ divided by that
+  speed; it is a length with a position-dependent weight.
+- If neither the surface nor the potential depends on $\varphi$, the Euler-Lagrange equation for $\varphi$
+  expresses that a certain 'momentum' is constant.
+- 'Eliminate the arclength using that constant: you obtain $d\varphi/dz$ as an explicit function of $z$
+  and the constant.'
+- For the cylinder, unroll it onto a plane; compare with the problem of two points in a plane in uniform
+  gravity.

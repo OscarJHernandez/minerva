@@ -172,7 +172,145 @@ def test_the_corruption_operator_is_the_inverse_of_the_reading() -> None:
     assert operator("integrate", {"latex": "x", "variable": "x"}) is None
 
 
+def test_a_name_mangled_by_a_single_backslash_in_json_is_restored_and_read() -> None:
+    # `"\\theta"` in JSON with one backslash arrives as TAB + `heta`.
+    cleaned, notes = prepare_arguments(
+        "integrate", {"latex": "x", "variable": "\theta", "constants": ["\tau_1", "m"]}
+    )
+    assert cleaned["variable"] == "theta" and cleaned["constants"] == ["tau_1", "m"]
+    assert all(n.kind is NormalizationKind.NAME_SPELLING for n in notes)
+    # a name that is not a command with a tab in it is left to be refused as before
+    same, none = prepare_arguments("integrate", {"latex": "x", "variable": "a\tb"})
+    assert same["variable"] == "a\tb" and none == ()
+
+
+def test_the_control_escape_operator_is_the_inverse_of_the_restoration() -> None:
+    operator = OPERATORS["names:control_escape"]
+    clean = {"latex": "x", "variable": "theta", "constants": ["tau_1", "m"]}
+    damaged = operator("integrate", clean)
+    assert damaged is not None and damaged["variable"] == "\theta"
+    restored, _ = prepare_arguments("integrate", damaged)
+    assert restored == clean
+
+
+def test_the_formula_field_of_a_call_is_restored_and_noted() -> None:
+    cleaned, notes = prepare_arguments("differentiate", {"latex": "\theta^2 + \x0crac{1}{x}"})
+    assert cleaned["latex"] == "\\theta^2 + \\frac{1}{x}"
+    assert {n.target for n in notes} == {"\\theta", "\\frac"}
+
+
 def test_map_names_reports_what_it_changed() -> None:
     out, changes = map_names({"variable": "nu", "constants": ["a", "rho"]}, spell_as_command)
     assert out == {"variable": r"\nu", "constants": ["a", r"\rho"]}
     assert changes == [("nu", r"\nu"), ("rho", r"\rho")]
+
+
+# --- evaluate_numeric and ode_solve_numerical: the Greek name in every field that holds a name ---------------------
+# A researcher's `\theta` / `θ` was refused as a column name, a response or predictor, and as the independent
+# variable of an ODE, and an ODE condition written with the Unicode letter was not read. Each now reads as the
+# symbol `theta`, shown as a `name_spelling` normalization; a wrong twin (a different Greek letter) stays different.
+
+
+def test_numeric_column_response_and_predictor_names_are_read() -> None:
+    cleaned, notes = prepare_arguments(
+        "evaluate_numeric",
+        {
+            "action": "regression",
+            "columns": {"θ": ["1", "2", "3"], "y": ["2", "4", "6"]},
+            "response": "y",
+            "predictors": [r"\theta"],
+        },
+    )
+    assert list(cleaned["columns"]) == ["theta", "y"]
+    assert cleaned["predictors"] == ["theta"]
+    assert {n.kind for n in notes} == {NormalizationKind.NAME_SPELLING}
+    assert {(n.source, n.target) for n in notes} == {("θ", "theta"), (r"\theta", "theta")}
+    other, _ = prepare_arguments("evaluate_numeric", {"columns": {"φ": ["1"]}, "response": r"\phi"})
+    assert list(other["columns"]) == ["phi"] and other["response"] == "phi"  # phi, never theta
+
+
+@pytest.mark.parametrize("spelling", [r"\theta", "θ", "theta"])
+def test_numeric_accepts_every_spelling_of_theta(ctx: ToolContext, spelling: str) -> None:
+    value = {"action": "evaluate", "latex": r"\theta - \sin\theta", "values": {spelling: "1"}}
+    rows = {"action": "evaluate_rows", "latex": r"\theta^2", "columns": {spelling: ["1", "2"]}}
+    fit = {
+        "action": "regression",
+        "columns": {spelling: ["1", "2", "3"], "y": ["2", "4.1", "6"]},
+        "response": "y",
+        "predictors": [spelling],
+    }
+    results = [run_call("evaluate_numeric", a, ctx) for a in (value, rows, fit)]
+    assert [r.status for r in results] == ["ok", "ok", "ok"], [r.for_model for r in results]
+    assert "1 - \\sin{\\left(1 \\right)}" in results[0].for_model
+    assert "row 2 = $4$" in results[1].for_model
+    if spelling != "theta":
+        assert "name_spelling" in results[0].for_model or "read `" in results[0].for_model
+
+
+def test_numeric_theta_is_not_phi(ctx: ToolContext) -> None:
+    out = run_call(
+        "evaluate_numeric",
+        {"action": "evaluate", "latex": r"\theta", "values": {r"\phi": "1"}},
+        ctx,
+    )
+    assert out.status == "parse_error" and "theta" in out.for_model  # no value for theta
+
+
+@pytest.mark.parametrize("spelling", [r"\theta", "θ", "theta"])
+def test_ode_numerical_accepts_every_spelling_of_theta(ctx: ToolContext, spelling: str) -> None:
+    decay = {
+        "equations": [r"\dot{\theta} = -k\,\theta"],
+        "unknowns": [spelling],
+        "conditions": [r"\theta(0) = 1"],
+        "parameters": {"k": 1.0},
+        "t_end": 1.0,
+    }
+    assert run_call("ode_solve_numerical", decay, ctx).status == "ok"
+    pendulum = {
+        "equations": [r"\ddot{x} = -\sin x"],
+        "independent": "t",
+        "unknowns": ["x"],
+        "conditions": ["x(0) = 1", r"\dot{x}(0) = 0"],
+        "t_end": 1.0,
+    }
+    assert run_call("ode_solve_numerical", pendulum, ctx).status == "ok"
+    along = {
+        "equations": ["y' = -y"],
+        "independent": spelling,
+        "unknowns": ["y"],
+        "conditions": ["y(0) = 1"],
+        "t_end": 1.0,
+    }
+    assert run_call("ode_solve_numerical", along, ctx).status == "ok"
+
+
+def test_ode_text_conditions_and_comparison_may_use_the_unicode_letter(ctx: ToolContext) -> None:
+    cleaned, notes = prepare_arguments(
+        "ode_solve_numerical",
+        {
+            "equations": ["dθ/dt = -θ"],
+            "format": "text",
+            "unknowns": ["θ"],
+            "conditions": ["θ(0) = 1"],
+            "compare_with": ["exp(-t)"],
+        },
+    )
+    assert cleaned["conditions"] == ["theta(0) = 1"]
+    assert cleaned["compare_with"] == ["exp(-t)"]
+    assert notes
+    out = run_call(
+        "ode_solve_numerical",
+        {
+            "equations": ["dθ/dt = -θ"],
+            "format": "text",
+            "unknowns": ["θ"],
+            "independent": "t",
+            "conditions": ["θ(0) = 1"],
+            "t_end": 1.0,
+        },
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    # `conditions` of another tool are not formulas of this kind and are left alone
+    same, _ = prepare_arguments("solve_recurrence", {"conditions": ["P_0 = θ"]})
+    assert same["conditions"] == ["P_0 = θ"]

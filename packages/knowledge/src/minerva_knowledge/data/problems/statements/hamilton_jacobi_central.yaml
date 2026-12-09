@@ -1,0 +1,53 @@
+id: hamilton_jacobi_central
+title: Separating the Hamilton-Jacobi equation for a central potential
+area: Classical mechanics / canonical methods
+kind: classical
+summary: Show how the Hamilton-Jacobi equation of a particle in a spherically symmetric potential separates
+  and what each constant means.
+objective: For a particle in a spherically symmetric potential $V(r)$, write the Hamilton-Jacobi equation
+  in spherical coordinates, determine whether it separates, interpret the separation constants, and reduce
+  the motion to quadratures.
+setting: A particle of mass $m$ moves in $\mathbb R^3$ with Hamiltonian $H=\dfrac{1}{2m}|\mathbf p|^2+V(r)$
+  in spherical coordinates $(r,\vartheta,\varphi)$, $r$ the distance from the origin.
+assumptions:
+- id: potential
+  text: $V$ depends on $r$ only and is smooth for $r>0$.
+  alternatives:
+  - an axisymmetric potential $V(r,\vartheta)$
+  - a time-dependent potential
+- id: system
+  text: A single particle, conservative, with no constraints.
+  alternatives:
+  - a constrained particle
+definitions:
+- $S(q,P,t)$ is Hamilton's principal function; $W(q,P)$ is the characteristic function when $H$ does not
+  depend on $t$.
+- A complete integral depends on three independent constants.
+constraints:
+- The ansatz must produce a complete integral with three independent constants.
+- Turning points of $r$ and $\vartheta$ require care in the integrals.
+questions:
+- Which coordinates are cyclic and what do their conjugate momenta become?
+- Does an additive separation $W=W_r(r)+W_\vartheta(\vartheta)+W_\varphi(\varphi)$ work? What is each
+  separation constant in physical terms?
+- Write the trajectory as quadratures.
+- 'Specialize to $V=-k/r$: which of the integrals is elementary?'
+generalizations:
+- title: Axisymmetric potential
+  change: Take $V=V(r,\vartheta)$.
+  caution: "Separation holds only for special forms of $V(r,\vartheta)$; there is no general guarantee."
+- title: Several particles
+  change: Take two particles with a central interaction.
+  caution: After removing the centre of mass the problem reduces to this one; with three bodies it does
+    not separate.
+references:
+- tong_classical
+n_hints: 4
+aliases:
+- hamilton jacobi
+- hamilton jacobi equation
+- hamilton jacobi central potential
+- hamilton jacobi equation for a central potential
+- hamilton jacobi central force
+- hamilton jacobi spherical symmetry
+- separating the hamilton jacobi equation

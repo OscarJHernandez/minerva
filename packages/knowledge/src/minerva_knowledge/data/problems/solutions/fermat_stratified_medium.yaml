@@ -1,0 +1,36 @@
+id: fermat_stratified_medium
+summary: The ray invariant is $n(y)\cos\alpha=c$ (Snell's law for a stratified medium) and rays are given
+  by $x=\int c\,dy/\sqrt{n^2-c^2}$; in the instance rays are parabolas.
+key_results:
+- $n(y)\dfrac{dx}{ds}=n(y)\cos\alpha=c$ along each ray.
+- $x(y)=\displaystyle\int\frac{c\,dy}{\sqrt{n(y)^2-c^2}}$; turning points at $n(y)=c$.
+- 'Instance $n^2=n_0^2(1+y/H)$: $y''^2=A+By$ with $A=n_0^2/c^2-1$, $B=n_0^2/(c^2H)$, so $\sqrt{A+By}=\tfrac12B(x-x_0)$,
+  i.e. $y=\dfrac{B}{4}(x-x_0)^2-\dfrac{A}{B}$: a parabola.'
+- 'With $n\propto y^{-1/2}$ ($y$ measured downward) the same quadrature gives the cycloid family: the
+  speed-reciprocal picture of the classical descent problem.'
+conditions:
+- Rays are stationary paths; minimality fails after the first conjugate point (caustic).
+- Index depends on $y$ only, smooth and positive.
+method: Variational functional with no explicit $x$, first integral, quadrature.
+sources:
+- reference: gemmer2009
+  locator: Section 3 (Geometrical optics), 3.1 Eikonal
+  note: section titles seen; equivalence between least-time paths and rays is described in the abstract
+verified_by:
+- '`variation` first variation of $\int n(y)\sqrt{1+y''^2}dx$ to confirm the invariant.'
+- '`check_identity`: the parabola solves $y''^2=A+By$.'
+- '`integrate`: $x(y)$ for $n=n_0/\sqrt y$ gives the cycloid parametrization.'
+notes:
+- The ODE-to-parabola step was checked by hand; the final form of the cycloid link is standard and not
+  source-verified.
+markers:
+- pattern: Snell
+  first_allowed: 2
+- pattern: parabola
+  first_allowed: solution
+- pattern: cycloid
+  first_allowed: solution
+- pattern: cos\\alpha|\\cos\s*\\alpha
+  first_allowed: 2
+- pattern: caustic
+  first_allowed: 4

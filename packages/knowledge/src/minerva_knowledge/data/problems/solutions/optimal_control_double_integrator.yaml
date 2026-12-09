@@ -1,0 +1,36 @@
+id: optimal_control_double_integrator
+summary: Bang-bang with at most one switch; the switching curve is $x=-\tfrac12v|v|$; the minimal time
+  is $v_0+2\sqrt{x_0+v_0^2/2}$ to the right of it and $-v_0+2\sqrt{-x_0+v_0^2/2}$ to the left.
+key_results:
+- '$H=1+p_1v+p_2u$; $\dot p_1=0$, $\dot p_2=-p_1$, so $p_2$ is linear in $t$: $u=-\operatorname{sign}(p_2)$
+  has at most one switch.'
+- 'Arcs with $u=\pm1$: $x=\pm v^2/2+\text{const}$ (parabolas); arriving at the origin: $x=-\tfrac12v|v|$
+  (the switching curve).'
+- 'Feedback: $u=-1$ if $x>-\tfrac12v|v|$; $u=+1$ if $x<-\tfrac12v|v|$; on the curve $u=-\operatorname{sign}(v)$.'
+- 'Minimal time: $T=v_0+2\sqrt{x_0+\tfrac12v_0^2}$ if $x_0>-\tfrac12v_0|v_0|$; $T=-v_0+2\sqrt{-x_0+\tfrac12v_0^2}$
+  if $x_0<-\tfrac12v_0|v_0|$.'
+conditions:
+- Pontryagin's principle gives necessary conditions; optimality of this synthesis follows because the
+  feedback reaches the origin and any extremal is of this form.
+- Free final time.
+method: Maximum principle, one-switch bang-bang structure, phase-plane synthesis.
+sources:
+- reference: pontryagin1962
+  locator: null
+  note: citation not verified; the double-integrator example is standard
+verified_by:
+- '`check_identity`: along $u=-1$ from $(x_0,v_0)$ to the switching curve and along $u=+1$ to the origin
+  the total time equals $v_0+2\sqrt{x_0+v_0^2/2}$ (symbolic).'
+- '`check_identity`: $T(x_0=0,v_0)=(1+\sqrt2)v_0$ for $v_0>0$; $T(x_0,0)=2\sqrt{|x_0|}$.'
+notes:
+- Verified by hand on $x_0>0,v_0=0$ ($T=2\sqrt{x_0}$) and $x_0=0,v_0>0$ ($T=(1+\sqrt2)v_0$) and by the
+  symmetry $(x,v,u)\to(-x,-v,-u)$.
+markers:
+- pattern: bang
+  first_allowed: solution
+- pattern: switching curve|switching line
+  first_allowed: 4
+- pattern: parabol
+  first_allowed: 3
+- pattern: v\s*\|v\|
+  first_allowed: solution

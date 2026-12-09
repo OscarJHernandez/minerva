@@ -1,0 +1,8 @@
+id: dido_isoperimetric
+hints:
+- Write $A$ as a line integral and add $\lambda L$; the integrand depends on $x,y,x',y'$.
+- Stationarity gives an equation for the plane curve in which a geometric quantity of the curve equals
+  a constant fixed by $\lambda$.
+- Which curves have that geometric quantity constant? Compute it for the corresponding curves.
+- 'For the shoreline problem, reflect across the line: the reflected curve and the original form a closed
+  curve of twice the length.'

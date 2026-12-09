@@ -40,6 +40,7 @@ class Card(BaseModel):
         "simplify",
         "identity",
         "inequality",
+        "equation_step",
         "differentiate",
         "series",
         "integrate",
@@ -52,6 +53,9 @@ class Card(BaseModel):
         "numeric",
         "algebraic",
         "limit",
+        "problem",
+        "integral_transform",
+        "curve_motion",
         "geometry",
         "vector",
         "distribution",
@@ -95,6 +99,7 @@ CheckKind = Literal[
     "numeric",  # independent numeric agreement at sample points
     "quadrature",  # independent adaptive quadrature
     "series_checks",  # coefficients and remainder checked without sympy.series
+    "certified_enclosure",  # an Arb ball excludes 0 at the exact point(s) shown: "certified at these points", never proved
     "structural",  # canonical form of a tensor expression
     "dimensional",  # dimensions only
     "lookup",  # a handbook record: retrieved, not computed
@@ -288,6 +293,9 @@ class TurnDebug(BaseModel):
     dead_end_tools: list[str] = Field(default_factory=list)
     # Model calls whose reply budget went on reasoning with nothing written (re-asked once with thinking off).
     thinking_exhausted: int = 0
+    # Replies the disclosure guard acted on (`scope.py`): re-asked once, replaced by a fixed sentence, or dropped
+    # (text before a tool call). A count only: the matched text is never kept.
+    disclosure_guard: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0

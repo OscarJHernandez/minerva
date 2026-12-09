@@ -1,0 +1,53 @@
+id: inverse_central_force
+title: Which central force produces a given orbit?
+area: Classical mechanics / inverse problems
+kind: classical
+summary: Given the shape of a planar orbit around a fixed centre, find the central force law that produces
+  it.
+objective: A particle of mass $m$ moves in a plane under a central force of magnitude depending only on
+  the distance $r$ from a fixed centre, with angular momentum $L\ne0$. Given the trajectory $r=f(\theta)$,
+  find the radial force $F(r)$ for which that curve is a trajectory.
+setting: 'The force is $\mathbf F=F(r)\,\hat{\mathbf r}$ ($F<0$ attractive). The particle''s trajectory
+  in polar coordinates is the given curve. Instances: (i) the circle through the centre, $r=2R\cos\theta$,
+  $|\theta|<\pi/2$; (ii) the logarithmic spiral $r=r_0e^{k\theta}$.'
+assumptions:
+- id: force
+  text: The force is central and depends on $r$ only.
+  alternatives:
+  - a force depending on velocity
+  - a force depending on $\theta$
+- id: single
+  text: The particle moves in a plane with fixed centre and nonzero angular momentum.
+  alternatives:
+  - two-body motion with reduced mass
+  - a rotating centre
+definitions:
+- $L=mr^2\dot\theta$ is the (conserved) angular momentum.
+constraints:
+- The curve $r=f(\theta)$ is $C^2$ and is traversed in one direction.
+- $F$ is to be determined only on the range of $r$ the curve covers.
+questions:
+- Find $F(r)$ for a given orbit and angular momentum $L$.
+- Do this for the two instances. What does the answer say about the dependence on $L$?
+- Does the curve determine $F$ uniquely on its range of $r$? What about different values of $L$?
+- For instance (i), how long does the particle take to reach the centre and what is its speed there?
+generalizations:
+- title: Given orbit and energy
+  change: Prescribe the energy together with the orbit.
+  caution: For a central force the orbit with given $L$ already determines $F$; adding an energy condition
+    generally overdetermines it and no force may exist.
+- title: Non-central forces
+  change: Allow forces with an angular dependence.
+  caution: The orbit no longer determines the force; the question needs a specified class.
+references:
+- landau_lifshitz_mechanics
+- tong_classical
+n_hints: 4
+aliases:
+- inverse central force
+- inverse central force problem
+- inverse kepler problem
+- inverse orbit problem
+- force law from an orbit
+- central force from a given orbit
+- newton inverse problem

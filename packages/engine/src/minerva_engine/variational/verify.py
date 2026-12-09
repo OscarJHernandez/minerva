@@ -267,11 +267,15 @@ def check_first_variation(
     seed: int = 20260301,
     deadline: float | None = None,
     comparisons: int = 4,
+    offset: float = 0.0,
 ) -> VariationCheck:
-    """Compare a claimed first variation with finite differences of the action itself."""
+    """Compare a claimed first variation with finite differences of the action itself.
+
+    `offset` shifts the random path by a constant, for integrands that are not real near zero.
+    """
     num = regular_numerics(problem, seed)
     jets = num.jets
-    path = num.field(num.random_path(2 * max(jets.orders) + 2))
+    path = num.field(num.random_path(2 * max(jets.orders) + 2, offset=offset))
     plan: list[tuple[str, int | None]] = [("bubble", None), ("generic", None)]
     plan += [("bubble", None), ("generic", None)][: max(0, comparisons - 2)]
     if jets.count > 1:

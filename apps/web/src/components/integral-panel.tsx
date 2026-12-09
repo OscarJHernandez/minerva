@@ -6,6 +6,59 @@ import type { IntegrateResult } from "@/lib/types";
 import { StatusPill } from "./result-panel";
 import { StrategyBlock } from "./strategy-block";
 
+const VERDICT_WORDS: Record<string, string> = {
+  converges_absolutely: "Converges absolutely",
+  converges_conditionally: "Converges conditionally (the integral of the absolute value diverges)",
+  diverges: "Diverges",
+  pv_only: "Diverges as an ordinary integral; the Cauchy principal value exists",
+  conditional: "Converges only under a condition on the parameter",
+  not_verified: "Convergence not verified",
+};
+
+const ROLE_WORDS: Record<string, string> = {
+  lower_end: "lower end",
+  upper_end: "upper end",
+  interior: "interior point",
+  minus_infinity: "at minus infinity",
+  plus_infinity: "at infinity",
+};
+
+function ImproperBlock({ result }: { result: IntegrateResult }) {
+  const rep = result.improper;
+  if (!rep) return null;
+  return (
+    <div className="mt-2" data-testid="improper-block">
+      <div className="text-xs uppercase tracking-wide text-muted">Convergence</div>
+      <p className="text-lg">{VERDICT_WORDS[rep.verdict] ?? rep.verdict}</p>
+      {rep.condition_latex && (
+        <p className="text-sm">
+          Converges exactly when <Math latex={rep.condition_latex} /> (the parameter is declared
+          real).
+        </p>
+      )}
+      {rep.points.length > 0 && (
+        <ul className="mt-1 space-y-1 text-sm text-muted">
+          {rep.points.map((p, i) => (
+            <li key={`${p.location_latex}-${p.role}-${i}`}>
+              <Math latex={p.location_latex} /> ({ROLE_WORDS[p.role] ?? p.role}):{" "}
+              {(VERDICT_WORDS[p.verdict] ?? p.verdict).split(" (")[0]?.toLowerCase()}
+              {p.leading_latex && (
+                <>
+                  {"; leading term "}
+                  <Math latex={p.leading_latex} />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 text-xs text-muted">
+        Decided by an exact comparison test; quadrature only checks a value, never convergence.
+      </p>
+    </div>
+  );
+}
+
 export function IntegralPanel({ result }: { result: IntegrateResult }) {
   const headingId = useId();
   const [copied, setCopied] = useState(false);
@@ -38,7 +91,13 @@ export function IntegralPanel({ result }: { result: IntegrateResult }) {
       {shown && result.result_latex && (
         <div className="mt-2">
           <div className="text-xs uppercase tracking-wide text-muted">
-            {result.parameter ? "Derivative" : result.definite ? "Value" : "Antiderivative"}
+            {result.parameter
+              ? "Derivative"
+              : result.integral_kind === "principal_value"
+                ? "Cauchy principal value (not the value of the integral)"
+                : result.definite
+                  ? "Value"
+                  : "Antiderivative"}
           </div>
           <Math latex={result.result_latex} display className="text-2xl" label="Result" />
           {result.numeric && <p className="text-sm text-muted">≈ {result.numeric}</p>}
@@ -53,6 +112,22 @@ export function IntegralPanel({ result }: { result: IntegrateResult }) {
           >
             {copied ? "Copied" : "Copy LaTeX"}
           </button>
+        </div>
+      )}
+
+      <ImproperBlock result={result} />
+
+      {result.claim_verdict && (
+        <div className="mt-2" data-testid="claim-verdict">
+          <div className="text-xs uppercase tracking-wide text-muted">Your value</div>
+          {result.claimed_latex && <Math latex={result.claimed_latex} display />}
+          <p className="text-sm">
+            {result.claim_verdict === "confirmed"
+              ? "Agrees with the verified value."
+              : result.claim_verdict === "differs"
+                ? "Differs from the verified value (the value is not shown)."
+                : "Could not be confirmed."}
+          </p>
         </div>
       )}
 

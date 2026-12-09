@@ -56,8 +56,8 @@ def test_the_smallest_request_stays_far_below_a_small_window() -> None:
     prompt = toolsets.prompt_for([], "auto")
     tools = _schemas_for(toolsets.tool_names([], "auto"))
     assert (
-        estimate_tokens(request_chars(prompt, tools, [])) < 9000
-    )  # was 8000 before creative_telescoping joined the core
+        estimate_tokens(request_chars(prompt, tools, [])) < 9500
+    )  # was 8000 before creative_telescoping joined the core; 9000 before integrate took `kind`, `target`, `convergence_only` and each new group got its one-line summary
     full = estimate_tokens(
         request_chars(SYSTEM_PROMPT, _schemas_for(toolsets.tool_names([], "all")), [])
     )
@@ -507,3 +507,13 @@ def test_the_words_and_forms_that_do_mean_a_delta_or_an_ode_still_load_their_gro
         assert "ode" in toolsets.groups_in_text(text), text
     # an angle called theta, a function of delta or a velocity in a Lagrangian is not a hand-over
     assert "distributions" not in toolsets.groups_in_text(r"r(0) = 1, \theta(0) = 0")
+
+
+def test_the_prompt_forbids_claims_of_checks_that_did_not_run() -> None:
+    core = toolsets.prompt_for([], "auto")
+    assert "THIS conversation" in core and "not checked" in core
+    exploration = toolsets.prompt_for(["exploration"], "auto")
+    assert (
+        "never present an unchecked derivation as established"
+        in " ".join(exploration.split()).lower()
+    )

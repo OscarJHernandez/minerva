@@ -1,0 +1,7 @@
+id: geodesics_torus_of_revolution
+hints:
+- The metric is $r^2dv^2+(R+r\cos v)^2du^2$. Which coordinate does it not depend on?
+- That symmetry gives a conserved quantity of the geodesic flow; write it with the angle $\psi$ and the
+  parallel radius.
+- Use arclength parametrization and the conserved quantity to get a one-dimensional equation for $v$ alone.
+- 'For stability look at geodesics near the parallel: do they oscillate around it or move away?'

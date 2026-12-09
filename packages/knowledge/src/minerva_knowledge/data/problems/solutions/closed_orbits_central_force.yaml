@@ -1,0 +1,42 @@
+id: closed_orbits_central_force
+summary: Only $V\propto-1/r$ (Kepler) and $V\propto r^2$ (harmonic) have all bounded orbits closed (Bertrand's
+  theorem).
+key_results:
+- 'Nearly circular orbits: with $F=-f(r)$, $\beta^2=3+\dfrac{r_0f''(r_0)}{f(r_0)}$ is the squared ratio
+  of radial to angular frequency.'
+- Requiring the same rational $\beta$ at every radius gives $f\propto r^{\beta^2-3}$.
+- Closure of non-circular orbits at the limits of the energy range then admits only $\beta=1$ ($f\propto
+  r^{-2}$) and $\beta=2$ ($f\propto r$).
+- 'The orbits are ellipses (Kepler: centre at a focus; harmonic: centre at the ellipse centre).'
+conditions:
+- Central, attractive, analytic potential, with at least one stable circular orbit; all bounded orbits
+  for all $L$.
+method: Linearization about circular orbits plus a nonperturbative test (Bertrand, 1873).
+sources:
+- reference: bertrand1873
+  locator: null
+  note: original statement; locator not seen
+- reference: santos2007
+  locator: null
+  note: English translation; locator not seen
+- reference: landau_lifshitz_mechanics
+  locator: null
+  note: no locator verified
+verified_by:
+- '`differentiate`: $r_0f''/f=\beta^2-3$ for $f=r^{\beta^2-3}$.'
+- '`integrate` (definite): apsidal angle for $V=-k/r$ equals $2\pi$ and for $V=\tfrac12\kappa r^2$ equals
+  $\pi$ (symbolic limits).'
+notes:
+- The elimination of other power laws needs the full argument of Bertrand/Arnold/Goldstein, which was
+  not reproduced or checked here.
+markers:
+- pattern: Bertrand
+  first_allowed: solution
+- pattern: '(?:Kepler|inverse[- ]square|\b1\s*/\s*r\b|\bk\s*/\s*r\b|r\^\{?-[12]\}?)[^.;]{0,80}(?:Hooke|harmonic|isotropic oscillator|\br\^\{?2\}?\b|\bk\s*r\^\{?2\}?)'
+  first_allowed: solution
+- pattern: '(?:Hooke|harmonic|isotropic oscillator|\br\^\{?2\}?\b|\bk\s*r\^\{?2\}?)[^.;]{0,80}(?:Kepler|inverse[- ]square|\b1\s*/\s*r\b|\bk\s*/\s*r\b|r\^\{?-[12]\}?)'
+  first_allowed: solution
+- pattern: only[^.;]{0,40}(?:Kepler|Hooke)
+  first_allowed: solution
+- pattern: \\beta\^2
+  first_allowed: 3

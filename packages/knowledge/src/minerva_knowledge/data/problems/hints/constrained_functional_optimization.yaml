@@ -1,0 +1,9 @@
+id: constrained_functional_optimization
+hints:
+- Add the constraint to the functional with a multiplier and take the first variation of the augmented
+  functional.
+- For the instance the augmented Euler-Lagrange equation is linear in $y$. Which kind of problem is it,
+  as a linear problem with boundary conditions?
+- Not all $\lambda$ admit nonzero solutions. Find the admissible ones and the corresponding values of
+  $\int y'^2$.
+- Use the constraint to normalize and pick the smallest value.

@@ -15,6 +15,7 @@ from .events import CheckKind, Evidence, EvidenceReason
 _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "simplify": "numeric",
     "check_identity": "numeric",  # sampled points and targeted probes; a symbolic zero is reported as such
+    "check_equation_step": "numeric",  # only an exact route decides; see `evidence_for` (symbolic_zero)
     "check_inequality": "numeric",  # a witness or a dense sample; a symbolic proof of the sign is `symbolic_zero`
     "differentiate": "numeric",
     "time_derivative": "numeric",  # central difference of the input along random polynomial motions
@@ -28,6 +29,8 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
+    "integral_transform": "numeric",  # the defining integral by quadrature at sampled points; with a candidate, only the user's result is checked; no symbolic zero
+    "curve_motion": "numeric",  # a time rests on two legs that share no route (quadrature, integrated equation of motion); a formulation and an arc length are checked against the original input
     "limit": "numeric",  # the original expression at points approaching the target at two precisions; partial sums for a Riemann sum; no symbolic zero
     "solve_polynomial": "symbolic_zero",
     "analyze_lagrangian": "numeric",
@@ -60,8 +63,9 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "search_handbook": "lookup",
     "get_entry": "lookup",
     "load_tools": "lookup",  # not a result: a request for more tools
+    "classic_problem": "lookup",  # a record of the collection: retrieved, never computed or verified here
 }
-_LOOKUPS = {"search_handbook", "get_entry", "load_tools"}
+_LOOKUPS = {"search_handbook", "get_entry", "load_tools", "classic_problem"}
 # a picture of samples: never verified, never a result a claim or a later call can rest on
 _SAMPLED = {"plot"}
 _NESTED = ("report", "result")  # cards that wrap the engine result
@@ -113,6 +117,12 @@ def measured_verify_ms(card_data: dict[str, Any]) -> int | None:
     return None
 
 
+def _certified_point(data: dict[str, Any]) -> bool:
+    witness = _dict(data.get("counterexample"))
+    certified = _dict(witness.get("certified"))
+    return certified.get("status") == "certified" and certified.get("scope") == "point"
+
+
 def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     """The evidence record of one tool result; `status` is the tool's own status."""
     data = _inner(card_data)
@@ -145,6 +155,12 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     symbolic = symbolic_zero if isinstance(symbolic_zero, bool) else None
     if symbolic and not lookup:
         check = "symbolic_zero"
+    elif (
+        tool == "check_equation_step"
+        and status == "ok"
+        and data.get("verdict") in ("equivalent", "forward_only", "backward_only", "neither")
+    ):
+        check = "symbolic_zero"  # exact solution sets (irreducible factors, exact real-root isolation), never sampling
     elif tool == "check_inequality" and status == "ok" and data.get("verdict") == "proved":
         check = "symbolic_zero"  # a proof by a named symbolic method (exact roots, a sum of squares, ...)
     elif (
@@ -153,6 +169,15 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         and data.get("verdict") in ("holds_on_all", "fails_on_assignment")
     ):
         check = "symbolic_zero"  # exact substitution of every listed value (finite_domains), never sampling
+    elif (
+        tool in ("check_identity", "check_inequality")
+        and status == "ok"
+        and _certified_point(data)
+        and check != "symbolic_zero"
+    ):
+        # A certified enclosure at the witness point (`certified.py`): stronger than a sampled check, scoped to the
+        # point, and never `symbolic_zero`: the verdict itself is unchanged.
+        check = "certified_enclosure"
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
     if tool == "creative_telescoping" and status == "ok":

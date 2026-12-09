@@ -17,7 +17,8 @@ COPY services services
 RUN uv sync --frozen --no-dev --no-editable --package minerva-api
 
 FROM python:3.13-slim AS runtime
-ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    SYMPY_GROUND_TYPES=python
 RUN groupadd --system --gid 10001 minerva \
  && useradd --system --uid 10001 --gid minerva --no-create-home --shell /usr/sbin/nologin minerva
 WORKDIR /app

@@ -1,0 +1,9 @@
+id: noether_planar_lagrangian
+hints:
+- 'Start with transformations that do not depend on velocities: translations in time and rotations. What
+  do they conserve?'
+- Allow $\delta x$ and $\delta y$ to be linear in the velocities. For each trial check whether $\delta
+  L$ is a total derivative.
+- Try transformations that exchange the roles of the two coordinates or rescale one against the other,
+  linear in $\dot x,\dot y$.
+- Compare the conserved quantities with the energies of the two independent oscillations; look for a relation.

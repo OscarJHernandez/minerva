@@ -246,6 +246,23 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   engine-checked reference call (the test also pins the metric, coordinates and assumptions to the capabilities example), and is
   `approved` (its button shown on the site) only with five correct, engine-backed live runs of that exact prompt at the deployed 10 s
   limit in `docs/benchmarks/exploration-live.json`. Do not show a button for an unapproved entry and do not put a result in the registry.
+- Classic problems in the chat (`classic_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
+  `docs/exploration-problems.md`, "Interaction in the chat"): Minerva is a toolkit, not a problem suggester. The user NAMES a
+  problem and the tool takes that name as its `problem` argument; `minerva_knowledge.problems.find_problem` resolves it (id, title
+  or `aliases` of a statement file; the most specific alias wins, a tie or a bare name with an unknown qualifier gives
+  candidates and no match, an unknown name gives nothing). There is no `list` action and no way for the model to browse or
+  propose problems (`list_problems()` is for tests and docs only); an unresolved name is an `ok` answer telling the model to help
+  the user formulate the problem (never an error to retry), an ambiguous one lists only the matching titles and asks which. An
+  alias that is itself a disclosure marker (catenary, elastica, Bertrand) is allowed only through the allowlist in
+  `test_problems.py`: aliases are matching keys and are never shown. The server, not the model, decides what is disclosed. `scope.request_kind`
+  reads the latest user message with closed word lists (negations do not count); `hint` needs a hint request and its level is the hints
+  already delivered in the conversation (read from stored `problem` cards by `turn_context`) plus one, with no level argument; `solution`
+  needs an explicit request; `references` need a request, and ones marked `reveals_method` are withheld (counted) until the solution was
+  asked for or two hints were given. Refusals are typed (`hint_not_requested`, `hint_already_given`, `solution_not_requested`,
+  `references_not_requested`) with status `not_requested`, an answer and not a failure. While a problem is open the model's text is held
+  back (not streamed) and checked against that problem's disclosure markers; a match is re-asked once and then replaced by a fixed
+  sentence, and only counters and the `agent.disclosure` event (fixed words) are recorded. Never loosen a gate for a model and never log
+  a held reply or a marker. A bare name the model passes is refined by the user's own words (`problems.resolve_named`: "brachistochrone" with "inverse-square centre" in the message is that variant, never a problem of another name) and the other stored variants of the name are listed to the model (`variants_named`). A problem the user names in words is guarded before any tool call (`scope.mentioned_problems`) while the latest message explores, checks their step or is `other`; a compute or solution request is theirs. "Give me the closed-form equation of the quickest curve", "which curve is the fastest", "derive the brachistochrone curve" are solution requests (`_ANSWER_OBJECT`, first person excluded). A turn whose latest message checks the user's own step appends `VERIFY_NOTE` to its tool results (verdict and reason, never the fix). A refusal card shows the user a fixed line (`_SHOWN_TO_USER`), never the gate's instruction to the model; a reply replaced after a statement card says the statement is shown. Cases: suite `scope` (`--suite scope`), offline tests `test_scope.py`.
 - Landing research sessions (`scripts/record_landing_sessions.py`, `apps/site/src/data/landing-sessions.json`,
   `docs/benchmarks/landing-live.json`, `services/api/tests/test_landing_sessions.py`, `docs/explore-in-minerva.md`): the landing
   page shows two recorded conversations (Kepler, Schwarzschild): of five live runs of the `landing-*` cases on the deployed
@@ -660,6 +677,27 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   inequalities there stay unchecked. Not covered: integer or discrete domains, bounds in symbols (a parameter gets its own
   interval), several variables mixing the whole line with other intervals (sampled only), exponentials and roots in a
   proof (sampled only), and a failure at an irrational point as a witness. Wrong twins: `test_inequality_check.py`.
+- Equation steps (`equation_step.py`, `Engine.check_equation_step`, tool `check_equation_step` in the group `identity`, card
+  `equation_step`, `POST /v1/compute/equation-step`, `equation_step_tools.py`, `docs/equation-steps.md`): do the user's two
+  equations have the same SOLUTION SETS on the user's domain, and which way does the step fail? It compares equations, not
+  expressions (`check_identity` never judges a relation between equations). Verdicts (closed): `equivalent`, `forward_only`
+  (squaring: extras may appear), `backward_only` (dividing by something that can vanish: a solution was lost), `neither`,
+  `conditional` (one declared parameter; cases listed), `domain_missing`, `not_verified`, `unsupported`; reason categories
+  are a closed list (`squared_both_sides`, `divided_by_possibly_zero`, `multiplied_by_possibly_zero`, `cancelled_common_factor`,
+  `domain_changed`, `branch_restriction`, `noninvertible_substitution`, `multiplicity_changed`, `parameter_degenerate`, `other`).
+  **Exact routes only, never sampling** (solution sets have measure zero): irreducible factors over the rationals, exact
+  real-root isolation with rational interval arithmetic, exact squaring of one square root with the recorded conditions
+  `u >= 0` and `A B <= 0`, positive arguments for logarithms, exact cells for one parameter. A zero of a denominator is never a
+  solution, even when it cancels. **The domain is the user's** (`real`, `complex` or an interval; none is `domain_missing`,
+  never defaulted) and a parameter must be declared. **Disclosure is enforced in the engine**: the lost or extra solution VALUE
+  (`witness`) is computed and confirmed by substitution into both equations but returned, shown on the card and given to the
+  model only with `show_witness`, which the model sets only if the user asked to see it; the offending factor is named only
+  if it is literally part of the user's own equations. Multiplicity counts only with `multiplicity`. Evidence kind
+  `symbolic_zero` only for `equivalent`/`forward_only`/`backward_only`/`neither`; nothing is numbered or referenceable. Periodic
+  and transcendental equations, several roots, a complex domain with a root or logarithm, several parameters and a change of
+  unknown are `not_verified`/`unsupported` with the reason; a clock cut or size cap is `not_verified` (`incomplete`), never
+  equivalent. Tests: `test_equation_step.py` (hand-derived, wrong twins, a Hypothesis property on dropping a factor),
+  `test_check_equation_step_tool.py`, three `equation-step-*` evaluation cases.
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.
@@ -798,12 +836,51 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
   Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
   `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
+- Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
+  of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
+  gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision
+  doubling from 64 to 4096 bits. The evidence says "certified at these points: lhs - rhs in [mid +/- rad]": scope is always `point`
+  (no box, domain or integral), it is certified only when the ball EXCLUDES 0, a ball containing 0 is `inconclusive` (never
+  "equal"), and it never maps to `proved` or `symbolic_zero`. A cut or pole in the ball (`log`/`sqrt`/non-integer power of a ball that
+  may touch the non-positive real axis, `atan` on its cuts, `tan`/`gamma` poles) is refused, anything outside the whitelist (`Abs`,
+  `sign`, `Piecewise`, `floor`, `Heaviside`, user functions) is `unsupported_function`, a precision cap is `not_verified`, the clock
+  is `resource_limit`, and an import failure is `unsupported` / `certified_backend_missing` (no mpmath fallback). It is wired to witness
+  confirmation only (`counterexample.find_counterexample`, so `check_identity` and `check_inequality` witnesses carry `certified`):
+  evidence only, no verdict changes, with ONE exception: before `check_identity` returns `numerically_equal` it tries an Arb enclosure of lhs - rhs (the constant itself, or up to 3 exact rational points) and a ball that excludes 0 makes the verdict `not_identity` with that point and the evidence (V-019: `\\sin(\\pi) = 10^{-300}`; it can only refute, never produce equal or proved); where Arb and mpmath disagree it is recorded (`backend_disagreement`, `SearchResult.backend_disagreements`)
+  and the existing safe verdict stays. `flint.ctx.prec` is process-global: always set through `certified._precision` (restored in a
+  `finally`). **SymPy's integer backend must stay `python`** (`SYMPY_GROUND_TYPES`, set in the engine and API package inits, the sandbox
+  context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
+  change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
+  `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
   remainder. Poles, branch points, logarithms and `|x|` are `unsupported`; there are no Laurent, Puiseux or
   asymptotic fallbacks. The error table is a measurement, never a bound. Do not loosen `check_series` (its
   tests include wrong candidates that differ by 1e-9).
+- Integral transforms (`integral_transform.py`, tool `integral_transform` in the group `transforms`, card `integral_transform`,
+  `POST /v1/compute/integral-transform`): Abel forward/inversion, Riemann-Liouville and Caputo fractional integral and
+  derivative, Laplace, inverse Laplace, convolution. The order, the lower terminal and the kind (RL or Caputo) are the USER's:
+  the schema has no default and a missing one is a typed refusal, never picked. SymPy proposes; a result is shown only if
+  mpmath quadrature of the defining integral agrees ("checked numerically", never proved). With a `candidate` the tool
+  checks the user's own result and answers agrees / disagrees / undecided plus the points of disagreement: `result_latex`
+  is forced to None, so neither the model text nor the card carries the correct formula, and the rules forbid supplying a
+  candidate for the user. The tool is a scalar tool (refuses declared matrices), is not referenceable (an `@rN` would drop
+  order, terminal and kind), and only a verified, candidate-free closed form is numbered (SINGLE_RESULT, a name).
+  `candidate` and `second` are deliberately not in `MATH_FIELDS`. Limits: Laplace at real s only; non-integrable endpoint
+  singularities refused; derivatives above order 4 and symbolic orders refused.
+- Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
+  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
+  and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. `time_integral` is a formulation, never evaluated; a time
+  is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
+  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. Only a verified
+  closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
+  `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
+- Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
+  each shown with its numerical check along random paths and a separate symbolic leg; "none found" never says none exists),
+  and `integral_constraints` / `pointwise_constraints` (max 3 each). The constraint, its multiplier name and any prescribed
+  value are the USER's; Minerva forms the augmented integrand and the equations, never solves for a multiplier or checks
+  normality, and says so. A multiplier name is a Greek name without backslash (`lambda`) or one letter with a subscript.
 - Limits (`limit.py`, operation `limit`, tool `limit` in its own group `limit`, card `limit`, `POST /v1/compute/limit`:
   the tutoring benchmark's asymptotic claims as s -> 0 / n -> infinity and Riemann sums): the tool takes only the
   expression (a `\lim` in it is the typed refusal `limit_in_expression`), the variable, the point (a finite real constant,
@@ -889,6 +966,17 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- Improper integrals (`improper.py`, `integrate(kind=, target=, convergence_only=)`, `docs/improper-integrals.md`): singular points
+  are located exactly (else `not_verified`) and each end is classified by an exact leading term `C|x-c|^a log^b` and the
+  comparison test with a symbolic ratio-limit cross-check (Dirichlet for oscillatory tails); the verdict is
+  `converges_absolutely|converges_conditionally|diverges|pv_only|not_verified`, and a symbolic exponent decides only for a
+  declared real parameter. A divergent integral has no value and shows none. An interior non-integrable singularity with no
+  `kind` is the typed question `improper_kind_missing`: the model never picks `principal_value`. A principal value is for simple
+  interior poles on a finite interval only (`pv_not_defined_higher_order_pole`, infinite ends refused), is labelled "Cauchy
+  principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
+  pole is blocked (`\int_{-1}^{1} x^{-2}` is never -2); a value needs independent endpoint-aware quadrature. A `target` is
+  `confirmed`/`differs`/`not_confirmed` and the true value is not revealed. Do not add a symbolic-only path or loosen the
+  comparison test.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -1568,6 +1656,14 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
   given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
   metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
+  Action `root` (`numeric/roots.py`): one root of an equation or expression of one variable in a bracket the USER gives (no
+  default; `invalid_bracket` otherwise). A 1001-point scan must find exactly one sign change (`no_sign_change`, `several_roots`
+  with the sub-brackets, a pole is `undefined_at_values`); bisection at high precision is cross-checked against mpmath's
+  Illinois method, the sign change at root -/+ a small step is confirmed at 60 and 120 digits and |f(root)| must be tiny
+  against the terms. Worded "found numerically in [a, b]", never exact, never numbered, no `known_latex`. Greek names
+  (`\theta`, `θ`, `theta`) are one symbol in every name field including ODE `conditions`/`compare_with` (`name_spelling`).
+  A convergent improper definite integral with no closed form and no free symbol carries a labelled numerical estimate
+  (`integration_strategy/numeric.py`: two unrelated rules, exponentially mapped ends confirmed by QUADPACK), never a formula.
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.

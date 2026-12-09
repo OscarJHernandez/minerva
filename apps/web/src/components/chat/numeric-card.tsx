@@ -15,6 +15,11 @@ export const NUMERIC_REASON_TEXT: Record<NumericReason, string> = {
   too_few_data: "There are not enough points or rows for this computation.",
   rank_deficient:
     "The predictor columns are linearly dependent, so the least-squares fit is not unique and none is shown.",
+  no_sign_change:
+    "The function keeps one sign on this bracket. That does not show there is no root: try another bracket.",
+  several_roots:
+    "The function changes sign more than once in this bracket: choose a bracket around the root you want.",
+  invalid_bracket: "The bracket needs its lower end below its upper end.",
   routes_disagree:
     "The exact computation and the independent check did not agree, so no value is shown.",
   resource_limit: "The computation reached a resource limit.",
@@ -27,6 +32,7 @@ const HEADING: Record<NumericResult["action"], string> = {
   classification: "Precision, recall and F1",
   regression: "Least-squares fit",
   evaluate_rows: "Value for each row",
+  root: "Root found numerically in the bracket",
 };
 
 /**
@@ -54,7 +60,10 @@ export function NumericCard({
         <h3 id={headingId} className="font-serif text-xl">
           {HEADING[result.action]}
         </h3>
-        <StatusPill status={result.status} okLabel="Computed exactly" />
+        <StatusPill
+          status={result.status}
+          okLabel={result.action === "root" ? "Found numerically" : "Computed exactly"}
+        />
       </div>
 
       {outside.length > 0 && (
@@ -130,7 +139,14 @@ export function NumericCard({
         </ul>
       )}
 
-      {shown && result.check && (
+      {shown && result.check && result.action === "root" && (
+        <p className="mt-3 text-xs text-muted">
+          Found numerically in the bracket you gave, by {result.check.route}. Not an exact value and
+          not an identity.
+        </p>
+      )}
+
+      {shown && result.check && result.action !== "root" && (
         <p className="mt-3 text-xs text-muted">
           Computed exactly from the given numbers; {result.check.agreed} of {result.check.compared}{" "}
           {result.check.compared === 1 ? "value agrees" : "values agree"} with {result.check.route}.

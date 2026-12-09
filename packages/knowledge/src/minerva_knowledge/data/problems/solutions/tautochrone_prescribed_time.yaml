@@ -1,0 +1,46 @@
+id: tautochrone_prescribed_time
+summary: $s'(y)=\frac{\sqrt{2g}}{\pi}\frac{d}{dy}\int_0^y\frac{T(h)\,dh}{\sqrt{y-h}}$; a curve exists
+  iff this is $\ge1$. For $T=kh^\alpha$ a curve exists near $O$ iff $-\tfrac12<\alpha\le\tfrac12$.
+key_results:
+- $\displaystyle\int_0^h \frac{s'(y)\,dy}{\sqrt{h-y}}=\sqrt{2g}\,T(h)$.
+- 'Inversion: $s''(y)=\dfrac{\sqrt{2g}}{\pi}\dfrac{d}{dy}\displaystyle\int_0^y\frac{T(h)\,dh}{\sqrt{y-h}}$.'
+- 'For $T(h)=k\,h^{\alpha}$ ($\alpha>-\tfrac12$): $s''(y)=\sqrt{2g}\,k\,\dfrac{\Gamma(\alpha+1)}{\sqrt\pi\,\Gamma(\alpha+\tfrac12)}\,y^{\alpha-1/2}$.'
+- '$\alpha=\tfrac12$: $s''=\tfrac12\sqrt{2g}\,k$ is constant: an inclined straight line of angle $\varphi$
+  with $\sin\varphi=\sqrt{2/g}/k$, which needs $k\ge\sqrt{2/g}$.'
+- '$\alpha>\tfrac12$: $s''(y)\to0$ as $y\to0$, contradicting $s''\ge1$: no admissible curve. $\alpha<\tfrac12$:
+  $s''\to\infty$ at $O$ (horizontal tangent), and $s''\ge1$ on $(0,H]$ holds iff the coefficient times
+  $H^{\alpha-1/2}\ge1$.'
+conditions:
+- $T$ continuous on $(0,H]$ with $T(h)=O(h^{\alpha})$, $\alpha>-1/2$, as $h\to0^+$ (so that the inversion integral converges); $s'(y)\ge1$ on $(0,H]$ is necessary and sufficient for an admissible
+  monotone arc.
+- Frictionless point mass in uniform gravity.
+method: Energy conservation gives the first-kind integral equation; it is inverted with the classical
+  inversion formula for kernels $(h-y)^{-1/2}$ (valid for continuous right-hand side with a differentiable
+  integral); the admissibility condition $ds\ge dy$ is then checked.
+sources:
+- reference: gomez2008
+  locator: null
+  note: general tautochrone and its inverse; locator not seen
+- reference: gorenflo1991
+  locator: null
+  note: inversion of Abel-type equations; locator not seen
+verified_by:
+- '`integrate` with symbolic $y$ and exponent: $\int_0^y h^{\alpha}(y-h)^{-1/2}dh=B(\alpha+1,\tfrac12)\,y^{\alpha+1/2}$
+  (positive $\alpha$ assumptions).'
+- '`integrate` (definite) round trip: insert the $s''(y)$ found into $\int_0^h s''(y)/\sqrt{2g(h-y)}\,dy$
+  and recover $k h^\alpha$.'
+- '`check_inequality`: $s''(y)\ge1$ on a stated interval for a numeric choice of $k,\alpha,H$.'
+notes:
+- The power-law table was derived by hand from the inversion formula and checked on $\alpha=0$ (matches
+  the constant-time case) and $\alpha=1/2$ (inclined plane); the Gamma-function constant should be reviewed.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: \bAbel\b
+  first_allowed: 3
+- pattern: inclined|straight line|slope
+  first_allowed: 4
+- pattern: Gamma|\\Gamma
+  first_allowed: solution
+- pattern: fractional
+  first_allowed: solution

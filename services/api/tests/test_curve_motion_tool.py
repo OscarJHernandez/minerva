@@ -1,0 +1,235 @@
+"""The `curve_motion` tool: schema, results as the model is shown them, refusals, wiring and numbering.
+
+The engine builds and checks (`packages/engine/tests/test_curve_motion.py` holds the wrong twins); here: that the
+curve, potential, metric and numbers are never the model's choice, that a time_integral stays a formulation, that
+isochrony and comparison are worded as evidence on given inputs (never a proof, never "optimal"), and that only a
+verified closed-form arc length is numbered (nothing is referenceable).
+"""
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+from minerva_api.agent.card_equations import SINGLE_RESULT, result_formula
+from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_RULES, GROUP_TOOLS
+from minerva_api.agent.refs import REFERENCEABLE_TOOLS
+from minerva_api.agent.tools import TOOLS, ToolContext, execute
+from minerva_api.agent.toolsets import CORE_TOOLS, group_of, groups_in_text
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+INCLINE = {
+    "coordinates": ["x", "y"],
+    "parameter": "u",
+    "curve": {"x": "u", "y": "-u"},
+    "potential": "g*y",
+    "start": "0",
+    "end": "1",
+    "values": {"g": 1},
+    "format": "text",
+}
+
+
+def test_it_has_its_own_group_and_only_a_closed_form_is_numbered() -> None:
+    assert GROUP_TOOLS["curves"] == ("curve_motion",)
+    assert "curve_motion" not in CORE_TOOLS and group_of("curve_motion") == "curves"
+    assert "curves" in GROUP_RULES and "curves" in GROUP_KEYWORDS
+    assert "curve_motion" not in REFERENCEABLE_TOOLS and "curve_motion" in SINGLE_RESULT
+    rule = " ".join(GROUP_RULES["curves"])
+    for phrase in ("formulation", "never invent", "never call one optimal", "never a proof"):
+        assert phrase in rule, phrase
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Is the cycloid a tautochrone?",
+        "How long does a bead take to slide down this wire?",
+        "Compute the descent time along y = x^2",
+        "Find the arc length of the curve",
+        "Set up the travel time integral along the curve",
+        "Is this curve isochronous?",
+    ],
+)
+def test_the_keywords_load_the_group(text: str) -> None:
+    assert "curves" in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Differentiate $x^2$ with respect to x",
+        "Show my slides",
+        "What is the rate limit of the API?",
+    ],
+)
+def test_ordinary_requests_do_not_load_it(text: str) -> None:
+    assert "curves" not in groups_in_text(text)
+
+
+def test_the_schema_leaves_the_curve_potential_metric_and_numbers_to_the_user() -> None:
+    parameters = TOOLS["curve_motion"].schema()["function"]["parameters"]
+    props = parameters["properties"]
+    assert parameters["required"] == ["action", "coordinates"]
+    for name in ("coordinates", "potential", "curve", "start", "end", "starts", "values", "curves"):
+        assert "USER" in props[name]["description"].upper(), name
+    assert "never" in props["potential"]["description"].lower()
+    assert "never" in props["metric"]["description"].lower()
+    assert "never propose" in props["curve"]["description"].lower()
+    assert props["metric"]["anyOf"][1] == {"type": "null"}  # omitted unless the user gave one
+    assert props["action"]["enum"] == [
+        "arc_length",
+        "time_integral",
+        "time",
+        "isochrony",
+        "compare",
+    ]
+
+
+def test_a_time_integral_is_a_formulation_never_evaluated_or_numbered(ctx: ToolContext) -> None:
+    out = execute("curve_motion", {**INCLINE, "action": "time_integral"}, ctx)
+    assert out.status == "ok", out.for_model
+    assert "FORMULATED, not evaluated" in out.for_model and "Do not evaluate it" in out.for_model
+    assert out.card.data["result_kind"] == "representation"
+    assert out.card.data["representation_latex"] and out.card.data["result_latex"] is None
+    assert result_formula("curve_motion", out.card.data) is None and out.known_latex == []
+
+
+def test_a_time_is_checked_numerically_by_two_legs_and_not_numbered(ctx: ToolContext) -> None:
+    out = execute("curve_motion", {**INCLINE, "action": "time"}, ctx)
+    assert out.status == "ok", out.for_model
+    assert "checked numerically" in out.for_model and "two independent legs" in out.for_model
+    assert "THIS curve only" in out.for_model
+    assert out.card.data["value_latex"].startswith("T \\approx")
+    assert (
+        out.card.data["result_latex"] is None
+    )  # a numerical value is not a formula a number may name
+    assert result_formula("curve_motion", out.card.data) is None and out.known_latex == []
+    assert out.evidence is not None and out.evidence.accepted and out.evidence.symbolic_zero is None
+
+
+def test_a_closed_form_arc_length_is_numbered_as_a_name(ctx: ToolContext) -> None:
+    out = execute(
+        "curve_motion",
+        {
+            "action": "arc_length",
+            "coordinates": ["x", "y"],
+            "parameter": "u",
+            "curve": {"x": "u", "y": "u**2"},
+            "start": "0",
+            "end": "1",
+            "format": "text",
+        },
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert out.card.data["result_kind"] == "closed_form"
+    formula = out.card.data["result_latex"]
+    assert (
+        formula
+        and formula.startswith("s(u)")
+        and result_formula("curve_motion", out.card.data) == formula
+    )
+    assert formula in out.known_latex
+    assert "Euclidean" in out.for_model  # the default metric is stated, not silent
+
+
+def test_isochrony_is_evidence_on_the_given_starts_never_a_proof(ctx: ToolContext) -> None:
+    out = execute(
+        "curve_motion",
+        {
+            "action": "isochrony",
+            "coordinates": ["x", "y"],
+            "parameter": "t",
+            "curve": {"x": "sin(t)", "y": "-cos(t)"},
+            "potential": "y",
+            "starts": ["pi/6", "pi/3", "pi/2"],
+            "end": "0",
+            "format": "text",
+        },
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert (
+        out.card.data["verdict"] == "not_isochronous"
+    )  # a circle arc is not isochronous in uniform gravity
+    assert "Evidence on these sampled starts only" in out.for_model
+    assert result_formula("curve_motion", out.card.data) is None
+
+
+def test_compare_ranks_only_the_given_curves_and_never_says_optimal(ctx: ToolContext) -> None:
+    common = {"coordinates": ["x", "y"], "parameter": "u", "format": "text", "potential": "g*y"}
+    out = execute(
+        "curve_motion",
+        {
+            **common,
+            "action": "compare",
+            "values": {"g": 1},
+            "curves": [
+                {"label": "line", "curve": {"x": "u", "y": "-u"}, "start": "0", "end": "1"},
+                {"label": "arc", "curve": {"x": "u", "y": "-(2*u-u**2)"}, "start": "0", "end": "1"},
+            ],
+        },
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert (
+        "GIVEN candidates only" in out.for_model and "Never call a curve optimal" in out.for_model
+    )
+    assert [t["label"] for t in out.card.data["times"]] and out.card.data[
+        "verdict"
+    ] == "fastest_of_these_candidates"
+    assert result_formula("curve_motion", out.card.data) is None
+
+
+def test_a_missing_value_or_an_unreachable_end_is_a_refusal_with_a_reason(ctx: ToolContext) -> None:
+    no_value = execute("curve_motion", {**INCLINE, "action": "time", "values": {}}, ctx)
+    assert no_value.status != "ok" and "do not give a number yourself" in no_value.for_model
+    assert no_value.card.data["reason"] == "value_missing"
+    uphill = execute(
+        "curve_motion",
+        {**INCLINE, "action": "time", "curve": {"x": "u", "y": "u"}, "potential": "y"},
+        ctx,
+    )
+    assert uphill.status != "ok" and uphill.card.data["reason"] == "energy_not_sufficient"
+    assert uphill.card.data["value_latex"] is None
+
+
+def test_a_declared_matrix_does_not_change_a_numeric_action(ctx: ToolContext) -> None:
+    # classified MATRIX_SAFE: its symbols need numbers (`value_missing`), so a matrix is never sampled as one
+    out = execute("curve_motion", {**INCLINE, "action": "time", "values": {}}, ctx)
+    assert out.card.data["reason"] == "value_missing"
+
+
+# --- the direct route
+BODY = {
+    "action": "time",
+    "format": "text",
+    "coordinates": ["x", "y"],
+    "parameter": "u",
+    "curve": {"x": "u", "y": "-u"},
+    "potential": "g*y",
+    "start": "0",
+    "end": "1",
+    "values": {"g": 1},
+}
+
+
+def test_the_direct_route(authed: TestClient) -> None:
+    response = authed.post("/v1/compute/curve-motion", json=BODY)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["status"] == "ok" and data["result_kind"] == "numeric"
+    refused = authed.post("/v1/compute/curve-motion", json={**BODY, "values": {}})
+    assert refused.status_code == 200 and refused.json()["reason"] == "value_missing"
+
+
+def test_the_direct_route_requires_authentication(client: TestClient) -> None:
+    assert client.post("/v1/compute/curve-motion", json=BODY).status_code == 401

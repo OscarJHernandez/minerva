@@ -137,3 +137,48 @@ def test_a_dot_over_a_letter_is_a_time_derivative_in_the_syntax() -> None:
 
 def test_ascii_input_is_not_touched_by_localization() -> None:
     assert localize_symbols("x_dot + theta", "text") == ("x_dot + theta", ())
+
+
+# -- a single backslash in JSON: `"\\theta"` arrives as TAB + `heta` ---------------------------------------
+
+
+TAB, FF, BS, CR, LF = "\t", "\x0c", "\x08", "\r", "\n"
+
+
+def test_a_tab_before_a_command_is_a_backslash() -> None:
+    text, notes = clean_transport(f"{TAB}heta_dot^2 + {TAB}heta")
+    assert text == r"\theta_dot^2 + \theta"
+    assert [n.target for n in notes] == [r"\theta"]  # one note per command
+    assert notes[0].kind is NormalizationKind.TRANSPORT
+    assert notes[0].source == "<TAB>heta"
+
+
+def test_control_characters_are_restored_for_each_command() -> None:
+    assert clean_transport(f"{FF}rac{{a}}{{b}}")[0] == r"\frac{a}{b}"
+    assert clean_transport(f"{BS}eta x + {BS}ar{{y}}")[0] == r"\beta x + \bar{y}"
+    assert clean_transport(f"2{TAB}imes 3 {TAB}au")[0] == r"2\times 3 \tau"
+    assert clean_transport(f"{CR}ho + \\left(x{CR}ight)")[0] == r"\rho + \left(x\right)"
+    assert (
+        clean_transport(f"{TAB}heta_dot")[0] == r"\theta_dot"
+    )  # a leading TAB is not stripped away
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        f"a{TAB}word",  # not a command
+        f"a{TAB}anx",  # the whole letter run must be the command
+        f"a{BS}ob",
+        f"x +{LF}u",  # a newline then `u` is the symbol u on the next line, never `\\nu`
+        f"x +{LF}e",
+        f"x{LF} y",
+        f"x{TAB}2",
+    ],
+)
+def test_a_control_character_followed_by_anything_else_is_left_alone(source: str) -> None:
+    assert clean_transport(source) == (source, ())
+
+
+def test_only_commands_no_name_spells_are_restored_after_a_newline() -> None:
+    assert clean_transport(f"{LF}abla f")[0] == r"\nabla f"
+    assert clean_transport(f"a {LF}eq b")[0] == r"a \neq b"

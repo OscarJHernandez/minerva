@@ -65,3 +65,15 @@
 - {id: parallel_cylinders_capacitance, query: "capacitance of two parallel cylinders", expect: em.statics.parallel_cylinders_capacitance, max_rank: 1}
 - {id: apollonius_circle, query: "Apollonius circle", expect: geometry.apollonius_circle, max_rank: 1}
 - {id: cpd_free_parameters, query: "number of free parameters of a conditional probability table", expect: prob.cpd_free_parameters, max_rank: 1}
+
+# --- classic variational problems (live QA: these returned the KL-divergence entry and nothing relevant) ---
+- {id: cycloid_parametrisation, query: "cycloid parametrisation and arc length", expect: mech.cycloid_arc_length, max_rank: 1}
+- {id: brachistochrone_curve, query: "brachistochrone curve", expect: mech.cycloid_arc_length, max_rank: 3}
+- {id: tautochrone_curve, query: "tautochrone cycloid", expect: mech.cycloid_arc_length, max_rank: 2}
+- {id: brachistochrone_time, query: "time of descent of a bead on a wire, brachistochrone functional", expect: mech.descent_time_functional, max_rank: 1}
+- {id: beltrami, query: "Beltrami identity", expect: method.mech.beltrami_identity, max_rank: 1}
+- {id: first_integral_no_x, query: "first integral when the integrand does not depend explicitly on x", expect: method.mech.beltrami_identity, max_rank: 2}
+- {id: elliptic_integral_first_kind, query: "complete elliptic integral of the first kind", expect: special.elliptic_k_definition, max_rank: 1}
+- {id: pendulum_exact_period, query: "exact pendulum period large amplitude elliptic integral", expect: mech.pendulum_period_exact, max_rank: 1}
+- {id: abel_integral_equation, query: "Abel integral equation inversion formula", expect: method.integral.abel_equation, max_rank: 1}
+- {id: abel_kernel_integral, query: "Abel kernel integral one over sqrt y sqrt h minus y", expect: int.abel_kernel, max_rank: 2}

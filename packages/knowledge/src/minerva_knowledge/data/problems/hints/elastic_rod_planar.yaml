@@ -1,0 +1,9 @@
+id: elastic_rod_planar
+hints:
+- Write the constraints as integrals of $\cos\theta$ and $\sin\theta$ and add them with multipliers to
+  $\tfrac B2\int\theta'^2ds$.
+- Stationarity gives a second-order ODE for $\theta$ in which the multipliers combine into a single constant
+  force vector with a direction.
+- 'Multiply by $\theta''$ and integrate: a first integral appears. Recognise the equation by comparing
+  it to a system with the same form.'
+- Reduce to quadratures; the integrals are of the kind that define Jacobi's functions.

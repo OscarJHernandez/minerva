@@ -144,3 +144,28 @@ def test_engine_runs_solve_in_the_sandbox() -> None:
     r = engine.solve("x^4+x+1=0")
     assert r.status is Status.OK and len(r.roots) == 4 and r.duration_ms >= 0
     assert engine.solve("x^2-1=0", "z").status is Status.PARSE_ERROR
+
+
+def test_a_cubic_with_complex_roots_times_a_linear_factor_is_verified() -> None:
+    # exploration QA (Kepler brachistochrone): (u - 1)(1 + 2u^2 - 2u^3) = 0 was refused as not verified because the
+    # product of the complex roots was compared with the tolerance at 15 digits. Real root of 2u^3 - 2u^2 - 1 from
+    # Cardano by hand: u = 1/3 + c + 1/(9c), c = (31/108 + sqrt(105)/36)^(1/3) = 1.2971565081774...
+    r = solve("(u - 1)(1 + 2u^2 - 2u^3) = 0", "u")
+    assert r.status is Status.OK and r.verification and r.verification.vieta_holds
+    c = (31 / 108 + 105**0.5 / 36) ** (1 / 3)
+    real = sorted(float(x.numeric) for x in r.roots if x.real)
+    assert real == pytest.approx([1.0, 1 / 3 + c + 1 / (9 * c)], abs=1e-12)
+
+
+def test_wrong_twin_a_perturbed_root_still_fails_vieta(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sympy as sp
+
+    real_nroots = sp.Poly.nroots
+
+    def nudged(self, *a, **k):  # type: ignore[no-untyped-def]
+        roots = real_nroots(self, *a, **k)
+        return [roots[0] + sp.Float("1e-18"), *roots[1:]] if self.degree() == 3 else roots
+
+    monkeypatch.setattr(sp.Poly, "nroots", nudged)
+    r = solve("(u - 1)(1 + 2u^2 - 2u^3) = 0", "u")
+    assert r.status is Status.NOT_VERIFIED and not r.roots

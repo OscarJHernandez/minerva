@@ -83,6 +83,24 @@ has them in its own form. Missing values are asked for (`conditions_not_satisfie
   The result is a list of **facts**: a certified negative direction proves the path is not a weak minimum, and
   the absence of one proves nothing. Sufficient conditions (strengthened Legendre, no conjugate points) are listed
   as not established. Nothing in the result type says a path is a minimum.
+* **first_integrals**: the energy (Beltrami) integral `H = Σ x_i' ∂L/∂x_i' - L` of an integrand that does not
+  depend on the variable, and the momentum `∂L/∂x_i'` of each function absent from the integrand. In this
+  package's convention `EL_i = ∂L/∂x_i - D ∂L/∂x_i'`, so `D H = -Σ x_i' EL_i` and `D p_i = -EL_i` for a cyclic
+  function. A quantity is shown only if that identity holds numerically (derivative of the claimed quantity along
+  random polynomial paths, at 50 digits, against the value the Euler-Lagrange expressions dictate); the symbolic
+  zero test is reported apart. Wording: constant along every solution of the Euler-Lagrange equations, not along
+  arbitrary paths. First-order integrands only (`first_integrals_higher_order`); an empty list means "none of the
+  two kinds searched", never "none exists". Where the integrand is not real near zero the numerical paths are
+  shifted by a constant (stated in the result).
+* **Constraints** (`first`, `second`, `first_integrals`, `analyze`): `integral_constraints` (`∫G dt`, constant
+  multiplier) and `pointwise_constraints` (holonomic `g(x, t) = 0`, multiplier function `λ(t)`, which becomes one
+  more unknown whose Euler-Lagrange equation is the constraint). Minerva forms `L + Σ λ_k G_k + Σ λ_j(t) g_j`,
+  verifies the first variation of that augmented action like any other, states that stationarity is a necessary
+  condition under a normality condition it does not check, and never solves for a multiplier or uses a prescribed
+  value of `∫G`. Refusals: `multiplier_name_clash`, `nonholonomic_constraint_unsupported`,
+  `constraints_unsupported_for_action` (numerical actions), `second_variation_with_pointwise_constraints`. The
+  second variation of an integral-constrained problem is that of the augmented functional, not restricted to
+  perturbations that keep the constraints.
 
 ## Limits
 

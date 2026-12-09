@@ -341,3 +341,47 @@ def test_a_null_lagrangian_goes_through_the_whole_action(engine: Engine) -> None
     assert r.first.null_lagrangian and r.first.equations[0].expression_latex == "0"
     assert r.first.stationarity_latex == []  # nothing interior to satisfy
     assert r.first.verification.symbolic_zero is False  # a second derivation route is not a proof
+
+
+def test_a_speed_under_a_root_with_parameters_is_not_rejected() -> None:
+    # exploration QA (inverse-square brachistochrone in polar form): `simplify` missed the zero between the tidied
+    # stepwise Euler-Lagrange expression and the closed form, and the tool answered not_verified
+    p = problem(
+        r"\frac{\sqrt{\dot{x}^2+x^2}}{\sqrt{v^2+2\mu\cdot\left(\frac1x-\frac1R\right)}}",
+        assumptions={"mu": ["positive"], "v": ["nonnegative"]},
+    )
+    d = first_variation(p)
+    x0, x1, x2 = p.jets.u[0][:3]
+    L = sp.sqrt(x1**2 + x0**2) / sp.sqrt(
+        sp.Symbol("v") ** 2 + 2 * sp.Symbol("mu", positive=True) * (1 / x0 - 1 / sp.Symbol("R"))
+    )
+    # independent: SymPy's euler_equations on the same integrand as a function of t
+    t = p.variable
+    f = sp.Function("f")(t)
+    Lf = L.subs({x0: f, x1: f.diff(t)}, simultaneous=True)
+    (eq,) = sp.euler_equations(Lf, f, t)
+    reference = eq.lhs.subs({f.diff(t, 2): x2, f.diff(t): x1}).subs(f, x0)
+    point = {x0: sp.Rational(7, 5), x1: sp.Rational(-1, 3), x2: sp.Rational(2, 7)}
+    values = {"v": sp.Rational(1, 2), "mu": 3, "R": 5}
+
+    def at(e: sp.Expr) -> sp.Expr:
+        e = e.subs(point)
+        return sp.N(e.subs({s: values[s.name] for s in e.free_symbols if s.name in values}), 30)
+
+    a, b = at(d.euler[0]), at(reference)
+    assert abs(a - b) < 1e-25 * max(1, abs(b))
+
+
+def test_wrong_twin_a_stepwise_route_off_by_a_term_is_still_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from minerva_engine.variational import firstvar
+
+    real = firstvar.closed_euler
+    monkeypatch.setattr(
+        firstvar,
+        "closed_euler",
+        lambda jets, L, i: real(jets, L, i) + sp.Rational(1, 10**6) * jets.u[i][0],
+    )
+    with pytest.raises(firstvar.VariationError):
+        first_variation(problem(r"\frac{m}{2}\dot{x}^2 - \frac{k}{2}x^2"))

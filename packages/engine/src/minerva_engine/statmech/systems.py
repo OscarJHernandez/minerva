@@ -348,7 +348,9 @@ def fill_dos(problem: Problem, s: DosSystem) -> set[sp.Symbol]:
                 "the integral of E^k rho(E) exp(-beta E) converges only under conditions your "
                 "assumptions do not imply; declare them and try again",
             )
-        if res.status is Status.NOT_VERIFIED:
+        if res.status is Status.NOT_VERIFIED and not (
+            res.improper is not None and res.improper.verdict == "diverges"
+        ):
             raise Refusal(
                 "verification_failed",
                 "an integral of the density of states could not be verified by quadrature",
@@ -536,7 +538,9 @@ def fill_classical(problem: Problem, s: ClassicalSystem) -> set[sp.Symbol]:
                 f"the integral over {v.name} converges only under conditions your assumptions do "
                 "not imply; declare them and try again",
             )
-        if res.status is Status.NOT_VERIFIED:
+        if res.status is Status.NOT_VERIFIED and not (
+            res.improper is not None and res.improper.verdict == "diverges"
+        ):
             raise Refusal(
                 "verification_failed",
                 f"the integral over {v.name} could not be verified by quadrature",

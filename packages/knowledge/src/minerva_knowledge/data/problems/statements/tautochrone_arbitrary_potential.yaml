@@ -1,0 +1,57 @@
+id: tautochrone_arbitrary_potential
+title: Equal-time descent in a given conservative field
+area: Calculus of variations / inverse problems
+kind: generalization
+summary: Given a smooth potential in the plane, construct a curve through a point on which every release
+  reaches that point in the same time.
+objective: Let $U(x,y)$ be a given smooth potential energy per unit mass. Find, when they exist, planar
+  curves through a point $P_0$ such that a bead released from rest at any point of the curve within some
+  range reaches $P_0$ in the same time $T_0$, $P_0$ being the point of the curve where $U$ is least.
+setting: A bead of unit mass slides without friction along a curve $\mathcal C$ in a plane where the only
+  force other than the normal reaction is $-\nabla U$, with $U$ smooth and $\nabla U(P_0)\neq0$.
+assumptions:
+- id: field
+  text: The force is conservative, $F=-\nabla U$, with $U$ independent of time and velocity.
+  alternatives:
+  - a non-conservative positional force
+  - a velocity-dependent force
+- id: friction
+  text: No friction.
+  alternatives:
+  - friction proportional to speed
+definitions:
+- $s$ is arclength along $\mathcal C$ from $P_0$, on one side.
+- $\mathbf t(s)$ is the unit tangent.
+constraints:
+- $\mathcal C$ is a regular $C^1$ arc; $U$ restricted to $\mathcal C$ is least at $P_0$ and increases
+  with $s$.
+- The release range is $0<s\le s_{\max}$; $s_{\max}$ is part of the answer.
+questions:
+- How does the descent time from release point $s_1$ depend on the curve?
+- Which curves make the descent time independent of the release point? What system of ODEs results, and
+  with what initial data?
+- Where can the construction fail or become non-unique?
+- Check the construction on uniform gravity.
+generalizations:
+- title: Velocity-dependent friction
+  change: Add a friction force proportional to velocity.
+  caution: The one-dimensional reduction used for conservative forces is lost; existence and construction
+    are in the research literature and not covered here.
+- title: Two-sided curves
+  change: Require the property from both sides.
+  caution: Two arcs with the property must join at $P_0$ with a common tangent; this is an extra condition
+    that may fail.
+references:
+- gomez2008
+- siboni2026
+n_hints: 4
+aliases:
+- tautochrone in a conservative field
+- tautochrone arbitrary potential
+- tautochrone in an arbitrary potential
+- tautochrone in a potential
+- tautochrone in a general potential
+- tautochrone in a force field
+- general tautochrone
+- generalized tautochrone
+- generalised tautochrone

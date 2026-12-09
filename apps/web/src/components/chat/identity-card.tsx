@@ -1,3 +1,4 @@
+import { CertifiedLine } from "./certified-line";
 import { CopyMath as Math } from "@/components/copyable-math";
 import type { IdentityReport } from "@/lib/chat-types";
 import { PROBES_CUT_SHORT, StatusPill } from "../result-panel";
@@ -105,6 +106,7 @@ export function IdentityCard({ report }: { report: IdentityReport }) {
               ? "An exact assignment of the listed values; nothing is claimed for other values."
               : `An exact point, checked at 60 and 120 digits (a ${cx.probe} probe).`}
           </p>
+          <CertifiedLine certified={cx.certified} />
         </div>
       )}
     </section>

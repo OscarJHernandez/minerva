@@ -1,0 +1,53 @@
+id: inverse_lagrangian_problem
+title: Does a given equation of motion come from a Lagrangian?
+area: Classical mechanics / inverse problems
+kind: open_ended
+summary: Decide whether a given second-order system is the Euler-Lagrange system of some Lagrangian.
+objective: For a given second-order system $\ddot q^i=f^i(t,q,\dot q)$, decide whether there is a Lagrangian
+  $L(t,q,\dot q)$ and an invertible matrix $g_{ij}(t,q,\dot q)$ such that $g_{ij}(\ddot q^j-f^j)$ equals
+  the Euler-Lagrange expressions of $L$.
+setting: 'Instances: (a) one degree of freedom, $\ddot x=-\gamma\dot x-\omega^2x$ ($\gamma,\omega>0$);
+  (b) two degrees of freedom, $\ddot x=\Omega\dot y,\ \ddot y=-\Omega\dot x$; (c) your own choice.'
+assumptions:
+- id: form
+  text: The equations are second order and solved for the accelerations.
+  alternatives:
+  - a first-order system
+  - a higher-order system
+- id: lagrangian
+  text: The Lagrangian may depend on $t$, $q$, $\dot q$; the multiplier $g$ may as well.
+  alternatives:
+  - a multiplier that must be constant
+  - a Lagrangian required to be independent of time
+definitions:
+- The Euler-Lagrange expression is $E_i(L)=\dfrac{d}{dt}\dfrac{\partial L}{\partial\dot q^i}-\dfrac{\partial
+  L}{\partial q^i}$.
+- The system is variational (with multiplier $g$) if $g_{ij}(\ddot q^j-f^j)=E_i(L)$ for some $L$.
+constraints:
+- $g_{ij}$ is smooth and invertible on the region of interest.
+- Results are local unless stated.
+questions:
+- What conditions must $g_{ij}$ satisfy in order for such an $L$ to exist? Express them in terms of derivatives
+  of $g$ and $f$.
+- Apply them to instances (a) and (b) and find $L$ when it exists. Is the multiplier unique?
+- What changes if $L$ must not depend on $t$, or $g$ must be constant?
+- What is known about the number of degrees of freedom for which the answer is always yes?
+generalizations:
+- title: Three or more degrees of freedom
+  change: Take $n\ge3$.
+  caution: 'There is no general guarantee: the conditions can be incompatible, and a complete classification
+    is not known in general.'
+- title: Nonlocal systems
+  change: Include memory (integro-differential) terms.
+  caution: The classical conditions no longer apply.
+references:
+- douglas1941
+n_hints: 4
+aliases:
+- inverse lagrangian problem
+- inverse problem of lagrangian mechanics
+- inverse problem of the calculus of variations
+- inverse problem lagrangian
+- existence of a lagrangian
+- does an equation of motion come from a lagrangian
+- helmholtz conditions

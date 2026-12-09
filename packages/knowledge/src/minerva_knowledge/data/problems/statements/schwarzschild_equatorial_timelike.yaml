@@ -1,0 +1,58 @@
+id: schwarzschild_equatorial_timelike
+title: Free fall around a non-rotating black hole
+area: General relativity
+kind: classical
+summary: 'Analyze equatorial free-fall orbits of a massive particle in the Schwarzschild geometry: circular
+  orbits, stability, precession.'
+objective: For a massive test particle moving freely in the equatorial plane of the Schwarzschild geometry,
+  reduce the motion to a one-dimensional problem, find all circular orbits and their stability, and describe
+  bound-orbit precession.
+setting: Units $G=c=1$. The metric in Schwarzschild coordinates is $ds^2=-\bigl(1-\tfrac{2M}{r}\bigr)dt^2+\bigl(1-\tfrac{2M}{r}\bigr)^{-1}dr^2+r^2\bigl(d\vartheta^2+\sin^2\vartheta\,d\varphi^2\bigr)$
+  for $r>2M$. A free massive particle follows a timelike geodesic, with proper time $\tau$ and four-velocity
+  $u=\dot x$ normalized by $g(u,u)=-1$. Take $\vartheta=\pi/2$.
+assumptions:
+- id: geometry
+  text: Exact Schwarzschild vacuum geometry, $r>2M$.
+  alternatives:
+  - a charged (Reissner-Nordstrom) black hole
+  - a rotating (Kerr) black hole
+- id: particle
+  text: 'A test particle: no backreaction and no spin or tidal structure.'
+  alternatives:
+  - a spinning particle
+  - a charged particle in an electric field
+definitions:
+- $E=(1-2M/r)\,\dot t$ and $L=r^2\dot\varphi$ are the conserved energy and angular momentum per unit mass
+  (dots denote $d/d\tau$).
+- A circular orbit has constant $r$.
+constraints:
+- $r>2M$ throughout.
+- The equatorial plane $\vartheta=\pi/2$ is consistent (a geodesic starting in it with $\dot\vartheta=0$
+  remains in it).
+questions:
+- Use the normalization of $u$ and the conserved quantities to obtain an equation for $\dot r$ only.
+- 'Find all circular orbits: the values of $E$ and $L$ as functions of the radius. For which radii do
+  they exist and which are stable?'
+- Which circular orbit is the innermost stable one, and what are its $E$ and $L$? What orbit separates
+  bound from unbound motion at $E=1$?
+- For a nearly circular orbit at large radius estimate the periapsis advance per orbit.
+generalizations:
+- title: Null geodesics
+  change: Take $g(u,u)=0$.
+  caution: A different set of orbits; the discussion above does not carry over.
+- title: Charged or spinning particle
+  change: Add a coupling to a field or to spin.
+  caution: The geodesic structure is lost; no result is claimed here.
+references: []
+n_hints: 4
+aliases:
+- schwarzschild orbits
+- orbits in schwarzschild
+- schwarzschild geodesics
+- schwarzschild black hole orbits
+- kepler orbits in schwarzschild
+- timelike geodesics in schwarzschild
+- equatorial orbits in schwarzschild
+- free fall around a black hole
+- relativistic kepler problem
+- kepler problem in general relativity

@@ -1,0 +1,51 @@
+id: dido_isoperimetric
+title: Largest enclosed area for a fixed perimeter
+area: Calculus of variations / geometry
+kind: classical
+summary: Among plane closed curves of a given length, find those enclosing the largest area.
+objective: Among simple closed plane curves of length $L$, find the curve(s) enclosing the greatest area.
+setting: 'Consider simple closed rectifiable curves in the plane of length $L>0$; $A[\gamma]$ is the area
+  they enclose. A second version has a straight shoreline: a curve of length $L$ with both endpoints on
+  a straight line, enclosing area with the line.'
+assumptions:
+- id: plane
+  text: The curve lies in the Euclidean plane.
+  alternatives:
+  - a sphere
+  - a plane with a position-dependent metric
+- id: curve
+  text: The curve is simple, closed, rectifiable (piecewise $C^1$ suffices for the stationarity analysis).
+  alternatives:
+  - a curve allowed to self-intersect, area counted with winding number
+definitions:
+- $A=\tfrac12\oint(x\,dy-y\,dx)$ (area by Green's theorem).
+- $L=\oint ds$.
+constraints:
+- $L$ is prescribed.
+- In the shoreline version the endpoints lie on a fixed line.
+questions:
+- What conditions characterize a maximizer?
+- Which curves satisfy them? Why does stationarity not by itself show a maximum exists?
+- What is the maximal area as a function of $L$?
+- Solve the shoreline version.
+generalizations:
+- title: Other geometries
+  change: Pose the problem on a sphere or on a plane with a prescribed length density.
+  caution: Existence of a maximizer and its shape are not given by the planar argument; closed-form answers
+    are not expected in general.
+- title: Non-simple curves
+  change: Count area with winding number.
+  caution: The maximum may differ and the stationarity analysis changes.
+references:
+- gelfandfomin1963
+n_hints: 4
+aliases:
+- dido
+- dido problem
+- problem of dido
+- queen dido problem
+- isoperimetric
+- isoperimetric problem
+- classical isoperimetric problem
+- largest area for a fixed perimeter
+- maximum area fixed perimeter

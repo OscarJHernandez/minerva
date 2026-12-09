@@ -1,0 +1,9 @@
+id: hamilton_jacobi_central
+hints:
+- The Hamiltonian is independent of $t$ and of $\varphi$. Write the HJ equation and say which parts of
+  $S$ are fixed by that.
+- Insert an additive separated ansatz in $r$, $\vartheta$, $\varphi$ and see which terms depend on which
+  variable.
+- The $\vartheta$ and $\varphi$ dependence can be isolated from $r$; the constant isolating them has a
+  mechanical meaning.
+- The trajectory follows from $\partial S/\partial(\text{constant})=\text{new constant}$.

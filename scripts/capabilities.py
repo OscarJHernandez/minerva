@@ -305,6 +305,46 @@ def run_inequality(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     )
 
 
+def run_equation_step(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    domain = spec.get("domain")
+    interval = spec.get("interval")
+    r = engine.check_equation_step(
+        spec["before"],
+        spec["after"],
+        spec["variable"],
+        domain,
+        DomainInterval(**interval) if interval else None,
+        spec.get("parameters") or {},
+        bool(spec.get("multiplicity", False)),
+        bool(spec.get("show_witness", False)),
+    )
+    inputs = [
+        {"label": "First equation", "source": spec["before"], "syntax": _syntax(spec)},
+        {"label": "Second equation", "source": spec["after"], "syntax": _syntax(spec)},
+    ]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.domain is not None:
+        shown = r.domain.interval_latex if r.domain.kind == "interval" else r.domain.kind
+        checks.append(f"domain (yours): {shown}")
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict.replace('_', ' ')}")
+    if r.reason:
+        checks.append(f"reason: {r.reason.replace('_', ' ')}")
+    for case in r.parameter_cases:
+        outputs.append({"label": case.verdict.replace("_", " "), "latex": case.condition_latex})
+    if r.witness is not None and r.witness.lost:
+        outputs.append(
+            {"label": "A solution of the first, not of the second", "latex": r.witness.lost}
+        )
+    if r.witness is not None and r.witness.introduced:
+        outputs.append(
+            {"label": "A solution of the second, not of the first", "latex": r.witness.introduced}
+        )
+    return _example(spec, r.status.value, inputs, outputs, checks, [r.message] if r.message else [])
+
+
 def run_time_derivative(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     r = engine.time_derivative(
         _expr(spec),
@@ -2215,13 +2255,39 @@ def run_integrate(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         spec.get("upper"),
         spec.get("strategy"),
         spec.get("parameter"),
+        kind=spec.get("kind"),
+        target=spec.get("target"),
+        bound_order=spec.get("bound_order"),
     )
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     notes: list[str] = []
-    if r.notation_latex and r.parameter is not None:
+    if r.given:
+        notes.append(
+            "Holds given " + ", ".join(f"${g.latex}$" for g in r.given) + " (your stated order)."
+        )
+    if r.improper is not None:
+        notes.append(
+            f"Convergence verdict: {r.improper.verdict.replace('_', ' ')}"
+            + (
+                f" (ordinary integral: {r.improper.ordinary_verdict.replace('_', ' ')})"
+                if r.improper.ordinary_verdict and r.improper.ordinary_verdict != r.improper.verdict
+                else ""
+            )
+            + "."
+        )
+    if r.claim_verdict:
+        notes.append(f"Claimed value: {r.claim_verdict.replace('_', ' ')}.")
+    if r.integral_kind == "principal_value" and r.result_latex:
+        outputs.append(
+            {
+                "label": "Cauchy principal value (not the value of the integral)",
+                "latex": r.result_latex,
+            }
+        )
+    elif r.notation_latex and r.parameter is not None:
         outputs.append({"label": "Taken", "latex": r.notation_latex})
-    if r.result_latex:
+    if r.result_latex and r.integral_kind != "principal_value":
         label = "Derivative" if r.parameter else "Value" if r.definite else "Antiderivative"
         outputs.append({"label": label, "latex": r.result_latex})
     if r.representation_latex:
@@ -2347,6 +2413,9 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
         "predictors",
         "intercept",
         "show",
+        "variable",
+        "lower",
+        "upper",
     )
     r = engine.numeric(NumericInput.model_validate({k: spec[k] for k in fields if k in spec}))
     inputs: list[dict[str, str]] = [{"label": "Action", "source": spec["action"]}]
@@ -2539,7 +2608,84 @@ def run_limit(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[s
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_integral_transform(
+    spec: dict[str, Any], engine: Engine, kb: KnowledgeBase
+) -> dict[str, Any]:
+    del kb
+    from minerva_engine import IntegralTransformInput
+
+    r = engine.integral_transform(
+        IntegralTransformInput(
+            action=spec["action"],
+            expression=spec["input"],
+            format=spec.get("format", "latex"),
+            variable=spec.get("variable"),
+            result_variable=spec.get("result_variable"),
+            order=spec.get("order"),
+            lower=spec.get("lower"),
+            second=spec.get("second"),
+            kind=spec.get("kind"),
+            assumptions=spec.get("assumptions", {}),
+            candidate=spec.get("candidate"),
+        )
+    )
+    inputs = [{"label": "Function", "source": spec["input"], "syntax": _syntax(spec)}]
+    if spec.get("candidate"):
+        inputs.append({"label": "Candidate", "source": spec["candidate"], "syntax": _syntax(spec)})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.result_latex:
+        outputs.append({"label": "Result", "latex": r.result_latex})
+    outputs.extend({"label": "Condition", "latex": c} for c in r.conditions_latex)
+    if r.verdict:
+        checks.append(f"verdict: {r.verdict}")
+    if r.verification and r.verification.passed:
+        checks.append(
+            f"quadrature at {r.verification.numeric_points} points, max relative difference "
+            f"{r.verification.max_rel_error}"
+        )
+    return _example(spec, r.status.value, inputs, outputs, checks, [r.message, *r.notes])
+
+
+def run_curve_motion(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine import CurveMotionInput
+
+    request = CurveMotionInput(**spec["request"])
+    r = engine.curve_motion(request)
+    syntax = request.format
+    inputs: list[dict[str, str]] = [
+        {"label": "Coordinates", "source": ", ".join(request.coordinates), "syntax": "text"}
+    ]
+    for name, source in (request.curve or {}).items():
+        inputs.append({"label": f"Curve: {name}", "source": source, "syntax": syntax})
+    if request.potential:
+        inputs.append({"label": "Potential V", "source": request.potential, "syntax": syntax})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    if r.status.value == "ok":
+        for e in r.times:
+            outputs.append(
+                {"label": f"T from {e.label or e.start}", "latex": "T \\approx " + e.value[:12]}
+            )
+        if r.representation_latex:
+            outputs.append(
+                {"label": "Formulation (not evaluated)", "latex": r.representation_latex}
+            )
+    for c in r.checks:
+        if c.passed:
+            checks.append(f"{c.name.replace('_', ' ')}: passed")
+    notes = [r.message]
+    if r.verdict:
+        notes.append(f"verdict: {r.verdict}")
+    if r.reason:
+        notes.append(f"reason: {r.reason}")
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 RUNNERS = {
+    "curve_motion": run_curve_motion,
+    "integral_transform": run_integral_transform,
     "algebraic": run_algebraic,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
@@ -2548,6 +2694,7 @@ RUNNERS = {
     "simplify": run_simplify,
     "identity": run_identity,
     "inequality": run_inequality,
+    "equation_step": run_equation_step,
     "differentiate": run_differentiate,
     "time_derivative": run_time_derivative,
     "expand_motion": run_expand_motion,

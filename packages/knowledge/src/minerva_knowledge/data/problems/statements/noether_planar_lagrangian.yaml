@@ -1,0 +1,53 @@
+id: noether_planar_lagrangian
+title: Symmetries and conserved quantities of a planar Lagrangian
+area: Classical mechanics / symmetries
+kind: open_ended
+summary: Find the symmetries of a given planar Lagrangian and the conserved quantities they generate.
+objective: For the Lagrangian $L=\tfrac12(\dot x^2+\dot y^2)-\tfrac12\omega^2(x^2+y^2)$, find the continuous
+  symmetries of the action and the conserved quantities they give, stating clearly the class of transformations
+  you allow.
+setting: A particle of unit mass moves in the plane with the Lagrangian above, $\omega>0$ constant.
+assumptions:
+- id: lagrangian
+  text: $L$ is time-independent and given as above.
+  alternatives:
+  - a Lagrangian with an anisotropic frequency
+  - a time-dependent Lagrangian
+- id: class
+  text: A symmetry is an infinitesimal transformation under which $L$ changes by a total time derivative
+    on the solutions or identically.
+  alternatives:
+  - transformations that also act on time
+  - transformations that leave the equations of motion but not the Lagrangian invariant up to total derivative
+definitions:
+- A conserved quantity is a function $Q(x,y,\dot x,\dot y)$ with $dQ/dt=0$ on solutions.
+- Functionally independent quantities are those whose differentials are linearly independent at generic
+  points.
+constraints:
+- State whether the transformations may depend on velocities.
+- Quantities obtained from a symmetry are defined up to an additive constant.
+questions:
+- Which obvious symmetries does $L$ have, and what do they conserve?
+- Are there further symmetries? State the class of transformations you allow, and find them.
+- How many functionally independent conserved quantities exist, and is there an algebraic relation among
+  them?
+- What do the answers say about the shapes of orbits?
+generalizations:
+- title: Anisotropic frequencies
+  change: Take $\omega_x\ne\omega_y$.
+  caution: Extra conserved quantities exist only when the frequencies are commensurate; for incommensurate
+    ones the functionally independent integrals are not all polynomial.
+- title: Added anharmonic term
+  change: Add $-\lambda(x^2+y^2)^2$.
+  caution: Rotational symmetry survives but the extra symmetries generally do not; do not assume they
+    persist.
+references:
+- tong_classical
+- noether1918
+n_hints: 4
+aliases:
+- noether planar lagrangian
+- noether theorem planar lagrangian
+- symmetries of a planar lagrangian
+- conserved quantities of a planar lagrangian
+- noether symmetries planar lagrangian

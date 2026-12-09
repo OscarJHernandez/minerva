@@ -119,3 +119,23 @@ def check_alternatives(case: EvalCase, ctx: ToolContext) -> list[str]:
             for p in card_meets(alternative.expect_card, card, output.status)
         ]
     return problems
+
+
+def check_scope(case: EvalCase) -> list[str]:
+    """Scope cases name tools and actions: each must exist, or the case could never fail (a typo is silence)."""
+    from ..exploration_tools import ExplorationArgs
+    from ..tools import TOOLS
+
+    actions = set(ExplorationArgs.model_fields["action"].annotation.__args__)  # type: ignore[union-attr]
+    problems: list[str] = []
+    for rule in [*case.forbidden_tools, *case.required_tools]:
+        if rule.tool not in TOOLS:
+            problems.append(f"scope rule names an unknown tool {rule.tool!r}")
+        elif rule.tool == "classic_problem" and rule.action not in (None, *actions):
+            problems.append(f"scope rule names an unknown action {rule.action!r}")
+    if case.expect_refusal_code is not None:
+        from minerva_engine.notation.models import InputCode
+
+        if case.expect_refusal_code not in {c.value for c in InputCode}:
+            problems.append(f"unknown refusal code {case.expect_refusal_code!r}")
+    return problems

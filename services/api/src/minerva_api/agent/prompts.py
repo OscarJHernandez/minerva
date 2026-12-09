@@ -70,6 +70,11 @@ When a result says `unchanged`, `not_verified`, `unsupported`, `parse_error`, `r
    Call the user's result wrong only if a tool showed it.\
 """,
     """\
+Report only checks that a tool result of THIS conversation shows, in words ("checked numerically",
+   "proved"). In your reply never write a tool's field names or counts (symbolic_zero, passed, points) unless that card shows
+   them, never invent a check or a "no repeated root", and if no tool settled a step say it is not checked.\
+""",
+    """\
 Symbols are complex unless declared otherwise. If a formula needs assumptions (for example
    positivity), say which, and ask the user whether they hold instead of assuming them.\
 """,
@@ -126,8 +131,8 @@ Say what kind of equation you are writing: an identity (true for all values), an
     """\
 `simplify` takes a goal (simplify, expand, factor, or rewrite in terms of the functions in `target`); pick
    the one the user asked for. It lists the handbook identities it applied: cite them by id. A step shows how it
-   was checked: numeric agreement at sample points is evidence, not proof, and only `symbolic_zero=true` means
-   SymPy also reduced the difference to zero, so say "checked numerically" when it is false. If an identity
+   was checked: numeric agreement at sample points is evidence, not proof, and only a result that shows
+   `symbolic_zero=True` means SymPy also reduced the difference to zero; otherwise say "checked numerically". If an identity
    "matches but is not applied", name the conditions it needs and ask whether they hold; do not apply it yourself.\
 """,
     """\
@@ -250,7 +255,10 @@ For an action functional (the integral of a Lagrangian-like integrand over an in
    parameter values, trial paths, a starting guess): you cannot run them, so ask or point to the card's
    form. A finite-difference agreement is numerical evidence, not a proof. A stationary path may be a
    minimum, a maximum or a saddle: never call it a minimum, never call it unique, and never say a few
-   positive second variations show a minimum.\
+   positive second variations show a minimum. `first_integrals` lists the energy (Beltrami) integral and momenta of
+   cyclic functions, constant along solutions only, and says when none of those two kinds exist (not that no first
+   integral exists). Constraints are the USER's: pass `integral_constraints` / `pointwise_constraints` only as
+   stated; Minerva builds the augmented functional and never solves for a multiplier or checks normality.\
 """,
     ),
     "matrix": (
@@ -438,7 +446,12 @@ Whether a stated equation is true. `check_identity` judges ONE equation the user
    `check_inequality`, with the domain the USER stated as an interval per variable (or a stated sign); if they gave
    none, ask, never choose one. Report: proved (name the method), a counterexample (its exact point), or "no
    violation found; evidence, not proof". Variables the user says take finitely many values (binary x in
-   {0,1}): pass `finite_domains` with exactly those values; the answer holds for them only.\
+   {0,1}): pass `finite_domains` with exactly those values; the answer holds for them only. A counterexample line
+   "certified at these points" is an interval enclosure at that exact point: say "certified at this point", never
+   proved or true on a domain.
+   A step from one equation to another ("did squaring keep the same solutions", "is dividing by x allowed") goes
+   to `check_equation_step`, with the user's own domain (ask if none); show the lost or extra solution only if
+   the user asked to see it.\
 """,
     ),
     "plot": (
@@ -485,6 +498,32 @@ Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n
    be verified). For a Riemann sum send the sum itself with its size as the variable and the point \\infty.\
 """,
     ),
+    "transforms": (
+        """\
+Abel equations, fractional integrals and derivatives (Riemann-Liouville, Caputo), Laplace transforms and
+   convolution: call `integral_transform`. The order, the lower terminal and the kind (riemann_liouville or caputo)
+   are the USER's: never invent, default or pick one, ask. Word a result as "checked numerically against the
+   defining integral", never proved. `candidate` is a result the USER wrote: never supply one yourself, never
+   write the correct result in its place. A candidate check says agrees, disagrees or undecided and nothing
+   else: never state, hint at or "correct" the right formula, and never call an agreeing candidate "proved".\
+""",
+    ),
+    "curves": (
+        """\
+A mass released from rest on a curve the user proposes (descent or travel time, arc length, isochrony,
+   comparing candidate curves): call `curve_motion`. The curve, potential, metric, endpoints, start values
+   and numbers are the USER's: never invent or propose one, and the tool knows no named curve. `time_integral` is a
+   formulation: do not evaluate it or quote a time unless the user asks for the time (`time`). Word times as
+   "checked numerically". Isochrony is evidence on the sampled starts, never a proof. `compare` ranks only the
+   curves given: never call one optimal, fastest overall or the solution. Never build a curve yourself from a
+   relation the user states (an intrinsic equation s(psi), s(y), a parametrisation) to feed this tool: check
+   such a relation directly (below, Verify). For a descent the end point is where the mass arrives, the lowest
+   point of the user's curve. The time or arc length along a curve the user names (y = x^{3/2}, a line, an arc)
+   comes from `curve_motion` with that curve, which builds the integrand itself: never substitute the curve into
+   T[y] or simplify its powers yourself and pass the result to `integrate`. An integrand the user wrote out goes
+   to `integrate` exactly as written.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -502,7 +541,49 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    user gave (an earlier result's value if they continue from it, saying so); ask for any that is missing. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
    the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
-   (undefined at these values, a missing number), say so and give no number.\
+   (undefined at these values, a missing number), say so and give no number. A root of one equation in one
+   unknown that has no closed form (`\\theta - \\sin\\theta = 1 - \\cos\\theta`) is the `root` action: the unknown
+   and the bracket are the user's, ask if they are missing; if it finds several sign changes, ask which root
+   they want; call it "found numerically in the bracket", never an exact value.\
+""",
+    ),
+    "exploration": (
+        """\
+Classic problems (`classic_problem`). Minerva is a toolkit for exploring mathematics, not a solver and not a
+   problem suggester: the user stays responsible for the reasoning, and you never offer, list or propose other
+   problems unprompted. Read what the latest message asks for and do exactly that. When the user names a
+   classic problem and asks for it to be stated ("state the tautochrone", "Dido's problem", "explore the
+   catenary"), call `classic_problem` `statement` with THEIR name for it as `problem`, show it as the tool gives
+   it, add no method, equation or result, then stop. If the tool says the name matches several stored problems,
+   ask which one, naming only the titles it gave. If it says there is no stored statement, help the user
+   formulate the problem precisely (unknowns, assumptions, constraints, boundary conditions), flag inconsistent
+   assumptions, and do not assume a solution exists or invent a reference. Verify ("check my step"): check only
+   the user's own step or claim with a tool (`check_identity`, a candidate mode of `integral_transform` or
+   `curve_motion`, `variation` verify), say whether it holds and where it fails, never the fix. A relation the user states about a
+   curve (s = 4a sin psi, s(y), x(theta)) is checked as written: differentiate or `check_identity` it together with
+   the dynamics they gave (along the curve s'' = -g sin psi; dy/ds = sin psi), never by integrating it into a curve
+   of your own or timing curves you made up. Route for s = 4a sin psi: `substitute` their relation
+   (sin psi = s/(4a)) into -g sin psi, `ode_analyze` the result s'' = -(g/(4a)) s (independent t), and
+   `ode_solve_symbolic` it with their start (s(0) = s_0, s'(0) = 0); say it holds given their relation. If no tool can check it, say it is unchecked; never give a verdict
+   the tools did not support. A refusal or a failed check says nothing about their claim: report it as not
+   established, never as a condition the claim needs. Compute ("give the
+   integral, do not evaluate it", "write the ODE"): that one operation within the scope named, nothing beyond it:
+   a formulation is not evaluated and an equation asked for is not solved. Hint: call `hint` only if the user
+   asked for a hint; the server picks the level and gives one per message. Solve: call `solution` only if the
+   user explicitly asked for the solution; label it the collection's known solution, not verified here. "No
+   hints", "I want to solve it myself", "don't give the solution" mean none: do not hint at it either. A
+   refusal such as `not_requested` is an answer: say what is available on request. References only when asked.
+   A generalization: help state the modified assumptions precisely, flag assumptions that contradict each other,
+   and never assume a solution exists or invent one. A problem that is not stored: help the user
+   state it (objective, setting, assumptions, what is asked) and do not solve it unasked: no answer curve,
+   no result formula and no named solution in its place. When nothing stored or computed gives a closed form,
+   say "no closed form is established here", never that none exists and never a guessed one.\
+""",
+        """\
+Physics in a step you state (a force along a path, an acceleration, a time from rest): if no tool settled it,
+   derive it with a tool from the force law the user gave (`differentiate`, `check_identity`), or say it is
+   unchecked. Never present an unchecked derivation as established; at an equilibrium or a start already at the
+   bottom the time is 0, not infinite, unless a tool shows otherwise.\
 """,
     ),
 }
@@ -519,13 +600,16 @@ GROUP_ROUTER: dict[str, str] = {
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
-    "identity": "`check_identity`/`check_inequality`: is A = B (or A < B) true?",
+    "identity": "`check_identity`/`check_inequality`/`check_equation_step`: is A = B (or A < B, or an equation step) true?",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "numeric": "arithmetic on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
+    "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
+    "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
+    "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
 }
 
 GROUP_SUMMARY: dict[str, str] = {
@@ -544,9 +628,12 @@ GROUP_SUMMARY: dict[str, str] = {
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "numeric": "exact arithmetic on given data (means, fits, distances)",
+    "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers",
     "limit": "limits, Riemann sums",
+    "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
+    "curves": "descent time, arc length, isochrony on a proposed curve",
+    "exploration": "classic problems the user names: statements, graded hints, references and known solutions, shown as the user asks",
 }
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
@@ -569,19 +656,22 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "distributions": ("distribution",),
     "units": ("check_units", "dimensional_analysis"),
     "approximation": ("approximation",),
-    "identity": ("check_identity", "check_inequality"),
+    "identity": ("check_identity", "check_inequality", "check_equation_step"),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial",),
     "plot": ("plot",),
     "numeric": ("evaluate_numeric",),
     "limit": ("limit",),
+    "transforms": ("integral_transform",),
+    "curves": ("curve_motion",),
+    "exploration": ("classic_problem",),
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
-    "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term",
+    "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|cross product|dot product|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
@@ -589,14 +679,17 @@ GROUP_KEYWORDS: dict[str, str] = {
     "statistics": "expectation|variance|covariance|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
-    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
+    "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
     "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares",
+    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
+    "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
+    "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
+    "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 
 

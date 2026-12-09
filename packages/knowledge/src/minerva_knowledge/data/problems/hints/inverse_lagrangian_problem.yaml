@@ -1,0 +1,9 @@
+id: inverse_lagrangian_problem
+hints:
+- 'The multiplier $g$ and the Lagrangian are tied by two kinds of conditions: a symmetry condition and
+  an exactness condition. Write the Euler-Lagrange expression in terms of second derivatives of $L$.'
+- For one degree of freedom write the condition on the multiplier as a first-order PDE in $(t,x,\dot x)$
+  and look for a particular solution.
+- For the damped oscillator try a multiplier that depends on $t$ only.
+- For instance (b) try a constant multiplier and a Lagrangian that is quadratic in $\dot q$ and linear
+  in $q$ in the cross terms.

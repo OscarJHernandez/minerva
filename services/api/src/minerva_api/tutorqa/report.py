@@ -279,7 +279,14 @@ def _trends(history: Sequence[dict[str, Any]], entries: Sequence[dict[str, Any]]
     out = ["## Over time", ""]
     any_rows = False
     for entry in entries:
-        series = [h for h in history if h.get("backend") == entry["backend"]][-8:]
+        series = [
+            h
+            for h in history
+            if h.get("backend") == entry["backend"]
+            and h.get("mode", "tutor")
+            == entry.get("mode", "tutor")  # explore/assist runs are not a trend
+            and "solve_rate" in (h.get("overall") or {})
+        ][-8:]
         if len(series) < 2:
             continue
         any_rows = True

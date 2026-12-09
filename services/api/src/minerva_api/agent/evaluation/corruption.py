@@ -36,7 +36,7 @@ from typing import Any
 
 from minerva_engine.notation.models import Normalization
 from minerva_engine.notation.names import spell_as_command
-from minerva_engine.notation.transport import DAMAGE
+from minerva_engine.notation.transport import DAMAGE, control_escapes
 
 from ..arguments import repair_arguments
 from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, map_names, prepare_arguments
@@ -65,6 +65,9 @@ EXEMPT: dict[str, str] = {
     "effective_potential": "its inputs are a metric grid and role names, not a formula string; the metric cells go through the geometry parser, corrupted by tests of its own",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",
     "load_tools": "takes group names, no mathematics",
+    "classic_problem": "takes a problem id and a closed action, no formula; what it discloses is gated by the server from the user's own messages (test_scope.py)",
+    "integral_transform": "no benchmark case yet; its function field `latex` goes through the same cleaning and LaTeX parser as `limit`, and its order, terminal and kind are the user's numbers and closed names, refused with a typed reason when missing or unreadable (test_integral_transform_tool.py); `candidate` and `second` are read by the engine's own strict parser and a damaged one is refused as `candidate_unreadable`, never read as another formula",
+    "curve_motion": "no benchmark case yet; its inputs are a coordinate list, a curve mapping, a metric grid and entries in text or LaTeX that the engine's own strict parser reads, and a damaged entry is refused with a typed reason (`unreadable_input`, `curve_incomplete`), never read as another curve (test_curve_motion_tool.py)",
     "solve_recurrence": "no benchmark case yet; its equation field is LaTeX read through the same transport cleaning and Builder as `isolate_variable`, and its conditions are refused with a typed code when unreadable",
     "search_invariants": "no benchmark case yet; shares the Lagrangian reader with analyze_lagrangian",
     "sums": "no benchmark case yet; shares the parser with expectation",
@@ -150,6 +153,15 @@ def _latex_greek_names(tool: str, arguments: Arguments) -> Arguments | None:
     """A Greek declared name written as the LaTeX command (`nu` -> `\\nu`, `theta_1` -> `\\theta_{1}`) in a field
     that holds a bare name. The inverse of `names.read_command_name`, which `mathinput` applies to those fields."""
     out, changes = map_names(arguments, spell_as_command)
+    return out if changes else None
+
+
+def _control_escape_names(tool: str, arguments: Arguments) -> Arguments | None:
+    """A Greek declared name written as the LaTeX command with one backslash in JSON (`theta` -> TAB + `heta`).
+    The inverse of the control-character restoration `mathinput` applies before `names.read_command_name`."""
+    out, changes = map_names(
+        arguments, lambda name: control_escapes(spell_as_command(name) or name)
+    )
     return out if changes else None
 
 
@@ -416,6 +428,7 @@ OPERATORS: dict[str, Operator] = {
     "syntax:transpose_attribute": _transpose_attribute,
     "syntax:identity_symbol": _identity_symbol,
     "names:latex_greek": _latex_greek_names,
+    "names:control_escape": _control_escape_names,
     "shape:assignment_prefix": _assignment,
     "shape:list_as_string": _list_as_string,
     "shape:json_as_string": _json_as_string,

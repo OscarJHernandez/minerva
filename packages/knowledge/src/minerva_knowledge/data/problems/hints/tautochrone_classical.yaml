@@ -1,0 +1,13 @@
+id: tautochrone_classical
+hints:
+- The constraint force is perpendicular to the motion and does nothing. What single quantity then fixes the
+  speed at each point of the curve?
+- Write the time as an integral along the curve, then change the integration variable from arclength to height.
+  The unknown function appears inside the integral; what kind of integral relation between $T(h)$ and $s'(y)$
+  results?
+- Ask that the descent time be the same for every release height $h$. The relation from the previous step is
+  then an integral equation of a classical type that carries Abel's name. Find how such an equation is inverted
+  and apply it to the unknown $s'(y)$; check the result by putting it back into the time integral.
+- 'With $s$ as a function of height in hand, describe the curve by the angle $\psi$ of its tangent with the
+  horizontal: $dy=\sin\psi\,ds$ and $dx=\cos\psi\,ds$. Use your $s(y)$ to see how $\psi$ and $s$ are tied together,
+  then integrate for $x$ and $y$ and fix the free constant from the required time $T_0$.'

@@ -1,0 +1,29 @@
+id: geodesics_torus_of_revolution
+summary: A Clairaut-type integral $(R+r\cos v)\cos\psi=c$ reduces geodesics to quadratures; all meridians
+  and the parallels $v=0,\pi$ are geodesics; the outer equator is stable, the inner one is not.
+key_results:
+- $ds^2=r^2dv^2+(R+r\cos v)^2du^2$.
+- 'Conserved: $(R+r\cos v)^2\dot u=c$ (arclength parametrization) $\iff(R+r\cos v)\cos\psi=c$.'
+- '$\dot v^2=\dfrac{1}{r^2}\Bigl(1-\dfrac{c^2}{(R+r\cos v)^2}\Bigr)$: turning points where $R+r\cos v=|c|$.'
+- 'Geodesics: all meridians; the parallels $v=0$ (outer equator, radius $R+r$) and $v=\pi$ (inner equator,
+  radius $R-r$) only (parallels at other $v$ are not, since the parallel radius is not stationary there).'
+- 'Outer equator stable: for $R-r<|c|<R+r$ the geodesic stays in the band $R+r\cos v\ge|c|$ around $v=0$
+  and oscillates. Inner equator unstable: for $|c|<R-r$ the geodesic crosses all values of $v$.'
+conditions:
+- $R>r>0$, geodesics of the induced metric.
+method: Symmetry (Clairaut integral) and reduction to a one-dimensional problem for $v$.
+sources: []
+verified_by:
+- '`geometry` quantity `geodesic_constants` for the metric $\mathrm{diag}(r^2,(R+r\cos v)^2)$.'
+- '`check_identity`: $\dot v^2$ expression from normalization $r^2\dot v^2+(R+r\cos v)^2\dot u^2=1$.'
+- '`geometry` Christoffel symbols to confirm that $v=0,\pi$ satisfy the geodesic equation.'
+notes:
+- No source locator verified; the stability description is standard and was derived by hand from the $\dot
+  v$ equation.
+markers:
+- pattern: Clairaut
+  first_allowed: 3
+- pattern: outer equator|inner equator
+  first_allowed: solution
+- pattern: \\cos\\psi
+  first_allowed: 2

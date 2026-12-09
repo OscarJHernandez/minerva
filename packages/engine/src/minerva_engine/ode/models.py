@@ -79,13 +79,14 @@ class OdeInput(BaseModel):
     unknowns: list[str] = Field(
         default_factory=list,
         max_length=MAX_EQUATIONS,
-        description="Names of the unknown functions, only if the notation does not make them clear.",
+        description="Names of the unknown functions, only if the notation does not make them clear. A Greek "
+        "name may be written `theta`, `\\theta` or the letter itself: all are the symbol theta.",
     )
     independent: str | None = Field(
         default=None,
         max_length=SYMBOL_NAME_MAX,
-        description="The independent variable (t, x, ...). Ask the user if the equation does not say; "
-        "never guess it.",
+        description="The independent variable (t, x, ...; a Greek name `theta`, `\\theta` or the letter is "
+        "the same symbol). Ask the user if the equation does not say; never guess it.",
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
@@ -459,8 +460,8 @@ class OdeNumericInput(OdeInput):
     parameters: dict[str, float] = Field(
         default_factory=dict,
         max_length=MAX_PARAMETERS,
-        description="The numerical value of every parameter. Ask the user; choose them only if the "
-        "user told you to choose.",
+        description="The numerical value of every parameter, keyed by name (a Greek name `theta`, `\\theta` "
+        "or the letter is the same symbol). Ask the user; choose them only if the user told you to choose.",
     )
     kind: Literal["ivp", "bvp"] = Field(
         default="ivp",

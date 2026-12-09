@@ -257,12 +257,31 @@ def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- integral transforms -----------------------------------------------------------------
+def op_integral_transform(payload: dict[str, Any]) -> dict[str, Any]:
+    from .integral_transform import IntegralTransformInput
+    from .integral_transform import integral_transform as run
+
+    return run(IntegralTransformInput(**payload["input"]), Limits(**payload["limits"])).model_dump(
+        mode="json"
+    )
+
+
 # --- limits ------------------------------------------------------------------------------
 def op_limit(payload: dict[str, Any]) -> dict[str, Any]:
     from .limit import LimitInput
     from .limit import limit as run
 
     return run(LimitInput(**payload["input"]), Limits(**payload["limits"])).model_dump(mode="json")
+
+
+# --- motion along a curve ----------------------------------------------------------------
+def op_curve_motion(payload: dict[str, Any]) -> dict[str, Any]:
+    from .curve_motion import CurveMotionInput, curve_motion
+
+    return curve_motion(
+        CurveMotionInput(**payload["input"]), Limits(**payload["limits"])
+    ).model_dump(mode="json")
 
 
 # --- differentiate ---------------------------------------------------------------------
@@ -455,6 +474,10 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         upper=payload.get("upper"),
         strategy=payload.get("strategy"),
         parameter=payload.get("parameter"),
+        kind=payload.get("kind"),
+        target=payload.get("target"),
+        verdict_only=bool(payload.get("verdict_only", False)),
+        bound_order=payload.get("bound_order"),
     )
     return result.model_dump(mode="json")
 
@@ -656,6 +679,13 @@ def op_check_identity(payload: dict[str, Any]) -> dict[str, Any]:
 # --- is a stated inequality true on the stated domain? --------------------------------
 def op_check_inequality(payload: dict[str, Any]) -> dict[str, Any]:
     from .inequality_check import op_check_inequality as run
+
+    return run(payload)
+
+
+# --- is the step from one equation to another valid on the stated domain? -----------------
+def op_check_equation_step(payload: dict[str, Any]) -> dict[str, Any]:
+    from .equation_step import op_check_equation_step as run
 
     return run(payload)
 
@@ -1053,6 +1083,7 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
 
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
+    "curve_motion": op_curve_motion,
     "simplify": op_simplify,
     "sums": op_sums,
     "expectation": op_expectation,
@@ -1067,11 +1098,13 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "check_claims": op_check_claims,
     "check_identity": op_check_identity,
     "check_inequality": op_check_inequality,
+    "check_equation_step": op_check_equation_step,
     "vector_calculus": op_vector_calculus,
     "read_formulas": op_read_formulas,
     "solve": op_solve,
     "algebraic": op_algebraic,
     "limit": op_limit,
+    "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,
     "time_derivative": op_time_derivative,
     "routh_reduce": op_routh_reduce,

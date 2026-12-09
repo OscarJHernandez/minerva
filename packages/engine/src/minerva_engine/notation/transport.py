@@ -122,6 +122,65 @@ def _unwrap(text: str, notes: list[Normalization]) -> str:
     return text
 
 
+# A model that writes a tool call as JSON with ONE backslash (`"\theta"`) makes the JSON parser read `\t` as a TAB,
+# `\f` as a form feed, `\b` as a backspace, `\r` as a carriage return and `\n` as a newline, so the formula
+# arrives as TAB + `heta`. The control character is restored to a backslash only when it, with the letters that
+# follow it up to the next non-letter, spells ONE command of this closed list (a longer or different run, or a
+# control character followed by anything else, is left exactly as before). TAB, form feed, backspace and
+# carriage return are never layout inside a formula, so they are restored for every listed command. A newline CAN
+# be layout (`a +` newline `u` is the symbol u; `\nu`, `\ne`, `\not` would be that symbol or a name), so only
+# commands that no name or symbol spells are listed for it (`\nabla`, `\neq`, `\notin`, `\nonumber`); `\nu`
+# and `\ne` stay untouched and the parser refuses them as before.
+_CONTROL_LETTER = {"\t": "t", "\f": "f", "\b": "b", "\r": "r", "\n": "n"}
+_CONTROL_NAME = {"\t": "TAB", "\f": "FF", "\b": "BS", "\r": "CR", "\n": "LF"}
+_CONTROL_COMMANDS: dict[str, frozenset[str]] = {
+    "\t": frozenset(
+        {
+            "theta",
+            "tau",
+            "times",
+            "text",
+            "textbf",
+            "tan",
+            "tanh",
+            "tfrac",
+            "tilde",
+            "top",
+            "triangle",
+        }
+    ),
+    "\f": frozenset({"frac", "forall", "flat"}),
+    "\b": frozenset(
+        {"beta", "bar", "boldsymbol", "binom", "begin", "bigg", "big", "bullet", "bot", "bmod"}
+    ),
+    "\r": frozenset({"rho", "right", "rangle", "rightarrow", "rfloor", "rceil", "rbrace"}),
+    "\n": frozenset({"nabla", "neq", "notin", "nonumber"}),
+}
+_CONTROL_RUN = re.compile(r"([\t\f\b\r\n])([A-Za-z]+)")
+_COMMAND_RUN = re.compile(r"(?<!\\)\\([tfbrn])([A-Za-z]+)")
+
+
+def restore_control_escapes(source: str) -> tuple[str, tuple[Normalization, ...]]:
+    """A control character that is a one-backslash command mangled by JSON (TAB + `heta`) restored to `\\theta`."""
+    if not any(c in source for c in _CONTROL_LETTER):
+        return source, ()
+    notes: dict[str, Normalization] = {}
+
+    def restore(match: re.Match[str]) -> str:
+        control, run = match.group(1), match.group(2)
+        command = _CONTROL_LETTER[control] + run
+        if command not in _CONTROL_COMMANDS[control]:
+            return match.group(0)
+        notes[command] = _note(
+            f"<{_CONTROL_NAME[control]}>{run}",
+            "\\" + command,
+            "a control character where a backslash was meant (a single backslash in JSON)",
+        )
+        return "\\" + command
+
+    return _CONTROL_RUN.sub(restore, source), tuple(notes.values())
+
+
 def _note(source: str, target: str, why: str) -> Normalization:
     return Normalization(kind=NormalizationKind.TRANSPORT, source=source, target=target, note=why)
 
@@ -129,6 +188,9 @@ def _note(source: str, target: str, why: str) -> Normalization:
 def clean_transport(source: str) -> tuple[str, tuple[Normalization, ...]]:
     """`source` without transport damage, and what was removed (nothing: the same string, no notes)."""
     notes: list[Normalization] = []
+    # First: a leading TAB would otherwise be stripped with the whitespace and take the command's letter with it.
+    source, restored = restore_control_escapes(source)
+    notes.extend(restored)
     text = _unwrap(source, notes)
 
     for entity, char in _ENTITIES.items():
@@ -312,3 +374,17 @@ def unicode_look_alikes(text: str) -> str:
 def add_trailing_period(text: str) -> str:
     """A sentence period after the formula (not after a digit: `2.` is a number, so that is not damage)."""
     return text if text[-1:].isdigit() else text + "."
+
+
+@_damage("control_escape")
+def control_escapes(text: str) -> str:
+    """`\\theta` -> TAB + `heta` (a single backslash in a JSON string), for the commands the cleaner restores."""
+    letters = {v: k for k, v in _CONTROL_LETTER.items()}
+
+    def damage(match: re.Match[str]) -> str:
+        control = letters[match.group(1)]
+        if match.group(1) + match.group(2) not in _CONTROL_COMMANDS[control]:
+            return match.group(0)
+        return control + match.group(2)
+
+    return _COMMAND_RUN.sub(damage, text)

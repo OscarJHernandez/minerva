@@ -1,0 +1,53 @@
+id: minimal_surface_two_rings
+title: Surface of least area spanning two coaxial rings
+area: Calculus of variations / minimal surfaces
+kind: classical
+summary: Find surfaces of revolution of least area spanning two equal coaxial circles, and when they exist.
+objective: Find the surfaces of revolution with stationary area that span two coaxial circular rings of
+  radius $R$ whose planes are a distance $2h$ apart, and determine for which ratios $R/h$ such surfaces
+  exist.
+setting: The rings lie in the planes $z=\pm h$, centred on the $z$-axis. A connected surface of revolution
+  is $r=r(z)$, $-h\le z\le h$, $r>0$, $r(\pm h)=R$, with area $A[r]=2\pi\int_{-h}^{h}r\sqrt{1+r'^2}\,dz$.
+assumptions:
+- id: symmetry
+  text: The surface is a surface of revolution, connected, given as $r=r(z)$.
+  alternatives:
+  - a surface without rotational symmetry
+  - a disconnected surface
+- id: film
+  text: The surface tension is uniform (no pressure difference).
+  alternatives:
+  - a pressure difference across the film
+definitions:
+- A competitor that is not a surface of revolution of this kind is the pair of flat discs of radius $R$
+  filling the two rings (total area $2\pi R^2$).
+constraints:
+- $r(\pm h)=R$, $r>0$ on $[-h,h]$.
+- Admissible surfaces are graphs over the axis (no overhang).
+questions:
+- Find the stationary surfaces of revolution.
+- For which $R/h$ do they exist? How many are there for a given ratio?
+- Compare the area with the two flat discs; for which ratios is the surface smaller?
+- Which stationary surfaces are local minima of the area, and which are not?
+generalizations:
+- title: Unequal rings
+  change: Take radii $R_1\ne R_2$.
+  caution: The set of ratios for which a surface exists changes and is bounded; for rings that are too
+    far apart no connected surface of revolution exists. Do not assume existence.
+- title: Non-symmetric boundary
+  change: Take non-coaxial or non-circular boundaries.
+  caution: Existence of a minimizing surface is a Plateau problem and not covered by the reduction used
+    here.
+references:
+- gelfandfomin1963
+n_hints: 4
+aliases:
+- minimal surface
+- minimal surfaces
+- minimal surface of revolution
+- soap film
+- soap film between two rings
+- soap bubble between two rings
+- two rings minimal surface
+- plateau problem
+- surface of least area

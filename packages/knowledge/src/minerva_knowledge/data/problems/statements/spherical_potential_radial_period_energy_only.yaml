@@ -1,0 +1,51 @@
+id: spherical_potential_radial_period_energy_only
+title: A spherical potential whose radial period ignores angular momentum
+area: Celestial mechanics / stellar dynamics
+kind: classical
+summary: Find spherical potentials in which the radial period depends only on the energy, not on angular
+  momentum.
+objective: Find the spherically symmetric potentials $\Phi(r)$ for which the radial period $T_r(E,L)$
+  of every bounded orbit depends on the energy $E$ alone.
+setting: A particle of unit mass moves in a smooth, spherically symmetric potential $\Phi(r)$ with bounded
+  orbits for $E<0$ (and $\Phi\to0$ as $r\to\infty$). The radial period $T_r(E,L)$ is the time between
+  successive pericentre passages of an orbit of energy $E$ and angular momentum $L$.
+assumptions:
+- id: potential
+  text: Spherical symmetry; $\Phi$ smooth for $r\ge0$.
+  alternatives:
+  - axisymmetric
+  - a potential with a central singularity
+- id: orbits
+  text: Only orbits with $E<0$ (bounded) are considered.
+  alternatives:
+  - unbounded orbits
+definitions:
+- $T_r(E,L)=2\displaystyle\int_{r_p}^{r_a}\frac{dr}{\sqrt{2(E-\Phi(r))-L^2/r^2}}$, with $r_p<r_a$ the
+  turning points.
+constraints:
+- $\partial T_r/\partial L=0$ for all bounded orbits.
+- $\Phi$ has one length scale $b$ and one mass scale $M$ (a family is sought).
+questions:
+- Which familiar potentials have this property, if any?
+- Find a one-parameter family depending on a single scale and a mass, with the property.
+- Compute $T_r(E)$ for it.
+- Is the family unique in the class of smooth spherical potentials?
+generalizations:
+- title: Axisymmetric potentials
+  change: Drop spherical symmetry.
+  caution: The notion of radial period depends on the orbit family; the property is not known to be preserved.
+- title: Relativistic extension
+  change: Include relativistic corrections.
+  caution: The notion changes and no standard result is claimed here.
+references:
+- henon1959a
+- binney2014
+n_hints: 4
+aliases:
+- isochrone
+- isochrone potential
+- isochrone model
+- henon isochrone
+- isochrone cluster
+- radial period depends only on energy
+- spherical potential radial period

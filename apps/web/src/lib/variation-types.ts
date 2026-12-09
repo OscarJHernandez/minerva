@@ -1,7 +1,8 @@
 /** Types of the `variation` operation, mirroring `minerva_engine.variational.models`. */
 import type { Assumptions, Status } from "./types";
 
-export type VariationAction = "analyze" | "first" | "evaluate" | "verify" | "solve" | "second";
+export type VariationAction =
+  "analyze" | "first" | "evaluate" | "verify" | "solve" | "second" | "first_integrals";
 export type VariationEnd = "lower" | "upper";
 
 export interface GivenFunction {
@@ -310,9 +311,51 @@ export interface VariationSolution {
   statement: string;
 }
 
+/** A quantity constant along every solution of the Euler-Lagrange equations (`first_integrals`). */
+export interface FirstIntegral {
+  kind: "beltrami" | "cyclic_momentum";
+  function: string | null;
+  name_latex: string;
+  latex: string;
+  relation_latex: string;
+  numeric: {
+    passed: boolean;
+    points: number;
+    worst_rel_error: number;
+    tolerance: number;
+    statement: string;
+  };
+  /** The symbolic leg, reported apart; null: undecided. */
+  symbolic_zero: boolean | null;
+  statement: string;
+}
+
+export interface ConstraintEcho {
+  kind: "integral" | "pointwise";
+  multiplier: string;
+  multiplier_latex: string;
+  expression_latex: string;
+  value: string | null;
+  role: string;
+}
+
+/** What was done with the user's constraints: Minerva never solves for a multiplier. */
+export interface ConstraintsReport {
+  augmented_latex: string;
+  constraints: ConstraintEcho[];
+  constraint_equations_latex: string[];
+  statements: string[];
+  normality_checked: boolean;
+}
+
 export interface VariationReport {
   status: Status;
   message: string;
+  /** A closed code for a refusal (for example `multiplier_name_clash`). */
+  reason?: string | null;
+  /** `first_integrals`: null/absent when not asked, [] when none of the two kinds searched exist. */
+  first_integrals?: FirstIntegral[] | null;
+  constraints?: ConstraintsReport | null;
   action: VariationAction;
   analysis: VariationAnalysis | null;
   first: FirstVariation | null;

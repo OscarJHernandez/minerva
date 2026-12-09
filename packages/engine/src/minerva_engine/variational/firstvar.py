@@ -114,20 +114,26 @@ def first_variation(problem: Problem) -> FirstVariationData:
             interior = _interior(jets, q)
             stages.append(Stage(len(stages), i, k, interior, boundary, _needs(jets, interior)))
 
-    euler = [tidy(q[(i, 0)]) for i in range(jets.count)]
-    pi = {key: tidy(value) for key, value in pi.items()}
+    # The stepwise result must equal the closed forms (a different route to the same objects). The comparison is
+    # of the untidied expressions, expanded: they are polynomial in the same jets, so equal ones expand to the same
+    # tree. Comparing after `tidy` asked `simplify` to rediscover a zero it could miss (a speed under a square root
+    # with several parameters), and the miss rejected a correct Euler-Lagrange expression.
+    def checked(raw: sp.Expr, closed: sp.Expr, what: str) -> sp.Expr:
+        difference = sp.expand(raw - closed)
+        if difference != 0 and sp.simplify(difference) != 0:
+            raise VariationError(f"the stepwise {what} disagrees with its closed form")
+        tidied = tidy(raw)
+        # the tidy form is kept only if it is shown equal to the checked one; otherwise the expanded form is shown
+        return tidied if sp.simplify(tidied - closed) == 0 else sp.expand(raw)
 
-    # The stepwise result must equal the closed forms (a different route to the same objects).
-    for i in range(jets.count):
-        if sp.simplify(euler[i] - closed_euler(jets, L, i)) != 0:
-            raise VariationError(
-                "the stepwise Euler-Lagrange expression disagrees with its closed form"
-            )
-        for j in range(top[i]):
-            if sp.simplify(pi[(i, j)] - closed_pi(jets, L, i, j)) != 0:
-                raise VariationError(
-                    "the stepwise boundary coefficient disagrees with its closed form"
-                )
+    euler = [
+        checked(q[(i, 0)], closed_euler(jets, L, i), "Euler-Lagrange expression")
+        for i in range(jets.count)
+    ]
+    pi = {
+        (i, j): checked(value, closed_pi(jets, L, i, j), "boundary coefficient")
+        for (i, j), value in pi.items()
+    }
 
     data = FirstVariationData(
         delta_integrand=delta,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -159,7 +160,9 @@ def test_the_logs_hold_no_equation_name_or_value(capsys) -> None:  # type: ignor
             c.post("/v1/compute/ode/analyze", json=GROWTH),
         ]
     out = capsys.readouterr().out
-    assert marker not in out and "31337" not in out and "kappa" not in out
+    # The number is looked for outside timestamps and ids, whose digits can contain it by chance (a flake seen once).
+    content = re.sub(r'"(timestamp|request_id|trace_id)": "[^"]*"', "", out)
+    assert marker not in out and "31337" not in content and "kappa" not in out
     events = _events(out)
     ode = [e for e in events if e.get("event") == "ode"]
     stages = [e for e in events if e.get("event") == "ode_stage"]

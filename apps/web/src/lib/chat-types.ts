@@ -716,6 +716,74 @@ export interface LimitReport {
   duration_ms: number;
 }
 
+export interface IntegralTransformReport {
+  status: Status;
+  action:
+    | "abel_forward"
+    | "abel_invert"
+    | "fractional_integral"
+    | "fractional_derivative"
+    | "laplace"
+    | "inverse_laplace"
+    | "convolution"
+    | null;
+  variable: string | null;
+  result_variable: string | null;
+  input_latex: string | null;
+  /** The verified result; null when the user gave a candidate (their work is checked, never completed). */
+  result_latex: string | null;
+  conditions_latex: string[];
+  verdict: "agrees" | "disagrees" | "undecided" | null;
+  disagreements: { point: string; relative_difference: string }[];
+  verification: {
+    method: "quadrature" | "quadrature_and_finite_differences";
+    numeric_points: number;
+    points_agreed: number;
+    parameter_sets: number;
+    max_rel_error: string | null;
+    tolerance: string;
+    symbolic_zero: boolean | null;
+    passed: boolean;
+    note: string;
+  } | null;
+  reason: string | null;
+  notes: string[];
+  message: string;
+  duration_ms: number;
+}
+
+export interface CurveMotionReport {
+  status: Status;
+  action: "arc_length" | "time_integral" | "time" | "isochrony" | "compare" | null;
+  result_kind: "closed_form" | "representation" | "numeric" | "verdict" | null;
+  /** Only a verified closed-form arc length (the one numbered result); null otherwise. */
+  result_latex: string | null;
+  /** The value or formula of any result kind, never numbered. */
+  value_latex?: string | null;
+  representation_latex: string | null;
+  metric_note: string;
+  times: { label: string; start: string; value: string; verified: boolean }[];
+  length: string | null;
+  verdict:
+    | "consistent_with_isochrony"
+    | "not_isochronous"
+    | "undecided"
+    | "fastest_of_these_candidates"
+    | null;
+  spread_relative: number | null;
+  symbolic_leg: "zero" | "not_decided" | "not_run" | null;
+  conditions: string[];
+  checks: {
+    name: string;
+    passed: boolean | null;
+    relative_difference: number | null;
+    detail: string;
+  }[];
+  reason: string | null;
+  message: string;
+  duration_ms: number;
+}
+
 export interface SolveReport {
   status: Status;
   equation_latex: string | null;
@@ -844,8 +912,30 @@ export interface IdentityReport {
     rhs_value: string;
     residual: string;
     probe: string;
+    certified?: CertifiedEnclosure | null;
   } | null;
   message: string;
+}
+
+/**
+ * Additive evidence on a witness (`certified.py`): an Arb ball enclosing the value at the exact point. Scope is always
+ * `point`: "certified at these points", never a proof over a domain. Present only when the ball excludes 0.
+ */
+export interface CertifiedEnclosure {
+  evidence_class: "certified_enclosure";
+  scope: "point";
+  wording: "certified at these points";
+  status: "certified" | "inconclusive" | "unsupported" | "not_verified" | "resource_limit";
+  reason?: string | null;
+  quantity: "expression" | "lhs - rhs";
+  point: Record<string, string>;
+  excludes_zero: boolean;
+  sign?: "positive" | "negative" | null;
+  midpoint?: string | null;
+  midpoint_imag?: string | null;
+  radius?: string | null;
+  precision_bits?: number | null;
+  backend_disagreement: boolean;
 }
 
 /**
@@ -881,6 +971,7 @@ export interface InequalityReport {
     difference: string;
     kind: "fails" | "equal";
     probe: string;
+    certified?: CertifiedEnclosure | null;
   } | null;
   points_probed: number;
   points_skipped: number;
@@ -889,10 +980,50 @@ export interface InequalityReport {
   message: string;
 }
 
+/**
+ * `check_equation_step`: do the user's two equations have the same solutions on the user's domain, and which way does
+ * the step fail (see `equation_step.py`)? A solution VALUE is present only if the user asked to see it (`witness`).
+ */
+export interface EquationStepReport {
+  status: Status;
+  verdict:
+    | "equivalent"
+    | "forward_only"
+    | "backward_only"
+    | "neither"
+    | "conditional"
+    | "domain_missing"
+    | "not_verified"
+    | "unsupported"
+    | null;
+  reason: string | null;
+  offending_latex: string | null;
+  operation_text: string | null;
+  route: string | null;
+  before_latex: string | null;
+  after_latex: string | null;
+  domain: {
+    variable: string;
+    kind: "real" | "complex" | "interval";
+    interval_latex: string | null;
+    source: "stated";
+  } | null;
+  parameters: string[];
+  multiplicity: boolean;
+  parameter_cases: { condition_latex: string; verdict: string }[];
+  solution_lost: boolean | null;
+  solution_introduced: boolean | null;
+  witness: { lost: string | null; introduced: string | null } | null;
+  notes: string[];
+  incomplete: boolean;
+  message: string;
+}
+
 type CardBody =
   | { id: string; tool: string; type: "simplify"; title: string; data: SimplifyResult }
   | { id: string; tool: string; type: "identity"; title: string; data: IdentityReport }
   | { id: string; tool: string; type: "inequality"; title: string; data: InequalityReport }
+  | { id: string; tool: string; type: "equation_step"; title: string; data: EquationStepReport }
   | { id: string; tool: string; type: "differentiate"; title: string; data: DifferentiateResult }
   | { id: string; tool: string; type: "series"; title: string; data: SeriesResult }
   | { id: string; tool: string; type: "integrate"; title: string; data: IntegrateResult }
@@ -1034,6 +1165,15 @@ type CardBody =
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
   | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
+  | {
+      id: string;
+      tool: string;
+      type: "integral_transform";
+      title: string;
+      data: IntegralTransformReport;
+    }
+  | { id: string; tool: string; type: "curve_motion"; title: string; data: CurveMotionReport }
+  | { id: string; tool: string; type: "problem"; title: string; data: ProblemCardData }
   | {
       id: string;
       tool: string;
@@ -1203,6 +1343,7 @@ export interface Evidence {
     | "numeric"
     | "quadrature"
     | "series_checks"
+    | "certified_enclosure"
     | "structural"
     | "dimensional"
     | "lookup"
@@ -1534,3 +1675,52 @@ export type StreamEvent =
       data: { message: string; debug?: TurnDebug; trace?: TraceStep[]; trace_id?: string };
     }
   | { event: "done"; data: { trace_id?: string } };
+
+/** The exploration collection's card (`classic_problem`): a statement, hint, solution or references. */
+export type ProblemAssumption = { id: string; text: string; alternatives: string[] };
+export type ProblemGeneralization = { title: string; change: string; caution: string };
+export type ProblemStatement = {
+  id: string;
+  title: string;
+  area: string;
+  kind: string;
+  objective: string;
+  setting: string;
+  assumptions: ProblemAssumption[];
+  definitions: string[];
+  constraints: string[];
+  questions: string[];
+  generalizations: ProblemGeneralization[];
+  n_hints: number;
+};
+export type ProblemReference = {
+  id: string;
+  citation: string;
+  locator?: string | null;
+  url?: string | null;
+  verified: boolean;
+  note?: string | null;
+};
+export type ProblemSolution = {
+  summary: string;
+  key_results: string[];
+  conditions: string[];
+  method: string;
+  verified_by: string[];
+  notes: string[];
+};
+export type ProblemCardData = {
+  action: "statement" | "references" | "hint" | "solution" | "not_stored" | "ambiguous";
+  problem?: string;
+  /** The name the user used, when no single stored problem matched it (`not_stored`, `ambiguous`). */
+  query?: string;
+  /** The titles of the stored problems an `ambiguous` name points at. */
+  candidates?: string[];
+  statement?: ProblemStatement;
+  references?: ProblemReference[];
+  withheld?: number;
+  hint?: { level: number; total: number; text: string } | null;
+  exhausted?: boolean;
+  total?: number;
+  solution?: ProblemSolution;
+};

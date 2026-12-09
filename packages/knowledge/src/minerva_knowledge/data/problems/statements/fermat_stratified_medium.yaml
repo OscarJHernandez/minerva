@@ -1,0 +1,51 @@
+id: fermat_stratified_medium
+title: Light rays in a medium whose index varies with height
+area: Calculus of variations / optics
+kind: classical
+summary: Find the paths of light between two points in a plane medium whose refractive index depends on
+  one coordinate.
+objective: In a plane medium with refractive index $n(y)>0$, find the paths followed by light between
+  two points, where Fermat's principle states that rays make the optical length $\int n\,ds$ stationary.
+setting: 'Light propagates in the $(x,y)$ plane in a medium with smooth refractive index $n=n(y)$ (a function
+  of the height only). The optical length of a path $\gamma$ is $\int_\gamma n(y)\,ds$. Instance: $n(y)=n_0\sqrt{1+y/H}$
+  with $n_0,H>0$ and $y>-H$.'
+assumptions:
+- id: index
+  text: The index depends on $y$ only, is smooth and positive.
+  alternatives:
+  - an index depending on $x$ and $y$
+  - an anisotropic medium
+- id: principle
+  text: Rays are stationary points of the optical length (geometrical optics).
+  alternatives:
+  - wave optics (diffraction)
+definitions:
+- $\alpha(s)$ is the angle between the ray and the $x$-axis.
+- A turning point is a point where $dy/ds=0$.
+constraints:
+- Paths are piecewise $C^1$ curves joining the two given points.
+- Rays stay in the region where $n$ is defined.
+questions:
+- Write the optical length as a functional of $y(x)$.
+- Find the rays as curves and locate where $dy/ds=0$.
+- For the instance above, find the rays through a given point with a given launch angle.
+- Is every ray a minimizer of the optical length between its endpoints?
+generalizations:
+- title: Index depending on both coordinates
+  change: Take $n(x,y)$.
+  caution: Rays must in general be integrated numerically and may focus in some regions.
+- title: Anisotropic or moving media
+  change: Use a direction-dependent index or a moving medium.
+  caution: The functional is of Finsler type and the treatment above does not apply.
+references:
+- gemmer2009
+n_hints: 4
+aliases:
+- fermat principle
+- fermat principle stratified medium
+- light rays in a stratified medium
+- stratified medium
+- graded index medium
+- gradient index medium
+- light in a medium with varying refractive index
+- refraction in a layered medium

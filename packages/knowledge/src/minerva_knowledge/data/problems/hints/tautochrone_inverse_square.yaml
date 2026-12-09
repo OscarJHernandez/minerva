@@ -1,0 +1,11 @@
+id: tautochrone_inverse_square
+hints:
+- The constraint force does no work. What does the motion along the curve then depend on, apart from the
+  speed?
+- So only the potential energy as a function of arclength matters. The question is which one-dimensional
+  profile gives a release-independent descent time; this is the same integral relation as in the uniform-gravity
+  problem.
+- Once you know the required potential profile as a function of arclength, the given potential $-k/r$
+  turns it into $r(s)$. For the angle, use $ds^2=dr^2+r^2d\theta^2$.
+- 'Check that $|dr/ds|\le1$ along the arc: this is a real constraint and limits how far the curve can
+  extend.'

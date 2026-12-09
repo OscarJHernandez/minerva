@@ -1,0 +1,27 @@
+id: hamilton_jacobi_central
+summary: The equation separates completely; the constants are $E$, $p_\varphi$ and $\beta=L^2$ (total
+  angular momentum squared), and the motion reduces to quadratures.
+key_results:
+- $S=-Et+p_\varphi\varphi+\displaystyle\int\sqrt{\beta-\frac{p_\varphi^2}{\sin^2\vartheta}}\,d\vartheta+\int\sqrt{2m\,(E-V(r))-\frac{\beta}{r^2}}\,dr$.
+- 'Constants: $E$ (energy), $p_\varphi=L_z$, $\beta=L^2$.'
+- 'Trajectory: $\dfrac{\partial S}{\partial\beta}=\gamma_\beta$ and $\dfrac{\partial S}{\partial p_\varphi}=\gamma_\varphi$,
+  $\dfrac{\partial S}{\partial E}=\gamma_E$ (quadratures).'
+- 'Kepler case: the radial integral for $\partial S/\partial\beta$ is elementary.'
+conditions:
+- Time-independent spherical potential; a complete integral requires non-degenerate constants.
+method: Additive separation of variables in the Hamilton-Jacobi equation.
+sources:
+- reference: tong_classical
+  locator: Section 4.7 (The Hamilton-Jacobi Equation)
+  note: section title seen; the central-potential separation there was not checked
+verified_by:
+- '`check_identity`: insert $\partial_rS,\partial_\vartheta S,\partial_\varphi S$ in the HJ equation and
+  verify $H=E$.'
+- '`integrate` (definite) the radial integral for $V=-k/r$.'
+notes:
+- The $\vartheta$-integral's constant is the squared total angular momentum; this is standard.
+markers:
+- pattern: L\^2|\\beta|angular momentum squared
+  first_allowed: 4
+- pattern: -?\s*E\s*t\s*\+
+  first_allowed: solution

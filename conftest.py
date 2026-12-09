@@ -31,6 +31,9 @@ from pathlib import Path
 
 import pytest
 
+# Before any test module imports SymPy: the certified backend (python-flint) must not switch its ground types.
+os.environ["SYMPY_GROUND_TYPES"] = "python"
+
 SHARD_ENV = "MINERVA_TEST_SHARD"
 TIER_ENV = "MINERVA_TEST_TIER"
 GATES_ENV = "MINERVA_TEST_GATES"

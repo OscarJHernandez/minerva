@@ -1,0 +1,36 @@
+id: dido_isoperimetric
+summary: 'Stationary curves have constant curvature: circles. The maximum area is $L^2/(4\pi)$; with a
+  straight shoreline, a semicircle with area $L^2/(2\pi)$.'
+key_results:
+- 'Euler-Lagrange for $\oint(\tfrac12(xy''-yx'')+\lambda\sqrt{x''^2+y''^2})$: curvature $\kappa=-1/(2\lambda)$
+  constant.'
+- 'Circle of circumference $L$: radius $L/(2\pi)$, area $A=\dfrac{L^2}{4\pi}$; isoperimetric inequality
+  $L^2\ge4\pi A$ with equality only for the circle.'
+- 'Shoreline: semicircle of radius $L/\pi$ with area $\dfrac{L^2}{2\pi}$.'
+conditions:
+- Stationarity gives a necessary condition only; existence of a maximizer is a separate theorem (several
+  classical proofs exist).
+method: Lagrange multiplier on the length constraint, curvature-constant extremals; the maximum is established
+  by an independent argument.
+sources:
+- reference: gelfandfomin1963
+  locator: Section 12
+  note: the section on variational problems with subsidiary conditions; whether the circle case is treated
+    there was not checked
+verified_by:
+- '`variation` first variation to confirm $\kappa=\text{const}$ for the augmented integrand.'
+- '`check_identity`: $\pi(L/2\pi)^2=L^2/(4\pi)$ and $\tfrac12\pi(L/\pi)^2=L^2/(2\pi)$.'
+- '`check_inequality`: $L^2\ge4\pi A$ for the rectangle and the equilateral triangle of perimeter $L$.'
+notes:
+- The existence/maximality proof (Steiner, Hurwitz) is standard; no source locator was verified.
+markers:
+- pattern: \bcircle\b|semi-?circle|circular arc|\bdisk\b|\bdisc\b
+  first_allowed: solution
+- pattern: constant curvature
+  first_allowed: 3
+- pattern: curvature
+  first_allowed: 2
+- pattern: isoperimetric inequality
+  first_allowed: solution
+- pattern: \\pi\s*r\^2
+  first_allowed: solution

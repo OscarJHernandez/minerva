@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import statistics
 import sys
@@ -26,6 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packages" / "engine" / "tests"))
+
+# Before any SymPy import: python-flint must not switch SymPy's integer backend (see minerva_engine/__init__.py).
+os.environ["SYMPY_GROUND_TYPES"] = "python"
 
 import sympy as sp  # noqa: E402
 from bench import cases, evaluate, legendre  # noqa: E402

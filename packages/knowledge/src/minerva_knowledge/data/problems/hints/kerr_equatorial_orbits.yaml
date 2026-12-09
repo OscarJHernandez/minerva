@@ -1,0 +1,8 @@
+id: kerr_equatorial_orbits
+hints:
+- The $2\times2$ block of the metric in $(t,\varphi)$ lets you solve for $\dot t$ and $\dot\varphi$ in
+  terms of $E$ and $L$.
+- Insert them into the normalization to obtain $r^4\dot r^2$ as a polynomial in $r$.
+- A circular orbit is a double root of that polynomial; stability is the next derivative.
+- The innermost stable orbit is where the double root becomes a triple root; reduce this to a polynomial
+  equation for $r$ in terms of $a$ and examine its roots.

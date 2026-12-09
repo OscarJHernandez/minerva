@@ -1,0 +1,49 @@
+id: second_variation_minimality
+title: When is an extremal a minimum? The second variation
+area: Calculus of variations
+kind: classical
+summary: Decide for which interval lengths the zero function minimizes a quadratic functional.
+objective: For $J[y]=\int_0^{\ell}(y'^2-y^2)\,dx$ with $y(0)=y(\ell)=0$, decide for which $\ell>0$ the
+  function $y\equiv0$ is a (weak) local minimum, and explain why.
+setting: Admissible functions are $C^1$ on $[0,\ell]$ with $y(0)=y(\ell)=0$. The function $y\equiv0$ is
+  an extremal.
+assumptions:
+- id: functional
+  text: 'The functional is quadratic: $F=y''^2-y^2$.'
+  alternatives:
+  - a general $F(x,y,y')$ with $F_{y'y'}>0$
+  - a functional with an additional term $q(x)y^2$
+- id: class
+  text: 'Weak extremum: comparison with functions close in $C^1$.'
+  alternatives:
+  - strong extremum (close in $C^0$ only)
+definitions:
+- The second variation of $J$ at $y_0$ in direction $h$ is $\delta^2J[h]=\frac{d^2}{d\epsilon^2}J[y_0+\epsilon
+  h]\big|_{\epsilon=0}$.
+constraints:
+- $h(0)=h(\ell)=0$.
+- The Legendre condition $F_{y'y'}>0$ holds.
+questions:
+- Compute $\delta^2J[h]$.
+- For which $\ell$ is $\delta^2J[h]>0$ for all admissible $h\ne0$? For which is it negative somewhere?
+  What is special at the borderline?
+- Is $y\equiv0$ then a minimum in the sense of the full functional, not only to second order?
+- 'Generalize to $J=\int(y''^2-q(x)y^2)dx$: what plays the role of the borderline $\ell$?'
+generalizations:
+- title: Strong extremum
+  change: Compare with all $C^0$-close functions.
+  caution: A positive second variation gives only a weak extremum; Weierstrass-type conditions are needed
+    for a strong one.
+- title: Variable coefficient
+  change: Take $q(x)$ non-constant.
+  caution: The threshold has no closed form in general and must be found numerically.
+references:
+- gelfandfomin1963
+n_hints: 4
+aliases:
+- second variation
+- second variation minimality
+- second variation of a functional
+- when is an extremal a minimum
+- jacobi condition
+- conjugate points

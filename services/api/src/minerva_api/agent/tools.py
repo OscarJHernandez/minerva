@@ -49,6 +49,7 @@ from minerva_engine import (
     VectorInput,
     VectorResult,
 )
+from minerva_engine.certified import describe as describe_certified
 from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
@@ -94,6 +95,7 @@ from .mathinput import (
     transport_line,
 )
 from .prompts import GROUP_SUMMARY, GROUP_TOOLS
+from .scope import ExplorationState
 from .segments import normalize
 from .toolsets import GROUPS, requested_groups
 from .tracing import category_for
@@ -141,6 +143,10 @@ class ToolContext:
     # from the stored discovery cards, never by the model): `time_derivative` inserts their expressions for
     # the names `C_{1}`... that its quantity uses (`agent/constants.py`).
     constants: tuple[KnownConstant, ...] = ()
+    # What exploration cards the conversation holds, read from the stored cards (`turn_context`) and, for the turn
+    # being run, from its own earlier calls (the loop): the hint level and the solution of an exploration problem
+    # are decided by the server from this and the user's latest message (`scope.py`), never by the model.
+    exploration: ExplorationState = field(default_factory=ExplorationState)
 
 
 @dataclass
@@ -706,15 +712,42 @@ class OdeNumericArgs(OdeNumericInput):
     """Arguments of `ode_solve_numerical`. Every number comes from the user."""
 
 
+class IntegralConstraintArg(BaseModel):
+    integrand: str = Field(
+        max_length=MAX_INPUT, description="G in the constraint: integral of G dt = value, LaTeX."
+    )
+    multiplier: str = Field(
+        max_length=32,
+        description="The constant multiplier's name: a Greek name written without the backslash (lambda, mu) or one letter, optionally with a subscript.",
+    )
+    value: str | None = Field(
+        default=None,
+        max_length=200,
+        description="The prescribed value of the integral, only if the user gave it.",
+    )
+
+
+class PointwiseConstraintArg(BaseModel):
+    expression: str = Field(
+        max_length=MAX_INPUT, description="g, or `lhs = rhs`, in LaTeX; no derivatives."
+    )
+    multiplier: str = Field(
+        max_length=32,
+        description="The multiplier function's name: a Greek name written without the backslash (lambda, mu) or one letter, optionally with a subscript.",
+    )
+
+
 class VariationArgs(BaseModel):
     """Arguments of `variation`. The whole functional is sent every time: nothing is remembered."""
 
-    action: Literal["analyze", "first", "second"] = Field(
+    action: Literal["analyze", "first", "second", "first_integrals"] = Field(
         default="first",
         description="analyze: structure (orders, regularity, boundary slots, next steps); first: the "
         "first variation with every integration by parts, the Euler-Lagrange equations of any order, the "
         "complete boundary form and the natural boundary conditions; second: the second variation as a "
-        "quadratic form. Numerical actions (evaluating the action, verifying by finite differences, "
+        "quadratic form; first_integrals: quantities constant along every solution of the Euler-Lagrange "
+        "equations (the Beltrami/energy integral when the integrand has no explicit dependence on the "
+        "variable, and momenta of cyclic functions), each checked along random paths. Numerical actions (evaluating the action, verifying by finite differences, "
         "finding stationary paths) are run by the USER from the card: you cannot run them.",
     )
     integrand: str = Field(
@@ -762,6 +795,23 @@ class VariationArgs(BaseModel):
         description="Endpoint conditions the USER stated: kind fixed (with its value) or free, for a "
         "function, a derivative order and an end (lower or upper). Never default, infer or complete "
         "them: a derivative that is not listed is left undecided and its boundary term is kept.",
+    )
+    integral_constraints: list[IntegralConstraintArg] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Isoperimetric constraints the USER stated, integral of G dt = value: each has the "
+        "`integrand` G, the name of a constant Lagrange `multiplier` (a Greek name such as lambda, no "
+        "backslash, or one letter; the user's, or one that appears nowhere in the problem) and the prescribed `value` if the user gave it. Minerva "
+        "builds the augmented functional and never solves for a multiplier or the value; normality of the "
+        "constraint is not checked. Never add a constraint the user did not state.",
+    )
+    pointwise_constraints: list[PointwiseConstraintArg] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Holonomic constraints the USER stated, g(unknown functions, variable) = 0 with no "
+        "derivatives: each has the `expression` (g, or `lhs = rhs`) and the name of a multiplier FUNCTION "
+        "lambda(t). The constraint itself is returned as the multiplier's equation. Never add one the user "
+        "did not state.",
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
@@ -840,6 +890,20 @@ class IntegrateArgs(SimplifyArgs):
         "with one of them (substitution, parts, trigonometric, partial_fractions, parity, "
         "reflection, frullani, schwinger, parameter_differentiation, numerical), or `auto` to get "
         "a result explained by the technique that finds it. Never invent a technique.",
+    )
+    kind: Literal["ordinary", "improper", "principal_value"] | None = Field(
+        default=None,
+        description="Only as the USER said it; never choose principal_value.",
+    )
+    target: str | None = Field(
+        default=None,
+        max_length=400,
+        description="The USER's claimed value (LaTeX), checked.",
+    )
+    convergence_only: bool = Field(default=False, description="The user asks only if it converges.")
+    bound_order: Literal["lower_lt_upper", "upper_lt_lower"] | None = Field(
+        default=None,
+        description="Only if the USER stated which bound is smaller. Never infer.",
     )
 
 
@@ -1447,6 +1511,8 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
         )
         known += [f"{name} = {value}" for name, value in cx.substitution.items()]
         known += [cx.lhs_value, cx.rhs_value]
+        if cx.certified is not None and cx.certified.status == "certified":
+            parts.append(describe_certified(cx.certified))
     text = "; ".join(parts) + "; " + result.message
     if result.status.value == "resource_limit" and "too long" in result.message:
         text += " " + TOO_LONG_HINT
@@ -1736,7 +1802,16 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
 
 def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     result = ctx.engine.integrate(
-        _expr(args), args.variable, args.lower, args.upper, args.strategy, args.parameter
+        _expr(args),
+        args.variable,
+        args.lower,
+        args.upper,
+        args.strategy,
+        args.parameter,
+        kind=args.kind,
+        target=args.target,
+        verdict_only=args.convergence_only,
+        bound_order=args.bound_order,
     )
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -1752,6 +1827,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
     text = (
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
+        + _improper_text(result)
         + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
@@ -1766,19 +1842,31 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
             else ""
         )
         + "".join(f"condition: ${c}$; " for c in result.conditions_latex)
+        + "".join(
+            f"HOLDS ONLY GIVEN ${g.latex}$, the order of the bounds the user stated (a premise Minerva "
+            "did not check); say so and quote, never state it as unconditional; "
+            for g in result.given
+        )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
         + _strategy_text(result)
     )
+    pv = (
+        result.integral_kind == "principal_value" or result.evidence == "conditional"
+    )  # a principal value or a result given a premise is quoted, never `known_latex`
     known = [
-        x for x in (result.input_latex, result.notation_latex, result.result_latex) if x
+        x
+        for x in (result.input_latex, result.notation_latex, None if pv else result.result_latex)
+        if x
     ] + result.conditions_latex
     if (
         result.status.value == "ok"
         and result.definite
+        and not pv
         and result.result_kind == "closed_form"
         and result.notation_latex
         and result.result_latex
+        and result.evidence != "conditional"
     ):
         # The equation the tool verified (quadrature of this integral against this value), written out. The
         # integral alone is the user's input and stays quoted; the value alone is not a statement about it.
@@ -1807,6 +1895,10 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
         or result.result_kind != "closed_form"
         or result.parameter is not None
         or result.leibniz is not None
+        or result.integral_kind == "principal_value"
+        or result.evidence
+        == "conditional"  # holds given the user's premise: not evidence for a claim
+        or result.claim_verdict is not None
         or not checked
         or not result.input_latex
         or not result.result_latex
@@ -1836,7 +1928,60 @@ def _integral_record(result: IntegrateResult, args: IntegrateArgs) -> dict[str, 
 def _result_word(result: IntegrateResult) -> str:
     if result.parameter is not None:
         return f"derivative with respect to {result.parameter}"
+    if result.integral_kind == "principal_value":
+        return "CAUCHY PRINCIPAL VALUE (not the value of the integral, which diverges)"
     return "value" if result.definite else "antiderivative"
+
+
+def _improper_text(result: IntegrateResult) -> str:
+    """What the model may say about convergence: the engine's verdict and test, never a verdict of its own."""
+    rep = result.improper
+    if rep is None:
+        return ""
+    parts = [f"convergence verdict={rep.verdict}; "]
+    if rep.ordinary_verdict:
+        parts.append(f"the ordinary improper integral {rep.ordinary_verdict}; ")
+    if rep.condition_latex:
+        parts.append(f"converges exactly when ${rep.condition_latex}$ (parameter declared real); ")
+    for point in rep.points[:6]:
+        parts.append(
+            f"at ${point.location_latex}$ ({point.role}): {point.verdict}"
+            + (f" [{point.test}]" if point.test else "")
+            + "; "
+        )
+    if rep.verdict == "not_verified" and rep.reason:
+        parts.append(f"why convergence is not decided: {rep.reason}; ")
+    if rep.verdict == "diverges":
+        parts.append(
+            "VERIFIED DIVERGENCE by the comparison test: it is an answer, not a failure and not a reason to retry "
+            "with other input; say it has no value; never write a number for it. "
+        )
+    if rep.verdict == "pv_only":
+        parts.append(
+            "The ordinary integral DIVERGES; only the Cauchy principal value exists (symmetric excision of simple "
+            "poles). Always call it the principal value, never the integral. "
+        )
+    if result.diagnostic is not None and result.diagnostic.code.value == "improper_kind_missing":
+        parts.append(
+            "ASK THE USER whether they mean the Cauchy principal value; do not choose it for them. "
+        )
+    if result.claim_verdict is not None:
+        parts.append(
+            f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
+            "or hinted at; say only whether theirs agrees). "
+        )
+    if (
+        rep.verdict in ("converges_absolutely", "converges_conditionally")
+        and result.result_latex is None
+    ):
+        parts.append(
+            "no closed-form value is shown: state the verdict, and the numerical estimate only as an estimate. "
+            if result.numeric
+            else "no value is shown: state the verdict only. "
+        )
+    if rep.verdict == "converges_conditionally":
+        parts.append("Conditional: converges, but the integral of the absolute value diverges. ")
+    return "".join(parts)
 
 
 def _leibniz_text(result: IntegrateResult) -> str:
@@ -2441,6 +2586,9 @@ def _variation_known(report: Any) -> list[str]:
         known += list(first.stationarity_latex)
     if second is not None:
         known += [second.quadratic_form_latex, second.legendre_matrix_latex]
+    for q in getattr(report, "first_integrals", None) or []:
+        if q.numeric.passed:
+            known.append(q.latex)
     return [k for k in known if k]
 
 
@@ -2478,6 +2626,31 @@ def _variation_lines(report: Any) -> list[str]:
             )
         lines.extend(f"  note: {n}" for n in f.notes)
         lines.append(f"  check: {f.checks.statement}")
+    c = getattr(report, "constraints", None)
+    if c is not None:
+        lines.append(
+            f"- constraints (the user's, with Lagrange multipliers): augmented integrand ${c.augmented_latex}$"
+        )
+        lines.extend(f"  {st}" for st in c.statements)
+        lines.extend(f"  constraint equation: ${eq}$" for eq in c.constraint_equations_latex)
+        lines.append(
+            "  Minerva never solves for a multiplier or the constraint value, and does not check that the "
+            "constraint is normal (qualified): say so if it matters"
+        )
+    fi = getattr(report, "first_integrals", None)
+    if fi is not None:
+        if not fi:
+            lines.append(
+                "- first integrals: none of the two kinds searched (the energy/Beltrami integral of an integrand "
+                "without explicit dependence on the variable, the momentum of a function absent from the "
+                "integrand); this does not say none exists"
+            )
+        for q in fi:
+            lines.append(
+                f"- first integral ({q.kind.replace('_', ' ')}): ${q.name_latex} = {q.latex}$, constant along every "
+                f"solution of the Euler-Lagrange equations (not along arbitrary paths); numerical check along "
+                f"{q.numeric.points} random paths: {'passed' if q.numeric.passed else 'FAILED'} (evidence, not a proof)"
+            )
     s = report.second
     if s is not None:
         lines.append(
@@ -4429,7 +4602,7 @@ TOOLS: dict[str, Tool] = {
             "if an independent numerical derivative of it matches the integrand. With both bounds "
             "(numbers, oo / -oo, or in declared parameters): a definite integral, shown only if "
             "independent numerical quadrature agrees at sampled parameter values; with `parameter`, "
-            "its derivative by it (Leibniz rule). Reports "
+            "its derivative by it (Leibniz rule); improper ones get a convergence verdict. Reports "
             "'conditions_not_satisfied' when convergence needs assumptions that were not declared "
             "(ask the user), and 'unsupported' when no closed form is found (that does not prove "
             "none exists).",
@@ -5205,6 +5378,8 @@ SCALAR_TOOLS = frozenset(
         "check_identity",
         # an inequality on a stated domain: sampling commuting numbers decides nothing for a declared matrix
         "check_inequality",
+        # one equation compared with another by exact solution sets: a declared matrix has no solution set here
+        "check_equation_step",
         "distribution",
         "ode_analyze",
         "ode_solve_symbolic",
@@ -5216,6 +5391,8 @@ SCALAR_TOOLS = frozenset(
         "evaluate_numeric",
         # samples parameters as commuting numbers to check the candidate limit against the original expression
         "limit",
+        # the defining integral of the function, evaluated numerically: a declared matrix would be read as a number
+        "integral_transform",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
     }
@@ -5227,6 +5404,7 @@ _EXPRESSION_FIELDS = MATH_FIELDS
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
+    "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",
     "matrix_calculus": "the matrix tool itself: matrices are noncommutative symbols there",
     "vector_calculus": "typed vector fields; refuses what it cannot type",
     "check_units": "compares dimensions only; it makes no claim that two sides are equal",
@@ -5238,6 +5416,7 @@ MATRIX_SAFE: dict[str, str] = {
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
+    "curve_motion": "coordinates, a metric and a potential typed by its own schema; every symbol needs a number in a numeric action (the engine refuses `value_missing`), so a matrix is never sampled as a number",
     "effective_potential": "explicit coordinates and metric components, as `geometry`; refuses a declared function",
     "electromagnetism": "its own typed charges, fields and premises",
     "tensor_canonicalize": "abstract-index tensors by index structure only, never by sampled values",
@@ -5635,6 +5814,63 @@ TOOLS["limit"] = Tool(
 )
 
 
+from .transform_tools import IntegralTransformArgs, run_integral_transform  # noqa: E402
+
+TOOLS["integral_transform"] = Tool(
+    "integral_transform",
+    "Integral transforms of one function: the generalized Abel integral and its inversion, Riemann-Liouville "
+    "fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and "
+    "convolution. The ORDER, the LOWER TERMINAL and, for a non-integer derivative, the KIND (riemann_liouville "
+    "or caputo: they differ) are the USER's: never invent, default or pick one, ask. A result is shown only if "
+    "an independent numerical check of the DEFINING integral agrees: word it 'checked numerically', never "
+    "'proved'. With `candidate` (a result the USER wrote) the tool only checks it and answers agrees, disagrees "
+    "or undecided; it never gives the correct formula, and you never write or guess a candidate yourself. "
+    "Refuses (with a reason) a missing order, terminal or kind, an integral whose kernel singularity is not "
+    "integrable, orders above 4 for derivatives, and forms with no closed form found (which does not say none "
+    "exists).",
+    IntegralTransformArgs,
+    run_integral_transform,
+)
+
+
+from .curve_tools import CurveMotionArgs, run_curve_motion  # noqa: E402
+
+TOOLS["curve_motion"] = Tool(
+    "curve_motion",
+    "A point mass released from rest on a frictionless CURVE THE USER PROPOSES, in a conservative potential and a "
+    "metric the user gives (Euclidean in Cartesian coordinates if none): arc length; the descent-time integral "
+    "FORMULATED and not evaluated (`time_integral`); the verified descent time (`time`, two independent "
+    "legs: quadrature and the integrated equation of motion); the times from several user-given starts to one "
+    "end (`isochrony`: evidence on those starts, never a proof); and a ranking of up to four user-given "
+    "candidate curves with shared endpoints (`compare`: never 'optimal'). The curve, potential, metric, "
+    "endpoints, starts and every number are the USER's: never invent, propose or complete one. The tool knows "
+    "no named curve. Word times as 'checked numerically'. Refuses (with a reason) a missing value, a start "
+    "that is an equilibrium, an end the mass cannot reach from rest, a degenerate metric and candidates that "
+    "do not share endpoints.",
+    CurveMotionArgs,
+    run_curve_motion,
+)
+
+
+from .exploration_tools import ExplorationArgs, run_exploration  # noqa: E402
+
+TOOLS["classic_problem"] = Tool(
+    "classic_problem",
+    "A classic problem the USER NAMES (tautochrone, brachistochrone, Dido's problem, catenary, minimal surface, "
+    "Bertrand, Hamilton-Jacobi, optimal control, ...): pass their name for it as `problem` and Minerva "
+    "resolves it. `statement` shows the stored statement (it never names the method or the answer); "
+    "`references`, `hint` and `solution` serve the rest. Minerva is a toolkit, not a problem suggester: never "
+    "list, browse or propose problems. The server decides what the user's latest message entitles them to: a "
+    "hint only when they asked for one (one per message, the level is counted by the server), the solution "
+    "only when they explicitly asked for it, references only when they asked about references. There is no "
+    "argument for a hint level. Never solve, hint at the method or add an equation of your own to a "
+    "statement. A name that is not stored comes back as an answer: help the user formulate the problem "
+    "instead. A name that matches several stored problems comes back with their titles: ask which one.",
+    ExplorationArgs,
+    run_exploration,
+)
+
+
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -5659,7 +5895,9 @@ TOOLS["evaluate_numeric"] = Tool(
     "distances between points or to cluster centers (nearest center, ties listed), and precision, recall, F1 "
     "and accuracy from confusion-matrix counts, least-squares regression on data columns (coefficients, RSS, "
     "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
-    "row of data columns with their sum or sum of squares (a \\sum). Use it instead of doing any arithmetic yourself. Each value is "
+    "row of data columns with their sum or sum of squares (a \\sum), and (action root) one root of an equation in one "
+    "unknown inside a bracket the user gave, found numerically (never an exact value; several sign changes, none, "
+    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Each value is "
     "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
     "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
     "(division by zero): never report NaN or a value there.",
@@ -5681,6 +5919,22 @@ TOOLS["check_inequality"] = Tool(
     "integers and matrices.",
     CheckInequalityArgs,
     run_check_inequality,
+)
+
+from .equation_step_tools import CheckEquationStepArgs, run_check_equation_step  # noqa: E402
+
+TOOLS["check_equation_step"] = Tool(
+    "check_equation_step",
+    "Is the user's step from ONE equation to ANOTHER valid on THEIR domain (`\\sqrt{x+2}=x` to `x+2=x^2`, dividing "
+    "by x, taking a log)? Compares the two SOLUTION SETS exactly (not whether the expressions are equal): "
+    "equivalent, forward_only (every solution of the first solves the second; extras may appear, as after "
+    "squaring), backward_only (solutions were lost, as after dividing by something that can be zero), neither, "
+    "conditional on a parameter, or not decided. Gives the reason and the user's own factor. The domain (real, "
+    "complex or an interval) is the user's: ask if it is missing, never choose one. Set show_witness true ONLY if "
+    "the user asked to see the lost or extra solution; otherwise never name or compute it. Polynomial, rational, "
+    "one square root or logarithm equations in one unknown; periodic or transcendental ones are not decided.",
+    CheckEquationStepArgs,
+    run_check_equation_step,
 )
 
 from .recurrence_tools import SolveRecurrenceArgs, run_solve_recurrence  # noqa: E402

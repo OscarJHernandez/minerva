@@ -1,0 +1,43 @@
+id: tautochrone_inverse_square
+summary: The required potential along the curve is quadratic in arclength; with $U=-k/r$ this gives $r(s)=\bigl(1/r_0-Ks^2/(2k)\bigr)^{-1}$,
+  $K=\pi^2/(4T_0^2)$, and the polar angle follows by quadrature, on an arc limited by $|r'|\le1$.
+key_results:
+- Along the curve $\ddot s=-\dfrac{d}{ds}U(s)$ with $U(s)=-k/r(s)$; descent time from rest at $s_1$ is
+  $\displaystyle\int_0^{s_1}\frac{ds}{\sqrt{2(U(s_1)-U(s))}}$.
+- $T\equiv T_0$ (one-sided) iff $U(s)=U(0)+\dfrac{\pi^2}{8T_0^2}s^2=U(0)+\tfrac12Ks^2$, $K=\dfrac{\pi^2}{4T_0^2}$.
+- $r(s)=\Bigl(\dfrac1{r_0}-\dfrac{K s^2}{2k}\Bigr)^{-1}$; $\ r'(s)=\dfrac{K s\,r^2}{k}$; $\ \theta(s)=\displaystyle\int_0^s\frac{\sqrt{1-r'(\sigma)^2}}{r(\sigma)}\,d\sigma$.
+- The arc ends where $r'=1$, i.e. $K s\,r(s)^2=k$ (the curve becomes radial); no closed form for $s_{\max}$
+  is claimed.
+conditions:
+- One-sided release; the arc is limited to $s\le s_{\max}$ with $r'(s)\le1$.
+- Frictionless point mass; $r_0$, $k$ and $T_0$ given.
+method: The constraint force does no work, so the motion is one-dimensional in the potential $U(s)=-k/r(s)$;
+  the isochrone condition fixes $U(s)$, which is then inverted for $r(s)$ and the angle follows from $ds^2=dr^2+r^2d\theta^2$.
+sources:
+- reference: hurtado2000
+  locator: null
+  note: treats the inverse-square tautochrone by fractional calculus; locator not seen and its final formulas
+    were not compared with the above
+- reference: siboni2026
+  locator: null
+  note: general tautochrone as an initial value problem; abstract only
+verified_by:
+- '`check_identity`: with $r(s)$ above, $-k/r(s)=-k/r_0+\tfrac12K s^2$.'
+- '`integrate` (definite): $\int_0^{s_1}ds/\sqrt{K(s_1^2-s^2)}=\pi/(2\sqrt K)$.'
+- '`differentiate`: $r''(s)=Ks\,r^2/k$; `check_inequality` for $r''\le1$ on a stated interval for chosen
+  numbers.'
+notes:
+- This construction was derived from the one-dimensional reduction, not read in a source; a reviewer should
+  compare it with the published inverse-square tautochrone (Hurtado 2000) before relying on it.
+- The two-sided symmetric curve needs the same quadratic profile on each side.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: \bAbel\b
+  first_allowed: 3
+- pattern: fractional
+  first_allowed: solution
+- pattern: harmonic|quadratic in (?:the )?(?:arclength|s)\b|\bs\^2|s\^\{2\}
+  first_allowed: solution
+- pattern: elliptic
+  first_allowed: solution

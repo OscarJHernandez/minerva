@@ -43,7 +43,13 @@ def test_a_false_identity_reaches_the_model_with_its_point_and_is_not_marked_ver
     out = execute("check_identity", {"latex": r"(x+y)^2 = x^2 + y^2"}, ctx)
     assert out.status == "ok" and out.arguments_valid and out.card.type == "identity"
     assert "verdict=not_identity" in out.for_model and "counterexample at" in out.for_model
-    assert out.evidence is not None and out.evidence.check == "numeric" and out.evidence.accepted
+    # the witness carries an Arb enclosure at its exact point: its own evidence kind, never `symbolic_zero`
+    assert out.evidence is not None and out.evidence.check == "certified_enclosure"
+    assert out.evidence.accepted and out.evidence.symbolic_zero is not True
+    assert (
+        "certified at these points" in out.for_model
+        and "not a proof for any domain" in out.for_model
+    )
     # the user's own equation was not verified true by this result: it is quoted, never from_tool
     said = marks(ctx, {"latex": r"(x+y)^2 = x^2 + y^2"}, r"No: $(x+y)^2 = x^2 + y^2$ is false.")
     assert all(status != "from_tool" for value, status in said.items() if "=" in value)

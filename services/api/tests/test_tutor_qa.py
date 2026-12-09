@@ -957,6 +957,22 @@ def test_report_trend_after_two_runs() -> None:
     assert "Against run run-old, on the 3 problems both attempted" in text
 
 
+def test_report_trend_skips_history_lines_of_another_mode() -> None:
+    # an explore run's history line has no solve rate: it used to crash the report (KeyError) when mixed in
+    explore_line = {
+        "run_id": "run-explore",
+        "backend": "alpha",
+        "mode": "explore",
+        "overall": {"n": 21},
+    }
+    scores = scores_for(("alpha",))
+    old = metrics.history_entry("run-old", {"started": "2026-01-01T00:00:00"}, scores)
+    text = render_for(("alpha",), history=[explore_line, *old])
+    assert (
+        "last 2 runs" in text and "run-explore" not in text.split("## Over time")[1].split("##")[0]
+    )
+
+
 # --- end to end -------------------------------------------------------------------------------------------
 
 

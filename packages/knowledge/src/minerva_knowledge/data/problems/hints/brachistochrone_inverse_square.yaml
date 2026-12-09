@@ -1,0 +1,9 @@
+id: brachistochrone_inverse_square
+hints:
+- Energy gives the speed $v(r)$. The time is the integral of $\sqrt{r^2+r'^2}\,d\theta$ divided by $v(r)$
+  when $r=r(\theta)$.
+- The integrand has no explicit $\theta$. Use the corresponding first integral of the Euler-Lagrange equation.
+- 'Solve the first integral for $d\theta/dr$: it is an explicit algebraic function of $r$ with one constant.
+  Look at the polynomial under the square root.'
+- The remaining constant is fixed by requiring the curve to pass through $B$; this is a one-dimensional
+  root-finding problem (shooting).

@@ -102,3 +102,70 @@ describe("IdentityCard", () => {
     expect(screen.getByText("Not decided")).toBeInTheDocument();
   });
 });
+
+describe("IdentityCard certified enclosure", () => {
+  const withCertified = (certified: IdentityReport["counterexample"] extends infer C ? C : never) =>
+    ({
+      ...base,
+      status: "ok",
+      verdict: "not_identity",
+      counterexample: certified,
+    }) as IdentityReport;
+  const cx = {
+    substitution: { x: "2" },
+    lhs_value: "4",
+    rhs_value: "5",
+    residual: "1",
+    probe: "random",
+  };
+
+  it("shows the certified enclosure, worded for the point only", () => {
+    render(
+      <IdentityCard
+        report={withCertified({
+          ...cx,
+          certified: {
+            evidence_class: "certified_enclosure",
+            scope: "point",
+            wording: "certified at these points",
+            status: "certified",
+            quantity: "lhs - rhs",
+            point: { x: "2" },
+            excludes_zero: true,
+            sign: "negative",
+            midpoint: "-1",
+            radius: "4.3e-19",
+            backend_disagreement: false,
+          },
+        })}
+      />,
+    );
+    const line = screen.getByTestId("certified-enclosure");
+    expect(line.textContent).toContain("certified at these points at x = 2");
+    expect(line.textContent).toContain("[-1 ± 4.3e-19]");
+    expect(line.textContent).toContain("not a proof for any domain");
+  });
+
+  it("shows nothing when there is no certified enclosure or it is not certified", () => {
+    const { rerender } = render(<IdentityCard report={withCertified(cx)} />);
+    expect(screen.queryByTestId("certified-enclosure")).toBeNull();
+    rerender(
+      <IdentityCard
+        report={withCertified({
+          ...cx,
+          certified: {
+            evidence_class: "certified_enclosure",
+            scope: "point",
+            wording: "certified at these points",
+            status: "inconclusive",
+            quantity: "lhs - rhs",
+            point: { x: "2" },
+            excludes_zero: false,
+            backend_disagreement: false,
+          },
+        })}
+      />,
+    );
+    expect(screen.queryByTestId("certified-enclosure")).toBeNull();
+  });
+});

@@ -66,6 +66,7 @@ const ACTION_TITLE: Record<VariationReport["action"], string> = {
   evaluate: "Action on trial paths",
   verify: "Finite-difference check",
   solve: "Stationary path",
+  first_integrals: "First integrals",
 };
 
 /** The status label never says more than the checks did. */
@@ -82,6 +83,8 @@ function okLabel(report: VariationReport): string {
       return `Compared with finite differences: ${report.verification?.verdict ?? "done"}`;
     case "solve":
       return "Stationary path found, checked";
+    case "first_integrals":
+      return "Checked numerically along paths";
   }
 }
 
@@ -466,6 +469,70 @@ export function VariationPanel({
               </Block>
               <Checks checks={f.checks} />
             </>
+          )}
+
+          {report.constraints && (
+            <Block title="Constraints (yours)">
+              <div className="text-xs text-muted">Augmented integrand</div>
+              <Formula latex={report.constraints.augmented_latex} label="Augmented integrand" />
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" aria-label="Constraints">
+                {report.constraints.constraints.map((c) => (
+                  <li key={`${c.kind}-${c.multiplier}`}>
+                    {c.kind === "integral" ? "Integral constraint" : "Pointwise constraint"},
+                    multiplier <Math latex={c.multiplier_latex} />:{" "}
+                    <Math latex={c.expression_latex} />
+                    {c.value ? <> = {c.value}</> : null}
+                  </li>
+                ))}
+              </ul>
+              {report.constraints.constraint_equations_latex.map((eq) => (
+                <Formula key={eq} latex={eq} />
+              ))}
+              <Notes items={report.constraints.statements} />
+              <p className="mt-2 text-sm text-muted" data-testid="constraints-caveat">
+                Minerva does not solve for a multiplier or the prescribed value
+                {report.constraints.normality_checked
+                  ? "."
+                  : ", and it does not check that the constraint is normal (qualified)."}
+              </p>
+            </Block>
+          )}
+
+          {report.first_integrals && (
+            <Block title="First integrals">
+              {report.first_integrals.length === 0 ? (
+                <p className="text-sm" data-testid="no-first-integrals">
+                  None of the two kinds searched (the energy integral of an integrand without
+                  explicit dependence on the variable, and the momentum of a function absent from
+                  the integrand). This does not say that no first integral exists.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {report.first_integrals.map((q) => (
+                    <li key={`${q.kind}-${q.function ?? ""}`} data-testid="first-integral">
+                      <div className="text-xs text-muted">
+                        {q.kind === "beltrami"
+                          ? "Energy (Beltrami) integral"
+                          : `Momentum of the cyclic function ${q.function ?? ""}`}
+                      </div>
+                      <Formula latex={`${q.name_latex} = ${q.latex}`} />
+                      <p className="text-xs text-muted">
+                        Constant along every solution of the Euler–Lagrange equations, not along
+                        arbitrary paths. Numerical check along {q.numeric.points} random paths:{" "}
+                        {q.numeric.passed ? "passed" : "failed"} (evidence, not a proof); symbolic
+                        leg:{" "}
+                        {q.symbolic_zero === null
+                          ? "undecided"
+                          : q.symbolic_zero
+                            ? "zero"
+                            : "not zero"}
+                        .
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Block>
           )}
 
           {report.second && (

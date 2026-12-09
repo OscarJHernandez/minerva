@@ -1,0 +1,89 @@
+- id: mech.cycloid_arc_length
+  title: Cycloid arc length from the vertex (brachistochrone and tautochrone curve)
+  kind: integral
+  chapter: physics.mechanics
+  section: variational
+  verification: numeric
+  validity: "0 < theta < pi, a > 0; arc length measured from the lowest point (the vertex) of the arch x = a(theta + sin theta), y = a(1 - cos theta), y upward from the vertex."
+  statement_latex: 's(\theta)=\int_0^{\theta}\sqrt{\dot x^{2}+\dot y^{2}}\,dt = 4a\sin\frac{\theta}{2},\qquad y = 2a\sin^{2}\frac{\theta}{2}\ \Rightarrow\ s^{2}=8a\,y'
+  check:
+    kind: integral
+    integrand: "sqrt((a*(1 + cos(t)))**2 + (a*sin(t))**2)"
+    variable: t
+    lower: "0"
+    upper: "theta"
+    result: "4*a*sin(theta/2)"
+    params: {a: {min: 0.5, max: 3.0}, theta: {min: 0.2, max: 3.0}}
+  keywords: [cycloid, cycloid arc length, cycloid parametrisation, brachistochrone curve, tautochrone curve, isochrone, rolling circle, arc length, intrinsic equation]
+  notes: "The check integrates the speed of the parametrisation as written and compares it with 4a sin(theta/2) at sampled a and theta (numerical evidence, not a proof). The relation s^2 = 8 a y follows by squaring and using y = 2a sin^2(theta/2); that last step is algebra, not part of the numeric check."
+- id: mech.descent_time_functional
+  title: Descent time of a bead released from rest (brachistochrone functional)
+  kind: integral
+  chapter: physics.mechanics
+  section: variational
+  verification: numeric
+  validity: "Frictionless bead on a curve y(x) with y measured downward from the release height, y > 0 for x > 0, y' finite, uniform gravity g > 0. Checked here on the straight line y = m x, where the integral can be compared with the constant-acceleration descent time."
+  statement_latex: 'T[y]=\int_0^{X}\frac{\sqrt{1+y^{\prime 2}}}{\sqrt{2g\,y}}\,dx'
+  check:
+    kind: integral
+    integrand: "sqrt(1 + m**2)/sqrt(2*g*m*x)"
+    variable: x
+    lower: "0"
+    upper: "X"
+    result: "sqrt(2*X*(1 + m**2)/(g*m))"
+    params: {m: {min: 0.3, max: 2.0}, g: {min: 1.0, max: 10.0}, X: {min: 0.5, max: 3.0}}
+  keywords: [brachistochrone, descent time, time of descent, bead on a wire, curve of quickest descent, functional, energy conservation, speed from height, variational]
+  notes: "The speed from energy conservation is v = sqrt(2 g y) and ds = sqrt(1 + y'^2) dx. The check is the straight-line instance only (the incline, whose time is sqrt(2 L / a) with a = g sin(alpha)); the functional for a general curve is the definition, not something this entry proves."
+- id: method.mech.beltrami_identity
+  title: Beltrami identity (first integral when the integrand has no explicit x)
+  kind: method
+  chapter: physics.mechanics
+  section: variational
+  verification: stated
+  applies_to: ["variation"]
+  validity: "Integrand L(y, y') with no explicit dependence on the independent variable x, y of class C^2 along a stationary path (Euler-Lagrange equation holds)."
+  statement_latex: 'y^{\prime}\frac{\partial L}{\partial y^{\prime}}-L=\text{const}'
+  keywords: [beltrami identity, beltrami, first integral, energy integral, no explicit dependence, conserved quantity, euler lagrange, brachistochrone, hamiltonian, variational]
+  notes: "Follows from d/dx (y' L_{y'} - L) = y' (d/dx L_{y'} - L_y) = 0 on solutions of the Euler-Lagrange equation. Recorded as a method, not machine-checked here; Minerva's variation tool reports first integrals with its own numerical check."
+- id: special.elliptic_k_definition
+  title: Complete elliptic integral of the first kind K(k)
+  kind: integral
+  chapter: math.special_functions
+  section: bessel
+  verification: stated
+  validity: "0 <= k < 1 (modulus k, parameter m = k^2); K diverges logarithmically as k -> 1."
+  statement_latex: 'K(k)=\int_0^{\pi/2}\frac{d\varphi}{\sqrt{1-k^{2}\sin^{2}\varphi}}=\frac{\pi}{2}\left(1+\frac{k^{2}}{4}+\frac{9k^{4}}{64}+\cdots\right)'
+  reference: {source: DLMF, locator: "§19.2", url: "https://dlmf.nist.gov/19.2"}
+  keywords: [elliptic integral, complete elliptic integral, first kind, K(k), elliptic K, modulus, legendre form, arithmetic geometric mean]
+  notes: "Recorded from the literature, not machine-checked, never applied: Minerva's engine has no elliptic function, so nothing here is evaluated. Conventions differ (modulus k versus parameter m = k^2); this entry uses the modulus."
+- id: mech.pendulum_period_exact
+  title: Exact pendulum period in terms of K (finite amplitude)
+  kind: equation
+  chapter: physics.mechanics
+  section: dynamics
+  verification: stated
+  validity: "Point-mass simple pendulum, no damping, amplitude theta_0 with 0 < theta_0 < pi; K is the complete elliptic integral of the first kind with modulus k = sin(theta_0 / 2)."
+  statement_latex: 'T=4\sqrt{\frac{L}{g}}\,K\!\left(\sin\frac{\theta_{0}}{2}\right)=2\pi\sqrt{\frac{L}{g}}\left(1+\frac{\theta_{0}^{2}}{16}+\cdots\right)'
+  keywords: [pendulum, pendulum period, exact period, finite amplitude, large amplitude, elliptic integral, complete elliptic integral, anharmonic, isochronism, K(k)]
+  notes: "Follows from energy conservation and the substitution sin(theta/2) = sin(theta_0/2) sin(phi). Recorded as a derived result, not machine-checked here (no elliptic function in the engine). The small-angle limit is mech.pendulum_period; the period depends on amplitude, so the pendulum is not isochronous."
+- id: int.abel_kernel
+  title: Beta-type integral behind Abel inversion
+  kind: integral
+  chapter: math.integrals
+  section: definite
+  verification: numeric
+  validity: "h > 0."
+  statement_latex: '\int_0^{h}\frac{dy}{\sqrt{y}\,\sqrt{h-y}}=\pi'
+  check: {kind: integral, integrand: "1/(sqrt(y)*sqrt(h - y))", variable: y, lower: "0", upper: "h", result: "pi", params: {h: {min: 0.5, max: 4.0}}}
+  keywords: [abel, abel kernel, beta function, inversion, integrable singularity, B(1/2, 1/2), arcsine]
+  notes: "Both ends are integrable singularities of order one half; the value is B(1/2, 1/2) = pi, independent of h."
+- id: method.integral.abel_equation
+  title: Abel integral equation and its inversion
+  kind: method
+  chapter: math.integrals
+  section: definite
+  verification: stated
+  validity: "f(x) = int_0^x phi(t) (x - t)^(-1/2) dt with f(0) = 0 and f continuously differentiable (smoothness conditions on phi suffice for the classical inversion)."
+  statement_latex: 'f(x)=\int_0^{x}\frac{\varphi(t)}{\sqrt{x-t}}\,dt\ \Longrightarrow\ \varphi(t)=\frac{1}{\pi}\frac{d}{dt}\int_0^{t}\frac{f(x)}{\sqrt{t-x}}\,dx=\frac{1}{\pi}\left[\frac{f(0)}{\sqrt{t}}+\int_0^{t}\frac{f^{\prime}(x)}{\sqrt{t-x}}\,dx\right]'
+  keywords: [abel integral equation, abel equation, abel inversion, abel transform, fractional integral, half order integral, integral equation first kind, inversion formula]
+  notes: "Applying the half-order integral twice gives the convolution of t^(-1/2) with itself, which is the constant pi (see int.abel_kernel). General inversion is recorded from the literature, not machine-checked here; the exactness of the kernel integral is. Minerva's integral_transform tool handles specific Riemann-Liouville cases with its own numerical check."

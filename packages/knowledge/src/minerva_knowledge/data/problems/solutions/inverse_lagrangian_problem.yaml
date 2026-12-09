@@ -1,0 +1,39 @@
+id: inverse_lagrangian_problem
+summary: (a) $L=\tfrac12e^{\gamma t}(\dot x^2-\omega^2x^2)$ with multiplier $e^{\gamma t}$; (b) $L=\tfrac12(\dot
+  x^2+\dot y^2)+\tfrac\Omega2(x\dot y-y\dot x)$ with $g=\delta$. In general the conditions on $g$ are
+  the Helmholtz conditions; Douglas (1941) settled two degrees of freedom.
+key_results:
+- (a) $\dfrac{d}{dt}\bigl(e^{\gamma t}\dot x\bigr)+e^{\gamma t}\omega^2x=e^{\gamma t}(\ddot x+\gamma\dot
+  x+\omega^2x)$.
+- '(b) With $L=\tfrac12(\dot x^2+\dot y^2)+\tfrac\Omega2(x\dot y-y\dot x)$: $E_x=\ddot x-\Omega\dot y$,
+  $E_y=\ddot y+\Omega\dot x$.'
+- 'Necessary and sufficient (Helmholtz) conditions for $g$: $g_{ij}=g_{ji}$; $\partial g_{ij}/\partial\dot
+  q^k=\partial g_{ik}/\partial\dot q^j$; and a symmetry/exactness condition involving $\partial_t,\partial_q$
+  and the total derivative of $g$ along the flow.'
+- For one degree of freedom a local multiplier always exists (standard); for two the complete answer is
+  in Douglas; for $n\ge3$ no complete classification is claimed.
+conditions:
+- Local statements; the Helmholtz conditions are stated here in outline, not in full.
+method: Impose the Helmholtz conditions on the multiplier; construct $L$ by integrating along a homotopy
+  or by inspection.
+sources:
+- reference: douglas1941
+  locator: null
+  note: citation (title, journal, pages) verified on the AMS page; content not read
+verified_by:
+- '`variation` first variation of the Lagrangian in (a) and (b) gives the stated Euler-Lagrange expressions
+  (use `analyze_lagrangian`).'
+- '`check_identity`: $\tfrac{d}{dt}(e^{\gamma t}\dot x)+\omega^2e^{\gamma t}x=e^{\gamma t}(\ddot x+\gamma\dot
+  x+\omega^2x)$.'
+notes:
+- The one-degree-of-freedom existence statement, the Helmholtz conditions in outline and the two-degree-of-freedom
+  attribution to Douglas are standard but were not verified on a page.
+markers:
+- pattern: Helmholtz
+  first_allowed: 3
+- pattern: Douglas
+  first_allowed: solution
+- pattern: e\^\{?\\gamma\s*t
+  first_allowed: solution
+- pattern: Caldirola|Kanai|Bateman
+  first_allowed: solution

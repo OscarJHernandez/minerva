@@ -1,0 +1,38 @@
+id: tautochrone_arbitrary_potential
+summary: The curve is the solution of an initial value problem $\dot{\mathbf x}=\mathbf t$ with $\mathbf
+  t\cdot\nabla U=K s$, $K=\pi^2/(4T_0^2)$.
+key_results:
+- 'One-sided isochrone condition: $U(s)=U(P_0)+\tfrac12K s^2$, $K=\pi^2/(4T_0^2)$ ($T_0$ the descent time).'
+- 'Tangent: $\mathbf t=\dfrac{Ks}{|\nabla U|^2}\nabla U\pm\sqrt{1-\dfrac{K^2s^2}{|\nabla U|^2}}\;\dfrac{\nabla
+  U^{\perp}}{|\nabla U|}$, with $\mathbf x(0)=P_0$ and $\mathbf t(0)\perp\nabla U(P_0)$.'
+- Requires $|\nabla U(\mathbf x(s))|\ge Ks$ along the arc; where equality holds the two branches meet
+  and continuation is not unique.
+- 'Uniform gravity $U=gy$: $\sin\psi=dy/ds=Ks/g$, so $y=Ks^2/(2g)=\pi^2s^2/(8gT_0^2)$ (the classical result).'
+conditions:
+- Conservative force, frictionless unit mass, $\nabla U(P_0)\ne0$.
+- Existence only on $s\le s_{\max}$ where $|\nabla U|\ge Ks$.
+method: Reduce to one dimension along the curve, invert the descent time for $U(s)$, then require $\nabla
+  U\cdot\mathbf t=dU/ds$ with $|\mathbf t|=1$.
+sources:
+- reference: gomez2008
+  locator: null
+  note: general tautochrone for positional potentials; locator not seen
+- reference: siboni2026
+  locator: null
+  note: 'abstract: reduction to an initial value problem for two first-order ODEs; compare this construction
+    against it'
+verified_by:
+- '`check_identity`: $\mathbf t\cdot\nabla U=Ks$ and $|\mathbf t|=1$ for the expression above (symbolic
+  in $|\nabla U|$).'
+- '`check_identity` on uniform gravity: $y=Ks^2/(2g)$ gives $T_0=\pi/(2\sqrt K)$ via `integrate`.'
+notes:
+- Derived here from the one-dimensional reduction; not read in a source.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: \bAbel\b
+  first_allowed: 3
+- pattern: fractional
+  first_allowed: solution
+- pattern: \\tfrac12K\s*s|K\s*s\^2|harmonic|quadratic in (?:the )?(?:arclength|s)\b
+  first_allowed: solution

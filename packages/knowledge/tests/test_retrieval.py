@@ -42,9 +42,9 @@ def test_no_match_for_nonsense(kb: KnowledgeBase) -> None:
 def test_a_query_with_one_real_word_and_filler_matches_nothing_irrelevant(
     kb: KnowledgeBase,
 ) -> None:
-    # The handbook has nothing about the brachistochrone; "of" is in more than half of the entries.
-    assert ids(kb, text="curve of fastest descent") == []
-    assert ids(kb, text="brachistochrone") == []
+    # The handbook has nothing about orchids; "of" is in more than half of the entries.
+    assert ids(kb, text="flowering of orchids") == []
+    assert ids(kb, text="orchids") == []
 
 
 def test_words_that_are_in_most_entries_are_not_a_query(kb: KnowledgeBase) -> None:

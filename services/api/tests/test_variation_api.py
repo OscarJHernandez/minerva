@@ -146,7 +146,7 @@ def test_the_model_cannot_run_numerical_actions() -> None:
     properties = VariationArgs.model_json_schema()["properties"]
     for field in ("values", "definitions", "paths", "sweep", "perturbations", "with_second"):
         assert field not in properties
-    assert properties["action"]["enum"] == ["analyze", "first", "second"]
+    assert properties["action"]["enum"] == ["analyze", "first", "second", "first_integrals"]
     assert "variation" in TOOLS
 
 

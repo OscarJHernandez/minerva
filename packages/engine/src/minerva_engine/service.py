@@ -12,15 +12,18 @@ from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
 from .creative_telescoping.models import TelescopingInput, TelescopingResult
+from .curve_motion import CurveMotionInput, CurveMotionResult
 from .differentiate import DifferentiateResult, DiffVariable
 from .discovery import BUDGETS, DiscoveryReport, Pins
 from .distributions.models import DistributionInput, DistributionResult
 from .effective_potential import EffectivePotentialInput, EffectivePotentialReport
+from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
 from .inequality_check import DomainInterval, InequalityResult
+from .integral_transform import IntegralTransformInput, IntegralTransformResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
@@ -279,6 +282,10 @@ class Engine:
         upper: str | None = None,
         strategy: str | None = None,
         parameter: str | None = None,
+        kind: Literal["ordinary", "improper", "principal_value"] | None = None,
+        target: str | None = None,
+        verdict_only: bool = False,
+        bound_order: Literal["lower_lt_upper", "upper_lt_lower"] | None = None,
     ) -> IntegrateResult:
         """An antiderivative (verified by a numerical derivative) or, with both bounds, a definite
         integral (verified by independent quadrature). Where SymPy's route fails, or `strategy` asks
@@ -293,6 +300,10 @@ class Engine:
             "upper": upper,
             "strategy": strategy,
             "parameter": parameter,
+            "kind": kind,
+            "target": target,
+            "verdict_only": verdict_only,
+            "bound_order": bound_order,
         }
         outcome, ms = self._run("integrate", payload)
         if outcome.outcome is not Outcome.OK or outcome.value is None:
@@ -829,6 +840,49 @@ class Engine:
         result.duration_ms = ms
         return result
 
+    def check_equation_step(
+        self,
+        before: str,
+        after: str,
+        variable: str,
+        domain: str | None = None,
+        interval: DomainInterval | None = None,
+        parameters: dict[str, list[str]] | None = None,
+        multiplicity: bool = False,
+        show_witness: bool = False,
+    ) -> EquationStepResult:
+        """Do two equations have the same solutions on the stated domain, and if not, which way does the step
+        fail? Exact routes only (see `equation_step.py`); the domain is the caller's, never defaulted; the lost or
+        extra solution values are returned only with `show_witness`."""
+        outcome, ms = self._run(
+            "check_equation_step",
+            {
+                "before": before,
+                "after": after,
+                "variable": variable,
+                "domain": domain,
+                "interval": interval.model_dump() if interval else None,
+                "parameters": parameters or {},
+                "multiplicity": multiplicity,
+                "show_witness": show_witness,
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            if outcome.outcome in (Outcome.TIMEOUT, Outcome.KILLED, Outcome.BUSY):
+                return EquationStepResult(
+                    status=Status.NOT_VERIFIED,
+                    verdict="not_verified",
+                    incomplete=True,
+                    message="Not decided: the check was cut short (time or resource limit); nothing is "
+                    "concluded about the step.",
+                    duration_ms=ms,
+                )
+            return EquationStepResult(status=status, message=message, duration_ms=ms)
+        result = EquationStepResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def check_claims(
         self,
         formulas: list[str],
@@ -897,6 +951,22 @@ class Engine:
         report.duration_ms = ms
         return report
 
+    def integral_transform(self, request: IntegralTransformInput) -> IntegralTransformResult:
+        """An Abel, fractional-calculus, Laplace or convolution transform, shown only if an independent numerical
+        check of the defining integral agrees; with a candidate it only checks the user's result; sandboxed."""
+        outcome, ms = self._run("integral_transform", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return IntegralTransformResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = IntegralTransformResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def limit(self, request: LimitInput) -> LimitResult:
         """The limit of an expression (or of a Riemann sum with symbolic size) at a point, shown only if an
         independent numerical check of the original expression agrees; sandboxed."""
@@ -910,6 +980,24 @@ class Engine:
                 duration_ms=ms,
             )
         result = LimitResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def curve_motion(self, request: CurveMotionInput) -> CurveMotionResult:
+        """A point mass released from rest on the user's curve, in the user's potential and metric: arc length,
+        the formulated (unevaluated) time integral, a verified time, isochrony on sampled starts, a comparison of
+        candidate curves. A time is shown only if two independent legs agree; sandboxed."""
+        outcome, ms = self._run("curve_motion", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return CurveMotionResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = CurveMotionResult(**outcome.value)
         result.duration_ms = ms
         return result
 

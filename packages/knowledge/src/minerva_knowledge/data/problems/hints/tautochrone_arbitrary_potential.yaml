@@ -1,0 +1,9 @@
+id: tautochrone_arbitrary_potential
+hints:
+- The normal reaction does no work and the force along the curve is the tangential component of the force
+  field. What one-dimensional problem results?
+- The release-independent time fixes the potential as a function of arclength, $U(s)$, up to its minimum
+  value; find it from the integral relation between $T$ and $U(s)$.
+- Along the curve $dU/ds=\nabla U\cdot\mathbf t$. Use it to find the component of $\mathbf t$ along $\nabla
+  U$, and unit length to find the other.
+- 'Look at the radicand: where it vanishes the two branches meet, and you cannot continue uniquely.'

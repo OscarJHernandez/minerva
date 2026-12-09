@@ -1,0 +1,9 @@
+id: schwarzschild_equatorial_timelike
+hints:
+- The normalization $g(u,u)=-1$ relates $\dot t$, $\dot r$ and $\dot\varphi$. Eliminate $\dot t$ and $\dot\varphi$
+  with $E$ and $L$.
+- You get $\dot r^2$ equal to $E^2$ minus a function of $r$ (and $L$). Treat it as a one-dimensional motion.
+- A circular orbit needs the right-hand side function and its $r$-derivative to vanish in the appropriate
+  sense; stability is about the second derivative.
+- Compare the number of circular orbits and the behaviour at small and large $r$ to find the radius where
+  stable ones stop existing.

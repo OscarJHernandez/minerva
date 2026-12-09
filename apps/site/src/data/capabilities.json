@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 337,
+  "handbook_entries": 344,
   "groups": [
     {
       "id": "math",
@@ -1184,6 +1184,182 @@
           ],
           "notes": [
             "checked for N = 1; N = 2; N = 3; N = 5 (explicit expansion), not proved for every size. Evidence from explicit instances, not a proof for every size."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "equation-step-check",
+      "title": "Is this step from one equation to another valid?",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Decides whether two equations have the same solutions on the domain you state (the real numbers, the complex numbers or an interval), and, if not, which way the step fails: `forward_only` (every solution of the first equation solves the second, which can have extra ones, as after squaring), `backward_only` (a solution of the first was lost, as after dividing by something that can be zero), `neither`, or `conditional` on a parameter. It names the reason (squaring, dividing, multiplying, cancelling, a logarithm's domain, a root's sign condition, a root's multiplicity) and the factor you wrote where there is one. This compares the solution SETS of two equations; it is not a check that two expressions are equal. Only exact routes decide it. The lost or extra solution itself is shown only if you ask to see it.",
+      "limits": [
+        "The domain is yours. None stated is a question (`domain_missing`), never a default (x^3 = 1 and x = 1 agree over the reals and not over the complex numbers).",
+        "Decided exactly for polynomial and rational equations in one unknown (a denominator's zero is never a solution, even when it cancels), for one square root (by exact squaring, with the sign condition squaring forgets, over the reals or an interval) and for logarithms alone (positive arguments), and for one parameter you declare (one exact verdict per cell and per critical value). Periodic and transcendental equations, several different roots, higher roots, several parameters, irrational coefficients and a change of unknown are `not_verified` or `unsupported` with the reason; a time or size cut is `not_verified`, never equivalent.",
+        "Multiplicity does not count unless you say it does (x^2 = 0 and x = 0 have the same solutions)."
+      ],
+      "examples": [
+        {
+          "id": "equation-step-squaring",
+          "title": "Squaring adds a solution (the value is withheld)",
+          "op": "equation_step",
+          "status": "ok",
+          "input": [
+            {
+              "label": "First equation",
+              "source": "\\sqrt{x+2} = x",
+              "syntax": "latex"
+            },
+            {
+              "label": "Second equation",
+              "source": "x + 2 = x^2",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "domain (yours): real",
+            "verdict: forward only",
+            "reason: squared both sides"
+          ],
+          "notes": [
+            "Every solution of the first equation is a solution of the second, but the second can have solutions that the first does not (extra solutions). Squaring both sides keeps every solution but can add solutions that make the two sides of the original equation opposite in sign. Check every solution of the squared equation in the original. This compares the solution sets of two equations, not whether two expressions are equal as functions."
+          ]
+        },
+        {
+          "id": "equation-step-dividing",
+          "title": "Dividing by x loses a solution (shown on request)",
+          "op": "equation_step",
+          "status": "ok",
+          "input": [
+            {
+              "label": "First equation",
+              "source": "x^2 = x",
+              "syntax": "latex"
+            },
+            {
+              "label": "Second equation",
+              "source": "x = 1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "A solution of the first, not of the second",
+              "latex": "0"
+            }
+          ],
+          "checks": [
+            "domain (yours): real",
+            "verdict: backward only",
+            "reason: cancelled common factor"
+          ],
+          "notes": [
+            "Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). A factor common to both sides was cancelled. Where that factor is zero on your domain, the first equation has solutions that the second does not. The factor $x$ of your equation is where this happens on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions."
+          ]
+        },
+        {
+          "id": "equation-step-denominator",
+          "title": "A denominator's zero is not a solution, so the step is valid",
+          "op": "equation_step",
+          "status": "ok",
+          "input": [
+            {
+              "label": "First equation",
+              "source": "\\frac{x^2-1}{x-1} = 0",
+              "syntax": "latex"
+            },
+            {
+              "label": "Second equation",
+              "source": "x + 1 = 0",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "domain (yours): real",
+            "verdict: equivalent"
+          ],
+          "notes": [
+            "The two equations have exactly the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions."
+          ]
+        },
+        {
+          "id": "equation-step-domain",
+          "title": "The domain decides it",
+          "op": "equation_step",
+          "status": "ok",
+          "input": [
+            {
+              "label": "First equation",
+              "source": "x^3 = 1",
+              "syntax": "latex"
+            },
+            {
+              "label": "Second equation",
+              "source": "x = 1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "domain (yours): complex",
+            "verdict: backward only",
+            "reason: other"
+          ],
+          "notes": [
+            "Every solution of the second equation is a solution of the first, but a solution of the first equation is not a solution of the second (a solution was lost). The two equations do not have the same solutions on your domain. This compares the solution sets of two equations, not whether two expressions are equal as functions."
+          ]
+        },
+        {
+          "id": "equation-step-parameter",
+          "title": "A parameter that can vanish",
+          "op": "equation_step",
+          "status": "ok",
+          "input": [
+            {
+              "label": "First equation",
+              "source": "a x = a",
+              "syntax": "latex"
+            },
+            {
+              "label": "Second equation",
+              "source": "x = 1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "equivalent",
+              "latex": "a \\in (-\\infty, 0)"
+            },
+            {
+              "label": "backward only",
+              "latex": "a = 0"
+            },
+            {
+              "label": "equivalent",
+              "latex": "a \\in (0, \\infty)"
+            }
+          ],
+          "checks": [
+            "domain (yours): real",
+            "verdict: conditional",
+            "reason: parameter degenerate"
+          ],
+          "notes": [
+            "The step is valid only for some values of the parameter $a$: the verdict differs between the cases listed. For some values of the parameter the step is not valid (for example a factor that contains the parameter becomes zero). This compares the solution sets of two equations, not whether two expressions are equal as functions."
           ]
         }
       ]
@@ -8932,6 +9108,248 @@
       ]
     },
     {
+      "id": "integral-transforms",
+      "title": "Abel equations, fractional calculus, Laplace transforms and convolution",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default. SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees at sampled points. Given a candidate, the operation only checks the user's own result against the defining relation (agrees, disagrees, undecided) and never reveals the correct formula.",
+      "limits": [
+        "The check is numerical evidence (\"checked numerically\"), never a proof.",
+        "Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.",
+        "Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.",
+        "Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused."
+      ],
+      "examples": [
+        {
+          "id": "integral-transform-abel-check",
+          "title": "Checking a candidate Abel inversion without being given the answer",
+          "op": "integral_transform",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Function",
+              "source": "c",
+              "syntax": "latex"
+            },
+            {
+              "label": "Candidate",
+              "source": "\\frac{c}{\\sqrt{u}}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "c positive",
+          "outputs": [],
+          "checks": [
+            "verdict: disagrees"
+          ],
+          "notes": [
+            "The candidate does not satisfy the defining relation at the points listed; no result is shown.",
+            "The function is singular at the lower terminal (about (u - a)^(-0.5)); the singularity is integrable."
+          ]
+        },
+        {
+          "id": "integral-transform-half-integral",
+          "title": "A Riemann-Liouville half-integral of 1",
+          "op": "integral_transform",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Function",
+              "source": "1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "latex": "\\frac{2 \\sqrt{x}}{\\sqrt{\\pi}}"
+            }
+          ],
+          "checks": [
+            "quadrature at 4 points, max relative difference 4.63e-18"
+          ],
+          "notes": [
+            "Checked numerically at 4 points against the defining integral (max relative difference 4.63e-18); not a proof."
+          ]
+        },
+        {
+          "id": "integral-transform-kind-missing",
+          "title": "A half-derivative needs its kind stated (Riemann-Liouville or Caputo)",
+          "op": "integral_transform",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Function",
+              "source": "t",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "For a non-integer order the Riemann-Liouville and Caputo derivatives differ: say which one you mean."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "curve-motion",
+      "title": "Motion from rest along a proposed curve",
+      "status": "available",
+      "group": "physics",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "A point mass released from rest on a frictionless curve the user proposes, in a conservative potential and a metric the user gives (Euclidean in Cartesian coordinates when none is given). Arc length, the descent time integral as a formulation that is not evaluated, a verified descent time, the descent times from several starts to the same end (evidence for or against isochrony on those starts) and a ranking of up to four candidate curves that share their endpoints. A time is shown only if two legs that do not share a route agree: quadrature of the formulation and the integrated equation of motion. It is a laboratory instrument: it does not know any named curve, never proposes one and never says that a curve is optimal.",
+      "limits": [
+        "The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).",
+        "Times are \"checked numerically\" and are facts about the proposed curve, never about other curves; \"fastest of these candidates\" is a ranking of the curves given. \"Consistent with isochrony\" is evidence on the sampled starts, not a proof.",
+        "Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates."
+      ],
+      "examples": [
+        {
+          "id": "curve-motion-incline",
+          "title": "Descent time of a straight incline in uniform gravity, two independent legs",
+          "op": "curve_motion",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "-u",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "g*y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "T from 0",
+              "latex": "T \\approx 2.0"
+            }
+          ],
+          "checks": [
+            "forms against original input: passed",
+            "energy admissible: passed",
+            "quadrature of formulation: passed",
+            "equation of motion: passed"
+          ],
+          "notes": [
+            "Descent time from rest, checked numerically by two legs (quadrature of the formulation and the integrated equation of motion)."
+          ]
+        },
+        {
+          "id": "curve-motion-not-isochronous",
+          "title": "A circle arc in uniform gravity is not isochronous",
+          "op": "curve_motion",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "sin(t)",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "-cos(t)",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "T from \\frac{\\pi}{6}",
+              "latex": "T \\approx 1.5981420021"
+            },
+            {
+              "label": "T from \\frac{\\pi}{3}",
+              "latex": "T \\approx 1.6857503548"
+            },
+            {
+              "label": "T from \\frac{\\pi}{2}",
+              "latex": "T \\approx 1.8540746773"
+            }
+          ],
+          "checks": [
+            "legs agree start 1: passed",
+            "legs agree start 2: passed",
+            "legs agree start 3: passed"
+          ],
+          "notes": [
+            "The times differ: relative spread 1.380e-01, from 1.598142002 to 1.854074677. This curve is not isochronous for these starts and this end.",
+            "verdict: not_isochronous"
+          ]
+        },
+        {
+          "id": "curve-motion-uphill-refused",
+          "title": "A curve that climbs first cannot be followed from rest",
+          "op": "curve_motion",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "Coordinates",
+              "source": "x, y",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: x",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Curve: y",
+              "source": "u",
+              "syntax": "text"
+            },
+            {
+              "label": "Potential V",
+              "source": "y",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "released from rest at the start the mass cannot reach every point of the interval: V(q(p)) is not below V(q(start)) there",
+            "reason: energy_not_sufficient"
+          ]
+        }
+      ]
+    },
+    {
       "id": "unit-finding",
       "title": "Units of a quantity",
       "status": "available",
@@ -10502,7 +10920,35 @@
           ],
           "checks": [],
           "notes": [
-            "The order of the bounds cannot be decided from the declared assumptions. Declare the signs of the parameters (for example that one is positive) and try again."
+            "The order of the bounds cannot be decided from the declared assumptions: it needs a \\le L (or the reverse). Assumptions state signs only, so declare signs under which the order follows (for example that one bound is positive and the other is zero), or, if the order is a fact you know, state it with `bound_order` (it is then a premise of yours, never checked), or write the upper bound as the lower bound plus a new symbol declared positive, and try again."
+          ]
+        },
+        {
+          "id": "definite-bound-order-stated",
+          "title": "The order of the bounds, when you state it, is a premise of the result",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{r^{2}}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": "r_0 positive; r_1 positive",
+          "outputs": [
+            {
+              "label": "Value",
+              "latex": "\\frac{1}{r_{1}} - \\frac{1}{r_{0}}"
+            }
+          ],
+          "checks": [
+            "quadrature at 8/8 parameter points"
+          ],
+          "notes": [
+            "Holds given $r_{1} < r_{0}$ (your stated order).",
+            "Holds given r_{1} < r_{0} (your premise); the value was verified by independent quadrature there.",
+            "Assumptions state signs only, so r_1 < r_0 cannot be declared. If you say it, the value holds given it: Minerva does not check it, samples only parameters in that order, and says so."
           ]
         },
         {
@@ -10646,6 +11092,96 @@
           "notes": [
             "Differentiating under the integral sign needs the integrand to be continuous for every x between 0 and 1 and every allowed t, and the declared assumptions do not establish it. Declare the parameters' signs (or ranges) if the condition holds, and try again.",
             "With t only real, x + t may vanish between the bounds; declare t positive to differentiate."
+          ]
+        },
+        {
+          "id": "improper-diverges",
+          "title": "An integral that diverges is said to diverge, and shows no value",
+          "op": "integrate",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Convergence verdict: diverges.",
+            "The integral diverges (verified by the comparison test). It has no value, so none is shown."
+          ]
+        },
+        {
+          "id": "improper-interior-pole-asks",
+          "title": "A pole inside the interval is a question, not a guess",
+          "op": "integrate",
+          "status": "not_verified",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Convergence verdict: diverges.",
+            "The integrand has a non-integrable singularity at an interior point, so the ordinary integral diverges. Say whether you mean the Cauchy principal value."
+          ]
+        },
+        {
+          "id": "improper-principal-value",
+          "title": "The Cauchy principal value, labelled as such, only on request",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\frac{1}{x}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Cauchy principal value (not the value of the integral)",
+              "latex": "\\log{\\left(2 \\right)}"
+            }
+          ],
+          "checks": [
+            "quadrature at 1/1 parameter points"
+          ],
+          "notes": [
+            "Convergence verdict: pv only (ordinary integral: diverges).",
+            "The ordinary improper integral diverges, but the Cauchy principal value exists (symmetric excision of simple poles). The value below is the principal value, not the integral."
+          ]
+        },
+        {
+          "id": "improper-gaussian-claim",
+          "title": "A claimed value is checked and the true value is not revealed",
+          "op": "integrate",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Integrand",
+              "source": "\\exponentialE^{-x^2}",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "quadrature at 1/1 parameter points"
+          ],
+          "notes": [
+            "Convergence verdict: converges absolutely.",
+            "Claimed value: confirmed.",
+            "The integral converges absolutely (comparison test at every singular point or end). Your value agrees with the verified value."
           ]
         }
       ]
@@ -10793,6 +11329,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: reflection (reflection_simplifies); verification: numerically_checked.",
             "Integrated by reflection; the result was verified independently of the technique."
           ]
@@ -10833,6 +11370,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: frullani (difference_at_two_scalings_over_x); verification: numerically_checked.",
             "Integrated by frullani; the result was verified independently of the technique."
           ]
@@ -10877,6 +11415,7 @@
             "quadrature at 8/8 parameter points"
           ],
           "notes": [
+            "Convergence verdict: not verified.",
             "Technique: schwinger (negative_power_of_a_positive_base); verification: numerically_checked.",
             "Integrated by schwinger; the result was verified independently of the technique."
           ]
@@ -10925,6 +11464,7 @@
           "outputs": [],
           "checks": [],
           "notes": [
+            "Convergence verdict: not verified.",
             "frullani: blocked (scales_not_provably_positive)",
             "No closed form was found. This does not prove that none exists."
           ]
@@ -10946,6 +11486,7 @@
           "outputs": [],
           "checks": [],
           "notes": [
+            "Convergence verdict: diverges.",
             "parity: blocked (convergence_not_established)",
             "SymPy reports that the integral diverges or is undefined. Minerva does not verify divergence, so it shows no value."
           ]
@@ -12798,11 +13339,12 @@
         "chat"
       ],
       "needs_model": false,
-      "summary": "Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR factorisation for the regression). These are numerical facts about your numbers, not identities.",
+      "summary": "Small numeric work on numbers you give, so that the assistant never does arithmetic in its head: an expression at given values (integers, decimals read exactly, fractions), with its exact value and a decimal to the digits you ask for; the mean, median, minimum, maximum, variance and standard deviation of a list (population or sample, as you say; both, labelled, if you do not); Euclidean distances between points, or from each point to given cluster centers with the nearest center (ties listed); and precision, recall, F1 and accuracy from confusion-matrix counts; ordinary least squares of one data column on up to 8 others (an intercept unless you say otherwise, stated in the result): exact coefficients, the residual sum of squares, sigma^2 = RSS / (N - p) with p the number of fitted parameters, R^2, and on request the fitted values, the residuals and (X^T X)^-1; and one expression evaluated for each row of data columns, with the sum or the sum of squares (for example the squared residuals of a fit). Every value is computed exactly and shown only if an independent second computation agrees (mpmath at 80 digits on the original expression, a two-pass variance, NumPy for the order statistics, F1 as a harmonic mean, an mpmath QR factorisation for the regression); and a root of one equation or expression in a bracket you give, found by bisection at high precision and shown only if the sign change is confirmed at 60 and 120 digits and the residual is tiny (worded \"found numerically in [a, b]\", never exact). These are numerical facts about your numbers, not identities.",
       "limits": [
         "A point where the expression is undefined (a division by zero, a logarithm of zero) is refused with that reason; there is no NaN.",
         "At most 500 numbers in a list, 50 points of up to 16 coordinates, 20 centers; a number has at most 40 characters and an exponent of at most 50.",
         "Binary confusion matrices only; accuracy needs the true negatives.",
+        "A root needs your bracket (no default) holding exactly one sign change; no sign change, several roots (the sub-brackets are listed) or a pole is refused with that reason.",
         "Regression takes at most 500 rows and 8 predictors; N must exceed the number of fitted parameters; a design with linearly dependent columns is refused (no pseudo-inverse); without an intercept R^2 is not reported. Ordinary least squares only (no weights, no standard errors or tests)."
       ],
       "examples": [
@@ -13183,6 +13725,41 @@
           "notes": [
             "expression evaluated for each of 4 rows; row values not listed",
             "a numerical fact about the given numbers, computed exactly; not an identity"
+          ]
+        },
+        {
+          "id": "numeric-root-cycloid",
+          "title": "The root of theta - sin theta = 1 - cos theta in [1, 3]",
+          "op": "numeric",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action",
+              "source": "root"
+            },
+            {
+              "label": "Expression",
+              "source": "\\theta - \\sin\\theta = 1 - \\cos\\theta"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "theta: root of the equation in [1, 3], found numerically",
+              "latex": "2.41201114391353"
+            }
+          ],
+          "checks": [
+            "bisection to 10 more digits than shown, against mpmath's Illinois bracketing method; sign change confirmed at 60 and 120 digits on the original expression: 1 of 1 agree"
+          ],
+          "notes": [
+            "scanned 1001 equally spaced points of [1, 3] (spacing 0.002); roots closer together than that, or touching zero without changing sign, would not be seen",
+            "exactly one sign change was found in the bracket, so this is a root in it, not necessarily the only one",
+            "not an exact value: a numerical root to the digits shown",
+            "|f(root)| = 5.46e-26 against terms of size 4.82",
+            "60 digits: f(2.4120111439135221154) and f(2.4120111439135283327) have opposite signs",
+            "120 digits: f(2.4120111439135221154) and f(2.4120111439135283327) have opposite signs",
+            "found numerically in the given bracket and confirmed by a sign change at 60 and 120 digits; not an exact value"
           ]
         }
       ]

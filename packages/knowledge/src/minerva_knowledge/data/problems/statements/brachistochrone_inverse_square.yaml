@@ -1,0 +1,63 @@
+id: brachistochrone_inverse_square
+title: Quickest descent under an attracting inverse-square centre
+area: Calculus of variations / central forces
+kind: generalization
+summary: Find the fastest frictionless path between two points in an inverse-square attraction.
+objective: A bead is released from rest at $A$ and slides without friction along a curve to $B$ in the
+  attraction toward a fixed point $O$ with force per unit mass $k/r^2$. Find the curve of least travel
+  time.
+setting: Work in the plane with polar coordinates $(r,\theta)$ centred at $O$. $A=(r_A,0)$ and $B=(r_B,\theta_B)$
+  with $0<r_B\le r_A$. The bead has speed determined by energy conservation. Curves avoid $O$.
+assumptions:
+- id: force
+  text: Attraction $k/r^2$ toward $O$, $k>0$.
+  alternatives:
+  - repulsion
+  - a power law $k/r^n$
+  - uniform gravity
+- id: friction
+  text: Frictionless motion of a point mass starting from rest.
+  alternatives:
+  - friction proportional to speed
+definitions:
+- $v(r)$ is the speed at distance $r$.
+- A curve is admissible if it joins $A$ to $B$, is piecewise $C^1$, avoids $O$ and stays in $r\le r_A$.
+constraints:
+- The curve may be written as $r(\theta)$ on a stretch only if it is monotone in $\theta$; check this
+  assumption.
+- The speed is real only for $r\le r_A$.
+questions:
+- Write the travel time as a functional in polar coordinates.
+- Find the extremal curves and describe where they are singular.
+- How can the extremals be computed for given $A$ and $B$?
+- Is the existence of a minimizer guaranteed for every pair $A,B$?
+generalizations:
+- title: Power-law potentials
+  change: Replace $-k/r$ by $-k/r^n$.
+  caution: The angular range reachable by optimal paths depends on $n$ and is not guaranteed to cover
+    the plane.
+- title: Repulsive centre
+  change: Change the sign of $k$.
+  caution: The geometry of the extremals differs and existence results are separate from the attractive
+    case.
+- title: Bounded domains
+  change: Restrict curves to a disk or an annulus.
+  caution: Existence of minimizers on a full disk containing $O$ is, to the best of this entry's knowledge,
+    not settled; weak versus strong solutions can differ.
+references:
+- hurtado2000
+- tee1998
+- gemmer2009
+- grimm2017
+- tee1999
+n_hints: 4
+aliases:
+- brachistochrone inverse square
+- brachistochrone in an inverse square field
+- brachistochrone in an inverse square force
+- brachistochrone under inverse square attraction
+- brachistochrone inverse square centre
+- brachistochrone inverse square center
+- brachistochrone central gravity
+- brachistochrone newtonian gravity
+- brachistochrone with inverse square gravity

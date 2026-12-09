@@ -1,0 +1,9 @@
+id: spherical_potential_radial_period_energy_only
+hints:
+- 'Consider orbits of vanishing angular momentum: $T_r(E,0)$ is the period of motion along a line through
+  the centre.'
+- Two limiting potentials with a scale $b\to0$ and $b\to\infty$ must reproduce known systems with their
+  own radial periods; use those to guess the structure.
+- Try a potential that depends on $r$ only through $s=\sqrt{b^2+r^2}$.
+- Check the guess by computing $T_r$ at $L=0$ and at the circular-orbit limit and showing both depend
+  on $E$ only.

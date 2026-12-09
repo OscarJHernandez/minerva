@@ -1,0 +1,45 @@
+id: brachistochrone_inverse_square
+summary: A first integral gives $d\theta/dr$ as an algebraic function whose radicand is a cubic in $r$,
+  so the angle is an elliptic integral; the constant is fixed numerically.
+key_results:
+- $v(r)=\sqrt{2k\,(1/r-1/r_A)}$; $\ \mathcal T=\displaystyle\int w(r)\sqrt{r^2+r'^2}\,d\theta$ with $w=1/v$.
+- 'Beltrami identity: $\dfrac{w(r)\,r^2}{\sqrt{r^2+r''^2}}=c$.'
+- $\dfrac{d\theta}{dr}=\dfrac{c\sqrt{2k\,(r_A-r)}}{r\sqrt{r_A\,r^3+2k c^2 r-2k c^2 r_A}}$ (a cubic radicand),
+  hence an elliptic integral for $\theta(r)$.
+- $\mathcal T=\dfrac1c\displaystyle\int w^2 r^2\,d\theta$.
+conditions:
+- The extremal is a stationary curve; minimality and existence are separate questions.
+- 'The reported literature: for the potential $-1/r^n$ the optimal paths lie in a sector of total opening angle
+  $2\pi/(n+2)$, i.e. half-angle $\pi/(n+2)$ about the release direction ($\pi/3$ for $n=1$; checked numerically as the limit $c\to0$ of the angle from the release point to the centre); existence of minimizers on the full disk was reported open (Grimm-Gemmer).'
+method: Weighted-length functional in polar form, Beltrami first integral, elliptic quadrature; numerical
+  shooting on $c$.
+sources:
+- reference: hurtado2000
+  locator: null
+  note: elliptic-integral series and numerical shooting reported; locator not seen
+- reference: tee1998
+  locator: null
+  note: elliptic integrals reported; locator not seen
+- reference: gemmer2009
+  locator: Section 2.1.3 (Central force fields)
+  note: section title seen; sector statement taken from a summary, theorem number not seen
+- reference: grimm2017
+  locator: null
+  note: title and abstract seen only
+verified_by:
+- '`variation` first variation of $\int w(r)\sqrt{r^2+r''^2}\,d\theta$ (Euler-Lagrange in $r$).'
+- '`check_identity`: the Beltrami expression $w r^2/\sqrt{r^2+r''^2}$ is constant on the family $d\theta/dr$
+  above (numerical).'
+- '`integrate` (definite, numerical) of the quadrature for chosen $r_A,k,c$.'
+notes:
+- The radicand $r_Ar^3+2kc^2r-2kc^2r_A$ was derived by hand from the Beltrami integral; the sector angle
+  $2\pi/(n+2)$ (total opening; half-angle $\pi/(n+2)$) is quoted from a summary and was not checked in the paper, but the half-angle was confirmed numerically as the $c\to0$ limit of the extremals.
+markers:
+- pattern: cycloid
+  first_allowed: solution
+- pattern: elliptic
+  first_allowed: solution
+- pattern: Beltrami
+  first_allowed: 2
+- pattern: \bn\s*\+\s*2
+  first_allowed: solution

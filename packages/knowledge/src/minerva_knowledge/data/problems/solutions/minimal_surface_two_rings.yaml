@@ -1,0 +1,40 @@
+id: minimal_surface_two_rings
+summary: Stationary surfaces are catenoids $r=a\cosh(z/a)$ with $R=a\cosh(h/a)$; they exist iff $h/R\le0.6627\ldots$
+  (two for smaller, one at equality); only the one with the larger neck is a local minimum.
+key_results:
+- '$r=a\cosh(z/a)$, $R=a\cosh(h/a)$; with $u=h/a$: $\dfrac Rh=\dfrac{\cosh u}{u}$.'
+- $\cosh u/u$ has its minimum $1.5089\ldots$ at the root $u^*=1.1997\ldots$ of $u\tanh u=1$; so a catenoid
+  exists iff $R/h\ge1.5089\ldots$, i.e. $h/R\le0.6627\ldots$ (numerically computed).
+- Two catenoids for $R/h>1.5089\ldots$, one for equality, none otherwise. The one with $u<u^*$ (larger
+  $a$) is the area-minimizing among nearby surfaces; the one with $u>u^*$ is unstable.
+- Two flat discs have total area $2\pi R^2$. The catenoid with the larger neck ($u<u^*$) has smaller area
+  than the two discs iff $h/R<0.5277\ldots$ (numerically computed); for $0.5277\ldots<h/R\le0.6627\ldots$
+  the catenoid exists and is locally stable but the discs have less area (the discontinuous Goldschmidt
+  solution).
+conditions:
+- Connected surfaces of revolution, equal rings.
+- Stability statements are standard and not source-verified; the two numerical constants were computed
+  here.
+method: First integral from the absence of explicit $z$; hyperbolic integration; analysis of the transcendental
+  equation for the parameter.
+sources:
+- reference: gelfandfomin1963
+  locator: Section 12
+  note: general theory of constrained and free extremals; the catenoid example there was not checked
+verified_by:
+- '`variation` first variation to confirm $r=a\cosh(z/a)$.'
+- '`check_identity`: $1+r''^2=\cosh^2(z/a)$ and area $2\pi a^2(u+\sinh u\cosh u)$ via `integrate`.'
+- '`check_inequality` / numerics: minimum of $\cosh u/u$ at $u\tanh u=1$.'
+notes:
+- The numerical constants $1.5089$, $0.6627$ and $0.5277$ were computed here with SciPy (minimum of $\cosh
+  u/u$; equality of catenoid and disc areas) and not read in a source; stability statements are standard
+  and not source-verified.
+markers:
+- pattern: catenoid|catenary
+  first_allowed: solution
+- pattern: cosh|sinh|hyperbolic
+  first_allowed: 3
+- pattern: Goldschmidt
+  first_allowed: solution
+- pattern: 1\.5089|0\.66
+  first_allowed: solution

@@ -1,0 +1,202 @@
+- id: hurtado2000
+  citation: Hurtado, J. E., Paul Bunyan's brachistochrone and tautochrone, Sandia National Laboratories
+    report SAND2000-2108J (2000)
+  locator: null
+  url: https://www.osti.gov/biblio/763091
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: 'Seen on the OSTI record: inverse-square brachistochrone via a first integral and elliptic-integral
+    series, inverse-square tautochrone via fractional calculus. Licence not established (probably a US
+    government work): cite only.'
+- id: gemmer2009
+  citation: Gemmer, J., Umble, R., Nolan, M., Generalizations of the Brachistochrone Problem, arXiv:math-ph/0612052
+    (v2, 2009)
+  locator: null
+  url: https://arxiv.org/abs/math-ph/0612052
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: 'Section titles seen: 2.1.1 Classical, 2.1.2 Surfaces of revolution, 2.1.3 Central force fields,
+    3 Geometrical optics (3.1 Eikonal, 3.2 Special relativistic). Theorem numbers not verified.'
+- id: gomez2008
+  citation: Gomez, R., Marquina, V., Gomez-Aiza, S., An alternative solution to the general tautochrone
+    problem, Revista Mexicana de Fisica E 54(2), 212-215 (2008)
+  locator: null
+  url: https://rmf.smf.mx/ojs/index.php/rmf-e/article/view/4587
+  doi: null
+  licence: 'CC BY-NC-ND 4.0 (no derivatives): cite only'
+  verified: true
+  reveals_method: false
+- id: evangelista2026
+  citation: 'Evangelista, L. R., Mainardi, F., The Tautochrone of Huygens and Abel: From Constructive
+    Geometry to Fractional Calculus, arXiv:2509.05308 (v3, 2026)'
+  locator: null
+  url: https://arxiv.org/abs/2509.05308
+  doi: 10.1140/epjp/s13360-026-07786-3
+  licence: cite only
+  verified: true
+  reveals_method: true
+  note: The title names the method. The journal shown for the DOI was not verified.
+- id: siboni2026
+  citation: Siboni, S., On the general problem of tautochrones, American Journal of Physics 94, 445-452
+    (2026)
+  locator: null
+  url: null
+  doi: 10.1119/5.0304879
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: Paywalled; only the abstract was seen.
+- id: gorenflo1991
+  citation: 'Gorenflo, R., Vessella, S., Abel Integral Equations: Analysis and Applications, Lecture Notes
+    in Mathematics 1461, Springer (1991)'
+  locator: null
+  url: null
+  doi: 10.1007/BFb0084665
+  licence: cite only
+  verified: true
+  reveals_method: true
+  note: The title names the method.
+- id: tee1998
+  citation: Tee, G. J., Isochrones and Brachistochrones, University of Auckland Mathematics Report 405
+    (1998)
+  locator: null
+  url: https://www.math.auckland.ac.nz/Research/Reports/view.php?id=405
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+- id: tee1999
+  citation: Tee, G. J., Brachistochrones for Repulsive Inverse Square Force, University of Auckland Mathematics
+    Report 409 (1999)
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: Title and report number seen in a reference list only.
+- id: grimm2017
+  citation: Grimm, C., Gemmer, J., Weak and strong solutions to the inverse-square brachistochrone problem
+    on circular and annular domains, Involve 10(5), 833-856 (2017)
+  locator: null
+  url: https://arxiv.org/abs/1605.01486
+  doi: 10.2140/involve.2017.10.833
+  licence: cite only
+  verified: true
+  reveals_method: false
+- id: gelfandfomin1963
+  citation: Gelfand, I. M., Fomin, S. V., Calculus of Variations, rev. English ed. translated and edited
+    by R. A. Silverman, Prentice-Hall (1963); Dover reprint (2000)
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: Chapter and section numbers taken from a third-party table of contents (sections 12, 24-25, 27
+    are used as locators); page numbers not checked.
+- id: tong_classical
+  citation: Tong, D., Classical Dynamics, lecture notes, DAMTP, University of Cambridge
+  locator: null
+  url: https://davidtong.org/teaching/classical-dynamics/
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: 'Section numbers seen in the table of contents of the full PDF: 2.4 Noether''s Theorem and Symmetries,
+    2.5.4 Two Body Problem, 4.4.2 Noether''s Theorem Revisited, 4.5 Action-Angle Variables, 4.7 The Hamilton-Jacobi
+    Equation. Bertrand''s theorem is not in that table of contents.'
+- id: bertrand1873
+  citation: Bertrand, J., Theoreme relatif au mouvement d'un point attire vers un centre fixe, Comptes
+    Rendus de l'Academie des Sciences (Paris) 77, 849 (1873)
+  locator: null
+  url: null
+  doi: null
+  licence: public domain (1873); not reproduced
+  verified: true
+  reveals_method: false
+  note: Journal, volume, page and year as given in the reference of the English translation below; the
+    French title was not seen.
+- id: santos2007
+  citation: Santos, F. C., Soares, V., Tort, A. C., An English translation of Bertrand's theorem, arXiv:0704.2396
+    (2007)
+  locator: null
+  url: https://arxiv.org/abs/0704.2396
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+- id: henon1959a
+  citation: Henon, M., L'amas isochrone. I, Annales d'Astrophysique 22, 126 (1959)
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: Journal, volume and page seen in the bibliography of the Binney paper below; the title was not
+    seen. The title names the answer's name.
+- id: binney2014
+  citation: Binney, J., Henon's Isochrone Model, arXiv:1411.4937 (2014)
+  locator: Section 2, eq. (40)
+  url: https://arxiv.org/abs/1411.4937
+  doi: null
+  licence: cite only
+  verified: true
+  reveals_method: false
+  note: Locator comes from a page-fetch summary (potential written as eq. 40 in Section 2); confirm on
+    the PDF before relying on it. The abstract calls the isochrone the most general spherical potential
+    whose radial periods depend only on energy.
+- id: douglas1941
+  citation: Douglas, J., Solution of the inverse problem of the calculus of variations, Transactions of
+    the American Mathematical Society 50, 71-128 (1941)
+  locator: null
+  url: https://www.ams.org/journals/tran/1941-050-01/S0002-9947-1941-0004740-5
+  doi: 10.1090/S0002-9947-1941-0004740-5
+  licence: cite only
+  verified: true
+  reveals_method: false
+- id: landau_lifshitz_mechanics
+  citation: Landau, L. D., Lifshitz, E. M., Mechanics (Course of Theoretical Physics, vol. 1), 3rd ed.,
+    Butterworth-Heinemann (1976)
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: false
+  reveals_method: false
+  note: 'No section was seen on a page by the author of this entry: no locator is given.'
+- id: noether1918
+  citation: Noether, E., Invariante Variationsprobleme, Nachrichten von der Gesellschaft der Wissenschaften
+    zu Gottingen, Mathematisch-Physikalische Klasse (1918), 235-257
+  locator: null
+  url: null
+  doi: null
+  licence: public domain; not reproduced
+  verified: false
+  reveals_method: false
+  note: Citation from memory, not checked against a page.
+- id: pontryagin1962
+  citation: Pontryagin, L. S., Boltyanskii, V. G., Gamkrelidze, R. V., Mishchenko, E. F., The Mathematical
+    Theory of Optimal Processes, Interscience (1962)
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: false
+  reveals_method: false
+  note: Citation from memory, not checked against a page.
+- id: bpt1972
+  citation: 'Bardeen, J. M., Press, W. H., Teukolsky, S. A., Rotating black holes: locally nonrotating
+    frames, energy extraction, and scalar synchrotron radiation, Astrophysical Journal 178, 347 (1972)'
+  locator: null
+  url: null
+  doi: null
+  licence: cite only
+  verified: false
+  reveals_method: false
+  note: Citation from memory, not checked against a page.

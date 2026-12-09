@@ -61,6 +61,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
     ("solve_polynomial", "equation"): ("equation_required", "needs `left = right`"),
     ("isolate_variable", "equation"): ("equation_required", "needs `left = right`"),
     ("limit", "latex"): ("expression_only", "the parser refuses a relation"),
+    ("integral_transform", "latex"): (
+        "expression_only",
+        "the function is parsed as an expression; an `=` is a parse error",
+    ),
     ("minimal_polynomial", "latex"): (
         "expression_only",
         "the number is parsed as an expression; an `=` is a parse error",

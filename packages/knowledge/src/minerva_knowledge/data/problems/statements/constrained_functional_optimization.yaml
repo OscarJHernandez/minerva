@@ -1,0 +1,49 @@
+id: constrained_functional_optimization
+title: Extremizing a functional under an integral constraint
+area: Calculus of variations
+kind: classical
+summary: State the necessary condition for a functional subject to an integral constraint, with a worked
+  instance.
+objective: 'For functionals $J[y]=\int_a^bF(x,y,y'')dx$ subject to $K[y]=\int_a^bG(x,y,y'')dx=\ell$ with
+  fixed endpoints, state the necessary condition for an extremum, and apply it to: minimize $\int_0^\pi
+  y''^2dx$ subject to $\int_0^\pi y^2dx=1$, $y(0)=y(\pi)=0$.'
+setting: Admissible $y$ are $C^1$ functions with the stated endpoint values; $F,G$ are smooth. In the
+  instance $F=y'^2$, $G=y^2$, $a=0$, $b=\pi$, $\ell=1$.
+assumptions:
+- id: class
+  text: $y\in C^1[a,b]$ (piecewise $C^1$ for the instance's existence part).
+  alternatives:
+  - measurable functions in a Sobolev space
+- id: constraint
+  text: One integral constraint, with $y$ not an extremal of $K$ itself.
+  alternatives:
+  - several constraints
+  - a pointwise constraint $\phi(x,y)=0$
+definitions:
+- The constraint level $\ell$ is part of the data.
+constraints:
+- $y(a)$ and $y(b)$ are fixed.
+- The constraint must hold exactly.
+questions:
+- State the necessary condition for an extremum under the constraint.
+- What happens if $y$ is itself an extremal of $K$ (the abnormal case)?
+- 'Solve the instance: find all stationary $y$ and identify the minimizer and the minimum value.'
+- How does the minimum depend on the constraint level $c$ in $\int y^2=c$?
+generalizations:
+- title: Several constraints
+  change: Impose $m$ integral constraints.
+  caution: A regularity condition (independence of the constraint gradients) is needed and may fail.
+- title: Pointwise constraints
+  change: Replace the integral constraint by a pointwise one.
+  caution: The argument above changes.
+references:
+- gelfandfomin1963
+n_hints: 4
+aliases:
+- constrained functional optimization
+- constrained variational problem
+- variational problem with an integral constraint
+- functional with an integral constraint
+- integral constraint functional
+- lagrange multiplier rule for functionals
+- multiplier rule for functionals

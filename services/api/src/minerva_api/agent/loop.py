@@ -23,6 +23,7 @@ from fastapi.concurrency import run_in_threadpool
 from minerva_engine import ClaimEvidence, OperationEvidence, SeriesEvidence, trace_scope
 from minerva_engine.notation.models import Normalization
 from minerva_engine.sandbox import cancel_event
+from minerva_knowledge.problems import disclosure_markers
 
 from ..logging import error_fields
 from .arguments import repair_arguments
@@ -42,6 +43,7 @@ from .events import (
     TurnDebug,
 )
 from .evidence import measured_verify_ms
+from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
 from .params import EffectiveParams
@@ -65,6 +67,16 @@ from .refs import (
     unverified_note,
 )
 from .routing import RouteContext, plan_route
+from .scope import (
+    HELD_BACK,
+    HELD_BACK_STATEMENT,
+    REWRITE_NOTICE,
+    VERIFY_NOTE,
+    ExplorationState,
+    verify_note_due,
+    violated_markers,
+    with_turn_calls,
+)
 from .segments import normalize, split_segments
 from .tools import (
     NEEDS_CHOICE,
@@ -97,6 +109,7 @@ from .tracing import (
     AgentRouted,
     AgentStarted,
     AgentStopped,
+    DisclosureHeld,
     ErrorCategory,
     LLMRequest,
     LLMResponse,
@@ -311,7 +324,9 @@ MALFORMED_TEXT = {
 }
 # Statuses that are a definite answer from the engine, however unwelcome.
 # An empty handbook search is an honest answer too ("the handbook does not cover it"), not a stuck loop.
-ANSWER_STATUSES = frozenset({"unchanged", "unsupported", "conditions_not_satisfied", "no_results"})
+ANSWER_STATUSES = frozenset(
+    {"unchanged", "unsupported", "conditions_not_satisfied", "no_results", "not_requested"}
+)
 # Answers that establish nothing new for the question: a tool that gives one `max_dead_ends_per_tool` times
 # in a row is not run again in this turn (`policy: dead_end`), and the model is told to answer.
 DEAD_END_STATUSES = ANSWER_STATUSES
@@ -669,11 +684,15 @@ async def _model_step(
     tools: Sequence[dict[str, Any]],
     seconds: float,
     max_thinking: float | None = None,
+    *,
+    hold: bool = False,
 ) -> AsyncIterator[dict[str, Any]]:
     """Stream one model call: yields text events, then a final `_step` record (not for the client).
 
     With `max_thinking`, a call that has only reasoned (no visible text, no tool call) for longer than that
     many seconds is stopped and marked `thinking_cut`; the caller asks again (`AgentLimits.retry_thinking_seconds`).
+    With `hold` no text event is yielded at all: the caller checks the reply (the disclosure guard, `scope.py`)
+    and shows it itself.
     """
     step = _Step()
     parts: list[str] = []  # the raw text of the call
@@ -691,7 +710,7 @@ async def _model_step(
 
     def visible(delta: str) -> list[dict[str, Any]]:
         nonlocal holding
-        if not delta:
+        if not delta or hold:
             return []
         shown.append(delta)
         if holding:
@@ -745,7 +764,7 @@ async def _model_step(
     step.text = clean_reply("".join(parts))
     step.thinking = "".join(thoughts)[:THINKING_CAP]
     step.thinking_chars = thought_chars
-    if holding and step.text.strip() and not looks_like_tool_call(step.text):
+    if holding and not hold and step.text.strip() and not looks_like_tool_call(step.text):
         yield {"event": "text", "data": {"delta": "".join(shown) or step.text}}
     step.latency_ms = _ms(started)
     yield {"event": "_step", "data": step}
@@ -959,6 +978,93 @@ async def _run_turn(
     def remaining() -> float:
         return limits.max_seconds - (time.monotonic() - started)
 
+    checking_own_step = verify_note_due(user_messages)
+
+    def exploration_now() -> ExplorationState:
+        """What exploration cards the conversation holds, with this turn's own earlier calls counted."""
+        return with_turn_calls(
+            ctx.exploration,
+            [
+                (t.arguments, t.status)
+                for t in trace
+                if t.name == "classic_problem" and not t.repeated
+            ],
+            user_messages[-1] if user_messages else "",
+        )
+
+    def disclosure_hits(reply: str) -> int:
+        """Disclosure markers of the active exploration problems the reply matches too early (a count)."""
+        return violated_markers(reply, exploration_now(), user_messages, disclosure_markers)
+
+    async def guard_reply(
+        reply: str, has_calls: bool, at_step: int, *, closing: bool = False
+    ) -> AsyncIterator[dict[str, Any]]:
+        """The disclosure guard (`scope.py`): the held reply of a model call is shown only if it does not reveal
+        part of an exploration problem's solution that the conversation has not unlocked. A reply before a tool
+        call (or a closing summary) that matches is dropped; a final reply that matches is asked for once more
+        with a fixed note (thinking off, no tools, the matched text never repeated), and replaced by a fixed
+        sentence if the rewrite matches too. Yields the client's text event, then `_text` with what was kept.
+        Only counts reach the trace and the debug record."""
+        final = reply
+        hits = disclosure_hits(reply)
+        if hits:
+            debug.disclosure_guard += 1
+            if has_calls or closing:
+                tracer.emit(DisclosureHeld, at_step, held_as="dropped", markers_matched=hits)
+                final = ""
+            else:
+                tracer.emit(AgentRetry, at_step, reason=RetryReason.DISCLOSURE_GUARD, attempt=1)
+                switch = getattr(llm, "without_thinking", None)
+                rewriter = switch() if callable(switch) else llm
+                again = _Step()
+                async for ev in _model_step(
+                    rewriter,
+                    [*messages, {"role": "user", "content": REWRITE_NOTICE}],
+                    [],
+                    max(remaining(), 1.0),
+                    hold=True,
+                ):
+                    if ev["event"] == "_step":
+                        again = ev["data"]
+                debug.llm_calls.append(
+                    LLMCallDebug(
+                        ms=again.latency_ms,
+                        text_chars=len(again.text),
+                        tool_calls=0,
+                        purpose="disclosure_guard",
+                        tools_offered=0,
+                        first_token_ms=again.first_token_ms,
+                        finish_reason=_finish(again),
+                        prompt_tokens=again.usage.prompt_tokens if again.usage else None,
+                        completion_tokens=again.usage.completion_tokens if again.usage else None,
+                        cost_usd=again.usage.cost_usd if again.usage else None,
+                        **_thinking_fields(again),
+                    )
+                )
+                usable = (
+                    again.text.strip()
+                    and again.error is None
+                    and not again.timed_out
+                    and not looks_like_tool_call(again.text)
+                    and not disclosure_hits(again.text)
+                )
+                stated = any(
+                    t.name == "classic_problem"
+                    and t.status == "ok"
+                    and t.arguments.get("action") == "statement"
+                    for t in trace
+                )
+                final = again.text if usable else (HELD_BACK_STATEMENT if stated else HELD_BACK)
+                tracer.emit(
+                    DisclosureHeld,
+                    at_step,
+                    held_as="rewritten" if usable else "replaced",
+                    markers_matched=hits,
+                )
+        if final.strip() and not looks_like_tool_call(final):
+            yield {"event": "text", "data": {"delta": final}}
+        yield {"event": "_text", "data": final}
+
     def make_call_ctx(input_notes: tuple[Normalization, ...]) -> ToolContext:
         """The context one tool call runs in. What refuses a scalar tool is the strict reading of earlier
         messages (a name a sentence declares, a user sentence can clear it); `prior_matrices`, the generous
@@ -977,6 +1083,7 @@ async def _run_turn(
             numbers_delegated=numbers_delegated,
             user_numbers=user_numbers,
             input_notes=input_notes,
+            exploration=exploration_now(),
         )
 
     tracer.emit(
@@ -1066,6 +1173,9 @@ async def _run_turn(
                     groups_loaded=len(active),
                     request_sha=sent_sha,
                 )
+            # With an exploration problem in the conversation the reply is held back until it was checked
+            # against the problem's disclosure markers (below); nothing of it reaches the client before.
+            hold_now = routed_now is None and bool(exploration_now().active)
             result = _Step()
             if (
                 routed_now is not None
@@ -1090,7 +1200,9 @@ async def _run_turn(
                         and cap is not None
                     ):
                         cap = min(cap, limits.retry_thinking_seconds)
-                async for ev in _model_step(client, messages, tools_now, remaining(), cap):
+                async for ev in _model_step(
+                    client, messages, tools_now, remaining(), cap, hold=hold_now
+                ):
                     if ev["event"] == "_step":
                         result = ev["data"]
                     else:
@@ -1130,6 +1242,13 @@ async def _run_turn(
                 )
             text = result.text
             calls, aliases = _resolve_calls(result.calls)
+            if hold_now and text:
+                text = ""
+                async for ev in guard_reply(result.text, bool(calls), step):
+                    if ev["event"] == "_text":
+                        text = ev["data"]
+                    else:
+                        yield ev
 
             if result.timed_out:
                 stop = StopReason.TIME_LIMIT
@@ -1518,6 +1637,13 @@ async def _run_turn(
                         output.error_site = error_fields(
                             exc
                         )  # class and location, never the message
+                    if (
+                        call.name in HANDBOOK_TOOLS
+                        and output.status == "ok"
+                        and disclosure_hits(handbook_text(output)) > 0
+                    ):
+                        # a handbook card goes to the user as it is: the reply guard never sees it
+                        output = handbook_withheld(call.name)
                     if not timed_out:
                         seen[key] = call_id  # a call that never finished has no result to point to
                         if recovered_key is not None:
@@ -1752,6 +1878,8 @@ async def _run_turn(
                     content += "\n" + dead_end_note
                 if dropped:
                     content += "\n" + DROPPED_ASSUMPTIONS_NOTE.format(symbols=", ".join(dropped))
+                if checking_own_step:
+                    content += "\n" + VERIFY_NOTE
                 messages.append(
                     {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": content}
                 )
@@ -1825,11 +1953,21 @@ async def _run_turn(
             # results so far, and a reasoning model could spend the whole reply budget before writing it.
             switch = getattr(llm, "without_thinking", None)
             closer = switch() if callable(switch) else llm
-            async for ev in _model_step(closer, messages, [], remaining() + grace):
+            async for ev in _model_step(
+                closer, messages, [], remaining() + grace, hold=bool(exploration_now().active)
+            ):
                 if ev["event"] == "_step":
                     summary = ev["data"]
                 else:
                     yield ev
+            if summary.text and exploration_now().active:
+                guarded = ""
+                async for gev in guard_reply(summary.text, False, step, closing=True):
+                    if gev["event"] == "_text":
+                        guarded = gev["data"]
+                    else:
+                        yield gev
+                summary.text = guarded
             debug.llm_calls.append(
                 LLMCallDebug(
                     ms=summary.latency_ms,

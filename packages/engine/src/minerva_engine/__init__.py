@@ -1,10 +1,24 @@
 """Minerva symbolic computation engine."""
 
+import os as _os
+
+# SymPy picks its integer backend when it is first imported, and python-flint (the certified backend) being
+# installed would switch it to `flint`, which changes factor/solve/poly code paths and every baseline. Pinned to
+# the pure-Python types before any SymPy import in this package; the sandbox child and the API do the same.
+_os.environ["SYMPY_GROUND_TYPES"] = "python"
+
 from .algebraic import AlgebraicReport
 from .approx import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence, SeriesTermEvidence
 from .claims import ClaimCheck, check_claim, check_claims, split_equation
 from .creative_telescoping import TelescopingInput, TelescopingResult
+from .curve_motion import (
+    CurveMotionCheck,
+    CurveMotionInput,
+    CurveMotionResult,
+    CurveSpec,
+    TimeEntry,
+)
 from .differentiate import (
     DerivativeStep,
     DerivativeVerification,
@@ -27,6 +41,12 @@ from .expansion import ExpansionReport
 from .geometry import GeometryInput, GeometryResult
 from .independence import IndependenceReport, Relation
 from .indexed.models import InstanceVerification, SumsInput, SumsResult, SumStep
+from .integral_transform import (
+    Disagreement,
+    IntegralTransformInput,
+    IntegralTransformResult,
+    TransformVerification,
+)
 from .integrate import IntegrateResult, IntegrateVerification, QuadratureVerification
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
@@ -115,12 +135,17 @@ __all__ = [
     "Condition",
     "ConstantCandidate",
     "ConstantSuggestion",
+    "CurveMotionCheck",
+    "CurveMotionInput",
+    "CurveMotionResult",
+    "CurveSpec",
     "DerivativeStep",
     "DerivativeVerification",
     "Diagnostics",
     "DiffVariable",
     "DifferentiateResult",
     "DimensionalReport",
+    "Disagreement",
     "DiscoveredConstant",
     "DiscoveryReport",
     "DistributionEvent",
@@ -141,6 +166,8 @@ __all__ = [
     "IdentitiesResult",
     "IndependenceReport",
     "InstanceVerification",
+    "IntegralTransformInput",
+    "IntegralTransformResult",
     "IntegrateResult",
     "IntegrateVerification",
     "InvariantReport",
@@ -219,9 +246,11 @@ __all__ = [
     "TensorInput",
     "TensorResult",
     "TensorSpec",
+    "TimeEntry",
     "TransformChain",
     "TransformResult",
     "TransformStep",
+    "TransformVerification",
     "UnitsCheckReport",
     "UnsupportedInput",
     "VariationInput",

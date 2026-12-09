@@ -28,6 +28,7 @@ from minerva_engine.notation.transport import (
     clean_transport,
     localize_symbols,
     read_braced_exponents,
+    restore_control_escapes,
 )
 
 # Every argument that carries mathematics as one string, in every tool (the single list: references
@@ -35,6 +36,9 @@ from minerva_engine.notation.transport import (
 MATH_FIELDS = ("latex", "expression", "equation", "lagrangian", "hamiltonian", "integrand")
 # Arguments that are lists of such strings.
 MATH_LIST_FIELDS = ("equations", "roots")
+# Lists of strings that are formulas only in the differential-equation tools (`conditions` of another tool is a
+# different kind of text), cleaned like `equations`.
+ODE_MATH_LIST_FIELDS = ("conditions", "compare_with")
 # Arguments that are grids of entries (a metric; tensor components), read by the engine under `format: auto`
 # one syntax for the whole grid when that reads every entry, otherwise entry by entry where unambiguous.
 GRID_FIELDS = ("metric",)
@@ -44,7 +48,15 @@ GRID_FIELDS = ("metric",)
 # (`\nu`, a Unicode Greek letter, `\theta_{1}`, `\hbar`) means the symbol the parser reads that as; `read_command_name` is the one
 # closed reading and its inverse is the corruption operator `names:latex_greek`. `coordinates` and the Lagrangian
 # tools clean their own declared names (`names.clean_name`), so they are not here.
-NAME_FIELDS = ("variable", "parameter", "unknown", "small_parameter", "time")
+NAME_FIELDS = (
+    "variable",
+    "parameter",
+    "unknown",
+    "small_parameter",
+    "time",
+    "response",
+    "independent",
+)
 NAME_LIST_FIELDS = (
     "constants",
     "unknowns",
@@ -57,8 +69,10 @@ NAME_LIST_FIELDS = (
     "repeating",
     "functions",
     "variables",
+    "predictors",
 )
-NAME_KEY_FIELDS = ("assumptions", "values", "parameters", "fixed", "equilibrium")
+# `columns` is the data columns of `evaluate_numeric`: the key of a column is the symbol of the expression.
+NAME_KEY_FIELDS = ("assumptions", "values", "parameters", "fixed", "equilibrium", "columns")
 NAMED_OBJECT_FIELDS = ("fields", "matrices", "variables")
 
 SyntaxChoice = Literal["auto", "latex", "text"]
@@ -145,7 +159,10 @@ def prepare_arguments(
         if isinstance(value, str):
             out[key], found = _prepare_text(tool, arguments, key, value)
             notes.extend(found)
-    for key in MATH_LIST_FIELDS:
+    list_fields = (
+        (*MATH_LIST_FIELDS, *ODE_MATH_LIST_FIELDS) if tool.startswith("ode_") else MATH_LIST_FIELDS
+    )
+    for key in list_fields:
         values = arguments.get(key)
         if isinstance(values, list) and all(isinstance(v, str) for v in values):
             cleaned: list[str] = []
@@ -211,7 +228,12 @@ def map_names(
 
 
 def _clean_names(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[Normalization]]:
-    out, changes = map_names(arguments, read_command_name)
+    def read(name: str) -> str | None:
+        # A name mangled by JSON (TAB + `heta` for `\\theta`) is restored first, by the same closed rule as a formula.
+        restored, _ = restore_control_escapes(name)
+        return read_command_name(restored)
+
+    out, changes = map_names(arguments, read)
     return out, [_name_note(before, after) for before, after in changes]
 
 

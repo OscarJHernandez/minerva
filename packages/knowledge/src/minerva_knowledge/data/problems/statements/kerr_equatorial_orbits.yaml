@@ -1,0 +1,59 @@
+id: kerr_equatorial_orbits
+title: Free fall in the equatorial plane of a rotating black hole
+area: General relativity
+kind: classical
+summary: Analyze equatorial free-fall orbits in the Kerr geometry and how rotation changes them.
+objective: For a massive test particle on an equatorial timelike geodesic of the Kerr geometry, find the
+  radial equation, the circular orbits for both senses of rotation, and describe how the innermost stable
+  orbit depends on the spin.
+setting: Units $G=c=1$; Boyer-Lindquist coordinates with $|a|<M$ and $\Delta=r^2-2Mr+a^2$. On the equatorial
+  plane ($\vartheta=\pi/2$) the metric components are $g_{tt}=-(1-2M/r)$, $g_{t\varphi}=-2Ma/r$, $g_{\varphi\varphi}=r^2+a^2+2Ma^2/r$,
+  $g_{rr}=r^2/\Delta$. $E=-g(u,\partial_t)$ and $L=g(u,\partial_\varphi)$ are the conserved energy and
+  angular momentum per unit mass; $g(u,u)=-1$. Orbits with $L>0$ co-rotate with the hole ($a>0$).
+assumptions:
+- id: geometry
+  text: Exact Kerr geometry with $0\le|a|<M$, outside the outer horizon.
+  alternatives:
+  - the Schwarzschild limit $a=0$
+  - an extremal black hole $|a|=M$
+- id: particle
+  text: A massive, non-spinning test particle on the equatorial plane.
+  alternatives:
+  - a spinning particle
+  - an off-equatorial orbit
+definitions:
+- A circular orbit has $r=\text{const}$.
+- The innermost stable circular orbit is the circular orbit of smallest radius that is stable under radial
+  perturbations.
+constraints:
+- $r$ is outside the outer horizon $r_+=M+\sqrt{M^2-a^2}$.
+- 'Signs: prograde means $L$ and $a$ of the same sign.'
+questions:
+- Obtain $\dot r^2$ in terms of $E$, $L$, $a$ and $r$ using the conserved quantities and the normalization.
+- Find the angular velocity $\Omega=d\varphi/dt$ of circular orbits and the energy and angular momentum
+  on them.
+- Find the radius of the innermost stable orbit for both senses of rotation. What are the limits $a\to0$
+  and $|a|\to M$?
+- How does the binding energy released between infinity and that orbit change with spin?
+generalizations:
+- title: Non-equatorial orbits
+  change: Allow motion off the equatorial plane.
+  caution: The geodesic equations separate (Carter constant) but the circular-orbit analysis is different
+    and is not covered here.
+- title: Naked-singularity spin
+  change: Take $|a|>M$.
+  caution: There is no horizon and the geometry is physically problematic; no statement of the results
+    above is claimed.
+references:
+- bpt1972
+n_hints: 4
+aliases:
+- kerr orbits
+- kerr equatorial orbits
+- kerr black hole
+- kerr black hole orbits
+- kerr geodesics
+- orbits around a kerr black hole
+- equatorial orbits in kerr
+- free fall in kerr
+- rotating black hole orbits

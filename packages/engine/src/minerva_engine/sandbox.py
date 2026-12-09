@@ -48,6 +48,9 @@ def _context() -> Any:
     global _ctx
     with _ctx_lock:
         if _ctx is None:
+            # The forkserver preloads SymPy before any engine module runs in the child: pin its integer backend
+            # here so every child inherits it (python-flint installed would otherwise switch it to `flint`).
+            os.environ["SYMPY_GROUND_TYPES"] = "python"
             for name in _SINGLE_THREAD:  # inherited by the forkserver and its children
                 os.environ.setdefault(name, "1")
             ctx = multiprocessing.get_context("forkserver")

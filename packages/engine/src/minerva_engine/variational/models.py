@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from ..geometry.models import FunctionDecl
 from ..models import SYMBOL_DECLARATIONS, SYMBOL_NAME_MAX, Status, Verification
 
-Action = Literal["analyze", "first", "evaluate", "verify", "solve", "second"]
+Action = Literal["analyze", "first", "evaluate", "verify", "solve", "second", "first_integrals"]
 End = Literal["lower", "upper"]
 Cell = Field(min_length=1, max_length=2000)
 
@@ -105,8 +105,31 @@ class PerturbationSpec(BaseModel):
     expressions: dict[str, str]
 
 
+class IntegralConstraint(BaseModel):
+    """An isoperimetric constraint `∫ G dt = value`; `multiplier` is the name of a constant λ.
+
+    `value` is the user's prescribed value of the integral (never invented, never solved for).
+    """
+
+    integrand: str = Field(min_length=1, max_length=2000)
+    multiplier: str = Field(min_length=1, max_length=SYMBOL_NAME_MAX)
+    value: str | None = Field(default=None, max_length=200)
+
+
+class PointwiseConstraint(BaseModel):
+    """A holonomic constraint `g(x_i, t) = 0` (no derivatives); `multiplier` names a function λ(t).
+
+    `expression` is `g`, or `lhs = rhs` (then `g = lhs - rhs`).
+    """
+
+    expression: str = Field(min_length=1, max_length=2000)
+    multiplier: str = Field(min_length=1, max_length=SYMBOL_NAME_MAX)
+
+
 class VariationInput(FunctionalInput):
     action: Action = "analyze"
+    integral_constraints: list[IntegralConstraint] = Field(default_factory=list, max_length=3)
+    pointwise_constraints: list[PointwiseConstraint] = Field(default_factory=list, max_length=3)
     # Numerical actions (evaluate, verify, solve, second) only; the model must ask the user for these.
     values: dict[str, str] = Field(default_factory=dict, max_length=32)
     definitions: dict[str, str] = Field(default_factory=dict, max_length=8)
@@ -450,9 +473,63 @@ class Diagnostics(BaseModel):
         }
 
 
+FirstIntegralKind = Literal["beltrami", "cyclic_momentum"]
+
+
+class IntegralCheckOut(BaseModel):
+    """The numerical leg of a first integral: its derivative along a path against -Σ x' EL."""
+
+    passed: bool
+    points: int
+    worst_rel_error: float
+    tolerance: float
+    statement: str = (
+        "Numerical evidence at high precision on random polynomial paths (not solutions): "
+        "d/dt of the claimed quantity equals the value the Euler-Lagrange expressions dictate. "
+        "It is not a proof."
+    )
+
+
+class FirstIntegral(BaseModel):
+    kind: FirstIntegralKind
+    function: str | None = None  # the cyclic function (cyclic_momentum)
+    name_latex: str
+    latex: str
+    relation_latex: str  # the identity that was checked
+    numeric: IntegralCheckOut
+    symbolic_zero: bool | None = None  # the symbolic leg, reported apart; None: undecided
+    statement: str = (
+        "Constant along every solution of the Euler-Lagrange equations (of this integrand, "
+        "with the constraint multipliers as constants if any); not along arbitrary paths."
+    )
+
+
+class ConstraintEcho(BaseModel):
+    kind: Literal["integral", "pointwise"]
+    multiplier: str
+    multiplier_latex: str
+    expression_latex: str  # G (integral) or g (pointwise)
+    value: str | None = None  # the user's prescribed ∫G (integral only)
+    role: str
+
+
+class ConstraintsReport(BaseModel):
+    """What was done with the user's constraints. Minerva never solves for a multiplier."""
+
+    augmented_latex: str
+    constraints: list[ConstraintEcho]
+    # For each pointwise constraint, the constraint itself (the Euler-Lagrange equation of λ).
+    constraint_equations_latex: list[str] = Field(default_factory=list)
+    statements: list[str] = Field(default_factory=list)
+    normality_checked: bool = False
+
+
 class VariationReport(BaseModel):
     status: Status
     message: str = ""
+    reason: str | None = None  # closed code for a refusal (e.g. multiplier_name_clash)
+    first_integrals: list[FirstIntegral] | None = None  # None: not asked; []: none of the two kinds
+    constraints: ConstraintsReport | None = None
     action: Action = "analyze"
     # The integrand as Minerva read it, on every status once the input was read: a misreading is then
     # visible even when nothing was verified.

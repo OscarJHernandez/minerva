@@ -10,6 +10,8 @@ from minerva_engine import (
     Applicability,
     ApproximationInput,
     ApproximationReport,
+    CurveMotionInput,
+    CurveMotionResult,
     DifferentiateResult,
     DiscoveryReport,
     DistributionInput,
@@ -19,6 +21,8 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     GeometryResult,
+    IntegralTransformInput,
+    IntegralTransformResult,
     IntegrateResult,
     IsolateResult,
     LimitInput,
@@ -56,6 +60,7 @@ from minerva_engine import (
     Verification,
     trace_scope,
 )
+from minerva_engine.equation_step import EquationStepResult
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
@@ -514,7 +519,15 @@ def integrate(
     _guard_continuation_domain(db, user, body)
     expression = _expr(body)
     result = engine.integrate(
-        expression, body.variable, body.lower, body.upper, body.strategy, body.parameter
+        expression,
+        body.variable,
+        body.lower,
+        body.upper,
+        body.strategy,
+        body.parameter,
+        kind=body.kind,
+        target=body.target,
+        verdict_only=body.convergence_only,
     )
     log.info(
         "compute",
@@ -1096,6 +1109,52 @@ def limit(
     return result
 
 
+@router.post("/integral-transform", response_model=IntegralTransformResult)
+def integral_transform(
+    body: IntegralTransformInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> IntegralTransformResult:
+    """An Abel, fractional-calculus, Laplace or convolution transform. The order, the lower terminal and the kind
+    are the caller's. A result is shown only if an independent numerical check of the defining integral agrees
+    ("checked numerically", never proved); with a `candidate` only that result is checked and the correct one is
+    never revealed. Nothing is stored; logged: status, duration, reason."""
+    _guard(
+        user,
+        limiter,
+        settings,
+        max(len(body.expression), len(body.second or ""), len(body.candidate or "")),
+    )
+    result = engine.integral_transform(body)
+    _log("integral_transform", result, user)
+    return result
+
+
+@router.post("/curve-motion", response_model=CurveMotionResult)
+def curve_motion(
+    body: CurveMotionInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> CurveMotionResult:
+    """A mass released from rest on the caller's curve, in the caller's potential and metric: arc length, the
+    formulated time integral, a time verified by two independent legs, isochrony on sampled starts, a ranking of
+    the given candidates. Nothing is stored; logged: status, duration, reason."""
+    texts = [
+        body.potential or "",
+        *(body.curve or {}).values(),
+        *(v for c in body.curves for v in c.curve.values()),
+        *(e for row in body.metric or [] for e in row),
+    ]
+    _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
+    result = engine.curve_motion(body)
+    _log("curve_motion", result, user)
+    return result
+
+
 @router.post("/recurrence", response_model=RecurrenceReport)
 def recurrence(
     body: RecurrenceInput,
@@ -1140,6 +1199,48 @@ def inequality(
     _guard(user, limiter, settings, max(len(t) for t in texts))
     result = engine.check_inequality(body.latex, body.domain, body.assumptions)
     _log("check_inequality", result, user)
+    return result
+
+
+class EquationStepRequest(BaseModel):
+    """Two equations and the domain the caller states for the step between them (nothing is defaulted)."""
+
+    before: str = Field(min_length=1, max_length=2_000)
+    after: str = Field(min_length=1, max_length=2_000)
+    variable: str = Field(min_length=1, max_length=32)
+    domain: str | None = Field(default=None, max_length=16)
+    interval: DomainInterval | None = None
+    parameters: dict[str, list[str]] = Field(default_factory=dict)
+    multiplicity: bool = False
+    show_witness: bool = False
+
+
+@router.post("/equation-step", response_model=EquationStepResult)
+def equation_step(
+    body: EquationStepRequest,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> EquationStepResult:
+    """Do two equations have the same solutions on the caller's domain, and which way does the step fail? Exact
+    routes only; no domain is a typed question (`domain_missing`), never a default; the lost or extra solution values
+    are returned only with `show_witness`. Nothing is stored; logged: status, duration."""
+    texts = [body.before, body.after, body.variable, body.domain or ""]
+    if body.interval is not None:
+        texts += [body.interval.lower or "", body.interval.upper or "", body.interval.variable]
+    _guard(user, limiter, settings, max(len(t) for t in texts))
+    result = engine.check_equation_step(
+        body.before,
+        body.after,
+        body.variable,
+        body.domain,
+        body.interval,
+        body.parameters,
+        body.multiplicity,
+        body.show_witness,
+    )
+    _log("check_equation_step", result, user)
     return result
 
 

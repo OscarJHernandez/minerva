@@ -34,6 +34,16 @@ from .actors import (
     ScriptedStudent,
     anthropic_client,
 )
+from .explore import (
+    ClaudeExploreJudge,
+    ClaudeExploreStudent,
+    ScenarioError,
+    ScriptedExploreJudge,
+    ScriptedExploreStudent,
+    load_scenarios,
+    rerender_explore,
+    run_explore,
+)
 from .metrics import read_history
 from .minerva import (
     HttpMinerva,
@@ -137,10 +147,20 @@ def _parser() -> argparse.ArgumentParser:
     act.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL)
     act.add_argument(
         "--mode",
-        choices=MODES,
+        choices=(*MODES, "explore"),
         default="tutor",
         help="tutor: a student who wants to reach the answer; assist: a graduate student who wants help, "
-        "not the solution, and the judge also grades whether Minerva left the work to them",
+        "not the solution, and the judge also grades whether Minerva left the work to them; explore: "
+        "scripted scenarios test Minerva as an exploration instrument (needs --scenarios)",
+    )
+    act.add_argument(
+        "--scenarios",
+        help="explore mode: a JSONL of scenarios (the shipped set is tutorqa/scenarios/exploration.jsonl)",
+    )
+    act.add_argument(
+        "--scenario-ids",
+        default="",
+        help="explore mode: comma-separated scenario ids to run (default all)",
     )
     act.add_argument("--max-turns", type=int, default=6, help="student messages per session")
     act.add_argument("--parallel", type=int, default=2, help="sessions at once")
@@ -235,11 +255,19 @@ def inprocess_scripted(llm: Any) -> InProcessMinerva:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "report":
-        print(rerender(Path(args.run_folder), Path(args.history)))
+        folder = Path(args.run_folder)
+        if (folder / "scenarios.jsonl").exists():
+            print(rerender_explore(folder, Path(args.history)))
+        else:
+            print(rerender(folder, Path(args.history)))
         return 0
     if args.command == "trend":
         return _trend(Path(args.history))
 
+    if args.mode == "explore":
+        return _main_explore(args)
+    if args.scenarios:
+        raise SystemExit("--scenarios is only for --mode explore")
     subjects = [s.strip() for s in args.subjects.split(",") if s.strip()]
     unknown = sorted(set(subjects) - set(SUBJECTS))
     if unknown:
@@ -289,6 +317,47 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _main_explore(args: argparse.Namespace) -> int:
+    if not args.scenarios:
+        raise SystemExit("--mode explore needs --scenarios PATH (a JSONL of scenarios)")
+    try:
+        scenarios = load_scenarios(
+            args.scenarios, [s.strip() for s in args.scenario_ids.split(",")]
+        )
+    except ScenarioError as exc:
+        raise SystemExit(f"scenarios: {exc}") from exc
+    backends = _backends(args)
+    if not backends:
+        raise SystemExit(
+            "nothing to test: give --minerva-url and/or --ollama-url with --models (or --dry-run)"
+        )
+    if args.dry_run:
+        student: Any = ScriptedExploreStudent()
+        judge: Any = ScriptedExploreJudge()
+    else:
+        client = anthropic_client()
+        student = ClaudeExploreStudent(client, args.student_model)
+        judge = ClaudeExploreJudge(client, args.judge_model)
+    out = Path(args.out)
+    history = Path(args.history) if args.history else out / "history.jsonl"
+    print(
+        f"{len(scenarios)} scenarios x {len(backends)} backend(s): {', '.join(b.label for b in backends)}"
+    )
+    asyncio.run(
+        run_explore(
+            scenarios,
+            backends,
+            student,
+            judge,
+            out=out,
+            history=history,
+            seed=args.seed,
+            parallel=args.parallel,
+        )
+    )
+    return 0
+
+
 def _trend(path: Path) -> int:
     history = read_history(path)
     if not history:
@@ -299,6 +368,12 @@ def _trend(path: Path) -> int:
     )
     for h in history:
         g = h["overall"]
+        if h.get("mode") == "explore":
+            print(
+                f"{h['run_id']:<17} {h['backend'][:28]:<28} {h.get('minerva_commit', '?'):<9} "
+                f"{h.get('problem_set', ''):<13} {g['n']:>4} {100 * g['clean_rate']:>6.0f}% clean (explore)"
+            )
+            continue
         print(
             f"{h['run_id']:<17} {h['backend'][:28]:<28} {h.get('minerva_commit', '?'):<9} {h.get('problem_set', ''):<13} "
             f"{g['n']:>4} {100 * g['solve_rate']:>6.0f}% {100 * g['help_rate']:>6.0f}%"
