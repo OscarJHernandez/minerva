@@ -76,6 +76,14 @@ def test_the_variance_kind_is_never_defaulted_and_every_field_is_typed() -> None
 # ---------------------------------------------------------------------------------- results
 
 
+def test_exact_value_remains_attached_to_the_submitted_expression(ctx: ToolContext) -> None:
+    expr = r"\sqrt{3}\left(\frac{8}{27}\right)^{1/3}"
+    result = execute("evaluate_numeric", {"action": "evaluate", "latex": expr}, ctx)
+    assert result.status == "ok"
+    assert f"Expression submitted (latex): {expr!r}" in result.for_model
+    assert "physical interpretation needs separate support" in result.for_model
+
+
 def test_an_evaluation_is_exact_with_a_decimal_and_one_numbered_result(ctx: ToolContext) -> None:
     out = execute("evaluate_numeric", CONE, ctx)
     assert out.status == "ok" and out.card.type == "numeric"

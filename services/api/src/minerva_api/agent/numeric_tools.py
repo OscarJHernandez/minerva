@@ -344,6 +344,13 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         lines = _lines(result)
         if result.action == "evaluate" and result.input_latex:
             lines.insert(0, f"input_as_read=${result.input_latex}$")
+            if request.expression and request.expression != result.input_latex:
+                # A numerical input may already be fully evaluated by the parser. Keep its
+                # original factors visible so a diagonal length is not relabelled as a side.
+                lines.insert(0, f"Expression submitted ({request.format}): {request.expression!r}")
+                lines.append(
+                    "The number evaluates that expression. Its physical interpretation needs separate support."
+                )
         lines.extend(f"note: {n}" for n in result.notes)
         if result.action == "regression":
             lines.append(
