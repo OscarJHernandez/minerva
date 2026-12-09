@@ -36,6 +36,7 @@ unchecked. The counterexample holds the user's expressions: it is returned to th
 
 from __future__ import annotations
 
+import contextvars
 import itertools
 import random
 import re
@@ -561,7 +562,7 @@ def _prove_positive_substitution(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _O
                 )
             sn = None  # the certificate below decides the numerator instead
         if sn is None and sd is not None and sd != 0:
-            deadline = time.monotonic() + CERT_SECONDS
+            deadline = _cert_deadline()
             target = sp.expand(num * sd)
             cert = _orthant_certificate(target, gens, strict, deadline)
             if cert is None and not strict:
@@ -594,6 +595,20 @@ def _prove_positive_substitution(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _O
 POLYA_MAX_N = 12
 POLYA_MAX_TERMS = 4000
 CERT_SECONDS = 4.0
+# The certificate search may use this share of the call's own time limit when that is more than CERT_SECONDS
+# (the deployed 10 s limit gives the same 4 s). A search the clock ends only loses a proof: the verdict falls back to
+# evidence, never the other way (V-017). Tests run with a larger limit, so a busy runner does not turn a proof
+# that takes 2 s on a workstation into "numerically supported".
+CERT_SHARE = 0.4
+_cert_budget: contextvars.ContextVar[float] = contextvars.ContextVar(
+    "inequality_cert_budget", default=CERT_SECONDS
+)
+
+
+def _cert_deadline() -> float:
+    return time.monotonic() + _cert_budget.get()
+
+
 MAX_CERT_TERMS = 400
 
 _Mono = tuple[int, ...]
@@ -983,7 +998,7 @@ def _prove_sos(h: sp.Expr, ivs: list[_Iv], strict: bool) -> _Outcome | None:
         return None
     if h.has(sp.log, sp.exp, sp.atan) or not (poly.domain.is_ZZ or poly.domain.is_QQ):
         return None
-    cert = certify_sos(poly.as_expr(), gens, multipliers, time.monotonic() + CERT_SECONDS, strict)
+    cert = certify_sos(poly.as_expr(), gens, multipliers, _cert_deadline(), strict)
     if cert is None or (strict and not cert.strict):
         return None
     return _Outcome(
@@ -1716,6 +1731,7 @@ def check_inequality(
 ) -> InequalityResult:
     """One inequality read by the strict parser and judged on the stated domain (see the module docstring)."""
     started = time.monotonic()
+    _cert_budget.set(max(CERT_SECONDS, CERT_SHARE * limits.timeout_seconds))
     if len(latex) <= limits.max_input_chars:
         halves = _split_equivalence(latex)
         if isinstance(halves, str):

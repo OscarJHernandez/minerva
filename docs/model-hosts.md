@@ -39,7 +39,8 @@ The status is cached for 10 seconds.
 **Auto** picks, per reply, a host that is not down and whose model digest equals the default host's: green before
 amber, then fewer running replies, fewer other models loaded, lower GPU and CPU load, the model already loaded, the
 default host. If no host can serve, the default host is used and the reply fails like any failing host: there is no
-fallback from one host to another during a turn.
+fallback from one host to another during a turn. Within a conversation Auto stays on the host of the last reply (its
+model already holds the conversation) while that host can serve and is not amber, or while no other host is green.
 
 Each reply records the host that answered (`model_info.host`, a label), next to the model's identity, which is asked
 of that host.

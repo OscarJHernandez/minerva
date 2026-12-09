@@ -590,3 +590,23 @@ def test_structured_probes_do_not_disturb_a_true_inequality(engine: Engine) -> N
     assert result.verdict == "proved"
     supported = run(engine, r"\exp(x) + \exp(y) + \exp(z) \ge 3 + x + y + z", **REAL3)
     assert supported.verdict == "numerically_supported"
+
+
+def test_the_certificate_budget_follows_the_calls_time_limit() -> None:
+    """A busy machine must not turn a proof into evidence in a test: the search may use 40% of the call's
+    limit when that is more than 4 s, and the deployed 10 s limit keeps exactly the old 4 s."""
+    import contextvars
+
+    from minerva_engine import inequality_check as ic
+    from minerva_engine.models import Limits
+
+    def budget(seconds: float) -> float:
+        def go() -> float:
+            ic.check_inequality("x^2 \\ge 0", [], {"x": ["real"]}, Limits(timeout_seconds=seconds))
+            return ic._cert_budget.get()
+
+        return contextvars.copy_context().run(go)
+
+    assert budget(10) == ic.CERT_SECONDS == 4.0
+    assert budget(60) == 24.0
+    assert budget(2) == 4.0  # never below the fixed floor; the sandbox limit still applies

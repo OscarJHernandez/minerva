@@ -1213,6 +1213,16 @@ async def _with_keepalive(
                 await task
 
 
+def _last_host(previous: list[ChatMessage]) -> str | None:
+    """The host label recorded on the conversation's last reply, if any (Auto keeps a conversation there)."""
+    for message in reversed(previous):
+        if message.role == "assistant":
+            info = message.content.get("model_info") if isinstance(message.content, dict) else None
+            host = info.get("host") if isinstance(info, dict) else None
+            return host if isinstance(host, str) else None
+    return None
+
+
 def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -1240,7 +1250,14 @@ async def send_message(
         params = resolve(settings, body.params, user.email)
     except ParamError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
-    host = await choose_host(request, settings, body.provider)
+    previous = list(
+        db.scalars(
+            select(ChatMessage)
+            .where(ChatMessage.conversation_id == conversation.id)
+            .order_by(ChatMessage.created_at, ChatMessage.id)
+        )
+    )
+    host = await choose_host(request, settings, body.provider, _last_host(previous))
     llm, provider_label = resolve_llm(request, settings, user, limiter, body.provider, host)
     board: HostBoard | None = getattr(request.app.state, "hosts", None)
     host_label = (
@@ -1253,13 +1270,6 @@ async def send_message(
         llm, "with_params"
     ):  # a turn's parameters are its own: never set on the shared client
         llm = llm.with_params(params)
-    previous = list(
-        db.scalars(
-            select(ChatMessage)
-            .where(ChatMessage.conversation_id == conversation.id)
-            .order_by(ChatMessage.created_at, ChatMessage.id)
-        )
-    )
     text = body.content
     reused: ChatMessage | None = None  # retry / edit: the user message is kept, not stored again
     if body.mode != "new":

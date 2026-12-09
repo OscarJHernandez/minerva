@@ -644,7 +644,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   semidefinite, strictly positive when no null vector has a nonzero first entry, the identity checked by expansion),
   `positive_coefficients` (the box mapped onto positive symbols, a ratio of polynomials with coefficients of one sign) and
   `sympy_assumptions` (SymPy proves the sign after that map). On the mapped orthant, when the denominator has coefficients of one sign and the numerator does not, three exact
-  certificates are tried on the numerator (`_orthant_certificate`, `_cone_certificate`; at most `CERT_SECONDS`, 4 s): `polya`
+  certificates are tried on the numerator (`_orthant_certificate`, `_cone_certificate`; at most `CERT_SECONDS`, 4 s, or `CERT_SHARE` (40%) of the call's time limit when that is longer; a search the clock ends only loses the proof): `polya`
   (multiply by `(u_1 + ... + u_n)^N`, N at most 12, homogenising a mixed-degree form with an extra variable first, until every
   coefficient is nonnegative; integer arithmetic), `amgm_circuits` (the form is nonnegative monomials plus terms
   `m_1 + ... + m_k - k m` with k = 2 or 3 and the mean of the exponents of the `m_i` equal to the exponent of `m`; a float LP

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -119,6 +120,12 @@ def _parser() -> argparse.ArgumentParser:
         "--register", action="store_true", help="create the QA account if it does not exist"
     )
     tgt.add_argument(
+        "--host",
+        default="",
+        help="with --minerva-url: the deployment's model host label(s) or 'auto', comma-separated; "
+        "each runs the same problems side by side (default: the deployment's default host)",
+    )
+    tgt.add_argument(
         "--ollama-url",
         default=os.environ.get("MINERVA_EVAL_BASE_URL"),
         help="Ollama host(s) for in-process models, comma-separated to spread one model's sessions over "
@@ -216,7 +223,14 @@ def _backends(args: argparse.Namespace) -> list[MinervaBackend]:
         email, password = os.environ.get("MINERVA_QA_EMAIL"), os.environ.get("MINERVA_QA_PASSWORD")
         if not email or not password:
             raise SystemExit("set MINERVA_QA_EMAIL and MINERVA_QA_PASSWORD for the HTTP backend")
-        backends.append(HttpMinerva(args.minerva_url, email, password, register=args.register))
+        labels = [h.strip() for h in args.host.split(",") if h.strip()]
+        for label in labels:
+            if not re.fullmatch(r"auto|[a-z0-9][a-z0-9-]{0,23}", label):
+                raise SystemExit(f"--host takes host labels or 'auto', not {label!r}")
+        for label in labels or [None]:
+            backends.append(
+                HttpMinerva(args.minerva_url, email, password, register=args.register, host=label)
+            )
     hosts = [h.strip() for h in (args.ollama_url or "").split(",") if h.strip()]
     seconds = args.turn_seconds or (420.0 if args.think else 180.0)
     for model in [m.strip() for m in args.models.split(",") if m.strip()]:
