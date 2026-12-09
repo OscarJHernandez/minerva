@@ -1,0 +1,11 @@
+# User-level service for host_load.py (no sudo). Copy to ~/.config/systemd/user/minerva-host-load.service,
+# set the path and the address to listen on, then: systemctl --user daemon-reload && systemctl --user enable --now minerva-host-load
+[Unit]
+Description=Minerva host load reporter (numbers only)
+
+[Service]
+ExecStart=/usr/bin/python3 __PATH__/host_load.py --bind __BIND__ --port 11500
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

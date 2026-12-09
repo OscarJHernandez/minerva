@@ -121,13 +121,32 @@ export function ChatApp({
 
   useEffect(() => {
     chatApi.status().then(setStatus).catch(fail);
+    // Keep the host lights current while the page is visible.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible")
+        chatApi
+          .status()
+          .then(setStatus)
+          .catch(() => {});
+    }, 30_000);
     api
       .me()
       .then((user) => setAccountId(user.id))
       .catch(fail);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     void refreshList();
+    return () => window.clearInterval(timer);
   }, [fail, refreshList]);
+
+  useEffect(() => {
+    // Restore the remembered host once the server lists it (a host that is gone is not applied).
+    const hosts = status?.providers?.ollama.hosts;
+    const saved = modelSettings.savedHost();
+    if (!hosts || hosts.length < 2 || !saved || modelSettings.get().touched) return;
+    if (saved === "auto" || hosts.some((h) => h.label === saved && !h.default)) {
+      modelSettings.useHost(saved);
+    }
+  }, [status]);
 
   useEffect(() => {
     // Only follow the reply while the reader is at the end: scrolling up to read must not be undone.

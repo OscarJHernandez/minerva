@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field, SecretStr
 from .agent.llm import LLMClient, OllamaClient
 from .agent.openrouter import MODEL_ID, OpenRouterClient
 from .db import User
+from .llm_hosts import HostBoard, ModelHost
 from .security import RateLimiter
 from .settings import Settings
 
@@ -59,9 +60,12 @@ class ProviderChoice(BaseModel):
     model: str | None = Field(default=None, max_length=100)
     api_key: SecretStr | None = Field(default=None, max_length=512, repr=False)
     cloud_consent: bool = False
+    # Which of the operator's Ollama hosts (llm_hosts.py): a label, or "auto" for the least busy. Absent: the
+    # default host. Ignored for OpenRouter.
+    host: str | None = Field(default=None, pattern=r"^(auto|[a-z0-9][a-z0-9-]{0,23})$")
 
     def __repr__(self) -> str:  # the key never appears, even in a debug print
-        return f"ProviderChoice(kind={self.kind!r}, model={self.model!r})"
+        return f"ProviderChoice(kind={self.kind!r}, model={self.model!r}, host={self.host!r})"
 
 
 class OpenRouterTest(BaseModel):
@@ -87,8 +91,11 @@ def resolve_llm(
     user: User,
     limiter: RateLimiter,
     choice: ProviderChoice | None,
+    host: ModelHost | None = None,
 ) -> tuple[LLMClient, str]:
-    """The client for this turn, and the provider label. Raises HTTPException with safe text."""
+    """The client for this turn, and the provider label. Raises HTTPException with safe text.
+
+    `host` is the Ollama host chosen for the turn (`choose_host`); None or the default host uses the default."""
     mode = settings.llm_mode
     if mode == "off":
         raise HTTPException(
@@ -103,8 +110,11 @@ def resolve_llm(
                 status.HTTP_503_SERVICE_UNAVAILABLE, "The local model is not configured."
             )
         wanted = choice.model if choice else None
+        default_host = host is None or host.url == settings.llm_base_url
         if wanted and wanted != local.name:
-            return _other_local_model(request, settings, wanted), local.provider
+            return _other_local_model(request, settings, wanted, host), local.provider
+        if not default_host and host is not None and isinstance(local, OllamaClient):
+            return _other_local_model(request, settings, local.name, host), local.provider
         return local, local.provider
 
     # OpenRouter
@@ -150,11 +160,14 @@ def resolve_llm(
     return client, "openrouter"
 
 
-def _other_local_model(request: Request, settings: Settings, model: str) -> LLMClient:
-    """A client for another model on the operator's own host, only if that host has it installed.
+def _other_local_model(
+    request: Request, settings: Settings, model: str, host: ModelHost | None = None
+) -> LLMClient:
+    """A client for another model, or another of the operator's hosts, only if the host has it installed.
 
-    The list comes from the cached probe (`ollama_models`); when it is known and the model is not
-    in it the request is refused, so a typo does not become a slow failing turn.
+    For the default host the list comes from the cached probe (`ollama_models`); when it is known and the
+    model is not in it the request is refused, so a typo does not become a slow failing turn. Another host
+    was checked by `choose_host` for the configured model; a different model there is sent as asked.
     """
     if not settings.ollama_configured:
         raise HTTPException(
@@ -162,18 +175,56 @@ def _other_local_model(request: Request, settings: Settings, model: str) -> LLMC
         )
     if not LOCAL_MODEL_ID.match(model):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choose a valid model name.")
+    other_host = host is not None and host.url != settings.llm_base_url
     cache: tuple[float, list[str]] | None = getattr(request.app.state, "ollama_models", None)
-    if cache and cache[1] and model not in cache[1]:
+    if not other_host and cache and cache[1] and model not in cache[1]:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "That model is not installed on the server."
         )
     return OllamaClient(
-        settings.llm_base_url,
+        host.url if host is not None else settings.llm_base_url,
         model,
         settings.llm_timeout_seconds,
         think=settings.llm_think,
         strip_thinking=settings.llm_strip_thinking,
     )
+
+
+async def choose_host(
+    request: Request, settings: Settings, choice: ProviderChoice | None
+) -> ModelHost | None:
+    """The Ollama host for this turn: the one the user named, the least busy one for "auto", else the default.
+
+    A named host must be configured and must have the configured model (the status says so); otherwise the
+    request is refused with a safe message. "Auto" never picks a host whose copy of the model has a different
+    digest from the default host's, and takes the default when no host can serve (that turn then fails visibly).
+    """
+    board: HostBoard | None = getattr(request.app.state, "hosts", None)
+    if board is None or not board.hosts or (choice is not None and choice.kind != "ollama"):
+        return None
+    wanted = choice.host if choice else None
+    if not wanted or not board.several:
+        return board.hosts[0]
+    transport = getattr(request.app.state, "ollama_probe_transport", None)
+    if wanted == "auto":
+        best = await board.choose_auto(settings.llm_model, transport)
+        return board.get(best.label) if best else board.hosts[0]
+    host = board.get(wanted)
+    if host is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That model host is not configured."
+        )
+    if host is not board.hosts[0] and not (
+        choice and choice.model and choice.model != settings.llm_model
+    ):
+        found = {s.label: s for s in await board.status(settings.llm_model, transport)}
+        state = found.get(host.label)
+        if state is not None and state.reachable and not state.has_model:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"The model {settings.llm_model} is not installed on {host.label}.",
+            )
+    return host
 
 
 async def ollama_models(request: Request, settings: Settings) -> list[str] | None:

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChatStatus } from "@/lib/chat-types";
+import type { ChatStatus, HostStatus } from "@/lib/chat-types";
 import { modelSettings, providerChoice } from "@/lib/model-settings";
 import { ModelPicker } from "./model-picker";
 import { ModelSettingsPanel } from "./model-settings-panel";
@@ -190,5 +190,98 @@ describe("model size and parameters", () => {
   it("says nothing about memory when the host reported none", () => {
     render(<ModelSettingsPanel status={status()} onClose={() => undefined} />);
     expect(screen.queryByTestId("model-memory")).toBeNull();
+  });
+});
+
+const host = (over: Partial<HostStatus>): HostStatus => ({
+  label: "main",
+  default: true,
+  reachable: true,
+  has_model: true,
+  digest: "abc",
+  same_model: true,
+  warm: true,
+  other_models_loaded: 0,
+  running_turns: 0,
+  load_reported: true,
+  cpu_load: 0.12,
+  gpu_busy: 40,
+  memory_free: 0.55,
+  light: "ok",
+  reason: "idle",
+  ...over,
+});
+
+const withHosts = (hosts: HostStatus[]) =>
+  status({
+    ollama: { available: true, model: "minerva", reachable: true, hosts },
+  });
+
+const twoHosts = [
+  host({}),
+  host({
+    label: "laptop",
+    default: false,
+    light: "busy",
+    reason: "CPU load 75%",
+    same_model: false,
+  }),
+  host({
+    label: "old",
+    default: false,
+    light: "down",
+    reason: "not reachable",
+    load_reported: false,
+  }),
+];
+
+describe("host chooser", () => {
+  it("shows nothing new without a hosts list", () => {
+    render(<ModelSettingsPanel status={status()} onClose={() => undefined} />);
+    expect(screen.queryByTestId("host-chooser")).toBeNull();
+    render(<ModelPicker status={status()} open={false} onToggle={() => undefined} />);
+    expect(screen.getByRole("button", { name: /Model: .*Change model/ }).textContent).not.toContain(
+      "main",
+    );
+  });
+
+  it("lists hosts with lights, reasons and load, and disables a down host", () => {
+    render(<ModelSettingsPanel status={withHosts(twoHosts)} onClose={() => undefined} />);
+    expect(screen.getByRole("radio", { name: /Auto/ })).toBeInTheDocument();
+    expect(screen.getByText("main (default)")).toBeInTheDocument();
+    expect(screen.getByText(/CPU load 75%/)).toBeInTheDocument();
+    expect(screen.getAllByText(/CPU 12% · GPU 40% · 55% memory free/).length).toBe(2);
+    expect(screen.getByText(/different weights from the default host/)).toBeInTheDocument();
+    const lights = Array.from(document.querySelectorAll("[data-light]")).map((e) => e.className);
+    expect(lights[0]).toContain("bg-ok");
+    expect(lights[1]).toContain("bg-warn");
+    expect(lights[2]).toContain("bg-bad");
+    expect(screen.getByRole("radio", { name: /old/ })).toBeDisabled();
+  });
+
+  it("sends the chosen host, and auto", () => {
+    render(<ModelSettingsPanel status={withHosts(twoHosts)} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole("radio", { name: /laptop/ }));
+    expect(providerChoice(modelSettings.get())).toEqual({ kind: "ollama", host: "laptop" });
+    fireEvent.click(screen.getByRole("radio", { name: /Auto/ }));
+    expect(providerChoice(modelSettings.get())).toEqual({ kind: "ollama", host: "auto" });
+    fireEvent.click(screen.getByRole("radio", { name: /main/ }));
+    expect(providerChoice(modelSettings.get())).toEqual({ kind: "ollama" });
+  });
+
+  it("puts the host on the chip", () => {
+    const st = withHosts(twoHosts);
+    const { rerender } = render(
+      <ModelPicker status={st} open={false} onToggle={() => undefined} />,
+    );
+    expect(screen.getByRole("button").textContent).toContain("· main");
+    modelSettings.useHost("laptop");
+    rerender(<ModelPicker status={st} open={false} onToggle={() => undefined} />);
+    expect(screen.getByRole("button").textContent).toContain("· laptop");
+    expect(document.querySelector("span.bg-warn")).not.toBeNull();
+    modelSettings.useHost("auto");
+    rerender(<ModelPicker status={st} open={false} onToggle={() => undefined} />);
+    expect(screen.getByRole("button").textContent).toContain("· auto");
+    expect(document.querySelector("span.bg-ok")).not.toBeNull();
   });
 });

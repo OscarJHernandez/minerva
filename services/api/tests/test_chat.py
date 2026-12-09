@@ -15,10 +15,18 @@ def segments_of(message: dict) -> list[dict]:  # type: ignore[type-arg]
     return [s for b in message["blocks"] if b["kind"] == "text" for s in b["segments"]]
 
 
-def sse(client: TestClient, conversation_id: str, content: str) -> list[tuple[str, dict]]:  # type: ignore[type-arg]
+def sse(
+    client: TestClient,
+    conversation_id: str,
+    content: str,
+    provider: dict | None = None,  # type: ignore[type-arg]
+) -> list[tuple[str, dict]]:  # type: ignore[type-arg]
     events: list[tuple[str, dict]] = []  # type: ignore[type-arg]
+    body: dict = {"content": content}  # type: ignore[type-arg]
+    if provider is not None:
+        body["provider"] = provider
     with client.stream(
-        "POST", f"/v1/chat/conversations/{conversation_id}/messages", json={"content": content}
+        "POST", f"/v1/chat/conversations/{conversation_id}/messages", json=body
     ) as response:
         assert response.status_code == 200, response.read()
         assert response.headers["content-type"].startswith("text/event-stream")

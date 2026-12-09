@@ -27,6 +27,7 @@ from .agent.llm import LLMClient, OllamaClient
 from .agent.scripted import ScriptedLLM
 from .agent.vision import FormulaReader, OllamaFormulaReader, ScriptedFormulaReader
 from .db import Base, make_engine, make_session_factory
+from .llm_hosts import HostBoard
 from .logging import configure_logging, error_fields, get_logger
 from .security import RateLimiter
 from .settings import Settings, get_settings
@@ -90,6 +91,7 @@ def create_app(settings: Settings | None = None, *, create_tables: bool = False)
         app.state.local_llm = _make_llm(settings)
         app.state.llm = app.state.local_llm  # kept for older callers
         app.state.vision = _make_vision(settings)
+        app.state.hosts = HostBoard(settings.model_hosts, settings.host_load_urls)
         await run_in_threadpool(app.state.engine.warm_up)
         log.info("startup", status="ready")
         yield

@@ -3,13 +3,79 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { chatApi } from "@/lib/chat-api";
-import type { ChatStatus, ConnectionResult } from "@/lib/chat-types";
+import type { ChatStatus, ConnectionResult, HostStatus } from "@/lib/chat-types";
 import { useLocalModelInfo } from "@/lib/use-model-info";
 import { memoryLine } from "@/lib/usage";
 import { isValidModelId, modelSettings, useModelSettings } from "@/lib/model-settings";
 import { ModelDetails } from "./model-details";
 
 const CUSTOM = "__custom__";
+
+const LIGHT_CLASS = { ok: "bg-ok", busy: "bg-warn", down: "bg-bad" } as const;
+
+/** "CPU 12% · GPU 40% · 55% memory free": only what the host reported. */
+export function hostLoadLine(h: HostStatus): string {
+  if (!h.load_reported) return "";
+  const parts: string[] = [];
+  if (h.cpu_load != null) parts.push(`CPU ${Math.round(h.cpu_load * 100)}%`);
+  if (h.gpu_busy != null) parts.push(`GPU ${Math.round(h.gpu_busy)}%`);
+  if (h.memory_free != null) parts.push(`${Math.round(h.memory_free * 100)}% memory free`);
+  return parts.join(" · ");
+}
+
+function HostChooser({ hosts, value }: { hosts: HostStatus[]; value: string }) {
+  const row = "flex cursor-pointer items-start gap-2 rounded px-1.5 py-1 hover:bg-sunk";
+  return (
+    <fieldset className="mt-2" data-testid="host-chooser">
+      <legend className="text-xs text-muted">Host</legend>
+      <label className={row}>
+        <input
+          type="radio"
+          name="ollama-host"
+          checked={value === "auto"}
+          onChange={() => modelSettings.useHost("auto")}
+          className="mt-1"
+        />
+        <span>Auto (least busy)</span>
+      </label>
+      {hosts.map((h) => {
+        const load = hostLoadLine(h);
+        return (
+          <label key={h.label} className={`${row} ${h.light === "down" ? "opacity-50" : ""}`}>
+            <input
+              type="radio"
+              name="ollama-host"
+              checked={value === h.label}
+              disabled={h.light === "down"}
+              onChange={() => modelSettings.useHost(h.default ? "" : h.label)}
+              className="mt-1"
+            />
+            <span
+              aria-hidden="true"
+              data-light={h.light}
+              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${LIGHT_CLASS[h.light]}`}
+            />
+            <span className="min-w-0">
+              <span>
+                {h.label}
+                {h.default ? " (default)" : ""}
+              </span>
+              <span className="block text-xs text-muted">
+                {h.reason}
+                {load ? ` · ${load}` : ""}
+              </span>
+              {h.same_model === false && (
+                <span className="block text-xs text-warn">
+                  different weights from the default host
+                </span>
+              )}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
 
 /** Provider and model for this tab: the server's local model, or OpenRouter with the user's own key. */
 export function ModelSettingsPanel({
@@ -29,6 +95,13 @@ export function ModelSettingsPanel({
     (settings.touched && settings.provider === "ollama" && settings.localModel) ||
     local?.model ||
     "";
+  const hosts = local?.hosts ?? [];
+  const hostValue =
+    settings.touched && settings.provider === "ollama"
+      ? settings.host === ""
+        ? (hosts.find((h) => h.default)?.label ?? "")
+        : settings.host
+      : (hosts.find((h) => h.default)?.label ?? "");
   const activeInfo = useLocalModelInfo(status, activeLocal);
   const [localChoice, setLocalChoice] = useState(
     installed.some((m) => m.name === (settings.localModel || modelSettings.savedLocalModel()))
@@ -108,6 +181,7 @@ export function ModelSettingsPanel({
             <span className="text-xs text-ok">In use</span>
           )}
         </div>
+        {hosts.length >= 2 && <HostChooser hosts={hosts} value={hostValue} />}
         {installed.length > 1 && (
           <div className="mt-2 flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1">

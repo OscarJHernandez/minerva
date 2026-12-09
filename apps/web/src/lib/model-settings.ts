@@ -15,6 +15,8 @@ export interface ModelSettings {
   model: string;
   /** The model chosen on the server's own host; empty means the server's default model. */
   localModel: string;
+  /** The Ollama host label, "auto", or empty for the server's default host. */
+  host: string;
   apiKey: string;
   consent: boolean;
   /** False until the user picks a provider: then the server's default applies. */
@@ -23,10 +25,19 @@ export interface ModelSettings {
 
 const MODEL_KEY = "minerva.openrouter.model";
 const LOCAL_KEY = "minerva.ollama.model";
+const HOST_KEY = "minerva.ollama.host";
 
 function savedLocalModel(): string {
   try {
     return window.localStorage.getItem(LOCAL_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function savedHost(): string {
+  try {
+    return window.localStorage.getItem(HOST_KEY) ?? "";
   } catch {
     return "";
   }
@@ -44,6 +55,7 @@ const initial: ModelSettings = {
   provider: "ollama",
   model: "",
   localModel: "",
+  host: "",
   apiKey: "",
   consent: false,
   touched: false,
@@ -79,6 +91,16 @@ export const modelSettings = {
       /* not remembered */
     }
   },
+  /** Choose the Ollama host by label, or "auto" for the least busy one. */
+  useHost(label: string) {
+    set({ provider: "ollama", host: label, touched: true });
+    try {
+      if (label) window.localStorage.setItem(HOST_KEY, label);
+      else window.localStorage.removeItem(HOST_KEY);
+    } catch {
+      /* not remembered */
+    }
+  },
   setModel(model: string) {
     set({ model });
     try {
@@ -91,6 +113,7 @@ export const modelSettings = {
   setConsent: (consent: boolean) => set({ consent }),
   savedModel,
   savedLocalModel,
+  savedHost,
   /** Forget the key and consent (sign-out). Back to the local model. */
   clear() {
     state = initial;
@@ -106,7 +129,11 @@ export function useModelSettings(): ModelSettings {
 export function providerChoice(s: ModelSettings): ProviderChoice | undefined {
   if (!s.touched) return undefined;
   if (s.provider === "ollama") {
-    return s.localModel ? { kind: "ollama", model: s.localModel } : { kind: "ollama" };
+    return {
+      kind: "ollama",
+      ...(s.localModel ? { model: s.localModel } : {}),
+      ...(s.host ? { host: s.host } : {}),
+    };
   }
   return {
     kind: "openrouter",

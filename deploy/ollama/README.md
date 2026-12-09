@@ -34,6 +34,10 @@ Reading formulas from pictures ("Add image" in chat) needs a vision-capable mode
 with `--models` like the others and set `MINERVA_LLM_VISION_MODEL=<name>` (it may equal `MINERVA_LLM_MODEL` if that
 model accepts images). Leave it empty and the button is hidden. The model only transcribes; the user confirms.
 
+Two or more machines with the same model: list them in `MINERVA_LLM_HOSTS` and, for a load light that sees the
+whole machine, run `host_load.py` on each (`minerva-host-load.service.template`). See
+[docs/model-hosts.md](../../docs/model-hosts.md).
+
 Notes:
 
 - A user service stops when the user has no session unless lingering is enabled (`loginctl enable-linger <user>`, which

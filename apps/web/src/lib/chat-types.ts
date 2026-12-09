@@ -1533,6 +1533,8 @@ export interface ModelInfo {
   changed_during_reply?: boolean;
   digest_after?: string | null;
   notes?: string[];
+  /** Label of the Ollama host that answered (only when the operator runs several). */
+  host?: string | null;
 }
 
 export interface AssistantContent {
@@ -1609,6 +1611,8 @@ export interface ProviderStatus {
     models?: LocalModel[];
     /** Recommended families that are not installed: guidance only, not selectable. */
     suggested?: { family: string; note: string }[];
+    /** Present only when the operator configured more than one host. */
+    hosts?: HostStatus[];
   };
   openrouter: {
     available: boolean;
@@ -1619,6 +1623,28 @@ export interface ProviderStatus {
     zdr: boolean;
     data_collection: string;
   };
+}
+
+/** One Ollama host as the server reports it: a label, never an address. */
+export interface HostStatus {
+  label: string;
+  default: boolean;
+  reachable: boolean;
+  has_model: boolean;
+  digest: string | null;
+  same_model: boolean | null;
+  warm: boolean;
+  other_models_loaded: number;
+  running_turns: number;
+  load_reported: boolean;
+  /** Load average per CPU; 1.0 means all CPUs busy. */
+  cpu_load: number | null;
+  /** Percent. */
+  gpu_busy: number | null;
+  /** Share 0..1. */
+  memory_free: number | null;
+  light: "ok" | "busy" | "down";
+  reason: string;
 }
 
 export interface LocalModel {
@@ -1636,6 +1662,8 @@ export interface LocalModel {
 export interface ProviderChoice {
   kind: "ollama" | "openrouter";
   model?: string;
+  /** A host label, or "auto" for the least busy host with the default host's weights. */
+  host?: string;
   api_key?: string;
   cloud_consent?: boolean;
 }
