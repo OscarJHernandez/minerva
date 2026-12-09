@@ -238,19 +238,34 @@ def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["empty", "previous_timeout", "load_tools", "failed_search", "unrelated_card", "supported"],
+    [
+        "empty",
+        "previous_timeout",
+        "load_tools",
+        "failed_search",
+        "unrelated_card",
+        "unrelated_inline",
+        "supported_display",
+        "supported_inline",
+        "premise",
+        "changed_premise",
+    ],
 )
 def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
     ctx: ToolContext, case: str
 ) -> None:
-    card_calls = {"unrelated_card", "supported"}
+    supported = {"supported_display", "supported_inline"}
+    unrelated = {"unrelated_card", "unrelated_inline"}
+    card_calls = supported | unrelated
     given = {"id": "log.product"}
     statement = execute("get_entry", given, ctx).card.data["statement_latex"]
-    closing = (
-        f"For positive factors, the handbook gives $$ {statement} $$."
-        if case == "supported"
-        else "I calculated the source normalization: $$G(0)=999$$. The answer is **999**."
-    )
+    closing = {
+        "supported_display": f"For positive factors, the handbook gives $$ {statement} $$.",
+        "supported_inline": f"For positive factors, the handbook gives ${statement}$.",
+        "unrelated_inline": "A tool proved $G(0)=999$. The answer is **999**.",
+        "premise": "With your definition $x=3$, begin with the normalization.",
+        "changed_premise": "With your definition $x=999$, begin with the normalization.",
+    }.get(case, "I calculated the source normalization: $$G(0)=999$$. The answer is **999**.")
 
     calls = {
         "load_tools": ToolCall("load_tools", {"groups": ["numeric"]}),
@@ -301,7 +316,10 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
                     },
                 ]
             )
-        history.append({"role": "user", "content": "Check the squared overlap."})
+        user_text = "Check the squared overlap."
+        if case in {"premise", "changed_premise"}:
+            user_text = "Let $x=3$. " + user_text
+        history.append({"role": "user", "content": user_text})
         return [event async for event in run_agent(UncheckedCloser(), history, ctx, limits)]
 
     emitted = asyncio.run(events())
@@ -311,9 +329,10 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
     if case in card_calls:
         assert final["trace"][0]["verified_latex"]
         assert any(block["kind"] == "card" for block in final["blocks"])
-    if case == "supported":
+    if case in supported | {"premise"}:
         assert final["debug"]["closing"] == "model_wrap_up"
-        assert statement in final["text"] and statement in streamed
+        expected = statement if case in supported else "$x=3$"
+        assert expected in final["text"] and expected in streamed
     else:
         if case == "failed_search":
             assert final["trace"][0]["status"] == "no_results"
@@ -321,9 +340,7 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
             assert final["trace"][0]["status"] == "ok"
         assert final["debug"]["closing"] == "server_summary"
         summary = (
-            "I did not verify the conclusion"
-            if case == "unrelated_card"
-            else "No tool result arrived"
+            "I did not verify the conclusion" if case in unrelated else "No tool result arrived"
         )
         assert summary in final["text"] and summary in streamed
         assert "999" not in final["text"] and "999" not in streamed

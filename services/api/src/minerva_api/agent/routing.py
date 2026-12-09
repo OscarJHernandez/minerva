@@ -13,7 +13,7 @@ model plans; no rule fills in a variable, bound, size or assumption the user did
 Rules (`RULES`): `lagrangian_equations`; `followup_reuse` ("differentiate that result": `@rN` of the one
 result the previous turn produced); `ode_analyze` (one equation with a derivative of an applied function:
 classification only, solving stays the user's choice); `lagrangian_followup` ("what is conserved?" after one
-analysed Lagrangian); `matrix_simplify` (a formula over matrices the user declared as n x n); `explicit_operation` (one imperative sentence: simplify, differentiate,
+analysed Lagrangian); `explicit_row_column` (one fully specified numeric product); `matrix_simplify` (a formula over matrices the user declared as n x n); `explicit_operation` (one imperative sentence: simplify, differentiate,
 Taylor series or antiderivative of one formula, every argument written in it). Each is a pure function of the message and a `RouteContext`.
 """
 
@@ -416,6 +416,58 @@ def ode_analyze(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
     )
 
 
+# --- explicit numeric row times column -----------------------------------------------------------
+_ROW_COLUMN_REQUEST = re.compile(
+    r"(?:please\s+)?(?:(?:evaluate|compute)(?:\s+the\s+matrix\s+product)?|multiply)\s*[.?!]?",
+    re.IGNORECASE,
+)
+_EXPLICIT_MATRIX = re.compile(
+    r"\\begin\{(?P<env>bmatrix|pmatrix|matrix)\}(?P<cells>.*?)\\end\{(?P=env)\}",
+    re.DOTALL,
+)
+_NUMERIC_MATRIX_CELL = re.compile(
+    r"[+-]?(?:\d+(?:\.\d+)?|\\sqrt\{\d+\}|\\frac\{\d+\}\{(?:[1-9]\d*|\\sqrt\{[1-9]\d*\})\})"
+)
+
+
+def explicit_row_column(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """Evaluate one explicitly written numeric row times column, with no change to the entries."""
+    formulas, words = _split(text)
+    if len(formulas) != 1 or not _ROW_COLUMN_REQUEST.fullmatch(words.strip()):
+        return None
+    formula = formulas[0].strip()
+    if len(formula) > 1000:
+        return None
+    matrices = list(_EXPLICIT_MATRIX.finditer(formula))
+    if len(matrices) != 2:
+        return None
+    left, right = matrices
+    if (
+        formula[: left.start()].strip()
+        or formula[right.end() :].strip()
+        or formula[left.end() : right.start()].strip() not in ("", r"\cdot", r"\times")
+    ):
+        return None
+    row = [cell.strip() for cell in left["cells"].split("&")]
+    column = [cell.strip() for cell in right["cells"].split(r"\\")]
+    if not 1 <= len(row) == len(column) <= 8 or not all(
+        _NUMERIC_MATRIX_CELL.fullmatch(cell) for cell in (*row, *column)
+    ):
+        return None
+    return Route(
+        "matrix_calculus",
+        {
+            "action": "evaluate",
+            "latex": "A B",
+            "matrices": [
+                {"name": "A", "entries": [row]},
+                {"name": "B", "entries": [[cell] for cell in column]},
+            ],
+        },
+        reason="explicit_row_column",
+    )
+
+
 # --- matrix_simplify: a formula over matrices the user declared as n x n ---------------------------------
 _MATRIX_DECLARATION = re.compile(
     r"\b((?:[A-Z])(?:\s*(?:,|and|&)\s*[A-Z])*)\s+(?:are|is|be)\s+(?:both\s+)?(\d+)\s*(?:x|\u00d7|by)\s*(\d+)\s+matri(?:x|ces)\b"
@@ -815,6 +867,7 @@ RULES: tuple[Rule, ...] = (
     followup_reuse,
     lagrangian_followup,
     ode_analyze,
+    explicit_row_column,
     matrix_simplify,
     free_scalar_position_kernel,
     photon_scalar_commutator,

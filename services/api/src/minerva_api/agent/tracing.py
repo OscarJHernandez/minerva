@@ -80,6 +80,7 @@ class RouteReason(StrEnum):
     FOLLOWUP_REUSE = "followup_reuse"
     LAGRANGIAN_FOLLOWUP = "lagrangian_followup"
     ODE_ANALYZE = "ode_analyze"
+    EXPLICIT_ROW_COLUMN = "explicit_row_column"
     MATRIX_SIMPLIFY = "matrix_simplify"
     EXPLICIT_OPERATION = "explicit_operation"
     FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"

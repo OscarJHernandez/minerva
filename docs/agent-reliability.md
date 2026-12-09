@@ -108,7 +108,10 @@ per-call tool context exactly like a model call, and a rule names the statuses i
 matrix product that comes back `conditions_not_satisfied` is the answer, an ODE the analyser refuses is not.
 The rules never fill in what the user did not write (variable, bounds, sizes, commutation, invertibility,
 assumptions) and decline when a message is ambiguous (two results in the last turn, two variables named, bounds
-in words, a method named for an ODE).
+in words, a method named for an ODE). The `explicit_row_column` rule uses `matrix_calculus` to evaluate one
+numerical LaTeX row times column on a direct request to multiply or evaluate. It passes through the supplied
+entries and limits the route to matching rectangular shapes. Symbolic entries and requests for additional
+operations stay with the model.
 
 ## Measurements (offline suite, same trajectories before and after)
 

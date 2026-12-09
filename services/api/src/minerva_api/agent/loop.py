@@ -17,6 +17,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from typing import Any
 
 from fastapi.concurrency import run_in_threadpool
@@ -39,6 +40,7 @@ from .events import (
     Card,
     ClaimDebug,
     LLMCallDebug,
+    Segment,
     TraceStep,
     TurnDebug,
 )
@@ -2080,19 +2082,28 @@ async def _run_turn(
                     yield ev
             withheld_equation = False
             if time_limit_close and summary.text:
+                closing_segments = split_segments(
+                    summary.text, known_formulas(outputs) | prior_known
+                )
+                user_premises = {
+                    formula
+                    for message in user_messages
+                    for _, formula in introduced_premises(split_segments(message, set()))
+                }
+                cited_premises = {
+                    index
+                    for index, formula in introduced_premises(closing_segments)
+                    if formula in user_premises
+                }
                 claims = Block(
                     kind="text",
                     segments=[
                         segment
-                        for segment in split_segments(
-                            summary.text, known_formulas(outputs) | prior_known
-                        )
-                        if (
-                            segment.type == "display_math"
-                            or (no_evidence and segment.type == "math")
-                        )
+                        for index, segment in enumerate(closing_segments)
+                        if segment.type != "text"
                         and is_claim(segment.value)
                         and segment.status != "from_tool"
+                        and index not in cited_premises
                     ],
                 )
                 if claims.segments and not no_evidence:
@@ -2101,7 +2112,7 @@ async def _run_turn(
                         ctx,
                         trace,
                         0.0,
-                        prior_relations,
+                        (),  # unverified equations from earlier model prose are not evidence
                         prior_assumptions,
                         prior_matrices,
                         prior_evidence,
@@ -2417,6 +2428,24 @@ _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|propto
 
 def is_claim(latex: str) -> bool:
     return _RELATION.search(latex) is not None
+
+
+_PREMISE_INTRODUCTION = re.compile(
+    r"\b(?:let|define|set|assume|given|with)(?: your(?: (?:definition|assumption))?)?\s*:?\s*$",
+    re.IGNORECASE,
+)
+
+
+def introduced_premises(segments: Sequence[Segment]) -> list[tuple[int, str]]:
+    """Equations the prose introduces as premises, rather than asserts as results."""
+    return [
+        (index, normalize(formula.value))
+        for index, (previous, formula) in enumerate(pairwise(segments), start=1)
+        if previous.type == "text"
+        and formula.type != "text"
+        and is_claim(formula.value)
+        and _PREMISE_INTRODUCTION.search(previous.value)
+    ]
 
 
 # A symbol on its own: a letter or Greek command, optionally accented, subscripted or primed (`\\theta`,

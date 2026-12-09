@@ -207,7 +207,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   signals agree: structure it can read (a Lagrangian with unambiguous velocities; the one result the previous turn
   produced; an equation with a derivative of an applied function; matrices the user declared n x n) and words that ask
   for the operation. Rules: `lagrangian_equations`, `followup_reuse` ("differentiate that result", "integrate it from
-  0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice), `matrix_simplify`, `lagrangian_followup`, and
+  0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice),
+  `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
   "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
