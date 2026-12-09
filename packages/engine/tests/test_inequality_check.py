@@ -231,6 +231,31 @@ def test_a_symbol_without_a_domain_is_a_question_listing_all_missing_names(engin
     assert result.verdict is None and result.counterexample is None
 
 
+def test_bare_undeclared_exponential_base_has_conditional_notation_guidance(engine: Engine) -> None:
+    domain = interval("p", "0", "1", closed=(True, True))
+    ambiguous = run(engine, r"1-p\le e^{-p}", domain)
+    assert ambiguous.status is Status.NOT_VERIFIED and ambiguous.verdict is None
+    assert ambiguous.diagnostic is not None
+    assert ambiguous.diagnostic.code is InputCode.INEQUALITY_DOMAIN_MISSING
+    assert ambiguous.diagnostic.symbols == ["e"] and ambiguous.diagnostic.recoverable
+    assert r"\mathrm{e}" in ambiguous.diagnostic.suggestions
+    assert "If the user means Euler's number" in ambiguous.message
+
+    explicit_constant = run(engine, r"1-p\le \mathrm{e}^{-p}", domain)
+    assert (
+        explicit_constant.status is Status.OK
+        and explicit_constant.verdict == "numerically_supported"
+    )
+
+    explicit_variable = run(engine, r"e^2\ge 0", interval("e", "-1", "1"))
+    assert explicit_variable.status is Status.OK and explicit_variable.verdict == "proved"
+    assert explicit_variable.diagnostic is None
+
+    non_base = run(engine, "e+p>0", domain)
+    assert non_base.diagnostic is not None and not non_base.diagnostic.recoverable
+    assert non_base.diagnostic.suggestions == []
+
+
 def test_stated_interval_and_assumption_are_intersected(engine: Engine) -> None:
     result = run(engine, r"x > 0", interval("x", "-1", "1"), x=["nonnegative"])
     assert result.verdict == "counterexample"  # x = 0 is allowed by the intersection [0, 1)
