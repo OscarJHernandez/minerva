@@ -74,3 +74,13 @@ describe("the model facts", () => {
     expect(notes.join(" ")).toMatch(/changed the model while this reply was written/);
   });
 });
+
+describe("the host of a reply", () => {
+  it("says which host answered, only when reported", () => {
+    expect(modelLabel({ ...gemma, host: "laptop" }, "minerva")).toBe(
+      "gemma4:26b · local on laptop",
+    );
+    expect(modelFacts({ ...gemma, host: "laptop" })).toContainEqual(["Host", "laptop"]);
+    expect(modelFacts(gemma).some(([k]) => k === "Host")).toBe(false);
+  });
+});

@@ -7,7 +7,7 @@ export function modelLabel(info: ModelInfo | null | undefined, alias = ""): stri
   if (info.provider === "scripted") return "scripted stand-in (development)";
   if (!info.known) return `${info.alias} · identity not reported`;
   const base = info.base_model || info.family || info.alias;
-  return `${base} · local`;
+  return info.host ? `${base} · local on ${info.host}` : `${base} · local`;
 }
 
 /** Facts for the details view; a fact the host did not report is left out, never filled in. */
@@ -31,6 +31,7 @@ export function modelFacts(info: ModelInfo): [string, string][] {
           ? "Local (Ollama)"
           : info.provider,
     ],
+    ["Host", info.host],
     ["Configured name", info.alias],
     ["Base model", info.base_model],
     ["Family", info.family],

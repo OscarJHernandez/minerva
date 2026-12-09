@@ -328,6 +328,10 @@ jobs:
             --set api.llm.mode=ollama --set api.llm.baseUrl=http://ollama.example:11440 --set api.llm.model=minerva)
           echo "$OUT" | grep -q 'MINERVA_LLM_MODE, value: "ollama"' || { echo "::error::MINERVA_LLM_MODE not rendered"; exit 1; }
           echo "$OUT" | grep -q 'MINERVA_LLM_BASE_URL, value: "http://ollama.example:11440"' || { echo "::error::MINERVA_LLM_BASE_URL not rendered"; exit 1; }
+          OUT=$(helm template minerva deploy/helm/minerva -f deploy/helm/minerva/values-production.yaml "${SET[@]}" \
+            --set api.llm.mode=ollama --set api.llm.model=minerva \
+            --set-string 'api.llm.hosts=a=http://one.example:1\,b=http://two.example:2')
+          echo "$OUT" | grep -q 'MINERVA_LLM_HOSTS, value: "a=http://one.example:1,b=http://two.example:2"' || { echo "::error::MINERVA_LLM_HOSTS not rendered"; exit 1; }
           if helm template minerva deploy/helm/minerva -f deploy/helm/minerva/values-production.yaml "${SET[@]}" \
             --set api.llm.mode=ollama > /dev/null 2>&1; then
             echo "::error::ollama mode without baseUrl and model must be refused"; exit 1

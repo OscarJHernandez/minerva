@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+if TYPE_CHECKING:
+    from .llm_hosts import ModelHost
 
 # A short starting list of tool-capable models; operators override it with MINERVA_OPENROUTER_MODELS and
 # users can type any other id. Confirm the ids against openrouter.ai/models when changing them.
@@ -49,6 +52,12 @@ class Settings(BaseSettings):
     llm_mode: Literal["off", "scripted", "ollama", "openrouter"] = "off"
     llm_base_url: str = ""
     llm_model: str = ""
+    # Several Ollama hosts that serve the same model, as "label=url,label=url" (llm_hosts.py). The first is the
+    # default and replaces llm_base_url; the chat lets the user pick one, or "auto" (the least busy). Labels are
+    # shown to signed-in users, addresses never leave the server. Keep the real list in deployment config only.
+    llm_hosts: str = ""
+    # Optional: "label=url" of a host_load.py endpoint per host (deploy/ollama/host_load.py), for the busy light.
+    llm_host_load: str = ""
     llm_timeout_seconds: float = Field(default=120.0, gt=0, le=900)
     llm_think: bool = False  # let reasoning models think before replying (slower)
     llm_strip_thinking: bool = (
@@ -108,6 +117,35 @@ class Settings(BaseSettings):
     # (expressions, tool arguments or results, model text); see docs/observability.md.
     agent_events: Literal["off", "summary", "all"] = "summary"
     chat_rate_per_minute: int = 20
+
+    @model_validator(mode="after")
+    def _hosts(self) -> Settings:
+        from .llm_hosts import parse_hosts
+
+        hosts = parse_hosts(self.llm_hosts)  # raises ValueError with a safe message
+        if hosts:
+            self.llm_base_url = hosts[0].url
+        loads = parse_hosts(self.llm_host_load, "MINERVA_LLM_HOST_LOAD")
+        unknown = {h.label for h in loads} - {h.label for h in self.model_hosts}
+        if unknown:
+            raise ValueError("MINERVA_LLM_HOST_LOAD names a host that is not in MINERVA_LLM_HOSTS")
+        return self
+
+    @property
+    def host_load_urls(self) -> dict[str, str]:
+        from .llm_hosts import parse_hosts
+
+        return {h.label: h.url for h in parse_hosts(self.llm_host_load, "MINERVA_LLM_HOST_LOAD")}
+
+    @property
+    def model_hosts(self) -> list[ModelHost]:
+        """Every configured Ollama host, the default first. One unnamed host when only llm_base_url is set."""
+        from .llm_hosts import ModelHost, parse_hosts
+
+        hosts = parse_hosts(self.llm_hosts)
+        if hosts:
+            return hosts
+        return [ModelHost(label="default", url=self.llm_base_url)] if self.llm_base_url else []
 
     @field_validator("allowed_origins")
     @classmethod

@@ -44,6 +44,8 @@ class ModelInfo(BaseModel):
     # The host served different weights between the start and the end of the reply.
     changed_during_reply: bool = False
     digest_after: str | None = None
+    # Which of the operator's hosts answered, by its label (llm_hosts.py); None with only one host. Never an address.
+    host: str | None = None
     notes: list[str] = Field(default_factory=list)
 
 

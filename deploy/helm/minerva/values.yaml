@@ -28,6 +28,12 @@ api:
     mode: "off"
     baseUrl: ""
     model: ""
+    # Several Ollama hosts with the same model, "label=url,label=url" (the first is the default and replaces
+    # baseUrl). The chat then offers a host picker with a busy light and "Auto". Put the real list in your
+    # private values (never in this repository). docs/model-hosts.md.
+    hosts: ""
+    # Optional "label=url" of deploy/ollama/host_load.py on each host, for the machine-load part of the light.
+    hostLoad: ""
     timeoutSeconds: 120
     think: false
     stripThinking: false

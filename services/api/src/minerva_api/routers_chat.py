@@ -73,12 +73,14 @@ from .agent.turn_context import _declaration_inputs, declarations_of, turn_conte
 from .agent.vision import FormulaReader, clean_candidates
 from .db import ChatMessage, Conversation, User, utcnow
 from .deps import DbDep, EngineDep, KbDep, LimiterDep, SettingsDep, UserDep, current_user
+from .llm_hosts import HostBoard
 from .logging import error_fields, get_logger
 from .providers import (
     LOCAL_MODEL_ID,
     PROBE_TTL,
     OpenRouterTest,
     ProviderChoice,
+    choose_host,
     local_model_choices,
     ollama_memory,
     ollama_models,
@@ -218,7 +220,13 @@ def _owned(db: Session, conversation_id: uuid.UUID, user_id: uuid.UUID) -> Conve
 
 
 async def _identity_of(
-    request: Request, settings: Settings, provider: str, model: str, *, fresh: bool = False
+    request: Request,
+    settings: Settings,
+    provider: str,
+    model: str,
+    *,
+    fresh: bool = False,
+    base_url: str | None = None,
 ) -> ModelInfo:
     """Which model this is, as its host reports it. The status chip may use a 30 s cache; a reply's stamp
     (`fresh=True`) never does, so a reply sent just after the alias was re-pointed is not stamped with the old
@@ -232,12 +240,14 @@ async def _identity_of(
         "model_identity", {}
     )
     now = time.monotonic()
-    hit = cache.get(model)
+    url = base_url or settings.llm_base_url
+    key = f"{model}@{url}"  # the cache is in memory only; the address is never sent anywhere
+    hit = cache.get(key)
     if not fresh and hit and now - hit[0] < PROBE_TTL:
         return hit[1]
-    found = await probe(settings.llm_base_url, model, transport=transport)
+    found = await probe(url, model, transport=transport)
     if found.known:  # an unanswered probe is not cached: the next request asks again
-        cache[model] = (now, found)
+        cache[key] = (now, found)
     return found
 
 
@@ -259,6 +269,15 @@ async def chat_status(request: Request, db: DbDep, settings: SettingsDep) -> Sta
         providers["ollama"].update(
             local_model_choices(installed or [], settings.llm_model if installed else "", memory)
         )
+        board: HostBoard | None = getattr(request.app.state, "hosts", None)
+        if board is not None and board.several and user is not None:
+            # Labels and what each host reported, to signed-in users only; never an address (llm_hosts.py).
+            providers["ollama"]["hosts"] = [
+                s.public()
+                for s in await board.status(
+                    settings.llm_model, getattr(request.app.state, "ollama_probe_transport", None)
+                )
+            ]
     default_model = (
         settings.openrouter_model
         if settings.llm_mode == "openrouter"
@@ -1221,7 +1240,15 @@ async def send_message(
         params = resolve(settings, body.params, user.email)
     except ParamError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
-    llm, provider_label = resolve_llm(request, settings, user, limiter, body.provider)
+    host = await choose_host(request, settings, body.provider)
+    llm, provider_label = resolve_llm(request, settings, user, limiter, body.provider, host)
+    board: HostBoard | None = getattr(request.app.state, "hosts", None)
+    host_label = (
+        host.label
+        if host is not None and board is not None and board.several and provider_label == "ollama"
+        else None
+    )
+    host_url = host.url if host is not None and provider_label == "ollama" else None
     if hasattr(
         llm, "with_params"
     ):  # a turn's parameters are its own: never set on the shared client
@@ -1313,10 +1340,16 @@ async def send_message(
         replied = False
         # Who is answering, asked of the host now (never the status cache) and again when the reply is done.
         reply_model: ModelInfo | None = None
+        running = (
+            board.turn(host_label) if board is not None and host_label else contextlib.nullcontext()
+        )
+        running.__enter__()  # this host counts as busy until the turn ends, however it ends
         try:
             reply_model = await _identity_of(
-                request, settings, provider_label, llm.name, fresh=True
+                request, settings, provider_label, llm.name, fresh=True, base_url=host_url
             )
+            if host_label:
+                reply_model = reply_model.model_copy(update={"host": host_label})
             if user_equations or shown_references:
                 # What the user's message was found to contain, before the reply: numbers for its displayed
                 # formulas and what "equation 3" was taken to mean. (The stored message has the same.)
@@ -1383,7 +1416,7 @@ async def send_message(
                     if reply_model is not None:
                         after = (
                             await probe_digest(
-                                settings.llm_base_url,
+                                host_url or settings.llm_base_url,
                                 llm.name,
                                 transport=getattr(
                                     request.app.state, "ollama_probe_transport", None
@@ -1439,6 +1472,7 @@ async def send_message(
             )
             yield _sse("done", {"trace_id": trace_id})
         finally:
+            running.__exit__(None, None, None)
             log.info(
                 "chat_turn",
                 status=outcome,

@@ -441,6 +441,12 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   that is more than a lone symbol has a copy/edit bar that floats above it (hover, focus or a tap) and takes no room in the line.
 - `ScriptedLLM` (`MINERVA_LLM_MODE=scripted`, development only) is a deterministic stand-in used by tests and for UI work.
   `MINERVA_LLM_MODE=ollama` + `MINERVA_LLM_BASE_URL` + `MINERVA_LLM_MODEL` use your own model host. The host name never goes into the repo.
+- Several model hosts (`llm_hosts.py`, `docs/model-hosts.md`): `MINERVA_LLM_HOSTS=label=url,...` (the first is the default)
+  and optional `MINERVA_LLM_HOST_LOAD` (`deploy/ollama/host_load.py`). A turn names a host by label or `auto` in
+  `ProviderChoice.host`; the reply's `model_info.host` records the label. Labels go to signed-in users only, addresses
+  never leave the server (status, stamp, logs, events), there is no fallback between hosts during a turn, and `auto`
+  never picks a host whose model digest differs from the default host's. Real labels and addresses belong in
+  deployment config only.
 - `scripts/eval_models.py` scores a model on a fixed benchmark through the real loop (`agent/evaluation/`: cases are data in
   `cases.yaml`, each with an independent source and, where possible, a reference call that the test suite runs against the
   engine; every failure gets one class; every failure gets one class; each run also carries separate dimensions (operation, mathematics, evidence, efficiency, multi-turn consistency; see `docs/reliability/evaluation-matrix.md`), `accept:` lists other tools that answer correctly with their own checks, and `--compare` says whether a change is within the run-to-run noise). Reports are JSON plus Markdown under `docs/benchmarks/`; `docs/model-evaluation.md`

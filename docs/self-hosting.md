@@ -178,6 +178,11 @@ server log holds (`MINERVA_AGENT_EVENTS`, never content) and how to read a trace
   counters, request and trace ids, never expressions, messages or credentials; Minerva itself sends nothing to a
   log or telemetry service.
 
+### Two or more machines
+
+If several machines serve the same model, list them in `MINERVA_LLM_HOSTS` and the chat lets you pick one, or
+**Auto** for the least busy: [model-hosts.md](model-hosts.md).
+
 ## 3. Without Docker
 
 Run the API and the web app directly (see the README for `uv` and `pnpm` setup) and export the same
