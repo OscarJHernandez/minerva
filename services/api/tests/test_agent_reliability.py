@@ -64,6 +64,33 @@ def event_names(msg: dict[str, Any]) -> list[str]:
     return [e["event"] for e in msg["debug"]["events"]]
 
 
+@pytest.mark.parametrize(
+    ("syntax", "name", "assumption_name"),
+    [("latex", "E_{n}", "E_n"), ("text", "En", "En")],
+)
+def test_reserved_quantity_hint_gives_a_name_the_parser_can_read(
+    ctx: ToolContext, syntax: str, name: str, assumption_name: str
+) -> None:
+    arguments = {"goal": "expand", "format": syntax}
+    refused = execute(
+        "simplify",
+        {"goal": "expand", "latex": "(E+1)^2-E^2", "assumptions": {"E": ["real"]}},
+        ctx,
+    )
+    assert refused.status == "parse_error"
+    assert f"`{name}`" in refused.for_model
+    repaired = execute(
+        "simplify",
+        {
+            **arguments,
+            "latex": f"({name}+1)^2-{name}^2",
+            "assumptions": {assumption_name: ["real"]},
+        },
+        ctx,
+    )
+    assert repaired.status == "ok" and repaired.evidence and repaired.evidence.accepted
+
+
 # ------------------------------------------------------------------------------- stop reasons
 def test_a_finished_answer_is_completed(ctx: ToolContext) -> None:
     msg = final(play(ReplayLLM([call("simplify", SIMPLIFY), say("It is $x + 1$.")]), ctx))

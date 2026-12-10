@@ -7,6 +7,25 @@
 # reported as status `not_expressible`.
 # Matrices: {name, rows[, cols]} is abstract, {name, entries} is explicit.
 
+# --- existing: ordered explicit arithmetic ---
+- id: explicit-rectangular-product
+  group: existing
+  input: 'A B'
+  action: evaluate
+  matrices:
+    - {name: A, entries: [['2'], ['-1']]}
+    - {name: B, entries: [['3', '0', '-4']]}
+  expect_status: ok
+  expect_method: evaluate_explicit
+  expect_kind: explicit
+  expect_evaluated: true
+- id: explicit-rectangular-exponential-refused
+  group: existing
+  input: '\exp(A)'
+  action: evaluate
+  matrices: [{name: A, entries: [['1', '2']]}]
+  expect_status: parse_error
+
 # --- existing: explicit exponentials ---
 - id: exp-diagonal
   group: existing

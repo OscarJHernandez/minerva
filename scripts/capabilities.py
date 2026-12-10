@@ -1562,10 +1562,53 @@ _READING_WORDS = {
 }
 
 
+def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine.field_quantization import FieldQuantizationInput
+    from minerva_engine.free_field_kernel import FreeFieldKernelInput
+    from minerva_engine.gaussian_functional import GaussianFunctionalInput
+    from minerva_engine.spacetime import SpacetimeInput
+    from minerva_engine.stochastic_process import StochasticProcessInput
+
+    request = spec["request"]
+    if spec["op"] == "field_quantization":
+        report = engine.field_quantization(FieldQuantizationInput(**request))
+    elif spec["op"] == "spacetime_kinematics":
+        report = engine.spacetime_kinematics(SpacetimeInput(**request))
+    elif spec["op"] == "free_field_kernel":
+        report = engine.free_field_kernel(FreeFieldKernelInput(**request))
+    elif spec["op"] == "gaussian_functional":
+        report = engine.gaussian_functional(GaussianFunctionalInput(**request))
+    else:
+        report = engine.stochastic_process(StochasticProcessInput(**request))
+    if report.status.value != "ok":
+        raise ValueError(f"{spec['id']}: {report.status.value}, {report.message}")
+    inputs = [{"label": "Tool arguments", "source": json.dumps(request, sort_keys=True)}]
+    outputs = [
+        {
+            "label": row.label if not row.condition else f"{row.label} ({row.condition})",
+            "latex": row.latex,
+        }
+        for row in report.rows
+    ]
+    checks = [
+        check if isinstance(check, str) else check.name
+        for check in report.checks
+        if isinstance(check, str) or check.passed
+    ]
+    return _example(spec, report.status.value, inputs, outputs, checks, report.conditions)
+
+
 def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = StatMechInput(**spec["request"])
     r = engine.statmech(request)
+    if request.action == "scale_entropy" and (
+        r.status.value != "ok"
+        or not r.level_probabilities
+        or any(row.fixed_temperature_zero_scale_latex is None for row in r.level_probabilities)
+    ):
+        raise ValueError(f"{spec['id']}: missing checked entropy paths: {r.status.value}")
     system = request.system
     descriptions = {
         "levels": lambda s: f"{len(s.levels)} levels",
@@ -1586,6 +1629,8 @@ def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dic
         "chain": lambda s: f"periodic chain of N = {s.length} sites, bond {s.bond}, site {s.site}",
     }
     inputs = [{"label": "System", "source": descriptions[system.kind](system), "syntax": "text"}]
+    if request.energy_scale:
+        inputs.append({"label": "Energy scale", "source": request.energy_scale, "syntax": "text"})
     if request.ensemble != "canonical":
         inputs.append({"label": "Ensemble", "source": request.ensemble.replace("_", " ")})
     if request.total_energy is not None:
@@ -1613,6 +1658,25 @@ def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dic
             names = sorted({c.name.replace("_", " ") for c in q.checks if c.passed})
             if names:
                 checks.append(f"{q.name}: {', '.join(names)} agreed")
+        if request.action in ("partition", "scale_entropy"):
+            for row in r.level_probabilities:
+                outputs.append(
+                    {
+                        "label": f"Level {row.level} probability",
+                        "latex": (
+                            rf"E_{{{row.level}}} = {row.energy_latex},\quad "
+                            rf"g_{{{row.level}}} = {row.degeneracy_latex},\quad "
+                            rf"P_{{{row.level}}} = {row.probability_latex}"
+                        ),
+                    }
+                )
+                if row.fixed_temperature_zero_scale_latex is not None:
+                    outputs.append(
+                        {
+                            "label": f"Level {row.level} zero-scale limit at fixed positive temperature",
+                            "latex": row.fixed_temperature_zero_scale_latex,
+                        }
+                    )
         if r.verification.passed:
             checks.append(
                 f"{r.verification.points_agreed} of {r.verification.points_checked} sample points "
@@ -2119,6 +2183,31 @@ _GREEK_TEX = {
 }
 
 
+def run_poisson_counts(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine.stats.poisson_counts import PoissonCountsInput
+
+    request = PoissonCountsInput(**spec["request"])
+    report = engine.poisson_counts(request)
+    inputs = [
+        {"label": f"Count {i}", "source": f"weight {term.weight}, mean {term.rate}"}
+        for i, term in enumerate(request.terms, 1)
+    ]
+    inputs.append({"label": "Dependence", "source": request.dependence.replace("_", " ")})
+    outputs = [
+        {"label": label, "latex": value} for label, value in report.expressions_latex.items()
+    ]
+    checks = [check.method for check in report.checks if check.passed]
+    notes = [
+        *report.premises,
+        *dict.fromkeys(condition.how for condition in report.conditions),
+        report.message,
+    ]
+    if spec.get("expected_status", "ok") != report.status.value:
+        raise ValueError(f"{spec['id']}: {report.status.value}, {report.message}")
+    return _example(spec, report.status.value, inputs, outputs, checks, notes)
+
+
 def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = StatModelInput(
@@ -2465,6 +2554,11 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
                     if v.decimal != v.exact_latex
                     else {"label": v.label, "latex": v.exact_latex or ""}
                 )
+        for formula in r.derivation_latex:
+            outputs.append({"label": "Kinematic relation", "latex": formula})
+        for row in r.values:
+            if row.key in r.directions:
+                notes.append(f"{row.label}: {r.directions[row.key]} along the lab axis.")
         for a in r.assignments:
             notes.append(
                 f"Nearest center of p{a.point}: {', '.join(f'c{k}' for k in a.nearest)}"
@@ -2704,6 +2798,7 @@ RUNNERS = {
     "sums": run_sums,
     "expectation": run_expectation,
     "statistics": run_statistics,
+    "poisson_counts": run_poisson_counts,
     "mvn": run_mvn,
     "plot": run_plot,
     "numeric": run_numeric,
@@ -2712,6 +2807,11 @@ RUNNERS = {
     "electromagnetism": run_electromagnetism,
     "distribution": run_distribution,
     "statmech": run_statmech,
+    "gaussian_functional": run_field_tool,
+    "field_quantization": run_field_tool,
+    "free_field_kernel": run_field_tool,
+    "spacetime_kinematics": run_field_tool,
+    "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,
     "solve": run_solve,

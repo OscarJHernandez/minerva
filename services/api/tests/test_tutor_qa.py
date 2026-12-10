@@ -640,6 +640,105 @@ def test_http_minerva_always_rate_limited() -> None:
     assert asyncio.run(go()).error == "rate_limited"
 
 
+def test_http_minerva_keeps_bounded_emitted_content_on_stream_failure() -> None:
+    card = {
+        "id": "call-1",
+        "tool": "simplify",
+        "type": "simplify",
+        "title": "Simplify",
+        "data": {"status": "ok", "result_latex": "x + 1"},
+    }
+
+    class BrokenStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'event: text\ndata: {"delta":"partial prose"}\n\n'
+            yield (
+                b"event: tool_call\ndata: "
+                b'{"id":"call-1","name":"simplify","arguments":{"expression":"PRIVATE_INPUT"}}\n\n'
+            )
+            yield f"event: card\ndata: {json.dumps(card)}\n\n".encode()
+            raise httpx.ReadTimeout("stream ended")
+
+        async def aclose(self) -> None:
+            return None
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/messages"):
+            return httpx.Response(200, stream=BrokenStream())
+        return httpx.Response(404)
+
+    async def go() -> Reply:
+        backend = make_http(handler)
+        try:
+            return await backend.send("c", "hi")
+        finally:
+            await backend.close()
+
+    reply = asyncio.run(go())
+    assert reply.message is None and reply.error == "transport: ReadTimeout"
+    assert reply.partial_message and reply.partial_message["incomplete"] is True
+    assert "Turn incomplete" in reply.text and "Unverified text already streamed" in reply.text
+    assert "x + 1" in reply.text and "PRIVATE_INPUT" not in reply.text
+    assert reply.partial_message["calls"][0]["arguments"] == {"expression": "PRIVATE_INPUT"}
+
+
+def test_inprocess_minerva_keeps_observed_cards_without_final_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from minerva_api.agent.evaluation import runner
+
+    card = {
+        "id": "call-1",
+        "tool": "simplify",
+        "type": "simplify",
+        "title": "Simplify",
+        "data": {"status": "ok", "result_latex": "x + 1"},
+    }
+
+    class FakeTurn:
+        def __init__(self) -> None:
+            self.history: list[Any] = []
+
+        def apply_to(self, ctx: Any) -> None:
+            return None
+
+        def agent_kwargs(self) -> dict[str, Any]:
+            return {}
+
+    async def fake_run_agent(*args: Any, **kwargs: Any):
+        yield {"event": "text", "data": {"delta": "partial prose"}}
+        yield {
+            "event": "tool_call",
+            "data": {
+                "id": "call-1",
+                "name": "simplify",
+                "arguments": {"expression": "PRIVATE_INPUT"},
+            },
+        }
+        yield {"event": "card", "data": card}
+        raise TimeoutError("guard fired")
+
+    monkeypatch.setattr(runner, "replace", lambda ctx: ctx)
+    monkeypatch.setattr(runner, "turn_context", lambda *args, **kwargs: FakeTurn())
+    monkeypatch.setattr(runner, "run_agent", fake_run_agent)
+
+    async def go() -> tuple[Reply, list[Any]]:
+        backend = minerva.InProcessMinerva(object(), object(), label="test")
+        conversation = await backend.start()
+        reply = await backend.send(conversation, "question")
+        return reply, backend._stored[conversation]
+
+    reply, stored = asyncio.run(go())
+    assert reply.message is None and reply.error == "turn_error"
+    assert reply.partial_message and reply.partial_message["incomplete"] is True
+    assert (
+        "Turn incomplete" in reply.text and "partial prose" in reply.text and "x + 1" in reply.text
+    )
+    assert "PRIVATE_INPUT" not in reply.text
+    assert reply.partial_message["calls"][0]["arguments"] == {"expression": "PRIVATE_INPUT"}
+    assert stored == []  # an incomplete turn is never added to conversation history
+
+
 # --- session ----------------------------------------------------------------------------------------------
 
 
@@ -696,6 +795,31 @@ def test_run_session_student_solved_does_not_send_closing() -> None:
     assert len(backend.sent) == 1 and not any("Thanks" in m for m in backend.sent)
     assert s.model == {"name": "fk"}
     assert "### Student" in s.transcript()
+
+
+def test_run_session_records_partial_reply_but_still_ends_as_error() -> None:
+    partial = {
+        "incomplete": True,
+        "text": "partial text",
+        "calls": [{"id": "call-1", "name": "simplify", "arguments": {"expression": "x"}}],
+        "cards": [],
+        "truncated": False,
+    }
+    backend = FakeBackend(
+        Reply(
+            text="Turn incomplete: no final Minerva answer was received.\n\nUnverified text already streamed:\npartial text",
+            error="turn_error",
+            partial_message=partial,
+        )
+    )
+    result = asyncio.run(
+        session.run_session(text_problem(), ScriptedStudent(turns=1), backend, max_turns=3)
+    )
+    assert result.end_reason == "minerva_error"
+    assert result.minerva_turns()[0].message is None
+    assert result.minerva_turns()[0].partial_message == partial
+    assert "Turn incomplete" in result.transcript()
+    assert result.to_json()["turns"][1]["partial_message"] == partial
 
 
 def test_run_session_max_turns_and_last_flag() -> None:

@@ -62,6 +62,31 @@ export function VectorPanel({
         </div>
       )}
 
+      {shown &&
+        result.intermediates?.map((row) => (
+          <div key={row.input_latex} className="mt-3 text-sm">
+            <div className="text-xs uppercase tracking-wide text-muted">
+              Intermediate cross product
+            </div>
+            <div className="overflow-x-auto">
+              <Math
+                latex={`${row.input_latex} = ${row.result_latex}`}
+                display
+                label="Intermediate result"
+              />
+            </div>
+            <p className="text-xs text-muted">Checked numerically at {row.points_agreed} points.</p>
+            {row.restrictions_latex.map((condition) => (
+              <div key={condition} className="overflow-x-auto">
+                <Math latex={condition} label="Condition" />
+              </div>
+            ))}
+            {!row.restrictions_complete && (
+              <p className="text-xs text-muted">Additional restrictions may apply.</p>
+            )}
+          </div>
+        ))}
+
       {shown && result.result_kind === "matrix" && result.result_latex && (
         <div className="mt-3 space-y-2">
           <div className="text-xs uppercase tracking-wide text-muted">

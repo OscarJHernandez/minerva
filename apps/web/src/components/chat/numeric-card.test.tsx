@@ -45,6 +45,41 @@ const metrics: NumericResult = {
 };
 
 describe("NumericCard", () => {
+  it("attaches a lab direction only to its matching endpoint", () => {
+    const values = Object.entries({
+      longitudinal_min: "0",
+      longitudinal_max: "4",
+      transverse_min: "0",
+    }).map(([key, value]) => ({
+      key,
+      label: key,
+      exact_latex: value,
+      exact_text: value,
+      decimal: value,
+      rational: true,
+      undefined: null,
+    }));
+    render(
+      <NumericCard
+        result={{
+          ...metrics,
+          action: "two_body_decay",
+          values,
+          directions: { longitudinal_min: "zero", longitudinal_max: "forward" },
+        }}
+      />,
+    );
+    expect(screen.getByText("Zero longitudinal momentum").closest("tr")).toHaveTextContent(
+      "longitudinal_min",
+    );
+    expect(screen.getByText("forward in the lab").closest("tr")).toHaveTextContent(
+      "longitudinal_max",
+    );
+    expect(screen.getByText("transverse_min").closest("tr")).not.toHaveTextContent(
+      /in the lab|Zero longitudinal/,
+    );
+  });
+
   it("shows exact values with decimals and says why a value is not defined", () => {
     render(<NumericCard result={metrics} />);
     expect(screen.getByText("Computed exactly")).toBeTruthy();

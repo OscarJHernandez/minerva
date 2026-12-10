@@ -15,11 +15,13 @@ from .canonical import (
     Canonical,
     derive,
     expectation,
+    level_probability_rows,
     partition_steps,
     probabilities_step,
     probability_checks,
 )
 from .models import (
+    LevelProbability,
     Reason,
     Stage,
     StatCheck,
@@ -122,6 +124,12 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
     )
     stage: Stage = "parse"
     try:
+        if request.action == "scale_entropy" and (
+            request.ensemble != "canonical" or request.copies is not None
+        ):
+            raise Refusal(
+                "unsupported_system", "analyze one canonical spectrum without copy counting"
+            )
         problem = build_problem(request, limits)
         trace.mark("parse")
         stage = "build"
@@ -143,7 +151,13 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             result.diagnostics = _diagnostics(diag, trace)
             return result
         approximation = None
-        if request.action == "approximate":
+        level_probabilities: list[LevelProbability] = []
+        if request.action == "scale_entropy":
+            from .scale_entropy import analyze_scale
+
+            steps, quantities, conditions, level_probabilities, path_notes = analyze_scale(problem)
+            notes.extend(path_notes)
+        elif request.action == "approximate":
             from .approximate import approximate
 
             steps, quantities, conditions, approximation = approximate(problem, request, deadline)
@@ -163,7 +177,8 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             )
             if problem.kind == "levels" and problem.copies_count is None:
                 canon = Canonical(problem)
-                steps.append(probabilities_step(canon))
+                level_probabilities = level_probability_rows(canon)
+                steps.append(probabilities_step(canon, level_probabilities))
                 quantities.append(
                     StatQuantity(
                         name="probabilities",
@@ -218,6 +233,7 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             state_variables=[s.name for s in problem.state_variables],
             steps=steps,
             quantities=quantities,
+            level_probabilities=level_probabilities,
             conditions=conditions,
             table=table,
             approximation=approximation,

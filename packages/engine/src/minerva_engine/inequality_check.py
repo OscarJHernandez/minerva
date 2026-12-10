@@ -1307,7 +1307,10 @@ def _sample(
         _sample_values(iv, h, {s: v for s, v in mids.items() if s != iv.symbol}) for iv in ivs
     ]
     streams: list[tuple[str, dict[sp.Symbol, sp.Expr]]] = []
-    if len(symbols) == 1:
+    if not symbols:
+        # A constant has exactly one assignment, the empty substitution.
+        streams = [("constant", {})]
+    elif len(symbols) == 1:
         streams = [(tag, {symbols[0]: q}) for tag, q in per_symbol[0]]
     elif len(symbols) == 2:
         lead = [list(per_symbol[i]) for i in range(2)]
@@ -1385,10 +1388,19 @@ def _failure(
     message: str,
     code: InputCode | None = None,
     symbols: list[str] | None = None,
+    *,
+    suggestions: list[str] | None = None,
+    recoverable: bool = False,
     **base: Any,
 ) -> InequalityResult:
     diagnostic = (
-        InputDiagnostic(code=code, field="domain", symbols=symbols or [], recoverable=False)
+        InputDiagnostic(
+            code=code,
+            field="domain",
+            symbols=symbols or [],
+            suggestions=suggestions or [],
+            recoverable=recoverable,
+        )
         if code is not None
         else None
     )
@@ -1483,12 +1495,30 @@ def _read_inequality(
     ]
     if missing:
         names = ", ".join(f"`{m}`" for m in missing)
+        missing_e_base = "e" in missing and any(
+            isinstance(power.base, sp.Symbol) and power.base.name == "e"
+            for power in lhs.atoms(sp.Pow) | rhs.atoms(sp.Pow)
+        )
+        message = f"The domain is not stated for {names}. "
+        suggestions: list[str] = []
+        if missing_e_base:
+            message += (
+                r"A bare `e` used as a power base is a symbol. If the user means Euler's number, "
+                r"write `\mathrm{e}` or use `\exp(...)`. Give domains for any unspecified variables."
+            )
+            suggestions = [r"\mathrm{e}", r"\exp(...)"]
+        else:
+            message += (
+                "Ask the user for the interval each ranges over (for example `0 < p < 1`) "
+                "or its sign (positive, real): it is never assumed."
+            )
         return _failure(
             Status.NOT_VERIFIED,
-            f"The domain is not stated for {names}. Ask the user for the interval each ranges over (for example "
-            "`0 < p < 1`) or its sign (positive, real): it is never assumed.",
+            message,
             InputCode.INEQUALITY_DOMAIN_MISSING,
             missing,
+            suggestions=suggestions,
+            recoverable=missing_e_base and missing == ["e"],
             **base,
         )
     if len(free) > MAX_VARIABLES:

@@ -84,7 +84,9 @@ class ExpectationResult(BaseModel):
 
 # ---------------------------------------------------------------------------------- statistical models
 
-StatAction = Literal["moments", "log_likelihood", "score", "mle", "fisher_information", "posterior"]
+StatAction = Literal[
+    "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
+]
 StatReason = Literal[
     "unsupported_family",
     "parameter_invalid",
@@ -140,7 +142,13 @@ class StatCheck(BaseModel):
     """One independent check that a result had to pass."""
 
     kind: Literal[
-        "normalisation", "moment_quadrature", "score", "second_order", "information", "posterior"
+        "normalisation",
+        "moment_quadrature",
+        "score",
+        "second_order",
+        "information",
+        "posterior",
+        "coefficient",
     ]
     method: str
     points_checked: int = 0
@@ -175,7 +183,7 @@ class PosteriorOut(BaseModel):
 
 class StatModelResult(BaseModel):
     status: Status
-    action: StatAction
+    action: StatAction | Literal["pgf"]
     reason: StatReason | None = None
     steps: list[StatStep] = Field(default_factory=list)
     moments: dict[str, str] = Field(default_factory=dict)  # mean, variance, second (plain text)

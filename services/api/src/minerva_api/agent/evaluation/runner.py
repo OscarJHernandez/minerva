@@ -51,6 +51,7 @@ async def observe(
     stored: Sequence[Any] = (),
     params: EffectiveParams | None = None,
     routing: bool = False,
+    on_visible_event: Callable[[str, Mapping[str, Any]], None] | None = None,
 ) -> Observation:
     """Drive one turn and record what happened. Never raises: a crashed turn is an observation too.
 
@@ -100,10 +101,14 @@ async def observe(
                 obs.error = str(data.get("message", ""))
                 obs.partial_trace = list(data.get("trace") or [])
                 obs.partial_debug = data.get("debug")
+            if on_visible_event is not None and kind in {"text", "tool_call", "card"}:
+                on_visible_event(kind, data)
 
     try:
-        # The loop enforces its own deadline; this guard only catches a loop that fails to.
-        await asyncio.wait_for(drive(), timeout=limits.max_seconds + grace_seconds)
+        # A timed-out model step can still emit a closing reply within the loop's wrap-up
+        # budget. The watchdog allows that work and a separate margin for checks/cleanup.
+        timeout = limits.max_seconds + limits.wrap_up_grace_seconds + grace_seconds
+        await asyncio.wait_for(drive(), timeout=timeout)
     except TimeoutError:
         obs.error = "the evaluation guard timeout fired"
     except Exception as exc:  # a crash is a result, not a reason to lose the other cases

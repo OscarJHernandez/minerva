@@ -31,6 +31,7 @@ const BUTTON =
 const ACTIONS: { id: StatAction; label: string }[] = [
   { id: "analyze", label: "Which methods apply?" },
   { id: "partition", label: "Partition function" },
+  { id: "scale_entropy", label: "Compare fixed entropy and fixed temperature" },
   { id: "derive", label: "Derive quantities" },
   { id: "expectation", label: "Thermal average" },
   { id: "evaluate", label: "Evaluate numbers" },
@@ -599,6 +600,16 @@ export function StatMechWorkbench({
               onChange={(e) => set("parameters", e.target.value)}
             />
           </Labelled>
+          {form.kind === "levels" && !form.microcanonical.on && !form.copies.on && (
+            <Labelled label="Energy scale for entropy comparison">
+              <input
+                className={FIELD}
+                value={form.energyScale ?? ""}
+                onChange={(e) => set("energyScale", e.target.value)}
+                placeholder="e.g. h"
+              />
+            </Labelled>
+          )}
         </div>
 
         <AssumptionsEditor value={form.assumptions} onChange={(a) => set("assumptions", a)} />
@@ -816,7 +827,11 @@ export function StatMechWorkbench({
         </details>
 
         <div className="flex flex-wrap gap-2">
-          {ACTIONS.map((a) => (
+          {ACTIONS.filter(
+            (a) =>
+              a.id !== "scale_entropy" ||
+              (form.kind === "levels" && !form.microcanonical.on && !form.copies.on),
+          ).map((a) => (
             <button
               key={a.id}
               type="button"

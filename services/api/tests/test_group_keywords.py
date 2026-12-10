@@ -33,6 +33,9 @@ MUST_LOAD: dict[str, list[str]] = {
     "statistics": [
         "Find the maximum likelihood estimator for an exponential sample",
         "What is the variance of a binomial random variable?",
+        "Compute these variances",
+        "Compute these covariances",
+        "Find the covariance of X and Y",
         "Compute the expectation of the sum of two dice",
         "Derive the posterior for a Bernoulli likelihood with a beta prior",
         "Give the Fisher information of a Poisson sample",
@@ -84,11 +87,18 @@ MUST_LOAD: dict[str, list[str]] = {
         "Give $\\nabla_{\\theta} L(\\theta)$ for the squared error",
         "Let A and B be 2x2 matrices that do not commute",
         "Find the Hessian of this function",
+        "Check the overlap of these Dirac spinors",
+    ],
+    "numeric": [
+        "Use the numeric tool to check the linear density",
+        "Use a tool to check the density ratio in this model",
     ],
     "vector": [
         "Compute the divergence of this vector field",
         "What is the gradient of $r^2$ in spherical coordinates?",
         "Take the curl of the electric field",
+        "Check the nested cross-product with these vectors",
+        "Use the dot\u2011product tool on these vectors",
     ],
 }
 
@@ -116,6 +126,7 @@ MUST_NOT_LOAD: dict[str, list[str]] = {
         "Use variation of parameters for this linear equation",
     ],
     "statistics": [
+        "Check infinitesimal rotational invariance for the central potential",
         "Simplify $\\prod_{k=1}^{n} \\cos(k\\theta)$ using a product-to-sum identity",
         "Evaluate $\\prod_{k=1}^{n} (1 + \\frac{1}{k})$",
         "Show that $\\prod_{k=1}^{n-1} \\sin(k\\pi/n) = n / 2^{n-1}$",

@@ -62,6 +62,34 @@ def run(case_id: str, replies: list[list[Chunk]], ctx: ToolContext, **kw: Any) -
 
 
 # ---------------------------------------------------------------------------- the cases themselves
+def test_observer_watchdog_allows_the_live_turn_to_finish_its_closing_reply(monkeypatch, ctx):
+    from minerva_api.agent.evaluation import runner
+
+    limits = AgentLimits(max_seconds=180, wrap_up_grace_seconds=45)
+    observed_timeouts = []
+
+    async def drive_with_virtual_clock(turn, timeout):
+        observed_timeouts.append(timeout)
+        # A live model produced its closing message 35 seconds into the allowed 45.
+        if timeout <= 215:
+            turn.close()
+            raise TimeoutError
+        return await turn
+
+    async def closing_reply(*args, **kwargs):
+        yield {
+            "event": "message",
+            "data": {"text": "No step was verified.", "stop_reason": "time_limit"},
+        }
+
+    monkeypatch.setattr(runner, "run_agent", closing_reply)
+    monkeypatch.setattr(runner.asyncio, "wait_for", drive_with_virtual_clock)
+    observation = asyncio.run(runner.observe(ReplayLLM([]), CASES[0], ctx, limits))
+    assert observed_timeouts == [255]
+    assert observation.final and observation.final["stop_reason"] == "time_limit"
+    assert not observation.error
+
+
 def test_case_file_is_well_formed() -> None:
     assert len(CASES) >= 70
     assert len({c.id for c in CASES}) == len(CASES)

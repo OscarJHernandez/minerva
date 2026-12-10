@@ -3,6 +3,7 @@ import type { Status } from "./types";
 /** Why the numeric operation refused (`NumericReason` of the engine): a closed list. */
 export type NumericReason =
   | "parse_error"
+  | "invalid_decay"
   | "invalid_number"
   | "missing_value"
   | "value_violates_assumption"
@@ -30,6 +31,7 @@ export interface NumericValue {
 export interface NumericResult {
   status: Status;
   action:
+    | "two_body_decay"
     | "evaluate"
     | "summary"
     | "distances"
@@ -40,6 +42,9 @@ export interface NumericResult {
   reason: NumericReason | null;
   message: string;
   input_latex: string | null;
+  sign?: "negative" | "zero" | "positive" | null;
+  derivation_latex?: string[];
+  directions?: Record<string, "forward" | "backward" | "zero">;
   values_read: Record<string, string>;
   values: NumericValue[];
   assignments: { point: number; nearest: number[] }[];

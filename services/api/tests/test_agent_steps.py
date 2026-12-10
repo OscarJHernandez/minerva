@@ -145,6 +145,9 @@ def test_isolate_reports_no_solution_and_unsupported_without_a_partial_answer(
     assert unsupported.status == "unsupported"
     assert "do not offer a partial answer" in unsupported.for_model
     assert "- solution" not in unsupported.for_model
+    assert "branches as a named parameter varies" in unsupported.for_model
+    assert "keep the returned division conditions" in unsupported.for_model
+    assert "named parameter varies" not in none.for_model
 
 
 def test_a_family_is_described_as_such(ctx: ToolContext) -> None:

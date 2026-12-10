@@ -39,6 +39,8 @@ from .equations import (
     resolve_references,
     unverified_inputs,
 )
+from .events import Card
+from .field_followup import earlier_field_card
 from .loop import matrix_names, vector_names
 from .refs import reference_note
 from .scope import ExplorationState, exploration_of_blocks
@@ -352,6 +354,7 @@ class TurnContext:
     # Exploration problem cards of the conversation (hints and solutions delivered): `scope.py`. Empty, and not in
     # `agent_kwargs`, for a conversation without any, so nothing else about the turn changes.
     exploration: ExplorationState = field(default_factory=ExplorationState)
+    earlier_field_card: Card | None = None
 
     def agent_kwargs(self) -> dict[str, Any]:
         """The keyword arguments `run_agent` takes from the conversation (not the model parameters or info)."""
@@ -379,6 +382,7 @@ class TurnContext:
         ctx.user_messages = self.user_messages
         ctx.constants = self.constants
         ctx.exploration = self.exploration
+        ctx.earlier_field_card = self.earlier_field_card
 
 
 def turn_context(
@@ -410,6 +414,12 @@ def turn_context(
     steps, entries = _declaration_inputs(previous, text)
     declarations = declarations_of(steps, entries)
     prior_evidence = _prior_evidence(previous)
+    last_answer = next(
+        (message.content for message in reversed(previous) if message.role == "assistant"), {}
+    )
+    field_card = earlier_field_card(
+        text, last_answer.get("blocks", []), last_answer.get("trace", [])
+    )
     if history and history[-1]["role"] == "user":  # the last reply was never stored: one message
         history[-1] = {"role": "user", "content": history[-1]["content"] + "\n\n" + text}
     else:
@@ -434,6 +444,7 @@ def turn_context(
         prior_relations=prior_relations,
         prior_assumptions=prior_assumptions,
         prior_evidence=prior_evidence,
+        earlier_field_card=field_card,
         declarations=declarations,
         constants=tuple(
             constants_of_blocks(

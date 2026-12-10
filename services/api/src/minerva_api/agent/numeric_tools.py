@@ -34,6 +34,7 @@ from minerva_engine.numeric.models import (
     MAX_PREDICTORS,
     MAX_ROWS,
     MAX_VALUES,
+    DecayOutput,
 )
 from pydantic import BaseModel, Field, field_validator
 from pydantic.json_schema import SkipJsonSchema
@@ -56,6 +57,7 @@ MAX_LISTED = 40  # values written into the tool text; the card lists them all
 
 # What the model must do for each refusal the user can answer.
 _ASK = {
+    "invalid_decay": "State the reported kinematic restriction; ask for corrected inputs when appropriate",
     "missing_value": "Ask the user for the value of each symbol named; never choose one",
     "invalid_number": "Ask the user for the number as an integer, a decimal or a fraction; do not round it yourself",
     "nothing_to_compute": "Ask the user for the data this action needs",
@@ -105,7 +107,14 @@ class NumericArgs(BaseModel):
     """Arguments of `evaluate_numeric`. Every number is one the USER gave; nothing is defaulted."""
 
     action: Literal[
-        "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows", "root"
+        "evaluate",
+        "summary",
+        "distances",
+        "classification",
+        "regression",
+        "evaluate_rows",
+        "root",
+        "two_body_decay",
     ] = Field(
         description="evaluate: an expression at given values; summary: mean, median, min, max, variance and "
         "standard deviation of a list; distances: Euclidean distances between points, or from each point to "
@@ -113,7 +122,8 @@ class NumericArgs(BaseModel):
         "regression: least squares of one data column on others (coefficients, RSS, sigma^2 = RSS/(N - p), "
         "R^2); evaluate_rows: one expression for each row of data columns, with their sum or sum of squares; "
         "root: one root of an equation (or of an expression, meaning = 0) in the unknown `variable` inside the "
-        "bracket [lower, upper] the user gave, found numerically (never an exact value)."
+        "bracket [lower, upper] the user gave, found numerically (never an exact value). "
+        "two_body_decay: verified lab energy and momentum ranges and endpoint directions of one daughter."
     )
     latex: str | None = Field(
         default=None,
@@ -145,7 +155,8 @@ class NumericArgs(BaseModel):
         max_length=MAX_VALUES,
         description='evaluate: a number for EVERY symbol, as the user gave it, e.g. {"r": "6/5", "h": "1.5"}. '
         "Integers, decimals (read exactly) or fractions p/q. A Greek name may be written `theta`, `\\theta` or "
-        "the letter itself: all are the symbol theta.",
+        "the letter itself: all are the symbol theta. two_body_decay: exactly parent_mass, daughter_mass (the "
+        "daughter to report), other_mass, parent_momentum (nonnegative magnitude), all in common c=1 units.",
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
@@ -214,6 +225,14 @@ class NumericArgs(BaseModel):
             "user asked (coefficients, RSS, sigma^2 = RSS/(N - p) and R^2 always come); evaluate_rows: rows "
             "(each row's value; the default), sum, sum_of_squares.",
         )
+    )
+    decay_outputs: list[DecayOutput] = Field(
+        default_factory=list,
+        max_length=6,
+        description="two_body_decay only: include exactly the extrema the user asks for. For maximum transverse "
+        'and maximum longitudinal momentum, use ["transverse_max", "longitudinal_max"]. To check the '
+        "longitudinal momentum and lab direction of a daughter emitted directly against the boost, use "
+        '["longitudinal_min"]. For a range include both endpoints. Leave empty only for a complete report.',
     )
 
     @field_validator("values", mode="before")
@@ -296,6 +315,7 @@ def _request(args: NumericArgs) -> NumericInput:
         variable=args.variable,
         lower=args.lower,
         upper=args.upper,
+        decay_outputs=args.decay_outputs,
     )
 
 
@@ -305,7 +325,15 @@ def _lines(result: NumericResult) -> list[str]:
         if v.undefined:
             lines.append(f"{v.label}: {v.undefined}")
         else:
-            lines.append(f"{v.label} = ${v.exact_latex}$ = {v.decimal}")
+            line = f"{v.label} = ${v.exact_latex}$ = {v.decimal}"
+            direction = result.directions.get(v.key)
+            if direction == "zero":
+                line += " (daughter at rest in the lab at this collinear endpoint)"
+            elif direction is not None:
+                line += (
+                    f" (daughter moves {direction} relative to the positive longitudinal lab axis)"
+                )
+            lines.append(line)
     if len(result.values) > MAX_LISTED:
         lines.append(f"... and {len(result.values) - MAX_LISTED} more on the card")
     for a in result.assignments:
@@ -333,7 +361,7 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         id=uuid.uuid4().hex[:8],
         tool="evaluate_numeric",
         type="numeric",
-        title="Exact numbers",
+        title="Two-body decay" if result.action == "two_body_decay" else "Exact numbers",
         data=data,
     )
     if status == "ok":
@@ -342,9 +370,19 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         what = NOT_EXACT if result.action == "root" else NOT_IDENTITY
         head = f"status=ok; action={result.action}; {what} ({route})"
         lines = _lines(result)
+        if result.sign is not None:
+            lines[0] += f" (the evaluated value is {result.sign})"
         if result.action == "evaluate" and result.input_latex:
             lines.insert(0, f"input_as_read=${result.input_latex}$")
+            if request.expression and request.expression != result.input_latex:
+                # A numerical input may already be fully evaluated by the parser. Keep its
+                # original factors visible so a diagonal length is not relabelled as a side.
+                lines.insert(0, f"Expression submitted ({request.format}): {request.expression!r}")
+                lines.append(
+                    "The number evaluates that expression. Its physical interpretation needs separate support."
+                )
         lines.extend(f"note: {n}" for n in result.notes)
+        lines.extend(f"kinematic relation: ${latex}$" for latex in result.derivation_latex)
         if result.action == "regression":
             lines.append(
                 "State p and N - p as shown, and whether the intercept was included (the default, unless "
@@ -381,4 +419,7 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
     )
     if result.input_latex:
         known.append(result.input_latex)  # the user's input as read: quoted, never verified
-    return ToolOutput(card, "\n".join([head, *lines]), known, status)
+    quoted = [
+        (formula, "kinematic relation used by the tool") for formula in result.derivation_latex
+    ]
+    return ToolOutput(card, "\n".join([head, *lines]), known, status, quoted_latex=quoted)

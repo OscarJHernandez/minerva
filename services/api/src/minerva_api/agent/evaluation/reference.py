@@ -86,6 +86,20 @@ def card_meets(
         got = card_result_text(data)
         if got is None or not same_expression(got, expect.result_text):
             problems.append(f"result {got!r}, expected {expect.result_text!r}")
+    if expect.row_latex:
+        rows = dict(_field(data, "expressions_latex") or {})
+        rows.update({row["label"]: row["latex"] for row in _field(data, "rows") or []})
+        rows.update(
+            {
+                q["name"]: q["latex"]
+                for q in _field(data, "quantities") or []
+                if isinstance(q, dict) and q.get("name") and q.get("latex")
+            }
+        )
+        for label, wanted in expect.row_latex.items():
+            got = rows.get(label)
+            if got is None or "".join(got.split()) != "".join(wanted.split()):
+                problems.append(f"row {label!r} gave {got!r}, expected {wanted!r}")
     return problems
 
 

@@ -3110,6 +3110,175 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
 
+### Measure events and distances in inertial frames
+
+*Available in:* chat, HTTP API.
+
+Specify events and a signed collinear boost. Compare event coordinates, invariant intervals and elapsed proper times. To measure a distance, give both worldlines and choose the frame in which the endpoints must be simultaneous. Worldlines may change velocity at a named event.
+
+**Limits**
+
+- This calculation covers one spatial dimension and inertial segments. Proper time for a single inertial clock requires a timelike or coincident pair. Event labels identify the origin and the direction of every difference.
+
+#### Measure the same two markers at equal times in different frames
+
+- **Tool arguments:** `{"boost_velocity": "3/5", "comparisons": [{"events": ["rear", "front"]}], "events": {"front": {"t": "0", "x": "5"}, "rear": {"t": "0", "x": "0"}}, "light_speed": "1", "origin": "rear", "slices": [{"at_event": "rear", "frame": "source", "worldlines": ["A", "B"]}, {"at_event": "rear", "frame": "target", "worldlines": ["A", "B"]}], "source_frame": "Lab", "target_frame": "Ship", "worldlines": {"A": {"after_velocity": "0", "before_velocity": "0", "event": "rear"}, "B": {"after_velocity": "0", "before_velocity": "0", "event": "front"}}}`
+- **Status:** `ok`
+- **Event rear in Ship (time, position):** $\left(0,\ 0\right)$
+- **Event front in Ship (time, position):** $\left(- \frac{15}{4},\ \frac{25}{4}\right)$
+- **Worldline A in Lab (before velocity, after velocity) (Joins at event rear):** $\left(0,\ 0\right)$
+- **Worldline B in Lab (before velocity, after velocity) (Joins at event front):** $\left(0,\ 0\right)$
+- **Time difference front minus rear in Lab (Simultaneous):** $0$
+- **Time difference front minus rear in Ship (front is earlier than rear):** $- \frac{15}{4}$
+- **Spacetime interval squared for rear and front (Convention: positive for timelike separation):** $-25$
+- **Equal-time distance in Lab at rear between A and B (A: after join; B: after join. Common rest frame for these segments.):** $5$
+- **Position of A in Lab on the rear slice:** $0$
+- **Position of B in Lab on the rear slice:** $5$
+- **Velocities in Lab on the rear slice (A, B) (Velocities of the selected worldline segments):** $\left(0,\ 0\right)$
+- **Equal-time distance in Ship at rear between A and B (A: after join; B: after join. Common rest in this frame was not established.):** $4$
+- **Position of A in Ship on the rear slice:** $0$
+- **Position of B in Ship on the rear slice:** $4$
+- **Velocities in Ship on the rear slice (A, B) (Velocities of the selected worldline segments):** $\left(- \frac{3}{5},\ - \frac{3}{5}\right)$
+- **Check:** Event coordinates recovered by inverse transformation in null coordinates
+- **Check:** Spacetime intervals agree in both frames
+- **Check:** Equal-time intersections agree with transformed segment slopes
+- Collinear inertial frames with aligned axes. Ship moves at 3/5 relative to Lab; light speed 1; require |3/5| < 1.
+- The rear event sets the target origin. All event inputs and segment velocities refer to Lab.
+- Each frame fixes its simultaneity slices. A velocity change changes the worldline intersecting a slice. At a join use the segment immediately after the event. Common rest is decided by the selected velocities in the measuring frame.
+- The two marked events are simultaneous in the lab. Measuring the distance in the ship frame requires a new pair of simultaneous readings on the worldlines.
+
+### Two-body decay in flight
+
+*Available in:* chat.
+
+Explore how a boost changes a daughter's lab energy, transverse momentum and signed longitudinal momentum. Supply the parent mass and lab momentum magnitude, the selected daughter's mass and the other daughter's mass, all in consistent units with c=1. The positive longitudinal axis follows the boost. Compare a daughter emitted backward in the parent rest frame with its actual direction of motion in the lab.
+
+**Limits**
+
+- Applies to two on-shell daughters. The parent mass must be positive and at least the sum of the daughter masses.
+- Gives kinematic ranges. A decay rate or angular probability also needs the interaction dynamics.
+
+#### When a backward-emitted daughter comes to rest in the lab
+
+- **Action:** `two_body_decay`
+- **Values:** `parent_mass = 5, daughter_mass = 3, other_mass = 0, parent_momentum = 8/3`
+- **Status:** `ok`
+- **minimum lab energy:** $3$
+- **maximum lab energy:** $\frac{353}{75} \approx 4.70666666666667$
+- **minimum signed longitudinal lab momentum:** $0$
+- **maximum signed longitudinal lab momentum:** $\frac{272}{75} \approx 3.62666666666667$
+- **minimum transverse lab momentum magnitude:** $0$
+- **maximum transverse lab momentum magnitude:** $\frac{8}{5} \approx 1.6$
+- **daughter energy in the parent rest frame:** $\frac{17}{5} \approx 3.4$
+- **daughter momentum magnitude in the parent rest frame:** $\frac{8}{5} \approx 1.6$
+- **lab boost beta:** $\frac{8}{17} \approx 0.470588235294118$
+- **lab boost gamma:** $\frac{17}{15} \approx 1.13333333333333$
+- **Kinematic relation:** $E^*=\frac{M^2+m_1^2-m_2^2}{2M}$
+- **Kinematic relation:** $q=\sqrt{(E^*)^2-m_1^2}$
+- **Kinematic relation:** $p_\parallel=\gamma(q\cos\theta^*+\beta E^*)$
+- **Kinematic relation:** $p_\perp=q\sin\theta^*$
+- **Kinematic relation:** $E_{\rm lab}=\gamma(E^*+\beta q\cos\theta^*)$
+- **Check:** lab mass shell solved independently at 80 digits: 12 of 12 agree
+- minimum signed longitudinal lab momentum: zero along the lab axis.
+- maximum signed longitudinal lab momentum: forward along the lab axis.
+- c=1. Rows refer to the daughter of mass daughter_mass.
+- The positive longitudinal axis is the parent momentum direction when the parent moves. When it is at rest, the same ranges apply for any chosen lab axis.
+- M is the parent mass, m₁ the selected daughter mass, and m₂ the other daughter mass. E* and q are the selected daughter's energy and momentum magnitude in the parent rest frame. The angle θ* is measured from the positive longitudinal axis in that frame.
+- The longitudinal minimum occurs at a rest-frame emission angle of 180 degrees.
+- The longitudinal maximum occurs at a rest-frame emission angle of 0 degrees.
+- The transverse minimum occurs at rest-frame emission angles of 0 and 180 degrees.
+- The transverse maximum occurs at a rest-frame emission angle of 90 degrees.
+- The lab energy minimum occurs at a rest-frame emission angle of 180 degrees.
+- The lab energy maximum occurs at a rest-frame emission angle of 0 degrees.
+- a numerical fact about the given numbers, computed exactly; not an identity
+
+### Canonical quantization, Gaussian integrals and free-field Green functions
+
+*Available in:* chat, HTTP API.
+
+Derive a stable quadratic oscillator or scalar mode, check its Euclidean covariance, compute finite-regulator bosonic or Grassmann Gaussian correlators, and compare the distinct real-time kernels of a free scalar or photon.
+
+**Limits**
+
+- Canonical mode calculations require a stable quadratic system with verifiable coefficients. The free-field kernels assume a flat vacuum, explicit ordering and the displayed Fourier convention.
+- Finite Gaussian kernels have up to four components and exact rational entries. A boson kernel must be positive definite. The perturbation action computes coefficients through a stated order for a finite-regulator monomial interaction.
+- Gauge-dependent photon inverses are verified off shell. Real-time photon kernels require Feynman gauge. Interacting continuum renormalization is outside these operations.
+
+#### Derive the canonical quantities from an oscillator Lagrangian
+
+- **Tool arguments:** `{"action": "canonical", "coordinates": ["q"], "lagrangian": "v^2 - 4*q^2", "velocities": ["v"]}`
+- **Status:** `ok`
+- **Mass matrix:** $\left[\begin{matrix}2\end{matrix}\right]$
+- **Stiffness matrix:** $\left[\begin{matrix}8\end{matrix}\right]$
+- **Canonical momentum p = M qdot:** $\left[\begin{matrix}2 v\end{matrix}\right]$
+- **Hamiltonian:** $\frac{p_{0}^{2}}{4} + 4 q^{2}$
+- **Static force shifts the vacuum coordinate to:** $\left[\begin{matrix}0\end{matrix}\right]$
+- **Mass-normalized normal coordinates:** $\left[\begin{matrix}\sqrt{2} q\end{matrix}\right]$
+- **Normal-mode Hamiltonian:** $\frac{P_{0}^{2}}{2} + 2 Q_{0}^{2}$
+- **Canonical commutation and ladder brackets:** $[q_i,p_j]=i\hbar\delta_{ij},\quad [Q_i,P_j]=i\hbar\delta_{ij},\quad a_i=\frac{\sqrt{\Omega_i}Q_i+iP_i/\sqrt{\Omega_i}}{\sqrt{2\hbar}},\quad [a_i,a_j^\dagger]=\delta_{ij}$
+- **Ground-state pairing and Heisenberg evolution:** $\langle 0|a_i a_j^\dagger|0\rangle=\delta_{ij},\quad \langle 0|a_i^\dagger a_j|0\rangle=0,\quad [H,a_i]=-\hbar\Omega_i a_i,\quad \dot a_i=-i\Omega_i a_i$
+- **Normal-mode Hamiltonian in ladder operators:** $\hbar 2\left(a_{0}^\dagger a_{0}+\frac12\right)$
+- **Check:** Legendre transform and positive-definite M,K
+- **Check:** M-orthonormal normal-mode transform preserves canonical brackets and Hamiltonian
+- Finite oscillator-mode regulator; M and K are symmetric positive definite.
+- Canonical brackets are the quantization convention; the displayed pairing assumes the stable ground-state vacuum.
+- Euclidean weight exp(-S_E/hbar); the inverse kernel is hbar-free and physical covariances include hbar.
+
+#### Compare a Euclidean covariance with its two one-sided derivatives
+
+- **Tool arguments:** `{"action": "euclidean_kernel", "coordinates": ["q"], "hbar": "1", "lagrangian": "v^2 - 4*q^2", "velocities": ["v"]}`
+- **Status:** `ok`
+- **Euclidean inverse kernel (hbar-free):** $\left[\begin{matrix}\frac{1}{2 \left(\omega_{E}^{2} + 4\right)}\end{matrix}\right]$
+- **Physical Euclidean two-point kernel:** $\left[\begin{matrix}\frac{1}{2 \left(\omega_{E}^{2} + 4\right)}\end{matrix}\right]$
+- **Decaying time kernel:** $\left[\begin{matrix}\frac{\mathrm{e}^{- 2 \left|{\tau}\right|}}{8}\end{matrix}\right]$
+- **Time kernel branch for tau > 0:** $\left[\begin{matrix}\frac{\mathrm{e}^{- 2 \tau}}{8}\end{matrix}\right]$
+- **Time kernel branch for tau < 0:** $\left[\begin{matrix}\frac{\mathrm{e}^{2 \tau}}{8}\end{matrix}\right]$
+- **Right derivative at coincidence (tau = 0+):** $\left[\begin{matrix}- \frac{1}{4}\end{matrix}\right]$
+- **Left derivative at coincidence (tau = 0-):** $\left[\begin{matrix}\frac{1}{4}\end{matrix}\right]$
+- **Equal-time derivative jump (Right derivative minus left derivative.):** $\left[\begin{matrix}- \frac{1}{2}\end{matrix}\right]$
+- **Check:** (K + omega_E^2 M) G_E = I
+- **Check:** Independent tau branches give jump = -hbar M^{-1}
+- Finite oscillator-mode regulator; M and K are symmetric positive definite.
+- Canonical brackets are the quantization convention; the displayed pairing assumes the stable ground-state vacuum.
+- Euclidean weight exp(-S_E/hbar); the inverse kernel is hbar-free and physical covariances include hbar.
+
+#### Measure the photon tensor relative to a matched scalar commutator
+
+- **Tool arguments:** `{"field": "photon", "gauge_parameter": "1", "mass": "0", "observable": "commutator", "representation": "relative_to_scalar"}`
+- **Status:** `ok`
+- **Upper-index photon commutator relative to the scalar commutator:** $[A^{\mu}(x),A^{\nu}(y)] = -\eta^{\mu\nu}[\phi(x),\phi(y)]$
+- **Check:** The exact inverse of the Feynman-gauge kinetic tensor is the displayed multiplier.
+- **Check:** The multiplier times the gauge-fixed kinetic tensor equals the identity.
+- Free massless Abelian field in Feynman gauge, Minkowski signature (+---), upper-index potentials.
+- The scalar commutator is supplied with matched normalization; its sign convention is left to that supplied definition.
+
+#### A four-point function with a non-diagonal Gaussian covariance
+
+- **Tool arguments:** `{"action": "correlator", "indices": [0, 0, 1, 1], "kernel": [["3", "1"], ["1", "2"]]}`
+- **Status:** `ok`
+- **Covariance:** $\left[\begin{matrix}\frac{2}{5} & - \frac{1}{5}\\- \frac{1}{5} & \frac{3}{5}\end{matrix}\right]$
+- **Full correlator:** $\frac{8}{25}$
+- **Check:** All leading principal minors are positive and K times the covariance is exactly the identity.
+- **Check:** The source Hessian equals the covariance and the normalized log functional vanishes at zero source.
+- **Check:** The requested Wick moment satisfies integration by parts in every coordinate of the input action.
+- Real Euclidean Gaussian on the stated finite regulator; centered measure, normalized at zero source.
+
+#### Verify the causal support and delta-source normalization of a retarded mode
+
+- **Tool arguments:** `{"field": "scalar", "mass": "2", "momentum": ["0", "0", "0"], "observable": "retarded"}`
+- **Status:** `ok`
+- **Mode frequency:** $2$
+- **Scalar mode for t < 0:** $0$
+- **Scalar mode for t > 0:** $\frac{\sin{\left(2 t \right)}}{2}$
+- **Scalar coefficient of delta(t) in the wave equation:** $1$
+- **Check:** Each branch agrees with its requested ordering of canonically normalized vacuum modes.
+- **Check:** The normalized positive-frequency mode and its conjugate have canonical Wronskian i.
+- **Check:** Both time branches obey the dispersion equation exactly.
+- **Check:** The field is continuous at the junction. The derivative jump equals the displayed delta-source coefficient, including its sign.
+- Free field in 3+1 dimensional Minkowski vacuum, signature (+---), hbar=c=1; spatial Fourier synthesis with exp(i k dot x) d^3k/(2 pi)^3.
+- Positive mode frequency; results apply away from a zero mode.
+- Response kernel normalized to a unit delta source. The vanishing time branch fixes its support.
+
 ### Statistical mechanics of explicit systems
 
 *Available in:* workbench, chat, HTTP API.
@@ -3118,12 +3287,56 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 
 **Limits**
 
+- A partition-function request for a single finite canonical system with up to eight listed levels reports each checked level probability with the level number, energy and degeneracy. A level can contain several microstates. Larger spectra use the general probability formula.
 - An approximation is never an identity. High- and low-temperature expansions, Stirling's ln N! and the thermodynamic limit of a chain are labelled asymptotic and carry a measured error table (a measurement, not a bound); saddle-point and Laplace methods, Legendre transforms and mean field are not supported.
 - An infinite sum needs a ratio-test proof for every beta > 0 (otherwise `divergent` or `convergence_not_provable`); an integral goes through the verified definite integrator under your assumptions. No interchange of a limit, sum, integral and derivative is assumed.
 - A classical Hamiltonian must be a sum of one-variable terms; a coupling term is refused (`not_separable`). A matrix is at most 4x4 with closed-form eigenvalues and is never assumed to commute with anything, so a response relation beyond the first derivative, and a covariance, are refused for operators that do not commute. A chain is periodic, with at most three site values, a symmetric bond and at most 14 sites for the brute-force check.
 - The ensemble is never substituted. Grand canonical needs particles with a statistic (Bose needs mu provably below every level); microcanonical counting needs numeric levels, a number of copies and a total energy that some microstate has, and its comparison with the canonical ensemble is measured, never assumed.
 - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
 - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
+
+#### Compare reversible cooling with an isothermal reduction of the energy gap
+
+- **System:** `2 levels` (plain text)
+- **Energy scale:** `h` (plain text)
+- **Status:** `ok`
+- **Entropy per system:** $- \frac{k_{B} \left(\left(\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2\right) \left(- \log{\left(\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2 \right)} + \frac{h}{T k_{B}}\right) + \frac{h \left(\mathrm{e}^{\frac{2 h}{T k_{B}}} - 2\right)}{T k_{B}}\right)}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Canonical level probabilities:** $P_{1} = \frac{\mathrm{e}^{\frac{2 h}{T k_{B}}}}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2},\quad P_{2} = \frac{2}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Temperature ratio at fixed entropy:** $\frac{T_f}{T_i} = \frac{\left(h\right)_f}{\left(h\right)_i}$
+- **Entropy per system at zero scale and fixed positive temperature:** $k_{B} \log{\left(3 \right)}$
+- **Level 1 probability:** $E_{1} = - h,\quad g_{1} = 1,\quad P_{1} = \frac{\mathrm{e}^{\frac{2 h}{T k_{B}}}}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Level 1 zero-scale limit at fixed positive temperature:** $\frac{1}{3}$
+- **Level 2 probability:** $E_{2} = h,\quad g_{2} = 2,\quad P_{2} = \frac{2}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Level 2 zero-scale limit at fixed positive temperature:** $\frac{2}{3}$
+- **Check:** S: enumeration, finite difference agreed
+- **Check:** probabilities: enumeration, normalisation agreed
+- **Check:** fixed_entropy_scale_ratio: enumeration agreed
+- **Check:** fixed_temperature_zero_scale_entropy: enumeration agreed
+- **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- Write E_i = C + h a_i with a common energy offset C. The offset cancels from the Gibbs probabilities. Entropy depends on x = h/(k_B T) through S/k_B = log(sum_i g_i exp(-x a_i)) + x sum_i P_i a_i.
+- The derivative of S/k_B (entropy divided by k_B) with respect to x is -x Var(a). At positive x every weight is positive and at least two slopes are unequal under the input assumptions, so the derivative is strictly negative. Fixed entropy therefore fixes x and all microstate and level populations on this reversible equilibrium path.
+- In reversible isothermal preparation, increasing the scale lowers spin entropy and rejects heat to the bath. During the reversible isolated sweep there is no heat exchange, and changing the scale can still exchange work. The entropy per system adds over a fixed number of independent systems.
+- At fixed positive temperature, zero scale gives equal probabilities per microstate and probabilities proportional to degeneracy per level. Along the fixed-entropy path the nonzero-scale populations instead stay at their initial values as both scale and temperature approach zero. A finite positive initial scale and temperature give different populations from the fixed-temperature zero-scale limit for every positive bath temperature. The joint limit depends on the path; the finite-spectrum checks do not establish an equilibrium sample at zero temperature or any real refrigerant's cooling limit.
+- Every result above agreed with an independent numerical evaluation.
+- Verified against an independent numerical evaluation.
+- Changing the gap along an isentrope preserves the level probabilities. Taking the gap to zero at fixed positive temperature gives each level a probability proportional to its degeneracy. Specify the path before interpreting the zero-gap endpoint.
+
+#### Distinguish an energy level from a single microstate
+
+- **System:** `2 levels` (plain text)
+- **Status:** `ok`
+- **Partition function:** $2 + \mathrm{e}^{- 3 \beta}$
+- **Logarithm of the partition function:** $\log{\left(2 + \mathrm{e}^{- 3 \beta} \right)}$
+- **Probability of each level:** $P_{1} = \frac{2 \mathrm{e}^{3 \beta}}{2 \mathrm{e}^{3 \beta} + 1},\quad P_{2} = \frac{1}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Level 1 probability:** $E_{1} = 0,\quad g_{1} = 2,\quad P_{1} = \frac{2 \mathrm{e}^{3 \beta}}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Level 2 probability:** $E_{2} = 3,\quad g_{2} = 1,\quad P_{2} = \frac{1}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Check:** Z: enumeration agreed
+- **Check:** lnZ: enumeration agreed
+- **Check:** probabilities: enumeration, normalisation agreed
+- **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- Every result above agreed with an independent numerical evaluation.
+- Verified against an independent numerical evaluation.
+- The two ground microstates contribute separately to the partition function. The ground-level probability sums both contributions. Each probability below identifies the energy and degeneracy it uses.
 
 #### The heat capacity of a two-level system, derived as dU/dT
 
@@ -4240,7 +4453,7 @@ Handbook entries state identities, integrals, series, special functions and phys
 **Limits**
 
 - Entries recorded from the literature ("stated") carry no rule and are never used to rewrite anything.
-- Coverage is limited and growing; quantum field theory is stated entries only.
+- The handbook lists QFT entries as stated. Separate chat and compute tools derive results for supported free fields and finite Gaussian actions.
 
 #### A checked identity with its condition
 
@@ -4262,6 +4475,109 @@ Handbook entries state identities, integrals, series, special functions and phys
 ## Statistics
 
 Sums, expectations, probability models, estimators, information and Bayesian updates, derived and checked rather than looked up.
+
+### Stochastic differential equations, transition laws and correlations
+
+*Available in:* chat, HTTP API.
+
+Work from a drift, noise amplitude and initial condition to an additive linear Gaussian process. Inspect its transition law, covariance, normalized source functional and forward equation.
+
+**Limits**
+
+- A closed Gaussian transition law needs a supported linear drift and additive Brownian noise. The probability-current and generator calculations for a state-dependent scalar diffusion take its stated stochastic convention. Constant linear systems can include correlated noise and an independent Gaussian initial law in the supported finite dimensions.
+- The zero-noise law is a point mass. The density formula requires positive transition variance and the displayed time ordering.
+
+#### Derive the law of a diffusion with deterministic time-dependent drift
+
+- **Tool arguments:** `{"action": "analyze", "diffusion": "eps", "drift_offset": "f(t)", "initial_value": "x0", "parameters": {"eps": "positive"}, "source_convention": "moment", "time_functions": ["f"]}`
+- **Status:** `ok`
+- **mean:** $x_{0} + \int\limits_{0}^{t} f\left(r\right)\, dr$
+- **variance:** $eps^{2} t$
+- **transition_mean:** $x_{s} - \int\limits_{0}^{s} f\left(r\right)\, dr + \int\limits_{0}^{t} f\left(r\right)\, dr$
+- **transition_variance:** $- eps^{2} s + eps^{2} t$
+- **covariance:** $eps^{2} \min\left(s, t\right)$
+- **full_two_time_moment:** $eps^{2} \min\left(s, t\right) + \left(x_{0} + \int\limits_{0}^{s} f\left(r\right)\, dr\right) \left(x_{0} + \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **gaussian_source_functional:** $\mathrm{e}^{\frac{\int\limits_{0}^{T} eps^{2} \left(\int\limits_{u}^{T} J\left(v\right)\, dv\right)^{2}\, du}{2} + \int\limits_{0}^{T} \left(x_{0} + \int\limits_{0}^{u} f\left(r\right)\, dr\right) J\left(u\right)\, du}$
+- **marginal_density (V(0,t) > 0):** $\frac{\sqrt{2} \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{2 \sqrt{\pi} eps \sqrt{t}}$
+- **transition_density (V(s,t) > 0):** $\frac{\sqrt{2} \mathrm{e}^{- \frac{\left(x - x_{s} + \int\limits_{0}^{s} f\left(r\right)\, dr - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{- 2 eps^{2} s + 2 eps^{2} t}}}{2 \sqrt{\pi} \sqrt{- eps^{2} s + eps^{2} t}}$
+- **probability_current (V(0,t) > 0):** $\frac{\sqrt{2} f\left(t\right) \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{2 \sqrt{\pi} eps \sqrt{t}} + \frac{\sqrt{2} \left(2 x - 2 x_{0} - 2 \int\limits_{0}^{t} f\left(r\right)\, dr\right) \mathrm{e}^{- \frac{\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)^{2}}{2 eps^{2} t}}}{8 \sqrt{\pi} eps t^{\frac{3}{2}}}$
+- **conditional_joint_density_on_a_time_grid (Increasing times and positive transition variance on each interval; p is the displayed transition density.):** $\prod_{i=1}^{N} p\left(x_{i}, t_{i}, x_{i - 1}, t_{i - 1}\right)$
+- **marginal_point_mass (V(0,t) = 0):** $\operatorname{DiracDelta}\left(x - x_{0} - \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **transition_point_mass (V(s,t) = 0):** $\operatorname{DiracDelta}\left(x - x_{s} + \int\limits_{0}^{s} f\left(r\right)\, dr - \int\limits_{0}^{t} f\left(r\right)\, dr\right)$
+- **Check:** mean_ode
+- **Check:** variance_ode
+- **Check:** initial_mean
+- **Check:** initial_variance
+- **Check:** transition_mean_ode
+- **Check:** transition_variance_ode
+- **Check:** transition_initial_mean
+- **Check:** transition_initial_variance
+- **Check:** covariance_diagonal
+- **Check:** covariance_symmetry
+- **Check:** ordered_covariance_ode
+- **Check:** ordered_covariance_boundary
+- **Check:** zero_source_normalization
+- **Check:** first_log_source_derivative
+- **Check:** second_log_source_derivative
+- **Check:** source_response_adjoint_ode
+- **Check:** source_response_terminal_value
+- **Check:** markov_mean_composition
+- **Check:** markov_variance_composition
+- **Check:** fokker_planck_residual
+- **Check:** gaussian_normalization
+- Standard Brownian motion and deterministic initial value at t = 0.
+- The transition is from state x_s at time s with 0 <= s <= t.
+- The source row is E[exp(integral_0^T J(u) X(u) du)] for real deterministic square-integrable J and finite T >= 0.
+- Use each Gaussian density and the probability current only at positive variance. At zero variance the corresponding law is the displayed point mass, including at t = 0 for the marginal and s = t for the transition. The variance is nonnegative by its integral-of-a-square representation.
+- Declared time functions in the additive drift must be real and continuous.
+
+#### Check the point-source heat kernel and mean-square displacement in three dimensions
+
+- **Tool arguments:** `{"action": "isotropic_diffusion", "isotropic": {"diffusivity": "D", "dimension": 3, "parameters": {"D": "positive"}}}`
+- **Status:** `ok`
+- **heat_equation:** $\frac{\partial}{\partial t} p\left(x_{1}, x_{2}, x_{3}, t\right) = D \left(\frac{\partial^{2}}{\partial x_{1}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right) + \frac{\partial^{2}}{\partial x_{2}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right) + \frac{\partial^{2}}{\partial x_{3}^{2}} p\left(x_{1}, x_{2}, x_{3}, t\right)\right)$
+- **heat_kernel:** $\frac{\mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{8 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{3}{2}}}$
+- **heat_kernel_current:** $\left[\begin{matrix}\frac{x_{1} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\\\frac{x_{2} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\\\frac{x_{3} \mathrm{e}^{\frac{- x_{1}^{2} - x_{2}^{2} - x_{3}^{2}}{4 D t}}}{16 \pi^{\frac{3}{2}} D^{\frac{3}{2}} t^{\frac{5}{2}}}\end{matrix}\right]$
+- **heat_kernel_mean_displacement:** $\left[\begin{matrix}0\\0\\0\end{matrix}\right]$
+- **heat_kernel_displacement_covariance:** $\left[\begin{matrix}2 D t & 0 & 0\\0 & 2 D t & 0\\0 & 0 & 2 D t\end{matrix}\right]$
+- **heat_kernel_mean_square_displacement:** $6 D t$
+- **heat_kernel_radial_density (rho >= 0):** $\frac{\rho^{2} \mathrm{e}^{- \frac{\rho^{2}}{4 D t}}}{2 \sqrt{\pi} D^{\frac{3}{2}} t^{\frac{3}{2}}}$
+- **heat_kernel_displaced_radial_density (rho >= 0, b > 0):** $\frac{\rho \mathrm{e}^{- \frac{b^{2}}{4 D t}} \mathrm{e}^{- \frac{\rho^{2}}{4 D t}} \sinh{\left(\frac{b \rho}{2 D t} \right)}}{\sqrt{\pi} \sqrt{D} b \sqrt{t}}$
+- **Check:** heat_equation_from_continuity
+- **Check:** heat_kernel_continuity_equation
+- **Check:** heat_kernel_positive
+- **Check:** heat_kernel_standard_gaussian_scaling
+- **Check:** heat_kernel_scale_vanishes
+- **Check:** heat_kernel_unit_gaussian_normalization
+- **Check:** heat_kernel_unit_gaussian_mean
+- **Check:** heat_kernel_unit_gaussian_variance
+- **Check:** heat_kernel_radial_normalization
+- **Check:** heat_kernel_displaced_radial_angular_integral
+- **Check:** heat_kernel_displaced_radial_centered_limit
+- **Check:** heat_kernel_displaced_radial_normalization
+- Constant positive diffusivity in Euclidean free space, zero drift and no boundaries. All rows use elapsed time t > 0.
+- The x components are displacement from the initial point, and rho is distance from that point. The radial density uses d rho.
+- The kernel solves continuity with current equal to minus diffusivity times the spatial gradient.
+- The point-source initial limit is weak: the verified Gaussian scaling and vanishing scale imply convergence against bounded continuous test functions.
+- For arbitrary nonnegative normalized initial density, convolve it with the point-source kernel. Positivity and unit mass follow by Tonelli; the displayed moments and radial law are for displacement from a fixed starting point.
+- In the displaced radial row rho is distance from the chosen origin, and b is the distance from that origin to the source. At b = 0 use the centered radial row.
+
+#### A two-time characteristic function for drifted Brownian motion
+
+- **Tool arguments:** `{"action": "characteristic", "diffusion": "3", "drift_offset": "2", "initial_value": "1", "sample_times": ["1", "2"], "source_weights": ["1", "-1"]}`
+- **Status:** `ok`
+- **projected_mean:** $-2$
+- **projected_variance:** $9$
+- **joint_characteristic:** $\mathrm{e}^{- \frac{9}{2} - 2 \mathrm{i}}$
+- **Check:** mean_ode
+- **Check:** variance_ode
+- **Check:** initial_mean
+- **Check:** initial_variance
+- **Check:** covariance_symmetric
+- **Check:** zero_source_normalization
+- **Check:** first_moment
+- **Check:** second_cumulant
+- Sample times may coincide; characteristic functions also cover singular joint laws.
 
 ### Finite sums and products
 
@@ -4427,6 +4743,40 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 - Refused (verification_failed).
 - the result did not agree with the original on explicit joint distributions; not shown
 
+### Weighted Poisson counts
+
+*Available in:* chat, HTTP API.
+
+Derive the probability generating function of a weighted sum of Poisson counts and extract probabilities for specified totals. Supply a mean and a positive integer weight for each count. State whether the counts are mutually independent.
+
+**Limits**
+
+- Separate Poisson marginals can have different joint laws. When the dependence is unspecified, a unique sum distribution generally cannot be inferred.
+- Coefficients are available for totals from zero through 24 and up to eight terms.
+
+#### Count items delivered in singles and triples
+
+- **Count 1:** `weight 1, mean 2`
+- **Count 2:** `weight 3, mean 1`
+- **Dependence:** `independent`
+- **Status:** `ok`
+- **PGF:** $\mathrm{e}^{z^{3} + 2 z - 3}$
+- **P(total=3):** $\frac{7}{3 \mathrm{e}^{3}}$
+- **Check:** G(1)=1 and the exact log-derivative of the marginal product
+- **Check:** Exact convolution of the marginal series against the PGF log-derivative recurrence
+- the supplied counts are mutually independent
+- the Poisson rate must be finite and nonnegative
+- The algebra is exact under the stated model. The way events are grouped does not establish mutual independence or Poisson marginal laws.
+- Three items can arrive as three single deliveries or as one triple delivery. Independence is an input to the calculation.
+
+#### Ask for the same total with only the marginal laws
+
+- **Count 1:** `weight 1, mean 2`
+- **Count 2:** `weight 3, mean 1`
+- **Dependence:** `marginals only`
+- **Status:** `conditions_not_satisfied`
+- The marginal Poisson laws do not by themselves determine the weighted total. Independent counts and counts with a shared Poisson component can have the same marginals and different totals. Specify a joint law or state mutual independence as a modeling premise. Dependence among events within a group does not decide the dependence between group counts.
+
 ### Maximum likelihood, Fisher information and Bayesian updates
 
 *Available in:* workbench, chat, HTTP API.
@@ -4437,6 +4787,7 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 
 - Estimates that lie outside the parameter space for the data (a Bernoulli sample of all zeros, identical normal observations) are declined, not invented.
 - Families whose support depends on the parameter (uniform on (0, theta)) have no score or information.
+- For one Normal, Poisson or Gamma observation, select mgf to obtain the real moment-generating function and its convergence domain. Gamma takes a shape and a rate. For a known positive scale use its reciprocal as the rate.
 - The score equations are solved one parameter at a time (triangular systems); moments of the Cauchy family do not exist and are declined.
 - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
 - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
@@ -4520,6 +4871,16 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 - **Check:** the posterior density integrates to 1 (quadrature): 4 of 4
 - Holds given: the prior is as stated; it is an assumption, not a fact.
 - equal to prior times likelihood divided by its integral (quadrature) at sampled values; numerical agreement is evidence, not a proof
+
+#### Derive a Gamma moment-generating function and its convergence domain
+
+- **Model:** `gamma, action mgf`
+- **Known parameters:** `alpha = 3, beta = 2`
+- **Status:** `ok`
+- **MGF:** $\frac{8}{\left(2 - t\right)^{3}}$
+- **real convergence domain:** $\left(-\infty, 2\right)$
+- **Check:** symbolic tilted-integrand ratio equals one; normalized transform at t=0: 0 of 0
+- The tilted Gamma rate must be positive. At the boundary the tail is a power with exponent shape minus one; beyond it the exponential grows.
 
 #### Moments derived from a density
 

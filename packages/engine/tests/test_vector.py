@@ -9,8 +9,9 @@ import sympy as sp
 from minerva_engine import Engine, FieldDecl, VectorInput
 from minerva_engine.models import Status
 from minerva_engine.testing import budget_limits
-from minerva_engine.vector import vector_calculus
+from minerva_engine.vector import compute, vector_calculus
 from minerva_engine.vector.coordinates import System
+from minerva_engine.vector.models import VectorVerification
 
 L = budget_limits()
 
@@ -267,6 +268,54 @@ def test_cartesian_cross_product_and_triple_products() -> None:
     assert triple.result_text == "-9"  # 1*1 + 2*(-2) + 3*(-2)
     bac = run(r"\mathbf{A}\times(\mathbf{B}\times\mathbf{C})", "cartesian", [a, b, c])
     assert [read(t) for t in bac.components_text] == [2, 5, -4]  # B(A.C) - C(A.B) = 5B + C
+
+
+def test_failed_inner_cross_check_does_not_publish_an_intermediate(monkeypatch) -> None:
+    original = compute.verify_result
+
+    rejected: list[sp.Basic] = []
+
+    def reject_inner(low, expression, *args, **kwargs):
+        if all(arg.is_Atom for arg in expression.args):
+            rejected.append(expression)
+            return VectorVerification(numeric_passed=False)
+        return original(low, expression, *args, **kwargs)
+
+    monkeypatch.setattr(compute, "verify_result", reject_inner)
+    a, b, c = vector("A", "1", "2", "3"), vector("B", "0", "1", "-1"), vector("C", "2", "0", "1")
+    result = run(r"\mathbf{A}\times(\mathbf{B}\times\mathbf{C})", fields=[a, b, c])
+    assert result.status is Status.OK
+    assert result.components_text == ["2", "5", "-4"]
+    assert len(rejected) == 1
+    assert not result.intermediates
+
+
+@pytest.mark.parametrize("short_timeout", [False, True])
+def test_inner_cross_is_optional_when_its_budget_is_too_small(
+    monkeypatch, short_timeout: bool
+) -> None:
+    limits = L
+    if short_timeout:
+        limits = L.model_copy(update={"timeout_seconds": 2.0})
+    else:
+        monkeypatch.setattr(compute, "time_budget", lambda _limits: 0.0)
+    original = compute.verify_result
+    calls: list[sp.Basic] = []
+
+    def record(low, expression, *args, **kwargs):
+        calls.append(expression)
+        return original(low, expression, *args, **kwargs)
+
+    monkeypatch.setattr(compute, "verify_result", record)
+    a, b, c = vector("A", "1", "2", "3"), vector("B", "0", "1", "-1"), vector("C", "2", "0", "1")
+    result = vector_calculus(
+        VectorInput(expression=r"\mathbf{A}\times(\mathbf{B}\times\mathbf{C})", fields=[a, b, c]),
+        limits,
+    )
+    assert result.status is Status.OK
+    assert result.components_text == ["2", "5", "-4"]
+    assert len(calls) == 1
+    assert not result.intermediates
 
 
 # -- refusals -----------------------------------------------------------------------------------

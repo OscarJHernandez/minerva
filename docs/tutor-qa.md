@@ -192,3 +192,59 @@ Transcripts, problem images, problem text and reference answers are written only
 git-ignored. Book problems are copyrighted, and Apollo Lyceum's banks are private. The history file holds
 ids, counts, rates and categories only. A test checks that it contains no problem text and no address. Do not
 commit a run folder.
+
+## Book-balanced research pilot
+
+The pilot tests a fixed research step on two Minerva builds using one Qwen model. Each of five subjects gets up to three previously unseen books, with two randomly drawn problems per title. A title can appear in only one subject. The statistics stratum draws from statistics and inference titles catalogued under probability.
+
+Freeze the inputs under the git-ignored run directory:
+
+```bash
+PILOT=qa-runs/book-pilot
+python scripts/freeze_apollo_pilot.py --catalog "$APOLLO_CATALOG" \
+    --problems-file "$PREVIOUS_PROBLEMS_FILE" --seed 1209 --output "$PILOT/frozen"
+```
+
+Set `APOLLO_PROBLEMS_API` to the books service base. With the parsed-books catalog, the sampler uses extracted/pass rows, walks each subject's seeded book order and queries the live pool by book. The manifest records attempted titles, shortfalls, pool version, random seeds and image checksums. A book with fewer than two drawable records cannot supply a pair.
+
+Before reading either build's replies, inspect the scans and topics. In a private `prompts.json`, map each frozen problem ID to `{"source_sha256": "...", "prompt": "..."}`, or to `{"source_sha256": "...", "source_issue": "..."}` if a necessary figure or premise is missing. In a separate private file, record an independent calculation or proof, what step needs checking, and evidence sufficient to support it. Supply only the prompts file to the runner.
+
+```bash
+RUNNER="$PWD/scripts/report_apollo_pilot.py"
+COMMON=(--manifest "$PILOT/frozen/manifest.json" --prompts "$PILOT/prompts.json")
+QWEN=(--model "$QWEN_MODEL" --base-url "$OLLAMA_BASE_URL" --think \
+      --num-predict 12288 --num-ctx 49152 --seed 131 --compute-seconds 10)
+"$BASELINE_PYTHON" "$RUNNER" run "${COMMON[@]}" "${QWEN[@]}" \
+    --arm baseline --build-id "$BASELINE_COMMIT" --output "$PILOT/baseline.json"
+"$CANDIDATE_PYTHON" "$RUNNER" run "${COMMON[@]}" "${QWEN[@]}" \
+    --arm candidate --build-id "$CANDIDATE_COMMIT" --output "$PILOT/candidate.json"
+PAIR=(--baseline "$PILOT/baseline.json" --candidate "$PILOT/candidate.json")
+python "$RUNNER" review "${COMMON[@]}" "${PAIR[@]}" --output "$PILOT/review.json"
+# Fill the private review against the independent references before aggregating.
+python "$RUNNER" report "${COMMON[@]}" "${PAIR[@]}" \
+    --adjudications "$PILOT/review.json" --output "$PILOT/report.json"
+```
+
+Each interpreter must import the intended build's API, engine and knowledge packages. The runner fingerprints those sources, checks the model digest and holds the prompts and settings fixed. For a decisive verification, the reviewer links the research step to the trace evidence and checks that the evidence establishes the requested conclusion. A successful auxiliary calculation can earn partial credit. Mark useful trace pointers with `"useful": true`, including a useful intermediate result in an otherwise misleading reply or a tool result that establishes a limitation. The report matches each mark to a displayed card and its tool-completion timestamp. It separately records time through the end of a helpful reply, including prose generation. Missing timing evidence stays unavailable. All-frozen call totals include observed failures and incomplete replies. Repeated calls use the saved trace flags, and paired comparisons use completed, independently assessed replies in both builds. Publish aggregate results and bibliographic locators only. Prompts, images, independent references, transcripts and the review stay private.
+
+
+### Private physics archive supplement
+
+Freeze a separate sample from the local Apollo archive to cover classical mechanics, electromagnetism, quantum mechanics and fields, thermodynamics and statistical physics, and relativity. The catalog belongs in the books directory beside `compressed_problem_images` and `excluded_problems.txt`. Pass each earlier frozen problem file to exclude its draws.
+
+```bash
+PHYSICS=qa-runs/physics-supplement
+python scripts/freeze_physics_supplement.py --catalog "$APOLLO_CATALOG" \
+    --problems-file "$PREVIOUS_PROBLEMS_FILE" \
+    --problems-file "$PILOT/frozen/problems.jsonl" --seed 1210 --output "$PHYSICS/frozen"
+```
+
+Review this sample into `$PHYSICS/prompts.json` and record the independent references separately. Use the same run, review and report commands above with `PILOT="$PHYSICS"` for all paths. The report labels the source `apollo-archive` and gives denominators by physics topic and book. Keep the two sources in separate reports.
+
+### Researcher-led physics sessions
+
+For an exploratory session, give a researcher the frozen problem image and access to a fresh Minerva conversation. Have them choose a research step, state the assumptions they actually need, inspect the first reply and choose their own follow-up. Record source dependencies and distinguish their independent check from the evidence that Minerva returned. A book with several subjects needs topic review at the exercise level.
+
+The [field and stochastic researcher guide](field-and-stochastic-research.md) records such sessions on local Qwen 4. To check the underlying tool contracts separately, run `uv run python scripts/eval_models.py --suite fields --check-cases`. Those opt-in cases have fixed reference calls for the four specialist tools.
+
+On an interrupted turn the private transcript keeps a bounded snapshot of visible text and emitted cards. Streamed prose is marked unverified, unfinished calls carry no result, and the turn retains its error status. The evaluation watchdog now allows the model's existing wrap-up budget before applying its guard margin. With a 180-second turn, a 45-second closing budget and a 30-second watchdog margin, the outer deadline is 255 seconds. Historical comparisons using the earlier 210-second deadline retain their original results.

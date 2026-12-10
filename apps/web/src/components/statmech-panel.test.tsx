@@ -25,6 +25,109 @@ describe("StatMechPanel", () => {
     expect(screen.getByText("Numerically checked")).toBeInTheDocument(); // never "proved"
   });
 
+  it("keeps each checked probability paired with its energy and degeneracy", () => {
+    const first = String.raw`\frac{2}{2 + 5 e^{-\beta \epsilon}}`;
+    const second = String.raw`\frac{5 e^{-\beta \epsilon}}{2 + 5 e^{-\beta \epsilon}}`;
+    const aggregate = {
+      ...twoLevel.quantities[0]!,
+      name: "probabilities",
+      title: "Probability of each level",
+      latex: String.raw`P_1 = ${first}, \quad P_2 = ${second}`,
+    };
+    const legacy = {
+      ...twoLevel,
+      action: "partition" as const,
+      quantities: [...twoLevel.quantities, aggregate],
+      steps: [...twoLevel.steps, { ...twoLevel.steps[0]!, ...aggregate, conditions: [] }],
+    };
+    const { rerender } = render(
+      <StatMechPanel
+        result={{
+          ...legacy,
+          level_probabilities: [
+            {
+              level: 1,
+              energy_latex: "0",
+              degeneracy_latex: "2",
+              probability_latex: first,
+              probability_text: "2/(2+5*exp(-beta*epsilon))",
+            },
+            {
+              level: 2,
+              energy_latex: String.raw`\epsilon`,
+              degeneracy_latex: "5",
+              probability_latex: second,
+              probability_text: "5*exp(-beta*epsilon)/(2+5*exp(-beta*epsilon))",
+            },
+          ],
+        }}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Probability of each level" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual(["1", "2"]);
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole("cell")
+          .map((cell) => cell.querySelector("annotation")?.textContent),
+      ),
+    ).toEqual([
+      ["0", "2", first],
+      [String.raw`\epsilon`, "5", second],
+    ]);
+    expect(screen.queryByTestId("step-probabilities")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("quantity-probabilities")).not.toBeInTheDocument();
+    expect(screen.getByTestId("quantity-U")).toBeInTheDocument();
+
+    rerender(<StatMechPanel result={legacy} />);
+    expect(
+      screen.queryByRole("table", { name: "Probability of each level" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("quantity-probabilities")).toBeInTheDocument();
+  });
+
+  it("labels the zero-scale column with the quantity held fixed and preserves row order", () => {
+    const rows = [
+      {
+        level: 1,
+        energy_latex: "-h",
+        degeneracy_latex: "1",
+        probability_latex: "p",
+        probability_text: "p",
+        fixed_temperature_zero_scale_latex: "1/3",
+      },
+      {
+        level: 2,
+        energy_latex: "h",
+        degeneracy_latex: "2",
+        probability_latex: "1-p",
+        probability_text: "1-p",
+        fixed_temperature_zero_scale_latex: "2/3",
+      },
+    ];
+    render(
+      <StatMechPanel
+        result={{ ...twoLevel, action: "scale_entropy", level_probabilities: rows }}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Probability of each level" });
+    expect(
+      within(table).getByRole("columnheader", {
+        name: "Zero-scale limit at fixed positive temperature",
+      }),
+    ).toBeVisible();
+    expect(
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map(
+          (row) =>
+            within(row).getAllByRole("cell").at(-1)?.querySelector("annotation")?.textContent,
+        ),
+    ).toEqual(["1/3", "2/3"]);
+  });
+
   it("shows a refusal with its reason and no formula", () => {
     render(<StatMechPanel result={refused} />);
     expect(screen.getByRole("status")).toHaveTextContent("the series diverges");

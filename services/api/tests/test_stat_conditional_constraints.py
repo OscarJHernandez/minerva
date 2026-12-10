@@ -173,3 +173,18 @@ def test_the_scripted_chat_turn_stores_a_conditional_card() -> None:
         (card,) = cards_of(last["content"])
         result = card["data"]["result"]
         assert result["evidence"] == "conditional" and result["premises"]
+
+
+def test_gamma_mgf_chat_exposes_rate_domain_and_derivation(ctx: ToolContext) -> None:
+    result = execute(
+        "statistical_model",
+        {"action": "mgf", "family": "gamma", "parameters": {"alpha": "3", "beta": "2"}},
+        ctx,
+    )
+    assert result.status == "ok"
+    assert "real convergence domain" in result.for_model
+    assert "tilted Gamma rate must be positive" in result.for_model
+    assert "Weight the probability law" in result.for_model
+    assert "0/0" not in result.for_model
+    assert any(latex.startswith("M(t)=") and "t < 2" in why for latex, why in result.quoted_latex)
+    assert not result.known_latex

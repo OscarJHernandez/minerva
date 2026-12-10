@@ -19,7 +19,7 @@ from minerva_api.agent.loop import (
     AgentLimits,
     run_agent,
 )
-from minerva_api.agent.tools import ToolContext
+from minerva_api.agent.tools import ToolContext, execute
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
@@ -115,6 +115,25 @@ def test_a_call_that_only_reasons_past_the_cap_is_stopped_and_asked_again(ctx: T
     assert second["ms"] < first["ms"]  # the shorter retry cap
     assert msg["debug"]["thinking_exhausted"] == 2
     assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "step", "no_thinking"]
+
+
+def test_reasoning_leaves_time_for_a_tool_capable_request(
+    ctx: ToolContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    observed = []
+    original = loop._model_step
+
+    async def record(client, messages, tools, seconds, max_thinking=None, **kwargs):
+        observed.append((seconds, max_thinking, bool(tools)))
+        async for event in original(client, messages, tools, seconds, max_thinking, **kwargs):
+            yield event
+
+    monkeypatch.setattr(loop, "THINKING_MIN_SECONDS", 75.0)
+    monkeypatch.setattr(loop, "_model_step", record)
+    llm = SlowThinker(chunks=1, delay=0, then=Chunk(text="Ready."))
+    play(llm, ctx, AgentLimits(max_seconds=180, max_thinking_seconds=180))
+    seconds, cap, tools_available = observed[0]
+    assert tools_available and seconds - cap == pytest.approx(seconds / 3)
 
 
 class ThinksLongOnce(SlowThinker):
@@ -215,6 +234,116 @@ def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
     assert msg["debug"]["closing"] == "model_wrap_up"
     assert [c["purpose"] for c in msg["debug"]["llm_calls"]] == ["step", "wrap_up"]
     assert msg["text"].rstrip().endswith("time limit for one answer.")
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "empty",
+        "previous_timeout",
+        "load_tools",
+        "failed_search",
+        "unrelated_card",
+        "unrelated_inline",
+        "supported_display",
+        "supported_inline",
+        "premise",
+        "changed_premise",
+    ],
+)
+def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
+    ctx: ToolContext, case: str
+) -> None:
+    supported = {"supported_display", "supported_inline"}
+    unrelated = {"unrelated_card", "unrelated_inline"}
+    card_calls = supported | unrelated
+    given = {"id": "log.product"}
+    statement = execute("get_entry", given, ctx).card.data["statement_latex"]
+    closing = {
+        "supported_display": f"For positive factors, the handbook gives $$ {statement} $$.",
+        "supported_inline": f"For positive factors, the handbook gives ${statement}$.",
+        "unrelated_inline": "A tool proved $G(0)=999$. The answer is **999**.",
+        "premise": "With your definition $x=3$, begin with the normalization.",
+        "changed_premise": "With your definition $x=999$, begin with the normalization.",
+    }.get(case, "I calculated the source normalization: $$G(0)=999$$. The answer is **999**.")
+
+    calls = {
+        "load_tools": ToolCall("load_tools", {"groups": ["numeric"]}),
+        "failed_search": ToolCall("search_handbook", {"query": "zqxvglrj zqxvglrj"}),
+        **{kind: ToolCall("get_entry", given) for kind in card_calls},
+    }
+
+    class UncheckedCloser(SlowThinker):
+        def without_thinking(self):
+            return self
+
+        async def chat(self, messages, tools):
+            if tools:
+                if case in calls and messages[-1]["role"] == "user":
+                    yield Chunk(tool_calls=[calls[case]])
+                    return
+                await asyncio.sleep(10)
+            yield Chunk(text=closing)
+            yield Chunk(usage=Usage(finish_reason="stop"))
+
+    async def events():
+        limits = AgentLimits(max_seconds=0.5, max_thinking_seconds=None, wrap_up_grace_seconds=10)
+        history = []
+        if case == "previous_timeout":
+            history.extend(
+                [
+                    {"role": "user", "content": "Check the normalization."},
+                    {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [
+                            {
+                                "id": "earlier",
+                                "name": "search_handbook",
+                                "arguments": {"query": "unknown"},
+                            }
+                        ],
+                    },
+                    {
+                        "role": "tool",
+                        "tool_call_id": "earlier",
+                        "name": "search_handbook",
+                        "content": "no handbook entry matched this query.",
+                    },
+                    {
+                        "role": "assistant",
+                        "content": "No tool result arrived to verify the calculation.",
+                    },
+                ]
+            )
+        user_text = "Check the squared overlap."
+        if case in {"premise", "changed_premise"}:
+            user_text = "Let $x=3$. " + user_text
+        history.append({"role": "user", "content": user_text})
+        return [event async for event in run_agent(UncheckedCloser(), history, ctx, limits)]
+
+    emitted = asyncio.run(events())
+    final = next(event["data"] for event in emitted if event["event"] == "message")
+    streamed = "".join(event["data"]["delta"] for event in emitted if event["event"] == "text")
+    assert final["stop_reason"] == "time_limit"
+    if case in card_calls:
+        assert final["trace"][0]["verified_latex"]
+        assert any(block["kind"] == "card" for block in final["blocks"])
+    if case in supported | {"premise"}:
+        assert final["debug"]["closing"] == "model_wrap_up"
+        expected = statement if case in supported else "$x=3$"
+        assert expected in final["text"] and expected in streamed
+    else:
+        if case == "failed_search":
+            assert final["trace"][0]["status"] == "no_results"
+        if case == "load_tools":
+            assert final["trace"][0]["status"] == "ok"
+        assert final["debug"]["closing"] == "server_summary"
+        summary = (
+            "I did not verify the conclusion" if case in unrelated else "No tool result arrived"
+        )
+        assert summary in final["text"] and summary in streamed
+        assert "999" not in final["text"] and "999" not in streamed
 
 
 def test_no_grace_means_no_closing_call(ctx: ToolContext) -> None:

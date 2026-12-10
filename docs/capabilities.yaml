@@ -38,7 +38,7 @@
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
-#                action (moments | log_likelihood | score | mle | fisher_information | posterior), prior {family,
+#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior), prior {family,
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
@@ -1078,6 +1078,146 @@ capabilities:
         action: evolve
         variable: t
 
+  - id: spacetime-kinematics
+    title: Measure events and distances in inertial frames
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Specify events and a signed collinear boost. Compare event coordinates, invariant intervals and
+      elapsed proper times. To measure a distance, give both worldlines and choose the frame in which
+      the endpoints must be simultaneous. Worldlines may change velocity at a named event.
+    limits:
+      - This calculation covers one spatial dimension and inertial segments. Proper time for a single inertial clock requires a timelike or coincident pair. Event labels identify the origin and the direction of every difference.
+    examples:
+      - id: moving-endpoint-slice
+        title: Measure the same two markers at equal times in different frames
+        op: spacetime_kinematics
+        request:
+          source_frame: Lab
+          target_frame: Ship
+          light_speed: "1"
+          boost_velocity: "3/5"
+          origin: rear
+          events: { rear: { t: "0", x: "0" }, front: { t: "0", x: "5" } }
+          comparisons: [{ events: [rear, front] }]
+          worldlines:
+            A: { event: rear, before_velocity: "0", after_velocity: "0" }
+            B: { event: front, before_velocity: "0", after_velocity: "0" }
+          slices:
+            - { frame: source, at_event: rear, worldlines: [A, B] }
+            - { frame: target, at_event: rear, worldlines: [A, B] }
+        note: >-
+          The two marked events are simultaneous in the lab. Measuring the distance in the ship frame
+          requires a new pair of simultaneous readings on the worldlines.
+
+  - id: two-body-decay
+    title: Two-body decay in flight
+    group: physics
+    status: available
+    where: [chat]
+    summary: >-
+      Explore how a boost changes a daughter's lab energy, transverse momentum and signed
+      longitudinal momentum. Supply the parent mass and lab momentum magnitude, the selected
+      daughter's mass and the other daughter's mass, all in consistent units with c=1.
+      The positive longitudinal axis follows the boost. Compare a daughter emitted backward
+      in the parent rest frame with its actual direction of motion in the lab.
+    limits:
+      - Applies to two on-shell daughters. The parent mass must be positive and at least the sum of the daughter masses.
+      - Gives kinematic ranges. A decay rate or angular probability also needs the interaction dynamics.
+    examples:
+      - id: backward-emission-zero-lab-momentum
+        title: When a backward-emitted daughter comes to rest in the lab
+        op: numeric
+        action: two_body_decay
+        values: { parent_mass: "5", daughter_mass: "3", other_mass: "0", parent_momentum: "8/3" }
+
+  - id: free-field-research
+    title: Canonical quantization, Gaussian integrals and free-field Green functions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: Derive a stable quadratic oscillator or scalar mode, check its Euclidean covariance, compute finite-regulator bosonic or Grassmann Gaussian correlators, and compare the distinct real-time kernels of a free scalar or photon.
+    limits:
+      - Canonical mode calculations require a stable quadratic system with verifiable coefficients. The free-field kernels assume a flat vacuum, explicit ordering and the displayed Fourier convention.
+      - Finite Gaussian kernels have up to four components and exact rational entries. A boson kernel must be positive definite. The perturbation action computes coefficients through a stated order for a finite-regulator monomial interaction.
+      - Gauge-dependent photon inverses are verified off shell. Real-time photon kernels require Feynman gauge. Interacting continuum renormalization is outside these operations.
+    examples:
+      - id: quadratic-action-to-hamiltonian
+        title: Derive the canonical quantities from an oscillator Lagrangian
+        op: field_quantization
+        request: { action: canonical, coordinates: [q], velocities: [v], lagrangian: "v^2 - 4*q^2" }
+      - id: oscillator-euclidean-junction
+        title: Compare a Euclidean covariance with its two one-sided derivatives
+        op: field_quantization
+        request:
+          {
+            action: euclidean_kernel,
+            coordinates: [q],
+            velocities: [v],
+            lagrangian: "v^2 - 4*q^2",
+            hbar: "1",
+          }
+      - id: relative-photon-commutator
+        title: Measure the photon tensor relative to a matched scalar commutator
+        op: free_field_kernel
+        request:
+          {
+            field: photon,
+            observable: commutator,
+            representation: relative_to_scalar,
+            mass: "0",
+            gauge_parameter: "1",
+          }
+      - id: finite-gaussian-quartic-moment
+        title: A four-point function with a non-diagonal Gaussian covariance
+        op: gaussian_functional
+        request: { action: correlator, kernel: [["3", "1"], ["1", "2"]], indices: [0, 0, 1, 1] }
+      - id: retarded-free-mode
+        title: Verify the causal support and delta-source normalization of a retarded mode
+        op: free_field_kernel
+        request: { field: scalar, observable: retarded, mass: "2", momentum: ["0", "0", "0"] }
+
+  - id: stochastic-processes
+    title: Stochastic differential equations, transition laws and correlations
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Work from a drift, noise amplitude and initial condition to an additive linear Gaussian process. Inspect its transition law, covariance, normalized source functional and forward equation.
+    limits:
+      - A closed Gaussian transition law needs a supported linear drift and additive Brownian noise. The probability-current and generator calculations for a state-dependent scalar diffusion take its stated stochastic convention. Constant linear systems can include correlated noise and an independent Gaussian initial law in the supported finite dimensions.
+      - The zero-noise law is a point mass. The density formula requires positive transition variance and the displayed time ordering.
+    examples:
+      - id: additive-noise-law
+        title: Derive the law of a diffusion with deterministic time-dependent drift
+        op: stochastic_process
+        request:
+          action: analyze
+          drift_offset: "f(t)"
+          time_functions: [f]
+          diffusion: eps
+          parameters: { eps: positive }
+          initial_value: x0
+          source_convention: moment
+      - id: free-diffusion-kernel
+        title: Check the point-source heat kernel and mean-square displacement in three dimensions
+        op: stochastic_process
+        request:
+          action: isotropic_diffusion
+          isotropic: { dimension: 3, diffusivity: D, parameters: { D: positive } }
+      - id: stochastic-source-characteristic
+        title: A two-time characteristic function for drifted Brownian motion
+        op: stochastic_process
+        request:
+          {
+            action: characteristic,
+            drift_offset: "2",
+            diffusion: "3",
+            initial_value: "1",
+            sample_times: ["1", "2"],
+            source_weights: ["1", "-1"],
+          }
+
   - id: statistical-mechanics
     title: Statistical mechanics of explicit systems
     status: available
@@ -1095,6 +1235,7 @@ capabilities:
       log-sum-exp, adaptive quadrature, matrix exponentials, occupation numbers, brute force over every chain
       configuration, numerical derivatives); convergence is proved or the request is refused.
     limits:
+      - A partition-function request for a single finite canonical system with up to eight listed levels reports each checked level probability with the level number, energy and degeneracy. A level can contain several microstates. Larger spectra use the general probability formula.
       - An approximation is never an identity. High- and low-temperature expansions, Stirling's ln N! and the thermodynamic limit of a chain are labelled asymptotic and carry a measured error table (a measurement, not a bound); saddle-point and Laplace methods, Legendre transforms and mean field are not supported.
       - An infinite sum needs a ratio-test proof for every beta > 0 (otherwise `divergent` or `convergence_not_provable`); an integral goes through the verified definite integrator under your assumptions. No interchange of a limit, sum, integral and derivative is assumed.
       - A classical Hamiltonian must be a sum of one-variable terms; a coupling term is refused (`not_separable`). A matrix is at most 4x4 with closed-form eigenvalues and is never assumed to commute with anything, so a response relation beyond the first derivative, and a covariance, are refused for operators that do not commute. A chain is periodic, with at most three site values, a symmetric bond and at most 14 sites for the brute-force check.
@@ -1102,6 +1243,41 @@ capabilities:
       - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
       - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
     examples:
+      - id: entropy-paths-scaled-spectrum
+        title: Compare reversible cooling with an isothermal reduction of the energy gap
+        op: statmech
+        request:
+          action: scale_entropy
+          ensemble: canonical
+          system:
+            {
+              kind: levels,
+              levels: [{ energy: "-h", degeneracy: "1" }, { energy: "h", degeneracy: "2" }],
+            }
+          parameters: [h]
+          assumptions: { h: [positive] }
+          energy_scale: h
+          temperature: T
+        note: >-
+          Changing the gap along an isentrope preserves the level probabilities. Taking the gap to zero
+          at fixed positive temperature gives each level a probability proportional to its degeneracy.
+          Specify the path before interpreting the zero-gap endpoint.
+      - id: canonical-level-probabilities
+        title: Distinguish an energy level from a single microstate
+        op: statmech
+        request:
+          ensemble: canonical
+          system:
+            {
+              kind: levels,
+              levels: [{ energy: "0", degeneracy: "2" }, { energy: "3", degeneracy: "1" }],
+            }
+          temperature: beta
+          action: partition
+          quantities: [Z]
+        note: >-
+          The two ground microstates contribute separately to the partition function. The ground-level
+          probability sums both contributions. Each probability below identifies the energy and degeneracy it uses.
       - id: two-level-heat-capacity
         title: The heat capacity of a two-level system, derived as dU/dT
         op: statmech
@@ -3605,7 +3781,7 @@ capabilities:
       when it is a literature record that is never applied.
     limits:
       - Entries recorded from the literature ("stated") carry no rule and are never used to rewrite anything.
-      - Coverage is limited and growing; quantum field theory is stated entries only.
+      - The handbook lists QFT entries as stated. Separate chat and compute tools derive results for supported free fields and finite Gaussian actions.
     examples:
       - id: entry-log-product
         title: A checked identity with its condition
@@ -3806,6 +3982,38 @@ capabilities:
         action: check
         candidate: { result: "Var(X) + Var(Y)" }
 
+  - id: weighted-poisson-counts
+    title: Weighted Poisson counts
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Derive the probability generating function of a weighted sum of Poisson counts and extract
+      probabilities for specified totals. Supply a mean and a positive integer weight for each count.
+      State whether the counts are mutually independent.
+    limits:
+      - Separate Poisson marginals can have different joint laws. When the dependence is unspecified, a unique sum distribution generally cannot be inferred.
+      - Coefficients are available for totals from zero through 24 and up to eight terms.
+    examples:
+      - id: weighted-counts-unequal-weights
+        title: Count items delivered in singles and triples
+        op: poisson_counts
+        request:
+          terms: [{ weight: 1, rate: "2" }, { weight: 3, rate: "1" }]
+          coefficients: [3]
+          dependence: independent
+        note: >-
+          Three items can arrive as three single deliveries or as one triple delivery.
+          Independence is an input to the calculation.
+      - id: weighted-counts-marginals-only
+        title: Ask for the same total with only the marginal laws
+        op: poisson_counts
+        expected_status: conditions_not_satisfied
+        request:
+          terms: [{ weight: 1, rate: "2" }, { weight: 3, rate: "1" }]
+          coefficients: [3]
+          dependence: marginals_only
+
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates
     status: available
@@ -3821,6 +4029,7 @@ capabilities:
     limits:
       - Estimates that lie outside the parameter space for the data (a Bernoulli sample of all zeros, identical normal observations) are declined, not invented.
       - Families whose support depends on the parameter (uniform on (0, theta)) have no score or information.
+      - For one Normal, Poisson or Gamma observation, select mgf to obtain the real moment-generating function and its convergence domain. Gamma takes a shape and a rate. For a known positive scale use its reciprocal as the rate.
       - The score equations are solved one parameter at a time (triangular systems); moments of the Cauchy family do not exist and are declined.
       - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
       - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
@@ -3885,6 +4094,12 @@ capabilities:
         action: posterior
         assumptions:
           { n: [integer, positive], k: [integer, nonnegative], alpha: [positive], beta: [positive] }
+      - id: gamma-mgf-rate
+        title: Derive a Gamma moment-generating function and its convergence domain
+        op: statistics
+        family: gamma
+        parameters: { alpha: "3", beta: "2" }
+        action: mgf
       - id: gamma-moments
         title: Moments derived from a density
         op: statistics

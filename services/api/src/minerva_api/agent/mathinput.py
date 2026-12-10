@@ -13,6 +13,7 @@ suggestions are the user's names and live only in the stored message.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from typing import Any, Literal
 
@@ -85,7 +86,7 @@ FORMAT_DESCRIPTION = (
 AUTO_TOOLS = frozenset(
     {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities"}
 )
-TEXT_TOOLS = frozenset({"tensor_canonicalize"})
+TEXT_TOOLS = frozenset({"tensor_canonicalize", "field_quantization"})
 _ASSIGNED = {"lagrangian": "L", "hamiltonian": "H"}
 
 
@@ -115,6 +116,9 @@ def _syntax(tool: str, arguments: dict[str, Any], text: str) -> Literal["latex",
     return "latex"
 
 
+_EXPECTATION_GLYPH = re.compile(r"(?<!\\)\\mathbb[ \t]+E(?=[ \t]*(?:\\left[ \t]*)?\[)")
+
+
 def _prepare_text(
     tool: str, arguments: dict[str, Any], key: str, value: str
 ) -> tuple[str, list[Normalization]]:
@@ -135,6 +139,18 @@ def _prepare_text(
             text = bare
     syntax = _syntax(tool, arguments, text)
     text, local = localize_symbols(text, syntax)
+    if tool == "expectation" and key == "latex" and syntax == "latex":
+        # TeX's one-token argument and its braced form typeset the same glyph.
+        text, changes = _EXPECTATION_GLYPH.subn(lambda _: r"\mathbb{E}", text)
+        if changes:
+            out.append(
+                Normalization(
+                    kind=NormalizationKind.TRANSPORT,
+                    source=r"\mathbb E",
+                    target=r"\mathbb{E}",
+                    note="braced the single expectation glyph",
+                )
+            )
     braced: tuple[Normalization, ...] = ()
     if (
         syntax == "text"

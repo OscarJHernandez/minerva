@@ -1172,6 +1172,13 @@ export interface VectorResult {
   result_kind: "scalar" | "vector" | "matrix" | null;
   input_latex: string;
   result_latex: string | null;
+  intermediates?: {
+    input_latex: string;
+    result_latex: string;
+    restrictions_latex: string[];
+    restrictions_complete: boolean;
+    points_agreed: number;
+  }[];
   result_text: string | null;
   components_latex: string[];
   components_text: string[];
@@ -1209,7 +1216,7 @@ export type SumsAction =
   "expand" | "evaluate_constant" | "factor" | "log_of_product" | "differentiate" | "check";
 export type ExpectationAction = "expand" | "to_moments" | "check";
 export type StatAction =
-  "moments" | "log_likelihood" | "score" | "mle" | "fisher_information" | "posterior";
+  "moments" | "mgf" | "log_likelihood" | "score" | "mle" | "fisher_information" | "posterior";
 
 /** A condition a result holds under, and whether the declarations establish it or it is assumed. */
 export interface ResultCondition {
@@ -1339,7 +1346,7 @@ export interface StatModelRequest {
 
 export interface StatModelResult {
   status: Status;
-  action: StatAction;
+  action: StatAction | "pgf";
   reason: string | null;
   steps: StatStep[];
   moments: Record<string, string>;

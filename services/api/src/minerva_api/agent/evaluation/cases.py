@@ -23,8 +23,19 @@ PROBE_FILE = Path(__file__).with_name("cases_probe.yaml")
 HELDOUT2_FILE = Path(__file__).with_name("cases_heldout2.yaml")
 EXPLORE_FILE = Path(__file__).with_name("cases_exploration.yaml")
 SCOPE_FILE = Path(__file__).with_name("cases_scope.yaml")
+FIELDS_FILE = Path(__file__).with_name("cases_fields.yaml")
 # `heldout` and `probe` are not part of `all`: see cases_heldout.yaml and cases_probe.yaml.
-SUITES = ("core", "reliability", "all", "heldout", "heldout2", "probe", "explore", "scope")
+SUITES = (
+    "core",
+    "reliability",
+    "all",
+    "heldout",
+    "heldout2",
+    "probe",
+    "explore",
+    "scope",
+    "fields",
+)
 
 Category = Literal[
     "symbolic",  # simple symbolic calculations
@@ -121,6 +132,8 @@ class ExpectCard(BaseModel):
     status: str = "ok"
     # Text syntax. Compared as an expression (equal after parsing), so a different but equal form passes.
     result_text: str | None = None
+    # Exact spellings of labeled result rows, ignoring differences in whitespace.
+    row_latex: dict[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class Reference(BaseModel):
@@ -361,7 +374,8 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
     (`all`), `heldout` (cases_heldout.yaml: the same workflows in other words, run on their own) or `probe`
     (cases_probe.yaml: written before the baseline traces were read, frozen by a pinned digest) or `explore`
     (cases_exploration.yaml: the prompts of the landing page's "Explore in Minerva" buttons) or `scope`
-    (cases_scope.yaml: what Minerva discloses and does when asked to explore, hint, verify or solve)."""
+    (cases_scope.yaml: what Minerva discloses and does when asked to explore, hint, verify or solve) or
+    `fields` (cases_fields.yaml: field calculations and stochastic processes)."""
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from {', '.join(SUITES)}")
     cases: list[EvalCase] = []
@@ -379,6 +393,8 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
         cases += load_cases(EXPLORE_FILE)
     if suite == "scope":
         cases += load_cases(SCOPE_FILE)
+    if suite == "fields":
+        cases += load_cases(FIELDS_FILE)
     ids = [c.id for c in cases]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate case ids across suites")

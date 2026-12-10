@@ -283,6 +283,12 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "evaluate_numeric",
             "minimal_polynomial",
             "statistical_mechanics",
+            "stochastic_process",
+            "field_quantization",
+            "gaussian_functional",
+            "free_field_kernel",
+            "spacetime_kinematics",
+            "poisson_counts",
         }
     )
     for tool in TOOLS.values():
@@ -407,8 +413,114 @@ def test_lagrangian_tool_returns_equations_constants_and_methods(ctx: ToolContex
     ids = [m["id"] for m in out.card.data["methods"]]
     assert "method.mech.euler_lagrange" in ids and "method.mech.cyclic_coordinate" in ids
     assert "conserved (cyclic, verified on the equations of motion)" in out.for_model
+    assert f"input_as_read=${report['lagrangian_latex']}$" in out.for_model
     bad = execute("analyze_lagrangian", {"lagrangian": "x", "coordinates": []}, ctx)
     assert bad.card.type == "error"
+
+
+@pytest.mark.parametrize(
+    ("syntax", "lagrangian", "message"),
+    [
+        ("auto", r"\frac{m}{2}(\dot{x}^2+\dot{y}^2)-V(r)", "ambiguous_notation"),
+        ("auto", "m*(x_dot^2+y_dot^2)/2-V(r)", "unsupported function"),
+        ("text", "m*(x_dot^2+y_dot^2)/2-V(r)", "unsupported function"),
+    ],
+)
+def test_lagrangian_tool_refuses_an_undeclared_potential_call(
+    ctx: ToolContext, syntax: str, lagrangian: str, message: str
+) -> None:
+    out = execute(
+        "analyze_lagrangian",
+        {"lagrangian": lagrangian, "coordinates": ["x", "y"], "format": syntax},
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.card.data["report"]["equations"] == []
+    assert message in out.for_model
+
+
+@pytest.mark.parametrize(
+    ("declaration", "name", "argument", "advice"),
+    [
+        (
+            "V is any differentiable radial potential for r>0. Check rotational invariance.",
+            "V",
+            r"\sqrt{x^2+y^2+z^2}",
+            "use check_identity",
+        ),
+        (
+            "Let f(r) be an arbitrary smooth function.",
+            "f",
+            r"x^2+y^2+z^2",
+            "Ask for an explicit formula",
+        ),
+    ],
+)
+def test_lagrangian_respects_user_declared_functions(
+    ctx: ToolContext, declaration: str, name: str, argument: str, advice: str
+) -> None:
+    ctx = dataclasses.replace(ctx, user_messages=[declaration])
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2+\dot{z}^2\right)"
+    apply = {
+        "lagrangian": kinetic + rf" - {name}\left({argument}\right)",
+        "coordinates": ["x", "y", "z"],
+    }
+    out = execute("analyze_lagrangian", apply, ctx)
+    assert out.status == "error" and not out.known_latex
+    assert out.card.data["diagnostic"]["symbols"] == [name]
+    assert out.reason_code == "ambiguous_notation"
+    assert advice in out.for_model
+
+    explicit_product = {**apply, "lagrangian": kinetic + rf" - {name}\cdot({argument})"}
+    out = execute("analyze_lagrangian", explicit_product, ctx)
+    assert out.status == "ok" and out.card.data["report"]["equations"]
+
+
+def test_lagrangian_uses_the_users_latest_explicit_potential(ctx: ToolContext) -> None:
+    ctx = dataclasses.replace(
+        ctx,
+        user_messages=["V is an arbitrary radial potential.", "Now use $V(r)=kr^2/2$."],
+    )
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2\right)"
+    arguments = {
+        "lagrangian": kinetic + r" - V\left(\sqrt{x^2+y^2}\right)",
+        "coordinates": ["x", "y"],
+    }
+    out = execute("analyze_lagrangian", arguments, ctx)
+    assert out.status == "error"
+    assert "You supplied a formula for V" in out.for_model
+    assert "arbitrary function" not in out.for_model
+
+    explicit_formula = {**arguments, "lagrangian": kinetic + r" - \frac{k}{2}(x^2+y^2)"}
+    out = execute("analyze_lagrangian", explicit_formula, ctx)
+    assert out.status == "ok"
+    assert out.card.data["report"]["equations"][0]["latex"] == r"k x + m \ddot{x} = 0"
+
+
+def test_total_derivative_respects_the_same_declared_lagrangian_function(
+    ctx: ToolContext,
+) -> None:
+    ctx = dataclasses.replace(
+        ctx,
+        user_messages=["V is any differentiable radial potential. Check rotational invariance."],
+    )
+    kinetic = r"\frac{m}{2}\left(\dot{x}^2+\dot{y}^2+\dot{z}^2\right)"
+    arguments = {
+        "latex": r"m\left(x\dot{y}-y\dot{x}\right)",
+        "lagrangian": kinetic + r" - V\left(\sqrt{x^2+y^2+z^2}\right)",
+        "coordinates": ["x", "y", "z"],
+    }
+    out = execute("time_derivative", arguments, ctx)
+    assert out.status == "error" and not out.known_latex
+    assert out.reason_code == "ambiguous_notation"
+    assert out.for_model.count("diagnostic:") == 1
+
+    explicit_product = {
+        **arguments,
+        "lagrangian": kinetic + r" - V\cdot\left(\sqrt{x^2+y^2+z^2}\right)",
+    }
+    out = execute("time_derivative", explicit_product, ctx)
+    assert out.status == "ok" and "zero on the equations of motion" in out.for_model
 
 
 def test_lagrangian_tool_offers_the_numerical_solution_and_echoes_the_request(

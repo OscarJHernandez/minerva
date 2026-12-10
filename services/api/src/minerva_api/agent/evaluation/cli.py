@@ -379,7 +379,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=SUITES,
         default="core",
         help="core (cases.yaml), reliability (cases_reliability.yaml: live multi-turn, assumptions, "
-        "restrictions) or all",
+        "restrictions), all (core and reliability), or fields (opt-in field and stochastic cases)",
     )
     parser.add_argument("--cases", help="comma-separated case ids (default: all)")
     parser.add_argument("--categories", help="comma-separated categories (default: all)")

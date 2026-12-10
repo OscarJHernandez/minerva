@@ -419,6 +419,13 @@ def op_statistical_model(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.poisson_counts import PoissonCountsInput, poisson_counts
+
+    result = poisson_counts(PoissonCountsInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_multivariate_normal(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.mvn import mvn
     from .stats.mvn_models import MvnInput
@@ -1081,6 +1088,38 @@ def op_isolate(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_stochastic_process(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stochastic_process import op_stochastic_process as run
+
+    return run(payload)
+
+
+def op_field_quantization(payload: dict[str, Any]) -> dict[str, Any]:
+    from .field_quantization import op_field_quantization as run
+
+    return run(payload)
+
+
+def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
+    from .gaussian_functional import op_gaussian_functional as run
+
+    return run(payload)
+
+
+def op_free_field_kernel(payload: dict[str, Any]) -> dict[str, Any]:
+    from .free_field_kernel import op_free_field_kernel as run
+
+    return run(payload)
+
+
+def op_spacetime_kinematics(payload: dict[str, Any]) -> dict[str, Any]:
+    from .spacetime import SpacetimeInput, spacetime_kinematics
+
+    return spacetime_kinematics(
+        SpacetimeInput.model_validate(payload["input"]), Limits.model_validate(payload["limits"])
+    ).model_dump(mode="json")
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1088,9 +1127,11 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "sums": op_sums,
     "expectation": op_expectation,
     "statistical_model": op_statistical_model,
+    "poisson_counts": op_poisson_counts,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
     "numeric": op_numeric,
+    "spacetime_kinematics": op_spacetime_kinematics,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,
@@ -1113,6 +1154,10 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "series": op_series,
     "integrate": op_integrate,
     "creative_telescoping": op_creative_telescoping,
+    "stochastic_process": op_stochastic_process,
+    "field_quantization": op_field_quantization,
+    "gaussian_functional": op_gaussian_functional,
+    "free_field_kernel": op_free_field_kernel,
     "approximation": op_approximation,
     "distribution": op_distribution,
     "matrix_calculus": op_matrix_calculus,

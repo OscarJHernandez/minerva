@@ -273,3 +273,32 @@ def test_the_spherical_pendulum_reports_where_the_accelerations_are_undefined() 
 def test_a_lagrangian_with_a_constant_mass_matrix_has_no_restrictions() -> None:
     report = analyze_text("x_dot^2/2 - x^2/2", ["x"])
     assert report.restrictions_latex == []
+
+
+def test_unknown_potential_call_does_not_become_a_constant_product() -> None:
+    kinetic = r"\frac{1}{2}m(\dot{x}^2+\dot{y}^2+\dot{z}^2)"
+    report = analyze_lagrangian(
+        kinetic + "- V(r)", ["x", "y", "z"], "t", {"V": ["real"], "m": ["positive"]}, L
+    )
+    assert report.status is Status.PARSE_ERROR
+    assert report.diagnostic and report.diagnostic.code.value == "ambiguous_notation"
+    assert report.diagnostic.field == "lagrangian"
+    assert report.diagnostic.symbols == ["V"]
+    assert report.equations == report.conserved == []
+
+    product = analyze(kinetic + r"- V\cdot(r)", ["x", "y", "z"])
+    assert product.status is Status.OK
+    assert product.equations[0].latex == r"m \ddot{x} = 0"
+
+    radial = analyze(kinetic + r"- \frac{k}{2}(x^2+y^2+z^2)", ["x", "y", "z"])
+    assert radial.status is Status.OK
+    assert radial.equations[0].latex == r"k x + m \ddot{x} = 0"
+    rotation = next(c for c in radial.conserved if c.kind == "rotation")
+    assert rotation.expression_latex == r"Q = m \left(x \dot{y} - \dot{x} y\right)"
+    assert rotation.verification and rotation.verification.symbolic_zero
+
+
+def test_incomplete_potential_argument_is_a_parse_error() -> None:
+    report = analyze(r"\dot{x}^2-V(x_", ["x"])
+    assert report.status is Status.PARSE_ERROR
+    assert report.equations == []

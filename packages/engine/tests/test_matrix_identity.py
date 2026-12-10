@@ -328,3 +328,18 @@ def test_structure_is_refused_by_the_actions_that_would_ignore_it(check) -> None
         assert r.status is Status.PARSE_ERROR
         assert r.diagnostic is not None
         assert r.diagnostic.code is InputCode.MATRIX_STRUCTURE_UNSUPPORTED
+
+
+@pytest.mark.parametrize("operation", ["transpose(conjugate(A))", "adjoint(A)"])
+def test_real_matrix_identity_cannot_verify_complex_conjugation(check, operation) -> None:
+    result = check(f"{operation} = transpose(A)", [M("A", 2, 3)])
+    assert result.status is Status.UNSUPPORTED
+    assert result.diagnostic.code == InputCode.MATRIX_FUNCTION_UNSUPPORTED
+    assert not result.diagnostic.recoverable
+    assert result.verification is None
+
+
+def test_explicit_complex_entries_do_not_enable_identity_adjoint(check) -> None:
+    result = check("adjoint(A) = transpose(A)", [{"name": "A", "entries": [["i", "1"]]}])
+    assert result.status is Status.UNSUPPORTED
+    assert "explicit complex entries" in result.message

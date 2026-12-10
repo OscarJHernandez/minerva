@@ -16,6 +16,8 @@ Repairs, in this order, each only when the schema decides the target:
 * a JSON string given where an object or list is wanted is parsed (also when its quotes are escaped once more,
   `[\"t\"]`), a backslash that starts LaTeX (`\dot`,
   `\theta`) kept as a backslash rather than read as a JSON escape;
+* an explicitly discriminated union of object models accepts a JSON-encoded object. Its JSON string values
+  retain their standard escapes and the decoded object goes through the normal discriminator validation;
 * a number given where text is wanted becomes its text (`_coerce_numbers`, the same rule `execute` applies, so
   that validity, the trace and the call key agree).
 * a theorem (`gradient_theorem`, `divergence_theorem`, `stokes_theorem`) sent with no `expression` and exactly one
@@ -36,6 +38,7 @@ Anything else stays an `invalid_arguments` refusal with the per-field message.
 from __future__ import annotations
 
 import json
+import math
 import re
 import types
 from collections.abc import Mapping
@@ -73,6 +76,48 @@ def _is_container(annotation: Any) -> bool:
     )
 
 
+def _is_discriminated_object(info: Any) -> bool:
+    members = get_args(info.annotation)
+    return (
+        isinstance(info.discriminator, str)
+        and get_origin(info.annotation) in (Union, types.UnionType)
+        and all(isinstance(member, type) and issubclass(member, BaseModel) for member in members)
+    )
+
+
+def _unique_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON object keys")
+    return result
+
+
+def _invalid_json_constant(_: str) -> Any:
+    raise ValueError("nonfinite JSON value")
+
+
+def _finite_json_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("JSON number is outside the finite float range")
+    return value
+
+
+def _read_json_object(value: str) -> dict[str, Any] | None:
+    if not value.lstrip().startswith("{"):
+        return None
+    try:
+        decoded = json.loads(
+            value,
+            object_pairs_hook=_unique_json_keys,
+            parse_constant=_invalid_json_constant,
+            parse_float=_finite_json_float,
+        )
+    except (ValueError, RecursionError):
+        return None
+    return decoded if isinstance(decoded, dict) else None
+
+
 def _note(field: str, before: str, after: str, why: str) -> Normalization:
     return Normalization(
         kind=NormalizationKind.SHAPE, source=f"{field}: {before}", target=after, note=why
@@ -94,6 +139,72 @@ def repair_arguments(
     out = dict(arguments)
     notes: list[Normalization] = []
 
+    if model.__name__ in {"StochasticProcessInput", "FreeFieldKernelInput"}:
+        parameters = out.get("parameters")
+        if isinstance(parameters, dict):
+            repaired = dict(parameters)
+            for symbol, kinds in parameters.items():
+                if (
+                    isinstance(kinds, list)
+                    and len(kinds) == 1
+                    and kinds[0] in ("real", "positive", "nonnegative")
+                ):
+                    repaired[symbol] = kinds[0]
+                    notes.append(
+                        _note(
+                            "parameters", str(kinds), kinds[0], "read one declared parameter domain"
+                        )
+                    )
+            if repaired != parameters:
+                out["parameters"] = repaired
+
+    # A model sometimes repeats a real mode or the explicit state domain among its
+    # scalar parameters. Remove only an identical assumption; conflicting ones stay visible.
+    if model.__name__ == "FieldQuantizationInput":
+        assumptions = out.get("assumptions")
+        coords, velocities = out.get("coordinates", []), out.get("velocities", [])
+        if (
+            isinstance(assumptions, dict)
+            and isinstance(coords, list)
+            and isinstance(velocities, list)
+        ):
+            repeated = {
+                name
+                for name in (*coords, *velocities)
+                if isinstance(name, str) and assumptions.get(name) == ["real"]
+            }
+            if repeated:
+                out["assumptions"] = {
+                    name: flags for name, flags in assumptions.items() if name not in repeated
+                }
+                for name in sorted(repeated):
+                    notes.append(
+                        _note(
+                            "assumptions",
+                            name,
+                            name,
+                            "real domain already declared by the real mode",
+                        )
+                    )
+    elif model.__name__ == "StochasticProcessInput" and out.get("action") == "generator":
+        params, state = out.get("parameters"), out.get("state", "x")
+        domain = out.get("state_domain", "real")
+        if (
+            isinstance(params, dict)
+            and isinstance(state, str)
+            and domain in ("real", "positive")
+            and params.get(state) == domain
+        ):
+            out["parameters"] = {name: kind for name, kind in params.items() if name != state}
+            notes.append(
+                _note(
+                    "parameters",
+                    state,
+                    state,
+                    "same domain already declared for the diffusion state",
+                )
+            )
+
     formula_fields = [f for f in fields if f in MATH_FIELDS]
     if len(formula_fields) == 1 and formula_fields[0] not in out:
         for alias in FORMULA_ALIASES:
@@ -114,6 +225,12 @@ def repair_arguments(
         if info is None or not isinstance(value, str):
             continue
         annotation = info.annotation
+        if _is_discriminated_object(info):
+            decoded = _read_json_object(value)
+            if decoded is not None:
+                out[name] = decoded
+                notes.append(_note(name, "a JSON string", "dict", "this field takes a JSON object"))
+            continue
         if _is_list_of_str(annotation):
             if name in MATH_LIST_FIELDS:
                 out[name] = [value]
@@ -342,7 +459,12 @@ def _nested_numbers(
         info = fields.get(name)
         if info is None or not isinstance(value, (list, dict)):
             continue
-        new, changed = _stringify(info.annotation, value)
+        annotation = info.annotation
+        if isinstance(value, dict) and isinstance(info.discriminator, str):
+            tag = value.get(info.discriminator)
+            if isinstance(tag, str):
+                annotation = _tags(info).get(tag, annotation)
+        new, changed = _stringify(annotation, value)
         if changed:
             out[name] = new
             notes.append(

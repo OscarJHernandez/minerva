@@ -43,6 +43,7 @@ class Turn:
     text: str
     seconds: float = 0.0
     message: dict[str, Any] | None = None  # Minerva's stored message (blocks, trace, debug)
+    partial_message: dict[str, Any] | None = None  # emitted events when no final message arrived
     error: str = ""
 
 
@@ -112,6 +113,7 @@ async def run_session(
                     text=reply.text,
                     seconds=reply.seconds,
                     message=reply.message,
+                    partial_message=reply.partial_message,
                     error=reply.error,
                 )
             )

@@ -11,6 +11,23 @@ import {
 } from "./statmech-form";
 
 describe("statmech form", () => {
+  it("uses the chosen energy scale only for the entropy comparison and restores it", () => {
+    const form: ReturnType<typeof blankForm> = {
+      ...blankForm(),
+      parameters: "v",
+      energyScale: "h",
+      assumptions: { h: ["positive"] },
+    };
+    const built = buildRequest(form, "scale_entropy");
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.request.energy_scale).toBe("h");
+    expect(restoreForm(built.request).energyScale).toBe("h");
+    expect(buildRequest({ ...form, energyScale: "h + v" }, "scale_entropy").ok).toBe(false);
+    const partition = buildRequest(form, "partition");
+    expect(partition.ok && partition.request.energy_scale).toBeUndefined();
+  });
+
   it("builds a derive request for the two-level example", () => {
     const built = buildRequest(blankForm(), "derive");
     expect(built.ok).toBe(true);

@@ -189,7 +189,7 @@ function cardSummary(card: Card | null | undefined): string[] {
     if (r.posterior)
       out.push(`- posterior ${r.posterior.family}: ${JSON.stringify(r.posterior.parameters)}`);
     out.push(
-      `- checks: ${r.checks.map((c) => `${c.kind} ${c.points_agreed}/${c.points_checked}${c.passed ? "" : "!"}`).join(", ") || "-"}`,
+      `- checks: ${r.checks.map((c) => `${c.kind} ${c.points_checked ? `${c.points_agreed}/${c.points_checked}` : c.method}${c.passed ? "" : "!"}`).join(", ") || "-"}`,
     );
     out.push(`- engine message: ${r.message}`);
   } else if (card.type === "geometry") {

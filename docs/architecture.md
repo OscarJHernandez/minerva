@@ -65,7 +65,7 @@ one most likely to be wrong.
     `expressions.py` turns the parsed SymPy tree (declared names are noncommutative symbols) into a normal form
     (sum of scalar x ordered product of matrices and exponentials of sums of scalar multiples of matrices) and
     rejects everything else as `unsupported`; dimensions are checked on every product and sum. `methods.py` is a
-    deterministic registry tried in a fixed order: `exp_explicit`, `exp_merge_commuting`, `exp_derivative`,
+    deterministic registry tried in a fixed order: `evaluate_explicit`, `exp_explicit`, `exp_merge_commuting`, `exp_derivative`,
     `exp_frechet_derivative` (`frechet.py`: d/dt exp(X) as the Frechet integral when X and X' are not known to
     commute, never rewritten as X' exp(X)), `evolution_commuting` and `evolution_numeric` (`evolution.py`:
     dU/dt = A(t)U, U(t0) = I, the closed form exp(integral of A) only for a generator that commutes with itself
@@ -205,6 +205,13 @@ one most likely to be wrong.
     exceeding the step cap or the time budget is `resource_limit`. Parameters and initial values must respect
     the declared assumptions; a missing or unknown parameter is a `parse_error`; a singular mass matrix is
     `unsupported`. Stored series are rounded to 10 significant digits and capped at about 20 000 numbers.
+    A bare LaTeX application like `V(r)` in a Lagrangian is ambiguous. Use `V\cdot(r)` for multiplication,
+    or write the potential explicitly in the declared coordinates. Grouped LaTeX products such as
+    `m(x^2+y^2)` remain multiplication, so use an explicit potential formula for a compound argument as well.
+    The mechanics tool returns the Lagrangian as read alongside the checked results.
+    In chat, when the user explicitly names an arbitrary function or potential, its application is refused
+    even with a compound argument in any tool call that takes a Lagrangian. For radial rotation, the reply
+    can check the structural identities of the stated transformation.
     Not covered: field Lagrangians, generalised forces (damping, driving not derived from L), constraints,
     stiff solvers, sweeping initial conditions.
   - `distributions/` (`distribution`: simplify, integrate or differentiate with `DiracDelta` and `Heaviside`).
@@ -233,6 +240,18 @@ one most likely to be wrong.
     `diagnostics` because the sandbox child cannot log; the API turns them into allow-listed log lines (trace id,
     operation, stage, status, duration, enumerated reason) and never logs expressions. Benchmark:
     `docs/distribution-benchmark.md`.
+  - `spacetime.py` (`spacetime_kinematics`, `POST /v1/compute/spacetime-kinematics`) checks collinear
+    Lorentz transformations of named `(t, x)` events. The direction is the signed target velocity in
+    source coordinates, and a named event sets the target origin. The inverse check uses null
+    coordinates. Ordered event pairs carry their interval and frame-specific ordering, with elapsed
+    inertial clock time only for a timelike or coincident pair. Piecewise inertial worldlines use
+    explicit before and after velocities at named joins. A distance intersects both lines on one
+    frame's simultaneity slice and independently checks the intersections with the transformed slopes.
+    A request for the slice after both joins uses the last join in that frame. The report echoes the
+    two input velocities for each worldline and names the selected segments, corresponding velocities,
+    and whether both are at rest in the measuring frame. Optional
+    ideal-clock offsets are zeroed at each line's join and checked against the interval on its selected
+    segment. Unknown order may be reported for a comparison; an ambiguous segment refuses the slice.
   - `vector/` (`vector_calculus`: gradient, divergence, curl, scalar and vector Laplacian, dot, cross and triple
     products, directional and partial derivatives, Jacobians and conversion of explicit fields, in Cartesian,
     cylindrical and spherical coordinates). A vector expression is an ordinary SymPy tree (`expressions.py`):
@@ -245,7 +264,12 @@ one most likely to be wrong.
     and the orthonormal frame; the independent check (`numeric.py`) evaluates the *input* at Cartesian points by
     nested central differences in mpmath on random smooth fields, finding the frame by differencing the map
     `x(q)`, so a dropped scale factor cannot agree with it. The result is shown only if that check passes and is
-    worded "numerically checked": the evaluated result carries no symbolic proof. Smoothness is never assumed:
+    worded "numerically checked": the evaluated result carries no symbolic proof. The chat tool labels the
+    final vector with the parsed expression. For nested cross products it can also report direct inner crosses
+    of named explicit vectors, each independently checked within the request's remaining budget. A bounded request
+    for a component check can close directly from these verified values when the requested grouping, vector
+    components and assumptions match the call. Questions that ask for an explanation continue through the model.
+    Smoothness is never assumed:
     derivatives of an abstract field are *jets* (one plain symbol per ordered word of derivatives), merged only for
     fields the user declared `c2`/`smooth`; a result that would need `d/dx d/dy f = d/dy d/dx f` is
     `conditions_not_satisfied` with `blocked`. The axis and origin are reported as restrictions. Benchmark:

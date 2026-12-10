@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DocsNav, type NavGroup, type NavLink } from "@/components/docs-nav";
 import { ExampleView } from "@/components/example-view";
 import { SiteFooter } from "@/components/site-footer";
@@ -51,6 +52,12 @@ export default function Docs() {
           .
         </p>
 
+        <p className="mt-4 max-w-2xl text-sm">
+          <Link className="underline hover:text-muted" href="/docs/field-and-stochastic-research">
+            Research guide to field theory, Green functions and stochastic processes
+          </Link>
+        </p>
+
         <div className="mt-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
           <details className="mb-6 rounded-lg border border-rule bg-raised px-4 py-3 lg:hidden">
             <summary className="cursor-pointer text-sm font-medium">On this page</summary>
@@ -92,6 +99,14 @@ export default function Docs() {
                       {cap.needs_model && " Needs a model you host and connect."}
                     </p>
                     <p className="mt-4 max-w-3xl text-muted">{cap.summary}</p>
+                    {(cap.id === "free-field-research" || cap.id === "stochastic-processes") && (
+                      <Link
+                        className="mt-3 inline-block text-sm underline hover:text-muted"
+                        href={`/docs/field-and-stochastic-research#${cap.id === "free-field-research" ? "quantization" : "stochastic"}`}
+                      >
+                        Work through a research question with checked API examples
+                      </Link>
+                    )}
                     {cap.limits.length > 0 && (
                       <div className="mt-4">
                         <h4 className="text-sm font-medium">Limits</h4>

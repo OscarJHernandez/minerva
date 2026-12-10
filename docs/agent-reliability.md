@@ -108,7 +108,10 @@ per-call tool context exactly like a model call, and a rule names the statuses i
 matrix product that comes back `conditions_not_satisfied` is the answer, an ODE the analyser refuses is not.
 The rules never fill in what the user did not write (variable, bounds, sizes, commutation, invertibility,
 assumptions) and decline when a message is ambiguous (two results in the last turn, two variables named, bounds
-in words, a method named for an ODE).
+in words, a method named for an ODE). The `explicit_row_column` rule uses `matrix_calculus` to evaluate one
+numerical LaTeX row times column on a direct request to multiply or evaluate. It passes through the supplied
+entries and limits the route to matching rectangular shapes. Symbolic entries and requests for additional
+operations stay with the model.
 
 ## Measurements (offline suite, same trajectories before and after)
 
@@ -373,3 +376,5 @@ What changed, each part closed and visible:
 Not done: no live-model measurement of the new case yet (it needs the model host); the unit reader still accepts coherent SI
 only, so a user's "grams" or "km" stays an assumption the model must convert, as before.
 
+
+When the researcher reserves part of a derivation for themselves, the chat instructions ask for the chosen check, its evidence and its conditions, then a stop. The inference retest exercises this with a likelihood-ratio calculation where the researcher keeps the minimality argument. This is a model instruction; a verified algebra card alone does not establish that the reply respected the boundary.

@@ -193,7 +193,7 @@ def derive(
             parsed = parse_text(latex, assumptions, limits)
         else:
             refuse_latex_letter_runs(latex, coordinates)
-            parsed = parse_latex(latex, assumptions, limits)
+            parsed = parse_latex(latex, assumptions, limits, reject_bare_symbol_calls=True)
         resolved = resolve_derivatives(parsed, coordinates, time, assumptions)
         names = {sym.name for sym in resolved.expr.free_symbols}
         if format == "latex" and any(n not in names for n in coordinates):

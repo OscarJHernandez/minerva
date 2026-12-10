@@ -116,7 +116,7 @@ def run_identity(
                 field="latex",
                 symbols=list(exc.symbols),
                 suggestions=list(exc.suggestions),
-                recoverable=True,
+                recoverable=exc.status != Status.UNSUPPORTED,
             )
         return result
     except mx.MatrixExprError as exc:
@@ -148,6 +148,15 @@ def _failed(
 def _read_input(
     data: MatrixCalculusInput,
 ) -> tuple[MatrixCalculusInput, InputReading | None, list[MatrixDefinitionRead]]:
+    if re.search(r"\b(?:conjugate|adjoint)\s*\(", data.expression.input):
+        raise IdentityRefusal(
+            "The matrix identity checker samples real matrices. It cannot verify complex conjugation "
+            "or a Hermitian adjoint, even for explicit complex entries. Real transpose samples "
+            "would miss an incorrect conjugation.",
+            InputCode.MATRIX_FUNCTION_UNSUPPORTED,
+            reason="unsupported_form",
+            status=Status.UNSUPPORTED,
+        )
     if data.expression.format != "text":
         raise IdentityRefusal(
             mx.not_plain_text_message(data.expression.input).replace(

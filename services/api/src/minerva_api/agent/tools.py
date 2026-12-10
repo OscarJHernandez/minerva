@@ -10,11 +10,14 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import tokenize
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from io import StringIO
 from types import UnionType
 from typing import Any, Literal, Union, get_args, get_origin
+from unicodedata import normalize as normalize_unicode
 
 from minerva_engine import (
     CompareRequest,
@@ -38,6 +41,7 @@ from minerva_engine import (
     OdeSolveInput,
     OperationEvidence,
     Pins,
+    PoissonCountsInput,
     QuantitySpec,
     SeriesEvidence,
     SeriesResult,
@@ -50,7 +54,12 @@ from minerva_engine import (
     VectorResult,
 )
 from minerva_engine.certified import describe as describe_certified
-from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
+from minerva_engine.claims import (
+    COMPONENT_SUBSCRIPTS,
+    mentions_name,
+    mentions_vector_name,
+    split_equation,
+)
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
@@ -94,7 +103,7 @@ from .mathinput import (
     strip_assignment,
     transport_line,
 )
-from .prompts import GROUP_SUMMARY, GROUP_TOOLS
+from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
 from .segments import normalize
 from .toolsets import GROUPS, requested_groups
@@ -147,6 +156,8 @@ class ToolContext:
     # being run, from its own earlier calls (the loop): the hint level and the solution of an exploration problem
     # are decided by the server from this and the user's latest message (`scope.py`), never by the model.
     exploration: ExplorationState = field(default_factory=ExplorationState)
+    # A stored checked field card selected by an explicit follow-up reference. Not claim evidence.
+    earlier_field_card: Card | None = None
 
 
 @dataclass
@@ -343,7 +354,9 @@ class MatrixCalculusArgs(SimplifyArgs):
         "`positive_definite` on a covariance ONLY if the USER says so (the result then is the gradient "
         "within the symmetric matrices, with the entrywise form labelled separately); inv, logdet and "
         "det need the matrix listed in `invertible` (or positive definite), which only the USER may "
-        "state. evaluate: explicit matrices only. simplify: merge what is provably mergeable. "
+        "state. evaluate: sums, ordered products, integer powers and exponentials of explicit matrices. "
+        "To check a proposed determinant, trace, transpose or inverse, use identity; evaluate does not "
+        "read these operations. simplify: merge what is provably mergeable. "
         "differentiate/integrate need `variable`; integrate may take bounds `lower` and `upper`; "
         "differentiate also handles exponents that do not commute with their derivative (Frechet "
         "derivative) and time-dependent matrices. integrate recognises Duhamel integrals "
@@ -2258,8 +2271,22 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     lines: list[str] = []
     if ok:
         if result.result_kind in ("scalar", "vector") and result.result_latex:
+            if result.action == "evaluate" and result.input_latex:
+                head += f"evaluated expression=${result.input_latex}$; "
             head += f"result=${result.result_latex}$; "
             known.append(result.result_latex)
+            for intermediate in result.intermediates:
+                lines.append(
+                    f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "
+                    f"(numerically checked separately at {intermediate.points_agreed} sample points)."
+                )
+                known.extend([intermediate.input_latex, intermediate.result_latex])
+                known.extend(intermediate.restrictions_latex)
+                if intermediate.restrictions_latex:
+                    valid = ", ".join(f"${r}$" for r in intermediate.restrictions_latex)
+                    lines.append(f"  Intermediate is valid only where {valid}.")
+                if not intermediate.restrictions_complete:
+                    lines.append("  Additional restrictions may apply to this intermediate.")
             for label, comp in zip(result.basis_latex, result.components_latex, strict=False):
                 lines.append(f"- component along ${label}$: ${comp}$")
                 known.append(comp)
@@ -3061,6 +3088,78 @@ def _right_side(latex: str) -> list[str]:
     return [right]
 
 
+_ARBITRARY_FUNCTION = re.compile(
+    r"(?<![\w\\])(?P<name>[A-Za-z][A-Za-z0-9_]{0,31})"
+    r"(?:\([^()\n]{1,48}\))?[$\x60]?\s+(?:is|be|denotes)\s+(?:an?\s+)?(?:arbitrary|any)"
+    r"(?:\s+[\w-]+){0,6}\s+(?:function|potential)\b",
+    re.IGNORECASE,
+)
+_FUNCTION_SPACING = r"(?:\s|\\[!,:;]|\\(?:left|bigl|Bigl|biggl|Biggl|quad|qquad)\b)*"
+_FUNCTION_DEFINITION = re.compile(
+    r"(?:(?<![\w\\])(?P<applied>[A-Za-z][A-Za-z0-9_]{0,31})\([^()\n]{1,48}\)"
+    r"|\b(?:take|set|define|choose|use|specialize\s+to)\s+[$\x60]?"
+    r"(?P<named>[A-Za-z][A-Za-z0-9_]{0,31}))[$\x60]?\s*=(?!=)"
+    r"\s*[$\x60]?\s*(?=[^$\x60\s])",
+    re.IGNORECASE,
+)
+
+
+def _declared_lagrangian_call(source: str, user_messages: Sequence[str]) -> tuple[str, bool] | None:
+    """Find a user's declared function in the call and whether they later gave its formula."""
+    defined: set[str] = set()
+    for text in reversed(user_messages):
+        definitions = {
+            match["applied"] or match["named"]: match.start()
+            for match in _FUNCTION_DEFINITION.finditer(text)
+        }
+        for match in reversed(list(_ARBITRARY_FUNCTION.finditer(text))):
+            name = match["name"]
+            if re.search(rf"(?<![\w\\]){re.escape(name)}{_FUNCTION_SPACING}\(", source):
+                return name, name in defined or definitions.get(name, -1) > match.start()
+        defined.update(definitions)
+    return None
+
+
+def _lagrangian_function_refusal(tool: str, args: BaseModel, ctx: ToolContext) -> ToolOutput | None:
+    lagrangian = getattr(args, "lagrangian", None)
+    if not isinstance(lagrangian, str) or not ctx.user_messages:
+        return None
+    declared_call = _declared_lagrangian_call(lagrangian, ctx.user_messages)
+    if declared_call is None:
+        return None
+    name, defined = declared_call
+    latest = ctx.user_messages[-1]
+    if defined:
+        why = f"You supplied a formula for {name}. This tool requires that formula written out in the declared coordinates."
+        suggestion = f"Substitute the user's stated formula for {name} before calling again"
+    else:
+        why = (
+            f"You declared {name} an arbitrary function or potential. This tool cannot read that "
+            "application as a function. Do not replace it with multiplication or choose a particular potential."
+        )
+        if re.search(r"\bradial\b", latest, re.IGNORECASE) and re.search(
+            r"\brotat\w*\b", latest, re.IGNORECASE
+        ):
+            suggestion = (
+                "For the radial rotation, use check_identity to verify the separate variations of "
+                "the squared radius and squared speed, then the signed momentum contraction. The radial "
+                "invariance follows from those checks and the chain rule, without deriving equations of motion"
+            )
+        else:
+            suggestion = "Ask for an explicit formula, or check the structural identities that do not need one"
+    return reference_refusal(
+        tool,
+        f"{why} {suggestion}.",
+        InputDiagnostic(
+            code=InputCode.AMBIGUOUS_NOTATION,
+            field="lagrangian",
+            symbols=[name],
+            suggestions=[suggestion],
+            recoverable=True,
+        ),
+    )
+
+
 def run_lagrangian(args: AnalyzeLagrangianArgs, ctx: ToolContext) -> ToolOutput:
     source = strip_assignment(args.lagrangian, "L")
     report = ctx.engine.analyze_lagrangian(
@@ -3100,6 +3199,8 @@ def run_lagrangian(args: AnalyzeLagrangianArgs, ctx: ToolContext) -> ToolOutput:
         },
     )
     lines = [f"status={report.status.value}; {report.message}"]
+    if report.lagrangian_latex:
+        lines.append(f"input_as_read=${report.lagrangian_latex}$")
     known: list[str] = [report.lagrangian_latex] if report.lagrangian_latex else []
     quoted: list[tuple[str, str]] = []
     roles: dict[str, str] = {}
@@ -4488,6 +4589,13 @@ def run_isolate(args: IsolateArgs, ctx: ToolContext) -> ToolOutput:
         known += [*result.conditions_latex, *result.excluded_latex, *result.exceptional]
     else:
         head += "; result=none (do not offer a partial answer)"
+        if result.status.value == "unsupported":
+            lines.append(
+                "If the user asked about branches as a named parameter varies, check whether that "
+                "parameter enters linearly. If it does, isolate the parameter in the same equation "
+                "to describe the branch and keep the returned division conditions. This does not "
+                "solve for the original unknown."
+            )
     return ToolOutput(card, "\n".join([head, result.message, *lines]), known, result.status.value)
 
 
@@ -4896,9 +5004,7 @@ TOOLS: dict[str, Tool] = {
 
 TOOLS["load_tools"] = Tool(
     "load_tools",
-    "Load the tools of a group that is not in your tool list yet, when the user's problem needs them. "
-    "Groups: " + "; ".join(f"{n} ({sm})" for n, sm in GROUP_SUMMARY.items()) + ". "
-    "The tools are available from your next step.",
+    "Load tools from the groups described in the system prompt. The selected tools are available on the next step.",
     LoadToolsArgs,
     run_load_tools,
 )
@@ -5173,6 +5279,10 @@ def _validation_fields(
 # Fixed advice appended when a field of a tool fails validation, for mistakes the benchmark showed repeating.
 # Text only: nothing is rewritten, and no value of the call is quoted.
 _FIELD_HINTS: dict[tuple[str, str], str] = {
+    ("NumericArgs", "action"): (
+        ' For the numerical value of a single expression, send action="evaluate" with latex. '
+        'For a root, send action="root" with the unknown and the supplied bracket.'
+    ),
     ("StatMechArgs", "quantities"): (
         " Heat capacity, pressure and other derivatives are not quantities: put them in `partials`, for "
         'example heat capacity is {"of": "U", "variable": "T", "held_fixed": [], "label": "C"}.'
@@ -5259,6 +5369,46 @@ RESOURCE_LIMIT_HINTS = {
 
 
 _SUM_OVER_SET = re.compile(r"\\(?:sum|prod)_\{?\s*[A-Za-z][A-Za-z_0-9]*\s*\}?(?![\w^=\\])")
+_ORDER_RELATION = re.compile(r"\\(?:leq?|geq?|neq|ne)(?![A-Za-z])|(?<![<>])(?:<=|>=|<|>)(?![=>])")
+_IFF_RELATION = re.compile(r"\\iff(?![A-Za-z])")
+
+
+def _inequality_followup(arguments: dict[str, Any]) -> dict[str, Any] | None:
+    """Suggest a matching inequality-tool call after the identity checker refuses an inequality.
+
+    This does not run or rewrite the call. A single order relation or one `\\iff` between two single
+    inequalities is supported; chains and equivalences over finite domains are left without a suggestion.
+    The complete input and every destination-compatible domain/assumption are copied and schema-validated.
+    """
+    if set(arguments) - {"latex", "format", "domain", "assumptions", "finite_domains"}:
+        return None
+    if arguments.get("format", "latex") != "latex":
+        return None
+    latex = arguments.get("latex")
+    if not isinstance(latex, str) or not latex.strip():
+        return None
+    # Treat a single equivalence as two clauses, each containing exactly one order relation. Never split the
+    # user's input in the suggestion: the engine's equivalence check needs both inequalities together.
+    equivalences = list(_IFF_RELATION.finditer(latex))
+    if equivalences:
+        if len(equivalences) != 1:
+            return None
+        halves = [latex[: equivalences[0].start()], latex[equivalences[0].end() :]]
+        if any(len(_ORDER_RELATION.findall(part)) != 1 for part in halves):
+            return None
+    elif len(_ORDER_RELATION.findall(latex)) != 1:
+        return None
+
+    suggested = {key: value for key, value in arguments.items() if key != "format"}
+    # Do not silently drop an argument. `format=latex` is the identity tool's default, and the inequality tool
+    # reads the same LaTeX field; every other argument must exist in the destination schema unchanged.
+    try:
+        TOOLS["check_inequality"].args_model.model_validate(suggested)
+    except ValidationError:
+        return None
+    if equivalences and suggested.get("finite_domains"):
+        return None  # the engine does not check equivalences over finite_domains
+    return {"tool": "check_inequality", "arguments": suggested}
 
 
 def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> list[str]:
@@ -5290,6 +5440,19 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
         and output.status in ("parse_error", "unsupported")
         and isinstance(latex, str)
     ):
+        suggestion = _inequality_followup(arguments)
+        if suggestion is not None and _ORDER_RELATION.search(latex):
+            hints.append(
+                "next-call suggestion (not run): if checking the same claim, call exactly this tool with these "
+                "arguments; it preserves the full statement and stated constraints: "
+                + json.dumps(suggestion, ensure_ascii=False, sort_keys=True)
+            )
+        elif _IFF_RELATION.search(latex) and _ORDER_RELATION.search(latex):
+            hints.append(
+                "hint: this is one equivalence between inequality statements. `check_inequality` can check that "
+                "whole `\\iff` statement only when each side has one inequality and the domain is stated; do not "
+                "split it, drop a side, or use it for an equivalence with `finite_domains`."
+            )
         if re.search(r"\\prod(?![a-zA-Z])", latex) and "\\mid" in latex:
             hints.append(
                 "hint: check_identity reads neither a conditional probability (`\\mid`) nor a product over an "
@@ -5327,8 +5490,10 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: E, I, pi and oo are reserved names; rename a symbol called E or I (for example "
-            "En or Ik) and try again."
+            "hint: E, I, pi and oo are reserved names. If a name denotes a user-defined quantity, "
+            "use a distinct name consistently in the expression and declarations. In LaTeX use "
+            "`E_{n}` or `I_{k}` with assumption keys `E_n` or `I_k`; plain `En` or `Ik` in "
+            "LaTeX is a product of letters. In text syntax, `En` and `Ik` are single names."
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
@@ -5366,6 +5531,10 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
 SCALAR_TOOLS = frozenset(
     {
         "simplify",
+        "stochastic_process",
+        "spacetime_kinematics",
+        "poisson_counts",
+        "free_field_kernel",
         "differentiate",
         "time_derivative",
         "series",
@@ -5399,6 +5568,84 @@ SCALAR_TOOLS = frozenset(
 )
 _EXPRESSION_FIELDS = MATH_FIELDS
 
+# Additional strict text fields in the field tools. They get matrix checking but do not use
+# the general LaTeX transport/hint pipeline.
+_FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "stochastic_process": (
+        ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
+        ("sample_times", "source_weights"),
+    ),
+    "free_field_kernel": (("mass", "gauge_parameter"), ("momentum",)),
+    "field_quantization": (
+        ("kinetic", "mass_squared", "gradient_coefficient", "hbar"),
+        ("momentum",),
+    ),
+}
+
+
+# These tools embed text-syntax scalars alongside frame, event and worldline labels. A wildcard
+# visits values of a named mapping or list, never the keys or unrelated strings in the payload.
+_SCALAR_TEXT_PATHS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "spacetime_kinematics": (
+        ("boost_velocity",),
+        ("light_speed",),
+        ("events", "*", "t"),
+        ("events", "*", "x"),
+        ("worldlines", "*", "before_velocity"),
+        ("worldlines", "*", "after_velocity"),
+    ),
+    "poisson_counts": (("terms", "*", "rate"),),
+}
+
+
+def _scalar_text_leaves(value: object, path: tuple[str, ...]) -> Iterator[str]:
+    if not path:
+        if isinstance(value, str):
+            yield value
+        return
+    head, *tail = path
+    if head == "*":
+        if isinstance(value, dict):
+            for item in value.values():
+                yield from _scalar_text_leaves(item, tuple(tail))
+        elif isinstance(value, list):
+            for item in value:
+                yield from _scalar_text_leaves(item, tuple(tail))
+    elif isinstance(value, dict):
+        yield from _scalar_text_leaves(value.get(head), tuple(tail))
+
+
+def _text_names(text: str) -> Iterator[str]:
+    # Work on tokens before evaluating anything, so A-A cannot hide a declared matrix. Python's
+    # identifier normalization matches the AST which the strict text parser reads.
+    with contextlib.suppress(tokenize.TokenError, IndentationError, SyntaxError):
+        for token in tokenize.generate_tokens(StringIO(text.strip()).readline):
+            if token.type == tokenize.NAME:
+                yield normalize_unicode("NFKC", token.string)
+
+
+def _declared_text_names(
+    paths: tuple[tuple[str, ...], ...], payload: BaseModel, ctx: ToolContext
+) -> list[str]:
+    data = payload.model_dump()
+    tokens = {
+        token
+        for path in paths
+        for value in _scalar_text_leaves(data, path)
+        for token in _text_names(value)
+    }
+    hit = []
+    for name in ctx.matrices:
+        normalized = normalize_unicode("NFKC", name)
+        prefix = normalized + "_"
+        if normalized in tokens or any(
+            token.startswith(prefix)
+            and (name not in ctx.vector_names or token[len(prefix) :] not in COMPONENT_SUBSCRIPTS)
+            for token in tokens
+        ):
+            hit.append(name)
+    return sorted(hit)
+
 
 # Every other tool, and why a declared matrix cannot make it show a wrong result as verified. A new tool must be in exactly one
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
@@ -5414,6 +5661,7 @@ MATRIX_SAFE: dict[str, str] = {
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
+    "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
     "curve_motion": "coordinates, a metric and a potential typed by its own schema; every symbol needs a number in a numeric action (the engine refuses `value_missing`), so a matrix is never sampled as a number",
@@ -5456,6 +5704,7 @@ NONCOMMUTATIVE_AWARE_TOOLS = frozenset({"substitute", "rewrite_part"})
 MATRIX_ONLY_TOOLS = frozenset(
     {
         "sums",
+        "field_quantization",
         "analyze_lagrangian",
         "routh_reduce",
         "expand_motion",
@@ -5478,26 +5727,45 @@ def _declared_noncommutative(arguments: dict[str, Any]) -> set[str]:
     }
 
 
-def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutput | None:
+def _matrix_refusal(
+    name: str, arguments: dict[str, Any], args: BaseModel, ctx: ToolContext
+) -> ToolOutput | None:
     aware = name in NONCOMMUTATIVE_AWARE_TOOLS
     matrix_only = name in MATRIX_ONLY_TOOLS
     if not (name in SCALAR_TOOLS or aware or matrix_only) or not ctx.matrices:
         return None
-    texts = _argument_texts(arguments)
-    declared_here = _declared_noncommutative(arguments) if aware else set()
-    # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
-    # expression fields of a scalar tool and nothing else.
-    matrices_only = ctx.matrices - ctx.vector_names
-    hit = sorted(
-        n
-        for n in ctx.matrices
-        if n not in declared_here
-        and any(
-            (mentions_name if n in matrices_only else mentions_vector_name)(text, {n})
-            for field_name, text in texts
-            if n in matrices_only or not (matrix_only or field_name in _SYSTEM_FIELDS)
+    if paths := _SCALAR_TEXT_PATHS.get(name):
+        hit = _declared_text_names(paths, args, ctx)
+    else:
+        texts = _argument_texts(arguments)
+        fields, lists = _FIELD_EXPRESSIONS.get(name, ((), ()))
+        texts.extend(
+            (field, value) for field in fields if isinstance(value := arguments.get(field), str)
         )
-    )
+        for list_field in lists:
+            items = arguments.get(list_field)
+            if isinstance(items, list):
+                texts.extend((list_field, value) for value in items if isinstance(value, str))
+        if (
+            name == "stochastic_process"
+            and isinstance(isotropic := arguments.get("isotropic"), dict)
+            and isinstance(diffusivity := isotropic.get("diffusivity"), str)
+        ):
+            texts.append(("isotropic.diffusivity", diffusivity))
+        declared_here = _declared_noncommutative(arguments) if aware else set()
+        # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
+        # expression fields of a scalar tool and nothing else.
+        matrices_only = ctx.matrices - ctx.vector_names
+        hit = sorted(
+            n
+            for n in ctx.matrices
+            if n not in declared_here
+            and any(
+                (mentions_name if n in matrices_only else mentions_vector_name)(text, {n})
+                for field_name, text in texts
+                if n in matrices_only or not (matrix_only or field_name in _SYSTEM_FIELDS)
+            )
+        )
     if not hit:
         return None
     sources = "; ".join(
@@ -5576,7 +5844,11 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         return invalid
     except TypeError:
         return _error(name, "invalid arguments", "invalid_arguments", arguments_valid=False)
-    refused = _matrix_refusal(name, arguments, ctx) or _redeclare_refusal(name, args, ctx)
+    refused = (
+        _matrix_refusal(name, arguments, args, ctx)
+        or _redeclare_refusal(name, args, ctx)
+        or _lagrangian_function_refusal(name, args, ctx)
+    )
     if refused is not None:
         return refused
     try:
@@ -5719,6 +5991,7 @@ from .stat_tools import (  # noqa: E402
     StatModelArgs,
     SumsArgs,
     run_expectation,
+    run_poisson_counts,
     run_statistical_model,
     run_sums,
 )
@@ -5745,7 +6018,7 @@ TOOLS["expectation"] = Tool(
 )
 TOOLS["statistical_model"] = Tool(
     "statistical_model",
-    "Probability models derived from their density: moments (mean, variance), log-likelihood and "
+    "Probability models derived from their density: moments, moment-generating functions (mgf) with convergence domains, log-likelihood and "
     "score, the maximum-likelihood estimator (with admissibility conditions, boundary cases refused, "
     "and the optimum called global only when concavity is proved), Fisher information, and the "
     "posterior for a prior (found by matching the kernel, never from a table). Ask the USER for the "
@@ -5755,6 +6028,17 @@ TOOLS["statistical_model"] = Tool(
     "Uniform(0, theta), moments that do not exist (Cauchy) and kernels outside the known families.",
     StatModelArgs,
     run_statistical_model,
+)
+
+TOOLS["poisson_counts"] = Tool(
+    "poisson_counts",
+    "Probability-generating function (PGF) and specified probabilities P(total=n) for a weighted sum "
+    "of distinct Poisson counts. Pass all rates and positive integer weights; use symbolic rates "
+    "as given. Set dependence=independent only if the USER explicitly assumed mutual independence. "
+    "If only marginal laws are given, the tool explains why the total is generally undetermined. "
+    "A confirmed calculation holds under the stated model, never proves independence.",
+    PoissonCountsInput,
+    run_poisson_counts,
 )
 
 
@@ -5909,14 +6193,17 @@ from .inequality_tools import CheckInequalityArgs, run_check_inequality  # noqa:
 
 TOOLS["check_inequality"] = Tool(
     "check_inequality",
-    'Is ONE inequality or sign condition the user stated true on the domain THE USER stated? For "is it '
-    'positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound or a tail estimate. The domain '
-    "(an interval per variable, or a stated sign) is the user's: ask if it is missing, never choose one. Returns "
+    "Checks one inequality or sign condition the user stated, or one intact `A \\iff B` with one inequality on "
+    "each side (for example `p_0 < 0 \\iff -p_0 > 0`). Preserve the whole equivalence; do not split it or "
+    'drop either side. For "is it positive for 0 < p < 1", "does log x <= x - 1 hold for x > 0", a bound '
+    "or a tail estimate, use the same tool. The domain (an interval per variable, or a stated sign) is the "
+    "user's: ask if it is missing, never choose one. Returns "
     "proved (a symbolic proof, with its method), a counterexample (an exact rational point inside the domain "
     "where it fails, or where a strict inequality becomes an equality), or numerically supported (no violation "
     "found; evidence, not proof). A pole or a point where the expression is not real is never a counterexample. "
-    "Refuses a symbol with no stated domain, bounds that are not numbers, an equation (use check_identity), "
-    "integers and matrices.",
+    "A single inequality may use `finite_domains` with every symbol listed. Refuses an equivalence with "
+    "`finite_domains`, a chained inequality, a symbol with no stated domain, bounds that are not numbers, an "
+    "equation (use check_identity), and matrices.",
     CheckInequalityArgs,
     run_check_inequality,
 )
@@ -5958,6 +6245,9 @@ from .statmech_tools import StatMechArgs, run_statistical_mechanics  # noqa: E40
 
 TOOLS["statistical_mechanics"] = Tool(
     "statistical_mechanics",
+    "For an isentropic change of temperature with a shared energy-gap scale, or a comparison with fixed "
+    "temperature, use action scale_entropy on the explicit canonical levels. It checks entropy, changes "
+    "of temperature, and the level populations on both paths. "
     "Statistical mechanics of an explicit system in the canonical ensemble: a list of levels with "
     "degeneracies, a level family E(n) (finite or infinite), a density of states, or a separable classical "
     "Hamiltonian, optionally with N independent copies. Builds the partition function, derives free "
@@ -6014,3 +6304,7 @@ TOOLS["approximation"] = Tool(
     ApproximationArgs,
     run_approximation,
 )
+
+from .field_tools import FIELD_TOOLS  # noqa: E402
+
+TOOLS.update((tool.name, tool) for tool in FIELD_TOOLS)

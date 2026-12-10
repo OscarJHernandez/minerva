@@ -9,6 +9,18 @@ import {
 } from "./statistics-form";
 
 describe("buildStatRequest", () => {
+  it("requests a Gamma transform for one distribution without inheriting sample settings", () => {
+    const form = withFamily(blankStatForm(), "gamma");
+    form.action = "mgf";
+    form.params = { alpha: { value: "3", unknown: false }, beta: { value: "2", unknown: false } };
+    const built = buildStatRequest(form);
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.request).toMatchObject({ action: "mgf", parameters: { alpha: "3", beta: "2" } });
+    expect(built.request.sample_size).toBeUndefined();
+    expect(built.request.iid).toBeUndefined();
+  });
+
   it("builds the Gaussian maximum-likelihood request and leaves independence off until it is ticked", () => {
     const form = {
       ...blankStatForm(),

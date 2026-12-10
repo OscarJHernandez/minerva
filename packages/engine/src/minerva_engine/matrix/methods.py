@@ -190,7 +190,8 @@ def _simplified(m: sp.Matrix) -> sp.Matrix:
 
 def explicit_factor(f: Factor, explicit: dict[str, sp.Matrix]) -> sp.Matrix:
     if isinstance(f, Sym):
-        return explicit[f.name + "'" * f.deriv] ** f.power
+        matrix = explicit[f.name + "'" * f.deriv]
+        return matrix if f.power == 1 else matrix**f.power
     if isinstance(f, Frechet):
         raise NotImplementedError("a Frechet factor has no direct SymPy value")
     total = sp.zeros(*explicit[f.arg[0][0]].shape)
@@ -244,44 +245,63 @@ def _terms_eval(p: Problem, terms: Terms) -> Callable[[Env], mp.matrix]:
 
 
 # -- evaluate ---------------------------------------------------------------------------------
-def run_exp_explicit(p: Problem) -> Attempt:
+def _evaluate_explicit(p: Problem, *, exponentials: bool) -> Attempt:
+    if any(isinstance(f, Exp) for term in p.terms for f in term.factors) != exponentials:
+        return Attempt()
     names = matrices_in(p.terms)
     if not _all_explicit(names, p.explicit):
         missing = sorted(n for n in names if n not in p.explicit)
         return Attempt(
             unsupported=f"to evaluate, give the entries of every matrix (missing: {', '.join(missing)})"
         )
+    operation = "matrix exponential" if exponentials else "explicit matrix expression"
     try:
         with symbolic_budget(p):
             value = _simplified(explicit_value(p.terms, p.explicit))
     except (NotImplementedError, ValueError, sp.matrices.exceptions.MatrixError):
-        return Attempt(unsupported="SymPy could not find a closed form for this matrix exponential")
+        return Attempt(unsupported=f"SymPy could not find a closed form for this {operation}")
     except SymbolicTimeout:
-        return Attempt(
-            unsupported="SymPy did not find a closed form for this matrix exponential in time"
-        )
+        return Attempt(unsupported=f"SymPy did not find a closed form for this {operation} in time")
     count = check_equal(
         p.setup, p.ev, p.integrand, _numeric_candidate(p, value), deadline=p.deadline
     )
+    method = (
+        "exponentials by mpmath.expm at sampled parameter values (30 digits), independent of "
+        "the Jordan-form route that produced the result"
+        if exponentials
+        else "ordered matrix arithmetic by mpmath at 30 digits on the original entries and expression"
+    )
+    latex = str(to_latex(value))
     return Attempt(
         Outcome(
             "explicit",
-            str(to_latex(value)),
+            latex,
             count,
-            "exponentials by mpmath.expm at sampled parameter values (30 digits), independent of "
-            "the Jordan-form route that produced the result",
+            method,
             entries=_entries(value),
             steps=[
                 MatrixStep(
-                    method="exp_explicit",
+                    method="exp_explicit" if exponentials else "evaluate_explicit",
                     title="Evaluate with explicit entries",
                     before_latex=render_terms(p.terms),
-                    after_latex=str(to_latex(value)),
-                    note="exponentials through the Jordan form; no diagonalisability assumed",
+                    after_latex=latex,
+                    note=(
+                        "exponentials through the Jordan form; no diagonalisability assumed"
+                        if exponentials
+                        else "ordered sums and products of the given entries"
+                    ),
                 )
             ],
         )
     )
+
+
+def run_evaluate_explicit(p: Problem) -> Attempt:
+    return _evaluate_explicit(p, exponentials=False)
+
+
+def run_exp_explicit(p: Problem) -> Attempt:
+    return _evaluate_explicit(p, exponentials=True)
 
 
 # -- simplify ---------------------------------------------------------------------------------
@@ -1275,10 +1295,19 @@ def _run_frechet(p: Problem) -> Attempt:
 
 METHODS: tuple[Method, ...] = (
     Method(
+        "evaluate_explicit",
+        "Evaluate with explicit entries",
+        ("evaluate",),
+        "ordered matrix arithmetic with explicit entries",
+        "every matrix given by its entries (entries may contain symbols)",
+        "multiplication must have compatible shapes; powers require a square matrix",
+        run_evaluate_explicit,
+    ),
+    Method(
         "exp_explicit",
         "Evaluate with explicit entries",
         ("evaluate",),
-        "ordered sums and products of explicit matrices and their exponentials",
+        "an expression containing exponentials of explicit square matrices",
         "every matrix given by its entries (entries may contain symbols)",
         "SymPy must find the closed form (Jordan form); symbolic entries can fail",
         run_exp_explicit,

@@ -27,6 +27,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
+    "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
     "integral_transform": "numeric",  # the defining integral by quadrature at sampled points; with a candidate, only the user's result is checked; no symbolic zero
@@ -180,6 +181,8 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         check = "certified_enclosure"
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
+    if tool == "poisson_counts" and status == "ok":
+        check = "symbolic_zero"  # exact PGF and coefficient identities under the printed premises
     if tool == "creative_telescoping" and status == "ok":
         check = "quadrature" if data.get("outcome") == "evaluated" else "symbolic_zero"
 

@@ -42,3 +42,11 @@ and no user mathematics. Server logs hold counters, identifiers and fixed vocabu
 | `orchestrator` | step, budget or recovery decision; compare `policy` on the step |
 | `engine` / `verifier` | replay the tool; a status other than `ok` is usually the honest answer |
 | `infrastructure` | sandbox timeout or resource limit; check the queue and concurrency |
+
+## When the card is right and the physics in the reply is wrong
+
+Start with the exact sentence the researcher used or rejected. Identify the observable, frame, sign convention, and which intermediate or final expression it refers to. Join the visible card to its saved trace step by card ID. Inspect the arguments as read, the result, its conditions, and the compact text sent back to the model. Compare these with the independent reference before reading the other build's reply. A correct number can have the wrong physical name. A signed component can be negative while the prose says it points forward.
+
+In the private paired-pilot review, an optional `interpretations` list records these findings. Each entry supplies the `trace_id` of a checked visible card, an exact `excerpt` from the saved assistant text and a reviewer `assessment` of `consistent`, `contradicted`, or `outside_scope`. Use the review rationale to explain the physical argument. The report validates the links and counts replies with at least one finding of each kind. The denominator is `interpretation_reviewed_replies`. An unannotated old run is unassessed. An assessment of one sentence does not certify the other sentences. Store these reviews with the private transcripts.
+
+A trace replay tests the tool path on recorded model replies. A fresh chat on the same question tests the current model's explanation. A frozen question from a new book tests transfer. Keep all three results distinct. For aggregate observability, a trace viewer can index the model digest, build, operation, status, latencies, and reviewed outcomes. The independent physical reference and sentence-level assessment still have to come from the research evaluation.

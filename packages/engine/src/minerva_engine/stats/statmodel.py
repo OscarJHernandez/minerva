@@ -18,7 +18,7 @@ from ..errors import LimitError, MinervaMathError, ParseError, RangeNotProvable,
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
-from . import fisher, mle, posterior
+from . import fisher, generating, mle, posterior
 from . import moments as mom
 from .domain import DESCRIPTIONS, decide
 from .families import FAMILIES
@@ -131,7 +131,7 @@ def read_model(data: StatModelInput, limits: Limits) -> Reading:
             )
         )
     reading = Reading(family, params, exprs, conditions)
-    if data.action != "moments":
+    if data.action not in ("moments", "mgf"):
         # the one validated reader of the count and the data, before any computation
         reading.count = read_count(data, reading, limits)
     return reading
@@ -144,6 +144,8 @@ def stat_model(data: StatModelInput, limits: Limits) -> StatModelResult:
         reading = read_model(data, limits)
         if data.action == "moments":
             result = _moments(data, reading, deadline)
+        elif data.action == "mgf":
+            result = generating.generating_function(data, reading)
         elif data.action == "log_likelihood":
             result = mle.run_log_likelihood(data, reading, limits, deadline)
         elif data.action == "score":

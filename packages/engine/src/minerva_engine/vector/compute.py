@@ -19,18 +19,21 @@ from ..models import Limits, Status
 from .algebra import exact_zero, regularise
 from .context import MAX_OPERATOR_DEPTH, SEED, Refused, build_context, tidy, time_budget
 from .coordinates import SYSTEMS, System, get_system, source_in_target
-from .expressions import depth_of_operators, kind_of
+from .expressions import Cross, depth_of_operators, kind_of
 from .lower import Lowered, Lowering, Undeclared, Vec
 from .models import (
     STEP_ACTIONS,
     VectorDiagnostics,
     VectorInput,
+    VectorIntermediate,
     VectorResult,
     VectorStage,
 )
-from .numeric import verify_conversion, verify_jacobian, verify_result
+from .numeric import MIN_NUMERIC_SECONDS, verify_conversion, verify_jacobian, verify_result
 from .parse import parse_vector_latex, parse_vector_text
 from .printing import vector_latex
+
+MAX_INTERMEDIATE_COMPONENT_OPS = 12
 
 GENERAL_CONVENTIONS = (
     "Fields and constants are real-valued when sampled; coordinates are real.",
@@ -305,6 +308,65 @@ def _run(
 
     _present(inp, low, system, kind, comps, expr, denominators, result, diag)
     _point_source_note(low, system, expr, kind, result)
+    if inp.action == "evaluate" and isinstance(expr, Cross):
+        # The main evaluation can reserve a numeric floor. Optional reporting must also
+        # fit inside short sandbox timeouts, with time left to send the accepted result.
+        optional_deadline = min(deadline, started + 0.8 * limits.timeout_seconds)
+        _cross_operands(low, system, expr, denominators, result, optional_deadline)
+
+
+def _cross_operands(
+    low: Lowering,
+    system: System,
+    expr: Cross,
+    denominators: list[sp.Expr],
+    result: VectorResult,
+    deadline: float,
+) -> None:
+    """Independently check direct inner crosses of named explicit vectors, at most two."""
+    for inner in dict.fromkeys(expr.args):
+        if time.monotonic() + MIN_NUMERIC_SECONDS >= deadline:
+            break
+        if not isinstance(inner, Cross):
+            continue
+        if not all(
+            isinstance(arg, sp.Symbol)
+            and arg.name in low.declared
+            and _small_explicit_vector(low.declared[arg.name].explicit)
+            for arg in inner.args
+        ):
+            continue
+        components = [_tidy(component) for component in low.lower(inner)]
+        if time.monotonic() + MIN_NUMERIC_SECONDS >= deadline:
+            break
+        verification = verify_result(
+            low,
+            inner,
+            components,
+            True,
+            seed=SEED,
+            deadline=deadline,
+            depth=depth_of_operators(inner),
+        )
+        if verification.numeric_passed:
+            restrictions, complete = _restrictions(system, denominators, components, low)
+            result.intermediates.append(
+                VectorIntermediate(
+                    input_latex=vector_latex(inner),
+                    result_latex=_vector_latex(system, components, low),
+                    restrictions_latex=restrictions,
+                    restrictions_complete=complete,
+                    points_agreed=verification.points_agreed,
+                )
+            )
+
+
+def _small_explicit_vector(components: tuple[sp.Expr, ...] | None) -> bool:
+    # Optional reporting must not spend the main evaluation's timeout on another large simplification.
+    return (
+        components is not None
+        and sum(c.count_ops() for c in components) <= MAX_INTERMEDIATE_COMPONENT_OPS
+    )
 
 
 def _point_source_note(

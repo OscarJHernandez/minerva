@@ -81,21 +81,34 @@ class Partial(BaseModel):
 
 
 class StatMechArgs(BaseModel):
-    action: Literal["analyze", "partition", "derive", "expectation", "evaluate", "approximate"] = (
-        Field(
-            default="partition",
-            description="analyze: which methods apply and which Minerva implements. partition: the "
-            "partition function (and level probabilities). derive: Z, lnZ, F, U, S, Var_E and partial "
-            "derivatives with a held-fixed set (heat capacity, pressure, susceptibility ...). expectation: "
-            "moments, variance, cumulants of the energy or of an observable given per level. evaluate: "
-            "numbers; it needs values only the USER can give, so it works through the card. approximate: one "
-            "of the methods in `method`, each reporting its assumptions, expansion parameter, order, "
-            "validity and a measured error; an approximation is never an identity.",
-        )
+    action: Literal[
+        "scale_entropy", "analyze", "partition", "derive", "expectation", "evaluate", "approximate"
+    ] = Field(
+        default="partition",
+        description="scale_entropy: use for reversible adiabatic temperature changes or a comparison "
+        "with fixed-temperature paths when the canonical energy gaps share a positive scale. It returns "
+        "the entropy and populations as well as independently checked temperature scaling and zero-scale "
+        "limits. Set energy_scale; do not use derive for this path comparison. "
+        "analyze: which methods apply and which Minerva implements. partition: the "
+        "partition function (and level probabilities). derive: Z, lnZ, F, U, S, Var_E and partial "
+        "derivatives with a held-fixed set (heat capacity, pressure, susceptibility ...). expectation: "
+        "moments, variance, cumulants of the energy or of an observable given per level. evaluate: "
+        "numbers; it needs values only the USER can give, so it works through the card. approximate: one "
+        "of the methods in `method`, each reporting its assumptions, expansion parameter, order, "
+        "validity and a measured error; an approximation is never an identity.",
+    )
+    energy_scale: str | None = Field(
+        default=None,
+        max_length=32,
+        description="scale_entropy only: the named parameter (for example B) that scales every level gap. "
+        "This field declares that parameter; state its positive domain in assumptions. Give a one-system spectrum; "
+        "the entropy adds over a fixed number of independent systems.",
     )
     system: AgentSystem = Field(
-        description="levels: explicit energies and degeneracies (with optional observables per "
-        "level). level_family: E(n), g(n) over an integer index, finite or infinite (oo). "
+        description="Use plain text syntax for energies and other expressions: write explicit multiplication "
+        "with *, and Greek symbol names without a backslash. levels: explicit energies and degeneracies "
+        "(with optional observables per level). level_family: E(n), g(n) over an integer index, finite "
+        "or infinite (oo). "
         "density_of_states: rho(En) over [lower, upper]; call the energy En, because E means Euler's "
         "number in text syntax. classical: a separable Hamiltonian over phase space. quantum: an "
         "explicit Hermitian matrix H (at most 4x4) and optional operator matrices; they are never "
@@ -191,6 +204,7 @@ def build_request(args: StatMechArgs, answers: dict[str, Any]) -> StatMechInput:
         parameters=args.parameters,
         assumptions=args.assumptions,
         action=args.action,
+        energy_scale=args.energy_scale,
         quantities=list(args.quantities),
         partials=[p.model_dump() for p in args.partials],
         observable=args.observable,
@@ -215,6 +229,10 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
     request = build_request(args, answers)
     result = ctx.engine.statmech(request)
     lines = [_head(result) + result.message]
+    if result.action == "scale_entropy" and result.verification.passed:
+        lines.append(
+            "Checked results for the ideal equilibrium spectrum on the two separate paths:"
+        )
     for q in result.quantities:
         checks = ", ".join(
             f"{c.name}:{'ok' if c.passed else 'undecided' if c.passed is None else 'FAILED'}"
@@ -222,6 +240,17 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
         fixed = f"; held fixed: {', '.join(q.held_fixed)}" if q.held_fixed else ""
         lines.append(f"{q.name} [{q.result_kind}] = {q.text}{fixed} (checks: {checks})")
+    for row in result.level_probabilities:
+        line = (
+            f"Level {row.level}, energy ${row.energy_latex}$, degeneracy ${row.degeneracy_latex}$: "
+            f"checked probability ${row.probability_latex}$"
+        )
+        if row.fixed_temperature_zero_scale_latex is not None:
+            line += (
+                "; unchanged on the fixed-entropy path, and tends to "
+                f"${row.fixed_temperature_zero_scale_latex}$ at fixed positive temperature as scale tends to zero"
+            )
+        lines.append(line)
     for c in result.conditions:
         lines.append(
             f"condition [{'established' if c.established else 'NOT established'}]: {c.how}"
@@ -250,6 +279,12 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
     inputs = [{"input_latex": s.latex} for s in result.steps if s.name == "levels" and s.latex]
     known: list[str] = [q.latex for q in result.quantities if q.latex]
+    known += [row.probability_latex for row in result.level_probabilities]
+    known += [
+        row.fixed_temperature_zero_scale_latex
+        for row in result.level_probabilities
+        if row.fixed_temperature_zero_scale_latex is not None
+    ]
     # the levels step is the user's own input: the classifier turns it into a quoted, not verified, formula
     known += [s.latex for s in result.steps if s.latex]
     card = Card(

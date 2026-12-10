@@ -11,11 +11,12 @@ from typing import Any
 import pytest
 from minerva_api.agent.evaluation.cases import load_suite
 from minerva_api.agent.evaluation.runner import run_case
-from minerva_api.agent.loop import AgentLimits, latest_result_ids
+from minerva_api.agent.loop import AgentLimits, TurnInfo, latest_result_ids, run_agent
 from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.routing import (
     RouteContext,
     declared_matrix_sizes,
+    explicit_row_column,
     followup_reuse,
     lagrangian_followup,
     matrix_simplify,
@@ -23,7 +24,7 @@ from minerva_api.agent.routing import (
     plan_route,
     single_symbol,
 )
-from minerva_api.agent.tools import ToolContext
+from minerva_api.agent.tools import ToolContext, execute
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
@@ -176,6 +177,63 @@ def test_ode_analyze_reads_an_equation_with_a_derivative_of_an_applied_function(
 )
 def test_ode_analyze_leaves_everything_else_to_the_model(message: str) -> None:
     assert ode_analyze(message) is None
+
+
+ROW = r"\begin{bmatrix} \sqrt{2} & -\frac{3}{2} \end{bmatrix}"
+COLUMN = r"\begin{pmatrix} 2 \\ 4 \end{pmatrix}"
+
+
+@pytest.mark.parametrize("separator", ["", r"\cdot", r"\times"])
+def test_explicit_row_column_keeps_all_entries_and_shapes(ctx: ToolContext, separator: str) -> None:
+    route = plan_route(f"Evaluate the matrix product ${ROW} {separator} {COLUMN}$.")
+    assert route is not None and route.reason == "explicit_row_column"
+    assert route.arguments["matrices"] == [
+        {"name": "A", "entries": [[r"\sqrt{2}", r"-\frac{3}{2}"]]},
+        {"name": "B", "entries": [["2"], ["4"]]},
+    ]
+    out = execute(route.tool, route.arguments, ctx)
+    assert out.status == "ok" and out.evidence and out.evidence.accepted
+    assert out.card.data["result"]["result_entries"] == [["-6 + 2*sqrt(2)"]]
+
+
+def test_explicit_row_column_runs_the_verified_tool_through_the_chat_loop(ctx: ToolContext) -> None:
+    async def events() -> list[dict[str, Any]]:
+        prompt = f"Multiply ${ROW} {COLUMN}$."
+        history = [{"role": "user", "content": prompt}]
+        return [
+            event
+            async for event in run_agent(
+                ReplayLLM([say("See the checked product.")]),
+                history,
+                ctx,
+                FAST,
+                info=TurnInfo(routing=True),
+            )
+        ]
+
+    emitted = asyncio.run(events())
+    message = next(event["data"] for event in emitted if event["event"] == "message")
+    trace = message["trace"]
+    assert trace[0]["name"] == "matrix_calculus" and trace[0]["routed"]
+    assert trace[0]["evidence"]["accepted"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Evaluate the matrix product.",
+        f"${ROW} {COLUMN}$",
+        f"Evaluate ${COLUMN} {ROW}$.",
+        f"Evaluate ${ROW} {COLUMN.replace('4', 'x')}$.",
+        f"Evaluate ${ROW} {COLUMN.replace('4', '4 & 3')}$.",
+        f"Evaluate ${ROW} {COLUMN.replace('4', '')}$.",
+        f"Evaluate ${ROW} + {COLUMN}$.",
+        f"Evaluate ${ROW} {COLUMN}$ and then square it.",
+        f"Evaluate ${ROW} {COLUMN}$ if these assumptions hold.",
+    ],
+)
+def test_explicit_row_column_leaves_ambiguous_or_compound_requests_to_the_model(text: str) -> None:
+    assert explicit_row_column(text) is None
 
 
 # ----------------------------------------------------------------------------------- matrix_simplify

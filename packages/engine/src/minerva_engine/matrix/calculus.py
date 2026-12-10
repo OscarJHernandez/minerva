@@ -191,6 +191,7 @@ def _refuse_matrix_notation(data: MatrixCalculusInput) -> None:
 
 # -- diagnostics ------------------------------------------------------------------------------
 VERIFICATION_IDS = {
+    "evaluate_explicit": "matrix_arithmetic_samples",
     "exp_explicit": "expm_samples",
     "exp_merge_commuting": "expm_samples+series",
     "exp_derivative": "central_difference+series",

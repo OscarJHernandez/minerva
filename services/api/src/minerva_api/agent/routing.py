@@ -13,7 +13,7 @@ model plans; no rule fills in a variable, bound, size or assumption the user did
 Rules (`RULES`): `lagrangian_equations`; `followup_reuse` ("differentiate that result": `@rN` of the one
 result the previous turn produced); `ode_analyze` (one equation with a derivative of an applied function:
 classification only, solving stays the user's choice); `lagrangian_followup` ("what is conserved?" after one
-analysed Lagrangian); `matrix_simplify` (a formula over matrices the user declared as n x n); `explicit_operation` (one imperative sentence: simplify, differentiate,
+analysed Lagrangian); `explicit_row_column` (one fully specified numeric product); `matrix_simplify` (a formula over matrices the user declared as n x n); `explicit_operation` (one imperative sentence: simplify, differentiate,
 Taylor series or antiderivative of one formula, every argument written in it). Each is a pure function of the message and a `RouteContext`.
 """
 
@@ -25,8 +25,10 @@ from dataclasses import dataclass, field
 
 from minerva_engine.notation.derivatives import spelled_derivatives
 
+from .decay_route import read_decay_request
 from .mathinput import strip_assignment
 from .segments import split_segments
+from .statmech_route import read_bounded_levels
 
 MAX_COORDINATES = 8
 
@@ -416,6 +418,58 @@ def ode_analyze(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
     )
 
 
+# --- explicit numeric row times column -----------------------------------------------------------
+_ROW_COLUMN_REQUEST = re.compile(
+    r"(?:please\s+)?(?:(?:evaluate|compute)(?:\s+the\s+matrix\s+product)?|multiply)\s*[.?!]?",
+    re.IGNORECASE,
+)
+_EXPLICIT_MATRIX = re.compile(
+    r"\\begin\{(?P<env>bmatrix|pmatrix|matrix)\}(?P<cells>.*?)\\end\{(?P=env)\}",
+    re.DOTALL,
+)
+_NUMERIC_MATRIX_CELL = re.compile(
+    r"[+-]?(?:\d+(?:\.\d+)?|\\sqrt\{\d+\}|\\frac\{\d+\}\{(?:[1-9]\d*|\\sqrt\{[1-9]\d*\})\})"
+)
+
+
+def explicit_row_column(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """Evaluate one explicitly written numeric row times column, with no change to the entries."""
+    formulas, words = _split(text)
+    if len(formulas) != 1 or not _ROW_COLUMN_REQUEST.fullmatch(words.strip()):
+        return None
+    formula = formulas[0].strip()
+    if len(formula) > 1000:
+        return None
+    matrices = list(_EXPLICIT_MATRIX.finditer(formula))
+    if len(matrices) != 2:
+        return None
+    left, right = matrices
+    if (
+        formula[: left.start()].strip()
+        or formula[right.end() :].strip()
+        or formula[left.end() : right.start()].strip() not in ("", r"\cdot", r"\times")
+    ):
+        return None
+    row = [cell.strip() for cell in left["cells"].split("&")]
+    column = [cell.strip() for cell in right["cells"].split(r"\\")]
+    if not 1 <= len(row) == len(column) <= 8 or not all(
+        _NUMERIC_MATRIX_CELL.fullmatch(cell) for cell in (*row, *column)
+    ):
+        return None
+    return Route(
+        "matrix_calculus",
+        {
+            "action": "evaluate",
+            "latex": "A B",
+            "matrices": [
+                {"name": "A", "entries": [row]},
+                {"name": "B", "entries": [[cell] for cell in column]},
+            ],
+        },
+        reason="explicit_row_column",
+    )
+
+
 # --- matrix_simplify: a formula over matrices the user declared as n x n ---------------------------------
 _MATRIX_DECLARATION = re.compile(
     r"\b((?:[A-Z])(?:\s*(?:,|and|&)\s*[A-Z])*)\s+(?:are|is|be)\s+(?:both\s+)?(\d+)\s*(?:x|\u00d7|by)\s*(\d+)\s+matri(?:x|ces)\b"
@@ -528,12 +582,319 @@ def lagrangian_followup(text: str, context: RouteContext = NO_CONTEXT) -> Route 
     return Route("find_conserved_quantities", arguments, reason="lagrangian_followup")
 
 
+# A free scalar position-space kernel needs both a closed physical declaration and a direct request.
+_SCALAR_WORD = r"(?:free|real|massless|scalar|field|canonically|normalized|bare|neutral)"
+_SCALAR_DECLARATION = re.compile(rf"\b{_SCALAR_WORD}(?:[\s,-]+{_SCALAR_WORD})*\b")
+_POSITION_OBSERVABLE = r"anti[- ]?commutator|commutator|wightman|time[- ]ordered|retarded|advanced"
+_KERNEL_OBSERVABLE = re.compile(rf"\b(?:{_POSITION_OBSERVABLE})\b")
+_KERNEL_REQUEST = re.compile(
+    r"(?:^|,)\s*(?:(?:and then|then|please|can you|could you|would you)\s+)?"
+    r"(?:derive|compute|calculate|obtain|find|give|work out)\s+"
+    r"(?:(?:me|the|a|position[- ]space|coordinate[- ]space|canonical|canonically normalized|"
+    r"free|real|massless|scalar|field|vacuum|two[- ]point|distributional)\s+){0,12}"
+    rf"(?P<observable>{_POSITION_OBSERVABLE})\b"
+)
+_KERNEL_CONFLICT = re.compile(
+    r"\b(?:not|never|don't|shouldn't|avoid|exclude|except|compare|contrast|versus|vs|whether|"
+    r"interact\w*|perturb\w*|coupl\w*|thermal|temperature|curved|rindler|noncanonical|"
+    r"cavity|lattice|wick rotate|euclidean|gauge|photon|electromagnetic|fermion|"
+    r"momentum[- ]space|fourier[- ]mode|massive|half[- ]normalized|rescale|"
+    r"quote|mentions?|wording)\b"
+)
+_KERNEL_ALTERNATIVE = re.compile(r"\b(?:or|rather than|instead|without|half)\b")
+_KERNEL_NORMALIZATION = re.compile(r"\b(?:canonically[- ]normalized|canonical[- ]normalization)\b")
+_KERNEL_DIMENSION = re.compile(r"\b([0-9]+)\s*\+\s*([0-9]+)\b(?:[- ]dimensional)?")
+_OTHER_DIMENSION = re.compile(
+    r"\b(?!four\b|4\b)(?:one|two|three|five|six|seven|eight|nine|ten|[0-9]+)"
+    r"[- ](?:space[- ]?time\s+)?dimensions?\b"
+)
+_KERNEL_SIGNATURE = re.compile(r"(?<![+-])([+-])\s*,?\s*([+-])\s*,?\s*([+-])\s*,?\s*([+-])(?![+-])")
+_SIGNATURE_DECLARATION = re.compile(
+    rf"\b(?:metric(?:\s+signature)?|signature)\s*(?:is\s+|[:=]\s*)?\(?\s*{_KERNEL_SIGNATURE.pattern}"
+)
+_NATURAL_UNITS = re.compile(
+    r"(?<!\w)(?:hbar\s*=\s*c|c\s*=\s*hbar)\s*=\s*1(?![\w/]|\.[0-9])"
+    r"|(?<!\w)hbar\s*=\s*1(?![\w/]|\.[0-9])\s*(?:,|and)\s*c\s*=\s*1(?![\w/]|\.[0-9])"
+    r"|(?<!\w)c\s*=\s*1(?![\w/]|\.[0-9])\s*(?:,|and)\s*hbar\s*=\s*1(?![\w/]|\.[0-9])"
+)
+_MASS_VALUE = re.compile(r"\b(?:m|mass)\s*=\s*([+-]?(?:[0-9]+(?:[./][0-9]+)?|[a-z]\w*))")
+_UNIT_VALUE = re.compile(r"\b(?:hbar|c)\s*=\s*([+-]?[0-9]+(?:[./][0-9]+)?)")
+_KERNEL_POSITION = re.compile(r"\b(?:position|coordinate)[- ]space\b")
+_KERNEL_SEPARATION = re.compile(r"\bseparation\s+([a-z])\s*=\s*([a-z])\s*-\s*([a-z])\b")
+_KERNEL_SENTENCES = re.compile(r"[.!?;\n]+")
+_OBSERVABLE_NAME = {
+    "anticommutator": "anticommutator",
+    "commutator": "commutator",
+    "wightman": "wightman",
+    "timeordered": "time_ordered",
+    "retarded": "retarded",
+    "advanced": "advanced",
+}
+
+
+_KERNEL_WORDS = frozenset(
+    """
+    a about according after along also an and any are as ask assume at bare be before calculate
+    can canonical canonically check checked compute consider coordinate could define derive
+    describe distinguish does explain explicitly field find flat for form free from give ground
+    how i identify if in is it its kernel massless me metric minkowski neutral normalization
+    normalized obtain of on one operator our out please position possible propagator real
+    relative report requested scalar separation show signature spacetime specify state stated
+    step take tensor that the then this to tool tools two under use vacuum verification verify
+    want wave what where with work would you
+    """.split()  # noqa: SIM905 - keep this closed vocabulary compact
+)
+_KERNEL_AUXILIARY_WORDS = frozenset(
+    """
+    able advanced agrees algebra analytical analytically annihilate annihilates anti
+    anticommutator available branch branches can cannot carries commutator cone consistent
+    contact convention conventions covariant delta demonstrate difference direct distribution
+    distributional equation establish establishes explicit fixing fourier function general
+    global gordon homogeneous instead integral klein light limit minus mode modes no ordered
+    ordering point points prescription principal regular retarded separately shell sign sine
+    spatial structure symbolic term terms test they time transform value vanishes verify
+    wightman zero
+    """.split()  # noqa: SIM905 - keep this closed vocabulary compact
+)
+_FOUR_DIMENSIONAL = re.compile(r"\b(?:four|4)[- ]dimensional\b")
+_PHOTON_CONFLICT = re.compile(
+    r"\b(?:not|never|don't|shouldn't|avoid|exclude|except|compare|contrast|versus|vs|whether|"
+    r"interact\w*|perturb\w*|massive|proca|coulomb|landau|axial|temporal|"
+    r"non[- ]?covariant|thermal|temperature|curved|euclidean|retarded|advanced|"
+    r"momentum[- ]space|position[- ]space|off[- ]shell|quote|mentions?|wording)\b"
+)
+_FREE_PHOTON = re.compile(
+    r"\bfree\s+(?:electromagnetic(?:\s+(?:potential|field))|photon(?:\s+field)?)\b"
+)
+_PHOTON_INDEX = r"(?:mu|nu|alpha|beta|rho|sigma|[a-z])"
+_UPPER_PHOTON_INDEX = rf"A\s*\^\s*(?:\{{\s*({_PHOTON_INDEX})\s*\}}|({_PHOTON_INDEX}))"
+_PHOTON_COMMUTATOR = re.compile(
+    rf"\[\s*{_UPPER_PHOTON_INDEX}\s*\(\s*([a-z])\s*\)\s*,\s*"
+    rf"{_UPPER_PHOTON_INDEX}\s*\(\s*([a-z])\s*\)\s*\]"
+)
+_SCALAR_COMMUTATOR = re.compile(
+    r"\[\s*phi\s*\(\s*([a-z])\s*\)\s*,\s*phi\s*\(\s*([a-z])\s*\)\s*\]"
+    r"\s*=\s*([+-]?)\s*i\s*(Delta|[A-Z])\s*\(\s*([a-z])\s*-\s*([a-z])\s*\)"
+    r"(?!\s*[+*/=-])"
+)
+_PHOTON_REQUEST = re.compile(
+    r"(?:^|,)\s*(?:(?:please|can you|could you|would you)\s+)?"
+    r"(?:derive|compute|calculate|obtain|find|give|work out)"
+    r"\s+(?:(?:the|photon|potential|commutator)\s+){0,4}$",
+    re.IGNORECASE,
+)
+_PHOTON_RELATIVE = re.compile(
+    r"^\s*(?:relative to|in terms of|using)\s+(?:(?:this|the)\s+)?"
+    r"(?P<target>Delta|[A-Z]|(?:massless\s+)?scalar\s+commutator)\b"
+)
+_PHOTON_WORDS = frozenset(
+    """
+    abelian assumptions bleuler contraction electromagnetic feynman gauge gupta indices lorenz
+    multiplier ordered photon potential quantization quantize quantized scalar spacetime upper
+    """.split()  # noqa: SIM905 - keep this closed vocabulary compact
+)
+
+
+def _kernel_first_question(text: str, context: RouteContext) -> bool:
+    # Only self-contained requests, with no inherited physics to reconcile.
+    if context.results or context.latest or context.previous_calls:
+        return False
+    if tuple(context.user_messages) not in ((), (text,)):
+        return False
+    return (
+        re.search(r"\b(?:if(?! possible\b)|were|would be|suppose|pretend)\b", text, re.IGNORECASE)
+        is None
+    )
+
+
+def _kernel_spelling(text: str) -> str:
+    return text.translate({0x2212: "-", 0x2013: "-", 0x2019: "'", 0x210F: "hbar", 0x0127: "hbar"})
+
+
+def _known_kernel_words(text: str, extra: frozenset[str] = frozenset()) -> bool:
+    # A specific unrecognized premise should send the whole request to the model.
+    return re.search(r"[^\w\s.,;:!?()-]|(?<!\w)-|-(?!\w)", text) is None and set(
+        re.findall(r"\w+", text)
+    ) <= (_KERNEL_WORDS | _KERNEL_AUXILIARY_WORDS | extra)
+
+
+def _standard_kernel_signature(text: str) -> bool:
+    return bool(_SIGNATURE_DECLARATION.search(text)) and set(_KERNEL_SIGNATURE.findall(text)) == {
+        ("+", "-", "-", "-")
+    }
+
+
+def free_scalar_position_kernel(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """Route one explicit position-space request for a canonically normalized massless vacuum scalar."""
+    if not _kernel_first_question(text, context):
+        return None
+    plain = _kernel_spelling(text).casefold()
+    if _KERNEL_CONFLICT.search(plain):
+        return None
+    requests = [
+        (sentence, match)
+        for sentence in _KERNEL_SENTENCES.split(plain)
+        for match in _KERNEL_REQUEST.finditer(sentence)
+    ]
+    if len(requests) != 1 or len(_KERNEL_OBSERVABLE.findall(plain)) != 1:
+        return None
+    sentence, request = requests[0]
+    if _KERNEL_ALTERNATIVE.search(sentence):
+        return None
+    separation = _KERNEL_SEPARATION.search(sentence)
+    if not _KERNEL_POSITION.search(sentence) and (
+        separation is None or len(set(separation.groups())) != 3
+    ):
+        return None
+    if not any(
+        {"free", "real", "massless", "scalar"}.issubset(re.findall(r"\w+", item.group()))
+        for item in _SCALAR_DECLARATION.finditer(plain)
+    ):
+        return None
+    dimensions = _KERNEL_DIMENSION.findall(plain)
+    if (
+        not re.search(r"\bminkowski\b", plain)
+        or not re.search(r"\bvacuum\b", plain)
+        or not _KERNEL_NORMALIZATION.search(plain)
+        or (dimensions and set(dimensions) != {("3", "1")})
+        or (not dimensions and not _FOUR_DIMENSIONAL.search(plain))
+        or _OTHER_DIMENSION.search(plain)
+    ):
+        return None
+    if (
+        not _standard_kernel_signature(plain)
+        or not _NATURAL_UNITS.search(plain)
+        or any(value != "1" for value in _UNIT_VALUE.findall(plain))
+        or any(value != "0" for value in _MASS_VALUE.findall(plain))
+    ):
+        return None
+    remaining = _SIGNATURE_DECLARATION.sub(" ", plain)
+    for notation in (
+        _KERNEL_POSITION,
+        _KERNEL_SEPARATION,
+        _KERNEL_DIMENSION,
+        _FOUR_DIMENSIONAL,
+        _NATURAL_UNITS,
+        _MASS_VALUE,
+    ):
+        remaining = notation.sub(" ", remaining)
+    remaining = re.sub(
+        r"\bsymbolic or distribution tools\b", "symbolic and distribution tools", remaining
+    )
+    if not _known_kernel_words(remaining, frozenset({"dimensional"})):
+        return None
+    observable = _OBSERVABLE_NAME[request.group("observable").replace("-", "").replace(" ", "")]
+    return Route(
+        "free_field_kernel",
+        {
+            "field": "scalar",
+            "observable": observable,
+            "mass": "0",
+            "representation": "position_integral",
+        },
+        reason="free_scalar_position_kernel",
+    )
+
+
+def photon_scalar_commutator(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """Relative Feynman-gauge potential commutator with explicit upper indices and scalar sign."""
+    if not _kernel_first_question(text, context):
+        return None
+    syntax = _kernel_spelling(text).translate(
+        {
+            0x03BC: "mu",
+            0x03BD: "nu",
+            0x03B1: "alpha",
+            0x03B2: "beta",
+            0x03C6: "phi",
+            0x03D5: "phi",
+            0x0394: "Delta",
+        }
+    )
+    syntax = re.sub(r"\\(?:left|right|bigl|bigr|Bigl|Bigr)\b|\$|\\[()]", "", syntax)
+    syntax = re.sub(r"\\(?=mu\b|nu\b|alpha\b|beta\b|rho\b|sigma\b|phi\b|Delta\b)", "", syntax)
+    syntax = syntax.replace(r"\mathrm{i}", "i")
+    plain = syntax.casefold()
+    if (
+        _PHOTON_CONFLICT.search(plain)
+        or set(_KERNEL_OBSERVABLE.findall(plain)) != {"commutator"}
+        or not _FREE_PHOTON.search(plain)
+        or not re.search(r"\bcovariant\b", plain)
+        or not re.search(r"\bfeynman[- ]gauge\b", plain)
+        or not _standard_kernel_signature(plain)
+        or not re.search(r"\bmassless\s+(?:real\s+)?scalar\s+commutator\b", plain)
+        or any(value != "0" for value in _MASS_VALUE.findall(plain))
+        or re.search(r"\bA\s*_", syntax)
+    ):
+        return None
+    photon_matches = list(_PHOTON_COMMUTATOR.finditer(syntax))
+    scalar_matches = list(_SCALAR_COMMUTATOR.finditer(syntax))
+    if len(photon_matches) != 1 or len(scalar_matches) != 1:
+        return None
+    photon, scalar = photon_matches[0], scalar_matches[0]
+    first_braced, first, x, second_braced, second, y = photon.groups()
+    sx, sy, sign, kernel, lx, ly = scalar.groups()
+    if sign == "-" or x == y or (first_braced or first) == (second_braced or second):
+        return None
+    if (sx, sy, lx, ly) != (x, y, x, y):
+        return None
+    before = _KERNEL_SENTENCES.split(syntax[: photon.start()])[-1]
+    relative = _PHOTON_RELATIVE.match(syntax[photon.end() :])
+    if not _PHOTON_REQUEST.search(before) or relative is None:
+        return None
+    target = relative.group("target")
+    if target != kernel and not target.endswith("scalar commutator"):
+        return None
+    remaining = _SCALAR_COMMUTATOR.sub(" ", _PHOTON_COMMUTATOR.sub(" ", syntax)).casefold()
+    remaining = _SIGNATURE_DECLARATION.sub(" ", remaining)
+    remaining = _MASS_VALUE.sub(" ", remaining)
+    remaining = _NATURAL_UNITS.sub(" ", remaining)
+    if not _known_kernel_words(remaining, _PHOTON_WORDS | {kernel.casefold()}):
+        return None
+    return Route(
+        "free_field_kernel",
+        {
+            "field": "photon",
+            "observable": "commutator",
+            "mass": "0",
+            "gauge_parameter": "1",
+            "representation": "relative_to_scalar",
+        },
+        reason="photon_scalar_commutator",
+    )
+
+
+def two_body_decay(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    if context.results or context.latest or context.previous_calls:
+        return None
+    if tuple(context.user_messages) not in ((), (text,)):
+        return None
+    if (request := read_decay_request(text)) is None:
+        return None
+    return Route("evaluate_numeric", request.arguments(), reason="two_body_decay")
+
+
+def bounded_canonical_levels(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    if context.results or context.latest or context.previous_calls:
+        return None
+    if tuple(context.user_messages) not in ((), (text,)):
+        return None
+    if (request := read_bounded_levels(text)) is None:
+        return None
+    return Route("statistical_mechanics", request.arguments(), reason="bounded_canonical_levels")
+
+
 RULES: tuple[Rule, ...] = (
     lagrangian_equations,
     followup_reuse,
     lagrangian_followup,
     ode_analyze,
+    explicit_row_column,
     matrix_simplify,
+    free_scalar_position_kernel,
+    photon_scalar_commutator,
+    two_body_decay,
+    bounded_canonical_levels,
     explicit_operation,  # last: the specific rules above read the same sentences with more context
 )
 

@@ -73,6 +73,53 @@ def test_every_displayed_quantity_has_independent_numeric_evidence() -> None:
     assert "not a proof" in r.verification.note
 
 
+def test_probability_rows_preserve_input_order_and_degenerate_weights() -> None:
+    levels = [(5, 2), (0, 3), (2, 4)]
+    result = run(
+        action="partition",
+        system={
+            "kind": "levels",
+            "levels": [{"energy": str(e), "degeneracy": str(g)} for e, g in levels],
+        },
+    )
+    assert result.status is Status.OK and result.verification.passed
+    beta = 0.3
+    weights = [g * math.exp(-beta * e) for e, g in levels]
+    for i, (row, (energy, degeneracy), weight) in enumerate(
+        zip(result.level_probabilities, levels, weights, strict=True), 1
+    ):
+        assert (row.level, row.energy_latex, row.degeneracy_latex) == (
+            i,
+            str(energy),
+            str(degeneracy),
+        )
+        symbol = sp.Symbol("beta")
+        value = sp.sympify(row.probability_text, locals={"beta": symbol}).subs(symbol, beta)
+        assert float(value) == pytest.approx(weight / sum(weights))
+    quantity = next(q for q in result.quantities if q.name == "probabilities")
+    assert {check.subject for check in quantity.checks if check.passed} == {
+        "P_1",
+        "P_2",
+        "P_3",
+        "P",
+    }
+
+
+def test_reversing_probabilities_withholds_the_rows_even_when_they_still_sum_to_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    initialize = canonical.Canonical.__init__
+
+    def swapped(self, problem):
+        initialize(self, problem)
+        self.probabilities.reverse()
+
+    monkeypatch.setattr(canonical.Canonical, "__init__", swapped)
+    result = two_level(action="partition")
+    assert result.status is Status.NOT_VERIFIED
+    assert result.level_probabilities == [] and result.quantities == []
+
+
 def test_heat_capacity_is_a_derivative_with_the_other_variables_held_fixed() -> None:
     r = two_level(
         action="derive",

@@ -1,12 +1,26 @@
 """The statistical-mechanics agent tool: arguments, honesty, the user's conventions, the direct route."""
 
+import json
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
+from minerva_api.agent.arguments import repair_arguments
+from minerva_api.agent.evaluation.corruption import (
+    DIFFERENT,
+    OPERATORS,
+    SAME,
+    classify,
+    pipeline_arguments,
+    run_call,
+)
+from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
 from minerva_engine import Engine, Limits
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
 
+from .test_agent_tool_errors import play
 from .test_chat import cards_of, chat_client, sse  # noqa: F401
 
 TWO_LEVEL = {
@@ -105,6 +119,78 @@ def test_copies_ask_whether_they_are_indistinguishable(ctx: ToolContext) -> None
 def test_invalid_arguments_are_reported_to_the_model(ctx: ToolContext) -> None:
     out = execute("statistical_mechanics", {"system": {"kind": "levels"}}, ctx)
     assert out.status == "error" and out.arguments_valid is False
+
+
+def test_json_system_keeps_the_microcanonical_count_and_records_normalization(
+    ctx: ToolContext,
+) -> None:
+    tool = "statistical_mechanics"
+    args = {
+        "action": "partition",
+        "ensemble": "microcanonical",
+        "total_energy": "6",
+        "copies_count": "3",
+        "system": {
+            "kind": "levels",
+            "levels": [{"energy": "0"}, {"energy": "3", "degeneracy": "2"}],
+        },
+    }
+    context = replace(ctx, statmech_answers={"identical": False})
+    serialized = OPERATORS["shape:json_as_string"](tool, args)
+    assert serialized is not None
+    clean = run_call(tool, args, context)
+    repaired = run_call(tool, serialized, context)
+    assert clean.status == repaired.status == "ok"
+    # Two of three distinguishable copies are excited, with two states per excitation.
+    for candidate in (clean, repaired):
+        quantities = candidate.card.data["result"]["quantities"]
+        assert next(row["text"] for row in quantities if row["name"] == "Omega") == "12"
+    assert pipeline_arguments(tool, serialized)[0] == args
+    assert classify(clean, repaired) == SAME
+    assert "system: a JSON string" in repaired.for_model
+    message = play(ReplayLLM([call(tool, serialized), say("The count is in the card.")]), context)
+    (step,) = message["trace"]
+    assert step["status"] == "ok" and step["arguments"] == args
+    assert step["model_arguments"] == serialized
+    (card,) = cards_of(message)
+    assert card["data"]["input_cleaned"][0]["source"] == "system: a JSON string"
+
+    # With a gap of two, all three copies are excited and the count is instead eight.
+    wrong_system = {
+        "kind": "levels",
+        "levels": [{"energy": "0"}, {"energy": "2", "degeneracy": "2"}],
+    }
+    wrong = run_call(tool, {**args, "system": json.dumps(wrong_system)}, context)
+    assert classify(clean, wrong) == DIFFERENT
+    quantities = wrong.card.data["result"]["quantities"]
+    assert next(row["text"] for row in quantities if row["name"] == "Omega") == "8"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '[{"kind":"levels"}]',
+        '{"kind":"levels"',
+        '{"kind":"levels","kind":"classical"}',
+        '{"kind":"levels","levels":[{"energy":NaN}]}',
+        '{"kind":"levels","levels":[{"energy":1e999}]}',
+        json.dumps('{"kind":"levels"}'),
+    ],
+)
+def test_invalid_serialized_object_is_not_rewritten(source: str) -> None:
+    model = TOOLS["statistical_mechanics"].args_model
+    arguments = {"system": source}
+    repaired, notes = repair_arguments(model, arguments)
+    assert repaired is arguments and not notes
+
+
+def test_serialized_system_preserves_json_escapes_and_leaves_text_fields_alone() -> None:
+    model = TOOLS["statistical_mechanics"].args_model
+    system = {"kind": "classical", "hamiltonian": "p**2\n+ x**2"}
+    repaired, notes = repair_arguments(model, {"system": json.dumps(system)})
+    assert repaired["system"] == system and len(notes) == 1
+    text = {"latex": '{"kind":"levels"}'}
+    assert repair_arguments(TOOLS["simplify"].args_model, text) == (text, ())
 
 
 def test_chat_turn_streams_a_statmech_card(chat_client: tuple[TestClient, str]) -> None:  # noqa: F811

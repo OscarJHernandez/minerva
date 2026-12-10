@@ -9,6 +9,27 @@ Without a model configured (`MINERVA_LLM_MODE=off`) the workbench and handbook s
 
 Everything committed here is public. Read "Security and open-source rules" before committing.
 
+## Researcher QA on this machine
+
+Before selecting exercises or running researcher QA, read the local guide named by `git config --local --get minerva.researchGuide`. Linked worktrees share this setting. If it is unset, look for `eval-traces/local-research-guide.md` in the checkout. Keep machine-specific source and access details in that ignored guide.
+
+Researcher QA is paused after the seed-1218 round. When the maintainer resumes it, follow the [next researcher QA round](docs/reliability/next-researcher-qa.md) for the sampling plan, paired chat procedure, and grading criteria.
+
+For physics chat QA, check the researcher's requested quantity, reference frame, chosen system and stopping
+point against the complete stored reply. A correct card can still be followed by a false claim. The paired
+pilot reviewer can link an exact excerpt to the visible card. Two-body kinematics, a bounded nested cross
+product, and a bounded canonical level-probability request can close from checked rows when the explicit
+inputs and scope agree. Test changed signs, grouping and degeneracies, and keep unrestricted follow-ups
+available. See the [triage playbook](docs/reliability/triage-playbook.md#when-the-card-is-right-and-the-physics-in-the-reply-is-wrong).
+
+For a fixed-entropy versus fixed-temperature question about a finite canonical spectrum, use
+`statistical_mechanics(action="scale_entropy")` with the researcher's energy scale. Show which quantity
+is held fixed at a limiting point. For one-dimensional relativistic measurements, `spacetime_kinematics`
+takes named events, velocities and worldlines. A distance requires an explicit simultaneity slice.
+For a weighted total of several Poisson counts, `poisson_counts` takes mutual independence as a premise
+only when the researcher supplies it. Keep a missing dependence model visible. The executable examples
+and supported domains are in [the capability catalog](docs/capabilities.md).
+
 ## Who you work for
 
 Your primary responsibility is to the project, its users (current and future, human and agent) and its
@@ -203,7 +224,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   signals agree: structure it can read (a Lagrangian with unambiguous velocities; the one result the previous turn
   produced; an equation with a derivative of an applied function; matrices the user declared n x n) and words that ask
   for the operation. Rules: `lagrangian_equations`, `followup_reuse` ("differentiate that result", "integrate it from
-  0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice), `matrix_simplify`, `lagrangian_followup`, and
+  0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice),
+  `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
   "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
@@ -550,6 +572,23 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   difference that missing context may explain is listed apart from one in what the engine established, and a replay with anything
   missing is never "same" (exit status 3, not 0). A new kind of stored context the route reads must go into `turn_context`, into the
   report (`reportData`) and into `replay_trace.missing_context`.
+
+The researcher tools `field_quantization`, `free_field_kernel`, `gaussian_functional` and
+`stochastic_process` use the sandboxed engine through the compute API and the chat loop.
+Keep conventions, source normalization, row conditions and checks on the returned card.
+A self-contained, unambiguous free-field request can also produce a first card before the model replies.
+The scalar position-space route requires the field, normalization, vacuum, dimensions, signature,
+units and one named observable. The photon route reads the upper indices and the scalar
+commutator definition to check the tensor multiplier in a specified covariant Feynman gauge.
+Unrecognized premises, prior context and conflicting conventions leave the choice to the researcher and model.
+Canonical partition reports for up to eight explicit levels without copies include each independently checked
+probability with its original level index, energy and degeneracy. A self-contained, explicitly bounded request
+for the partition function and level probabilities can close from that card when its entire system and
+conventions agree with the request. Exploratory requests and unresolved conventions stay with the chat loop.
+An exact finite-regulator calculation, a formal expansion through a fixed order and a continuum
+distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
+stochastic convention when extending these operations. The supported workflows and API examples
+are in [the field and stochastic research guide](docs/field-and-stochastic-research.md).
 
 ## Mathematical correctness (non-negotiable)
 
@@ -1659,7 +1698,9 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
   otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the
   parser cancelled while reading) is `undefined_at_values`, never NaN; a value that contradicts a declared assumption
-  is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
+  is refused. Scalar evaluation reports a real sign when the exact result and independent computation agree on it.
+  This sign applies to the submitted expression at the given values. The variance kind is the user's
+  (both, labelled, when unspecified). Wording: "computed exactly from the
   given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
   metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
   Action `root` (`numeric/roots.py`): one root of an equation or expression of one variable in a bracket the USER gives (no
