@@ -200,11 +200,13 @@ def test_kruskal_fixed_rank_partition_covariance_is_the_contrast_projector() -> 
     from itertools import combinations
 
     import numpy as np
+    import sympy as sp
     from scipy.stats import rankdata, tiecorrect
 
     # Distinct assignment indices retain their multiplicities even when ranks tie.
     ranks = rankdata([0, 0, 1, 1, 2, 4, 5], method="average")
-    centered = ranks - ranks.mean()
+    # Doubled centered midranks are integers, including for tied ranks.
+    centered_twice = [int(2 * rank) - (len(ranks) + 1) for rank in ranks]
     sizes = np.array([2, 3, 2])
     n = len(ranks)
     variance = float(np.var(ranks, ddof=1))
@@ -215,10 +217,16 @@ def test_kruskal_fixed_rank_partition_covariance_is_the_contrast_projector() -> 
         remainder = set(range(n)) - set(first)
         for second in combinations(sorted(remainder), sizes[1]):
             third = sorted(remainder - set(second))
-            vectors.append([sum(centered[list(group)]) for group in (first, second, third)])
-    scaled = np.asarray(vectors) / np.sqrt(sizes * variance)
+            vectors.append(
+                [sum(centered_twice[i] for i in group) for group in (first, second, third)]
+            )
+    scaled = np.asarray(vectors) / (2 * np.sqrt(sizes * variance))
     unit = np.sqrt(sizes / n)
     covariance = np.cov(scaled, rowvar=False, ddof=0)
     assert np.allclose(scaled @ unit, 0)
     assert covariance == pytest.approx(np.eye(len(sizes)) - np.outer(unit, unit))
-    assert np.linalg.matrix_rank(covariance) == len(sizes) - 1
+    # Centering is exact across the full enumeration. Nonzero column scaling and the
+    # population divisor preserve rank, so the integer Gram matrix gives the exact answer.
+    exact = sp.Matrix(vectors)
+    assert sp.ones(1, exact.rows) * exact == sp.zeros(1, exact.cols)
+    assert (exact.T * exact).rank() == len(sizes) - 1
