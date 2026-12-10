@@ -13,6 +13,8 @@ Everything committed here is public. Read "Security and open-source rules" befor
 
 Before selecting exercises or running researcher QA, read the local guide named by `git config --local --get minerva.researchGuide`. Linked worktrees share this setting. If it is unset, look for `eval-traces/local-research-guide.md` in the checkout. Keep machine-specific source and access details in that ignored guide.
 
+Researcher QA is paused after the seed-1218 round. When the maintainer resumes it, follow the [next researcher QA round](docs/reliability/next-researcher-qa.md) for the sampling plan, paired chat procedure, and grading criteria.
+
 For physics chat QA, check the researcher's requested quantity, reference frame, chosen system and stopping
 point against the complete stored reply. A correct card can still be followed by a false claim. The paired
 pilot reviewer can link an exact excerpt to the visible card. Two-body kinematics, a bounded nested cross
