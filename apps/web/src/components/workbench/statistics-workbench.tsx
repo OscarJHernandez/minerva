@@ -55,7 +55,8 @@ export function StatisticsWorkbench({
   const priorInfo = familyInfo(form.priorFamily);
   const priorNames = paramNames(form.priorFamily, form.priorParametrization);
   const usesData = ["log_likelihood", "score", "mle", "posterior"].includes(form.action);
-  const several = form.sampleSize.trim() !== "" || form.data.trim() !== "";
+  const jointPosterior = form.action === "posterior" && form.priorFamily === "normal_inverse_gamma";
+  const several = (!jointPosterior && form.sampleSize.trim() !== "") || form.data.trim() !== "";
 
   useEffect(() => {
     if (!restore) return;
@@ -248,21 +249,23 @@ export function StatisticsWorkbench({
                   />
                 </label>
               )}
-              <label className="text-xs text-muted">
-                Number of observations (empty: one)
-                <input
-                  aria-label="Number of observations"
-                  className={`${FIELD} mt-0.5 block w-28`}
-                  placeholder="n"
-                  value={form.sampleSize}
-                  onChange={(e) => setForm((f) => ({ ...f, sampleSize: e.target.value }))}
-                />
-              </label>
+              {!jointPosterior && (
+                <label className="text-xs text-muted">
+                  Number of observations (empty: one)
+                  <input
+                    aria-label="Number of observations"
+                    className={`${FIELD} mt-0.5 block w-28`}
+                    placeholder="n"
+                    value={form.sampleSize}
+                    onChange={(e) => setForm((f) => ({ ...f, sampleSize: e.target.value }))}
+                  />
+                </label>
+              )}
               {usesData && (
                 <label className="min-w-40 flex-1 text-xs text-muted">
-                  Concrete data (optional)
+                  {jointPosterior ? "Observations" : "Concrete data (optional)"}
                   <input
-                    aria-label="Concrete data"
+                    aria-label={jointPosterior ? "Observations" : "Concrete data"}
                     className={`${FIELD} mt-0.5 block w-full`}
                     placeholder="1, 0, 1, 1"
                     value={form.data}
@@ -306,7 +309,12 @@ export function StatisticsWorkbench({
                     setForm((f) => ({
                       ...f,
                       priorFamily: e.target.value,
-                      priorParametrization: e.target.value === "normal" ? "variance" : "default",
+                      priorParametrization:
+                        e.target.value === "normal"
+                          ? "variance"
+                          : e.target.value === "inverse_gamma" && f.family === "normal"
+                            ? "sqrt"
+                            : "default",
                       priorParams: {},
                     }))
                   }
@@ -318,6 +326,23 @@ export function StatisticsWorkbench({
                   ))}
                 </select>
               </label>
+              {priorInfo.id === "inverse_gamma" &&
+                form.family === "normal" &&
+                form.params.sigma?.unknown && (
+                  <label className="text-xs text-muted">
+                    Prior applies to
+                    <select
+                      className={`${FIELD} mt-0.5 block`}
+                      value={form.priorParametrization}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, priorParametrization: e.target.value }))
+                      }
+                    >
+                      <option value="sqrt">Variance (v)</option>
+                      <option value="default">Standard deviation (sigma)</option>
+                    </select>
+                  </label>
+                )}
               {priorNames.map((n) => (
                 <label key={n} className="text-xs text-muted">
                   {n}
@@ -337,6 +362,13 @@ export function StatisticsWorkbench({
             </div>
             {priorInfo.id === "normal" && (
               <p className="text-xs text-muted">The prior variance is v; its mean is mu.</p>
+            )}
+            {priorInfo.id === "normal_inverse_gamma" && (
+              <p className="text-xs text-muted">
+                Use Normal mean and variance with both unknown. Given variance v, the prior for the
+                mean is Normal with mean m0 and variance v/kappa0. Alpha and beta are the
+                inverse-gamma shape and scale for v.
+              </p>
             )}
           </fieldset>
         )}

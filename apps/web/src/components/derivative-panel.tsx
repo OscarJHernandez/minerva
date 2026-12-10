@@ -5,7 +5,7 @@ import { useId, type ReactNode } from "react";
 import type { DifferentiateResult } from "@/lib/types";
 import { EquationNumber } from "./chat/equation-number";
 import { FormulaButtons } from "./chat/formula-actions";
-import { StatusPill } from "./result-panel";
+import { Restrictions, StatusPill } from "./result-panel";
 
 // Presentation only: never shorten or algebraically rewrite the engine's LaTeX.
 const LONG_FORMULA = 240;
@@ -50,6 +50,7 @@ export function DerivativePanel({
       {long && (
         <p className="text-xs text-muted">Scroll horizontally to read the full expression.</p>
       )}
+      <Restrictions latex={result.restrictions_latex ?? []} complete />
       {actions || <FormulaButtons latex={result.result_latex} />}
     </div>
   );

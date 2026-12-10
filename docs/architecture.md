@@ -328,7 +328,40 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
     score systems, checked against a direct numerical log-likelihood, `global` only with a proof of concavity),
     Fisher information (as -E[Hessian], checked against the variance of the score) and posteriors (kernel matching, no
     conjugacy table), from a registry that holds only parameters, constraints, support and density
-    (`stats/families.py`). Matrix functions gain `gradient`, `jacobian` and `hessian` (`matrix/mexpr.py`,
+    (`stats/families.py`). Single-parameter posterior updates take an explicit prior. With a known Normal
+    mean and an inverse-gamma prior on the variance, use `estimate: ["v"]` and likelihood parametrization
+    `variance`. For the standard deviation, use `estimate: ["sigma"]` with likelihood parametrization `sd`
+    and set `parametrization: sqrt` in the `inverse_gamma` prior. This carries the prior through
+    `v = sigma^2` with Jacobian `2 sigma`. Both prior forms use positive shape `alpha` and scale `beta`
+    in `exp(-beta/v)`. The engine reports the normalized posterior density and positive support after
+    independent quadrature of the normalizing constant and density. A Normal variance update can also report its
+    checked standard-deviation marginal. With both mean and variance unknown and a conjugate joint prior,
+    select `normal_inverse_gamma` with `m0`, `kappa0`, `alpha` and `beta`, use the Normal variance
+    parametrization, and list both `mu` and `v` in `estimate`. The joint prior gives the mean a conditional
+    Normal variance `v/kappa0`. Supply the finite numeric observations. Completing the square gives the
+    joint posterior and independent integration checks the Student t mean, inverse-gamma variance and
+    transformed standard-deviation marginals.
+
+    When both mean and variance are unknown, a finite sample with `estimate: ["mu", "v"]` accepts
+    an explicit `normal_inverse_gamma` prior. Its four parameters describe the conditional Normal
+    mean `m0`, conditional variance `v/kappa0`, and inverse-gamma shape `alpha` and scale `beta`.
+    The result includes the marginal Student t for the mean and the positive-support marginals for
+    the variance and standard deviation.
+
+    `linear_gaussian` handles one affine prediction or measurement update under a specified Gaussian
+    prior and independent, zero-mean Gaussian noise. With at most eight input and output components,
+    it reads explicit integer, decimal and fraction entries. Use strings to preserve the exact spelling
+    of long decimals and fractions. Prediction accepts positive semidefinite process noise, including
+    zero. Conditioning needs positive-definite prior and noise covariance. The sandbox computes exact
+    means and covariances. An independent square-root or whitened least-squares factorization checks
+    them numerically before the API or chat returns a result.
+
+    `logistic_regression` derives the Bernoulli likelihood, its logarithm and the score from a
+    finite binary design. Supply one real coefficient per column and state independence for several
+    observations. An intercept needs an explicit column. Exact row derivatives are checked before
+    an independent finite-difference comparison against the stable log likelihood.
+
+    Matrix functions gain `gradient`, `jacobian` and `hessian` (`matrix/mexpr.py`,
     `matrix/gradient.py`): differentials over the reals, checked by central differences, with the symmetric-matrix
     convention stated.
 - **Extension point:** a future Cadabra or SageManifolds backend implements the same operations

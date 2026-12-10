@@ -34,6 +34,9 @@ export type ValuesChosenBy = "user" | "assistant_delegated" | "assistant";
 
 /** Why the bivariate Normal operation refused (`MvnReason` of the engine): a closed list. */
 export type MvnReason =
+  | "independence_not_declared"
+  | "sample_size_invalid"
+  | "sample_index_unavailable"
   | "dimension_unsupported"
   | "not_symmetric"
   | "not_positive_definite"
@@ -46,7 +49,7 @@ export type MvnReason =
   | "resource_limit";
 
 export interface MvnCheck {
-  kind: "normalisation" | "moments" | "marginal" | "conditional" | "affine";
+  kind: "normalisation" | "moments" | "marginal" | "conditional" | "affine" | "iid_likelihood";
   method: string;
   points_checked: number;
   points_agreed: number;
@@ -57,7 +60,7 @@ export interface MvnCheck {
 /** `multivariate_normal`: the distribution the result describes, shown only if quadrature of it agreed. */
 export interface MvnResult {
   status: Status;
-  action: "density" | "moments" | "marginal" | "conditional" | "affine";
+  action: "density" | "moments" | "marginal" | "conditional" | "affine" | "iid_likelihood";
   reason: MvnReason | null;
   message: string;
   variables: string[];
@@ -67,6 +70,8 @@ export interface MvnResult {
   covariance_latex: string[][];
   density_text: string;
   density_latex: string;
+  likelihood_latex?: string;
+  log_likelihood_latex?: string;
   correlation_text: string;
   correlation_latex: string;
   /** The model as read, so a follow-up re-sends exactly it. */

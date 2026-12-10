@@ -38,8 +38,20 @@ export const FAMILIES: FamilyInfo[] = [
   },
 ];
 
-/** Families that can be a prior for a parameter (their support is the parameter's). */
-export const PRIORS = ["beta", "gamma", "normal"];
+const ADDITIONAL_PRIORS: FamilyInfo[] = [
+  {
+    id: "inverse_gamma",
+    title: "Inverse Gamma (shape and scale)",
+    parametrizations: { default: ["alpha", "beta"], sqrt: ["alpha", "beta"] },
+  },
+  {
+    id: "normal_inverse_gamma",
+    title: "Normal–inverse-gamma",
+    parametrizations: { default: ["m0", "kappa0", "alpha", "beta"] },
+  },
+];
+
+export const PRIORS = ["beta", "gamma", "normal", ...ADDITIONAL_PRIORS.map((f) => f.id)];
 
 export const STAT_ACTIONS: { id: StatAction; label: string; hint: string }[] = [
   {
@@ -68,7 +80,9 @@ export const STAT_ACTIONS: { id: StatAction; label: string; hint: string }[] = [
 ];
 
 export function familyInfo(id: string): FamilyInfo {
-  return FAMILIES.find((f) => f.id === id) ?? FAMILIES[0]!;
+  return (
+    FAMILIES.find((f) => f.id === id) ?? ADDITIONAL_PRIORS.find((f) => f.id === id) ?? FAMILIES[0]!
+  );
 }
 
 export interface StatParamForm {
@@ -139,6 +153,7 @@ export function buildStatRequest(form: StatForm): BuiltStat {
   const info = familyInfo(form.family);
   const names = paramNames(form.family, form.parametrization);
   const unknown = names.filter((n) => form.params[n]?.unknown);
+  const jointPosterior = form.action === "posterior" && form.priorFamily === "normal_inverse_gamma";
   const needsUnknown = ["score", "mle", "fisher_information", "posterior"].includes(form.action);
   if (form.action === "mgf" && !["normal", "poisson", "gamma"].includes(form.family)) {
     return {
@@ -161,7 +176,17 @@ export function buildStatRequest(form: StatForm): BuiltStat {
       error: "Mark the parameter to estimate, differentiate by or update as unknown.",
     };
   }
-  if (form.action === "posterior" && unknown.length !== 1) {
+  if (
+    jointPosterior &&
+    (form.family !== "normal" || form.parametrization !== "variance" || unknown.length !== 2)
+  ) {
+    return {
+      ok: false,
+      error:
+        "For a Normal–inverse-gamma prior, choose Normal mean and variance and mark both as unknown.",
+    };
+  }
+  if (form.action === "posterior" && !jointPosterior && unknown.length !== 1) {
     return { ok: false, error: "A posterior updates exactly one parameter: mark one unknown." };
   }
   const parameters: Record<string, string> = {};
@@ -177,6 +202,9 @@ export function buildStatRequest(form: StatForm): BuiltStat {
     .split(/[\s,;]+/)
     .map((t) => t.trim())
     .filter(Boolean);
+  if (jointPosterior && dataValues.length === 0) {
+    return { ok: false, error: "Enter the observations for the joint posterior." };
+  }
   if (dataValues.some((t) => !NUMBER.test(t))) {
     return {
       ok: false,
@@ -184,7 +212,7 @@ export function buildStatRequest(form: StatForm): BuiltStat {
     };
   }
   const usesData = ["log_likelihood", "score", "mle", "posterior"].includes(form.action);
-  const sample = form.sampleSize.trim();
+  const sample = jointPosterior ? "" : form.sampleSize.trim();
   if (sample !== "" && !NAME.test(sample) && !/^\d+$/.test(sample)) {
     return { ok: false, error: "The sample size is a name such as n, or a number." };
   }
@@ -216,12 +244,20 @@ export function buildStatRequest(form: StatForm): BuiltStat {
     for (const n of priorNames) {
       if (!(prior[n] ?? "").trim()) return { ok: false, error: `Give the prior's ${n}.` };
     }
+    let parametrization = form.priorFamily === "normal" ? form.priorParametrization : null;
+    if (form.priorFamily === "inverse_gamma" && form.priorParametrization === "sqrt") {
+      if (form.family !== "normal" || !unknown.some((n) => n === "sigma" || n === "v")) {
+        return {
+          ok: false,
+          error:
+            "A prior on Normal variance can update variance v or standard deviation sigma when the mean is known.",
+        };
+      }
+      if (unknown.includes("sigma")) parametrization = "sqrt";
+    }
     request.prior = {
       family: form.priorFamily,
-      parametrization:
-        Object.keys(familyInfo(form.priorFamily).parametrizations).length > 1
-          ? form.priorParametrization
-          : null,
+      parametrization,
       parameters: Object.fromEntries(priorNames.map((n) => [n, prior[n]!.trim()])),
     };
   }
@@ -249,7 +285,12 @@ export function restoreStatForm(request: StatModelRequest): StatForm {
     iid: request.iid === true,
     data: (request.data ?? []).join(", "),
     priorFamily: request.prior?.family ?? "beta",
-    priorParametrization: request.prior?.parametrization ?? "default",
+    priorParametrization:
+      request.prior?.family === "inverse_gamma" &&
+      request.family === "normal" &&
+      request.estimate.includes("v")
+        ? "sqrt"
+        : (request.prior?.parametrization ?? "default"),
     priorParams: { ...(request.prior?.parameters ?? {}) },
     assumptions: request.assumptions ?? {},
   };

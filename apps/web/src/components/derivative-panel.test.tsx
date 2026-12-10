@@ -68,6 +68,12 @@ describe("DerivativePanel", () => {
     expect(screen.getByText("Contains a Dirac delta.")).toBeInTheDocument();
   });
 
+  it("shows a verified derivative's excluded point with the result", () => {
+    render(<DerivativePanel result={{ ...okDerivative, restrictions_latex: ["x \\neq 0"] }} />);
+    expect(screen.getByLabelText("Result")).toBeVisible();
+    expect(screen.getByTestId("restrictions")).toHaveTextContent("Valid only for");
+  });
+
   it("leads with the scoped zero and keeps the original derivative behind a disclosure", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });

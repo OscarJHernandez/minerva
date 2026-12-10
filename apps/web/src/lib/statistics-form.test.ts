@@ -122,6 +122,67 @@ describe("buildStatRequest", () => {
     expect(again.ok && again.request).toEqual(built.request);
   });
 
+  it.each([
+    ["variance", "v", null],
+    ["sd", "sigma", "sqrt"],
+  ] as const)(
+    "keeps an inverse-gamma prior on variance when requesting %s",
+    (key, parameter, priorKey) => {
+      const form: StatForm = {
+        ...withFamily(blankStatForm(), "normal", key),
+        action: "posterior",
+        params: {
+          mu: { value: "0", unknown: false },
+          [parameter]: { value: "", unknown: true },
+        },
+        sampleSize: "",
+        data: "1, 3",
+        iid: true,
+        priorFamily: "inverse_gamma",
+        priorParametrization: "sqrt",
+        priorParams: { alpha: "2", beta: "3" },
+      };
+      const built = buildStatRequest(form);
+      if (!built.ok) throw new Error(built.error);
+      expect(built.request).toMatchObject({
+        family: "normal",
+        parametrization: key,
+        estimate: [parameter],
+        parameters: { mu: "0" },
+        prior: {
+          family: "inverse_gamma",
+          parametrization: priorKey,
+          parameters: { alpha: "2", beta: "3" },
+        },
+      });
+      expect(buildStatRequest(restoreStatForm(built.request))).toEqual(built);
+    },
+  );
+
+  it("uses explicit data and both unknown parameters for the joint posterior", () => {
+    const form: StatForm = {
+      ...blankStatForm(),
+      action: "posterior",
+      data: "1, 2, 4",
+      iid: true,
+      priorFamily: "normal_inverse_gamma",
+      priorParams: { m0: "0", kappa0: "1", alpha: "2", beta: "3" },
+    };
+    const built = buildStatRequest(form);
+    if (!built.ok) throw new Error(built.error);
+    expect(built.request).toMatchObject({
+      estimate: ["mu", "v"],
+      sample_size: "3",
+      data: ["1", "2", "4"],
+      prior: { family: "normal_inverse_gamma", parameters: form.priorParams },
+    });
+    expect(buildStatRequest(restoreStatForm(built.request))).toEqual(built);
+    expect(buildStatRequest({ ...form, data: "" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/enter the observations/i),
+    });
+  });
+
   it("keeps every example buildable", () => {
     for (const example of STAT_EXAMPLES) {
       const built = buildStatRequest(example.form);

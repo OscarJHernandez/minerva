@@ -110,6 +110,7 @@ export interface DifferentiateResult {
   notation_latex: string | null;
   result_latex: string | null;
   result_text: string | null;
+  restrictions_latex?: string[];
   steps: { variable: string; order_so_far: number; latex: string }[];
   verification: {
     method: string;
@@ -1366,6 +1367,15 @@ export interface StatModelResult {
   matrix_latex: string[][] | null;
   posterior: {
     family: string;
+    parameter?: string | null;
+    density_latex?: string | null;
+    support_latex?: string | null;
+    marginals?: {
+      parameter: string;
+      family: string;
+      density_latex: string;
+      support_latex: string;
+    }[];
     parameters: Record<string, string>;
     parameters_latex: Record<string, string>;
     dropped_factors_latex: string[];

@@ -82,6 +82,10 @@ const FAMILY_TITLE: Record<string, string> = {
   normal: "Normal",
   beta: "Beta",
   gamma: "Gamma (shape and rate)",
+  inverse_gamma: "Inverse Gamma (shape and scale)",
+  sqrt_inverse_gamma: "Square root of an inverse gamma",
+  normal_inverse_gamma: "Normal–inverse-gamma",
+  student_t: "Student’s t",
   bernoulli: "Bernoulli",
   binomial: "Binomial",
   poisson: "Poisson",
@@ -351,7 +355,18 @@ export function StatisticsPanel({
       {shown && stat && <StatBody result={stat} />}
 
       {shown && <Conditions items={conditions} title="Parameter space and conditions" />}
-      {shown && <Steps steps={result.steps} />}
+      {shown && (
+        <Steps
+          steps={result.steps.filter((step) => {
+            const posterior = stat?.posterior;
+            return (
+              !posterior?.density_latex ||
+              !posterior.support_latex ||
+              step.after_latex !== `${posterior.density_latex},\\quad ${posterior.support_latex}`
+            );
+          })}
+        />
+      )}
 
       {lines.length > 0 && (
         <div className="mt-4" data-testid="checks">
@@ -533,6 +548,27 @@ function StatBody({ result }: { result: StatModelResult }) {
             On the right, the parameter names are those of your prior and the data symbols are the
             ones you gave.
           </p>
+          {result.posterior.density_latex && (
+            <PosteriorDensity
+              parameter={result.posterior.parameter}
+              density={result.posterior.density_latex}
+              support={result.posterior.support_latex}
+            />
+          )}
+          {Boolean(result.posterior.marginals?.length) && (
+            <div className="mt-4 space-y-3">
+              <h3 className="text-sm font-medium">Marginal posterior densities</h3>
+              {result.posterior.marginals?.map((marginal) => (
+                <PosteriorDensity
+                  key={marginal.parameter}
+                  family={marginal.family}
+                  parameter={marginal.parameter}
+                  density={marginal.density_latex}
+                  support={marginal.support_latex}
+                />
+              ))}
+            </div>
+          )}
           {result.posterior.dropped_factors_latex.length > 0 && (
             <p className="text-xs text-muted">
               Factors that do not depend on the parameter were dropped:{" "}
@@ -547,5 +583,41 @@ function StatBody({ result }: { result: StatModelResult }) {
         </div>
       )}
     </>
+  );
+}
+
+function PosteriorDensity({
+  parameter,
+  family,
+  density,
+  support,
+}: {
+  parameter?: string | null;
+  family?: string;
+  density: string;
+  support?: string | null;
+}) {
+  const label = parameter ? `Normalized density of ${parameter}` : "Normalized posterior density";
+  return (
+    <div className="mt-3 min-w-0">
+      <div className="text-sm font-medium">
+        Normalized density
+        {parameter && (
+          <>
+            {" "}
+            of <Math latex={nameLatex(parameter)} />
+          </>
+        )}
+        {family && <> · {FAMILY_TITLE[family] ?? family}</>}
+      </div>
+      <div className="overflow-x-auto">
+        <Math latex={density} display label={label} />
+      </div>
+      {support && (
+        <p className="text-xs text-muted">
+          Support <Math latex={support} label={parameter ? `Support of ${parameter}` : "Support"} />
+        </p>
+      )}
+    </div>
   );
 }
