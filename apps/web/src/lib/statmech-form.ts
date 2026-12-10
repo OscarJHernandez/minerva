@@ -434,7 +434,10 @@ export function buildRequest(form: StatForm, action: StatAction): BuildResult {
   if (action === "scale_entropy") {
     const scale = form.energyScale?.trim();
     if (!scale || !NAME.test(scale)) {
-      return { ok: false, error: "Give the name of the positive parameter that scales the energy gaps." };
+      return {
+        ok: false,
+        error: "Give the name of the positive parameter that scales the energy gaps.",
+      };
     }
     request.energy_scale = scale;
   }

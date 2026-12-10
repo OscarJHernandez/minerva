@@ -10,11 +10,14 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import tokenize
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from io import StringIO
 from types import UnionType
 from typing import Any, Literal, Union, get_args, get_origin
+from unicodedata import normalize as normalize_unicode
 
 from minerva_engine import (
     CompareRequest,
@@ -51,7 +54,12 @@ from minerva_engine import (
     VectorResult,
 )
 from minerva_engine.certified import describe as describe_certified
-from minerva_engine.claims import mentions_name, mentions_vector_name, split_equation
+from minerva_engine.claims import (
+    COMPONENT_SUBSCRIPTS,
+    mentions_name,
+    mentions_vector_name,
+    split_equation,
+)
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
@@ -5524,6 +5532,8 @@ SCALAR_TOOLS = frozenset(
     {
         "simplify",
         "stochastic_process",
+        "spacetime_kinematics",
+        "poisson_counts",
         "free_field_kernel",
         "differentiate",
         "time_derivative",
@@ -5573,6 +5583,70 @@ _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 }
 
 
+# These tools embed text-syntax scalars alongside frame, event and worldline labels. A wildcard
+# visits values of a named mapping or list, never the keys or unrelated strings in the payload.
+_SCALAR_TEXT_PATHS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "spacetime_kinematics": (
+        ("boost_velocity",),
+        ("light_speed",),
+        ("events", "*", "t"),
+        ("events", "*", "x"),
+        ("worldlines", "*", "before_velocity"),
+        ("worldlines", "*", "after_velocity"),
+    ),
+    "poisson_counts": (("terms", "*", "rate"),),
+}
+
+
+def _scalar_text_leaves(value: object, path: tuple[str, ...]) -> Iterator[str]:
+    if not path:
+        if isinstance(value, str):
+            yield value
+        return
+    head, *tail = path
+    if head == "*":
+        if isinstance(value, dict):
+            for item in value.values():
+                yield from _scalar_text_leaves(item, tuple(tail))
+        elif isinstance(value, list):
+            for item in value:
+                yield from _scalar_text_leaves(item, tuple(tail))
+    elif isinstance(value, dict):
+        yield from _scalar_text_leaves(value.get(head), tuple(tail))
+
+
+def _text_names(text: str) -> Iterator[str]:
+    # Work on tokens before evaluating anything, so A-A cannot hide a declared matrix. Python's
+    # identifier normalization matches the AST which the strict text parser reads.
+    with contextlib.suppress(tokenize.TokenError, IndentationError, SyntaxError):
+        for token in tokenize.generate_tokens(StringIO(text.strip()).readline):
+            if token.type == tokenize.NAME:
+                yield normalize_unicode("NFKC", token.string)
+
+
+def _declared_text_names(
+    paths: tuple[tuple[str, ...], ...], payload: BaseModel, ctx: ToolContext
+) -> list[str]:
+    data = payload.model_dump()
+    tokens = {
+        token
+        for path in paths
+        for value in _scalar_text_leaves(data, path)
+        for token in _text_names(value)
+    }
+    hit = []
+    for name in ctx.matrices:
+        normalized = normalize_unicode("NFKC", name)
+        prefix = normalized + "_"
+        if normalized in tokens or any(
+            token.startswith(prefix)
+            and (name not in ctx.vector_names or token[len(prefix) :] not in COMPONENT_SUBSCRIPTS)
+            for token in tokens
+        ):
+            hit.append(name)
+    return sorted(hit)
+
+
 # Every other tool, and why a declared matrix cannot make it show a wrong result as verified. A new tool must be in exactly one
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
@@ -5584,7 +5658,6 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
-    "poisson_counts": "rates in plain text syntax; positive integer weights and requested counts",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
@@ -5654,40 +5727,45 @@ def _declared_noncommutative(arguments: dict[str, Any]) -> set[str]:
     }
 
 
-def _matrix_refusal(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutput | None:
+def _matrix_refusal(
+    name: str, arguments: dict[str, Any], args: BaseModel, ctx: ToolContext
+) -> ToolOutput | None:
     aware = name in NONCOMMUTATIVE_AWARE_TOOLS
     matrix_only = name in MATRIX_ONLY_TOOLS
     if not (name in SCALAR_TOOLS or aware or matrix_only) or not ctx.matrices:
         return None
-    texts = _argument_texts(arguments)
-    fields, lists = _FIELD_EXPRESSIONS.get(name, ((), ()))
-    texts.extend(
-        (field, value) for field in fields if isinstance(value := arguments.get(field), str)
-    )
-    for list_field in lists:
-        items = arguments.get(list_field)
-        if isinstance(items, list):
-            texts.extend((list_field, value) for value in items if isinstance(value, str))
-    if (
-        name == "stochastic_process"
-        and isinstance(isotropic := arguments.get("isotropic"), dict)
-        and isinstance(diffusivity := isotropic.get("diffusivity"), str)
-    ):
-        texts.append(("isotropic.diffusivity", diffusivity))
-    declared_here = _declared_noncommutative(arguments) if aware else set()
-    # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
-    # expression fields of a scalar tool and nothing else.
-    matrices_only = ctx.matrices - ctx.vector_names
-    hit = sorted(
-        n
-        for n in ctx.matrices
-        if n not in declared_here
-        and any(
-            (mentions_name if n in matrices_only else mentions_vector_name)(text, {n})
-            for field_name, text in texts
-            if n in matrices_only or not (matrix_only or field_name in _SYSTEM_FIELDS)
+    if paths := _SCALAR_TEXT_PATHS.get(name):
+        hit = _declared_text_names(paths, args, ctx)
+    else:
+        texts = _argument_texts(arguments)
+        fields, lists = _FIELD_EXPRESSIONS.get(name, ((), ()))
+        texts.extend(
+            (field, value) for field in fields if isinstance(value := arguments.get(field), str)
         )
-    )
+        for list_field in lists:
+            items = arguments.get(list_field)
+            if isinstance(items, list):
+                texts.extend((list_field, value) for value in items if isinstance(value, str))
+        if (
+            name == "stochastic_process"
+            and isinstance(isotropic := arguments.get("isotropic"), dict)
+            and isinstance(diffusivity := isotropic.get("diffusivity"), str)
+        ):
+            texts.append(("isotropic.diffusivity", diffusivity))
+        declared_here = _declared_noncommutative(arguments) if aware else set()
+        # Only a declared matrix makes a Lagrangian or Hamiltonian wrong; a declared vector blocks the
+        # expression fields of a scalar tool and nothing else.
+        matrices_only = ctx.matrices - ctx.vector_names
+        hit = sorted(
+            n
+            for n in ctx.matrices
+            if n not in declared_here
+            and any(
+                (mentions_name if n in matrices_only else mentions_vector_name)(text, {n})
+                for field_name, text in texts
+                if n in matrices_only or not (matrix_only or field_name in _SYSTEM_FIELDS)
+            )
+        )
     if not hit:
         return None
     sources = "; ".join(
@@ -5767,7 +5845,7 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     except TypeError:
         return _error(name, "invalid arguments", "invalid_arguments", arguments_valid=False)
     refused = (
-        _matrix_refusal(name, arguments, ctx)
+        _matrix_refusal(name, arguments, args, ctx)
         or _redeclare_refusal(name, args, ctx)
         or _lagrangian_function_refusal(name, args, ctx)
     )

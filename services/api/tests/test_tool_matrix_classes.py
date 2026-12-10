@@ -5,6 +5,8 @@ and showed a wrong result as verified, because nobody had asked the question of 
 a registry: a new tool without a class fails here, so the answer cannot be forgotten, and a class cannot go stale.
 """
 
+from dataclasses import replace
+
 import pytest
 from minerva_api.agent.tools import (
     MATRIX_ONLY_TOOLS,
@@ -97,3 +99,99 @@ def test_a_safe_tool_never_shows_sampled_equality_for_a_declared_matrix(
         assert claim not in text, (
             f"{tool} claims `{claim}` about a declared matrix: {out.for_model[:200]}"
         )
+
+
+def spacetime_args() -> dict:
+    return {
+        "source_frame": "A",
+        "target_frame": "B",
+        "boost_velocity": "1/2",
+        "light_speed": "1",
+        "origin": "A",
+        "events": {"A": {"t": "0", "x": "0"}, "B": {"t": "0", "x": "2"}},
+        "worldlines": {
+            name: {"event": name, "before_velocity": "1/2", "after_velocity": "0"}
+            for name in ("A", "B")
+        },
+        "comparisons": [{"events": ["A", "B"]}],
+        "slices": [{"frame": "A", "after_all_joins": True, "worldlines": ["A", "B"]}],
+    }
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ("boost_velocity",),
+        ("light_speed",),
+        ("events", "A", "t"),
+        ("events", "B", "x"),
+        ("worldlines", "A", "before_velocity"),
+        ("worldlines", "B", "after_velocity"),
+    ],
+)
+@pytest.mark.parametrize("declared_vector", [False, True])
+def test_spacetime_refuses_nonscalars_in_each_scalar_field_even_if_they_cancel(
+    ctx: ToolContext, path: tuple[str, ...], declared_vector: bool
+) -> None:
+    call_ctx = replace(ctx, vector_names=frozenset({"A"})) if declared_vector else ctx
+    args = spacetime_args()
+    field = args
+    for part in path[:-1]:
+        field = field[part]
+    field[path[-1]] = f"({field[path[-1]]}) + A - A"
+    out = execute("spacetime_kinematics", args, call_ctx)
+    assert out.error_category == "unsupported"
+    assert "A was declared" in out.for_model
+    assert not out.known_latex
+
+
+def test_spacetime_frame_and_event_labels_do_not_act_as_scalar_operands(ctx: ToolContext) -> None:
+    args = spacetime_args()
+    args["assumptions"] = {"Astra": "positive"}
+    args["events"]["B"]["x"] = "Astra"
+    out = execute("spacetime_kinematics", args, ctx)
+    assert out.status == "ok", out.for_model
+    assert out.card.data["slices"][0]["separation_latex"] == "Astra"
+
+
+def test_spacetime_checks_its_implicit_light_speed_against_declarations(ctx: ToolContext) -> None:
+    args = spacetime_args()
+    del args["light_speed"]
+    out = execute("spacetime_kinematics", args, replace(ctx, matrices=frozenset({"c"})))
+    assert out.error_category == "unsupported"
+    assert "c was declared" in out.for_model
+
+
+@pytest.mark.parametrize(
+    ("rate", "assumptions", "vector", "refused"),
+    [
+        ("A-A+1", {}, False, True),
+        ("A-A+1", {}, True, True),
+        ("alpha_rate+1", {"alpha_rate": ["positive"]}, False, True),
+        ("A_x+1", {"A_x": ["positive"]}, False, True),
+        ("A_x+1", {"A_x": ["positive"]}, True, False),
+        ("Astra+1E-2", {"Astra": ["positive"], "A": ["positive"]}, False, False),
+    ],
+)
+def test_poisson_rate_tokens_match_declarations_without_confusing_names_or_labels(
+    ctx: ToolContext, rate: str, assumptions: dict[str, list[str]], vector: bool, refused: bool
+) -> None:
+    call_ctx = replace(
+        ctx,
+        matrices=frozenset({"A", "alpha_rate", "E"}),
+        vector_names=frozenset({"A"}) if vector else frozenset(),
+    )
+    out = execute(
+        "poisson_counts",
+        {
+            "terms": [{"weight": 1, "rate": "1"}, {"weight": 2, "rate": rate}],
+            "dependence": "independent",
+            "assumptions": assumptions,
+        },
+        call_ctx,
+    )
+    if refused:
+        assert out.error_category == "unsupported"
+        assert not out.known_latex
+    else:
+        assert out.status == "ok", out.for_model

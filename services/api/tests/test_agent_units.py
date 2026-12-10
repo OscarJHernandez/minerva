@@ -287,6 +287,8 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "field_quantization",
             "gaussian_functional",
             "free_field_kernel",
+            "spacetime_kinematics",
+            "poisson_counts",
         }
     )
     for tool in TOOLS.values():

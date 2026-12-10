@@ -3144,7 +3144,7 @@ Specify events and a signed collinear boost. Compare event coordinates, invarian
 - **Check:** Equal-time intersections agree with transformed segment slopes
 - Collinear inertial frames with aligned axes. Ship moves at 3/5 relative to Lab; light speed 1; require |3/5| < 1.
 - The rear event sets the target origin. All event inputs and segment velocities refer to Lab.
-- Each slice uses simultaneity in its named frame. At a join use the segment immediately after the event. A frame change preserves events and worldlines; a change in velocity at a join changes the worldline.
+- Each frame fixes its simultaneity slices. A velocity change changes the worldline intersecting a slice. At a join use the segment immediately after the event. Common rest is decided by the selected velocities in the measuring frame.
 - The two marked events are simultaneous in the lab. Measuring the distance in the ship frame requires a new pair of simultaneous readings on the worldlines.
 
 ### Two-body decay in flight
@@ -3314,9 +3314,9 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 - **Check:** fixed_temperature_zero_scale_entropy: enumeration agreed
 - **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
 - Write E_i = C + h a_i with a common energy offset C. The offset cancels from the Gibbs probabilities. Entropy depends on x = h/(k_B T) through S/k_B = log(sum_i g_i exp(-x a_i)) + x sum_i P_i a_i.
-- The derivative of S/k_B with respect to x is -x Var(a). At positive x every weight is positive and two slopes were proved unequal, so the derivative is strictly negative. Fixed entropy therefore fixes x and all microstate and level populations on this reversible equilibrium path.
+- The derivative of S/k_B (entropy divided by k_B) with respect to x is -x Var(a). At positive x every weight is positive and at least two slopes are unequal under the input assumptions, so the derivative is strictly negative. Fixed entropy therefore fixes x and all microstate and level populations on this reversible equilibrium path.
 - In reversible isothermal preparation, increasing the scale lowers spin entropy and rejects heat to the bath. During the reversible isolated sweep there is no heat exchange, and changing the scale can still exchange work. The entropy per system adds over a fixed number of independent systems.
-- At fixed positive temperature, zero scale gives equal probabilities per microstate and probabilities proportional to degeneracy per level. Along the fixed-entropy path the nonzero-scale populations instead stay at their initial values as both scale and temperature approach zero. The joint limit depends on the path; this calculation does not establish an equilibrium sample at zero temperature.
+- At fixed positive temperature, zero scale gives equal probabilities per microstate and probabilities proportional to degeneracy per level. Along the fixed-entropy path the nonzero-scale populations instead stay at their initial values as both scale and temperature approach zero. A finite positive initial scale and temperature give different populations from the fixed-temperature zero-scale limit for every positive bath temperature. The joint limit depends on the path; the finite-spectrum checks do not establish an equilibrium sample at zero temperature or any real refrigerant's cooling limit.
 - Every result above agreed with an independent numerical evaluation.
 - Verified against an independent numerical evaluation.
 - Changing the gap along an isentrope preserves the level probabilities. Taking the gap to zero at fixed positive temperature gives each level a probability proportional to its degeneracy. Specify the path before interpreting the zero-gap endpoint.
