@@ -1461,7 +1461,7 @@ def _vector_example(spec: dict[str, Any], r: Any, inputs: list[dict[str, str]]) 
                 }
             )
         v = r.verification
-        if v is not None and not r.steps:
+        if v is not None and not r.steps and r.singular is None:
             checks.append(
                 f"{v.points_agreed} of {v.points_checked} sample points agree with an independent "
                 "Cartesian finite-difference evaluation; no symbolic proof is claimed"

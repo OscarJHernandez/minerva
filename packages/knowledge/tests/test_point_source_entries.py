@@ -10,13 +10,14 @@ POINT = [e for e in KB.entries if isinstance(e.check, PointSourceCheck)]
 IDS = {
     "distributions.coulomb_divergence",
     "distributions.newtonian_laplacian",
+    "distributions.screened_coulomb_laplacian",
     "distributions.point_source_translation",
     "distributions.point_source_scaling",
     "em.static.gauss_point_charge",
 }
 
 
-def test_the_point_source_entries_are_the_five_the_handbook_promises() -> None:
+def test_the_point_source_entries_are_the_ones_the_handbook_promises() -> None:
     assert {e.id for e in POINT} == IDS
 
 
@@ -43,6 +44,14 @@ def test_each_entry_is_confirmed_by_the_engine(entry: Entry) -> None:
         ("distributions.coulomb_divergence", r"-4\pi\delta^{(3)}(\mathbf r)"),  # sign
         ("distributions.coulomb_divergence", "0"),  # the classical statement
         ("distributions.newtonian_laplacian", r"4\pi\delta^{(3)}(\mathbf r)"),  # the +4 pi mistake
+        (
+            "distributions.screened_coulomb_laplacian",
+            r"\frac{k^2\exp(-k r)}{r}+4\pi\delta^{(3)}(\mathbf r)",
+        ),
+        (
+            "distributions.screened_coulomb_laplacian",
+            r"-\frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}(\mathbf r)",
+        ),
         ("distributions.point_source_scaling", r"4\pi\delta^{(3)}(\mathbf r)"),  # dropped constant
         ("em.static.gauss_point_charge", r"\frac{q}{4\pi\epsilon_0}\delta^{(3)}(\mathbf r)"),
     ],

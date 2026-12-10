@@ -77,3 +77,5 @@
 - {id: pendulum_exact_period, query: "exact pendulum period large amplitude elliptic integral", expect: mech.pendulum_period_exact, max_rank: 1}
 - {id: abel_integral_equation, query: "Abel integral equation inversion formula", expect: method.integral.abel_equation, max_rank: 1}
 - {id: abel_kernel_integral, query: "Abel kernel integral one over sqrt y sqrt h minus y", expect: int.abel_kernel, max_rank: 2}
+
+- {id: screened_coulomb_delta, query: "Laplacian of a screened Coulomb potential delta function", expect: distributions.screened_coulomb_laplacian, max_rank: 1}

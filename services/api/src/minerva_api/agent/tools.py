@@ -524,12 +524,17 @@ class VectorCalculusArgs(BaseModel):
         "`operator` to both sides of an equation (`expression` is `lhs = rhs`). derive: search a chain "
         "of identity (and premise) steps to `target`, or to a smaller form without one. integrate: a line, "
         "flux, volume integral or one of the three theorems, over a domain the USER gives (see `integral`). "
-        "distributional: the DISTRIBUTIONAL divergence of a point-source Coulomb field C (r-a)/|r-a|^3, or the "
-        "Laplacian of C/|r-a|. `expression` MUST contain the operator, e.g. "
+        "distributional: the DISTRIBUTIONAL divergence of a point-source Coulomb field C (r-a)/|r-a|^3, "
+        "a spherical radial field h(r) rhat/r^2, or the "
+        "Laplacian of C/|r-a| or a radial profile divided by r^n. For an unspecified numerator declare a scalar field with depends_on=['r'] and use its name in the expression. `expression` MUST contain the operator, e.g. "
         "\\nabla\\cdot\\left(\\frac{\\mathbf{r}}{r^{3}}\\right) in spherical coordinates (Cartesian: write "
-        "|\\mathbf{r}|), never the field alone. The engine returns the classical value 0 away from the source AND "
+        "|\\mathbf{r}|), never the field alone. The engine returns the classical value away from the source AND "
         "the delta term with its coefficient: use it for a delta function, a point charge, or a zero divergence "
         "with a nonzero flux; never write the coefficient yourself; put the user's own statement in `target`.",
+    )
+    inverse_power_extension: Literal["analytic_finite_part"] | None = Field(
+        default=None,
+        description="For distributional spatial gradients and Laplacians of spherical scalar inverse powers: set only if the user specifies analytic finite part at a common positive reference length.",
     )
     to: Literal["cartesian", "cylindrical", "spherical"] | None = Field(
         default=None, description="Target system for convert."
@@ -2380,9 +2385,16 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
         if result.singular_hint:
             lines.append(
                 "- this is the CLASSICAL value, valid away from the source only. The field has a point "
-                "source: as a distribution its divergence is a delta term. Call vector_calculus with "
+                "source: the full distribution includes a delta term. Call vector_calculus with "
                 "action=distributional to get it (never state its coefficient yourself)"
             )
+        if result.charge_density_latex:
+            domain = "as distributions" if result.singular else "away from the source only"
+            lines.append(
+                f"- If this is the SI electric field, Gauss's law gives ({domain}): "
+                f"${result.charge_density_latex}$. Quote this exact row when reporting charge density."
+            )
+            known.append(result.charge_density_latex)
         for a in result.applicable:
             suffix = f" BLOCKED: {a.note}" if a.blocked else ""
             lines.append(
@@ -2390,7 +2402,18 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
                 f"${a.part_latex}$ -> ${a.result_latex}$ (needs {', '.join(a.needs) or 'nothing'}){suffix}"
             )
         v = result.verification
-        if v is not None and not result.steps and result.integral is None:
+        if result.derivation == "radial_weak_form" and v:
+            lines.append(
+                f"- The classical term was sampled at {v.points_agreed} points. The point coefficient comes from the limiting flux and exact weak pairings."
+            )
+        elif v and v.method == "inverse_power_weak_pairings":
+            lines.extend([result.message, v.note])
+        elif (
+            v is not None
+            and not result.steps
+            and result.integral is None
+            and result.singular is None
+        ):
             lines.append(
                 f"- numerically checked at {v.points_agreed} sample points against an independent "
                 "evaluation; NO symbolic proof: say 'numerically checked', never 'proved'"
@@ -2435,7 +2458,12 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     quoted: list[tuple[str, str]] = []
     if result.evidence == "conditional":
         # a result that holds only given the user's premises is shown, never marked as verified
-        quoted = [(x, "holds only given the premises you supplied") for x in known]
+        condition = (
+            "subject to the conditions printed in the weak derivation"
+            if result.derivation == "radial_weak_form"
+            else "holds only given the premises you supplied"
+        )
+        quoted = [(x, condition) for x in known]
         known = []
     return ToolOutput(
         card, "\n".join([head + result.message, *lines]), known, result.status.value, quoted

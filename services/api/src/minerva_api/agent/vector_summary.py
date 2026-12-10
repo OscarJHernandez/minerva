@@ -1,12 +1,15 @@
-"""A result-only close for a user who requests just a supplied nested cross check."""
+"""Checked answers for bounded vector requests."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from minerva_engine.vector.models import VectorInput, VectorResult
 
+from .equations import Equation
+from .segments import normalize
 from .tools import ToolOutput
 
 _FIELD = r"[A-Za-z\u2113]"
@@ -126,3 +129,59 @@ def bounded_cross_check(text: str) -> CrossCheck | None:
     if re.fullmatch(_CROSS, expression) is None:
         return None
     return CrossCheck(expression, " ".join(sentences[:-1]))
+
+
+def referenced_electric_field(text: str, equations: Mapping[int, Equation]) -> Equation | None:
+    """A divergence or charge-density request for a numbered E. Leave compound requests open."""
+    match = re.fullmatch(
+        r"(?:can you |please )?(?:take|compute|find|calculate|give) (?:the )?"
+        r"(?:divergence of|(?:SI )?charge density (?:for|of)) "
+        r"(?:equation|eq\.?)\s*\(?(\d{1,9})\)?[?.!]?",
+        text.strip(),
+        re.I,
+    )
+    if not match:
+        return None
+    equation = equations.get(int(match[1]))
+    if (
+        equation
+        and equation.latex.partition("=")[0].strip() in (r"\mathbf{E}", r"\vec{E}", "E")
+        and "=" in equation.latex
+    ):
+        return equation
+    return None
+
+
+def electric_divergence_result(output: ToolOutput, equation: Equation) -> VectorResult | None:
+    """Tie the checked calculation to the exact field the user selected."""
+    if output.status != "ok" or output.card.type != "vector":
+        return None
+    request = VectorInput.model_validate(output.card.data["request"])
+    rhs = equation.latex.rsplit("=", 1)[-1].strip()
+    if (
+        request.fields
+        or request.premises
+        or request.target
+        or request.assumptions
+        or normalize(request.expression) != normalize(rf"\nabla\cdot\left({rhs}\right)")
+    ):
+        return None
+    result = VectorResult.model_validate(output.card.data["result"])
+    if not result.charge_density_latex or not result.verification or not result.verification.passed:
+        return None
+    return result
+
+
+def electric_divergence_summary(result: VectorResult, equation: Equation) -> str:
+    s = result.singular
+    if s is None or s.proof_status != "derived":
+        return ""
+    text = (
+        f"For the field in equation ({equation.number}) as written, the classical divergence "
+        f"where ${s.classical_domain_latex}$ is ${s.classical_latex}$. The shrinking-sphere flux gives the point-source "
+        f"coefficient ${s.strength_latex}$. The distributional divergence is "
+        f"${s.distributional_latex}$.\n\nIn SI units, Gauss's law gives ${result.charge_density_latex}$."
+    )
+    if equation.source == "written_by_model":
+        text += " The calculation takes the earlier model-written field as input."
+    return text

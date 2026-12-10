@@ -9,9 +9,33 @@ field and the distributional Laplacian of the Newtonian potential:
 ∇·( q/(4πε₀) · r / r³ ) = (q/ε₀) δ⁽³⁾(r)         (Gauss's law for a point charge)
 ```
 
-This page says exactly what is supported, how a result is reached and checked, what the numerical evidence is
-worth, and how the language model reaches the capability. It is not a theory of multidimensional distributions:
-**one family is supported and everything else is refused.**
+## Radial derivative identities in three dimensions
+
+With `r = |x|`, the distributional gradient of `1/r` is the locally integrable field
+`−r̂/r²`. Integration by parts over a punctured ball gives a boundary term of order
+`r²/r`, which vanishes. Taking the divergence introduces a different boundary term,
+the flux of that gradient, which tends to `−4π`.
+
+For a radial potential `u(r)/r` with a smooth profile on the half-line, Minerva uses
+`Δ(u/r) = u″/r − 4πu(0)δ⁽³⁾`. For a radial vector field `h(r) r̂/r²`, it uses
+`div F = h′/r² + 4πh(0)δ⁽³⁾`. In spherical coordinates the engine recognises
+polynomials and polynomial combinations of exponentials, sines and cosines with affine
+radial arguments. It checks the bulk derivative, the limiting flux, and independent
+test-function pairings. A zero value of the profile at the origin gives zero delta
+coefficient. For instance `Δ(sin(r)/r) = −sin(r)/r`. An additional pole at positive
+radius is outside this calculation.
+
+## Screened Coulomb electric field
+
+For the origin-centred radial field `Eᵣ = C(1 + kr) exp(−kr)/r²` in spherical coordinates,
+the flux through a sphere is `4πC(1 + kr) exp(−kr)`. Its limit as the sphere shrinks is
+`4πC`. Differentiating the flux and dividing by the sphere area gives the regular
+divergence `−Ck² exp(−kr)/r`. Both the field and the regular divergence are locally
+integrable. Integration by parts against a smooth compactly supported test function
+therefore gives `div E = 4πC δ⁽³⁾(r) − Ck² exp(−kr)/r`. Each numerical pairing includes
+the integral of the regular term as well as the value at the origin. In SI units the charge
+density is ε₀ times this entire expression. The ordinary evaluation reports the regular
+value for positive radius.
 
 ## Pointwise equality versus equality as distributions
 
@@ -90,7 +114,7 @@ sampled as real numbers.
 `-4\pi\delta^{(3)}(\mathbf r - (a_1,a_2,a_3))`). It is compared exactly with the derived result and reported as
 `holds`, `no_delta_term` (a function with no delta cannot equal this distribution, which is what rejects
 `∇·(r/r³) = 0` as an identity of distributions), `different_strength` (a missing `4π`, the wrong sign:
-`∇²(1/r) = +4π δ` is rejected) or `different_source`. A translated delta needs Cartesian input.
+`∇²(1/r) = +4π δ` is rejected) or `different_source`. A translated delta needs Cartesian input. For a screened field, `different_regular_part` means the scalar term away from the origin disagrees, even if the delta agrees.
 
 ## Supported and unsupported
 
@@ -102,7 +126,7 @@ sampled as real numbers.
 | `r/r³`, `r̂/r²`, `(x,y,z)/(x²+y²+z²)^{3/2}`, `r/|r|³`, `∇²(1/r)`, `∇·∇(1/|r|)`, `q/(4πε₀)·r/r³` | an abstract field, a time-dependent field |
 | a statement to check (`target`) | a `DiracDelta` or `Heaviside` in any other vector action: `unsupported_distribution_operation` |
 
-Not supported, and not claimed: products of the 3D delta with functions, derivatives of it, compositions, other
+Not supported, and not claimed: products of the 3D delta with functions, arbitrary derivatives of delta inputs, compositions, other
 dimensions, extended sources, Green's functions of other operators, the wave equation's retarded potentials,
 general multidimensional distribution theory. Unrestricted operations on `PointDelta` are not implemented.
 
@@ -122,7 +146,7 @@ spelling), and a `\delta^{(3)}(…)` is never sampled by the claim checker.
 ```bash
 uv run pytest packages/engine/tests/test_vector_singular.py packages/engine/tests/test_vector_singular_properties.py
 uv run pytest packages/knowledge/tests/test_point_source_entries.py
-uv run python -m minerva_knowledge verify                       # the five handbook entries
+uv run python -m minerva_knowledge verify                       # includes the point-source entries
 uv run python -m minerva_engine.vector.benchmark --check        # group `distributional`, 19 cases
 uv run python -m minerva_engine.reference_benchmark --check     # hand-written mpmath oracles (`dist-*`)
 uv run python scripts/eval_models.py --suite core --check-cases # the agent cases' ground truth
@@ -132,6 +156,29 @@ uv run python scripts/eval_offline.py --check                   # replayed model
 The oracles of the reference benchmark are written by hand and independent of the code under test: the regularised
 sequence integrated by mpmath, the pairing of `1/r` with the Laplacian of a Gaussian, the flux through a sphere about
 a translated source. Handbook entries (`distributions.coulomb_divergence`, `distributions.newtonian_laplacian`,
+`distributions.screened_coulomb_laplacian`,
 `distributions.point_source_translation`, `distributions.point_source_scaling`, `em.static.gauss_point_charge`) are
 level `distributional`, checked by the same action, and each fails if its stated right-hand side has a wrong
 coefficient or sign (tested).
+
+### Gradients and Laplacians of inverse powers
+
+In spherical coordinates the distributional action accepts a scalar multiple (rational coefficient) of
+an origin-centred inverse power with a concrete positive rational exponent up to 128. For example,
+the gradient of $1/r$ is locally integrable, the gradient of $1/r^2$ is a spherical principal
+value, and the Laplacian of $1/r^2$ is the finite part of $2/r^4$.
+For $n\ge3$, specify the extension of the input. The supported choice is
+`inverse_power_extension="analytic_finite_part"`. The result keeps a common arbitrary positive
+reference length $\ell$ and defines each finite part as the constant Laurent coefficient at
+$s=0$ of $(r/\ell)^s K$. Differentiating this family before extracting its constant term
+retains the contributions of its simple poles. Minerva checks the full derivative against compactly
+supported test functions by exact integration and checks the ordinary derivative at positive radii.
+
+For the Laplacian of a general radial quotient, give the numerator explicitly or declare a scalar
+field with `depends_on: ["r"]`. For example, use the field name `f` in `\nabla^2(f/r^n)`.
+The conditional derivation pairs the potential with the Laplacian of a compactly supported test
+function. It states the local integrability condition and displays Green’s inner boundary term
+under its additional differentiability hypothesis. For supported analytic profiles at a concrete
+exponent, the engine separates the singular Taylor terms and checks the remaining Coulomb flux.
+For `(1+a*r)/r^2`, the stronger term produces the finite part of `2/r^4`, and the limiting
+flux of the remaining `a/r` gives the point coefficient `-4πa`.

@@ -963,6 +963,7 @@ export interface VectorRequest {
   constants: string[];
   assumptions: Assumptions;
   action: VectorAction;
+  inverse_power_extension?: "analytic_finite_part" | null;
   to?: VectorCoordinates | null;
   /** Controlled steps: the identity, the part it acts on, and the USER's premises. */
   rule_id?: string | null;
@@ -1138,7 +1139,13 @@ export interface VectorRegularisation {
 export interface VectorSingularClaim {
   latex: string;
   holds: boolean;
-  reason: "agrees" | "no_delta_term" | "different_strength" | "different_source" | "not_readable";
+  reason:
+    | "agrees"
+    | "no_delta_term"
+    | "different_regular_part"
+    | "different_strength"
+    | "different_source"
+    | "not_readable";
   note: string;
 }
 
@@ -1204,6 +1211,7 @@ export interface VectorResult {
   integral?: VectorIntegralResult | null;
   em?: VectorEMComputation | null;
   singular?: VectorSingular | null;
+  charge_density_latex?: string | null;
   /** The classical value hides a point source: use the distributional action. */
   singular_hint?: "point_source" | null;
   duration_ms: number;

@@ -1357,7 +1357,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   bold or arrowed letters, `\partial` or `\times` between non-numerals are `unverified` and never sampled
   (`claims.uses_vector_notation`); a name declared as a vector in words ("let a and b be vectors") is never sampled.
 - Point sources and the 3D delta (`vector/singular_fields.py`, `vector/weak.py`, action `distributional`,
-  `distributions/point_delta.py`, `docs/singular-fields.md`): one family only, `C (r - a)/|r - a|^3` under `div` or
+  `distributions/point_delta.py`, `docs/singular-fields.md`): the pure Coulomb family, `C (r - a)/|r - a|^3` under `div` or
   `C/|r - a|` under `lap`, with a constant strength and a constant **real** source (an undeclared constant is not
   assumed real). The delta is the typed head `PointDelta(a1, a2, a3)`, never a `DiracDelta` and never a product of 1D
   deltas; it is refused by every other operation and by `verify_equal` and the claim checker (`contains_distribution`), and
@@ -1372,6 +1372,9 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   (`target`) is compared exactly (`holds`, `no_delta_term`, `different_strength`, `different_source`): `div(r/r^3) = 0`
   as a distributional identity, `= delta` and `lap(1/r) = +4 pi delta` are all rejected. Not supported: other singular
   fields, several sources, products, derivatives or compositions of the delta, other dimensions.
+  For spherical radial fields h(r) r-hat/r^2 and potentials u(r)/r with a smooth profile, verify the regular term and
+  the limit of the sphere flux separately. Include the regular term in every weak pairing and use the flux at
+  each finite radius for its numerical check. In SI units the charge-density row scales the entire result by ε₀.
 - Vector identities and controlled derivations (`vector/rules.py`, `context.py`, `steps.py`; actions `identities`,
   `apply_identity`, `substitute`, `apply`, `derive` of the same tool and endpoint). Identities are handbook entries
   (`math.vector_calculus`, check kind `vector_identity`, level `symbolic`): the checker evaluates `lhs - rhs` for

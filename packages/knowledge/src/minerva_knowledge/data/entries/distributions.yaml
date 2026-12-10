@@ -211,6 +211,26 @@
   keywords: [laplacian, newtonian potential, green function, one over r, fundamental solution, dirac delta, point source]
   notes: "Derived through the gradient: grad(1/r) = -r/r^3, whose distributional divergence is -4 pi delta^(3)."
 
+- id: distributions.screened_coulomb_laplacian
+  title: Distributional Laplacian of the screened Coulomb (Yukawa) potential
+  kind: identity
+  chapter: math.distributions
+  section: point_sources
+  verification: distributional
+  applies_to: ["vector:lap", "distribution:point_source"]
+  validity: "In three dimensions with r the distance to the origin and positive constant screening parameter k. The regular term is locally integrable."
+  statement_latex: '\nabla^{2}\frac{\exp(-k r)}{r} = \frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}\left(\mathbf{r}\right)'
+  check:
+    kind: point_source
+    coordinates: spherical
+    constants: [k]
+    assumptions: {k: [positive]}
+    expression: '\nabla^{2}\frac{\exp(-k r)}{r}'
+    target: '\frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}(\mathbf r)'
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists", locator: "Green's functions for the Helmholtz equation, imaginary wave number"}
+  keywords: [screened Coulomb, Yukawa potential, radial Laplacian, modified Helmholtz Green function, point charge, Dirac delta]
+  notes: "The shrinking-sphere flux fixes the sign. For the electric field E = -grad(phi), the divergence has the opposite sign to the Laplacian of the potential."
+
 - id: distributions.point_source_translation
   title: Translation of a three-dimensional point source
   kind: identity
