@@ -4371,6 +4371,12 @@ def run_get_entry(args: EntryArgs, ctx: ToolContext) -> ToolOutput:
         f"{entry.id}: {entry.title}; verification={entry.verification}; statement=${data['statement_latex']}$; "
         f"valid: {entry.validity or 'not restricted'}; notes: {entry.notes or '-'}"
     )
+    if entry.verification == "stated":
+        text += "\nEvidence: stated in the literature. This lookup performed no mathematical check."
+        if entry.reference:
+            text += f" Source: {entry.reference.source}"
+            if entry.reference.locator:
+                text += f", {entry.reference.locator}"
     return ToolOutput(card, text, [data["statement_latex"]])
 
 

@@ -72,6 +72,8 @@ def test_first_principles_request_reaches_cited_derivation(name: str, ctx: ToolC
     assert result.card.type == "entry" and result.card.data["verification"] == "stated"
     assert result.card.data["reference"]["locator"] and result.card.data["validity"]
     assert result.card.data["notes"] in result.for_model
+    assert "This lookup performed no mathematical check." in result.for_model
+    assert result.card.data["reference"]["source"] in result.for_model
 
 
 @pytest.mark.parametrize("name", CASES)
