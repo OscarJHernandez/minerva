@@ -97,6 +97,8 @@ MUST_LOAD: dict[str, list[str]] = {
         "Compute the divergence of this vector field",
         "What is the gradient of $r^2$ in spherical coordinates?",
         "Take the curl of the electric field",
+        "Check the nested cross-product with these vectors",
+        "Use the dot\u2011product tool on these vectors",
     ],
 }
 

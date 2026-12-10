@@ -151,7 +151,8 @@ def _read_input(
     if re.search(r"\b(?:conjugate|adjoint)\s*\(", data.expression.input):
         raise IdentityRefusal(
             "The matrix identity checker samples real matrices. It cannot verify complex conjugation "
-            "or a Hermitian adjoint. Real transpose samples would miss an incorrect conjugation.",
+            "or a Hermitian adjoint, even for explicit complex entries. Real transpose samples "
+            "would miss an incorrect conjugation.",
             InputCode.MATRIX_FUNCTION_UNSUPPORTED,
             reason="unsupported_form",
             status=Status.UNSUPPORTED,

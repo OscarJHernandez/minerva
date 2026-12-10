@@ -337,3 +337,9 @@ def test_real_matrix_identity_cannot_verify_complex_conjugation(check, operation
     assert result.diagnostic.code == InputCode.MATRIX_FUNCTION_UNSUPPORTED
     assert not result.diagnostic.recoverable
     assert result.verification is None
+
+
+def test_explicit_complex_entries_do_not_enable_identity_adjoint(check) -> None:
+    result = check("adjoint(A) = transpose(A)", [{"name": "A", "entries": [["i", "1"]]}])
+    assert result.status is Status.UNSUPPORTED
+    assert "explicit complex entries" in result.message

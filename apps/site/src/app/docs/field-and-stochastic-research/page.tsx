@@ -274,6 +274,13 @@ export default function ResearchGuide() {
             Constructing the spinors and the scattering amplitude from kinematics is a separate
             research step.
           </p>
+          <p>
+            On the three-dimensional diffusion exercise, the researcher asked for the heat kernel
+            from a localized source. A checked card arrived in 49 seconds. The researcher then
+            changed the starting distribution to test which displacement statements still held. In
+            the scattering exercise the researcher supplied the normalized spinors and asked Minerva
+            to check their overlap. A later turn verified its squared magnitude of 32 in 73 seconds.
+          </p>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <a className="underline" href={repoFile("docs/field-and-stochastic-research.md")}>
               Researcher sessions, timings and limits
@@ -283,6 +290,12 @@ export default function ResearchGuide() {
               href={repoFile("docs/benchmarks/apollo-cross-book-2026-12-09.md")}
             >
               Apollo pilot results by book
+            </a>
+            <a
+              className="underline"
+              href={repoFile("docs/benchmarks/researcher-retests-2026-12.md")}
+            >
+              Researcher-led retests by subject
             </a>
             <Link className="underline" href="/benchmarks">
               Benchmark methods
