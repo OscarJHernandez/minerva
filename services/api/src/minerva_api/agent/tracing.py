@@ -82,6 +82,8 @@ class RouteReason(StrEnum):
     ODE_ANALYZE = "ode_analyze"
     EXPLICIT_ROW_COLUMN = "explicit_row_column"
     MATRIX_SIMPLIFY = "matrix_simplify"
+    HYPOTHESIS_DERIVATION = "hypothesis_derivation"
+    JOINT_NORMAL_POSTERIOR = "joint_normal_posterior"
     EXPLICIT_OPERATION = "explicit_operation"
     FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"
     PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"

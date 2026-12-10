@@ -5700,6 +5700,7 @@ MATRIX_SAFE: dict[str, str] = {
     "statistical_model": "families and parameters typed by their own schema",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
+    "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
@@ -6060,6 +6061,7 @@ TOOLS["expectation"] = Tool(
 )
 TOOLS["statistical_model"] = Tool(
     "statistical_model",
+    "For both Normal mean and variance unknown with a normal-inverse-gamma prior, derive the joint update and its normalized Student t mean and standard deviation marginals. "
     "Probability models derived from their density: moments, moment-generating functions (mgf) with convergence domains, log-likelihood and "
     "score, the maximum-likelihood estimator (with admissibility conditions, boundary cases refused, "
     "and the optimum called global only when concavity is proved), Fisher information, and the "
@@ -6081,7 +6083,10 @@ TOOLS["lda_collapsed"] = Tool(
     "Dirichlet parameters and means given those assignments. Supply both zero-based held-out indices "
     "only when the user requests one-token collapsed Gibbs probabilities. The engine removes the "
     "token's current assignment and checks the normalized conditional across topics against exact "
-    "integrated joint probabilities. Ask for missing assignments or priors. Never infer assignments "
+    "integrated joint probabilities. For the probability of the next word given a document and the existing "
+    "assignments, supply its zero-based predict_document. This predicts word IDs by summing over the new "
+    "topic using all existing assignments. The Gibbs conditional instead predicts a topic given an observed "
+    "word after its old assignment is removed. Ask for missing assignments or priors. Never infer assignments "
     "from marginal counts or describe these means as marginal over unknown assignments.",
     LdaInput,
     run_lda_collapsed,
@@ -6098,6 +6103,20 @@ TOOLS["poisson_counts"] = Tool(
     run_poisson_counts,
 )
 
+
+from minerva_engine import HypothesisInput  # noqa: E402
+
+from .hypothesis_tools import run_hypothesis_test  # noqa: E402
+
+TOOLS["hypothesis_test"] = Tool(
+    "hypothesis_test",
+    "Derive a classical hypothesis test from supplied data. Read test.<test> with get_entry "
+    "for its first-principles derivation, assumptions, null law and scope. For a finite example "
+    "provide the samples or counts and confirm the stated premises only on the user's word. "
+    "Report the reference law and tail convention. A p-value is conditional on the null.",
+    HypothesisInput,
+    run_hypothesis_test,
+)
 
 from minerva_engine import LinearGaussianInput, LogisticRegressionInput  # noqa: E402
 

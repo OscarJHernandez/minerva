@@ -63,6 +63,7 @@ DEPENDENT_TOOLS = frozenset(
 EXEMPT: dict[str, str] = {
     "geometry": "its inputs are nested grids, not a formula string; corrupted by tests of its own parser",
     "effective_potential": "its inputs are a metric grid and role names, not a formula string; the metric cells go through the geometry parser, corrupted by tests of its own",
+    "hypothesis_test": "finite numeric samples or counts only; schema and negative cases tested in test_hypothesis_api.py",
     "logistic_regression": "explicit grid of exact numeric entries and binary data; the engine refuses damaged entries (test_logistic_regression.py)",
     "linear_gaussian": "nested grids of exact numbers, read as integers, decimals or fractions and refused as parse_error for a damaged entry (test_linear_gaussian.py)",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",

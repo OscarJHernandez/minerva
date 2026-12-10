@@ -25,6 +25,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "sums": "numeric",  # explicit instances at several sizes, never a proof for every n
     "expectation": "numeric",  # explicit finite joint distributions
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
+    "hypothesis_test": "numeric",  # finite statistic and independent reference under explicit premises
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero

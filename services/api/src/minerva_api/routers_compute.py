@@ -21,6 +21,8 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     GeometryResult,
+    HypothesisInput,
+    HypothesisResult,
     IntegralTransformInput,
     IntegralTransformResult,
     IntegrateResult,
@@ -1156,6 +1158,20 @@ def poisson_counts(
     _guard(user, limiter, settings, max(len(term.rate) for term in body.terms))
     result = engine.poisson_counts(body)
     _log("poisson_counts", result, user)
+    return result
+
+
+@router.post("/hypothesis-test", response_model=HypothesisResult)
+def hypothesis_test(
+    body: HypothesisInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> HypothesisResult:
+    _guard(user, limiter, settings, len(body.model_dump_json(exclude_defaults=True)))
+    result = engine.hypothesis_test(body)
+    _log("hypothesis_test", result, user)
     return result
 
 
