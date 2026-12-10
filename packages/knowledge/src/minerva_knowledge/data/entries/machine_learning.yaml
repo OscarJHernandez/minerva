@@ -28,6 +28,21 @@
     result: "(1/(1 + exp(-z)))*(1 - 1/(1 + exp(-z)))"
   tags: [machine learning, logistic regression, backpropagation]
   keywords: [sigmoid, sigmoid derivative, derivative of the logistic function, logistic function, sigma prime, activation function derivative]
+- id: ml.logistic_likelihood_score
+  title: Score of the Bernoulli log-likelihood in logistic regression
+  kind: derivative
+  chapter: math.machine_learning
+  section: logistic
+  verification: symbolic
+  validity: "One binary response y, a real predictor x and real coefficient b with success probability sigma(b x). Independent observations contribute additive log likelihoods and scores."
+  statement_latex: '\ell(b)=ybx-\ln(1+\mathrm{e}^{bx}),\qquad \frac{d\ell}{db}=x\left(y-\frac{1}{1+\mathrm{e}^{-bx}}\right)'
+  check:
+    kind: derivative
+    function: "y*b*x - log(1 + exp(b*x))"
+    variable: b
+    result: "x*(y - 1/(1 + exp(-b*x)))"
+  tags: [machine learning, logistic regression, score function]
+  keywords: [Bernoulli log-likelihood, logistic regression score, log likelihood derivative, gradient of log likelihood, label minus prediction]
 - id: ml.logistic_nll_logit_gradient
   title: Logistic negative log-likelihood (binary cross-entropy) and its derivative in the logit
   kind: derivative
@@ -35,14 +50,14 @@
   section: logistic
   verification: symbolic
   validity: "One example with label y (0 or 1; the algebra holds for any real y) and logit z; p = sigma(z)."
-  statement_latex: '\ell(z) = -y\ln\sigma(z) - (1-y)\ln\bigl(1-\sigma(z)\bigr),\qquad \frac{d\ell}{dz} = \sigma(z) - y'
+  statement_latex: 'J(z) = -y\ln\sigma(z) - (1-y)\ln\bigl(1-\sigma(z)\bigr),\qquad \frac{dJ}{dz} = \sigma(z) - y'
   check:
     kind: derivative
     function: "-y*log(1/(1 + exp(-z))) - (1 - y)*log(1 - 1/(1 + exp(-z)))"
     variable: z
     result: "1/(1 + exp(-z)) - y"
   tags: [machine learning, logistic regression, loss function, gradient]
-  keywords: [binary cross-entropy, logistic loss, log loss, negative log-likelihood, logistic regression negative log-likelihood, Bernoulli log-likelihood, gradient of the loss, error times input, prediction minus label]
+  keywords: [binary cross-entropy, logistic loss, log loss, negative log-likelihood, logistic regression negative log-likelihood, gradient of the loss, error times input, prediction minus label]
   notes: "With logit z = w.x + b the chain rule gives the gradient in w as (sigma(z) - y) x and in b as sigma(z) - y; summing over examples gives the vector form in ml.logistic_l2_gradient."
 - id: ml.logistic_l2_gradient
   title: Gradient of the L2-regularised logistic negative log-likelihood

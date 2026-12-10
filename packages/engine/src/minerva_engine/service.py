@@ -74,6 +74,9 @@ from .series import SeriesResult
 from .solve import SolveReport
 from .spacetime import SpacetimeInput, SpacetimeReport
 from .statmech.models import StatMechInput, StatMechResult
+from .stats.lda import LdaInput, LdaResult
+from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
+from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
 from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, StatModelResult
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
@@ -341,6 +344,21 @@ class Engine:
         result.duration_ms = ms
         return result
 
+    def lda_collapsed(self, request: LdaInput) -> LdaResult:
+        """Dirichlet posteriors given supplied assignments and optional exact one-token conditional."""
+        outcome, ms = self._run("lda_collapsed", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LdaResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = LdaResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def poisson_counts(self, request: PoissonCountsInput) -> StatModelResult:
         """Check the PGF and selected probabilities of a weighted sum of Poisson counts."""
         outcome, ms = self._run("poisson_counts", {"input": request.model_dump()})
@@ -355,6 +373,37 @@ class Engine:
             )
         result = StatModelResult(**outcome.value)
         result.duration_ms = ms
+        return result
+
+    def logistic_regression(self, request: LogisticRegressionInput) -> LogisticRegressionResult:
+        """Derive and check the log likelihood and score of a finite binary logistic model."""
+        outcome, ms = self._run("logistic_regression", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LogisticRegressionResult(
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=int(ms),
+            )
+        result = LogisticRegressionResult(**outcome.value)
+        result.duration_ms = int(ms)
+        return result
+
+    def linear_gaussian(self, request: LinearGaussianInput) -> LinearGaussianResult:
+        """One affine Gaussian prediction or observation update with independent verification."""
+        outcome, ms = self._run("linear_gaussian", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LinearGaussianResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=int(ms),
+            )
+        result = LinearGaussianResult(**outcome.value)
+        result.duration_ms = int(ms)
         return result
 
     def multivariate_normal(self, request: MvnInput) -> MvnResult:

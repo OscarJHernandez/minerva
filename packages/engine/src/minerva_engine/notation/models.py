@@ -32,6 +32,9 @@ class InputCode(StrEnum):
     UNBALANCED = "unbalanced"
     AMBIGUOUS_NOTATION = "ambiguous_notation"
     INPUT_TOO_LARGE = "input_too_large"
+    LDA_SHAPE_MISMATCH = "lda_shape_mismatch"
+    LDA_INDEX_INVALID = "lda_index_invalid"
+    LDA_PRIOR_INVALID = "lda_prior_invalid"
     SYNTAX = "syntax"
     # Text syntax with a product written by juxtaposition (`2M`, `m1 (x+1)`, `a b`) or square brackets used for
     # grouping: refused (never read as a product), with every spot and its explicit form (`textparse.py`).

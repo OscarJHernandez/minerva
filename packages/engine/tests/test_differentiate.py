@@ -2,7 +2,7 @@
 
 import pytest
 import sympy as sp
-from minerva_engine import Engine, ExpressionInput, Limits, Status
+from minerva_engine import Engine, ExpressionInput, Limits, Status, parse_text
 from minerva_engine.differentiate import DiffVariable, check_derivative
 from pydantic import ValidationError
 
@@ -80,6 +80,58 @@ def test_absolute_value_needs_a_real_variable(engine: Engine) -> None:
     real = d(engine, "abs(x)", ("x", 1), x=["real"])
     assert real.status is Status.OK
     assert real.result_text == "sign(x)"
+    assert real.restrictions_latex == [r"x \neq 0"]
+
+
+def test_relu_derivative_excludes_the_kink(engine: Engine) -> None:
+    relu = "(t + abs(t))/2"
+    result = d(engine, relu, ("t", 1), t=["real"])
+    assert result.status is Status.OK and result.verification is not None
+    assert result.verification.passed
+    assert result.result_text == "sign(t)/2 + 1/2"
+    assert result.restrictions_latex == [r"t \neq 0"]
+    assert d(engine, relu, ("t", 1), t=["negative"]).result_text == "0"
+    assert d(engine, relu, ("t", 1), t=["positive"]).result_text == "1"
+
+
+def test_smooth_absolute_value_cancellation_keeps_the_root(engine: Engine) -> None:
+    smooth = d(engine, "(t - 1)*abs(t - 1)", ("t", 1), t=["real"])
+    assert smooth.status is Status.OK
+    assert not smooth.restrictions_latex
+    assert smooth.result_text is not None
+    t = sp.Symbol("t", real=True)
+    assert parse_text(smooth.result_text, {"t": ["real"]}).subs(t, 1) == 0
+    kink = d(engine, "abs(t - 1)", ("t", 1), t=["real"])
+    assert kink.restrictions_latex == [r"t - 1 \neq 0"]
+
+
+@pytest.mark.parametrize(
+    ("source", "variable", "expected"),
+    [
+        (
+            "(v*tanh(w*x+b)+c-y)^2/2",
+            "w",
+            "(v*tanh(w*x+b)+c-y)*v*(1-tanh(w*x+b)^2)*x",
+        ),
+        (
+            "log(exp(a)+exp(b)+exp(c))-b",
+            "b",
+            "exp(b)/(exp(a)+exp(b)+exp(c))-1",
+        ),
+        ("log(exp(a+s)+exp(b+s)+exp(c+s))-(b+s)", "s", "0"),
+    ],
+)
+def test_neural_loss_derivatives_are_verified(engine: Engine, source, variable, expected) -> None:
+    names = {s.name for s in parse_text(source).free_symbols}
+    assumptions = {name: ["real"] for name in names}
+    result = d(engine, source, (variable, 1), **assumptions)
+    assert result.status is Status.OK and result.verification is not None
+    assert result.verification.passed and not result.restrictions_latex
+    assert result.result_text is not None
+    assert (
+        sp.simplify(parse_text(result.result_text, assumptions) - parse_text(expected, assumptions))
+        == 0
+    )
 
 
 def test_second_derivative_of_abs_is_unsupported_here(engine: Engine) -> None:

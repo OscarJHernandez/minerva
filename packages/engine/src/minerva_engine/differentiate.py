@@ -14,6 +14,9 @@ producing a formula that only looks like a derivative.
 Order n is checked as n first-order steps, each against the previous one, so a tenth derivative is
 never an ill-conditioned tenth-order difference. There is no symbolic-zero leg: no independent
 symbolic test of a derivative exists, and the report does not pretend otherwise.
+
+Samples away from a real sign change cannot verify a derivative at a kink. Where that sign
+contributes a possible jump to a derivative, the report excludes its zero from the result's domain.
 """
 
 from __future__ import annotations
@@ -73,6 +76,7 @@ class DifferentiateResult(InputAware):
     notation_latex: str | None = None
     result_latex: str | None = None
     result_text: str | None = None
+    restrictions_latex: list[str] = Field(default_factory=list)
     steps: list[DerivativeStep] = Field(default_factory=list)
     verification: DerivativeVerification | None = None
     notes: list[str] = Field(default_factory=list)
@@ -201,6 +205,33 @@ def _nodes(expr: sp.Basic) -> int:
     return sum(1 for _ in sp.preorder_traversal(expr))
 
 
+def _sign_restrictions(derivative: sp.Expr, symbol: sp.Symbol) -> list[str]:
+    """Keep the possible jumps of a real sign derivative out of its verified domain."""
+    restrictions: list[str] = []
+    signs = sorted(derivative.atoms(sp.sign), key=sp.default_sort_key)
+    for sign in signs:
+        (argument,) = sign.args
+        if symbol not in argument.free_symbols or argument.is_zero is False:
+            continue
+        slope = sp.diff(argument, symbol)
+        if symbol not in slope.free_symbols and slope.is_zero is False:
+            root = -argument.subs(symbol, 0) / slope
+            # At an affine root, a coefficient vanishing there can cancel the
+            # jump, e.g. in the derivative of x*abs(x). Only compare the
+            # branches if no other varying sign can jump at this root.
+            others = (other.args[0] for other in signs if other != sign)
+            if all(
+                symbol not in other.free_symbols or other.subs(symbol, root).is_zero is False
+                for other in others
+            ):
+                left = derivative.xreplace({sign: -sp.S.One}).subs(symbol, root)
+                right = derivative.xreplace({sign: sp.S.One}).subs(symbol, root)
+                if left == right and not left.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                    continue
+        restrictions.append(to_latex(sp.Ne(argument, 0, evaluate=False)))
+    return restrictions
+
+
 def _notation(expr: sp.Expr, variables: list[tuple[sp.Symbol, int]]) -> str | None:
     try:
         args: list[object] = []
@@ -282,6 +313,7 @@ def differentiate(
                 f"({', '.join(velocities)}) are held fixed."
             )
     steps: list[DerivativeStep] = []
+    restrictions: list[str] = []
     current = expr
     done = points = agreed = checked_steps = 0
     directions: list[Literal["real", "imaginary"]] = []
@@ -329,6 +361,8 @@ def differentiate(
                 agreed += check.points_agreed
                 seen = set(directions) | set(check.directions)
                 directions = [name for name in ("real", "imaginary") if name in seen]
+                if symbol.is_real:
+                    restrictions.extend(_sign_restrictions(nxt, symbol))
             current = nxt
             done += 1
             steps.append(
@@ -346,12 +380,19 @@ def differentiate(
         )
     final = current
     if (
-        _nodes(current) > 1
+        not restrictions
+        and _nodes(current) > 1
         and sp.count_ops(current) <= TIDY_MAX_OPS
         and time.monotonic() < deadline
     ):
         tidy = sp.simplify(current)
-        if tidy != current and verify_equal(current, tidy, symbolic=False).passed:
+        # A sign rewritten to a Piecewise is not re-readable by the tool. Keep
+        # the ordinary expression even when the sign's jump cancels.
+        if (
+            tidy != current
+            and not (current.has(sp.sign) and tidy.has(sp.Piecewise))
+            and verify_equal(current, tidy, symbolic=False).passed
+        ):
             final = tidy
     if final != current:
         steps[-1] = DerivativeStep(
@@ -375,6 +416,7 @@ def differentiate(
         notation_latex=_notation(expr, symbols),
         result_latex=to_latex(final),
         result_text=str(final),
+        restrictions_latex=list(dict.fromkeys(restrictions)),
         steps=steps,
         verification=verification,
         notes=notes,

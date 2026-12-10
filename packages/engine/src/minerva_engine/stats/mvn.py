@@ -1,4 +1,4 @@
-"""The bivariate Normal distribution: density, moments, marginal, conditional and affine image (#229).
+"""The bivariate Normal distribution and the likelihood of an independent sample of pairs.
 
 A model is a mean vector and a covariance matrix the user gives, in plain-text syntax. Before anything is
 computed the covariance must be 2 x 2, exactly symmetric (never symmetrised) and positive definite:
@@ -13,8 +13,9 @@ The results are exact algebra (the 2 x 2 inverse by its adjugate, the Schur comp
 and are shown only if an independent numerical leg agrees at sampled admissible parameter values: SciPy
 quadrature (with its error estimate) of the printed result read back, against a joint density built in
 floating point from the numeric mean and covariance (NumPy's inverse and determinant, no SymPy algebra).
-A quadrature whose error estimate is not small counts as no agreement. Numerical agreement is evidence,
-not a proof: results are worded "numerically checked".
+A quadrature whose error estimate is not small counts as no agreement. For an independent sample of
+pairs, the printed product and log likelihood are checked against the sum of those joint log densities.
+Numerical agreement is evidence, not a proof: results are worded "numerically checked".
 
 Only two dimensions are supported. The independent check is a nested quadrature and in three dimensions
 it took minutes per integral (measured), so a third component is `dimension_unsupported`, as is one.
@@ -28,11 +29,14 @@ import re
 import time
 import warnings
 from collections.abc import Callable
+from keyword import iskeyword
+from string import ascii_letters
 
 import numpy as np
 import sympy as sp
 from scipy.integrate import IntegrationWarning, dblquad, quad
 
+from ..build import RESERVED_NAMES
 from ..distributions.models import Condition
 from ..errors import MinervaMathError
 from ..latexprint import to_latex, to_text
@@ -180,8 +184,7 @@ class _Model:
             raise MvnRefusal(
                 Status.PARSE_ERROR,
                 "variables_missing",
-                "name the two components (variables, e.g. x and y) for a density, a marginal or a "
-                "conditional",
+                "name the two components (variables, e.g. x and y) for this operation",
             )
         return self.vars
 
@@ -276,14 +279,23 @@ def _agrees(found: tuple[float, float], expected: float, scale: float) -> bool:
     return math.isfinite(value) and err < tol / 10 and abs(value - expected) < tol
 
 
-def _read_back(expr: sp.Expr, m: _Model) -> sp.Expr:
+def _read_back(
+    expr: sp.Expr,
+    m: _Model,
+    *,
+    indexed: bool = False,
+    extra_assumptions: dict[str, list[str]] | None = None,
+) -> sp.Expr:
     """The printed result, parsed again: the check is of what is shown, not of the tree that made it."""
     assumptions = dict(m.data.assumptions)
     for v in m.vars or []:
         assumptions[v.name] = ["real"]
+    assumptions.update(extra_assumptions or {})
     try:
         return parse_expression(
-            ExpressionInput(input=to_text(expr), format="text", assumptions=assumptions), m.limits
+            ExpressionInput(input=to_text(expr), format="text", assumptions=assumptions),
+            m.limits,
+            allow_sums=indexed,
         )
     except MinervaMathError as exc:
         raise MvnRefusal(
@@ -423,6 +435,134 @@ def _density(m: _Model, result: MvnResult, deadline: float) -> None:
     points = _points(m, [], [], _rng())
     _run_checks([norm, mom], points, one, deadline, _has_symbols(m, []))
     result.checks = [norm, mom]
+
+
+def _sample_loglik(m: _Model, dx: sp.Expr, dy: sp.Expr, i: sp.Symbol, n: sp.Expr) -> sp.Expr:
+    """Collect the three centered sums without assuming the user's names or scaling for them."""
+    bounds = (i, 1, n)
+    scatter = (
+        m.S[1, 1] * sp.Sum(dx**2, bounds)
+        - 2 * m.S[0, 1] * sp.Sum(dx * dy, bounds)
+        + m.S[0, 0] * sp.Sum(dy**2, bounds)
+    )
+    return -n * sp.log(2 * sp.pi * sp.sqrt(m.det)) - scatter / (2 * m.det)
+
+
+def _likelihood_latex(expr: sp.Expr) -> str:
+    # Keep names such as "cohort" and "first" visually distinct from products
+    # of one-letter symbols. Leave conventional Greek letters and subscripts in math notation.
+    names = {
+        s: rf"\mathrm{{{s.name}}}"
+        for s in expr.atoms(sp.Symbol)
+        if len(s.name) > 1 and s.name.isalnum() and not to_latex(s).startswith("\\")
+    }
+    return to_latex(expr, symbol_names=names)
+
+
+def _iid_likelihood(m: _Model, result: MvnResult, deadline: float) -> None:
+    x, y = m.need_variables()
+    if m.data.iid is not True:
+        raise MvnRefusal(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "independence_not_declared",
+            "The product requires independent pairs with the same joint distribution.",
+        )
+    if any(v.name in RESERVED_NAMES or "__" in v.name or iskeyword(v.name) for v in (x, y)):
+        raise MvnRefusal(
+            Status.PARSE_ERROR, "parse_error", "Use distinct component names that are not reserved."
+        )
+    size = (m.data.sample_size or "").strip()
+    used = {s.name for s in [x, y, *_symbols([*m.mu, *m.S])]}
+    if size.isascii() and size.isdigit() and 1 <= int(size) <= 64:
+        n = sp.Integer(size)
+    elif (
+        _NAME.fullmatch(size)
+        and "__" not in size
+        and not iskeyword(size)
+        and size not in used | RESERVED_NAMES
+    ):
+        n = sp.Symbol(size, positive=True, integer=True)
+    else:
+        raise MvnRefusal(
+            Status.PARSE_ERROR,
+            "sample_size_invalid",
+            "Give the sample size as a separate positive integer symbol or a count from 1 to 64.",
+        )
+    if n.is_Symbol:
+        if set(m.data.assumptions.get(size, [])) & {"negative", "nonpositive", "zero"}:
+            raise MvnRefusal(
+                Status.CONDITIONS_NOT_SATISFIED,
+                "sample_size_invalid",
+                "The sample size must be a positive integer.",
+            )
+        m.conditions.append(
+            Condition(
+                latex=rf"{_likelihood_latex(n)} \in \mathbb{{Z}}_{{>0}}",
+                established=False,
+                how="domain of the sample size",
+                role="given",
+            )
+        )
+    used.add(size)
+    unavailable = used | RESERVED_NAMES
+    index_name = next((name for name in "ijkl" + ascii_letters if name not in unavailable), None)
+    if index_name is None:
+        raise MvnRefusal(
+            Status.UNSUPPORTED,
+            "sample_index_unavailable",
+            "No unused single-letter sample index is available.",
+        )
+    i = sp.Symbol(index_name, integer=True, positive=True)
+    xs, ys = sp.IndexedBase(x.name, real=True), sp.IndexedBase(y.name, real=True)
+    factor = _density_2d(m, xs[i], ys[i])
+    product = sp.Product(factor, (i, 1, n))
+    loglik = _sample_loglik(m, xs[i] - m.mu[0], ys[i] - m.mu[1], i, n)
+    size_assumptions = {size: ["positive", "integer"]} if n.is_Symbol else {}
+    printed = [
+        _read_back(e, m, indexed=True, extra_assumptions=size_assumptions)
+        for e in (product, loglik)
+    ]
+    check = MvnCheck(
+        kind="iid_likelihood",
+        method="Product and centered-sum log likelihood against independent joint densities on sampled pairs",
+    )
+
+    def one(point: Point) -> list[bool]:
+        mu, covariance = _numeric_model(m, point)
+        reference = _joint(mu, covariance)
+        root = np.linalg.cholesky(covariance)
+        for count in [2, 5] if n.is_Symbol else [int(n)]:
+            samples = [mu + root @ np.array([math.cos(j), math.sin(j + 0.4)]) for j in range(count)]
+            values = {
+                v: float(row[k])
+                for j, row in enumerate(samples, 1)
+                for k, v in enumerate([xs[j], ys[j]])
+            }
+            expected = sum(math.log(reference(*row)) for row in samples)
+            bounds = {n: sp.Integer(count)} if n.is_Symbol else {}
+            evaluated = [
+                e.xreplace(point).xreplace(bounds).doit().xreplace(values) for e in printed
+            ]
+            actual = [float(sp.log(evaluated[0]).evalf()), float(evaluated[1].evalf())]
+            if not all(math.isclose(v, expected, rel_tol=1e-9, abs_tol=1e-9) for v in actual):
+                return [False]
+        return [True]
+
+    _run_checks([check], _points(m, [], [], _rng()), one, deadline, _has_symbols(m, []))
+    result.checks = [check]
+    result.likelihood_text, result.log_likelihood_text = to_text(product), to_text(loglik)
+    result.likelihood_latex, result.log_likelihood_latex = (
+        _likelihood_latex(product),
+        _likelihood_latex(loglik),
+    )
+    m.conditions.append(
+        Condition(
+            latex=r"\text{the pairs are independent and identically distributed}",
+            established=False,
+            how="stated for this sample",
+            role="given",
+        )
+    )
 
 
 def _moments(m: _Model, result: MvnResult, deadline: float) -> None:
@@ -697,6 +837,7 @@ def _affine(m: _Model, result: MvnResult, deadline: float) -> None:
 
 _ACTIONS: dict[MvnAction, Callable[[_Model, MvnResult, float], None]] = {
     "density": _density,
+    "iid_likelihood": _iid_likelihood,
     "moments": _moments,
     "marginal": _marginal,
     "conditional": _conditional,
@@ -712,7 +853,7 @@ def mvn(data: MvnInput, limits: Limits) -> MvnResult:
         result = MvnResult(status=Status.OK, action=data.action)
         result.input_mean_text = [to_text(e) for e in m.mu]
         result.input_covariance_text = _grid(m.S)[0]
-        if data.action in ("density", "moments"):
+        if data.action in ("density", "moments", "iid_likelihood"):
             result.variables = [v.name for v in m.vars or []]
             result.mean_text, result.mean_latex = _texts(m.mu)
             result.covariance_text, result.covariance_latex = _grid(m.S)
@@ -742,4 +883,6 @@ def mvn(data: MvnInput, limits: Limits) -> MvnResult:
         "numerically checked: SciPy quadrature at sampled parameter values agreed; numerical "
         "agreement is evidence, not a proof"
     )
+    if data.action == "iid_likelihood":
+        result.message = "The product and log likelihood agreed with independent numerical joint densities at sampled values."
     return result

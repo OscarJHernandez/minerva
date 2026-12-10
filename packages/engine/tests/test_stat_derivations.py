@@ -362,6 +362,190 @@ def test_beta_binomial_by_matching_the_kernel(engine) -> None:
     assert r.posterior.dropped_factors_latex  # the factor that does not depend on p was recorded
 
 
+@pytest.mark.parametrize(
+    ("parameter", "parametrization", "prior_transform", "family", "density", "support"),
+    [
+        (
+            "v",
+            "variance",
+            None,
+            "inverse_gamma",
+            r"\frac{256 \mathrm{e}^{- \frac{8}{v}}}{v^{4}}",
+            "v > 0",
+        ),
+        (
+            "sigma",
+            "sd",
+            "sqrt",
+            "sqrt_inverse_gamma",
+            r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}",
+            r"\sigma > 0",
+        ),
+    ],
+)
+def test_normal_variance_and_scale_posteriors(
+    engine, parameter, parametrization, prior_transform, family, density, support
+) -> None:
+    result = posterior(
+        engine,
+        "normal",
+        [parameter],
+        {
+            "family": "inverse_gamma",
+            "parametrization": prior_transform,
+            "parameters": {"alpha": "2", "beta": "3"},
+        },
+        {"mu": "0"},
+        parametrization=parametrization,
+        data=["1", "3"],
+        iid=True,
+    )
+    assert result.status is Status.OK and result.posterior is not None
+    assert (result.posterior.parameter, result.posterior.family) == (parameter, family)
+    assert result.posterior.parameters == {"alpha": "3", "beta": "8"}
+    assert result.posterior.density_latex == density
+    assert result.posterior.support_latex == support
+    expected_checks = 4 if parameter == "v" else 2
+    assert len(result.checks) == expected_checks and all(c.passed for c in result.checks)
+    if parameter == "v":
+        (marginal,) = result.posterior.marginals
+        assert (marginal.parameter, marginal.family) == ("sigma", "sqrt_inverse_gamma")
+        assert marginal.parameters == {"alpha": "3", "beta": "8"}
+        assert (
+            marginal.density_latex == r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}"
+        )
+        assert marginal.support_latex == r"\sigma > 0"
+
+
+@pytest.mark.parametrize(
+    ("data", "candidate"),
+    [
+        (["1", "3"], {"posterior:alpha": "7/2", "posterior:beta": "8"}),
+        (["20", "30"], {"posterior:alpha": "3", "posterior:beta": "600"}),
+    ],
+)
+def test_wrong_normal_scale_posterior_is_withheld(engine, data, candidate) -> None:
+    result = posterior(
+        engine,
+        "normal",
+        ["sigma"],
+        {
+            "family": "inverse_gamma",
+            "parametrization": "sqrt",
+            "parameters": {"alpha": "2", "beta": "3"},
+        },
+        {"mu": "0"},
+        data=data,
+        iid=True,
+        # Missing Jacobian, or a wrong scale when the generic probes lie in the tail.
+        candidate=candidate,
+    )
+    assert (result.status, result.reason) == (Status.NOT_VERIFIED, "verification_failed")
+    assert result.posterior is None
+
+
+@pytest.mark.parametrize(
+    ("prior", "message"),
+    [
+        (None, "give the prior"),
+        (
+            {
+                "family": "inverse_gamma",
+                "parametrization": "sqrt",
+                "parameters": {"alpha": "2", "beta": "3"},
+            },
+            "requires estimating Normal sigma",
+        ),
+    ],
+)
+def test_normal_variance_refuses_missing_prior_or_scale_transform(engine, prior, message) -> None:
+    result = posterior(
+        engine, "normal", ["v"], prior, {"mu": "0"}, parametrization="variance", data=["1"]
+    )
+    assert (result.status, result.reason) == (Status.PARSE_ERROR, "parse_error")
+    assert result.posterior is None and message in result.message
+
+
+def test_normal_mean_uses_supplied_observations(engine) -> None:
+    result = posterior(
+        engine,
+        "normal",
+        ["mu"],
+        {"family": "normal", "parametrization": "variance", "parameters": {"mu": "0", "v": "1"}},
+        {"v": "4"},
+        parametrization="variance",
+        data=["1", "3"],
+        iid=True,
+    )
+    assert result.status is Status.OK and result.posterior is not None
+    assert result.posterior.parameters == {"mu": "2/3", "v": "2/3"}
+
+
+@pytest.mark.parametrize(
+    ("family", "estimate", "parameters", "prior", "data", "right", "wrong", "parametrization"),
+    [
+        (
+            "normal",
+            ["mu"],
+            {"v": "2/5"},
+            {
+                "family": "normal",
+                "parametrization": "variance",
+                "parameters": {"mu": "12", "v": "2/5"},
+            },
+            ["12"],
+            {"mu": "12", "v": "1/5"},
+            {"mu": "13", "v": "1/5"},
+            "variance",
+        ),
+        (
+            "poisson",
+            ["lam"],
+            {},
+            {"family": "gamma", "parameters": {"alpha": "30", "beta": "1"}},
+            ["1000"],
+            {"alpha": "1030", "beta": "2"},
+            {"alpha": "1030", "beta": "3"},
+            None,
+        ),
+        (
+            "binomial",
+            ["p"],
+            {"n": "500"},
+            {"family": "beta", "parameters": {"alpha": "2", "beta": "2"}},
+            ["500"],
+            {"alpha": "502", "beta": "2"},
+            {"alpha": "502", "beta": "3"},
+            None,
+        ),
+    ],
+)
+def test_posterior_comparison_checks_concentrated_densities(
+    engine, family, estimate, parameters, prior, data, right, wrong, parametrization
+) -> None:
+    args = dict(parametrization=parametrization, data=data)
+    control = posterior(
+        engine,
+        family,
+        estimate,
+        prior,
+        parameters,
+        **args,
+        candidate={f"posterior:{k}": v for k, v in right.items()},
+    )
+    assert control.status is Status.OK and control.posterior is not None, control
+    result = posterior(
+        engine,
+        family,
+        estimate,
+        prior,
+        parameters,
+        **args,
+        candidate={f"posterior:{k}": v for k, v in wrong.items()},
+    )
+    assert result.status is Status.NOT_VERIFIED and result.posterior is None, result
+
+
 def test_a_conjugate_family_is_found_not_looked_up(engine) -> None:
     r = posterior(
         engine,
