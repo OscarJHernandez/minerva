@@ -252,7 +252,12 @@ one most likely to be wrong.
     and the orthonormal frame; the independent check (`numeric.py`) evaluates the *input* at Cartesian points by
     nested central differences in mpmath on random smooth fields, finding the frame by differencing the map
     `x(q)`, so a dropped scale factor cannot agree with it. The result is shown only if that check passes and is
-    worded "numerically checked": the evaluated result carries no symbolic proof. Smoothness is never assumed:
+    worded "numerically checked": the evaluated result carries no symbolic proof. The chat tool labels the
+    final vector with the parsed expression. For nested cross products it can also report direct inner crosses
+    of named explicit vectors, each independently checked within the request's remaining budget. A bounded request
+    for a component check can close directly from these verified values when the requested grouping, vector
+    components and assumptions match the call. Questions that ask for an explanation continue through the model.
+    Smoothness is never assumed:
     derivatives of an abstract field are *jets* (one plain symbol per ordered word of derivatives), merged only for
     fields the user declared `c2`/`smooth`; a result that would need `d/dx d/dy f = d/dy d/dx f` is
     `conditions_not_satisfied` with `blocked`. The axis and origin are reported as restrictions. Benchmark:

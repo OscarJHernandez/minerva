@@ -85,6 +85,7 @@ class RouteReason(StrEnum):
     EXPLICIT_OPERATION = "explicit_operation"
     FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"
     PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"
+    TWO_BODY_DECAY = "two_body_decay"
     DECLINED = "not_verified_or_refused"
 
 

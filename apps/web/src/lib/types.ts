@@ -1172,6 +1172,13 @@ export interface VectorResult {
   result_kind: "scalar" | "vector" | "matrix" | null;
   input_latex: string;
   result_latex: string | null;
+  intermediates?: {
+    input_latex: string;
+    result_latex: string;
+    restrictions_latex: string[];
+    restrictions_complete: boolean;
+    points_agreed: number;
+  }[];
   result_text: string | null;
   components_latex: string[];
   components_text: string[];

@@ -5,6 +5,7 @@ import { StatusPill } from "../result-panel";
 /** A refusal in plain words, one sentence for each reason the engine can give. */
 export const NUMERIC_REASON_TEXT: Record<NumericReason, string> = {
   parse_error: "The expression could not be read.",
+  invalid_decay: "These inputs do not describe a supported physical two-body decay.",
   invalid_number: "A value is not an integer, a decimal or a fraction, or it is too large.",
   missing_value: "Every symbol of the expression needs a number.",
   value_violates_assumption: "A value contradicts what was declared about its symbol.",
@@ -27,6 +28,7 @@ export const NUMERIC_REASON_TEXT: Record<NumericReason, string> = {
 
 const HEADING: Record<NumericResult["action"], string> = {
   evaluate: "Value at the given numbers",
+  two_body_decay: "Two-body decay in the lab frame",
   summary: "Summary of the data",
   distances: "Distances",
   classification: "Precision, recall and F1",
@@ -111,6 +113,13 @@ export function NumericCard({
                       {v.decimal && v.decimal !== v.exact_latex && (
                         <span className="text-muted"> ≈ {v.decimal}</span>
                       )}
+                      {result.directions?.[v.key] && (
+                        <span className="ml-2 text-muted">
+                          {result.directions[v.key] === "zero"
+                            ? "Zero longitudinal momentum"
+                            : `${result.directions[v.key]} in the lab`}
+                        </span>
+                      )}
                     </span>
                   )}
                 </td>
@@ -118,6 +127,10 @@ export function NumericCard({
             ))}
           </tbody>
         </table>
+      )}
+
+      {shown && result.action === "evaluate" && result.sign && (
+        <p className="mt-2 text-sm">Checked sign of this value: {result.sign}.</p>
       )}
 
       {shown && result.assignments.length > 0 && (
@@ -129,6 +142,17 @@ export function NumericCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {shown && !!result.derivation_latex?.length && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer">Kinematic relations</summary>
+          {result.derivation_latex.map((formula) => (
+            <div className="mt-1 overflow-x-auto" key={formula}>
+              <Formula latex={formula} />
+            </div>
+          ))}
+        </details>
       )}
 
       {shown && result.notes.length > 0 && (

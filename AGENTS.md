@@ -1677,7 +1677,9 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
   otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the
   parser cancelled while reading) is `undefined_at_values`, never NaN; a value that contradicts a declared assumption
-  is refused. The variance kind is the user's (both, labelled, when unspecified). Wording: "computed exactly from the
+  is refused. Scalar evaluation reports a real sign when the exact result and independent computation agree on it.
+  This sign applies to the submitted expression at the given values. The variance kind is the user's
+  (both, labelled, when unspecified). Wording: "computed exactly from the
   given numbers", never an identity; only an evaluation's value is numbered (`SINGLE_RESULT`), summary rows and
   metrics are not, and nothing has a result id. Wrong twins for every action are in `test_numeric.py`.
   Action `root` (`numeric/roots.py`): one root of an equation or expression of one variable in a bracket the USER gives (no

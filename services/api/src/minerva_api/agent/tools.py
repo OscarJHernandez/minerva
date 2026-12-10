@@ -2262,8 +2262,22 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     lines: list[str] = []
     if ok:
         if result.result_kind in ("scalar", "vector") and result.result_latex:
+            if result.action == "evaluate" and result.input_latex:
+                head += f"evaluated expression=${result.input_latex}$; "
             head += f"result=${result.result_latex}$; "
             known.append(result.result_latex)
+            for intermediate in result.intermediates:
+                lines.append(
+                    f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "
+                    f"(numerically checked separately at {intermediate.points_agreed} sample points)."
+                )
+                known.extend([intermediate.input_latex, intermediate.result_latex])
+                known.extend(intermediate.restrictions_latex)
+                if intermediate.restrictions_latex:
+                    valid = ", ".join(f"${r}$" for r in intermediate.restrictions_latex)
+                    lines.append(f"  Intermediate is valid only where {valid}.")
+                if not intermediate.restrictions_complete:
+                    lines.append("  Additional restrictions may apply to this intermediate.")
             for label, comp in zip(result.basis_latex, result.components_latex, strict=False):
                 lines.append(f"- component along ${label}$: ${comp}$")
                 known.append(comp)

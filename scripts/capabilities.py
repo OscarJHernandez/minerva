@@ -2499,6 +2499,11 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
                     if v.decimal != v.exact_latex
                     else {"label": v.label, "latex": v.exact_latex or ""}
                 )
+        for formula in r.derivation_latex:
+            outputs.append({"label": "Kinematic relation", "latex": formula})
+        for row in r.values:
+            if row.key in r.directions:
+                notes.append(f"{row.label}: {r.directions[row.key]} along the lab axis.")
         for a in r.assignments:
             notes.append(
                 f"Nearest center of p{a.point}: {', '.join(f'c{k}' for k in a.nearest)}"

@@ -3351,6 +3351,115 @@
       ]
     },
     {
+      "id": "two-body-decay",
+      "title": "Two-body decay in flight",
+      "status": "available",
+      "group": "physics",
+      "where": [
+        "chat"
+      ],
+      "needs_model": false,
+      "summary": "Explore how a boost changes a daughter's lab energy, transverse momentum and signed longitudinal momentum. Supply the parent mass and lab momentum magnitude, the selected daughter's mass and the other daughter's mass, all in consistent units with c=1. The positive longitudinal axis follows the boost. Compare a daughter emitted backward in the parent rest frame with its actual direction of motion in the lab.",
+      "limits": [
+        "Applies to two on-shell daughters. The parent mass must be positive and at least the sum of the daughter masses.",
+        "Gives kinematic ranges. A decay rate or angular probability also needs the interaction dynamics."
+      ],
+      "examples": [
+        {
+          "id": "backward-emission-zero-lab-momentum",
+          "title": "When a backward-emitted daughter comes to rest in the lab",
+          "op": "numeric",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action",
+              "source": "two_body_decay"
+            },
+            {
+              "label": "Values",
+              "source": "parent_mass = 5, daughter_mass = 3, other_mass = 0, parent_momentum = 8/3"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "minimum lab energy",
+              "latex": "3"
+            },
+            {
+              "label": "maximum lab energy",
+              "latex": "\\frac{353}{75} \\approx 4.70666666666667"
+            },
+            {
+              "label": "minimum signed longitudinal lab momentum",
+              "latex": "0"
+            },
+            {
+              "label": "maximum signed longitudinal lab momentum",
+              "latex": "\\frac{272}{75} \\approx 3.62666666666667"
+            },
+            {
+              "label": "minimum transverse lab momentum magnitude",
+              "latex": "0"
+            },
+            {
+              "label": "maximum transverse lab momentum magnitude",
+              "latex": "\\frac{8}{5} \\approx 1.6"
+            },
+            {
+              "label": "daughter energy in the parent rest frame",
+              "latex": "\\frac{17}{5} \\approx 3.4"
+            },
+            {
+              "label": "daughter momentum magnitude in the parent rest frame",
+              "latex": "\\frac{8}{5} \\approx 1.6"
+            },
+            {
+              "label": "lab boost beta",
+              "latex": "\\frac{8}{17} \\approx 0.470588235294118"
+            },
+            {
+              "label": "lab boost gamma",
+              "latex": "\\frac{17}{15} \\approx 1.13333333333333"
+            },
+            {
+              "label": "Kinematic relation",
+              "latex": "E^*=\\frac{M^2+m_1^2-m_2^2}{2M}"
+            },
+            {
+              "label": "Kinematic relation",
+              "latex": "q=\\sqrt{(E^*)^2-m_1^2}"
+            },
+            {
+              "label": "Kinematic relation",
+              "latex": "p_\\parallel=\\gamma(q\\cos\\theta^*+\\beta E^*)"
+            },
+            {
+              "label": "Kinematic relation",
+              "latex": "p_\\perp=q\\sin\\theta^*"
+            },
+            {
+              "label": "Kinematic relation",
+              "latex": "E_{\\rm lab}=\\gamma(E^*+\\beta q\\cos\\theta^*)"
+            }
+          ],
+          "checks": [
+            "lab mass shell solved independently at 80 digits: 12 of 12 agree"
+          ],
+          "notes": [
+            "minimum signed longitudinal lab momentum: zero along the lab axis.",
+            "maximum signed longitudinal lab momentum: forward along the lab axis.",
+            "c=1. Rows refer to the daughter of mass daughter_mass.",
+            "The positive longitudinal axis is the parent momentum direction when the parent moves. When it is at rest, the same ranges apply for any chosen lab axis.",
+            "M is the parent mass, m₁ the selected daughter mass, and m₂ the other daughter mass. E* and q are the selected daughter's energy and momentum magnitude in the parent rest frame. The angle θ* is measured from the positive longitudinal axis in that frame.",
+            "Rest-frame angles are measured from the positive longitudinal axis. The longitudinal minimum is at 180 degrees, the maximum at 0 degrees, and the transverse maximum at 90 degrees.",
+            "Lab energy reaches its minimum and maximum at 180 and 0 degrees, respectively.",
+            "a numerical fact about the given numbers, computed exactly; not an identity"
+          ]
+        }
+      ]
+    },
+    {
       "id": "free-field-research",
       "title": "Canonical quantization, Gaussian integrals and free-field Green functions",
       "status": "available",

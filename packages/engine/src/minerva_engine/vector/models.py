@@ -568,6 +568,14 @@ class SingularResult(BaseModel):
     claim: SingularClaim | None = None
 
 
+class VectorIntermediate(BaseModel):
+    input_latex: str
+    result_latex: str
+    restrictions_latex: list[str]
+    restrictions_complete: bool
+    points_agreed: int
+
+
 class VectorResult(BaseModel):
     status: Status
     message: str = ""
@@ -579,6 +587,7 @@ class VectorResult(BaseModel):
     input_latex: str = ""
     result_latex: str | None = None
     result_text: str | None = None
+    intermediates: list[VectorIntermediate] = Field(default_factory=list)
     components_latex: list[str] = Field(default_factory=list)
     components_text: list[str] = Field(default_factory=list)
     basis_latex: list[str] = Field(default_factory=list)

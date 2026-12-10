@@ -31,6 +31,7 @@ from .arguments import repair_arguments
 from .budget import estimate_tokens, fit_history, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
+from .decay_route import decay_close
 from .declarations import declared_in_reply, typed_scalar_names
 from .diagnosis import diagnose
 from .equations import EquationTable, number_blocks, strip_equation_tags
@@ -133,6 +134,7 @@ from .tracing import (
     outcome_kind,
     tool_status,
 )
+from .vector_summary import bounded_cross_check
 
 
 @dataclass
@@ -996,6 +998,7 @@ async def _run_turn(
     # Differential equations: when the analysis offers several methods and the user's message named
     # none, a solver call is refused and the model asks which one (`needs_user_choice`).
     user_text, replying = _latest_user_message(history)
+    cross_check = bounded_cross_check(user_text)
     method_named = names_a_method(user_text, replying=replying)
     # The user's messages of the whole conversation (the route passes them; the history window may have
     # dropped old ones): did they hand the numbers over, and which numbers did they write?
@@ -1959,7 +1962,29 @@ async def _run_turn(
                 messages.append(
                     {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": content}
                 )
+                if len(calls) == 1 and not inherited and not unverified_inputs:
+                    ready_summary = ""
+                    if routed_now is not None and routed_now.reason == RouteReason.TWO_BODY_DECAY:
+                        ready_summary = decay_close(output.card, user_text)
+                    elif (
+                        cross_check is not None
+                        and call.name == "vector_calculus"
+                        and not any(
+                            previous.status == "ok" and previous.name != LOAD_TOOLS
+                            for previous in trace[:-1]
+                        )
+                    ):
+                        ready_summary = cross_check.summary(output)
+                    if ready_summary:
+                        full_text.append(ready_summary)
+                        order.append(ready_summary)
+                        debug.closing = "server_summary"
+                        info.snapshot.record(trace, result_ids, debug, tracer)
+                        yield {"event": "text", "data": {"delta": ready_summary}}
+                        break
 
+            if debug.closing == "server_summary":
+                break
             if all_malformed:
                 malformed_streak += 1
                 if malformed_streak >= 2:

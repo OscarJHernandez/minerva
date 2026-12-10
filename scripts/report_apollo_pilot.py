@@ -410,6 +410,7 @@ def template(inputs: dict[str, Any], runs: dict[str, Any]) -> dict[str, Any]:
                     "verdict": "not_assessed",
                     "rationale": "",
                     "evidence": [],
+                    "interpretations": [],
                 }
                 for arm in ARMS
                 if has_visible_reply(runs[arm]["cases"].get(pid))
@@ -421,6 +422,15 @@ def template(inputs: dict[str, Any], runs: dict[str, Any]) -> dict[str, Any]:
 
 def trace(observation: dict[str, Any]) -> list[dict[str, Any]]:
     return (observation.get("message") or {}).get("trace") or observation.get("partial_trace") or []
+
+
+def verified_step(step: dict[str, Any]) -> bool:
+    evidence = step.get("evidence") or {}
+    return (
+        evidence.get("accepted") is True
+        and evidence.get("check") in EVIDENCE_CHECKS
+        and evidence.get("reason") == "verified"
+    )
 
 
 def read_review(
@@ -454,15 +464,43 @@ def read_review(
         linked.append(steps[pointer["trace_id"]])
     if verdict == "decisive_verified":
         require(
-            any(
-                (step.get("evidence") or {}).get("accepted") is True
-                and (step.get("evidence") or {}).get("check") in EVIDENCE_CHECKS
-                and (step.get("evidence") or {}).get("reason") == "verified"
-                for step in linked
-            ),
+            any(verified_step(step) for step in linked),
             f"decisive verdict needs a linked verified tool result for {label}",
         )
-    return {"status": verdict, "rationale": rationale, "evidence": pointers}
+    # Independent review of what the model said about a result. A successful call cannot
+    # establish that the reply preserved its sign, physical quantity or conditions.
+    findings = review.get("interpretations", [])
+    require(isinstance(findings, list), f"interpretations must be a list for {label}")
+    message = observation.get("message") or {}
+    card_ids = {
+        block["card"]["id"]
+        for block in message.get("blocks", [])
+        if block.get("kind") == "card" and block.get("card")
+    }
+    for finding in findings:
+        require(isinstance(finding, dict), f"invalid interpretation for {label}")
+        trace_id = finding.get("trace_id")
+        require(
+            isinstance(trace_id, str)
+            and trace_id in card_ids
+            and verified_step(steps.get(trace_id, {})),
+            f"interpretation needs a visible checked card for {label}",
+        )
+        excerpt = finding.get("excerpt")
+        require(
+            isinstance(excerpt, str) and excerpt.strip() and excerpt in (message.get("text") or ""),
+            f"interpretation excerpt missing from the assistant's prose for {label}",
+        )
+        require(
+            finding.get("assessment") in ("consistent", "contradicted", "outside_scope"),
+            f"invalid interpretation assessment for {label}",
+        )
+    return {
+        "status": verdict,
+        "rationale": rationale,
+        "evidence": pointers,
+        "interpretations": findings,
+    }
 
 
 def useful_tool_timing(
@@ -622,8 +660,20 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             if entry["first_useful_tool_result_seconds"] is not None
         ]
         counts = Counter(entry["status"] for entry in assessed)
+        interpretations = [
+            {finding["assessment"] for finding in entry["interpretations"]}
+            for entry in all_frozen
+            if entry.get("interpretations")
+        ]
         result["arms"][arm] = {
             "all_frozen_statuses": dict(Counter(entry["status"] for entry in all_frozen)),
+            "interpretation_reviewed_replies": len(interpretations),
+            "replies_with_contradicted_interpretation": sum(
+                "contradicted" in s for s in interpretations
+            ),
+            "replies_with_out_of_scope_interpretation": sum(
+                "outside_scope" in s for s in interpretations
+            ),
             "all_frozen_observed_sessions": sum("tool_calls" in entry for entry in all_frozen),
             "all_frozen_tool_calls": sum(entry.get("tool_calls", 0) for entry in all_frozen),
             "all_frozen_repeated_calls": sum(

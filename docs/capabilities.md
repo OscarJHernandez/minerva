@@ -3110,6 +3110,47 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
 
+### Two-body decay in flight
+
+*Available in:* chat.
+
+Explore how a boost changes a daughter's lab energy, transverse momentum and signed longitudinal momentum. Supply the parent mass and lab momentum magnitude, the selected daughter's mass and the other daughter's mass, all in consistent units with c=1. The positive longitudinal axis follows the boost. Compare a daughter emitted backward in the parent rest frame with its actual direction of motion in the lab.
+
+**Limits**
+
+- Applies to two on-shell daughters. The parent mass must be positive and at least the sum of the daughter masses.
+- Gives kinematic ranges. A decay rate or angular probability also needs the interaction dynamics.
+
+#### When a backward-emitted daughter comes to rest in the lab
+
+- **Action:** `two_body_decay`
+- **Values:** `parent_mass = 5, daughter_mass = 3, other_mass = 0, parent_momentum = 8/3`
+- **Status:** `ok`
+- **minimum lab energy:** $3$
+- **maximum lab energy:** $\frac{353}{75} \approx 4.70666666666667$
+- **minimum signed longitudinal lab momentum:** $0$
+- **maximum signed longitudinal lab momentum:** $\frac{272}{75} \approx 3.62666666666667$
+- **minimum transverse lab momentum magnitude:** $0$
+- **maximum transverse lab momentum magnitude:** $\frac{8}{5} \approx 1.6$
+- **daughter energy in the parent rest frame:** $\frac{17}{5} \approx 3.4$
+- **daughter momentum magnitude in the parent rest frame:** $\frac{8}{5} \approx 1.6$
+- **lab boost beta:** $\frac{8}{17} \approx 0.470588235294118$
+- **lab boost gamma:** $\frac{17}{15} \approx 1.13333333333333$
+- **Kinematic relation:** $E^*=\frac{M^2+m_1^2-m_2^2}{2M}$
+- **Kinematic relation:** $q=\sqrt{(E^*)^2-m_1^2}$
+- **Kinematic relation:** $p_\parallel=\gamma(q\cos\theta^*+\beta E^*)$
+- **Kinematic relation:** $p_\perp=q\sin\theta^*$
+- **Kinematic relation:** $E_{\rm lab}=\gamma(E^*+\beta q\cos\theta^*)$
+- **Check:** lab mass shell solved independently at 80 digits: 12 of 12 agree
+- minimum signed longitudinal lab momentum: zero along the lab axis.
+- maximum signed longitudinal lab momentum: forward along the lab axis.
+- c=1. Rows refer to the daughter of mass daughter_mass.
+- The positive longitudinal axis is the parent momentum direction when the parent moves. When it is at rest, the same ranges apply for any chosen lab axis.
+- M is the parent mass, m₁ the selected daughter mass, and m₂ the other daughter mass. E* and q are the selected daughter's energy and momentum magnitude in the parent rest frame. The angle θ* is measured from the positive longitudinal axis in that frame.
+- Rest-frame angles are measured from the positive longitudinal axis. The longitudinal minimum is at 180 degrees, the maximum at 0 degrees, and the transverse maximum at 90 degrees.
+- Lab energy reaches its minimum and maximum at 180 and 0 degrees, respectively.
+- a numerical fact about the given numbers, computed exactly; not an identity
+
 ### Canonical quantization, Gaussian integrals and free-field Green functions
 
 *Available in:* chat, HTTP API.

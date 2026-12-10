@@ -56,6 +56,7 @@ from .models import (
     NumericReason,
     NumericResult,
     NumericValue,
+    RealSign,
 )
 
 DPS = 80  # digits of the independent mpmath route
@@ -231,12 +232,12 @@ class _Comparison:
         self.check = NumericCheck(route=route)
         self.worst = mp.mpf(0)
 
-    def mp(self, exact: sp.Expr, independent: Any) -> None:
+    def mp(self, exact: sp.Expr, independent: Any, *, allow_absolute_floor: bool = True) -> None:
         with mp.workdps(DPS + 10):
             a, b = _as_mpc(exact), mp.mpc(independent)
             gap = abs(a - b)
             scale = max(abs(a), abs(b))
-            ok = gap <= FLOOR or gap <= TOL * scale
+            ok = gap <= TOL * scale or (allow_absolute_floor and gap <= FLOOR)
             rel = gap / scale if scale > 0 else mp.mpf(0)
         self._count(ok, rel)
 
@@ -378,6 +379,19 @@ def _atomic_names(text: str, keys: Sequence[str], syntax: str) -> tuple[str, dic
     return out, mapping
 
 
+def _agreed_sign(exact: sp.Expr, independent: mp.mpc | _Undefined | None) -> RealSign | None:
+    """The sign needs its own agreement check because value comparison has an absolute floor."""
+    if not isinstance(independent, mp.mpc) or independent.imag != 0:
+        return None
+    if exact.is_positive is True and independent.real > 0:
+        return "positive"
+    if exact.is_negative is True and independent.real < 0:
+        return "negative"
+    if exact.is_zero is True and independent.real == 0:
+        return "zero"
+    return None
+
+
 def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
     if not data.expression:
         raise NumericRefusal(
@@ -479,6 +493,7 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
         input_latex=input_latex,
         values_read=read,
         values=[_value("value", "value", exact, data.digits)],
+        sign=_agreed_sign(exact, independent),
         digits=data.digits,
         check=check,
         notes=notes,
@@ -771,6 +786,10 @@ def numeric(data: NumericInput, limits: Limits) -> NumericResult:
             from .regression import evaluate_rows
 
             result = evaluate_rows(data, limits)
+        elif data.action == "two_body_decay":
+            from .decay import two_body_decay
+
+            result = two_body_decay(data)
         elif data.action == "root":
             from .roots import root
 

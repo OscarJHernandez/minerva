@@ -84,6 +84,18 @@ def test_exact_value_remains_attached_to_the_submitted_expression(ctx: ToolConte
     assert "physical interpretation needs separate support" in result.for_model
 
 
+def test_the_model_reads_the_sign_of_the_evaluated_expression(ctx: ToolContext) -> None:
+    expression = r"2 - \sqrt{5}"
+    out = execute("evaluate_numeric", {"action": "evaluate", "latex": expression}, ctx)
+    assert out.status == "ok"
+    assert out.card.data["result"]["sign"] == "negative"
+    assert f"input_as_read=${expression}$" in out.for_model
+    assert (
+        r"value = $2 - \sqrt{5}$ = -0.236067977499790 (the evaluated value is negative)"
+        in out.for_model
+    )
+
+
 def test_an_evaluation_is_exact_with_a_decimal_and_one_numbered_result(ctx: ToolContext) -> None:
     out = execute("evaluate_numeric", CONE, ctx)
     assert out.status == "ok" and out.card.type == "numeric"
@@ -95,6 +107,33 @@ def test_an_evaluation_is_exact_with_a_decimal_and_one_numbered_result(ctx: Tool
     assert result_formula("numeric", out.card.data) == r"\frac{24 \pi}{25}"
     # the expression as read is the user's input: quoted, never verified
     assert all(r"\pi r^{2}" not in k for k in out.known_latex)
+
+
+def test_two_body_decay_has_verified_lab_ranges_and_directions(ctx: ToolContext) -> None:
+    assert "numeric" in toolsets.groups_in_text("Find the lab momentum for a two-body decay.")
+    out = execute(
+        "evaluate_numeric",
+        {
+            "action": "two_body_decay",
+            "values": {
+                "parent_mass": "5",
+                "daughter_mass": "0",
+                "other_mass": "3",
+                "parent_momentum": "12",
+            },
+        },
+        ctx,
+    )
+    assert out.status == "ok" and out.card.title == "Two-body decay"
+    assert out.evidence is not None and out.evidence.accepted and out.evidence.check == "numeric"
+    assert "daughter moves backward relative to the positive longitudinal lab axis" in out.for_model
+    assert "daughter energy in the parent rest frame" in out.for_model
+    assert "maximum transverse lab momentum magnitude" in out.for_model
+    assert r"kinematic relation: $p_\perp=q\sin\theta^*$" in out.for_model
+    assert out.card.data["result"]["directions"] == {
+        "longitudinal_min": "backward",
+        "longitudinal_max": "forward",
+    }
 
 
 def test_the_confusion_matrix_example(ctx: ToolContext) -> None:

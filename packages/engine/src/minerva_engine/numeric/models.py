@@ -28,8 +28,26 @@ MAX_PREDICTORS = 8  # predictor columns of a regression
 MAX_COLUMNS = MAX_PREDICTORS + 1  # named data columns (the response and the predictors)
 
 NumericAction = Literal[
-    "evaluate", "summary", "distances", "classification", "regression", "evaluate_rows", "root"
+    "evaluate",
+    "summary",
+    "distances",
+    "classification",
+    "regression",
+    "evaluate_rows",
+    "root",
+    "two_body_decay",
 ]
+RealSign = Literal["negative", "zero", "positive"]
+DecayDirection = Literal["backward", "zero", "forward"]
+DecayOutput = Literal[
+    "energy_min",
+    "energy_max",
+    "longitudinal_min",
+    "longitudinal_max",
+    "transverse_min",
+    "transverse_max",
+]
+DECAY_VALUES = ("parent_mass", "daughter_mass", "other_mass", "parent_momentum")
 NumericShow = Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]
 VarianceKind = Literal["population", "sample", "both"]
 
@@ -45,6 +63,7 @@ NumericReason = Literal[
     "rank_deficient",  # the design matrix of a regression has dependent columns: no unique fit
     "no_sign_change",  # root: the function keeps one sign on the bracket (says nothing about whether a root exists)
     "several_roots",  # root: more than one sign change in the bracket: the user chooses one
+    "invalid_decay",  # nonphysical masses or parent momentum
     "invalid_bracket",  # root: lower is not below upper
     "routes_disagree",  # the exact route and the independent route did not agree: nothing is shown
     "resource_limit",
@@ -92,6 +111,7 @@ class NumericInput(BaseModel):
     variable: str | None = Field(default=None, max_length=32)
     lower: str | None = Field(default=None, max_length=100)
     upper: str | None = Field(default=None, max_length=100)
+    decay_outputs: list[DecayOutput] = Field(default_factory=list, max_length=6)
 
     @field_validator("columns")
     @classmethod
@@ -170,6 +190,13 @@ class NumericResult(BaseModel):
     )
     message: str = ""
     input_latex: str | None = None  # the expression as read (evaluate)
+    sign: RealSign | None = (
+        None  # evaluate only, when the exact and independent values agree on a real sign
+    )
+    directions: dict[str, DecayDirection] = Field(
+        default_factory=dict
+    )  # signed collinear decay endpoints
+    derivation_latex: list[str] = Field(default_factory=list)
     values_read: dict[str, str] = Field(
         default_factory=dict
     )  # symbol -> exact value as read (evaluate)

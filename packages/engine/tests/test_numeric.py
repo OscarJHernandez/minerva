@@ -1,6 +1,5 @@
 """Exact numbers from the user's numbers (operation `numeric`). Every expected value is worked out by hand, never
-read from the code under test; each wrong twin injects a mistake into the exact route and must be rejected by the
-independent one."""
+read from the code under test. The tests inject mistakes to check for disagreements between the two routes."""
 
 from fractions import Fraction
 
@@ -57,6 +56,33 @@ def test_complex_value_is_reported_not_hidden() -> None:
     r = run(action="evaluate", expression=r"\sqrt{x}", values={"x": "-4"})
     assert r.status is Status.OK
     assert by_key(r)["value"].decimal == "2 i"
+    assert r.sign is None
+
+
+@pytest.mark.parametrize(
+    ("expression", "sign"),
+    [
+        (r"2 - \sqrt{5}", "negative"),
+        (r"\sqrt{5} - 2", "positive"),
+        (r"\sqrt{4} - 2", "zero"),
+    ],
+)
+def test_scalar_sign_uses_the_exact_value(expression: str, sign: str) -> None:
+    result = run(action="evaluate", expression=expression, digits=1)
+    assert result.status is Status.OK
+    assert result.sign == sign
+
+
+def test_value_agreement_below_the_floor_does_not_confirm_a_wrong_sign(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def opposite_sign(expr, variables, values):
+        return compute.mp.mpc("-1e-120")
+
+    monkeypatch.setattr(compute, "_independent_value", opposite_sign)
+    result = run(action="evaluate", expression="x^3", values={"x": "1e-40"})
+    assert result.status is Status.OK
+    assert result.sign is None
 
 
 @pytest.mark.parametrize(

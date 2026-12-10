@@ -1078,6 +1078,27 @@ capabilities:
         action: evolve
         variable: t
 
+  - id: two-body-decay
+    title: Two-body decay in flight
+    group: physics
+    status: available
+    where: [chat]
+    summary: >-
+      Explore how a boost changes a daughter's lab energy, transverse momentum and signed
+      longitudinal momentum. Supply the parent mass and lab momentum magnitude, the selected
+      daughter's mass and the other daughter's mass, all in consistent units with c=1.
+      The positive longitudinal axis follows the boost. Compare a daughter emitted backward
+      in the parent rest frame with its actual direction of motion in the lab.
+    limits:
+      - Applies to two on-shell daughters. The parent mass must be positive and at least the sum of the daughter masses.
+      - Gives kinematic ranges. A decay rate or angular probability also needs the interaction dynamics.
+    examples:
+      - id: backward-emission-zero-lab-momentum
+        title: When a backward-emitted daughter comes to rest in the lab
+        op: numeric
+        action: two_body_decay
+        values: { parent_mass: "5", daughter_mass: "3", other_mass: "0", parent_momentum: "8/3" }
+
   - id: free-field-research
     title: Canonical quantization, Gaussian integrals and free-field Green functions
     status: available

@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 
 from minerva_engine.notation.derivatives import spelled_derivatives
 
+from .decay_route import read_decay_request
 from .mathinput import strip_assignment
 from .segments import split_segments
 
@@ -862,6 +863,16 @@ def photon_scalar_commutator(text: str, context: RouteContext = NO_CONTEXT) -> R
     )
 
 
+def two_body_decay(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    if context.results or context.latest or context.previous_calls:
+        return None
+    if tuple(context.user_messages) not in ((), (text,)):
+        return None
+    if (request := read_decay_request(text)) is None:
+        return None
+    return Route("evaluate_numeric", request.arguments(), reason="two_body_decay")
+
+
 RULES: tuple[Rule, ...] = (
     lagrangian_equations,
     followup_reuse,
@@ -871,6 +882,7 @@ RULES: tuple[Rule, ...] = (
     matrix_simplify,
     free_scalar_position_kernel,
     photon_scalar_commutator,
+    two_body_decay,
     explicit_operation,  # last: the specific rules above read the same sentences with more context
 )
 

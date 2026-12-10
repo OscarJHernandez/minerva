@@ -97,6 +97,7 @@ def observation(inputs, pid, *, seconds=10, stop="completed"):
         "reply": "Fixed observed output",
         "message": {
             "stop_reason": stop,
+            "text": "The result points forward.",
             "blocks": [{"kind": "card", "card": {"id": "verified", "type": "simplify"}}],
             "debug": {
                 "events": [
@@ -455,3 +456,21 @@ def test_timing_accepts_a_reviewer_marked_limitation_card(pair):
         "evidence": [{"turn": 1, "trace_id": "verified", "useful": True}],
     }
     assert pilot.useful_tool_timing(answer, review) == (1, "observed")
+
+
+def test_interpretation_binds_to_the_card_and_actual_prose(pair):
+    inputs, runs, reviews = pair
+    finding = {"trace_id": "verified", "excerpt": "points forward", "assessment": "contradicted"}
+    reviews["cases"][OTHER]["candidate"]["interpretations"] = [finding, dict(finding)]
+    summary = pilot.report(inputs, runs, reviews)["overall"]["arms"]
+    assert summary["candidate"]["interpretation_reviewed_replies"] == 1
+    assert summary["candidate"]["replies_with_contradicted_interpretation"] == 1
+    assert summary["baseline"]["interpretation_reviewed_replies"] == 0
+    for changes, error in [
+        ({"trace_id": "repeated"}, "visible checked card"),
+        ({"excerpt": "points backward"}, "assistant's prose"),
+        ({"assessment": "passed"}, "invalid interpretation assessment"),
+    ]:
+        reviews["cases"][OTHER]["candidate"]["interpretations"] = [{**finding, **changes}]
+        with pytest.raises(ValueError, match=error):
+            pilot.report(inputs, runs, reviews)

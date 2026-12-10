@@ -312,8 +312,16 @@ For gradient, divergence, curl, Laplacian, dot and cross products, partial deriv
    declare smoothness, `components` or `depends_on` (time dependence) the user did not state. Say "numerically
    checked" for a result: the tool reports no symbolic proof. Quote the conventions it returns (physical
    components, theta the polar angle) and its restrictions (the axis and origin are where the coordinates break
-   down, not statements about the field). Do not apply an identity such as curl curl A = grad div A - lap A
-   yourself: compute each side with the tool, or say that the comparison was not computed. The tool does not keep the declarations
+   down, not statements about the field). Pair the reported components and direction with the full evaluated
+   expression, preserving operand order and grouping. Give a checked intermediate and the full result
+   on separate lines, each with its own expression. Keep a physical label beside the expression that
+   defines it. For example, the torque from a point force is the lever arm crossed with that force. A
+   further cross product involving that torque has a direction of its own. If an intermediate is missing,
+   evaluate it in its own call with the same declarations or leave its direction unspecified. For a
+   component or sign check, end with the findings and their evidence. Discuss alternate sign conventions,
+   other possible directions, and later derivation steps only if the user requests them. Do not apply an
+   identity such as curl curl A = grad div A - lap A yourself: compute each side with the tool, or say that
+   the comparison was not computed. The tool does not keep the declarations
    between calls (this conversation does): resend them with every call, including follow-ups.\
 """,
         """\
@@ -563,8 +571,17 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    user gave, exact factors from stated definitions or unit conversions, or earlier tool results used in a
    follow-up. Explain where those factors came from and ask for any missing physical inputs. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
-   the tool wrote them and call them computed exactly from the given numbers, never an identity. If it refuses
-   (undefined at these values, a missing number), say so and give no number. A root of one equation in one
+   the tool wrote them and call them computed exactly from the given numbers. For a direction in a
+   stated frame, evaluate the signed component in that frame. A negative component points opposite
+   the named positive axis, a positive component points along it, and zero has no component along it.
+   Use the reported sign directly. For a comparison, evaluate the difference in the stated order.
+   An evaluation checks the submitted arithmetic for its quantity and configuration. Verify a physical
+   relation by evaluating the relation itself with corresponding quantities in the same frame and
+   configuration. Stick to the extrema the user requested and any comparisons needed to establish
+   them. For two-body decay, use `evaluate_numeric` with action `two_body_decay` on the stated masses
+   and parent lab momentum in common c=1 units. Use its labeled ranges, rest-frame angles and lab
+   endpoint directions verbatim. Give only the quantities and extrema requested. If the tool refuses,
+   say so and give no number. A root of one equation in one
    unknown that has no closed form (`\\theta - \\sin\\theta = 1 - \\cos\\theta`) is the `root` action: the unknown
    and the bracket are the user's, ask if they are missing; if it finds several sign changes, ask which root
    they want; call it "found numerically in the bracket", never an exact value.\
@@ -629,7 +646,7 @@ GROUP_ROUTER: dict[str, str] = {
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "numeric": "arithmetic on given data: `evaluate_numeric`.",
+    "numeric": "arithmetic and two-body decay kinematics on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
@@ -715,7 +732,8 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "numeric": "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
+    "numeric": r"\btwo[- ]body decay\b|"
+    "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
