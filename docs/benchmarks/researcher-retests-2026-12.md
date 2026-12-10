@@ -109,7 +109,7 @@ The demagnetization traces showed that Qwen repeatedly sent a valid statistical-
 
 A researcher then supplied a new finite energy spectrum with one ground state and four excited states at energy 7. A live Qwen call exercised the repair: one card passed all eight numerical checks. The reply gave the correct partition function and excited-level probability in 55.8 s, but went past the requested stopping point and gave a high-temperature probability of 1. Counting the five equiprobable microstates gives 4/5.
 
-The partition tool now exposes independently checked probabilities with their level, energy and degeneracy for up to eight listed levels. When an explicitly bounded request matches those inputs and outputs, chat can return the requested rows directly. The original two-level request completed in 0.187 s. A change to both energies and degeneracies completed in 0.236 s. An independently phrased three-level table with unsorted energies completed in 0.363 s and retained the researcher's row order. The researcher accepted **3/3** complete replies. Each used one checked card and zero model calls. These purpose-built tests cover canonical level probabilities. The frozen demagnetization score remains a failure, and the zero-field limit under an entropy constraint remains unverified in chat.
+The partition tool now exposes independently checked probabilities with their level, energy and degeneracy for up to eight listed levels. When an explicitly bounded request matches those inputs and outputs, chat can return the requested rows directly. The original two-level request completed in 0.187 s. A change to both energies and degeneracies completed in 0.236 s. An independently phrased three-level table with unsorted energies completed in 0.363 s and retained the researcher's row order. The researcher accepted **3/3** complete replies. Each used one checked card and zero model calls. These purpose-built tests cover canonical level probabilities. The frozen demagnetization score remains a failure. At that stage chat had yet to verify the zero-field limit under an entropy constraint.
 
 ## Reopening the three failed physics exercises
 
@@ -120,6 +120,54 @@ Three reusable operations address different failures exposed by these questions.
 - **Entropy paths.** For a finite canonical spectrum whose gaps all scale with the same positive parameter, Minerva derives the entropy dependence and checks that the level probabilities stay fixed when temperature and scale change in the same proportion. At fixed positive temperature, taking the scale to zero instead gives equal weights per microstate. A degenerate level receives the sum of those weights. The tool checks the populations and the temperature relation independently and states the reversible-equilibrium assumption. The separate handbook entry cites a refrigerator design that accounts for magnetic ordering and heat conducted onto the cold stage. The material and thermal load determine how far the ideal description applies. [S. Castles, NASA, “Principle of Operation” and “Thermal Design”](https://ntrs.nasa.gov/citations/19840007284)
 - **Relativity.** A list of events and a signed collinear boost specifies a frame change. Measuring distance also requires two worldlines and a simultaneity slice. Minerva checks event coordinates against an inverse transformation, checks the interval, and intersects the worldlines with the chosen slice. A change in the trajectories at capture is a dynamical input supplied by the researcher.
 - **Counting.** Given mutually independent Poisson counts with specified means and positive integer weights, Minerva derives their total's generating function and checks the requested coefficients by series convolution and a separate recurrence. Given only multiple nonzero marginals, it explains why the joint law is needed. A connected cluster can motivate a choice of model, but cannot establish statistical independence by itself.
+
+### What the unchanged PR head provided
+
+Researchers retried the same three first turns on the incoming PR head (`dd67ee4`). Qwen's digest prefix was `2590105c1e3f`, with thinking enabled, temperature 0.2, seed 131, context 49,152, reply cap 12,288, a 10 s compute budget and a 180 s turn budget. Wall time includes shutdown of the active turn and can exceed the budget. The time to first useful result measures the first tool that checked a relevant ingredient. Repeats count the loop's explicitly flagged equivalent calls. Trace entries include skipped calls.
+
+| Research step on the original book question | First useful / whole turn | Repeats / entries | What the researcher received on the incoming head |
+| --- | ---: | ---: | --- |
+| Fixed-entropy field sweep | 58.3 / 180.0 s | 1/13 | Checked a derivative of canonical free energy. Reached the call limit before identifying the entropy path. |
+| Capture order and lengths in two frames | 172.7 / 213.4 s | 1/5 | Checked a generic boost matrix product. Timed out before applying it to the capture events and trajectories. |
+| Generating function and probability of a weighted cluster count | 155.4 / 207.0 s | 0/5 | Checked a unit-rate Poisson marginal. Timed out before obtaining either joint result. |
+
+All three baseline turns supplied an intermediate calculation. None verified the requested decisive result (0/3), and none finished the researcher's question (0/3).
+
+### What changed in researcher chat
+
+The same questions were asked again in empty conversations during development. For the finite-spectrum question the first attempt selected ordinary thermodynamics and confused the two limits. The next reached the right action but failed on argument shape. Minerva now validates numeric degeneracies using the selected system schema and recognizes the named energy scale without requiring it to be listed a second time. For relativity, an early turn used the stationary observers as the moving objects; another turn obtained both distances but attributed simultaneity to acceleration. The final tool exposes the chosen trajectories, slice and velocities together. The counting case required a joint-distribution calculation and an explicit independence premise.
+
+| Development retry on the unchanged question | First useful / decisive / whole turn | Repeats / entries | Researcher's assessment |
+| --- | ---: | ---: | --- |
+| Fixed-entropy field sweep | 67.5 / 67.9 / 98.2 s | 0/2 | Correct temperature ratio and populations on both paths. The explanation omitted the monotonicity argument and overstated a residual-field limit for real refrigerants without consulting the available source. Partial overall. |
+| Capture order and lengths in two frames | 149.8 / 149.8 / 163.4 s | 0/2 | Checked the catch order, both distances and outgoing velocities. The final sentence conflated the two catch events with the simultaneous position readings. Misleading overall. |
+| Weighted cluster count | 54.9 / 54.9 / 78.6 s | 0/1 | Checked the joint PGF and the requested probability, and correctly discussed the independence premise. Accepted overall. |
+
+Across these development retries the decisive calculations improved from 0/3 to 3/3. Strict whole-reply acceptance improved from 0/3 to 1/3. These are repeated development cases. Multiple repair attempts and a successful adaptive follow-up on clock readings do not increase either denominator. Formula markings also remain incomplete for some equivalent restatements in prose; the verified values and conditions are on the cards.
+
+An independent repeat of the unchanged counting question on frozen candidate `b9afd55` again obtained the conditional PGF and the correct mass in one call (55.1 s to the checked card, 78.1 s total, zero repeats).
+
+Two additional thermodynamic controls exercised degeneracies and refusal. With unequal degeneracies the tool returned the correct fixed-temperature limit (1/6, 1/3, 1/2), but the closing prose added an unsupported claim. With a residual gap the tool declined the proportional law and the researcher accepted the stated reason (47.3 s). In a separate relativity follow-up, the two lab clocks read 0 and \(Lv/c^2\) on the specified slice; the researcher accepted both the clock result and its explanation (154.8 s).
+
+## Transfer to three more physics books
+
+Seed 1218 selected three catalog strata and one previously unused physics book per stratum, then shuffled eligible exercises within each book. All three first scans were usable. One quantum-mechanics scan had clipped edges; the states, directions, numerical inputs and subparts needed for the question remained legible. The hosted Apollo book-filtered requests redirected to sign-in. The local API returned 0 of 2 requested records for each of the three books (pool `e3b0c44298fc`). The draw therefore used the approved archive snapshots identified below. The researcher froze the prompts, their hashes, the independent references and the grading criteria before either build answered.
+
+Baseline `dd67ee4` and candidate `b9afd55` used the same Qwen settings as the original-case retests. Each build received one first turn per book in the real chat loop. The researcher requested the entire optical-rings calculation, a particular oscillator-recoil subproblem, and the connection and conserved momentum of a torus. The latter two prompts deliberately cover part of their source exercises. Later registry tests also prompted a scalar-input guard on the new spacetime and count tools for conversations with a predeclared matrix or vector. It was added after the candidate freeze.
+
+| Book and requested step | Baseline: evidence; first useful / total | Candidate: evidence; first useful / total | Baseline → candidate trace entries |
+| --- | --- | --- | ---: |
+| *Competitive Physics Mechanics and Waves* · optical ring radii | None; — / 164.6 s | Partial; 39.4 / 81.0 s | 3 → 3 |
+| *Problems and solutions on quantum mechanics* · recoil direction and oscillator overlap | None; — / 209.5 s | None; — / 206.2 s | 4 → 1 |
+| *300 problems in special and general relativity* · torus connection and axial angular momentum | Requested step; 35.4 / 55.3 s | Requested step; 13.5 / 37.0 s | 1 → 1 |
+
+**Useful verified evidence increased from 1/3 to 2/3. The full requested calculation stayed at 1/3. Strictly correct complete chat replies stayed at 0/3.** All six runs had zero explicitly flagged equivalent calls. The denominator for complete source exercises intentionally requested was one; neither build completed that exercise correctly (0/1).
+
+- **Optical rings.** The candidate checked the lens sag and the dark-ring radius. For the bright ring Qwen supplied twice the correct film thickness, then credited a radius too large by a factor of √2 to the successful algebra check. The gap is verifying the physical equation being handed to algebra. A second algebra solver given the same equation would give the same wrong radius.
+- **Quantum recoil.** Both runs spent their available time discovering tools. Neither checked the oscillator overlap, the recoil sign or the requested probability ratio. Both closing calls took the wall time beyond the 180 s main-loop budget.
+- **Torus geometry.** Both runs verified the connection, the axial Killing field and its conserved momentum. Both explained why conserved angular momentum generally permits a varying angular rate. The baseline's exception missed zero-momentum meridians. The candidate overstated the role of cyclicity in deciding whether a rate is constant. These closing claims lost strict whole-reply credit.
+
+The stored tool arguments, checked card quantities, loop events and final reply identified all three failure modes. Researchers supplied the independent physics references needed to distinguish a wrong physical model from correctly executed algebra. The held-out transcripts were used for this report and did not trigger a change to the measured candidate.
 
 ## Source locators
 
@@ -141,3 +189,6 @@ All new draws used local archive snapshots. An image digest pins the actual prob
 | 1217 | *Introduction to Classical Mechanics* · `2079168141/11.9` | `f66bda8c9e9992fd29640367ac423819d8569967f225cb8228fbf2cdc95948d4` | `bb92e9b7bcd25ae87bd715cd57122fb6d79f3344b88ee37f0cc0ea12be17d520` |
 | 1217 | *Problems and solutions on thermodynamics and statistical mechanics* · `96945278/P1095` | `ff3400432adafa330a5171f0f8dd6a1bfa850a4e63f9062569f0291def0f1407` | `361c48b8b71065b3c1c1efbf6a2cd98c334da3dff8166c4d91a0588fe855aefe` |
 | 1217 | *Problems in Quantum Field Theory with Fully-worked Solutions* · `727874278/problem_0077` | `95c9902f6606b3543363cd4b275598e98c3e31bc8bd42129a8c404b1aa227372` | `b0fe0eb3619a880be363a60d7b331fa00bc4a769b7faa23bbed1e06d0ab306b5` |
+| 1218 | *Competitive Physics Mechanics and Waves* · `1660099146/14.6` | `d3b4351b5f23f5ab576c1647e87096e719ece291a94fa93852a175e7d1b8969f` | `0569188287b32165fcf0d050fcc8d343211b169bab6072e45627726c3213194a` |
+| 1218 | *Problems and solutions on quantum mechanics* · `617468452/6052` | `989a308155524a5594a2d854ceca7684e2b2d18634d7ab14b4be9e4f7beedcf3` | `fc7ba078419327c0a704c93235fb923bb9388e6e52d531cd43471b782bc10e08` |
+| 1218 | *300 problems in special and general relativity* · `979409785/problem_0217` | `78d64b797f099104641c613f99134bce9cb1cf2a3f1343b4ff085cb735465088` | `de04663ace2803f51af1a14fdc6ddf648d3d237559b8b11ca80ae22ca9a38597` |
