@@ -194,3 +194,31 @@ def test_kruskal_centered_and_uncentered_rank_sums_agree_with_scipy() -> None:
     assert centered == pytest.approx(reference)
     assert uncentered == pytest.approx(reference)
     assert centered - 3 * (n + 1) / correction != pytest.approx(reference)
+
+
+def test_kruskal_fixed_rank_partition_covariance_is_the_contrast_projector() -> None:
+    from itertools import combinations
+
+    import numpy as np
+    from scipy.stats import rankdata, tiecorrect
+
+    # Distinct assignment indices retain their multiplicities even when ranks tie.
+    ranks = rankdata([0, 0, 1, 1, 2, 4, 5], method="average")
+    centered = ranks - ranks.mean()
+    sizes = np.array([2, 3, 2])
+    n = len(ranks)
+    variance = float(np.var(ranks, ddof=1))
+    assert variance == pytest.approx(tiecorrect(ranks) * n * (n + 1) / 12)
+
+    vectors = []
+    for first in combinations(range(n), sizes[0]):
+        remainder = set(range(n)) - set(first)
+        for second in combinations(sorted(remainder), sizes[1]):
+            third = sorted(remainder - set(second))
+            vectors.append([sum(centered[list(group)]) for group in (first, second, third)])
+    scaled = np.asarray(vectors) / np.sqrt(sizes * variance)
+    unit = np.sqrt(sizes / n)
+    covariance = np.cov(scaled, rowvar=False, ddof=0)
+    assert np.allclose(scaled @ unit, 0)
+    assert covariance == pytest.approx(np.eye(len(sizes)) - np.outer(unit, unit))
+    assert np.linalg.matrix_rank(covariance) == len(sizes) - 1
