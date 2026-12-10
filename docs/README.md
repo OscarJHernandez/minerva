@@ -1,38 +1,32 @@
-# Documentation
+# Minerva documentation
 
-| Document | What it is for |
-| --- | --- |
-| [capabilities.md](capabilities.md) | What Minerva can do today, with examples run through the real engine (generated from [capabilities.yaml](capabilities.yaml)) |
-| [ode.md](ode.md) | Ordinary differential equations: reading, method ranking, closed forms, numerical IVP/BVP, series, perturbation, qualitative analysis, checks and limits |
-| [openrouter-setup.md](openrouter-setup.md) | Use OpenRouter cloud models: in-app personal key, or a deployment-wide default on Kubernetes |
-| [self-hosting.md](self-hosting.md) | Build the Docker images, run your own instance, connect your own Ollama model |
-| [architecture.md](architecture.md) | How the engine, handbook, API, agent and web app fit together |
-| [roadmap.md](roadmap.md) | What is planned, in order |
-| [observability.md](observability.md) | Traces, structured events, debug reports, replay, the agent benchmark, troubleshooting and what is never logged |
-| [reference-benchmark.md](reference-benchmark.md) | Problems with answers established outside Minerva (calculus, series, algebra, matrices, deltas, substitutions, mechanics), with oracle, evidence kind and tier |
-| [verification-testing.md](verification-testing.md) | How the verifier itself is tested: targeted probes, adversarial corpus, property and metamorphic tests, tiers, what it cannot establish |
-| [verification-report.md](verification-report.md) | Measured state: correct, false accepts, false rejects, counterexamples by domain, with a before/after (generated) |
-| [verification-defects.md](verification-defects.md) | Mathematical defects found by this work, separate from harness defects, with status |
-| [model-evaluation.md](model-evaluation.md) | How candidate language models score on tool calling and honesty |
-| [effective-potential.md](effective-potential.md) | The radial effective potential of geodesics as one verified result: the plane check, the user's normalisation, the legs that decide |
-| [conserved-quantities.md](conserved-quantities.md) | How conserved quantities are discovered, what is and is not established, and the generated-Hamiltonian benchmarks |
-| [invariant-benchmark.md](invariant-benchmark.md) | Adaptive against fixed-parameter search on generated Hamiltonians (generated) |
-| [handbook-benchmark.md](handbook-benchmark.md) | Identity retrieval quality on hand-written cases |
-| [transformations-benchmark.md](transformations-benchmark.md) | Substitute, collect, solve for a variable and change one part: baseline of the older operations, results and latency |
-| [variational-calculus.md](variational-calculus.md) | Functionals of several functions: first and second variation, boundary terms, numerical action, stationary paths; conventions, limits and how results are checked |
-| [variational-benchmark.md](variational-benchmark.md) | 21 closed-form reference cases (generated; data in [benchmarks/variational.json](benchmarks/variational.json)) |
-| [statistical-mechanics.md](statistical-mechanics.md) | Partition functions and thermodynamic derivations: systems, held-fixed derivatives, how each result is checked, what is never assumed, what is not supported |
-| [statmech-benchmark.md](statmech-benchmark.md) | Statistical mechanics against closed forms, and refusals with their reasons (generated; data in [benchmarks/statmech.json](benchmarks/statmech.json)) |
-| [geometry-benchmark.md](geometry-benchmark.md) | Differential geometry: correctness against closed forms and `sympy.diffgeom`, latency, expression growth and memory (generated; data in [benchmarks/geometry.json](benchmarks/geometry.json)) |
-| [matrix-benchmark.md](matrix-benchmark.md) | Matrix calculus: coverage, method selection, verification and timing on hand-written cases, with a baseline |
-| [statistics-benchmark.md](statistics-benchmark.md) | Statistical derivations (sums, expectations, families, maximum likelihood, Fisher information, Bayesian updates, matrix gradients): hand-derived references, adversarial cases, a baseline and a regression gate |
-| [creative-telescoping.md](creative-telescoping.md) | Integrals with a parameter: discovering and proving L f = dG/dx, convergence and boundary terms from declared assumptions, the equation and its checked solution; supported class, limits, references |
-| [creative-telescoping-benchmark.md](creative-telescoping-benchmark.md) | 29 problems against independent references: discovery, operator order, exact proof, failure classes (generated; data in [benchmarks/creative_telescoping.json](benchmarks/creative_telescoping.json)) |
-| [integration-strategies.md](integration-strategies.md) | Deterministic integration techniques behind `integrate`: detection, verified transformations, what is blocked and never applied |
-| [integration-strategies-benchmark.md](integration-strategies-benchmark.md) | Each technique against quadrature, and the default call against the requested strategy (generated; data in [benchmarks/integration_strategies.json](benchmarks/integration_strategies.json)) |
-| [handbook-outline.md](handbook-outline.md) | Planned handbook chapters |
-| [licensing.md](licensing.md) | Licence assessment, including the GPL-licensed integrations |
-| [security-publication.md](security-publication.md) | Security and publication notes |
-| [agentic-development.md](agentic-development.md) | How coding agents work in this repository |
+## Work through a problem
 
-The same capability record is published on the landing page's Docs page.
+- **Chat.** Give Minerva a Lagrangian and ask what stays constant. Inspect the quantities it found, their checks, and which ones are independent. [Worked Kepler example](capabilities.md#kepler-problem-from-the-lagrangian-alone)
+- **Workbench.** Enter `(x^2-1)/(x-1)` and choose **Simplify**. The result is `x + 1`, with the original restriction `x ≠ 1`. [See the steps and checks](capabilities.md#cancelling-a-factor-keeps-its-restriction)
+- **Handbook.** Look up an identity, check its validity conditions, and cite the entry. [How to read a handbook entry](capabilities.md#citable-handbook)
+
+The [capability catalog](capabilities.md) lists supported problems, which interface to use, and limits. Its examples are generated from the [capability definitions](capabilities.yaml) by running the engine.
+
+## Set up Minerva
+
+[Local quickstart](../README.md#run-locally) · [Ollama setup and troubleshooting](self-hosting.md) · [Optional cloud models](openrouter-setup.md) · [Develop without Docker](../CONTRIBUTING.md#setup)
+
+## Explore the mathematics
+
+| Topic | Guides | Benchmarks |
+| --- | --- | --- |
+| Algebra and identities | [Step-by-step equations](equation-steps.md) | [Transformations](transformations-benchmark.md), [handbook retrieval](handbook-benchmark.md), [matrices](matrix-benchmark.md) |
+| Calculus | [Integration strategies](integration-strategies.md), [parameter integrals](creative-telescoping.md), [differential equations](ode.md) | [Integration](integration-strategies-benchmark.md), [creative telescoping](creative-telescoping-benchmark.md) |
+| Mechanics and geometry | [Conserved quantities](conserved-quantities.md), [effective potentials](effective-potential.md), [variational calculus](variational-calculus.md) | [Invariants](invariant-benchmark.md), [geometry](geometry-benchmark.md), [variations](variational-benchmark.md) |
+| Statistics and thermodynamics | [Multivariate normal models](multivariate-normal.md), [statistical mechanics](statistical-mechanics.md) | [Statistical derivations](statistics-benchmark.md), [statistical mechanics](statmech-benchmark.md) |
+
+## Understand the checks
+
+- [How a question reaches the engine and becomes a result card](architecture.md) · [Dependencies and what each does](architecture.md#dependencies)
+- [How verification is tested](verification-testing.md) · [Independent reference problems](reference-benchmark.md) · [Verification results](verification-report.md) · [Known defects](verification-defects.md)
+- [Chat reliability](reliability/overview.md) · [Model evaluations](model-evaluation.md) · [Traces and troubleshooting](observability.md)
+
+## Contribute
+
+[Contributor guide](../CONTRIBUTING.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Handbook outline](handbook-outline.md) · [Working with coding agents](agentic-development.md) · [Licensing](licensing.md) · [Security and publication](security-publication.md)
