@@ -1,13 +1,42 @@
 # Architecture
 
-Minerva has three parts, kept separate so that mathematical correctness never depends on the
-one most likely to be wrong.
+A chat turn starts in the Next.js web app. Its FastAPI backend gives the language model a set of
+mathematical tools. With local Ollama, the conversation and tool calls stay on hardware you control.
+OpenRouter is an optional cloud provider. The workbench calls the same backend directly.
 
-```
- browser ──► web (Next.js) ──/api/v1/*──► API (FastAPI) ──► engine (SymPy, sandboxed processes)
-    │                                         │  └────────► knowledge (YAML → SQLite FTS5)
-    └──► site (static landing)                └───────────► PostgreSQL (users, sessions, history)
-```
+For example, when you ask which identity applies to an expression, the handbook proposes candidates
+from its YAML entries using a SQLite FTS5 index and structural features. The sandboxed Python engine
+matches a rule, checks its conditions, and uses SymPy to verify the rewrite. The API returns the
+tool's result and checks to the browser as a card. It also gives the model a summary to explain.
+In the Docker stack, PostgreSQL stores accounts, conversations, and derivation history.
+
+## Dependencies
+
+The Python API uses two Minerva packages. `minerva-knowledge` depends on `minerva-engine` to check
+handbook entries. Both Next.js apps use `@minerva/ui` for shared math rendering and styling.
+
+| Component | What powers it | Source |
+| --- | --- | --- |
+| Symbolic computation | SymPy handles symbolic algebra. mpmath checks results at high precision. SciPy supplies numerical solvers and quadrature, with NumPy arrays. python-flint uses FLINT/Arb ball arithmetic for certified enclosures. Pydantic defines the data models. The manifest also declares Lark. Minerva reads user input with its own restricted text and LaTeX parsers. | [Engine manifest](../packages/engine/pyproject.toml) |
+| Handbook | PyYAML reads the entries, Pydantic validates their schema, and Python’s SQLite FTS5 index retrieves candidates by text and mathematical structure. Entries carry their sources and verification levels. | [Knowledge manifest](../packages/knowledge/pyproject.toml) |
+| API and agent | FastAPI serves the HTTP API through Uvicorn. Pydantic validates requests, pydantic-settings loads configuration, HTTPX connects to model providers, and structlog records events. Ollama runs the local model. OpenRouter is opt-in. | [API manifest](../services/api/pyproject.toml) |
+| Accounts and history | SQLAlchemy manages records, Alembic migrates the schema, and psycopg connects to PostgreSQL. SQLite also supports local development. argon2-cffi hashes passwords and email-validator validates account addresses. | [API manifest](../services/api/pyproject.toml) |
+| Web app and public site | Next.js runs on Node.js and uses React and react-dom. MathLive edits formulas and KaTeX renders them. Inter and Newsreader ship locally through `@fontsource-variable/inter` and `@fontsource-variable/newsreader`. The app uses `server-only` to guard server modules. | [Web](../apps/web/package.json) · [Site](../apps/site/package.json) · [Shared UI](../packages/ui/package.json) |
+| Deployment | Docker Compose starts the app, API, PostgreSQL and an nginx server for the static site. The Helm chart supports Kubernetes installations. Ollama runs separately and is needed only for local chat. | [Compose services](../docker-compose.yml) · [Deployment guide](../deploy/README.md) |
+
+### Build and test tools
+
+| Task | Dependencies | Source |
+| --- | --- | --- |
+| Build and check Python | uv manages the workspace, Hatchling builds packages, Ruff lints and formats, and mypy checks types with types-PyYAML. | [Workspace](../pyproject.toml) · [Build backend](../packages/engine/pyproject.toml) |
+| Test Python | pytest runs tests, pytest-xdist distributes them, pytest-cov measures coverage, Hypothesis generates cases, and HTTPX exercises the API. | [Test dependencies](../pyproject.toml) |
+| Build and check the frontend | pnpm manages packages. TypeScript uses `@types/node`, `@types/react`, `@types/react-dom` and `@types/katex`. Tailwind CSS (`tailwindcss`) builds styles through PostCSS and `@tailwindcss/postcss`. ESLint uses eslint-config-next, and Prettier formats the workspace. | [Workspace](../package.json) · [Web](../apps/web/package.json) · [UI](../packages/ui/package.json) |
+| Test the browser UI | Vitest runs component tests using jsdom and `@vitejs/plugin-react`. Testing Library supplies `@testing-library/react`, `@testing-library/user-event` and `@testing-library/jest-dom`. Playwright (`@playwright/test`) drives Chromium for end-to-end tests. | [Component tests](../apps/web/package.json) · [Browser tests](../e2e/package.json) |
+
+For exact versions of direct and transitive packages, see the [Python lockfile](../uv.lock) and
+[JavaScript lockfile](../pnpm-lock.yaml). System images, CI checks, optional research QA tools and
+licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](../.github/workflows/ci.yml),
+[QA guide](tutor-qa.md) and [licence inventory](licensing.md).
 
 ## A. Symbolic computation (`packages/engine`)
 

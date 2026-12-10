@@ -5,7 +5,20 @@ Small, reviewable pull requests with tests are preferred over large ones.
 
 ## Setup
 
-See the README for `uv sync`, `pnpm install` and the commands to run tests. Python 3.13 and Node 24 LTS (24.15 or later; `.nvmrc` pins it, so `nvm use` or `fnm use` picks it).
+For development without Docker, use Python 3.13, [uv](https://docs.astral.sh/uv/), Node 24 LTS (24.15 or later) and pnpm 12. From the repository root, install the dependencies and start the API with a local SQLite database.
+
+```sh
+uv sync
+pnpm install
+cd services/api
+export MINERVA_DATABASE_URL=sqlite+pysqlite:///./dev.sqlite
+uv run alembic upgrade head
+uv run uvicorn minerva_api.main:app_from_env --factory --port 8100
+```
+
+In a second terminal at the repository root, run `pnpm --filter @minerva/web dev`.
+Open the [workspace](http://localhost:3000) or the [interactive API docs](http://localhost:8100/docs).
+For PostgreSQL integration tests, set `MINERVA_TEST_DATABASE_URL` to a dedicated test database and run `uv run pytest services`.
 
 ## Before you open a pull request
 

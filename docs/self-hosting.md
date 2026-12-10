@@ -1,12 +1,8 @@
 # Self-hosting Minerva
 
-Minerva is built to run on your own machines. A self-hosted instance keeps your expressions, derivations,
-history and conversations in a database you control, and the optional chat assistant can use a language
-model you run yourself with [Ollama](https://ollama.com). Nothing here needs an account with any outside
-service.
-
-The public demo is a convenience for trying Minerva out. It processes what you type on someone else's
-server, so for unpublished or sensitive work run your own instance.
+Run Minerva on your own machine to keep derivations and conversations in a database you control.
+The workbench and handbook run as soon as the stack starts. For chat, connect a local model with
+Ollama or choose a cloud model through [OpenRouter](openrouter-setup.md).
 
 ## What runs
 
@@ -46,10 +42,8 @@ work now. Chat will say it is not set up until you connect a model (next section
 
 ## 2. Connect your own model (Ollama)
 
-The chat assistant needs a language model behind an Ollama-compatible API. The model plans, asks and
-explains; it never computes anything or decides whether a result is correct. Every result in the chat
-comes from the same sandboxed engine and handbook the workbench uses, and formulas the model writes that
-no tool produced are marked as unchecked.
+Ollama lets you keep the conversation and tool results on your own machines. Choose a model that can
+call tools. It plans the steps and explains what the engine and handbook return.
 
 ### a. Install a model with tool calling
 
@@ -185,8 +179,8 @@ If several machines serve the same model, list them in `MINERVA_LLM_HOSTS` and t
 
 ## 3. Without Docker
 
-Run the API and the web app directly (see the README for `uv` and `pnpm` setup) and export the same
-variables for the API process:
+Follow the [development setup](../CONTRIBUTING.md#setup). To use Ollama on the same host, export these
+variables in the API terminal before starting Uvicorn.
 
 ```bash
 export MINERVA_LLM_MODE=ollama
