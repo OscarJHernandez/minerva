@@ -507,3 +507,29 @@ def test_repeating_the_same_definition_changes_nothing() -> None:
     relations = ["a = 2", "b = a + 1", "a = 2"]
     holds = check_claims([r"b = a + 1 = 3"], {}, relations, L)[0]
     assert holds.status == "conditional"
+
+
+def test_exact_numeric_chain_assigns_a_fresh_value_without_the_previous_example() -> None:
+    formula = r"p = \frac{2}{20} = 0.1"
+    for previous in ([], [r"p = 1"]):
+        assignment, consequence = check_claims([formula, r"2p = \frac{1}{5}"], {}, previous, L)
+        assert assignment.status == "unverified" and assignment.kind == "relation"
+        assert assignment.given == [] and "agree exactly" in assignment.detail
+        assert consequence.status == "conditional" and consequence.given == [formula]
+
+
+def test_false_numeric_chain_fails_without_learning_a_new_definition() -> None:
+    formula = r"p = \frac{2}{20} = 0.10000000000001"
+    for previous in ([], [r"p = 1"]):
+        result = check_claims([formula], {}, previous, L)[0]
+        assert result.status == "fails" and result.kind == "identity"
+        assert result.given == [] and "numeric right-hand" in result.detail
+    consequence = check_claims([formula, r"2p = 2"], {}, [r"p = 1"], L)[1]
+    assert consequence.status == "conditional" and consequence.given == [r"p = 1"]
+
+
+def test_canceled_symbols_do_not_become_a_fresh_numeric_assignment() -> None:
+    comparison = check_claims([r"p = x - x + 0.1 = 0.1"], {}, [r"p = 1"], L)[0]
+    assert comparison.status == "fails" and comparison.given == [r"p = 1"]
+    left_expression = check_claims([r"p + 0 = 0.1 = \frac{1}{10}"], {}, [r"p = 1"], L)[0]
+    assert left_expression.status == "fails" and left_expression.given == [r"p = 1"]
