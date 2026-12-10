@@ -145,3 +145,52 @@ def test_permutation_runs_through_engine_sandbox() -> None:
     )
     assert result.status is Status.OK
     assert result.p_value == pytest.approx(8 / 35)
+
+
+def test_wilcoxon_midrank_squares_equal_untied_baseline_minus_tie_decrement() -> None:
+    from itertools import product
+
+    from scipy.stats import rankdata
+
+    ranks = rankdata([1, 1, 2, 2, 4], method="average")
+    untied = sum(i**2 for i in range(1, len(ranks) + 1))
+    decrement = 2 * Fraction(2**3 - 2, 12)
+    squared_midranks = sum(Fraction(float(r)) ** 2 for r in ranks)
+    assert squared_midranks == untied - decrement == 54
+
+    positive_totals = [
+        sum(r * sign for r, sign in zip(ranks, signs, strict=True))
+        for signs in product((0, 1), repeat=len(ranks))
+    ]
+    mean = sum(positive_totals) / len(positive_totals)
+    variance = sum((total - mean) ** 2 for total in positive_totals) / len(positive_totals)
+    assert variance == squared_midranks / 4
+    assert variance != (squared_midranks - decrement) / 4
+
+
+def test_kruskal_centered_and_uncentered_rank_sums_agree_with_scipy() -> None:
+    from scipy.stats import kruskal, rankdata, tiecorrect
+
+    groups = [[0, 1], [1, 2], [4, 5]]
+    ranks = rankdata([x for row in groups for x in row], method="average")
+    sizes = [len(row) for row in groups]
+    n = len(ranks)
+    totals = [sum(ranks[lo : lo + 2]) for lo in range(0, n, 2)]
+    average = (n + 1) / 2
+    correction = tiecorrect(ranks)
+    centered = (
+        12
+        * sum(
+            (rank_total - size * average) ** 2 / size
+            for rank_total, size in zip(totals, sizes, strict=True)
+        )
+        / (correction * n * (n + 1))
+    )
+    uncentered = (
+        12 * sum(total**2 / size for total, size in zip(totals, sizes, strict=True)) / (n * (n + 1))
+        - 3 * (n + 1)
+    ) / correction
+    reference = kruskal(*groups).statistic
+    assert centered == pytest.approx(reference)
+    assert uncentered == pytest.approx(reference)
+    assert centered - 3 * (n + 1) / correction != pytest.approx(reference)
