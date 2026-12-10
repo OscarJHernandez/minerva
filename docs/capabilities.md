@@ -4787,6 +4787,52 @@ Derive the probability generating function of a weighted sum of Poisson counts a
 - **Status:** `conditions_not_satisfied`
 - The marginal Poisson laws do not by themselves determine the weighted total. Independent counts and counts with a shared Poisson component can have the same marginals and different totals. Specify a joint law or state mutual independence as a modeling premise. Dependence among events within a group does not decide the dependence between group counts.
 
+### Derivations of statistical tests
+
+*Available in:* handbook pages, chat, HTTP API.
+
+Trace a named test from its sampling model and null hypothesis through its statistic and reference distribution. With observations and confirmed sampling assumptions, calculate the statistic and check the tail probability for the supported test variant.
+
+**Limits**
+
+- General derivations are cited handbook results. Each finite case reports its calibration and numerical checks.
+- Numerical examples require the sampling premises, valid sample shapes and identifiable statistics. Permutation enumeration is bounded. An unresolved tail is reported separately from the statistic.
+
+#### Build a t statistic from paired differences
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "samples": [[4, 8, 6, 9], [3, 5, 6, 7]], "test": "paired_t"}`
+- **Status:** `ok`
+- **Aligned differences:** $d_i=x_i-y_i,\quad\bar d=1.5,\quad s_d^2=1.6666667$
+- **Studentized difference:** $\Delta_0=0,\quad t=\frac{\bar d-\Delta_0}{s_d/\sqrt{n}}=2.32379$
+- **Reference degrees of freedom:** $\nu = 3$
+- **Two-sided tail:** $p=2\Pr(T_\nu\geq |t|)=0.10272808$
+- **Test statistic:** $T_{\rm obs}=2.323790008$
+- **Null tail probability:** $p=0.1027280789$
+- **Check:** Agreement with the independent reference calculation
+- Independent complete pairs whose within-pair differences are Normal.
+
+#### Sum binomial outcomes as unlikely as the observation
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "null_value": 0.5, "successes": 8, "test": "binomial", "trials": 10}`
+- **Status:** `ok`
+- **Success proportion and null probability:** $k=8,\quad n=10,\quad \widehat p=0.8,\quad p_0=0.5$
+- **Binomial weights and two-sided tail:** $w_j=\binom{n}{j}p_0^j(1-p_0)^{n-j},\quad p=\sum_{j:w_j\le w_k}w_j$
+- **Test statistic:** $T_{\rm obs}=0.8$
+- **Null tail probability:** $p=0.109375$
+- **Check:** Agreement with the independent reference calculation
+- A fixed number of independent Bernoulli trials with a common, specified null success probability.
+
+#### Combine two lagged correlations in an ordered series
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "fitted_parameters": 0, "lags": 2, "samples": [[1, 3, -2, 4, -3, 1, 0, 2, 1, -1]], "test": "ljung_box"}`
+- **Status:** `ok`
+- **Autocorrelations from lagged centered products:** $\hat r_k=\frac{\sum_{t=k+1}^n(x_t-\bar x)(x_{t-k}-\bar x)}{\sum_{t=1}^n(x_t-\bar x)^2}$
+- **Finite sample weights in the portmanteau statistic:** $Q=n(n+2)\sum_{k=1}^{2}\hat r_k^2/(n-k)=8.9476445$
+- **Test statistic:** $T_{\rm obs}=8.947644476$
+- **Null tail probability:** $p=0.011403645$
+- **Check:** Agreement with the independent reference calculation
+- Ordered observations or model residuals with white-noise innovations under the null and a suitable large-sample portmanteau approximation.
+
 ### Bernoulli factors, log likelihood and score in logistic regression
 
 *Available in:* chat, HTTP API.
@@ -4885,6 +4931,19 @@ Given a tokenized corpus, topic assignments and Dirichlet priors, compute the do
 - **Check:** Exact Dirichlet moment integrals
 - **Check:** Exact collapsed joint integrals for every topic
 - Dirichlet posteriors and means condition on all supplied assignments. The collapsed conditional integrates out document-topic and topic-word probabilities and conditions on the other assignments and the held-out word.
+
+#### Predict the next word in a document with assigned tokens
+
+- **Assigned corpus and priors:** `{"words": [[0, 1], [0]], "topics": [[0, 1], [1]], "alpha": [1, 2], "beta": [2, 1], "predict_document": 0}`
+- **Status:** `ok`
+- **Document-topic Dirichlet parameters:** $\begin{pmatrix}2 & 3 \\ 1 & 3\end{pmatrix}$
+- **Topic-word Dirichlet parameters:** $\begin{pmatrix}3 & 1 \\ 3 & 2\end{pmatrix}$
+- **Mean topic probabilities by document:** $\begin{pmatrix}2/5 & 3/5 \\ 1/4 & 3/4\end{pmatrix}$
+- **Mean word probabilities by topic:** $\begin{pmatrix}3/4 & 1/4 \\ 3/5 & 2/5\end{pmatrix}$
+- **Next-word probabilities in vocabulary order:** $\begin{pmatrix}33/50 & 17/50\end{pmatrix}$
+- **Check:** Exact Dirichlet moment integrals
+- **Check:** Exact collapsed append-one-token integrals summed over its topic
+- Dirichlet posteriors and means condition on all supplied assignments. The next-word prediction uses every supplied assignment and sums over the new token's topic. Its entries are in word ID order.
 
 ### Maximum likelihood, Fisher information and Bayesian updates
 

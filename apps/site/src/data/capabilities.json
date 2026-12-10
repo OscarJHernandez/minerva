@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 348,
+  "handbook_entries": 375,
   "groups": [
     {
       "id": "math",
@@ -13689,6 +13689,144 @@
       ]
     },
     {
+      "id": "statistical-hypothesis-tests",
+      "title": "Derivations of statistical tests",
+      "status": "available",
+      "group": "statistics",
+      "where": [
+        "handbook pages",
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Trace a named test from its sampling model and null hypothesis through its statistic and reference distribution. With observations and confirmed sampling assumptions, calculate the statistic and check the tail probability for the supported test variant.",
+      "limits": [
+        "General derivations are cited handbook results. Each finite case reports its calibration and numerical checks.",
+        "Numerical examples require the sampling premises, valid sample shapes and identifiable statistics. Permutation enumeration is bounded. An unresolved tail is reported separately from the statistic."
+      ],
+      "examples": [
+        {
+          "id": "paired-t-first-principles",
+          "title": "Build a t statistic from paired differences",
+          "op": "hypothesis_test",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"assumptions_confirmed\": true, \"samples\": [[4, 8, 6, 9], [3, 5, 6, 7]], \"test\": \"paired_t\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Aligned differences",
+              "latex": "d_i=x_i-y_i,\\quad\\bar d=1.5,\\quad s_d^2=1.6666667"
+            },
+            {
+              "label": "Studentized difference",
+              "latex": "\\Delta_0=0,\\quad t=\\frac{\\bar d-\\Delta_0}{s_d/\\sqrt{n}}=2.32379"
+            },
+            {
+              "label": "Reference degrees of freedom",
+              "latex": "\\nu = 3"
+            },
+            {
+              "label": "Two-sided tail",
+              "latex": "p=2\\Pr(T_\\nu\\geq |t|)=0.10272808"
+            },
+            {
+              "label": "Test statistic",
+              "latex": "T_{\\rm obs}=2.323790008"
+            },
+            {
+              "label": "Null tail probability",
+              "latex": "p=0.1027280789"
+            }
+          ],
+          "checks": [
+            "Agreement with the independent reference calculation"
+          ],
+          "notes": [
+            "Independent complete pairs whose within-pair differences are Normal."
+          ]
+        },
+        {
+          "id": "binomial-two-sided-tail",
+          "title": "Sum binomial outcomes as unlikely as the observation",
+          "op": "hypothesis_test",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"assumptions_confirmed\": true, \"null_value\": 0.5, \"successes\": 8, \"test\": \"binomial\", \"trials\": 10}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Success proportion and null probability",
+              "latex": "k=8,\\quad n=10,\\quad \\widehat p=0.8,\\quad p_0=0.5"
+            },
+            {
+              "label": "Binomial weights and two-sided tail",
+              "latex": "w_j=\\binom{n}{j}p_0^j(1-p_0)^{n-j},\\quad p=\\sum_{j:w_j\\le w_k}w_j"
+            },
+            {
+              "label": "Test statistic",
+              "latex": "T_{\\rm obs}=0.8"
+            },
+            {
+              "label": "Null tail probability",
+              "latex": "p=0.109375"
+            }
+          ],
+          "checks": [
+            "Agreement with the independent reference calculation"
+          ],
+          "notes": [
+            "A fixed number of independent Bernoulli trials with a common, specified null success probability."
+          ]
+        },
+        {
+          "id": "ljung-box-weighted-correlations",
+          "title": "Combine two lagged correlations in an ordered series",
+          "op": "hypothesis_test",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"assumptions_confirmed\": true, \"fitted_parameters\": 0, \"lags\": 2, \"samples\": [[1, 3, -2, 4, -3, 1, 0, 2, 1, -1]], \"test\": \"ljung_box\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Autocorrelations from lagged centered products",
+              "latex": "\\hat r_k=\\frac{\\sum_{t=k+1}^n(x_t-\\bar x)(x_{t-k}-\\bar x)}{\\sum_{t=1}^n(x_t-\\bar x)^2}"
+            },
+            {
+              "label": "Finite sample weights in the portmanteau statistic",
+              "latex": "Q=n(n+2)\\sum_{k=1}^{2}\\hat r_k^2/(n-k)=8.9476445"
+            },
+            {
+              "label": "Test statistic",
+              "latex": "T_{\\rm obs}=8.947644476"
+            },
+            {
+              "label": "Null tail probability",
+              "latex": "p=0.011403645"
+            }
+          ],
+          "checks": [
+            "Agreement with the independent reference calculation"
+          ],
+          "notes": [
+            "Ordered observations or model residuals with white-noise innovations under the null and a suitable large-sample portmanteau approximation."
+          ]
+        }
+      ]
+    },
+    {
       "id": "binary-logistic-regression",
       "title": "Bernoulli factors, log likelihood and score in logistic regression",
       "status": "available",
@@ -13949,6 +14087,48 @@
           ],
           "notes": [
             "Dirichlet posteriors and means condition on all supplied assignments. The collapsed conditional integrates out document-topic and topic-word probabilities and conditions on the other assignments and the held-out word."
+          ]
+        },
+        {
+          "id": "lda-predict-a-new-word",
+          "title": "Predict the next word in a document with assigned tokens",
+          "op": "lda_collapsed",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Assigned corpus and priors",
+              "source": "{\"words\": [[0, 1], [0]], \"topics\": [[0, 1], [1]], \"alpha\": [1, 2], \"beta\": [2, 1], \"predict_document\": 0}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Document-topic Dirichlet parameters",
+              "latex": "\\begin{pmatrix}2 & 3 \\\\ 1 & 3\\end{pmatrix}"
+            },
+            {
+              "label": "Topic-word Dirichlet parameters",
+              "latex": "\\begin{pmatrix}3 & 1 \\\\ 3 & 2\\end{pmatrix}"
+            },
+            {
+              "label": "Mean topic probabilities by document",
+              "latex": "\\begin{pmatrix}2/5 & 3/5 \\\\ 1/4 & 3/4\\end{pmatrix}"
+            },
+            {
+              "label": "Mean word probabilities by topic",
+              "latex": "\\begin{pmatrix}3/4 & 1/4 \\\\ 3/5 & 2/5\\end{pmatrix}"
+            },
+            {
+              "label": "Next-word probabilities in vocabulary order",
+              "latex": "\\begin{pmatrix}33/50 & 17/50\\end{pmatrix}"
+            }
+          ],
+          "checks": [
+            "Exact Dirichlet moment integrals",
+            "Exact collapsed append-one-token integrals summed over its topic"
+          ],
+          "notes": [
+            "Dirichlet posteriors and means condition on all supplied assignments. The next-word prediction uses every supplied assignment and sums over the new token's topic. Its entries are in word ID order."
           ]
         }
       ]

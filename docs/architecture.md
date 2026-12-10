@@ -348,6 +348,18 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
     The result includes the marginal Student t for the mean and the positive-support marginals for
     the variance and standard deviation.
 
+    Chat also reads an explicit finite declaration of this model when the data vector, iid Normal
+    model, inverse-gamma shape and scale, conditional Normal mean and variance multiplier, and
+    positive-square-root convention are all supplied. It passes those values to `statistical_model`.
+    A changed prior convention, missing independence or unrecognized qualifier leaves the choice
+    with the agent.
+
+    Hypothesis tests have two entry points. A standalone request to derive a single named test routes
+    to its cited handbook record (`test.<name>`). The authenticated compute endpoint and chat tool
+    `hypothesis_test` run finite observations in the sandbox, under explicitly confirmed sampling
+    premises. The statistic, reference distribution, calibration and intermediate quantities travel with
+    the result. Supported variants and input conventions are in [Deriving statistical tests](hypothesis-tests.md).
+
     `linear_gaussian` handles one affine prediction or measurement update under a specified Gaussian
     prior and independent, zero-mean Gaussian noise. With at most eight input and output components,
     it reads explicit integer, decimal and fraction entries. Use strings to preserve the exact spelling

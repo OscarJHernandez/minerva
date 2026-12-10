@@ -1571,6 +1571,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.field_quantization import FieldQuantizationInput
     from minerva_engine.free_field_kernel import FreeFieldKernelInput
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
+    from minerva_engine.hypothesis.common import HypothesisInput
     from minerva_engine.spacetime import SpacetimeInput
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
@@ -1587,6 +1588,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.gaussian_functional(GaussianFunctionalInput(**request))
     elif spec["op"] == "linear_gaussian":
         report = engine.linear_gaussian(LinearGaussianInput(**request))
+    elif spec["op"] == "hypothesis_test":
+        report = engine.hypothesis_test(HypothesisInput(**request))
     elif spec["op"] == "logistic_regression":
         report = engine.logistic_regression(LogisticRegressionInput(**request))
     else:
@@ -2245,6 +2248,13 @@ def run_lda(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
             "latex": _matrix_latex(result.topic_word_means),
         },
     ]
+    if result.next_word_probabilities:
+        outputs.append(
+            {
+                "label": "Next-word probabilities in vocabulary order",
+                "latex": _matrix_latex([result.next_word_probabilities]),
+            }
+        )
     if result.held_out_topic_probabilities:
         outputs.append(
             {
@@ -2887,6 +2897,7 @@ RUNNERS = {
     "poisson_counts": run_poisson_counts,
     "lda_collapsed": run_lda,
     "linear_gaussian": run_field_tool,
+    "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
