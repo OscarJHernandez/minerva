@@ -182,6 +182,7 @@ class PosteriorMarginal(BaseModel):
     density_text: str
     density_latex: str
     support_latex: str
+    right_limit_at_zero_latex: str | None = None
 
 
 class PosteriorOut(BaseModel):
@@ -190,6 +191,7 @@ class PosteriorOut(BaseModel):
     density_latex: str | None = None
     density_text: str | None = None
     support_latex: str | None = None
+    right_limit_at_zero_latex: str | None = None
     parameters: dict[str, str] = Field(default_factory=dict)
     parameters_latex: dict[str, str] = Field(default_factory=dict)
     dropped_factors_latex: list[str] = Field(default_factory=list)

@@ -414,6 +414,19 @@ def _statistical_output(
                     f"normalized density ${marginal.density_latex}$ on ${marginal.support_latex}$"
                 )
                 formulas.extend([marginal.density_latex, *marginal.parameters_latex.values()])
+            endpoint = result.posterior.right_limit_at_zero_latex or next(
+                (
+                    m.right_limit_at_zero_latex
+                    for m in result.posterior.marginals
+                    if m.parameter == "sigma"
+                ),
+                None,
+            )
+            if endpoint:
+                lines.append(
+                    f"- exact density limit: ${endpoint}$. The density tends to zero as sigma approaches 0 from above."
+                )
+                formulas.append(endpoint)
             if result.posterior.density_latex and result.posterior.support_latex:
                 lines.append(
                     f"- normalized posterior density of {result.posterior.parameter} is "

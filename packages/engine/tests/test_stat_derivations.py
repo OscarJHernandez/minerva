@@ -415,6 +415,19 @@ def test_normal_variance_and_scale_posteriors(
             marginal.density_latex == r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}"
         )
         assert marginal.support_latex == r"\sigma > 0"
+        endpoint = marginal.right_limit_at_zero_latex
+    else:
+        endpoint = result.posterior.right_limit_at_zero_latex
+    assert endpoint == r"\lim_{\sigma\to 0^+}f_{\sigma}(\sigma)=0"
+    assert any(step.after_latex == endpoint for step in result.steps)
+
+
+def test_sigma_limit_does_not_claim_zero_for_a_wrong_divergent_density() -> None:
+    from minerva_engine.stats.posterior import _sigma_right_limit
+
+    sigma = sp.Symbol("sigma", positive=True)
+    assert _sigma_right_limit(sp.exp(-8 / sigma**2) / sigma**7, sigma)
+    assert _sigma_right_limit(1 / sigma**7, sigma) is None
 
 
 @pytest.mark.parametrize(

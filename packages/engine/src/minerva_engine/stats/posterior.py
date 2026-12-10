@@ -276,6 +276,7 @@ def run_posterior(
     density_latex = None
     density_text = None
     support_latex = None
+    right_limit = None
     if family.id in {"inverse_gamma", "sqrt_inverse_gamma"}:
         density = family.density(restored, theta)
         density_latex = to_latex(density)
@@ -288,7 +289,20 @@ def run_posterior(
                 evidence="conditional",
             )
         )
+        if family.id == "sqrt_inverse_gamma" and all(
+            e.is_number and e.is_finite and e.is_positive for e in restored.values()
+        ):
+            right_limit = _sigma_right_limit(density, theta)
     marginals, marginal_checks = _sqrt_variance_marginal(data, family, limits, deadline)
+    endpoint = right_limit or next((m.right_limit_at_zero_latex for m in marginals), None)
+    if endpoint:
+        steps.append(
+            StatStep(
+                title="Right-hand limit of the sigma posterior density at zero",
+                after_latex=endpoint,
+                evidence="conditional",
+            )
+        )
     return StatModelResult(
         status=Status.OK,
         action="posterior",
@@ -299,6 +313,7 @@ def run_posterior(
             density_latex=density_latex,
             density_text=density_text,
             support_latex=support_latex,
+            right_limit_at_zero_latex=right_limit,
             marginals=marginals,
             parameters=texts,
             parameters_latex=latex,
@@ -311,6 +326,17 @@ def run_posterior(
         message="equal to prior times likelihood divided by its integral (quadrature) at sampled "
         "values; numerical agreement is evidence, not a proof",
     )
+
+
+def _sigma_right_limit(density: sp.Expr, sigma: sp.Symbol) -> str | None:
+    """Expose the boundary value only if the printed density has exact right-hand limit zero."""
+    try:
+        value = sp.limit(density, sigma, 0, dir="+")
+    except (NotImplementedError, ValueError):
+        return None
+    if value == 0:
+        return r"\lim_{\sigma\to 0^+}f_{\sigma}(\sigma)=0"
+    return None
 
 
 def _sqrt_variance_marginal(
@@ -357,6 +383,7 @@ def _sqrt_variance_marginal(
         density_text=out.density_text,
         density_latex=out.density_latex,
         support_latex=out.support_latex,
+        right_limit_at_zero_latex=out.right_limit_at_zero_latex,
     )
     checks = [
         check.model_copy(update={"method": f"sigma marginal: {check.method}"})

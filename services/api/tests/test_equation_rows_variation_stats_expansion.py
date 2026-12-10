@@ -459,6 +459,7 @@ def test_normal_scale_posterior_chat_tool_reports_density_and_support(ctx: ToolC
     assert post.card.data["result"]["posterior"]["parameter"] == "sigma"
     assert r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}" in post.for_model
     assert r"\sigma > 0" in post.for_model and "zero elsewhere" in post.for_model
+    assert "tends to zero as sigma approaches 0 from above" in post.for_model
     assert statistics(post.card.data) == []
 
 
