@@ -1647,6 +1647,18 @@ def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dic
             names = sorted({c.name.replace("_", " ") for c in q.checks if c.passed})
             if names:
                 checks.append(f"{q.name}: {', '.join(names)} agreed")
+        if request.action == "partition":
+            for row in r.level_probabilities:
+                outputs.append(
+                    {
+                        "label": f"Level {row.level} probability",
+                        "latex": (
+                            rf"E_{{{row.level}}} = {row.energy_latex},\quad "
+                            rf"g_{{{row.level}}} = {row.degeneracy_latex},\quad "
+                            rf"P_{{{row.level}}} = {row.probability_latex}"
+                        ),
+                    }
+                )
         if r.verification.passed:
             checks.append(
                 f"{r.verification.points_agreed} of {r.verification.points_checked} sample points "

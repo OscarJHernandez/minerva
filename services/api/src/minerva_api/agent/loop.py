@@ -82,6 +82,7 @@ from .scope import (
     with_turn_calls,
 )
 from .segments import normalize, split_segments
+from .statmech_route import bounded_statmech_close
 from .tools import (
     NEEDS_CHOICE,
     ODE_SOLVERS,
@@ -1966,6 +1967,12 @@ async def _run_turn(
                     ready_summary = ""
                     if routed_now is not None and routed_now.reason == RouteReason.TWO_BODY_DECAY:
                         ready_summary = decay_close(output.card, user_text)
+                    elif (
+                        routed_now is not None
+                        and routed_now.reason == RouteReason.BOUNDED_CANONICAL_LEVELS
+                        and accepted
+                    ):
+                        ready_summary = bounded_statmech_close(output.card, user_text)
                     elif (
                         cross_check is not None
                         and call.name == "vector_calculus"

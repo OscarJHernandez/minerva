@@ -3147,8 +3147,12 @@ Explore how a boost changes a daughter's lab energy, transverse momentum and sig
 - c=1. Rows refer to the daughter of mass daughter_mass.
 - The positive longitudinal axis is the parent momentum direction when the parent moves. When it is at rest, the same ranges apply for any chosen lab axis.
 - M is the parent mass, m₁ the selected daughter mass, and m₂ the other daughter mass. E* and q are the selected daughter's energy and momentum magnitude in the parent rest frame. The angle θ* is measured from the positive longitudinal axis in that frame.
-- Rest-frame angles are measured from the positive longitudinal axis. The longitudinal minimum is at 180 degrees, the maximum at 0 degrees, and the transverse maximum at 90 degrees.
-- Lab energy reaches its minimum and maximum at 180 and 0 degrees, respectively.
+- The longitudinal minimum occurs at a rest-frame emission angle of 180 degrees.
+- The longitudinal maximum occurs at a rest-frame emission angle of 0 degrees.
+- The transverse minimum occurs at rest-frame emission angles of 0 and 180 degrees.
+- The transverse maximum occurs at a rest-frame emission angle of 90 degrees.
+- The lab energy minimum occurs at a rest-frame emission angle of 180 degrees.
+- The lab energy maximum occurs at a rest-frame emission angle of 0 degrees.
 - a numerical fact about the given numbers, computed exactly; not an identity
 
 ### Canonical quantization, Gaussian integrals and free-field Green functions
@@ -3246,12 +3250,30 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 
 **Limits**
 
+- A partition-function request for a single finite canonical system with up to eight listed levels reports each checked level probability with the level number, energy and degeneracy. A level can contain several microstates. Larger spectra use the general probability formula.
 - An approximation is never an identity. High- and low-temperature expansions, Stirling's ln N! and the thermodynamic limit of a chain are labelled asymptotic and carry a measured error table (a measurement, not a bound); saddle-point and Laplace methods, Legendre transforms and mean field are not supported.
 - An infinite sum needs a ratio-test proof for every beta > 0 (otherwise `divergent` or `convergence_not_provable`); an integral goes through the verified definite integrator under your assumptions. No interchange of a limit, sum, integral and derivative is assumed.
 - A classical Hamiltonian must be a sum of one-variable terms; a coupling term is refused (`not_separable`). A matrix is at most 4x4 with closed-form eigenvalues and is never assumed to commute with anything, so a response relation beyond the first derivative, and a covariance, are refused for operators that do not commute. A chain is periodic, with at most three site values, a symmetric bond and at most 14 sites for the brute-force check.
 - The ensemble is never substituted. Grand canonical needs particles with a statistic (Bose needs mu provably below every level); microcanonical counting needs numeric levels, a number of copies and a total energy that some microstate has, and its comparison with the canonical ensemble is measured, never assumed.
 - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
 - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
+
+#### Distinguish an energy level from a single microstate
+
+- **System:** `2 levels` (plain text)
+- **Status:** `ok`
+- **Partition function:** $2 + \mathrm{e}^{- 3 \beta}$
+- **Logarithm of the partition function:** $\log{\left(2 + \mathrm{e}^{- 3 \beta} \right)}$
+- **Probability of each level:** $P_{1} = \frac{2 \mathrm{e}^{3 \beta}}{2 \mathrm{e}^{3 \beta} + 1},\quad P_{2} = \frac{1}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Level 1 probability:** $E_{1} = 0,\quad g_{1} = 2,\quad P_{1} = \frac{2 \mathrm{e}^{3 \beta}}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Level 2 probability:** $E_{2} = 3,\quad g_{2} = 1,\quad P_{2} = \frac{1}{2 \mathrm{e}^{3 \beta} + 1}$
+- **Check:** Z: enumeration agreed
+- **Check:** lnZ: enumeration agreed
+- **Check:** probabilities: enumeration, normalisation agreed
+- **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- Every result above agreed with an independent numerical evaluation.
+- Verified against an independent numerical evaluation.
+- The two ground microstates contribute separately to the partition function. The ground-level probability sums both contributions. Each probability below identifies the energy and degeneracy it uses.
 
 #### The heat capacity of a two-level system, derived as dU/dT
 

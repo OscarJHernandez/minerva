@@ -161,6 +161,14 @@ export interface StatMethod {
   why: string;
 }
 
+export interface StatLevelProbability {
+  level: number;
+  energy_latex: string;
+  degeneracy_latex: string;
+  probability_latex: string;
+  probability_text: string;
+}
+
 export interface StatMechResult {
   status: Status;
   action: StatAction;
@@ -168,6 +176,8 @@ export interface StatMechResult {
   state_variables: string[];
   steps: StatStep[];
   quantities: StatQuantity[];
+  /** Checked canonical probabilities in the original level order. */
+  level_probabilities?: StatLevelProbability[];
   conditions: StatCondition[];
   methods: StatMethod[];
   not_supported: string[];

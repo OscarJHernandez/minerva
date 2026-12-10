@@ -13,6 +13,13 @@ Everything committed here is public. Read "Security and open-source rules" befor
 
 Before selecting exercises or running researcher QA, read the local guide named by `git config --local --get minerva.researchGuide`. Linked worktrees share this setting. If it is unset, look for `eval-traces/local-research-guide.md` in the checkout. Keep machine-specific source and access details in that ignored guide.
 
+For physics chat QA, check the researcher's requested quantity, reference frame, chosen system and stopping
+point against the complete stored reply. A correct card can still be followed by a false claim. The paired
+pilot reviewer can link an exact excerpt to the visible card. Two-body kinematics, a bounded nested cross
+product, and a bounded canonical level-probability request can close from checked rows when the explicit
+inputs and scope agree. Test changed signs, grouping and degeneracies, and keep unrestricted follow-ups
+available. See the [triage playbook](docs/reliability/triage-playbook.md#when-the-card-is-right-and-the-physics-in-the-reply-is-wrong).
+
 ## Who you work for
 
 Your primary responsibility is to the project, its users (current and future, human and agent) and its
@@ -564,6 +571,10 @@ The scalar position-space route requires the field, normalization, vacuum, dimen
 units and one named observable. The photon route reads the upper indices and the scalar
 commutator definition to check the tensor multiplier in a specified covariant Feynman gauge.
 Unrecognized premises, prior context and conflicting conventions leave the choice to the researcher and model.
+Canonical partition reports for up to eight explicit levels without copies include each independently checked
+probability with its original level index, energy and degeneracy. A self-contained, explicitly bounded request
+for the partition function and level probabilities can close from that card when its entire system and
+conventions agree with the request. Exploratory requests and unresolved conventions stay with the chat loop.
 An exact finite-regulator calculation, a formal expansion through a fixed order and a continuum
 distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
 stochastic convention when extending these operations. The supported workflows and API examples

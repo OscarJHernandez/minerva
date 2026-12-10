@@ -270,6 +270,16 @@ class StatCheck(BaseModel):
     detail: str = ""
 
 
+class LevelProbability(BaseModel):
+    """A checked canonical probability paired with its one-based input level."""
+
+    level: int
+    energy_latex: str
+    degeneracy_latex: str
+    probability_latex: str
+    probability_text: str
+
+
 class StatQuantity(BaseModel):
     name: str
     title: str
@@ -359,6 +369,7 @@ class StatMechResult(BaseModel):
     state_variables: list[str] = Field(default_factory=list)
     steps: list[StatStep] = Field(default_factory=list)
     quantities: list[StatQuantity] = Field(default_factory=list)
+    level_probabilities: list[LevelProbability] = Field(default_factory=list)
     conditions: list[Condition] = Field(default_factory=list)
     methods: list[MethodSuggestion] = Field(default_factory=list)
     not_supported: list[str] = Field(default_factory=list)

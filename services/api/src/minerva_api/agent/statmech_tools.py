@@ -222,6 +222,11 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
         fixed = f"; held fixed: {', '.join(q.held_fixed)}" if q.held_fixed else ""
         lines.append(f"{q.name} [{q.result_kind}] = {q.text}{fixed} (checks: {checks})")
+    for row in result.level_probabilities:
+        lines.append(
+            f"Level {row.level}, energy ${row.energy_latex}$, degeneracy ${row.degeneracy_latex}$: "
+            f"checked probability ${row.probability_latex}$"
+        )
     for c in result.conditions:
         lines.append(
             f"condition [{'established' if c.established else 'NOT established'}]: {c.how}"
@@ -250,6 +255,7 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
     inputs = [{"input_latex": s.latex} for s in result.steps if s.name == "levels" and s.latex]
     known: list[str] = [q.latex for q in result.quantities if q.latex]
+    known += [row.probability_latex for row in result.level_probabilities]
     # the levels step is the user's own input: the classifier turns it into a quoted, not verified, formula
     known += [s.latex for s in result.steps if s.latex]
     card = Card(

@@ -20,6 +20,7 @@ from ..distributions.models import Condition
 from ..latexprint import to_latex, to_text
 from .models import (
     BASE_QUANTITIES,
+    LevelProbability,
     Partial,
     StatCheck,
     StatMechInput,
@@ -31,6 +32,7 @@ from .setup import Problem, Refusal
 
 TIDY_MAX_OPS = 100
 SYMBOLIC_LEVELS = 6  # the symbolic-zero leg is attempted only for small spectra
+REPORTED_LEVELS = 8  # larger spectra report the formula, rather than a partial table
 
 TITLES = {
     "Z": "Partition function",
@@ -431,12 +433,33 @@ def partition_steps(problem: Problem, canon: Canonical) -> list[StatStep]:
     return steps
 
 
-def probabilities_step(canon: Canonical) -> StatStep:
+def level_probability_rows(canon: Canonical) -> list[LevelProbability]:
     problem = canon.p
-    if len(problem.energies) <= 8:
-        items = [
-            rf"P_{{{i}}} = {canon.latex(tidy(pr))}" for i, pr in enumerate(canon.probabilities, 1)
-        ]
+    if len(problem.energies) > REPORTED_LEVELS:
+        return []
+    rows = []
+    for i, (energy, degeneracy, probability) in enumerate(
+        zip(problem.energies, problem.degeneracies, canon.probabilities, strict=True), 1
+    ):
+        probability = tidy(probability)
+        rows.append(
+            LevelProbability(
+                level=i,
+                energy_latex=to_latex(energy),
+                degeneracy_latex=to_latex(degeneracy),
+                probability_latex=canon.latex(probability),
+                probability_text=canon.text(probability),
+            )
+        )
+    return rows
+
+
+def probabilities_step(canon: Canonical, rows: list[LevelProbability] | None = None) -> StatStep:
+    problem = canon.p
+    if rows is None:
+        rows = level_probability_rows(canon)
+    if rows:
+        items = [rf"P_{{{row.level}}} = {row.probability_latex}" for row in rows]
         latex = r",\quad ".join(items)
     else:
         latex = rf"P_i = g_i\, e^{{-{to_latex(problem.beta)} E_i}} / Z"
@@ -452,7 +475,7 @@ def probability_checks(canon: Canonical, oracle: Oracle, points: list[Point]) ->
     checks: list[StatCheck] = []
     shown = [canon.shown(pr) for pr in canon.probabilities]
     for i, expr in enumerate(shown):
-        if i >= 8:
+        if i >= REPORTED_LEVELS:
             break
         checks.append(
             compare(

@@ -6,6 +6,7 @@ import type {
   ResultKind,
   StatAnswers,
   StatCheck,
+  StatLevelProbability,
   StatMechResult,
   StatQuantity,
   StatStep,
@@ -173,15 +174,73 @@ function Quantity({
         <p className="text-xs text-muted">Held fixed: {q.held_fixed.join(", ")}</p>
       )}
       {q.route && <p className="text-xs text-muted">{q.route}</p>}
-      {q.checks.length > 0 && (
-        <ul className="mt-1 text-xs text-muted" aria-label="Independent checks">
-          {q.checks.map((c, i) => (
-            <li key={`${c.name}-${i}`} title={c.detail}>
-              {checkLabel(c)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <IndependentChecks checks={q.checks} />
+    </section>
+  );
+}
+
+function IndependentChecks({ checks }: { checks: StatCheck[] }) {
+  if (checks.length === 0) return null;
+  return (
+    <ul className="mt-1 text-xs text-muted" aria-label="Independent checks">
+      {checks.map((c, i) => (
+        <li key={`${c.name}-${i}`} title={c.detail}>
+          {checkLabel(c)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LevelProbabilities({
+  rows,
+  checks,
+}: {
+  rows: StatLevelProbability[];
+  checks: StatCheck[];
+}) {
+  return (
+    <section className="mt-4 min-w-0 rounded border border-rule bg-sunk p-3">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <caption className="mb-2 text-left font-medium">Probability of each level</caption>
+          <thead className="text-xs text-muted">
+            <tr>
+              <th scope="col" className="pr-3 font-medium">
+                Level
+              </th>
+              <th scope="col" className="pr-3 font-medium">
+                Energy
+              </th>
+              <th scope="col" className="pr-3 font-medium">
+                Degeneracy
+              </th>
+              <th scope="col" className="font-medium">
+                Probability
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.level} className="border-t border-rule">
+                <th scope="row" className="py-1.5 pr-3 font-normal tabular-nums">
+                  {row.level}
+                </th>
+                <td className="py-1.5 pr-3">
+                  <Math latex={row.energy_latex} />
+                </td>
+                <td className="py-1.5 pr-3">
+                  <Math latex={row.degeneracy_latex} />
+                </td>
+                <td className="py-1.5">
+                  <Math latex={row.probability_latex} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <IndependentChecks checks={checks} />
     </section>
   );
 }
@@ -301,6 +360,11 @@ export function StatMechPanel({
           ? "Numerical values, checked"
           : "Numerically checked";
   const plot = result.table ? sweepSeries(result.table) : [];
+  const probabilities = result.level_probabilities ?? [];
+  const hasLevelProbabilities = ok && v.passed && probabilities.length > 0;
+  const showStep = (step: StatStep) => !hasLevelProbabilities || step.name !== "probabilities";
+  const showQuantity = (q: StatQuantity) =>
+    !hasLevelProbabilities || q.name !== "probabilities" || q.variable !== null;
   return (
     <section
       aria-label="Statistical mechanics"
@@ -327,25 +391,33 @@ export function StatMechPanel({
         <Questions result={result} needs={needs} onAnswer={onAnswer} />
       )}
 
-      {ok && result.steps.length > 0 && (
+      {ok && result.steps.some(showStep) && (
         <ol className="mt-3 space-y-3" aria-label="Derivation">
-          {result.steps.map((s, i) => (
-            <Step key={`${s.name}-${i}`} step={s} />
-          ))}
+          {result.steps.map((s, i) => showStep(s) && <Step key={`${s.name}-${i}`} step={s} />)}
         </ol>
       )}
 
-      {ok && result.quantities.length > 0 && (
+      {ok && result.quantities.some(showQuantity) && (
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {result.quantities.map((q, i) => (
-            <Quantity
-              key={`${q.name}-${i}`}
-              q={q}
-              k={quantityKey(result.quantities, i)}
-              occupationKeys={occupationRows(result.quantities, i)}
-            />
-          ))}
+          {result.quantities.map(
+            (q, i) =>
+              showQuantity(q) && (
+                <Quantity
+                  key={`${q.name}-${i}`}
+                  q={q}
+                  k={quantityKey(result.quantities, i)}
+                  occupationKeys={occupationRows(result.quantities, i)}
+                />
+              ),
+          )}
         </div>
+      )}
+
+      {hasLevelProbabilities && (
+        <LevelProbabilities
+          rows={probabilities}
+          checks={result.quantities.find((q) => !showQuantity(q))?.checks ?? []}
+        />
       )}
 
       {ok && result.table && (

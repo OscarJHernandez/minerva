@@ -28,6 +28,7 @@ from minerva_engine.notation.derivatives import spelled_derivatives
 from .decay_route import read_decay_request
 from .mathinput import strip_assignment
 from .segments import split_segments
+from .statmech_route import read_bounded_levels
 
 MAX_COORDINATES = 8
 
@@ -873,6 +874,16 @@ def two_body_decay(text: str, context: RouteContext = NO_CONTEXT) -> Route | Non
     return Route("evaluate_numeric", request.arguments(), reason="two_body_decay")
 
 
+def bounded_canonical_levels(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    if context.results or context.latest or context.previous_calls:
+        return None
+    if tuple(context.user_messages) not in ((), (text,)):
+        return None
+    if (request := read_bounded_levels(text)) is None:
+        return None
+    return Route("statistical_mechanics", request.arguments(), reason="bounded_canonical_levels")
+
+
 RULES: tuple[Rule, ...] = (
     lagrangian_equations,
     followup_reuse,
@@ -883,6 +894,7 @@ RULES: tuple[Rule, ...] = (
     free_scalar_position_kernel,
     photon_scalar_commutator,
     two_body_decay,
+    bounded_canonical_levels,
     explicit_operation,  # last: the specific rules above read the same sentences with more context
 )
 

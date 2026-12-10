@@ -16,6 +16,8 @@ Repairs, in this order, each only when the schema decides the target:
 * a JSON string given where an object or list is wanted is parsed (also when its quotes are escaped once more,
   `[\"t\"]`), a backslash that starts LaTeX (`\dot`,
   `\theta`) kept as a backslash rather than read as a JSON escape;
+* an explicitly discriminated union of object models accepts a JSON-encoded object. Its JSON string values
+  retain their standard escapes and the decoded object goes through the normal discriminator validation;
 * a number given where text is wanted becomes its text (`_coerce_numbers`, the same rule `execute` applies, so
   that validity, the trace and the call key agree).
 * a theorem (`gradient_theorem`, `divergence_theorem`, `stokes_theorem`) sent with no `expression` and exactly one
@@ -36,6 +38,7 @@ Anything else stays an `invalid_arguments` refusal with the per-field message.
 from __future__ import annotations
 
 import json
+import math
 import re
 import types
 from collections.abc import Mapping
@@ -71,6 +74,48 @@ def _is_container(annotation: Any) -> bool:
     return get_origin(annotation) in (list, dict) or (
         isinstance(annotation, type) and issubclass(annotation, BaseModel)
     )
+
+
+def _is_discriminated_object(info: Any) -> bool:
+    members = get_args(info.annotation)
+    return (
+        isinstance(info.discriminator, str)
+        and get_origin(info.annotation) in (Union, types.UnionType)
+        and all(isinstance(member, type) and issubclass(member, BaseModel) for member in members)
+    )
+
+
+def _unique_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON object keys")
+    return result
+
+
+def _invalid_json_constant(_: str) -> Any:
+    raise ValueError("nonfinite JSON value")
+
+
+def _finite_json_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("JSON number is outside the finite float range")
+    return value
+
+
+def _read_json_object(value: str) -> dict[str, Any] | None:
+    if not value.lstrip().startswith("{"):
+        return None
+    try:
+        decoded = json.loads(
+            value,
+            object_pairs_hook=_unique_json_keys,
+            parse_constant=_invalid_json_constant,
+            parse_float=_finite_json_float,
+        )
+    except (ValueError, RecursionError):
+        return None
+    return decoded if isinstance(decoded, dict) else None
 
 
 def _note(field: str, before: str, after: str, why: str) -> Normalization:
@@ -180,6 +225,12 @@ def repair_arguments(
         if info is None or not isinstance(value, str):
             continue
         annotation = info.annotation
+        if _is_discriminated_object(info):
+            decoded = _read_json_object(value)
+            if decoded is not None:
+                out[name] = decoded
+                notes.append(_note(name, "a JSON string", "dict", "this field takes a JSON object"))
+            continue
         if _is_list_of_str(annotation):
             if name in MATH_LIST_FIELDS:
                 out[name] = [value]

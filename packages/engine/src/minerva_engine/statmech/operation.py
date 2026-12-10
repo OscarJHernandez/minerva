@@ -15,11 +15,13 @@ from .canonical import (
     Canonical,
     derive,
     expectation,
+    level_probability_rows,
     partition_steps,
     probabilities_step,
     probability_checks,
 )
 from .models import (
+    LevelProbability,
     Reason,
     Stage,
     StatCheck,
@@ -143,6 +145,7 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             result.diagnostics = _diagnostics(diag, trace)
             return result
         approximation = None
+        level_probabilities: list[LevelProbability] = []
         if request.action == "approximate":
             from .approximate import approximate
 
@@ -163,7 +166,8 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             )
             if problem.kind == "levels" and problem.copies_count is None:
                 canon = Canonical(problem)
-                steps.append(probabilities_step(canon))
+                level_probabilities = level_probability_rows(canon)
+                steps.append(probabilities_step(canon, level_probabilities))
                 quantities.append(
                     StatQuantity(
                         name="probabilities",
@@ -218,6 +222,7 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             state_variables=[s.name for s in problem.state_variables],
             steps=steps,
             quantities=quantities,
+            level_probabilities=level_probabilities,
             conditions=conditions,
             table=table,
             approximation=approximation,

@@ -64,6 +64,53 @@ We linked each sentence to its visible result card in the private pilot review. 
 
 For two-body decays, the engine derives the selected daughter's rest-frame energy and momentum, boosts the collinear endpoints, and checks them by solving the independent lab mass-shell equation. The signed endpoint distinguishes forward motion, backward motion, and zero longitudinal momentum. For nested cross products, the engine can separately check a supplied inner cross product and label the final expression with its operands and grouping. Both calculations retain their conditions. [Particle Data Group, Kinematics, section 49.4.2](https://pdg.lbl.gov/2025/reviews/rpp2024-rev-kinematics.pdf)
 
+### What changed on the same questions
+
+Two low-cost agents acted as researchers. Each retained the original question, checked the answer independently, and used a new conversation for each attempt. The model was Qwen 4 35B-A3B with the same digest and settings as the five paired book draws above. The signed momentum uses the parent's motion as the positive lab axis. The nested product uses a right-handed Cartesian frame.
+
+| Exercise | Fresh retry on the previous build | After adding evidence to the tool | Final retry |
+| --- | --- | --- | --- |
+| Two-body decay | 94.4 s. Correct maxima, followed by false identities for the massive parent and the product of the endpoints. | 25.0 s with the dedicated kinematics card. Its backward label and negative component were correct. Qwen still called that daughter forward. | 0.064 s, one routed card and zero model calls. The reply displayed the boost, maximum transverse momentum of 205.915 MeV at 90°, and maximum signed longitudinal momentum of 540.208 MeV at 0°. Angles are in the parent rest frame. |
+| Nested cross product | 62.6 s. Correct final vector, attributed to the wrong physical quantity. | 22.3 s with two independently checked vectors. The result list distinguished them, then the final sentence again confused their directions. | 17.9 s, one model call to select the tool. The reply gave the inner cross product along −y and the requested outer product along −x, with the conditions on their signs. |
+
+The reviewers accepted the complete reply on **0/2** fresh retries of the previous build and **2/2** targeted final retries. These questions drove development. They do not update the earlier **2/5** score. The final replies were rendered from the evidence once the question and tool inputs matched. Open-ended questions and unmatched inputs retain ordinary chat planning. The changed decay test also covered unequal masses at a higher boost, where the daughter emitted against the boost in the parent frame moves **forward** in the lab.
+
+### Two preregistered changes of input
+
+After freezing candidate `01a9bb8`, a reviewer checked two independently specified variants. Both went through normal model closing. The vector case checked a new triple with integer components and the same grouping. The decay case changed the masses and boost to reverse the sign of the selected daughter's minimum lab momentum.
+
+| Researcher request | Decisive check | Whole reply | Full turn |
+| --- | --- | --- | ---: |
+| Components of a left-grouped double cross, with the physical interpretation reserved for the researcher | Inner vector +z, outer vector −2x | Accepted. The reply kept the grouping and respected the scope. There was a minor inline math formatting error. | 41.3 s |
+| Signed minimum along +z for a massive daughter with rest-frame recoil opposite the boost | +11/20, forward in the lab | The requested interpretation was correct. “Every daughter” extended the conclusion beyond the selected massive daughter. The massless partner can have lab momentum −4/5 in the other collinear orientation. | 44.8 s |
+
+The decisive quantities were correct on **2/2** controls. The strict whole-reply assessment accepted **1/2**. A structured card can identify the selected particle precisely while a later model-generated sentence loses that restriction.
+
+## Fresh physics across three more books
+
+Seed 1217 drew books before problems. These three titles had not appeared in the previous 25-book set. The hosted Apollo book-filtered requests redirected to sign-in. The local classified API pool `e3b0c44298fc` returned zero of two requested problems for each book. We therefore used the authorized book archives. The source locators below give scan and archive hashes. The QFT book contributed a probability question about counting clusters. It exercises a different capability from field quantization.
+
+Baseline `2ce2a09` and frozen candidate `01a9bb8` saw the same three questions with identical Qwen digest and settings. The researcher worked each reference before running the comparisons. Each table row represents one initial chat turn. The first useful time refers to evidence the researcher could use. “Repeat” here means the same tool name and recorded arguments appeared earlier in the turn, including an attempt stopped by the budget.
+
+| Book and question | Build | Whole reply | First useful / first card / completed turn (s) | Repeat / total calls |
+| --- | --- | --- | ---: | ---: |
+| *Introduction to Classical Mechanics*, 11.9 · relativistic length measurement | Baseline | Misleading · reversed event ordering and mixed two proper distances | — / 122.5 / 161.2 | 0/10 |
+| Same | Candidate | No conclusion before timeout | — / 136.8 / 207.7 | 0/4 |
+| *Problems and solutions on thermodynamics and statistical mechanics*, P1095 · demagnetization | Baseline | Misleading · used the wrong constraint in the zero-field limit | — / 24.0 / 92.5 | 0/6 |
+| Same | Candidate | Misleading · again conflated fixed temperature with fixed entropy | — / 48.0 / 164.7 | 1/6 |
+| *Problems in Quantum Field Theory with Fully-worked Solutions*, problem_0077 · cluster counts | Baseline | Partial · verified a marginal Poisson transform at an example rate | 162.7 / 151.9 / 180.0 | 0/7 |
+| Same | Candidate | Partial · verified symbolic marginal transforms and stopped before the joint result | 160.9 / 160.9 / 203.5 | 0/4 |
+
+**Both builds verified the decisive result on 0/3 exercises and provided a useful intermediate on 1/3.** Materially wrong interpretations occurred on 2/3 baseline replies and 1/3 candidate replies. The other replies omitted the requested conclusion. The cluster exercise needed the joint generating function, the probability of two particles and a decision about independence. Marginal checks alone establish none of these. In the two candidate timeouts, closing the reply took an additional 27.7 s and 23.5 s beyond the 180 s main-loop budget. These six turns give no population-level estimate of physics accuracy.
+
+### A repair after the frozen comparison
+
+The demagnetization traces showed that Qwen repeatedly sent a valid statistical-mechanics system encoded as a JSON string. The normalizer now decodes that representation for schema fields whose discriminator selects an object model. The trace retains both forms. Unknown system kinds still fail ordinary schema validation. Duplicate JSON keys, malformed objects and nonfinite numbers stay refused.
+
+A researcher then supplied a new finite energy spectrum with one ground state and four excited states at energy 7. A live Qwen call exercised the repair: one card passed all eight numerical checks. The reply gave the correct partition function and excited-level probability in 55.8 s, but went past the requested stopping point and gave a high-temperature probability of 1. Counting the five equiprobable microstates gives 4/5.
+
+The partition tool now exposes independently checked probabilities with their level, energy and degeneracy for up to eight listed levels. When an explicitly bounded request matches those inputs and outputs, chat can return the requested rows directly. The original two-level request completed in 0.187 s. A change to both energies and degeneracies completed in 0.236 s. An independently phrased three-level table with unsorted energies completed in 0.363 s and retained the researcher's row order. The researcher accepted **3/3** complete replies. Each used one checked card and zero model calls. These purpose-built tests cover canonical level probabilities. The frozen demagnetization score remains a failure, and the zero-field limit under an entropy constraint remains unverified in chat.
+
 ## Source locators
 
 All new draws used local archive snapshots. An image digest pins the actual problem and an archive digest pins the pool source. Each subject for seed 1213 used a distinct book. Seeds 1214 and 1215 supplied the subsequent adaptive sessions. For the inference check, seed 1216 shuffled the 621 identified scans of the inference text, then selected the first matching a prespecified inference topic (the fourth scan inspected).
@@ -81,3 +128,6 @@ All new draws used local archive snapshots. An image digest pins the actual prob
 | 1215 | *The art and craft of problem solving* · `366653223/problem_0625` | `fc8a82dbc9a0ecb26f06fd06c588c740a161400b6ebb60c259a3dd7a348bf752` | `1d535caed67a1f18bfff6118f11a359f41995caa868486f61feb0796ab0ab926` |
 | 1215 | *Introduction to Probability* · `303921814/8.16` | `f51d2911d68b5c780bb883a278628b78fe10e4c22d1360bf8042d553ac532b00` | `a11442ba3885194ebefc90cf3d478b3fe22c34320e47ead86b92cb3b65f3c134` |
 | 1216 | *Statistical Inference* · `491660212/ch06_exercise_016` | `271884a6ca016aed1b3d0287dd38653717ef8234037be00cab523bd665785404` | `e4c70b05cb4174b65b519ae3bb6cca013c8e0a7f0e829b0f351123302c044d7e` |
+| 1217 | *Introduction to Classical Mechanics* · `2079168141/11.9` | `f66bda8c9e9992fd29640367ac423819d8569967f225cb8228fbf2cdc95948d4` | `bb92e9b7bcd25ae87bd715cd57122fb6d79f3344b88ee37f0cc0ea12be17d520` |
+| 1217 | *Problems and solutions on thermodynamics and statistical mechanics* · `96945278/P1095` | `ff3400432adafa330a5171f0f8dd6a1bfa850a4e63f9062569f0291def0f1407` | `361c48b8b71065b3c1c1efbf6a2cd98c334da3dff8166c4d91a0588fe855aefe` |
+| 1217 | *Problems in Quantum Field Theory with Fully-worked Solutions* · `727874278/problem_0077` | `95c9902f6606b3543363cd4b275598e98c3e31bc8bd42129a8c404b1aa227372` | `b0fe0eb3619a880be363a60d7b331fa00bc4a769b7faa23bbed1e06d0ab306b5` |

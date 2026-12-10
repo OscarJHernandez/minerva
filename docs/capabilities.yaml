@@ -1202,6 +1202,7 @@ capabilities:
       log-sum-exp, adaptive quadrature, matrix exponentials, occupation numbers, brute force over every chain
       configuration, numerical derivatives); convergence is proved or the request is refused.
     limits:
+      - A partition-function request for a single finite canonical system with up to eight listed levels reports each checked level probability with the level number, energy and degeneracy. A level can contain several microstates. Larger spectra use the general probability formula.
       - An approximation is never an identity. High- and low-temperature expansions, Stirling's ln N! and the thermodynamic limit of a chain are labelled asymptotic and carry a measured error table (a measurement, not a bound); saddle-point and Laplace methods, Legendre transforms and mean field are not supported.
       - An infinite sum needs a ratio-test proof for every beta > 0 (otherwise `divergent` or `convergence_not_provable`); an integral goes through the verified definite integrator under your assumptions. No interchange of a limit, sum, integral and derivative is assumed.
       - A classical Hamiltonian must be a sum of one-variable terms; a coupling term is refused (`not_separable`). A matrix is at most 4x4 with closed-form eigenvalues and is never assumed to commute with anything, so a response relation beyond the first derivative, and a covariance, are refused for operators that do not commute. A chain is periodic, with at most three site values, a symmetric bond and at most 14 sites for the brute-force check.
@@ -1209,6 +1210,22 @@ capabilities:
       - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
       - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
     examples:
+      - id: canonical-level-probabilities
+        title: Distinguish an energy level from a single microstate
+        op: statmech
+        request:
+          ensemble: canonical
+          system:
+            {
+              kind: levels,
+              levels: [{ energy: "0", degeneracy: "2" }, { energy: "3", degeneracy: "1" }],
+            }
+          temperature: beta
+          action: partition
+          quantities: [Z]
+        note: >-
+          The two ground microstates contribute separately to the partition function. The ground-level
+          probability sums both contributions. Each probability below identifies the energy and degeneracy it uses.
       - id: two-level-heat-capacity
         title: The heat capacity of a two-level system, derived as dU/dT
         op: statmech
