@@ -1147,7 +1147,13 @@ type CardBody =
       title: string;
       data: { query: string; entries: EntrySummary[] };
     }
-  | { id: string; tool: string; type: "entry"; title: string; data: EntrySummary }
+  | {
+      id: string;
+      tool: string;
+      type: "entry";
+      title: string;
+      data: EntrySummary & { notes?: string };
+    }
   | {
       id: string;
       tool: string;

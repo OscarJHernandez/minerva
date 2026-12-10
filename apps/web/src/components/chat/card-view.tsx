@@ -233,8 +233,19 @@ function CardContent({ card }: { card: Card }) {
           </div>
         </section>
       );
-    case "entry":
-      return <EntryCard entry={card.data} />;
+    case "entry": {
+      const notes = card.data.notes?.trim();
+      return (
+        <EntryCard entry={card.data}>
+          {notes && (
+            <div className="mt-3 border-t border-rule pt-3 text-sm">
+              <h4 className="font-medium">Handbook notes</h4>
+              <p className="mt-1 whitespace-pre-line text-muted">{notes}</p>
+            </div>
+          )}
+        </EntryCard>
+      );
+    }
     case "ode_analysis":
       return <OdeAnalysisCard report={card.data.report} request={card.data.request} />;
     case "ode_solution":

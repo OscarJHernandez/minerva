@@ -1,6 +1,6 @@
 # Deriving statistical tests in Minerva
 
-Ask, for example, “Derive Welch's t-test from first principles.” An explicit request for one named test opens its handbook entry in chat. The entry identifies the sampling model, the null hypothesis, the construction of the statistic, its reference distribution and a published source. These general results have the handbook verification level `stated`. The finite computation checks the requested example separately.
+Ask, for example, “Derive Welch's t-test from first principles.” An explicit request for one named test opens its handbook entry in chat. The chat card shows the handbook’s derivation notes alongside the formula and source. The entry identifies the sampling model, the null hypothesis, the construction of the statistic, its reference distribution and a published source. These general results have the handbook verification level `stated`. The finite computation checks the requested example separately.
 
 For an observed sample, use the chat tool `hypothesis_test` or send the same JSON to the authenticated `POST /v1/compute/hypothesis-test` endpoint. For example, four independently sampled pairs with Normal within-pair differences can be tested for zero mean difference with
 
