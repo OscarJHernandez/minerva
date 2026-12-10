@@ -1,4 +1,4 @@
-"""Exact Dirichlet updates and a one-token collapsed LDA conditional."""
+"""Exact Dirichlet updates, collapsed resampling and next-word prediction for LDA."""
 
 from __future__ import annotations
 
@@ -48,6 +48,10 @@ class LdaInput(BaseModel):
         default=None,
         description="Zero-based token position, only for resampling. Its assignment is removed.",
     )
+    predict_document: StrictInt | None = Field(
+        default=None,
+        description="Zero-based document index for next-word probabilities over the vocabulary, using all supplied assignments.",
+    )
 
 
 class LdaResult(BaseModel):
@@ -61,6 +65,8 @@ class LdaResult(BaseModel):
     topic_word_means: list[list[str]] = Field(default_factory=list)
     held_out_topic_weights: list[str] = Field(default_factory=list)
     held_out_topic_probabilities: list[str] = Field(default_factory=list)
+    predicted_document: int | None = None
+    next_word_probabilities: list[str] = Field(default_factory=list)
     verification: list[str] = Field(default_factory=list)
     duration_ms: float = 0.0
 
@@ -119,6 +125,34 @@ def _check_posteriors(
         and mean_row == _integration_means(prior, count_row)
         for count_row, parameter_row, mean_row in zip(counts, parameters, means, strict=True)
     )
+
+
+def _word_prediction(
+    document_mean: list[Fraction], topic_means: list[list[Fraction]]
+) -> list[Fraction]:
+    return [
+        sum((theta * phi for theta, phi in zip(document_mean, column, strict=True)), Fraction(0))
+        for column in zip(*topic_means, strict=True)
+    ]
+
+
+def _check_word_prediction(
+    alpha: list[Fraction],
+    beta: list[Fraction],
+    document_counts: list[int],
+    topic_word: list[list[int]],
+    prediction: list[Fraction],
+) -> bool:
+    # For each possible appended (topic, word), only the target document
+    # integral and that topic's word integral change. Divide each augmented
+    # factor by its base integral and sum their products over the appended
+    # topic. All other factors of the collapsed joint cancel exactly.
+    document_ratios = _integration_means(alpha, document_counts)
+    expected = [Fraction(0) for _ in beta]
+    for document_ratio, word_counts in zip(document_ratios, topic_word, strict=True):
+        for word, word_ratio in enumerate(_integration_means(beta, word_counts)):
+            expected[word] += document_ratio * word_ratio
+    return prediction == expected and sum(expected) == 1
 
 
 def _collapsed_joint(
@@ -207,6 +241,16 @@ def lda_collapsed(request: LdaInput) -> LdaResult:
             message="Priors must be finite positive rational numbers.",
         )
     document, token = request.document, request.token
+    predict_document = request.predict_document
+    if predict_document is not None and not 0 <= predict_document < documents:
+        return LdaResult(
+            status="parse_error",
+            reason="index_invalid",
+            diagnostic=InputDiagnostic(
+                code=InputCode.LDA_INDEX_INVALID, field="predict_document", recoverable=True
+            ),
+            message="The prediction document must be within the zero-based document range.",
+        )
     if (document is None) != (token is None):
         return LdaResult(
             status="parse_error",
@@ -254,8 +298,24 @@ def lda_collapsed(request: LdaInput) -> LdaResult:
 
     weights: list[Fraction] = []
     conditional: list[Fraction] = []
+    prediction: list[Fraction] = []
     verification = ["Exact Dirichlet moment integrals"]
     message = "Dirichlet posteriors and means condition on all supplied assignments."
+    if predict_document is not None:
+        prediction = _word_prediction(document_means[predict_document], topic_means)
+        if not _check_word_prediction(
+            alpha, beta, document_topic[predict_document], topic_word, prediction
+        ):
+            return LdaResult(
+                status="not_verified",
+                reason="verification_failed",
+                message="The next-word probabilities failed the integrated assignment check.",
+            )
+        verification.append("Exact collapsed append-one-token integrals summed over its topic")
+        message += (
+            " The next-word prediction uses every supplied assignment and sums over the new token's topic. "
+            "Its entries are in word ID order."
+        )
     if document is not None and token is not None:
         checked = _conditional(
             alpha,
@@ -288,5 +348,7 @@ def lda_collapsed(request: LdaInput) -> LdaResult:
         topic_word_means=[list(map(str, row)) for row in topic_means],
         held_out_topic_weights=list(map(str, weights)),
         held_out_topic_probabilities=list(map(str, conditional)),
+        predicted_document=predict_document,
+        next_word_probabilities=list(map(str, prediction)),
         verification=verification,
     )

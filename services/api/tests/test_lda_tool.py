@@ -32,6 +32,7 @@ def test_lda_is_discoverable_and_resampling_is_optional() -> None:
     assert set(schema["required"]) == {"words", "topics", "alpha", "beta"}
     assert schema["properties"]["document"]["default"] is None
     assert schema["properties"]["token"]["default"] is None
+    assert schema["properties"]["predict_document"]["default"] is None
 
 
 def test_chat_tool_reports_checked_posteriors_and_held_out_conditional(ctx: ToolContext) -> None:
@@ -100,6 +101,41 @@ def test_lda_compute_api_refuses_an_invalid_position(authed: TestClient) -> None
     assert result["document_topic_means"] == []
 
 
+def test_lda_chat_and_compute_api_report_the_same_next_word_distribution(
+    ctx: ToolContext, authed: TestClient
+) -> None:
+    request = {
+        "words": [[0, 1], [0]],
+        "topics": [[0, 1], [1]],
+        "alpha": [1, 2],
+        "beta": [2, 1],
+        "predict_document": 0,
+    }
+    response = authed.post("/v1/compute/lda-collapsed", json=request)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok" and body["predicted_document"] == 0
+    assert body["next_word_probabilities"] == ["33/50", "17/50"]
+    assert body["held_out_topic_probabilities"] == []
+    out = execute("lda_collapsed", request, ctx)
+    assert out.status == "ok" and out.card.data["result"]["next_word_probabilities"] == [
+        "33/50",
+        "17/50",
+    ]
+    assert out.card.data["rows"][0]["label"] == "Next-word probabilities for document 0"
+    assert out.card.data["rows"][0]["latex"] == r"\left(\frac{33}{50},\;\frac{17}{50}\right)"
+
+
+def test_lda_api_refuses_an_invalid_prediction_document(authed: TestClient) -> None:
+    response = authed.post("/v1/compute/lda-collapsed", json=CORPUS | {"predict_document": 2})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "parse_error"
+    assert body["diagnostic"]["code"] == "lda_index_invalid"
+    assert body["diagnostic"]["field"] == "predict_document"
+    assert body["next_word_probabilities"] == []
+
+
 def test_lda_refusal_preserves_the_typed_diagnostic_in_chat(ctx: ToolContext) -> None:
     out = execute("lda_collapsed", CORPUS | {"topics": [[0], [1]]}, ctx)
     assert out.status == "parse_error"
@@ -118,11 +154,13 @@ def test_maximum_dimensions_use_individual_scrollable_field_rows(ctx: ToolContex
             "beta": [2] * 12,
             "document": 11,
             "token": 0,
+            "predict_document": 11,
         },
         ctx,
     )
     assert out.status == "ok" and out.card.type == "field_tool"
     rows = out.card.data["rows"]
-    assert len(rows) == 27 and len({row["label"] for row in rows}) == 27
+    assert len(rows) == 28 and len({row["label"] for row in rows}) == 28
+    assert any(row["label"] == "Next-word probabilities for document 11" for row in rows)
     assert rows[-2]["label"] == "Topic 11 posterior"
     assert rows[-2]["latex"].count(r",\;") == 22

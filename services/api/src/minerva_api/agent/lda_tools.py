@@ -59,6 +59,14 @@ def run_lda_collapsed(args: LdaInput, ctx: ToolContext) -> ToolOutput:
             "Its topic assignments are fixed for the Dirichlet updates.",
             "Document rows follow topic ID order. Topic rows follow word ID order. IDs start at zero.",
         ]
+        if result.next_word_probabilities:
+            rows.insert(
+                0,
+                FieldToolRow(
+                    label=f"Next-word probabilities for document {result.predicted_document}",
+                    latex=_vector(result.next_word_probabilities),
+                ),
+            )
         if result.held_out_topic_probabilities:
             rows[:0] = [
                 FieldToolRow(

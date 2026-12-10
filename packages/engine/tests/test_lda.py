@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from minerva_engine import Engine, LdaInput
+from minerva_engine.stats import lda
 from minerva_engine.testing import budget_limits
 from pydantic import ValidationError
 
@@ -95,8 +96,9 @@ def test_topic_relabeling_only_permutes_posterior_and_gibbs_components(engine: E
 def test_next_word_mixture_matches_integrated_probability_of_extending_document(
     engine: Engine, document: int
 ) -> None:
-    result = engine.lda_collapsed(_request())
+    result = engine.lda_collapsed(_request(predict_document=document))
     assert result.status == "ok"
+    assert result.predicted_document == document
     theta = list(map(Fraction, result.document_topic_means[document]))
     phi = [list(map(Fraction, row)) for row in result.topic_word_means]
     base = _joint(TOPICS)
@@ -113,6 +115,30 @@ def test_next_word_mixture_matches_integrated_probability_of_extending_document(
         assert word_probability == extended_probability / base
         predictive.append(word_probability)
     assert sum(predictive) == 1
+    assert list(map(Fraction, result.next_word_probabilities)) == predictive
+
+
+def test_next_word_prediction_uses_full_assignments_even_when_resampling(engine: Engine) -> None:
+    request = LdaInput(words=[[0, 1], [0]], topics=[[0, 1], [1]], alpha=[1, 2], beta=[2, 1])
+    prediction = engine.lda_collapsed(request.model_copy(update={"predict_document": 0}))
+    combined = engine.lda_collapsed(
+        request.model_copy(update={"predict_document": 0, "document": 0, "token": 0})
+    )
+    assert prediction.status == combined.status == "ok"
+    assert (
+        prediction.next_word_probabilities == combined.next_word_probabilities == ["33/50", "17/50"]
+    )
+    assert not prediction.held_out_topic_probabilities
+    assert combined.held_out_topic_probabilities
+
+
+def test_wrong_predictive_word_order_is_withheld(monkeypatch: pytest.MonkeyPatch) -> None:
+    original = lda._word_prediction
+    monkeypatch.setattr(lda, "_word_prediction", lambda theta, phi: original(theta, phi)[::-1])
+    result = lda.lda_collapsed(_request(predict_document=0))
+    assert result.status == "not_verified"
+    assert result.reason == "verification_failed"
+    assert not result.next_word_probabilities
 
 
 @pytest.mark.parametrize(("document", "position"), [(0, 0), (0, 1), (0, 2), (1, 0)])
@@ -160,6 +186,8 @@ def test_exact_fractional_priors_and_unseen_topic_and_word(engine: Engine) -> No
         ({"document": 0}, "shape_mismatch"),
         ({"document": 2, "token": 0}, "index_invalid"),
         ({"document": 0, "token": -1}, "index_invalid"),
+        ({"predict_document": -1}, "index_invalid"),
+        ({"predict_document": 3}, "index_invalid"),
         ({"words": [[-1, 0, 2], [1, 0], []]}, "index_invalid"),
         ({"topics": [[0, 1, 3], [2, 0], []]}, "index_invalid"),
         ({"alpha": []}, "prior_invalid"),
@@ -178,6 +206,7 @@ def test_domain_refusal_withholds_every_result(
     assert not result.document_topic_means
     assert not result.topic_word_means
     assert not result.held_out_topic_probabilities
+    assert not result.next_word_probabilities
 
 
 @pytest.mark.parametrize(
