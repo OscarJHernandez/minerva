@@ -437,6 +437,31 @@ def test_a_live_iid_fisher_matrix_and_every_live_posterior_are_unnumbered(ctx: T
     assert statistics(post.card.data) == []
 
 
+def test_normal_scale_posterior_chat_tool_reports_density_and_support(ctx: ToolContext) -> None:
+    post = execute(
+        "statistical_model",
+        {
+            "family": "normal",
+            "parameters": {"mu": "0"},
+            "estimate": ["sigma"],
+            "data": ["1", "3"],
+            "iid": True,
+            "action": "posterior",
+            "prior": {
+                "family": "inverse_gamma",
+                "parametrization": "sqrt",
+                "parameters": {"alpha": "2", "beta": "3"},
+            },
+        },
+        ctx,
+    )
+    assert post.status == "ok"
+    assert post.card.data["result"]["posterior"]["parameter"] == "sigma"
+    assert r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}" in post.for_model
+    assert r"\sigma > 0" in post.for_model and "zero elsewhere" in post.for_model
+    assert statistics(post.card.data) == []
+
+
 def test_statistics_rows_are_numbered_persist_and_a_conversation_from_before_gets_them(
     fixture: dict[str, Any],
 ) -> None:
@@ -742,3 +767,31 @@ def test_the_nested_cards_keep_a_top_level_result_first() -> None:
         == "a"
     )
     assert result_formula("step", {"result": {"status": "ok", "result_latex": "b"}}) == "b"
+
+
+def test_joint_normal_posterior_chat_tool_reports_each_marginal(ctx: ToolContext) -> None:
+    post = execute(
+        "statistical_model",
+        {
+            "family": "normal",
+            "parametrization": "variance",
+            "estimate": ["mu", "v"],
+            "data": ["1", "2", "4"],
+            "iid": True,
+            "action": "posterior",
+            "prior": {
+                "family": "normal_inverse_gamma",
+                "parameters": {"m0": "0", "kappa0": "1", "alpha": "2", "beta": "3"},
+            },
+        },
+        ctx,
+    )
+    assert post.status == "ok"
+    marginals = post.card.data["result"]["posterior"]["marginals"]
+    assert [(row["parameter"], row["family"]) for row in marginals] == [
+        ("mu", "student_t"),
+        ("v", "inverse_gamma"),
+        ("sigma", "sqrt_inverse_gamma"),
+    ]
+    assert all(row["density_latex"] in post.for_model for row in marginals)
+    assert statistics(post.card.data) == []

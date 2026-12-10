@@ -278,6 +278,8 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "sums",
             "expectation",
             "statistical_model",
+            "linear_gaussian",
+            "logistic_regression",
             "multivariate_normal",
             "plot",
             "evaluate_numeric",
@@ -289,6 +291,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "free_field_kernel",
             "spacetime_kinematics",
             "poisson_counts",
+            "lda_collapsed",
         }
     )
     for tool in TOOLS.values():

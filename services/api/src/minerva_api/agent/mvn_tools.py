@@ -58,13 +58,25 @@ class MvnArgs(BaseModel):
         default=None,
         max_length=8,
         description="The names of the two components, e.g. ['x', 'y'], as the user named them. Needed for "
-        "density, marginal and conditional; ask if they were not given.",
+        "density, likelihood, marginal and conditional. Ask if they were not given.",
     )
-    action: Literal["density", "moments", "marginal", "conditional", "affine"] = Field(
-        description="density: the joint density, from the mean and covariance. moments: the mean, "
-        "covariance and correlation as read. marginal: the distribution of one component (`keep`). "
-        "conditional: the distribution of the other component given the value of one (`given`). "
-        "affine: the image under a linear map (`matrix`, `offset`).",
+    action: Literal["density", "moments", "marginal", "conditional", "affine", "iid_likelihood"] = (
+        Field(
+            description="density: the joint density, from the mean and covariance. moments: the mean, "
+            "covariance and correlation as read. marginal: the distribution of one component (`keep`). "
+            "conditional: the distribution of the other component given the value of one (`given`). "
+            "affine: the image under a linear map (`matrix`, `offset`). iid_likelihood: product over pairs "
+            "and log likelihood in centered sums, given the common Gaussian model and independent pairs.",
+        )
+    )
+    iid: bool | None = Field(
+        default=None,
+        description="For iid_likelihood, true only if the user stated the pairs are independent and share this model.",
+    )
+    sample_size: str | None = Field(
+        default=None,
+        max_length=32,
+        description="For iid_likelihood, the user's positive sample size in text syntax: a distinct name or a count from 1 to 64.",
     )
     keep: str | None = Field(
         default=None,
@@ -209,6 +221,13 @@ def _distribution_lines(result: MvnResult) -> list[str]:
     )
     if result.density_latex:
         lines.append(f"- density = ${result.density_latex}$")
+    if result.likelihood_latex:
+        lines.extend(
+            [
+                f"- product likelihood = ${result.likelihood_latex}$",
+                f"- log likelihood = ${result.log_likelihood_latex}$",
+            ]
+        )
     if result.correlation_latex:
         lines.append(f"- correlation = ${result.correlation_latex}$")
     return lines
@@ -252,6 +271,8 @@ def run_multivariate_normal(args: MvnArgs, ctx: ToolContext) -> ToolOutput:
             _pmatrix(result.covariance_latex),
             result.density_latex,
             result.correlation_latex,
+            result.likelihood_latex,
+            result.log_likelihood_latex,
         ]
         lines.extend(
             f"- check ({c.kind}): {c.method}: {c.points_agreed}/{c.points_checked}"
@@ -267,9 +288,10 @@ def run_multivariate_normal(args: MvnArgs, ctx: ToolContext) -> ToolOutput:
                 "; the result HOLDS GIVEN: " + "; ".join(result.premises) + ". Minerva did not "
                 "check these: say 'given', never 'proved'"
             )
-        lines.append(
-            "numerically checked (quadrature of the printed result), not proved: say 'numerically checked'"
-        )
+        if args.action != "iid_likelihood":
+            lines.append(
+                "numerically checked (quadrature of the printed result), not proved: say 'numerically checked'"
+            )
         lines.append(result.message)
     else:
         head += (

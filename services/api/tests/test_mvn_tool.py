@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 from minerva_api.agent.mvn_tools import ASSUMED_LABEL, DELEGATED_LABEL, MODEL_LINE
 from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
 from minerva_api.agent.refs import REFERENCEABLE_TOOLS
+from minerva_api.agent.segments import normalize
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
@@ -289,3 +290,15 @@ def test_a_number_written_for_the_mean_is_not_a_covariance_entry(ctx: ToolContex
     )
     assert out.card.data["provenance"]["who"] == "assistant"
     assert set(out.card.data["provenance"]["values"]) == {"1", "0"}
+
+
+def test_iid_product_and_loglik_are_quoted_given_independence(ctx) -> None:
+    output = execute(
+        "multivariate_normal",
+        {**BASE, "iid": True, "sample_size": "n", "action": "iid_likelihood"},
+        ctx,
+    )
+    result = output.card.data["result"]
+    assert result["status"] == "ok" and result["log_likelihood_latex"] in output.for_model
+    assert normalize(result["likelihood_latex"]) in dict(output.quoted_latex)
+    assert "quadrature" not in output.for_model

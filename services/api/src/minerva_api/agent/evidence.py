@@ -25,6 +25,8 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "sums": "numeric",  # explicit instances at several sizes, never a proof for every n
     "expectation": "numeric",  # explicit finite joint distributions
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
+    "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
+    "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
@@ -181,6 +183,8 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         check = "certified_enclosure"
     elif tool == "integrate" and data.get("definite") is True:
         check = "quadrature"
+    if tool == "lda_collapsed" and status == "ok":
+        check = "symbolic_zero"  # exact rational equality against independent Dirichlet integrals
     if tool == "poisson_counts" and status == "ok":
         check = "symbolic_zero"  # exact PGF and coefficient identities under the printed premises
     if tool == "creative_telescoping" and status == "ok":
