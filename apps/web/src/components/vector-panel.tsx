@@ -23,17 +23,23 @@ export function VectorPanel({
   const shown = result.status === "ok";
   const v = result.verification;
   const label =
-    result.singular?.proof_status === "derived"
-      ? "Derived, and confirmed by independent pairings"
-      : result.evidence === "conditional"
-        ? "Holds given the premises you supplied"
-        : result.evidence === "identity" && result.steps.length > 0
-          ? "Each step checked"
-          : v
-            ? v.symbolic_zero === true
-              ? "Proved by a symbolic zero test, and numerically checked"
-              : "Numerically checked; no symbolic proof"
-            : "Verified";
+    result.derivation === "radial_weak_form"
+      ? result.evidence === "conditional"
+        ? "Conditional weak derivation"
+        : "Derived from radial Green’s identity"
+      : v?.method === "inverse_power_weak_pairings"
+        ? "Checked by exact test-function pairings"
+        : result.singular?.proof_status === "derived"
+          ? "Derived, and confirmed by independent pairings"
+          : result.evidence === "conditional"
+            ? "Holds given the premises you supplied"
+            : result.evidence === "identity" && result.steps.length > 0
+              ? "Each step checked"
+              : v
+                ? v.symbolic_zero === true
+                  ? "Proved by a symbolic zero test, and numerically checked"
+                  : "Numerically checked; no symbolic proof"
+                : "Verified";
   return (
     <section
       aria-labelledby={headingId}
@@ -119,9 +125,8 @@ export function VectorPanel({
           className="mt-3 rounded bg-warn-soft p-3 text-sm text-warn"
           data-testid="singular-hint"
         >
-          This is the classical value, valid away from the source only. The field has a point
-          source: as a distribution its divergence is a delta term (use the distributional action to
-          derive it).
+          This is the classical value, valid away from the source only. The full divergence includes
+          a delta term at the point source. Use the distributional action to derive it.
         </p>
       )}
 
@@ -387,7 +392,12 @@ export function VectorPanel({
         </p>
       )}
 
-      {result.message && !shown && <p className="mt-3 text-sm text-muted">{result.message}</p>}
+      {result.message &&
+        (!shown ||
+          result.derivation === "radial_weak_form" ||
+          v?.method === "inverse_power_weak_pairings") && (
+          <p className="mt-3 text-sm text-muted">{result.message}</p>
+        )}
 
       {shown && !result.singular && result.restrictions_latex.length > 0 && (
         <div className="mt-3 rounded bg-warn-soft p-3 text-sm text-warn" data-testid="restrictions">
@@ -419,7 +429,9 @@ export function VectorPanel({
       {v && (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-medium">
-            How it was checked ({v.points_agreed} of {v.points_checked} points)
+            How it was checked{" "}
+            {v.method !== "inverse_power_weak_pairings" &&
+              `(${v.points_agreed} of ${v.points_checked} points)`}
           </summary>
           <ul className="mt-1 space-y-1 text-xs">
             {v.checks.map((c) => (
@@ -430,8 +442,9 @@ export function VectorPanel({
             ))}
           </ul>
           <p className="mt-1 text-xs text-muted">
-            An independent reading of the input by finite differences in Cartesian coordinates.
-            Numerical agreement is evidence, not a proof.
+            {v.method === "inverse_power_weak_pairings"
+              ? v.note
+              : "An independent reading of the input by finite differences in Cartesian coordinates. Numerical agreement is evidence, not a proof."}
           </p>
         </details>
       )}

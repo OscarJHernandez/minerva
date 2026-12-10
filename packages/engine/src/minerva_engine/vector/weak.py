@@ -175,6 +175,14 @@ def pair_divergence(field: VectorField, phi: TestFunction, source: Point) -> flo
     return float(-np.sum((fx * gx + fy * gy + fz * gz) * grid.weight))
 
 
+def pair_regular(f: ScalarField, phi: TestFunction, source: Point) -> float:
+    """Pair the locally integrable volume term with the same test function as the input field."""
+    grid = shells(source, uniform_edges(phi.reach(source)))
+    return float(
+        np.sum(f(grid.x, grid.y, grid.z) * phi.function()(grid.x, grid.y, grid.z) * grid.weight)
+    )
+
+
 def pair_laplacian(f: ScalarField, phi: TestFunction, source: Point) -> float:
     """`<lap f, phi> = int f lap(phi) d^3x`, with f read from the input."""
     grid = shells(source, uniform_edges(phi.reach(source)))

@@ -357,14 +357,20 @@ For line, flux and volume integrals of a field and for the gradient, divergence 
    through a surface that avoids the pole).\
 """,
         """\
-For the divergence of a field with a point source (the Coulomb field `\\mathbf r/r^3`, a point charge), the Laplacian of
-   `1/r`, or a three-dimensional delta call `vector_calculus` with action `distributional` (spherical coordinates for
+For the divergence of a field with a point source (the Coulomb field `\\mathbf r/r^3`, a point charge, or a screened Coulomb
+   electric field in spherical coordinates), the 3D radial Laplacian of `u(r)/r` (including `1/r`), or a
+   three-dimensional delta, call `vector_calculus` with action `distributional` (spherical coordinates for
    `\\mathbf r/r^3`; in Cartesian write `|\\mathbf r|` or give components; declare a source and a strength as real
-   constants). The tool returns the CLASSICAL result away from the source (0) and the DISTRIBUTIONAL one at it: state
+   constants). The tool returns the CLASSICAL result away from the source and the full DISTRIBUTIONAL result: state
    both, say "equal as distributions", never write the coefficient (4 pi, the sign) or the source yourself, and quote
-   its status "derived", never "proved" (the pairings are supporting evidence). Pass a statement the user made in
+   the returned SI charge-density row verbatim if interpreting the divergence of E. Quote its status "derived",
+   never "proved" (the pairings are supporting evidence). Pass a statement the user made in
    `target` and report the verdict, including a wrong sign or coefficient. If the tool refuses (another singular
-   field, several sources), say so; do not improvise.\
+   field, several sources), say so; do not improvise. A radial derivative with respect to r and a 3D spatial
+   derivative are different operations. Establish the dimension and meaning of r before using a point-source
+   identity. For the spatial gradient or Laplacian of a scalar inverse power use spherical coordinates and distributional.
+   For a radial numerator use the distributional Laplacian tool. For a conditional weak derivation, state the local integrability condition and leave the point coefficient undetermined. Only select an extension when the tool needs one and the user specifies it. For individual Cartesian second derivatives of a singular potential, label
+   ordinary derivative results pointwise away from the pole; the distributional Hessian requires a separate check.\
 """,
     ),
     "geometry": (

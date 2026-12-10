@@ -267,6 +267,13 @@ def _check_point_source(entry: Entry, c: PointSourceCheck) -> CheckReport:
         )
     pairings = singular.weak_checks + singular.flux_checks
     agreed = sum(p.passed for p in pairings)
+    if not singular.weak_checks or not singular.flux_checks or agreed != len(pairings):
+        return CheckReport(
+            entry.id,
+            "distributional",
+            False,
+            "weak pairing or sphere flux evidence is missing or disagrees",
+        )
     return CheckReport(
         entry.id,
         "distributional",

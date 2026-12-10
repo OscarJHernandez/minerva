@@ -86,6 +86,7 @@ class RouteReason(StrEnum):
     FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"
     PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"
     TWO_BODY_DECAY = "two_body_decay"
+    POINT_SOURCE_DIVERGENCE = "point_source_divergence"
     BOUNDED_CANONICAL_LEVELS = "bounded_canonical_levels"
     DECLINED = "not_verified_or_refused"
 

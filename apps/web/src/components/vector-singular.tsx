@@ -12,11 +12,11 @@ const STATUS_LABEL: Record<string, string> = {
 
 const CLAIM_TEXT: Record<string, string> = {
   agrees: "Your statement agrees with the derived result.",
-  no_delta_term:
-    "Your statement has no delta term. A function that vanishes away from the source cannot equal this distribution.",
+  no_delta_term: "Your statement omits the delta term at the source.",
+  different_regular_part: "The regular term away from the source differs from the derived value.",
   different_strength: "Your statement has a different coefficient (including its sign).",
   different_source: "Your statement puts the delta at a different point.",
-  not_readable: "Your statement could not be read as a multiple of a delta.",
+  not_readable: "The tool could not read your distributional statement.",
 };
 
 /**

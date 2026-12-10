@@ -169,3 +169,101 @@ def test_a_component_cannot_be_bound_by_joining_two_numeric_tokens(ctx: ToolCont
     reply = final(collect(llm, ctx, [{"role": "user", "content": text}]))
     assert len(llm.seen) == 2
     assert reply["text"] == "Normal model continuation."
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Can you take divergence of Equation (8)?", True),
+        ("Give the charge density for Equation (8).", True),
+        ("Find the divergence of equation (8) and integrate it over a ball.", False),
+        ("Find the divergence of equation (9).", False),
+    ],
+)
+def test_electric_field_reference_preserves_question_scope(question, expected) -> None:
+    from minerva_api.agent.equations import Equation
+    from minerva_api.agent.vector_summary import referenced_electric_field
+
+    equation = Equation(8, r"\mathbf{E}=F", "yours")
+    assert (referenced_electric_field(question, {8: equation}) == equation) == expected
+
+
+def test_referenced_screened_field_closes_from_distributional_card(ctx: ToolContext) -> None:
+    from minerva_api.agent.equations import Equation, EquationTable
+    from minerva_api.agent.loop import TurnInfo
+
+    rhs = r"\frac{a (1 + k r)\exp(-k r)}{r^2}\hat{r}"
+    table = EquationTable(
+        counter=8, items={8: Equation(8, rf"\mathbf{{E}}=-\nabla\phi={rhs}", "written_by_model")}
+    )
+    llm = ReplayLLM(
+        [
+            call(
+                "vector_calculus",
+                {
+                    "action": "evaluate",
+                    "coordinates": "spherical",
+                    "expression": rf"\nabla\cdot\left({rhs}\right)",
+                    "constants": ["a", "k"],
+                },
+            ),
+            say("The charge density is positive everywhere."),
+        ]
+    )
+    message = final(
+        collect(
+            llm,
+            ctx,
+            [{"role": "user", "content": "Can you take divergence of Equation (8)?"}],
+            equations=table,
+            info=TurnInfo(routing=True),
+        )
+    )
+    cards = [b["card"]["data"]["result"] for b in message["blocks"] if b["kind"] == "card"]
+    assert [r["action"] for r in cards] == ["evaluate", "distributional"]
+    assert cards[0]["charge_density_latex"].startswith(r"\rho = \varepsilon_0 \left(-")
+    assert cards[1]["charge_density_latex"] in message["text"]
+    assert cards[1]["singular"]["distributional_latex"] in message["text"]
+    assert "model-written" in message["text"] and "positive everywhere" not in message["text"]
+
+
+def test_inverse_power_chat_reports_extension_and_checked_contact(ctx):
+    args = {
+        "expression": r"\nabla^2\left(\frac{1}{r^3}\right)",
+        "coordinates": "spherical",
+        "action": "distributional",
+    }
+    refused = execute("vector_calculus", args, ctx)
+    assert refused.status == "unsupported", refused.for_model
+    assert "Specify an extension" in refused.for_model
+    output = execute(
+        "vector_calculus", {**args, "inverse_power_extension": "analytic_finite_part"}, ctx
+    )
+    assert output.status == "ok"
+    assert r"- \frac{10 \pi}{3}\Delta\delta" in output.for_model
+    assert "constant Laurent coefficient" in output.for_model
+
+
+def test_radial_weak_chat_keeps_conditions_and_reports_flux_sign(ctx):
+    args = {
+        "expression": r"\nabla^2\left(f/r^2\right)",
+        "coordinates": "spherical",
+        "action": "distributional",
+        "fields": [{"name": "f", "kind": "scalar", "depends_on": ["r"]}],
+    }
+    unknown = execute("vector_calculus", args, ctx)
+    assert unknown.status == "ok" and "point coefficient is undetermined" in unknown.for_model
+    assert not unknown.known_latex
+    output = execute(
+        "vector_calculus",
+        {
+            **args,
+            "fields": [],
+            "expression": r"\nabla^2\left((1+ar)/r^2\right)",
+            "constants": ["a"],
+        },
+        ctx,
+    )
+    assert output.status == "ok"
+    assert r"- 4 \pi a\,\delta^{(3)}" in output.for_model
+    assert r"\Phi_{\rm rem}'(r)=- 4 \pi a" in output.for_model

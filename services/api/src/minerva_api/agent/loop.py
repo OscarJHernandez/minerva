@@ -70,7 +70,7 @@ from .refs import (
     quote_reason,
     unverified_note,
 )
-from .routing import RouteContext, plan_route
+from .routing import Route, RouteContext, plan_route
 from .scope import (
     HELD_BACK,
     HELD_BACK_STATEMENT,
@@ -135,7 +135,12 @@ from .tracing import (
     outcome_kind,
     tool_status,
 )
-from .vector_summary import bounded_cross_check
+from .vector_summary import (
+    bounded_cross_check,
+    electric_divergence_result,
+    electric_divergence_summary,
+    referenced_electric_field,
+)
 
 
 @dataclass
@@ -1008,6 +1013,10 @@ async def _run_turn(
         if ctx.user_messages is not None
         else [str(m.get("content") or "") for m in history if m.get("role") == "user"]
     )
+    referenced_field = (
+        referenced_electric_field(user_messages[-1], store.equations) if user_messages else None
+    )
+    distributional_followup: Route | None = None
     numbers_delegated = delegation_active(user_messages)
     user_numbers = frozenset(x for text in user_messages for x in numbers_in(text))
     offered: tuple[str, ...] = ()
@@ -1193,6 +1202,13 @@ async def _run_turn(
                 break
             step += 1
             routed_now = pre if step == 1 else None
+            if distributional_followup is not None:
+                routed_now = await _run_route(
+                    distributional_followup, make_call_ctx, store, tracer, debug, remaining
+                )
+                distributional_followup = None
+                if routed_now is None:
+                    tool_calls_made += 1
             tools_now = _schemas_for(tool_names(active, toolset))
             system_now = prompt_for(active, toolset)
             trimmed = 0
@@ -1982,6 +1998,25 @@ async def _run_turn(
                         )
                     ):
                         ready_summary = cross_check.summary(output)
+                    elif referenced_field and call.name == "vector_calculus" and not dropped:
+                        field_result = electric_divergence_result(output, referenced_field)
+                        if field_result and field_result.singular:
+                            ready_summary = electric_divergence_summary(
+                                field_result, referenced_field
+                            )
+                        elif (
+                            field_result
+                            and field_result.action == "evaluate"
+                            and field_result.singular_hint
+                            and info.routing
+                            and step < limits.max_steps
+                            and tool_calls_made < limits.max_tool_calls
+                        ):
+                            distributional_followup = Route(
+                                "vector_calculus",
+                                {**arguments, "action": "distributional"},
+                                RouteReason.POINT_SOURCE_DIVERGENCE,
+                            )
                     if ready_summary:
                         full_text.append(ready_summary)
                         order.append(ready_summary)

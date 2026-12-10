@@ -68,6 +68,7 @@ Reason = Literal[
     "resource_limit",
     "sandbox_failure",
     "unsupported_singular_field",
+    "extension_required",
     "source_not_real",
     "unsupported_distribution_operation",
 ]
@@ -290,6 +291,10 @@ class VectorInput(BaseModel):
     fields: list[FieldDecl] = Field(default_factory=list, max_length=MAX_FIELDS)
     constants: list[str] = Field(default_factory=list, max_length=MAX_CONSTANTS)
     assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    inverse_power_extension: Literal["analytic_finite_part"] | None = Field(
+        default=None,
+        description="For distributional spatial gradients and Laplacians of spherical scalar inverse powers: set only if the user specifies analytic finite part at a common positive reference length.",
+    )
     action: Action = "evaluate"
     to: Literal["cartesian", "cylindrical", "spherical"] | None = None
     # Controlled steps (see steps.py). `rules` are the candidate identities from the handbook.
@@ -532,6 +537,7 @@ class SingularClaim(BaseModel):
     reason: Literal[
         "agrees",
         "no_delta_term",
+        "different_regular_part",
         "different_strength",
         "different_source",
         "not_readable",
@@ -612,6 +618,7 @@ class VectorResult(BaseModel):
     integral: IntegralResult | None = None
     em: EMComputation | None = None
     singular: SingularResult | None = None
+    charge_density_latex: str | None = None
     singular_hint: Literal["point_source"] | None = None
     diagnostics: VectorDiagnostics = Field(default_factory=VectorDiagnostics)
     duration_ms: int = 0

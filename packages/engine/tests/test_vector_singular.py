@@ -318,7 +318,8 @@ def test_a_smooth_field_with_coordinate_singularities_is_not_a_point_source() ->
     )
     assert r.status is Status.OK and r.result_latex == "3" and r.singular_hint is None
     d = run(r"\nabla\cdot\left(r\,\hat{r}\right)", "spherical")
-    assert d.status is Status.UNSUPPORTED
+    assert d.status is Status.OK and d.singular.strength_latex == "0"
+    assert d.result_latex == "3"
 
 
 # -- no silent discard of the source, and no delta through the pointwise machinery --------------------
@@ -500,3 +501,216 @@ def test_the_regularised_field_converges_to_the_same_coefficient() -> None:
         errors[0] > errors[1] > errors[2]
     )  # shrinking the width brings the pairing to the delta's
     assert errors[2] < 0.25 * errors[0]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_screened_coulomb_has_volume_and_point_charge(sign) -> None:
+    # Independent reference: the Yukawa Green function satisfies (lap - k^2)G = -4 pi delta.
+    field = FieldDecl(
+        name="E", kind="vector", components=[f"{sign}*(1+2*r)*exp(-2*r)/r**2", "0", "0"]
+    )
+    result = run(r"\nabla\cdot E", "spherical", [field])
+    s = result.singular
+    assert result.status == Status.OK, result.message
+    assert s.proof_status == "derived"
+    assert s.strength_latex == (r"4 \pi" if sign == 1 else r"- 4 \pi")
+    assert s.classical_latex == ("- " if sign == 1 else "") + r"\frac{4 \mathrm{e}^{- 2 r}}{r}"
+    assert s.classical_latex.lstrip("- ") in result.result_latex
+    assert DELTA_ORIGIN in result.result_latex
+    assert len(s.weak_checks) == 4 and all(w.passed for w in s.weak_checks)
+    assert len(s.flux_checks) == 2 and all(w.passed for w in s.flux_checks)
+    assert (
+        result.charge_density_latex == rf"\rho = \varepsilon_0 \left({result.result_latex}\right)"
+    )
+
+
+def test_changing_radial_factor_changes_the_regular_term() -> None:
+    field = FieldDecl(name="E", kind="vector", components=["(1-2*r)*exp(-2*r)/r**2", "0", "0"])
+    result = run(r"\nabla\cdot E", "spherical", [field])
+    assert result.status == Status.OK, result.message
+    assert result.singular.strength_latex == r"4 \pi"
+    assert result.singular.classical_latex != r"- \frac{4 \mathrm{e}^{- 2 r}}{r}"
+
+
+@pytest.mark.parametrize(
+    ("target", "reason"),
+    [
+        (r"4\pi\delta^{(3)}(\mathbf r)-\frac{4\exp(-2r)}{r}", "agrees"),
+        (r"4\pi\delta^{(3)}(\mathbf r)+\frac{4\exp(-2r)}{r}", "different_regular_part"),
+        (r"-4\pi\delta^{(3)}(\mathbf r)-\frac{4\exp(-2r)}{r}", "different_strength"),
+        (r"-\frac{4\exp(-2r)}{r}", "no_delta_term"),
+    ],
+)
+def test_screened_target_compares_both_contributions(target, reason) -> None:
+    result = run(
+        r"\nabla\cdot\left(\frac{(1+2r)\exp(-2r)}{r^2}\hat{r}\right)", "spherical", target=target
+    )
+    assert result.status == Status.OK, result.message
+    assert result.singular.claim.reason == reason
+    assert result.singular.claim.holds == (reason == "agrees")
+
+
+@pytest.mark.parametrize(
+    ("potential", "target"),
+    [
+        (r"\frac{\exp(-2r)}{r}", r"\frac{4\exp(-2r)}{r}-4\pi\delta^{(3)}(\mathbf r)"),
+        (r"\frac{\cos(r)}{r}", r"-\frac{\cos(r)}{r}-4\pi\delta^{(3)}(\mathbf r)"),
+        (r"\frac{\sin(r)}{r}", r"-\frac{\sin(r)}{r}"),
+        (r"\frac{2+r+r^2}{r}", r"\frac{2}{r}-8\pi\delta^{(3)}(\mathbf r)"),
+    ],
+)
+def test_radial_laplacian_uses_the_profile_at_the_origin(potential, target):
+    result = run(r"\nabla^{2}\left(" + potential + r"\right)", "spherical", target=target)
+    assert result.status == Status.OK, result.message
+    assert result.singular.claim.holds
+    assert len(result.singular.weak_checks) == 4 and all(
+        c.passed for c in result.singular.weak_checks
+    )
+    assert len(result.singular.flux_checks) == 2 and all(
+        c.passed for c in result.singular.flux_checks
+    )
+
+
+def test_radial_laplacian_refuses_an_additional_singular_sphere():
+    result = run(r"\nabla^{2}\frac{1}{r(r-1)}", "spherical")
+    assert result.status == Status.UNSUPPORTED and result.singular is None
+
+
+def test_newtonian_gradient_then_divergence_agrees_with_the_laplacian():
+    gradient = vector_calculus(
+        VectorInput(expression=r"\nabla\frac{1}{r}", coordinates="spherical"), L
+    )
+    assert gradient.status == Status.OK, gradient.message
+    assert gradient.components_text == ["-1/r**2", "0", "0"]
+    divergence = run(r"\nabla\cdot\left(" + gradient.result_latex + r"\right)", "spherical")
+    laplacian = run(r"\nabla^2\frac{1}{r}", "spherical")
+    assert divergence.result_latex == laplacian.result_latex == rf"- 4 \pi {DELTA_ORIGIN}"
+
+
+def test_removable_sinc_pole_rejects_an_added_point_mass():
+    result = run(
+        r"\nabla^2\frac{\sin(r)}{r}",
+        "spherical",
+        target=r"-\frac{\sin(r)}{r}-4\pi\delta^{(3)}(\mathbf r)",
+    )
+    assert result.status == Status.OK, result.message
+    assert result.singular.strength_latex == "0"
+    assert result.singular.claim.reason == "different_strength"
+    assert not result.singular.claim.holds
+
+
+@pytest.mark.parametrize(
+    ("operator", "power", "extension", "expected"),
+    [
+        (r"\nabla", 1, None, r"-\frac{\hat{\mathbf r}}{r^{2}}"),
+        (r"\nabla", 2, None, r"-2\operatorname{Fp}"),
+        (r"\nabla^{2}", 2, None, r"2\operatorname{Fp}"),
+        (r"\nabla^{2}", 3, "analytic_finite_part", r"- \frac{10 \pi}{3}\Delta\delta"),
+        (r"\nabla", 3, "analytic_finite_part", r"- \frac{4 \pi}{3}\nabla \delta"),
+        (r"\nabla^{2}", 5, "analytic_finite_part", r"- \frac{3 \pi}{10}\Delta^{2}\delta"),
+        (r"\nabla^{2}", 4, "analytic_finite_part", r"12\operatorname{Fp}"),
+    ],
+)
+def test_scalar_inverse_power(operator, power, extension, expected):
+    result = run(
+        operator + rf"\left(\frac{{1}}{{r^{{{power}}}}}\right)",
+        "spherical",
+        inverse_power_extension=extension,
+    )
+    assert result.status is Status.OK, result.message
+    assert expected in result.result_latex
+    assert (r"\delta" in result.result_latex) == (power >= 3 and power % 2 == 1)
+    assert result.verification.method == "inverse_power_weak_pairings"
+
+
+def test_inverse_power_needs_extension():
+    result = run(r"\nabla^{2}\left(\frac{1}{r^{3}}\right)", "spherical")
+    assert result.status is Status.UNSUPPORTED
+    assert "Specify an extension" in result.message
+    assert result.result_latex is None
+
+
+def test_fractional_inverse_power_and_changed_source_sign():
+    result = run(r"\nabla^2\left(\frac{1}{r^{1/2}}\right)", "spherical")
+    assert result.status is Status.OK, result.message
+    assert result.result_latex == r"- \frac{1}{4}\frac{1}{r^{\frac{5}{2}}}"
+    result = run(
+        r"\nabla^2\left(-\frac{1}{r^3}\right)",
+        "spherical",
+        inverse_power_extension="analytic_finite_part",
+    )
+    assert result.status is Status.OK, result.message
+    assert r"+ \frac{10 \pi}{3}\Delta\delta" in result.result_latex
+    assert result.result_latex.startswith("-6")
+
+
+def test_inverse_power_weak_check_rejects_reversed_or_missing_delta():
+    from minerva_engine.vector.inverse_powers import inverse_power_pairings
+
+    for wrong in (sp.S.Zero, 10 * sp.pi / 3):
+        assert not inverse_power_pairings(sp.Integer(3), False, sp.Integer(6), wrong)
+
+
+@pytest.mark.parametrize(("sign", "point_sign"), [("+", "-"), ("-", "+")])
+def test_radial_numerator_linear_term_sets_delta_sign(sign, point_sign):
+    result = run(r"\nabla^2\left(\frac{1" + sign + r"ar}{r^2}\right)", "spherical", constants=["a"])
+    assert result.status == Status.OK, result.message
+    assert (
+        result.result_latex
+        == r"2 \operatorname{Fp}\!\left[\frac{1}{r^{4}}\right] "
+        + point_sign
+        + r" 4 \pi a\,\delta^{(3)}(\mathbf r)"
+    )
+    assert result.verification.passed
+    assert result.equations_latex[-2].endswith(" = " + result.result_latex)
+
+
+@pytest.mark.parametrize("power", ["2", "n"])
+def test_unspecified_radial_numerator_returns_conditional_weak_form(power):
+    result = run(
+        r"\nabla^2\left(f/r^{" + power + r"}\right)",
+        "spherical",
+        constants=["n"],
+        fields=[FieldDecl(name="f", kind="scalar", depends_on=["r"])],
+    )
+    assert result.status == Status.OK, result.message
+    assert result.result_latex is None and result.evidence == "conditional"
+    assert any(
+        r"\Phi\in L^1" in row and r"\langle\Delta\Phi" in row for row in result.equations_latex
+    )
+    assert "undetermined" in result.message
+
+
+def test_radial_numerator_taylor_cancellation_before_extension():
+    result = run(r"\nabla^2\left((r-\sin(r))/r^4\right)", "spherical")
+    assert result.status == Status.OK, result.message
+    assert result.result_latex.endswith(r"- \frac{2 \pi}{3}\,\delta^{(3)}(\mathbf r)")
+
+
+def test_radial_exponential_over_r_squared():
+    result = run(r"\nabla^2\left(\exp(-r)/r^2\right)", "spherical")
+    assert result.status == Status.OK, result.message
+    assert result.result_latex.endswith(r"+ 4 \pi\,\delta^{(3)}(\mathbf r)")
+
+
+def test_nonintegrable_radial_profile_requires_extension():
+    result = run(r"\nabla^2\left((1+r)/r^3\right)", "spherical")
+    assert result.status == Status.UNSUPPORTED and result.diagnostics.reason == "extension_required"
+
+
+def test_nonintegrable_radial_profile_with_extension_keeps_mellin_pairing():
+    result = run(
+        r"\nabla^2\left((1+r)/r^3\right)",
+        "spherical",
+        inverse_power_extension="analytic_finite_part",
+    )
+    assert result.status == Status.OK, result.message
+    assert result.result_latex is None
+    assert r"\operatorname{CT}_{s=0}" in result.equations_latex[-1]
+
+
+def test_fractional_radial_profile_has_no_contact_term():
+    result = run(r"\nabla^2\left((1+r)/r^{5/2}\right)", "spherical")
+    assert result.status == Status.OK, result.message
+    assert r"\delta" not in result.result_latex
+    assert result.result_latex.count(r"\operatorname{Fp}") == 2

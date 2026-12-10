@@ -3,7 +3,9 @@
 The classical divergence of `F = C (r - a)/|r - a|^3` is 0 at every point where it is defined, and a numerical
 sampler never sees the origin, so `evaluate` answers 0. As a distribution on R^3 it is `4 pi C delta^(3)(r - a)`.
 This module establishes that for one family and says so: the Coulomb kernel with a constant strength `C` and a
-constant source point `a` (a Laplacian of `C/|r - a|` through its gradient). Everything else is a typed refusal.
+constant source point `a` (a Laplacian of `C/|r - a|` through its gradient). For supported smooth origin-centred radial profiles
+in spherical coordinates the shrinking-sphere limit supplies the point mass and the classical divergence
+supplies a locally integrable volume term. Both are included in each independent weak pairing.
 
 How a result is reached (none of it is the language model's, and none of it is a lookup):
 
@@ -45,6 +47,7 @@ from .algebra import exact_zero
 from .context import SEED, Context, Refused, tidy
 from .coordinates import System, get_system
 from .expressions import Div, Grad, Lap, kind_of
+from .inverse_powers import inverse_power
 from .lower import Lowering
 from .models import (
     Regularisation,
@@ -59,6 +62,7 @@ from .models import (
 )
 from .numeric import Evaluator, Setup, Skip, make_setup
 from .printing import vector_latex
+from .radial_weak import radial_weak, smooth_profile
 from .weak import (
     EPS_LEVELS,
     PAIRING_TOLERANCE,
@@ -69,6 +73,7 @@ from .weak import (
     flux_through_sphere,
     pair_divergence,
     pair_laplacian,
+    pair_regular,
     regularised_pairing,
     standard_test_functions,
 )
@@ -222,6 +227,54 @@ def match_kernel(
     return Kernel(strength, source, base)
 
 
+@dataclass(frozen=True)
+class RadialDerivative:
+    radius: sp.Symbol
+    radial: sp.Expr  # physical radial component of the input field, or of grad(potential)
+    strength: sp.Expr  # limit of r^2 F_r
+    bulk: sp.Expr
+    weighted_bulk_at_origin: sp.Expr
+
+    @property
+    def point_source(self) -> Kernel:
+        return Kernel(self.strength, (sp.Integer(0),) * 3, sum(c**2 for c in cartesian_symbols()))
+
+    @property
+    def flux(self) -> sp.Expr:
+        return sp.factor(4 * sp.pi * self.radius**2 * self.radial)
+
+
+def radial_derivative(
+    low: Lowering, system: System, family: str, components: sp.Expr | tuple[sp.Expr, ...]
+) -> RadialDerivative | None:
+    if system.name != "spherical":
+        return None
+    r = system.symbols()[0]
+    if family == "laplacian" and not isinstance(components, tuple):
+        # Delta(u/r) = u''/r - 4 pi u(0) delta_0. The sphere flux is 4 pi (r u' - u).
+        profile = sp.cancel(r * components)
+        if not profile.has(r) or not smooth_profile(profile, r, set(low.constants.values())):
+            return None
+        radial = sp.diff(components, r)
+        bulk = sp.diff(profile, r, 2) / r
+        return RadialDerivative(r, radial, -profile.subs(r, 0), bulk, sp.Integer(0))
+    if (
+        family == "divergence"
+        and isinstance(components, tuple)
+        and all(tidy(v) == 0 for v in components[1:])
+    ):
+        # div(h rhat/r^2) = h'/r^2 + 4 pi h(0) delta_0.
+        radial = tidy(components[0])
+        profile = sp.cancel(radial * r**2)
+        if not profile.has(r) or not smooth_profile(profile, r, set(low.constants.values())):
+            return None
+        derivative = sp.diff(profile, r)
+        return RadialDerivative(
+            r, radial, profile.subs(r, 0), derivative / r**2, derivative.subs(r, 0)
+        )
+    return None
+
+
 def point_source_kernel(low: Lowering, system: System, expr: sp.Expr) -> Kernel | None:
     """The kernel if `expr` (a divergence or Laplacian read by `evaluate`) is of the supported point-source
     form, else None. Structural only (no numerics): `evaluate` uses it to say that its classical value is
@@ -230,8 +283,13 @@ def point_source_kernel(low: Lowering, system: System, expr: sp.Expr) -> Kernel 
         split = _split(expr)
         if split is None:
             return None
-        _, _, family, inner = split
+        prefactor, _, family, inner = split
+        if prefactor.free_symbols - set(low.constants.values()):
+            return None
         lowered = low.lower(inner)
+        profile = radial_derivative(low, system, family, lowered)
+        if profile is not None:
+            return profile.point_source if profile.strength != 0 else None
         if family == "divergence":
             if not isinstance(lowered, tuple):
                 return None
@@ -251,6 +309,11 @@ def point_source_kernel(low: Lowering, system: System, expr: sp.Expr) -> Kernel 
         return kernel
     except (MinervaMathError, Refused, sp.SympifyError, ValueError, TypeError, NotImplementedError):
         return None
+
+
+def charge_density_latex(divergence: str) -> str:
+    """SI Gauss law if this field is E. Preserve the entire verified RHS, including signs."""
+    return rf"\rho = \varepsilon_0 \left({divergence}\right)"
 
 
 def tuple_latex(items: tuple[sp.Expr, ...]) -> str:
@@ -357,7 +420,11 @@ def _numpy_scalar(
 
 
 def _agrees(measured: float, expected: float) -> bool:
-    return abs(measured - expected) <= PAIRING_TOLERANCE * max(1.0, abs(expected))
+    return (
+        math.isfinite(measured)
+        and math.isfinite(expected)
+        and abs(measured - expected) <= PAIRING_TOLERANCE * max(1.0, abs(expected))
+    )
 
 
 def _read_input(evaluator: Evaluator, concrete: sp.Expr, point: Any) -> Any:
@@ -567,6 +634,81 @@ def read_claim(
     )
 
 
+def read_radial_claim(
+    ctx: Context,
+    target: str,
+    strength: sp.Expr,
+    bulk: sp.Expr,
+    source: tuple[sp.Expr, sp.Expr, sp.Expr],
+) -> SingularClaim:
+    """Compare one additive delta term and the regular scalar expression separately."""
+    unreadable = SingularClaim(
+        latex=target,
+        holds=False,
+        reason="not_readable",
+        note="expected a sum of a regular scalar and one constant times a point delta",
+    )
+    depth = 0
+    start = 0
+    terms = []
+    for index, ch in enumerate(target):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch in "+-" and depth == 0 and target[start:index].strip():
+            terms.append(target[start:index].strip())
+            start = index
+    terms.append(target[start:].strip())
+    deltas = [term for term in terms if _DELTA_HEAD.search(term)]
+    if not deltas:
+        try:
+            parsed = ctx.parse(target)
+            if kind_of(parsed) != "scalar":
+                return unreadable
+            if strength == 0:
+                value = ctx.low.lower(parsed)
+                holds = not isinstance(value, tuple) and _is_zero(value - bulk)
+                return SingularClaim(
+                    latex=target,
+                    holds=holds,
+                    reason="agrees" if holds else "different_regular_part",
+                    note="zero limiting flux; compared the regular term",
+                )
+        except (MinervaMathError, Refused, ValueError):
+            return unreadable
+        return SingularClaim(
+            latex=target,
+            holds=False,
+            reason="no_delta_term",
+            note="the nonzero point-source contribution is missing",
+        )
+    if len(deltas) != 1:
+        return unreadable
+    delta = deltas[0]
+    head = _DELTA_HEAD.search(delta)
+    if head is None or _balanced(delta, head.end()) != len(delta):
+        return unreadable
+    point_claim = read_claim(ctx, delta.lstrip("+").strip(), strength, source)
+    if not point_claim.holds:
+        return point_claim.model_copy(update={"latex": target})
+    regular = "".join(term for term in terms if term != delta).lstrip("+").strip()
+    try:
+        value = ctx.low.lower(ctx.parse(regular)) if regular else sp.Integer(0)
+        if isinstance(value, tuple):
+            return unreadable
+        if _is_zero(value - bulk):
+            return point_claim.model_copy(update={"latex": target})
+    except (MinervaMathError, Refused, ValueError):
+        return unreadable
+    return SingularClaim(
+        latex=target,
+        holds=False,
+        reason="different_regular_part",
+        note="the regular divergence away from the origin differs from the derived value",
+    )
+
+
 # -- the action --------------------------------------------------------------------------------------
 def _sample_point(
     source: tuple[sp.Expr, sp.Expr, sp.Expr], params: dict[sp.Symbol, sp.Expr]
@@ -583,6 +725,8 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
     started = time.monotonic()
     expr = ctx.parse(ctx.inp.expression)
     result.input_latex = vector_latex(expr)
+    if inverse_power(ctx, expr, result):
+        return
     split = _split(expr)
     if split is None:
         raise _unsupported(
@@ -602,6 +746,16 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         )
     if inner.has(ctx.low.t):
         raise _unsupported("a field that depends on time is not supported")
+    if (
+        family == "laplacian"
+        and ctx.system.name == "spherical"
+        and prefactor.free_symbols <= set(ctx.low.constants.values())
+    ):
+        operand = ctx.low.lower(inner)
+        if isinstance(operand, sp.Expr) and radial_weak(ctx, expr, prefactor * operand, result):
+            if ctx.inp.target:
+                result.message += " The supplied target was not checked."
+            return
     for symbol in inner.free_symbols:
         declared = ctx.low.declared.get(symbol.name)
         if declared is not None and declared.explicit is None:
@@ -612,13 +766,20 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
 
     # The classical result, by the ordinary route (lowering plus the independent finite-difference reading).
     classical = ctx.evaluate(expr)
-    if classical.status != "ok" or not classical.zero:
+    lowered = ctx.low.lower(inner)
+    profile = radial_derivative(ctx.low, ctx.system, family, lowered)
+    if classical.status != "ok" and profile:
+        raise Refused(
+            Status.NOT_VERIFIED,
+            "the classical divergence check did not pass",
+            "verification_failed",
+        )
+    if not classical.zero and profile is None:
         raise _unsupported(
-            "the classical divergence of this field is not identically zero away from a point"
+            "the nonzero regular derivative is outside the supported spherical radial profile family"
         )
 
     coords = cartesian_symbols()
-    lowered = ctx.low.lower(inner)
     if family == "divergence":
         if not isinstance(lowered, tuple):
             raise _unsupported("a vector field is expected inside the divergence")
@@ -631,11 +792,10 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         field = None if scalar_f is None else [sp.diff(scalar_f, c) for c in coords]
     if field is None:
         raise _unsupported("this field is not of the form C (r - a)/|r - a|^3 in a supported shape")
-    kernel = match_kernel(field, coords)
+    kernel = profile.point_source if profile else match_kernel(field, coords)
     if kernel is None:
         raise _unsupported(
-            "only the Coulomb kernel C (r - a)/|r - a|^3 with a constant strength and a constant source "
-            "is supported; this field is not of that form"
+            "the input did not match a point-source Coulomb kernel or a supported smooth spherical radial profile"
         )
     if any(a.is_real is not True for a in kernel.source):
         raise Refused(
@@ -649,8 +809,51 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
     strength_total = sp.simplify(4 * sp.pi * prefactor * kernel.strength)
     source = kernel.source
     delta = PointDelta(*source)
-    rhs = strength_total * delta
-    steps = exact_steps(field, kernel, coords)
+    bulk = classical.comps[0]
+    rhs = strength_total * delta + bulk
+    if profile:
+        r = profile.radius
+        # The matched profile is smooth at zero. These limits establish local
+        # integrability against the spherical volume element and the inner boundary mass.
+        flux_limit = sp.limit(profile.flux, r, 0, dir="+")
+        exact = (
+            _is_zero(bulk - prefactor * profile.bulk)
+            and _is_zero(prefactor * flux_limit - strength_total)
+            and _is_zero(
+                sp.limit(r**2 * profile.bulk, r, 0, dir="+") - profile.weighted_bulk_at_origin
+            )
+        )
+        if not exact:
+            raise Refused(
+                Status.NOT_VERIFIED,
+                "the radial derivative hypotheses did not agree",
+                "verification_failed",
+            )
+        steps = [
+            SingularStep(
+                title=f"Classical {family} for positive radius",
+                latex=rf"{vector_latex(expr)}={vector_latex(bulk)}\quad(r>0)",
+                status="established",
+                note="Differentiating the radial flux and dividing by the sphere area gives the volume term.",
+            ),
+            SingularStep(
+                title="Shrinking-sphere boundary term",
+                latex=rf"\lim_{{r\to0^+}} {vector_latex(prefactor * profile.flux)}={vector_latex(strength_total)}",
+                status="established",
+                note="The field times r squared stays bounded. The regular divergence times r squared also has a finite limit. Both are locally integrable, so integration by parts on the punctured ball retains the volume term and adds this flux times the test function at the origin.",
+            ),
+        ]
+        if family == "laplacian":
+            steps.append(
+                SingularStep(
+                    title="Boundary term from the scalar potential",
+                    latex=rf"\lim_{{r\to0^+}} r^2 \left({vector_latex(lowered)}\right) = 0",
+                    status="established",
+                    note="The matched profile u is smooth at zero. In Green's identity the boundary integral of the potential times the normal derivative of a smooth test function vanishes. The gradient flux supplies the remaining boundary term.",
+                )
+            )
+    else:
+        steps = exact_steps(field, kernel, coords)
 
     rng = random.Random(SEED)  # noqa: S311 - deterministic sampling, not cryptographic
     setup = make_setup(ctx.low, rng)
@@ -664,9 +867,16 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
     seen, agreed = _reading_cross_check(setup, ctx, inner, family, numpy_field, numpy_f, point, rng)
     reading_ok = seen >= CROSS_CHECK_POINTS // 2 and agreed == seen
 
+    regular_field = None
+    if profile:
+        radius_cart = sp.sqrt(sum(c**2 for c in coords))
+        regular_field = _numpy_scalar(bulk.subs(profile.radius, radius_cart), coords, setup.params)
+
     weak: list[WeakPairing] = []
     for phi in standard_test_functions(point):
         expected = expected_scale * phi.value_at(point)
+        if regular_field is not None:
+            expected += pair_regular(regular_field, phi, point)
         if family == "divergence":
             measured = pair_divergence(numpy_field, phi, point)
         else:
@@ -690,18 +900,23 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         measured_flux = flux_through_sphere(numpy_field, point, radius) * (
             float(prefactor.subs(setup.params)) if prefactor != 1 else 1.0
         )
+        expected_flux = (
+            float((prefactor * profile.flux).subs(setup.params).subs(profile.radius, radius))
+            if profile
+            else expected_scale
+        )
         flux.append(
             WeakPairing(
                 label=f"outward flux through the sphere of radius {radius}",
-                expected=expected_scale,
+                expected=expected_flux,
                 measured=measured_flux,
-                error=abs(measured_flux - expected_scale),
-                passed=_agrees(measured_flux, expected_scale),
+                error=abs(measured_flux - expected_flux),
+                passed=_agrees(measured_flux, expected_flux),
             )
         )
     skew = standard_test_functions(point)[1]
     regularised: list[Regularisation] = []
-    for eps in EPS_LEVELS:
+    for eps in () if profile else EPS_LEVELS:
         value, _ = regularised_pairing(strength_num, point, skew, eps)
         target_value = 4.0 * math.pi * strength_num * skew.value_at(point)
         regularised.append(
@@ -726,58 +941,80 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         return
 
     c_tex = vector_latex(kernel.strength)
-    steps += [
-        SingularStep(
-            title="Weak form",
-            latex=r"\langle\nabla\cdot\mathbf F,\varphi\rangle=-\int_{\mathbb R^{3}}\mathbf F\cdot\nabla\varphi\,d^{3}r"
-            if family == "divergence"
-            else r"\langle\nabla^{2}f,\varphi\rangle=\int_{\mathbb R^{3}}f\,\nabla^{2}\varphi\,d^{3}r",
-            status="established",
-            note="the definition of the distributional derivative (a test function phi is smooth and decays fast)",
-        ),
-        SingularStep(
-            title="Punctured domain and the divergence theorem",
-            latex=r"-\int_{|\mathbf r-\mathbf a|>\varepsilon}\mathbf F\cdot\nabla\varphi\,d^{3}r"
-            r"=\oint_{|\mathbf r-\mathbf a|=\varepsilon}\varphi\,\mathbf F\cdot\hat{\mathbf n}\,dS",
-            status="established",
-            note="the outward normal of the punctured domain points toward the source, so the inner boundary "
-            "enters with the opposite sign and the volume term vanishes by the first step",
-        ),
-        SingularStep(
-            title="Shrinking the sphere",
-            latex=rf"\oint\varphi\,\mathbf F\cdot\hat{{\mathbf n}}\,dS={c_tex}\oint\varphi(\mathbf a+\varepsilon\hat{{\mathbf n}})\,d\Omega"
-            rf"\ \xrightarrow{{\varepsilon\to0}}\ 4\pi\,{c_tex}\,\varphi(\mathbf a)",
-            status="established",
-            note="phi is continuous at the source; the excised ball contributes nothing (local integrability)",
-        ),
-    ]
+    if not profile:
+        steps += [
+            SingularStep(
+                title="Weak form",
+                latex=r"\langle\nabla\cdot\mathbf F,\varphi\rangle=-\int_{\mathbb R^{3}}\mathbf F\cdot\nabla\varphi\,d^{3}r"
+                if family == "divergence"
+                else r"\langle\nabla^{2}f,\varphi\rangle=\int_{\mathbb R^{3}}f\,\nabla^{2}\varphi\,d^{3}r",
+                status="established",
+                note="the definition of the distributional derivative (a test function phi is smooth and decays fast)",
+            ),
+            SingularStep(
+                title="Punctured domain and the divergence theorem",
+                latex=r"-\int_{|\mathbf r-\mathbf a|>\varepsilon}\mathbf F\cdot\nabla\varphi\,d^{3}r"
+                r"=\oint_{|\mathbf r-\mathbf a|=\varepsilon}\varphi\,\mathbf F\cdot\hat{\mathbf n}\,dS",
+                status="established",
+                note="the outward normal of the punctured domain points toward the source, so the inner boundary "
+                "enters with the opposite sign and the volume term vanishes by the first step",
+            ),
+            SingularStep(
+                title="Shrinking the sphere",
+                latex=rf"\oint\varphi\,\mathbf F\cdot\hat{{\mathbf n}}\,dS={c_tex}\oint\varphi(\mathbf a+\varepsilon\hat{{\mathbf n}})\,d\Omega"
+                rf"\ \xrightarrow{{\varepsilon\to0}}\ 4\pi\,{c_tex}\,\varphi(\mathbf a)",
+                status="established",
+                note="phi is continuous at the source; the excised ball contributes nothing (local integrability)",
+            ),
+        ]
     lhs_tex = vector_latex(expr)
     rhs_tex = vector_latex(rhs)
     equation = rf"{lhs_tex} = {rhs_tex}"
-    claim = read_claim(ctx, ctx.inp.target, strength_total, source) if ctx.inp.target else None
+    claim = None
+    if ctx.inp.target:
+        claim = (
+            read_radial_claim(ctx, ctx.inp.target, strength_total, bulk, source)
+            if profile
+            else read_claim(ctx, ctx.inp.target, strength_total, source)
+        )
     domain = source_domain_latex(source)
     result.singular = SingularResult(
         family="divergence" if family == "divergence" else "laplacian",
-        classical_latex="0",
+        classical_latex=vector_latex(bulk),
         classical_domain_latex=domain,
         distributional_latex=equation,
         strength_latex=vector_latex(strength_total),
         source_latex=tuple_latex(source),
+        support=(
+            "the locally integrable regular term"
+            if strength_total == 0
+            else "regular term plus a delta supported at the origin"
+        )
+        if profile
+        else "the single point where the kernel is singular",
         derivation=steps,
-        flux_latex=rf"\oint_{{|\mathbf r-\mathbf a|=\varepsilon}}\mathbf F\cdot\hat{{\mathbf n}}\,dS={vector_latex(sp.simplify(4 * sp.pi * kernel.strength))}",
+        flux_latex=rf"\Phi(r)={vector_latex(prefactor * profile.flux)}"
+        if profile
+        else rf"\oint_{{|\mathbf r-\mathbf a|=\varepsilon}}\mathbf F\cdot\hat{{\mathbf n}}\,dS={vector_latex(sp.simplify(4 * sp.pi * kernel.strength))}",
         weak_checks=weak,
         flux_checks=flux,
         regularisation=regularised,
         proof_status="derived",
-        scope=SCOPE,
-        unresolved=[
+        scope="Origin-centred spherical radial derivative with a smooth explicit profile, acting on smooth compactly supported test functions."
+        if profile
+        else SCOPE,
+        unresolved=[]
+        if profile
+        else [
             "behaviour at infinity is assumed rapidly decreasing through the test functions",
         ],
         claim=claim,
     )
     checks = [
         VectorCheck(
-            name="classical divergence is zero away from the source (finite differences)",
+            name="classical divergence away from the source (finite differences)"
+            if profile
+            else "classical divergence is zero away from the source (finite differences)",
             passed=True,
         ),
         VectorCheck(name="hypotheses of the shrinking-sphere argument (exact)", passed=True),
@@ -796,12 +1033,15 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
             passed=True,
             note=f"{len(flux)} radii",
         ),
-        VectorCheck(
-            name="regularised field (reported, supporting evidence only)",
-            passed=None,
-            note="not part of the decision",
-        ),
     ]
+    if regularised:
+        checks.append(
+            VectorCheck(
+                name="regularised field (reported, supporting evidence only)",
+                passed=None,
+                note="not part of the decision",
+            )
+        )
     result.verification = VectorVerification(
         method="distributional_weak_form",
         numeric_passed=True,
@@ -815,7 +1055,7 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
     result.result_latex = rhs_tex
     result.result_text = str(rhs)
     result.equations_latex = [equation]
-    result.restrictions_latex = [domain]
+    result.restrictions_latex = [] if profile else [domain]
     result.restrictions_complete = True
     result.result_kind = "scalar"
     result.assumptions_used = [
@@ -834,6 +1074,16 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         f"hypothesis checked exactly) and confirmed by {len(weak)} independent pairings and {len(flux)} flux "
         "checks; the numerical pairings are supporting evidence, not a proof." + verdict
     )
+    if profile:
+        result.message = (
+            "Derived as distributions by the shrinking-sphere argument. The regular term and limiting sphere flux were checked separately; the independent pairings are supporting evidence."
+            + verdict
+        )
+        result.assumptions_used = [
+            "smooth compactly supported test functions; profile coefficients defined and finite; constants sampled as real numbers"
+        ]
+    if family == "divergence" and prefactor == 1:
+        result.charge_density_latex = charge_density_latex(rhs_tex)
     diag.points = len(weak) + len(flux) + seen
     diag.stages.append(
         __import__("minerva_engine.vector.models", fromlist=["VectorStage"]).VectorStage(

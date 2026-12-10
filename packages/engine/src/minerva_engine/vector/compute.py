@@ -19,7 +19,7 @@ from ..models import Limits, Status
 from .algebra import exact_zero, regularise
 from .context import MAX_OPERATOR_DEPTH, SEED, Refused, build_context, tidy, time_budget
 from .coordinates import SYSTEMS, System, get_system, source_in_target
-from .expressions import Cross, depth_of_operators, kind_of
+from .expressions import Cross, Div, depth_of_operators, kind_of
 from .lower import Lowered, Lowering, Undeclared, Vec
 from .models import (
     STEP_ACTIONS,
@@ -376,7 +376,7 @@ def _point_source_note(
     nothing about the source: say that, and where the source is. The result itself is unchanged."""
     if kind != "scalar" or result.status is not Status.OK:
         return
-    from .singular_fields import point_source_kernel, source_domain_latex
+    from .singular_fields import charge_density_latex, point_source_kernel, source_domain_latex
 
     kernel = point_source_kernel(low, system, expr)
     if kernel is None:
@@ -385,6 +385,8 @@ def _point_source_note(
     if domain not in result.restrictions_latex:
         result.restrictions_latex.append(domain)
     result.singular_hint = "point_source"
+    if isinstance(expr, Div) and result.result_latex:
+        result.charge_density_latex = charge_density_latex(result.result_latex)
     result.message += (
         "; this is the classical value, valid away from the source only: as a distribution the field has "
         "a point source there (use the distributional action)"

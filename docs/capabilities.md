@@ -1543,8 +1543,8 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - Three orthogonal coordinate systems, physical (orthonormal) components, right-handed frames. No general curvilinear coordinates and no tensor fields (see differential geometry).
 - Numerical agreement is evidence, not proof. An evaluated result carries no symbolic proof, and the wording says so.
 - Every symbol must be a coordinate, t, a declared field or a declared constant; an undeclared symbol is refused, never read as a constant.
-- The axis and origin of curvilinear systems are reported as restrictions. The classical divergence of r-hat over r squared is 0 away from the origin; the `distributional` action derives its delta term for one family only (see below).
-- `distributional` (three-dimensional delta): one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength and a constant real source, as distributions on R^3. The hypotheses of the shrinking-sphere argument are checked exactly and independent pairings with test functions must agree: the result is called derived, never proved. Not supported: other singular fields, several sources, products, derivatives or compositions of the delta, or a general theory of multidimensional distributions.
+- The axis and origin of curvilinear systems are reported as restrictions. The classical divergence of r-hat over r squared is 0 away from the origin; the `distributional` action derives its delta term for the supported point-source fields (see below).
+- `distributional` (three-dimensional delta): one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength and a constant real source, and the origin-centred spherical radial identities for div(h(r) r-hat/r^2) and the Laplacian of u(r)/r with explicit smooth profiles, as distributions on R^3. The hypotheses of the shrinking-sphere argument are checked exactly and independent pairings with test functions must agree: the result is called derived, never proved. For origin-centred scalar inverse powers with positive rational exponent up to 128, gradients and Laplacians use exact weak pairings. For a radial numerator the Laplacian tool gives the conditional weak integral and separates singular Taylor terms when it can verify the limiting flux. A surviving nonintegrable power requires a user-selected extension (analytic finite part). General products, differentiation of delta inputs, and several sources remain outside this action.
 - Identities are applied to a chosen part and every rewrite is checked by comparing the whole expressions; `derive` searches within fixed bounds (depth 4) and "not found" is not "does not exist". An identity that needs equal mixed partials is applied only to fields the user declared twice continuously differentiable.
 - A field equation is a premise the user supplies: results that use one are conditional, name it, and are never called an identity or a proof. Minerva does not check that a premise is true.
 - Electromagnetism-specific derivations and integrals over curves, surfaces and volumes are planned (see the roadmap).
@@ -1596,10 +1596,23 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - **Derived equation:** $\nabla \cdot \left(\frac{\mathbf{r}}{r^{3}}\right) = 4 \pi \delta^{(3)}\left(\mathbf{r}\right)$
 - **Check:** derived: the hypotheses of the shrinking-sphere argument are exact (classical divergence away from the source, flux density on a small sphere, local integrability); 4 of 4 independent pairings with test functions and 2 of 2 sphere fluxes agree. Derived is not proved; the pairings are supporting evidence
 - **Check:** regularised field r/(r^2 + eps^2)^(3/2): the pairing error falls as eps shrinks (reported, never deciding)
-- **Check:** 14 of 14 sample points agree with an independent Cartesian finite-difference evaluation; no symbolic proof is claimed
 - Derived for one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength C and a constant real source a, against smooth rapidly decreasing test functions. Not covered: any other singular field, several sources, products, derivatives or compositions of the delta.
 - Statement checked: $4\pi\delta^{(3)}(\mathbf r)$ holds.
 - equal as distributions, not pointwise: the classical value is 0 away from the source and the distributional one is a point mass. Derived by the shrinking-sphere argument for this kernel (each hypothesis checked exactly) and confirmed by 4 independent pairings and 2 flux checks; the numerical pairings are supporting evidence, not a proof. Your statement agrees with it.
+
+#### Point and volume charge of a screened Coulomb field
+
+- **Coordinates:** `spherical`
+- **Expression:** `\nabla\cdot\left(\frac{C(1+k r)\exp(-k r)}{r^2}\hat{r}\right)` (LaTeX)
+- **Target:** `4\pi C\delta^{(3)}(\mathbf r)-\frac{C k^2\exp(-k r)}{r}` (LaTeX)
+- **Status:** `ok`
+- **Classical result (pointwise, away from the source):** $\nabla \cdot \left(\frac{C \left(k r + 1\right) \mathrm{e}^{- k r} \hat{r}}{r^{2}}\right) = - \frac{C k^{2} \mathrm{e}^{- k r}}{r}$
+- **Distributional result (as a distribution on R^3):** $\nabla \cdot \left(\frac{C \left(k r + 1\right) \mathrm{e}^{- k r} \hat{r}}{r^{2}}\right) = - \frac{C k^{2} \mathrm{e}^{- k r}}{r} + 4 \pi C \delta^{(3)}\left(\mathbf{r}\right)$
+- **Derived equation:** $\nabla \cdot \left(\frac{C \left(k r + 1\right) \mathrm{e}^{- k r} \hat{r}}{r^{2}}\right) = - \frac{C k^{2} \mathrm{e}^{- k r}}{r} + 4 \pi C \delta^{(3)}\left(\mathbf{r}\right)$
+- **Check:** derived: the hypotheses of the shrinking-sphere argument are exact (classical divergence for positive radius, shrinking-sphere boundary term); 4 of 4 independent pairings with test functions and 2 of 2 sphere fluxes agree. Derived is not proved; the pairings are supporting evidence
+- Origin-centred spherical radial derivative with a smooth explicit profile, acting on smooth compactly supported test functions.
+- Statement checked: $4\pi C\delta^{(3)}(\mathbf r)-\frac{C k^2\exp(-k r)}{r}$ holds.
+- Derived as distributions by the shrinking-sphere argument. The regular term and limiting sphere flux were checked separately; the independent pairings are supporting evidence. Your statement agrees with it.
 
 #### The Laplacian of 1/r is minus four pi times a delta
 
@@ -1612,7 +1625,6 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - **Derived equation:** $\nabla^{2} \left(\frac{1}{r}\right) = - 4 \pi \delta^{(3)}\left(\mathbf{r}\right)$
 - **Check:** derived: the hypotheses of the shrinking-sphere argument are exact (classical divergence away from the source, flux density on a small sphere, local integrability); 4 of 4 independent pairings with test functions and 2 of 2 sphere fluxes agree. Derived is not proved; the pairings are supporting evidence
 - **Check:** regularised field r/(r^2 + eps^2)^(3/2): the pairing error falls as eps shrinks (reported, never deciding)
-- **Check:** 14 of 14 sample points agree with an independent Cartesian finite-difference evaluation; no symbolic proof is claimed
 - Derived for one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength C and a constant real source a, against smooth rapidly decreasing test functions. Not covered: any other singular field, several sources, products, derivatives or compositions of the delta.
 - Statement checked: $-4\pi\delta^{(3)}(\mathbf r)$ holds.
 - equal as distributions, not pointwise: the classical value is 0 away from the source and the distributional one is a point mass. Derived by the shrinking-sphere argument for this kernel (each hypothesis checked exactly) and confirmed by 4 independent pairings and 2 flux checks; the numerical pairings are supporting evidence, not a proof. Your statement agrees with it.
@@ -1628,7 +1640,6 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - **Derived equation:** $\nabla \cdot \left(\frac{\mathbf{r}}{r^{3}}\right) = 4 \pi \delta^{(3)}\left(\mathbf{r}\right)$
 - **Check:** derived: the hypotheses of the shrinking-sphere argument are exact (classical divergence away from the source, flux density on a small sphere, local integrability); 4 of 4 independent pairings with test functions and 2 of 2 sphere fluxes agree. Derived is not proved; the pairings are supporting evidence
 - **Check:** regularised field r/(r^2 + eps^2)^(3/2): the pairing error falls as eps shrinks (reported, never deciding)
-- **Check:** 14 of 14 sample points agree with an independent Cartesian finite-difference evaluation; no symbolic proof is claimed
 - Derived for one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength C and a constant real source a, against smooth rapidly decreasing test functions. Not covered: any other singular field, several sources, products, derivatives or compositions of the delta.
 - Statement checked: $\delta^{(3)}(\mathbf r)$ does not hold (different_strength).
 - equal as distributions, not pointwise: the classical value is 0 away from the source and the distributional one is a point mass. Derived by the shrinking-sphere argument for this kernel (each hypothesis checked exactly) and confirmed by 4 independent pairings and 2 flux checks; the numerical pairings are supporting evidence, not a proof. Your statement does not hold (different_strength).
@@ -1645,7 +1656,6 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - **Derived equation:** $\nabla \cdot \mathbf{F} = \frac{q \delta^{(3)}\left(\mathbf{r}-\left(a_{1}, a_{2}, a_{3}\right)\right)}{\epsilon_{0}}$
 - **Check:** derived: the hypotheses of the shrinking-sphere argument are exact (classical divergence away from the source, flux density on a small sphere, local integrability); 4 of 4 independent pairings with test functions and 2 of 2 sphere fluxes agree. Derived is not proved; the pairings are supporting evidence
 - **Check:** regularised field r/(r^2 + eps^2)^(3/2): the pairing error falls as eps shrinks (reported, never deciding)
-- **Check:** 14 of 14 sample points agree with an independent Cartesian finite-difference evaluation; no symbolic proof is claimed
 - Derived for one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength C and a constant real source a, against smooth rapidly decreasing test functions. Not covered: any other singular field, several sources, products, derivatives or compositions of the delta.
 - equal as distributions, not pointwise: the classical value is 0 away from the source and the distributional one is a point mass. Derived by the shrinking-sphere argument for this kernel (each hypothesis checked exactly) and confirmed by 4 independent pairings and 2 flux checks; the numerical pairings are supporting evidence, not a proof.
 
