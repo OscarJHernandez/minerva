@@ -179,3 +179,13 @@ def test_a_cut_that_does_not_repeat_is_rerun_and_only_the_complete_report_is_use
     engine = _CutEngine(cut_times=1)
     MODULE.run_discovery(_DISCOVERY_SPEC, engine, None)
     assert engine.calls == 2
+
+
+def test_relation_deadline_marks_an_otherwise_complete_discovery_as_cut():
+    from minerva_engine.independence import IndependenceReport
+
+    report = _CutEngine(cut_times=0).discover_invariants()
+    report.independence = IndependenceReport(relation_search_timed_out=True)
+    assert MODULE._time_cut(report)
+    report.independence.relation_search_timed_out = False
+    assert not MODULE._time_cut(report)

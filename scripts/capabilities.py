@@ -1006,7 +1006,11 @@ DISCOVERY_RETRY_PAUSE = 15.0
 
 
 def _time_cut(r: Any) -> bool:
-    return r.stop_reason == "time_budget" or any(t.outcome == "deadline" for t in r.tiers)
+    return (
+        r.stop_reason == "time_budget"
+        or any(t.outcome == "deadline" for t in r.tiers)
+        or (r.independence is not None and r.independence.relation_search_timed_out)
+    )
 
 
 def run_discovery(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:

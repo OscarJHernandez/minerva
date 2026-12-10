@@ -77,6 +77,7 @@ class IndependenceReport(BaseModel):
     rank_upper: int = 0  # proved: the generic rank is at most this
     rank_proved: bool = False
     max_possible: int | None = None
+    relation_search_timed_out: bool = False
     relations: list[Relation] = Field(default_factory=list)
     # Per constant, in discovery order: "independent" (rank grew, proved), "dependent" (a relation
     # expresses it through the earlier ones, proved) or "unresolved".
@@ -167,14 +168,15 @@ def _find_relations(
     ctx: PolyContext,
     field_: Any,
     deadline: float,
-) -> tuple[list[sp.Expr], bool, list[int]]:
+) -> tuple[list[sp.Expr], bool, list[int], bool]:
     """Polynomial relations among the constants, lowest degree first, each not a multiple of an earlier
-    one. Returns (relations as expressions in C1..Ck, complete within the caps, degrees)."""
+    one. Returns (relations as expressions in C1..Ck, complete within the caps, degrees, timed out)."""
     k = len(exprs)
     cs = _label_symbols(k)
     relations: list[dict[tuple[int, ...], sp.Expr]] = []
     degrees: list[int] = []
     complete = True
+    timed_out = False
     z = ctx.shift**MAX_RELATION_FACTORS
     cache: dict[tuple[int, ...], dict[tuple[int, ...], sp.Expr]] = {}
 
@@ -197,7 +199,11 @@ def _find_relations(
 
     for depth in range(1, MAX_RELATION_FACTORS + 1):
         cols = monomials(depth)
-        if len(cols) > MAX_RELATION_COLUMNS or time.monotonic() > deadline:
+        if len(cols) > MAX_RELATION_COLUMNS:
+            complete = False
+            break
+        if time.monotonic() > deadline:
+            timed_out = True
             complete = False
             break
         try:
@@ -247,7 +253,7 @@ def _find_relations(
         sp.Add(*[coeff * sp.Mul(*[cs[j] ** a[j] for j in range(k)]) for a, coeff in rel.items()])
         for rel in relations
     ]
-    return out, complete, degrees
+    return out, complete, degrees, timed_out
 
 
 def analyze_independence(
@@ -288,7 +294,9 @@ def analyze_independence(
     if with_relations and rank < k:
         domain = sp.QQ.frac_field(*ctx.params) if ctx.params else sp.QQ
         try:
-            relations, complete, degrees = _find_relations(exprs, ctx, domain, deadline)
+            relations, complete, degrees, report.relation_search_timed_out = _find_relations(
+                exprs, ctx, domain, deadline
+            )
         except (sp.PolynomialError, sp.polys.polyerrors.BasePolynomialError):
             relations, complete, degrees = [], False, []
         cs = _label_symbols(k)
