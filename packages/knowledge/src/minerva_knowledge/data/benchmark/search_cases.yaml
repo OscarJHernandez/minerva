@@ -13,6 +13,11 @@
 - {id: potts_energy_graph, query: "Potts model energy on a graph", expect: statmech.potts_energy, max_rank: 1}
 - {id: implicit_function_jacobian, query: "implicit function theorem Jacobian condition", expect: deriv.implicit_function_2x2, max_rank: 1}
 
+# Joint density of a pair, including searches phrased as a likelihood.
+- {id: bivariate_normal_correlation, query: "bivariate normal distribution correlated variables correlation coefficient", expect: prob.bivariate_normal_density, max_rank: 1}
+- {id: gaussian_joint_density, query: "joint probability density two Gaussian variables covariance", expect: prob.bivariate_normal_density, max_rank: 1}
+- {id: bivariate_gaussian_likelihood, query: "bivariate Gaussian likelihood", expect: prob.bivariate_normal_density, max_rank: 1}
+
 # --- shorter forms of the same questions ---
 - {id: union_bound, query: "union bound", expect: prob.union_bound, max_rank: 1}
 - {id: bonferroni_correction, query: "Bonferroni correction", expect: prob.bonferroni_correction, max_rank: 1}
