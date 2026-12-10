@@ -98,6 +98,73 @@ def test_exact_zero_posterior_mean_survives_numeric_roundoff() -> None:
     assert result.mean_text == ["0"] and result.covariance_text == [["1/2"]]
 
 
+def test_zero_observation_matrix_preserves_state_despite_nonzero_innovation() -> None:
+    mean = ["1/2", "-2"]
+    covariance = [["2", "1/3"], ["1/3", "1"]]
+    noise = [["2", "1/2"], ["1/2", "1"]]
+    result = Engine().linear_gaussian(
+        LinearGaussianInput(
+            action="condition",
+            mean=mean,
+            covariance=covariance,
+            matrix=[["0", "0"], ["0", "0"]],
+            offset=["1", "-2"],
+            noise_covariance=noise,
+            observation=["4", "-4"],
+            independent_noise=True,
+        )
+    )
+    assert result.status is Status.OK
+    assert result.checks and all(check.passed for check in result.checks)
+    assert result.innovation_text == ["3", "-2"]
+    assert result.innovation_covariance_text == noise
+    assert result.gain_text == [["0", "0"], ["0", "0"]]
+    assert result.mean_text == mean
+    assert result.covariance_text == covariance
+
+
+def test_independent_regression_updates_agree_in_batch_and_either_order() -> None:
+    engine = Engine()
+    initial_mean = ["1", "-1"]
+    initial_covariance = [["2", "1"], ["1", "1"]]
+    design = [["1", "-1"], ["1", "2"], ["1", "3"]]
+    offsets = ["1", "-1", "2"]
+    observations = ["3", "0", "1"]
+
+    def condition(mean, covariance, rows):
+        result = engine.linear_gaussian(
+            LinearGaussianInput(
+                action="condition",
+                mean=mean,
+                covariance=covariance,
+                matrix=[design[i] for i in rows],
+                offset=[offsets[i] for i in rows],
+                noise_covariance=[["2" if i == j else "0" for j in rows] for i in rows],
+                observation=[observations[i] for i in rows],
+                independent_noise=True,
+            )
+        )
+        assert result.status is Status.OK and result.checks
+        assert all(check.passed for check in result.checks)
+        return result
+
+    # Completing the square gives posterior precision [[5/2, 1], [1, 9]]
+    # and information vector [3, -9/2]. Invert the 2 by 2 matrix and multiply.
+    expected_mean = ["63/43", "-57/86"]
+    expected_covariance = [["18/43", "-2/43"], ["-2/43", "5/43"]]
+    batch = condition(initial_mean, initial_covariance, [0, 1, 2])
+    assert batch.mean_text == expected_mean
+    assert batch.covariance_text == expected_covariance
+
+    for order in ([0, 1, 2], [2, 1, 0]):
+        mean, covariance = initial_mean, initial_covariance
+        for i in order:
+            updated = condition(mean, covariance, [i])
+            mean, covariance = updated.mean_text, updated.covariance_text
+        assert mean == batch.mean_text
+        assert covariance == batch.covariance_text
+
+
 def test_deterministic_prediction_accepts_zero_process_noise() -> None:
     result = Engine().linear_gaussian(
         LinearGaussianInput(**{**PREDICT, "noise_covariance": [["0", "0"], ["0", "0"]]})

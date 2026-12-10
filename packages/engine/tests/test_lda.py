@@ -32,7 +32,7 @@ def _integrate_powers(powers: list[int]) -> Fraction:
     return Fraction(prod(map(factorial, powers)), factorial(sum(powers) + len(powers) - 1))
 
 
-def _joint(assignments: list[list[int]]) -> Fraction:
+def _joint(assignments: list[list[int]], corpus: list[list[int]] = CORPUS) -> Fraction:
     """Integrate over every document and topic simplex for this full assignment."""
     document_powers = []
     for document in assignments:
@@ -41,7 +41,7 @@ def _joint(assignments: list[list[int]]) -> Fraction:
     word_powers = []
     tokens = [
         (w, z)
-        for ws, zs in zip(CORPUS, assignments, strict=True)
+        for ws, zs in zip(corpus, assignments, strict=True)
         for w, z in zip(ws, zs, strict=True)
     ]
     for topic in range(len(ALPHA)):
@@ -72,6 +72,47 @@ def test_exact_dirichlet_parameters_and_means_condition_on_supplied_assignments(
     assert not result.held_out_topic_probabilities
     assert result.verification == ["Exact Dirichlet moment integrals"]
     assert "condition on all supplied assignments" in result.message
+
+
+def test_topic_relabeling_only_permutes_posterior_and_gibbs_components(engine: Engine) -> None:
+    order = [2, 0, 1]  # new topic ID -> original topic ID
+    renamed = [[order.index(topic) for topic in row] for row in TOPICS]
+    original = engine.lda_collapsed(_request(document=0, token=1))
+    result = engine.lda_collapsed(
+        _request(topics=renamed, alpha=[ALPHA[k] for k in order], document=0, token=1)
+    )
+    assert original.status == result.status == "ok"
+    assert result.document_topic_means == [
+        [row[k] for k in order] for row in original.document_topic_means
+    ]
+    assert result.topic_word_means == [original.topic_word_means[k] for k in order]
+    assert result.held_out_topic_probabilities == [
+        original.held_out_topic_probabilities[k] for k in order
+    ]
+
+
+@pytest.mark.parametrize("document", [0, 2])
+def test_next_word_mixture_matches_integrated_probability_of_extending_document(
+    engine: Engine, document: int
+) -> None:
+    result = engine.lda_collapsed(_request())
+    assert result.status == "ok"
+    theta = list(map(Fraction, result.document_topic_means[document]))
+    phi = [list(map(Fraction, row)) for row in result.topic_word_means]
+    base = _joint(TOPICS)
+    predictive = []
+    for word in range(len(BETA)):
+        words = [row.copy() for row in CORPUS]
+        words[document].append(word)
+        extended_probability = Fraction(0)
+        for topic in range(len(ALPHA)):
+            assignments = [row.copy() for row in TOPICS]
+            assignments[document].append(topic)
+            extended_probability += _joint(assignments, words)
+        word_probability = sum(theta[k] * phi[k][word] for k in range(len(ALPHA)))
+        assert word_probability == extended_probability / base
+        predictive.append(word_probability)
+    assert sum(predictive) == 1
 
 
 @pytest.mark.parametrize(("document", "position"), [(0, 0), (0, 1), (0, 2), (1, 0)])
