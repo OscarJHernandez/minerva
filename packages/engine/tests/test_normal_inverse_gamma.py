@@ -2,7 +2,7 @@
 
 import pytest
 import sympy as sp
-from minerva_engine import Engine, Limits, StatModelInput, Status, parse_text
+from minerva_engine import Engine, ExpressionInput, Limits, StatModelInput, Status, parse_text
 from minerva_engine.stats import normal_inverse_gamma
 from minerva_engine.stats.statmodel import stat_model
 from scipy.integrate import quad
@@ -49,6 +49,28 @@ def test_joint_normal_posterior_matches_scipy_marginals() -> None:
         assert [actual(x) for x in (0.5, 1.0, 2.0)] == pytest.approx(
             [expected(x) for x in (0.5, 1.0, 2.0)]
         )
+
+
+def test_posterior_events_from_emitted_marginal_densities() -> None:
+    engine = Engine()
+    result = engine.statistical_model(StatModelInput(**CALL))
+    assert result.posterior is not None
+    marginals = {row.parameter: row.density_text for row in result.posterior.marginals}
+    mean = t(df=7, loc=7 / 4, scale=(59 / 112) ** 0.5)
+    variance = invgamma(a=7 / 2, scale=59 / 8)
+    for parameter, lower, upper, probability in [
+        ("mu", 0, 2, mean.cdf(2) - mean.cdf(0)),
+        ("sigma", 1, 2, variance.cdf(2**2) - variance.cdf(1**2)),
+    ]:
+        integral = engine.integrate(
+            ExpressionInput(input=marginals[parameter], format="text"),
+            parameter,
+            str(lower),
+            str(upper),
+            strategy="numerical",
+        )
+        assert integral.status is Status.OK and integral.numeric is not None
+        assert float(integral.numeric) == pytest.approx(probability, abs=1e-12)
 
 
 def test_wrong_standard_deviation_density_fails_verification(
