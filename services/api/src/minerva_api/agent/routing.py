@@ -884,7 +884,32 @@ def bounded_canonical_levels(text: str, context: RouteContext = NO_CONTEXT) -> R
     return Route("statistical_mechanics", request.arguments(), reason="bounded_canonical_levels")
 
 
+def joint_normal_posterior(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    from .joint_normal_route import joint_normal_arguments
+
+    if context.previous_calls or any(message != text for message in context.user_messages):
+        return None
+    arguments = joint_normal_arguments(text)
+    if arguments is None:
+        return None
+    return Route("statistical_model", arguments, "joint_normal_posterior")
+
+
+def hypothesis_derivation(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """An explicit derivation request naming exactly one published test, with no case data."""
+    from .hypothesis_names import derivation_name
+
+    if context.previous_calls or any(message != text for message in context.user_messages):
+        return None
+    name = derivation_name(text)
+    if name is None:
+        return None
+    return Route("get_entry", {"id": f"test.{name}"}, "hypothesis_derivation")
+
+
 RULES: tuple[Rule, ...] = (
+    hypothesis_derivation,
+    joint_normal_posterior,
     lagrangian_equations,
     followup_reuse,
     lagrangian_followup,

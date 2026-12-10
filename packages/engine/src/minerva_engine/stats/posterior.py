@@ -27,9 +27,17 @@ from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
 from . import likelihood as lh
+from . import normal_inverse_gamma
 from .domain import DESCRIPTIONS, decide
-from .families import FAMILIES, Family
-from .models import PosteriorOut, StatCheck, StatModelInput, StatModelResult, StatStep
+from .families import POSTERIOR_FAMILIES, Family
+from .models import (
+    PosteriorMarginal,
+    PosteriorOut,
+    StatCheck,
+    StatModelInput,
+    StatModelResult,
+    StatStep,
+)
 from .numeric import DPS, sample_symbol
 from .observations import fits_at
 from .statmodel_types import Reading, Refusal
@@ -49,13 +57,28 @@ def _prior(
     spec = data.prior
     if spec is None:
         raise ParseError("give the prior: its family and hyperparameters")
-    family = FAMILIES.get(spec.family)
+    family_id, key = spec.family, spec.parametrization
+    if family_id == "inverse_gamma" and key == "sqrt":
+        if (
+            data.family != "normal"
+            or data.parametrization not in (None, "sd")
+            or data.estimate != ["sigma"]
+        ):
+            raise ParseError(
+                'inverse_gamma with parametrization "sqrt" requires estimating Normal sigma'
+            )
+        family_id, key = "sqrt_inverse_gamma", None
+    elif family_id == "sqrt_inverse_gamma":
+        raise ParseError(
+            'use inverse_gamma with parametrization "sqrt" for a prior on Normal variance'
+        )
+    family = POSTERIOR_FAMILIES.get(family_id)
     if family is None:
         raise Refusal(
             Status.UNSUPPORTED, "unsupported_family", f"{spec.family!r} is not a known prior family"
         )
     try:
-        params = family.params(spec.parametrization)
+        params = family.params(key)
     except KeyError as exc:
         raise ParseError(f"unknown parametrisation {spec.parametrization!r}") from exc
     names = {p.name for p in params}
@@ -93,7 +116,7 @@ def _prior(
                 role="given",
             )
         )
-    return family, spec.parametrization, hyper, conditions
+    return family, key, hyper, conditions
 
 
 def _drop_free(expr: sp.Expr, theta: sp.Symbol) -> tuple[sp.Expr, sp.Expr]:
@@ -107,7 +130,7 @@ def match_family(
 ) -> tuple[Family, str | None, dict[str, sp.Expr]] | None:
     """The family and parameters whose log kernel equals `log_kernel` up to a constant."""
     wanted = prior_family.support(prior_family.symbols)
-    candidates = [prior_family, *[f for f in FAMILIES.values() if f is not prior_family]]
+    candidates = [prior_family, *[f for f in POSTERIOR_FAMILIES.values() if f is not prior_family]]
     for family in candidates:
         if family.discrete or not family.regular or family.support(family.symbols) != wanted:
             continue
@@ -170,7 +193,7 @@ def _log_kernel(
 def _density_function(
     family_id: str, key: str | None
 ) -> tuple[Callable[..., mp.mpf], tuple[str, ...]]:
-    family = FAMILIES[family_id]
+    family = POSTERIOR_FAMILIES[family_id]
     names = tuple(p.name for p in family.params(key))
     dummy = sp.Dummy("t")
     dummies = [sp.Dummy(n) for n in names]
@@ -188,6 +211,8 @@ def _posterior_density(
 def run_posterior(
     data: StatModelInput, reading: Reading, limits: Limits, deadline: float
 ) -> StatModelResult:
+    if data.prior is not None and data.prior.family == "normal_inverse_gamma":
+        return normal_inverse_gamma.run(data, reading, limits)
     prior_family, prior_key, hyper, prior_conditions = _prior(data, limits)
     lk, ab, theta, kernel, dropped, _ = _log_kernel(data, reading, limits, hyper, prior_family)
     found = match_family(kernel, theta, prior_family, prior_key)
@@ -225,6 +250,13 @@ def run_posterior(
             premises=lk.premises,
             message="the posterior does not equal prior times likelihood divided by its integral; not shown",
         )
+    kernel, dropped = ab.restore(kernel), ab.restore(dropped)
+    if lk.obs.values is not None:
+        restored = {
+            name: lh.at_instance(expr, lk.obs, lk.obs.values) for name, expr in restored.items()
+        }
+        kernel = lh.at_instance(kernel, lk.obs, lk.obs.values)
+        dropped = lh.at_instance(dropped, lk.obs, lk.obs.values)
     texts = {n: to_text(e) for n, e in restored.items()}
     latex = {n: to_latex(e) for n, e in restored.items()}
     conditions = _parameter_conditions(family, key, restored, lk)
@@ -241,23 +273,123 @@ def run_posterior(
             evidence="conditional" if lk.premises else "identity",
         ),
     ]
+    density_latex = None
+    density_text = None
+    support_latex = None
+    right_limit = None
+    if family.id in {"inverse_gamma", "sqrt_inverse_gamma"}:
+        density = family.density(restored, theta)
+        density_latex = to_latex(density)
+        density_text = to_text(density)
+        support_latex = to_latex(sp.Gt(theta, 0, evaluate=False))
+        steps.append(
+            StatStep(
+                title="Normalized posterior density on its positive support",
+                after_latex=rf"{density_latex},\quad {support_latex}",
+                evidence="conditional",
+            )
+        )
+        if family.id == "sqrt_inverse_gamma" and all(
+            e.is_number and e.is_finite and e.is_positive for e in restored.values()
+        ):
+            right_limit = _sigma_right_limit(density, theta)
+    marginals, marginal_checks = _sqrt_variance_marginal(data, family, limits, deadline)
+    endpoint = right_limit or next((m.right_limit_at_zero_latex for m in marginals), None)
+    if endpoint:
+        steps.append(
+            StatStep(
+                title="Right-hand limit of the sigma posterior density at zero",
+                after_latex=endpoint,
+                evidence="conditional",
+            )
+        )
     return StatModelResult(
         status=Status.OK,
         action="posterior",
         steps=steps,
         posterior=PosteriorOut(
             family=family.id,
+            parameter=theta.name,
+            density_latex=density_latex,
+            density_text=density_text,
+            support_latex=support_latex,
+            right_limit_at_zero_latex=right_limit,
+            marginals=marginals,
             parameters=texts,
             parameters_latex=latex,
             dropped_factors_latex=[to_latex(sp.exp(dropped))] if dropped != 0 else [],
         ),
-        checks=[check, mass],
+        checks=[check, mass, *marginal_checks],
         premises=[*lk.premises, "the prior is as stated; it is an assumption, not a fact"],
         conditions=[*reading.conditions, *prior_conditions, *conditions],
         evidence="conditional" if lk.premises else "identity",
         message="equal to prior times likelihood divided by its integral (quadrature) at sampled "
         "values; numerical agreement is evidence, not a proof",
     )
+
+
+def _sigma_right_limit(density: sp.Expr, sigma: sp.Symbol) -> str | None:
+    """Expose the boundary value only if the printed density has exact right-hand limit zero."""
+    try:
+        value = sp.limit(density, sigma, 0, dir="+")
+    except (NotImplementedError, ValueError):
+        return None
+    if value == 0:
+        return r"\lim_{\sigma\to 0^+}f_{\sigma}(\sigma)=0"
+    return None
+
+
+def _sqrt_variance_marginal(
+    data: StatModelInput,
+    family: Family,
+    limits: Limits,
+    deadline: float,
+) -> tuple[list[PosteriorMarginal], list[StatCheck]]:
+    """Also check the transformed posterior when the primary result is a Normal variance."""
+    if (
+        data.family != "normal"
+        or data.parametrization != "variance"
+        or data.estimate != ["v"]
+        or family.id != "inverse_gamma"
+        or data.prior is None
+        or data.prior.family != "inverse_gamma"
+    ):
+        return [], []
+    from .statmodel import read_model
+
+    scale = data.model_copy(
+        update={
+            "parametrization": "sd",
+            "estimate": ["sigma"],
+            "prior": data.prior.model_copy(update={"parametrization": "sqrt"}),
+        }
+    )
+    try:
+        result = run_posterior(scale, read_model(scale, limits), limits, deadline)
+    except (ParseError, Refusal):
+        return [], []
+    out = result.posterior
+    if (
+        result.status is not Status.OK
+        or out is None
+        or not (out.density_latex and out.density_text and out.support_latex)
+    ):
+        return [], []
+    marginal = PosteriorMarginal(
+        parameter="sigma",
+        family=out.family,
+        parameters=out.parameters,
+        parameters_latex=out.parameters_latex,
+        density_text=out.density_text,
+        density_latex=out.density_latex,
+        support_latex=out.support_latex,
+        right_limit_at_zero_latex=out.right_limit_at_zero_latex,
+    )
+    checks = [
+        check.model_copy(update={"method": f"sigma marginal: {check.method}"})
+        for check in result.checks
+    ]
+    return [marginal], checks
 
 
 def lh_restore(ab: lh.Abstraction, expr: sp.Expr) -> sp.Expr:
@@ -469,28 +601,58 @@ def _compare(
         posterior_values[name] = evaluated
     with mp.workdps(DPS):
         lo, hi = _mp(support[0]), _mp(support[1])
-        breaks = (
-            [lo, hi]
-            if (lo != -mp.inf and hi != mp.inf)
-            else ([lo, lo + 1, hi] if hi == mp.inf else [-mp.inf, 0, mp.inf])
-        )
-        evidence, err = mp.quad(unnormalised, breaks, error=True)
-        if evidence <= 0 or err > mp.mpf(10) ** -6 * evidence:
+        probes = sorted({t for t in _probe_points(family, posterior_values) if lo < t < hi})
+        if len(probes) < 2:
+            return None
+        # Quadrature has an absolute stopping criterion. Rescale at an interior
+        # point so that a tiny data likelihood does not hide missed mass.
+        scale = unnormalised(probes[len(probes) // 2])
+        if not mp.isfinite(scale) or scale <= 0:
+            return None
+        breaks = [lo, *probes, hi]
+        evidence, err = mp.quad(lambda t: unnormalised(t) / scale, breaks, error=True)
+        if not mp.isfinite(evidence) or evidence <= 0 or err > mp.mpf(10) ** -6 * evidence:
             return None
         total, _ = mp.quad(
             lambda t: _posterior_density(family, key, posterior_values, t), breaks, error=True
         )
-        centre = (lo + hi) / 2 if (lo != -mp.inf and hi != mp.inf) else mp.mpf(1)
-        probes = (
-            [centre / 2, centre, centre * mp.mpf("1.5")] if centre != 0 else [mp.mpf(-1), mp.mpf(1)]
-        )
-        ok_ratio = all(
-            abs(_posterior_density(family, key, posterior_values, t) - unnormalised(t) / evidence)
-            <= TOL * max(1, abs(unnormalised(t) / evidence))
-            for t in probes
-            if lo < t < hi
-        )
-        return bool(ok_ratio), bool(abs(total - 1) <= TOL)
+        ok_ratio = True
+        for t in probes:
+            expected = (unnormalised(t) / scale) / evidence
+            actual = _posterior_density(family, key, posterior_values, t)
+            if not (
+                0 < expected < mp.inf
+                and 0 < actual < mp.inf
+                and abs(actual - expected) <= TOL * expected
+            ):
+                ok_ratio = False
+                break
+        return ok_ratio, bool(abs(total - 1) <= TOL)
+
+
+def _probe_points(family: Family, values: dict[str, sp.Expr]) -> list[mp.mpf]:
+    """Interior points around the centre and width of the candidate density."""
+    p = {name: _mp(value) for name, value in values.items()}
+    if family.id == "normal":
+        centre, width = p["mu"], p["sigma"] if "sigma" in p else mp.sqrt(p["v"])
+    elif family.id == "cauchy":
+        centre, width = p["loc"], p["scale"]
+    elif family.id == "beta":
+        a, b = p["alpha"], p["beta"]
+        centre = a / (a + b)
+        width = min(mp.sqrt(centre * (1 - centre) / (a + b + 1)), centre, 1 - centre)
+    elif family.id == "gamma":
+        centre = p["alpha"] / p["beta"]
+        width = min(mp.sqrt(p["alpha"]) / p["beta"], centre)
+    elif family.id == "inverse_gamma":
+        centre = p["beta"] / (p["alpha"] + 1)
+        width = centre / mp.sqrt(p["alpha"] + 1)
+    elif family.id == "sqrt_inverse_gamma":
+        centre = mp.sqrt(p["beta"] / (p["alpha"] + mp.mpf("0.5")))
+        width = centre / mp.sqrt(2 * p["alpha"] + 1)
+    else:
+        raise ValueError(f"no posterior comparison probes for {family.id}")
+    return [centre - width / 2, centre, centre + width / 2]
 
 
 def _mp(value: sp.Expr) -> mp.mpf:

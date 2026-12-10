@@ -588,7 +588,9 @@ def test_a_handbook_card_that_would_reveal_is_withheld(base: ToolContext) -> Non
     msg, events = run(llm, base, EXPLORE_TAUTO)
     cards = [e["data"] for e in events if e["event"] == "card" and e["data"]["tool"] == "get_entry"]
     assert cards and cards[0]["type"] == "error"
-    assert "cycloid" not in str(cards).lower() and "8a" not in str(cards).replace(" ", "")
+    # An opaque hexadecimal card id can contain "8a" by chance.
+    visible = str([{key: value for key, value in card.items() if key != "id"} for card in cards])
+    assert "cycloid" not in visible.lower() and "8a" not in visible.replace(" ", "")
     assert "cycloid" not in str(msg["debug"]).lower()
 
 

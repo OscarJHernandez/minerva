@@ -105,6 +105,33 @@ def test_the_gaussian_gradient_in_the_mean_and_the_covariance(run) -> None:
     assert free.result_text is not None and "transpose(inv(S))" in free.result_text
 
 
+def test_bayesian_linear_regression_information_form(run) -> None:
+    objective = "1/2*transpose(b-m)*inv(P)*(b-m) + 1/2*transpose(y-X*b)*inv(R)*(y-X*b)"
+    matrices = [
+        M("b", 2, 1),
+        M("m", 2, 1),
+        M("X", 3, 2),
+        M("y", 3, 1),
+        M("P", 2, positive_definite=True),
+        M("R", 3, positive_definite=True),
+    ]
+    gradient = run(objective, matrices, "b")
+    assert gradient.status is Status.OK
+    assert gradient.result_text == "inv(P)*(b - m) - transpose(X)*inv(R)*(y - X*b)"
+    hessian = run(objective, matrices, "b", "hessian")
+    assert hessian.status is Status.OK
+    assert hessian.result_text == "inv(P) + transpose(X)*inv(R)*X"
+    information = "inv(P)*b + transpose(X)*inv(R)*X*b - inv(P)*m"
+    good = run(
+        objective, matrices, "b", candidate={"result": information + " - transpose(X)*inv(R)*y"}
+    )
+    wrong = run(
+        objective, matrices, "b", candidate={"result": information + " + transpose(X)*inv(R)*y"}
+    )
+    assert good.status is Status.OK
+    assert wrong.status is Status.NOT_VERIFIED and wrong.result_text is None
+
+
 def test_a_symmetric_variable_gets_the_gradient_within_the_symmetric_matrices(run) -> None:
     r = run(GAUSSIAN, [*GAUSSIAN_MATRICES, M("S", 3, positive_definite=True)], "S")
     assert r.status is Status.OK and r.derivative is not None

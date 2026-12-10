@@ -4787,6 +4787,164 @@ Derive the probability generating function of a weighted sum of Poisson counts a
 - **Status:** `conditions_not_satisfied`
 - The marginal Poisson laws do not by themselves determine the weighted total. Independent counts and counts with a shared Poisson component can have the same marginals and different totals. Specify a joint law or state mutual independence as a modeling premise. Dependence among events within a group does not decide the dependence between group counts.
 
+### Derivations of statistical tests
+
+*Available in:* handbook pages, chat, HTTP API.
+
+Trace a named test from its sampling model and null hypothesis through its statistic and reference distribution. With observations and confirmed sampling assumptions, calculate the statistic and check the tail probability for the supported test variant.
+
+**Limits**
+
+- General derivations are cited handbook results. Each finite case reports its calibration and numerical checks.
+- Numerical examples require the sampling premises, valid sample shapes and identifiable statistics. Permutation enumeration is bounded. An unresolved tail is reported separately from the statistic.
+
+#### Build a t statistic from paired differences
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "samples": [[4, 8, 6, 9], [3, 5, 6, 7]], "test": "paired_t"}`
+- **Status:** `ok`
+- **Aligned differences:** $d_i=x_i-y_i,\quad\bar d=1.5,\quad s_d^2=1.6666667$
+- **Studentized difference:** $\Delta_0=0,\quad t=\frac{\bar d-\Delta_0}{s_d/\sqrt{n}}=2.32379$
+- **Reference degrees of freedom:** $\nu = 3$
+- **Two-sided tail:** $p=2\Pr(T_\nu\geq |t|)=0.10272808$
+- **Test statistic:** $T_{\rm obs}=2.323790008$
+- **Null tail probability:** $p=0.1027280789$
+- **Check:** Agreement with the independent reference calculation
+- Independent complete pairs whose within-pair differences are Normal.
+
+#### Sum binomial outcomes as unlikely as the observation
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "null_value": 0.5, "successes": 8, "test": "binomial", "trials": 10}`
+- **Status:** `ok`
+- **Success proportion and null probability:** $k=8,\quad n=10,\quad \widehat p=0.8,\quad p_0=0.5$
+- **Binomial weights and two-sided tail:** $w_j=\binom{n}{j}p_0^j(1-p_0)^{n-j},\quad p=\sum_{j:w_j\le w_k}w_j$
+- **Test statistic:** $T_{\rm obs}=0.8$
+- **Null tail probability:** $p=0.109375$
+- **Check:** Agreement with the independent reference calculation
+- A fixed number of independent Bernoulli trials with a common, specified null success probability.
+
+#### Combine two lagged correlations in an ordered series
+
+- **Tool arguments:** `{"assumptions_confirmed": true, "fitted_parameters": 0, "lags": 2, "samples": [[1, 3, -2, 4, -3, 1, 0, 2, 1, -1]], "test": "ljung_box"}`
+- **Status:** `ok`
+- **Autocorrelations from lagged centered products:** $\hat r_k=\frac{\sum_{t=k+1}^n(x_t-\bar x)(x_{t-k}-\bar x)}{\sum_{t=1}^n(x_t-\bar x)^2}$
+- **Finite sample weights in the portmanteau statistic:** $Q=n(n+2)\sum_{k=1}^{2}\hat r_k^2/(n-k)=8.9476445$
+- **Test statistic:** $T_{\rm obs}=8.947644476$
+- **Null tail probability:** $p=0.011403645$
+- **Check:** Agreement with the independent reference calculation
+- Ordered observations or model residuals with white-noise innovations under the null and a suitable large-sample portmanteau approximation.
+
+### Bernoulli factors, log likelihood and score in logistic regression
+
+*Available in:* chat, HTTP API.
+
+Start with binary responses and a numeric design matrix. Compute each Bernoulli factor, the joint log likelihood and the derivative with respect to each real coefficient.
+
+**Limits**
+
+- Supply up to eight observations and eight coefficient names. Each outcome is zero or one. Several observations require an explicit independence assumption.
+- Include a column of ones for an intercept if the model has one. The score is for the log likelihood at the given design.
+
+#### Derive the score from one success and one failure
+
+- **Tool arguments:** `{"coefficients": ["b"], "design": [["1"], ["2"]], "independent_observations": true, "outcomes": [1, 0]}`
+- **Status:** `ok`
+- **Bernoulli likelihood:** $L=\left(\frac{1}{1 + \mathrm{e}^{- b}}\right)\,\cdot\,\left(\frac{1}{\mathrm{e}^{2 b} + 1}\right)$
+- **Log likelihood:** $\ell=- \log{\left(1 + \mathrm{e}^{- b} \right)} - \log{\left(\mathrm{e}^{2 b} + 1 \right)}$
+- **Score for b:** $\frac{\partial \ell}{\partial b}=\frac{1}{\mathrm{e}^{b} + 1} - \frac{2}{1 + \mathrm{e}^{- 2 b}}$
+- **Check:** Bernoulli factors and row-by-row differentiation
+- **Check:** Stable direct log likelihood and central differences at four coefficient vectors
+- Given the logistic link, the stated design and real coefficients.
+- Given independence of the stated Bernoulli observations.
+
+### Kalman filtering and Bayesian linear regression
+
+*Available in:* chat, HTTP API.
+
+Propagate a Gaussian state through an affine map with independent Gaussian noise, or condition it on a linear measurement. A regression design matrix gives the posterior mean and covariance of its coefficients through the same conditioning step.
+
+**Limits**
+
+- Supply finite matrices and vectors with numeric entries and an explicit noise-independence assumption. State and observation dimensions range from one to eight.
+- The prior covariance must be positive definite. Process noise can be positive semidefinite, including zero. Measurement noise for conditioning must be positive definite.
+
+#### Predict position and velocity after a noisy transition
+
+- **Tool arguments:** `{"action": "predict", "covariance": [["1", "0"], ["0", "1"]], "independent_noise": true, "matrix": [["1", "1"], ["0", "1"]], "mean": ["0", "1"], "noise_covariance": [["1", "0"], ["0", "1"]], "offset": ["0", "0"]}`
+- **Status:** `ok`
+- **mean:** $\left[\begin{matrix}1\\1\end{matrix}\right]$
+- **covariance:** $\left[\begin{matrix}3 & 1\\1 & 2\end{matrix}\right]$
+- **Check:** Exact output against independent numerical factorization
+- Given the stated Gaussian model and independence of the noise and prior state.
+
+#### Update both state components after observing position
+
+- **Tool arguments:** `{"action": "condition", "covariance": [["3", "1"], ["1", "2"]], "independent_noise": true, "matrix": [["1", "0"]], "mean": ["1", "1"], "noise_covariance": [["2"]], "observation": ["3"], "offset": ["0"]}`
+- **Status:** `ok`
+- **innovation:** $\left[\begin{matrix}2\end{matrix}\right]$
+- **innovation covariance:** $\left[\begin{matrix}5\end{matrix}\right]$
+- **gain:** $\left[\begin{matrix}\frac{3}{5}\\\frac{1}{5}\end{matrix}\right]$
+- **quadratic coefficient (posterior precision):** $\left[\begin{matrix}\frac{9}{10} & - \frac{1}{5}\\- \frac{1}{5} & \frac{3}{5}\end{matrix}\right]$
+- **information vector in the prior times likelihood:** $\left[\begin{matrix}\frac{17}{10}\\\frac{2}{5}\end{matrix}\right]$
+- **mean:** $\left[\begin{matrix}\frac{11}{5}\\\frac{7}{5}\end{matrix}\right]$
+- **covariance:** $\left[\begin{matrix}\frac{6}{5} & \frac{2}{5}\\\frac{2}{5} & \frac{9}{5}\end{matrix}\right]$
+- **Check:** Exact output against independent numerical factorization
+- **Check:** Completed square matches the posterior covariance and mean exactly
+- Given the stated Gaussian model and independence of the noise and prior state.
+
+#### Condition a joint coefficient prior on two observed responses
+
+- **Tool arguments:** `{"action": "condition", "covariance": [["1", "0"], ["0", "1"]], "independent_noise": true, "matrix": [["1", "0"], ["1", "1"]], "mean": ["0", "0"], "noise_covariance": [["1", "0"], ["0", "1"]], "observation": ["1", "3"], "offset": ["0", "0"]}`
+- **Status:** `ok`
+- **innovation:** $\left[\begin{matrix}1\\3\end{matrix}\right]$
+- **innovation covariance:** $\left[\begin{matrix}2 & 1\\1 & 3\end{matrix}\right]$
+- **gain:** $\left[\begin{matrix}\frac{2}{5} & \frac{1}{5}\\- \frac{1}{5} & \frac{2}{5}\end{matrix}\right]$
+- **quadratic coefficient (posterior precision):** $\left[\begin{matrix}3 & 1\\1 & 2\end{matrix}\right]$
+- **information vector in the prior times likelihood:** $\left[\begin{matrix}4\\3\end{matrix}\right]$
+- **mean:** $\left[\begin{matrix}1\\1\end{matrix}\right]$
+- **covariance:** $\left[\begin{matrix}\frac{2}{5} & - \frac{1}{5}\\- \frac{1}{5} & \frac{3}{5}\end{matrix}\right]$
+- **Check:** Exact output against independent numerical factorization
+- **Check:** Completed square matches the posterior covariance and mean exactly
+- Given the stated Gaussian model and independence of the noise and prior state.
+
+### Dirichlet posteriors and a collapsed Gibbs step
+
+*Available in:* chat, HTTP API.
+
+Given a tokenized corpus, topic assignments and Dirichlet priors, compute the document-topic and topic-word posterior parameters and means. Select one token to derive its conditional topic probabilities with that assignment removed.
+
+**Limits**
+
+- Supply zero-based word and topic IDs and a positive rational prior weight for each topic and vocabulary word. Each row represents one document.
+- A calculation accepts up to 12 documents, 12 topics, 12 vocabulary words and 64 tokens in total.
+- The posterior means condition on the supplied assignments. The Gibbs calculation sums over possible topics for one token while holding the other assignments fixed.
+
+#### Reassign a repeated word with asymmetric topic and word priors
+
+- **Assigned corpus and priors:** `{"words": [[0, 1], [0]], "topics": [[0, 1], [1]], "alpha": [1, 2], "beta": [2, 1], "document": 0, "token": 0}`
+- **Status:** `ok`
+- **Document-topic Dirichlet parameters:** $\begin{pmatrix}2 & 3 \\ 1 & 3\end{pmatrix}$
+- **Topic-word Dirichlet parameters:** $\begin{pmatrix}3 & 1 \\ 3 & 2\end{pmatrix}$
+- **Mean topic probabilities by document:** $\begin{pmatrix}2/5 & 3/5 \\ 1/4 & 3/4\end{pmatrix}$
+- **Mean word probabilities by topic:** $\begin{pmatrix}3/4 & 1/4 \\ 3/5 & 2/5\end{pmatrix}$
+- **Unnormalized topic weights:** $\begin{pmatrix}2/3 & 9/5\end{pmatrix}$
+- **Topic probabilities for the held-out token:** $\begin{pmatrix}10/37 & 27/37\end{pmatrix}$
+- **Check:** Exact Dirichlet moment integrals
+- **Check:** Exact collapsed joint integrals for every topic
+- Dirichlet posteriors and means condition on all supplied assignments. The collapsed conditional integrates out document-topic and topic-word probabilities and conditions on the other assignments and the held-out word.
+
+#### Predict the next word in a document with assigned tokens
+
+- **Assigned corpus and priors:** `{"words": [[0, 1], [0]], "topics": [[0, 1], [1]], "alpha": [1, 2], "beta": [2, 1], "predict_document": 0}`
+- **Status:** `ok`
+- **Document-topic Dirichlet parameters:** $\begin{pmatrix}2 & 3 \\ 1 & 3\end{pmatrix}$
+- **Topic-word Dirichlet parameters:** $\begin{pmatrix}3 & 1 \\ 3 & 2\end{pmatrix}$
+- **Mean topic probabilities by document:** $\begin{pmatrix}2/5 & 3/5 \\ 1/4 & 3/4\end{pmatrix}$
+- **Mean word probabilities by topic:** $\begin{pmatrix}3/4 & 1/4 \\ 3/5 & 2/5\end{pmatrix}$
+- **Next-word probabilities in vocabulary order:** $\begin{pmatrix}33/50 & 17/50\end{pmatrix}$
+- **Check:** Exact Dirichlet moment integrals
+- **Check:** Exact collapsed append-one-token integrals summed over its topic
+- Dirichlet posteriors and means condition on all supplied assignments. The next-word prediction uses every supplied assignment and sums over the new token's topic. Its entries are in word ID order.
+
 ### Maximum likelihood, Fisher information and Bayesian updates
 
 *Available in:* workbench, chat, HTTP API.
@@ -4800,6 +4958,7 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 - For one Normal, Poisson or Gamma observation, select mgf to obtain the real moment-generating function and its convergence domain. Gamma takes a shape and a rate. For a known positive scale use its reciprocal as the rate.
 - The score equations are solved one parameter at a time (triangular systems); moments of the Cauchy family do not exist and are declined.
 - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
+- With a known Normal mean, an inverse-gamma prior on the variance gives the density of the variance or standard deviation. For two unknowns, give finite data and a normal–inverse-gamma prior to obtain both the mean and scale marginals.
 - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
 
 #### Maximum-likelihood estimators of a normal mean and variance
@@ -4882,6 +5041,43 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 - Holds given: the prior is as stated; it is an assumption, not a fact.
 - equal to prior times likelihood divided by its integral (quadrature) at sampled values; numerical agreement is evidence, not a proof
 
+#### From a prior on variance to the posterior density of the standard deviation
+
+- **Model:** `normal, action posterior`
+- **Known parameters:** `mu = 0`
+- **Observations:** `2 observations of x (stated: independent and identically distributed)`
+- **Data:** `1, 3`
+- **Prior on the variance (yours):** `inverse_gamma(alpha = 2, beta = 3)`
+- **Parameters:** `sigma`
+- **Status:** `ok`
+- **Posterior (sqrt_inverse_gamma):** $\alpha = 3,\; \beta = 8$
+- **Normalized posterior density:** $\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}},\quad \sigma > 0$
+- **Check:** posterior density against prior x likelihood divided by its integral (quadrature), at several values of the parameter: 4 of 4
+- **Check:** the posterior density integrates to 1 (quadrature): 4 of 4
+- Holds given: the observations are independent and identically distributed; the prior is as stated; it is an assumption, not a fact.
+- equal to prior times likelihood divided by its integral (quadrature) at sampled values; numerical agreement is evidence, not a proof
+
+#### Marginalize an unknown Gaussian mean and standard deviation
+
+- **Model:** `normal, action posterior`
+- **Observations:** `2 observations of x (stated: independent and identically distributed)`
+- **Data:** `1, 3`
+- **Prior (yours):** `normal_inverse_gamma(m0 = 0, kappa0 = 2, alpha = 3, beta = 2)`
+- **Parameters:** `mu, v`
+- **Status:** `ok`
+- **Posterior (normal_inverse_gamma):** $m = 1,\; kappa = 4,\; \alpha = 4,\; \beta = 5$
+- **Marginal density of mu:** $\frac{7 \sqrt{10}}{32 \left(\frac{2 \left(\mu - 1\right)^{2}}{5} + 1\right)^{\frac{9}{2}}},\quad \mu\in\mathbb{R}$
+- **Marginal density of v:** $\frac{625 \mathrm{e}^{- \frac{5}{v}}}{6 v^{5}},\quad v > 0$
+- **Marginal density of sigma:** $\frac{625 \mathrm{e}^{- \frac{5}{\sigma^{2}}}}{3 \sigma^{9}},\quad \sigma > 0$
+- **Check:** exact completion of the square in the joint kernel: 1 of 1
+- **Check:** mu marginal against direct integration of prior times likelihood: 3 of 3
+- **Check:** v marginal against the data-mean likelihood integrated over the prior mean: 3 of 3
+- **Check:** sigma marginal against the variance marginal with Jacobian 2 sigma: 3 of 3
+- **Check:** joint posterior against normalized prior times likelihood: 3 of 3
+- **Check:** all three marginal densities integrate to one: 3 of 3
+- Holds given: the observations are independent and identically distributed; the joint normal and inverse-gamma prior is given.
+- The joint posterior and all three marginal densities match independent numerical checks.
+
 #### Derive a Gamma moment-generating function and its convergence domain
 
 - **Model:** `gamma, action mgf`
@@ -4935,6 +5131,21 @@ Give the mean and covariance of a Normal distribution of two components and Mine
 - A singular covariance, or a map A without full row rank, has no density and is refused; no pseudoinverse is used.
 - Symbols whose assumptions do not decide positive definiteness give a result that holds only given it.
 - Independence of the components is never assumed; estimation from data and priors are not covered.
+
+#### Product and log likelihood for independent pairs with nonzero covariance
+
+- **Mean:** `1, -2`
+- **Covariance:** `4, 1; 1, 2`
+- **Action:** `iid_likelihood`
+- **Sample:** `n independent pairs sharing the given model`
+- **Status:** `ok`
+- **Mean:** $\begin{pmatrix}1 \\ -2\end{pmatrix}$
+- **Covariance:** $\begin{pmatrix}4 & 1 \\ 1 & 2\end{pmatrix}$
+- **Likelihood:** $\prod_{i=1}^{n} \frac{\sqrt{7} \mathrm{e}^{- \frac{\left(x_{i} - 1\right)^{2}}{7} + \frac{\left(2 x_{i} - 2\right) \left(y_{i} + 2\right)}{14} - \frac{2 \left(y_{i} + 2\right)^{2}}{7}}}{14 \pi}$
+- **Log likelihood:** $- n \log{\left(2 \sqrt{7} \pi \right)} + \frac{\sum_{i=1}^{n} \left(x_{i} - 1\right) \left(y_{i} + 2\right)}{7} - \frac{\sum_{i=1}^{n} \left(x_{i} - 1\right)^{2}}{7} - \frac{2 \sum_{i=1}^{n} \left(y_{i} + 2\right)^{2}}{7}$
+- **Check:** Product and centered-sum log likelihood against independent joint densities on sampled pairs: 1 of 1
+- Holds given: n \in \mathbb{Z}_{>0} (not established by the declared assumptions); \text{the pairs are independent and identically distributed} (not established by the declared assumptions).
+- The product and log likelihood agreed with independent numerical joint densities at sampled values.
 
 #### X given Y = 1, by the Schur complement
 

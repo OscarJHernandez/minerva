@@ -110,6 +110,78 @@ describe("StatisticsPanel: statistical models", () => {
     expect(screen.getByTestId("premises")).toHaveTextContent(/prior is as stated/);
   });
 
+  it("shows a verified normalized density and its support once", () => {
+    const density = "\\frac{512 \\mathrm{e}^{-8/\\sigma^2}}{\\sigma^7}";
+    const support = "\\sigma > 0";
+    render(
+      <StatisticsPanel
+        kind="statistics"
+        result={{
+          ...posterior,
+          steps: [
+            {
+              title: "Normalized posterior density on its positive support",
+              before_latex: "",
+              after_latex: `${density},\\quad ${support}`,
+              after_text: "",
+              evidence: "conditional",
+            },
+          ],
+          posterior: {
+            ...posterior.posterior!,
+            family: "sqrt_inverse_gamma",
+            parameter: "sigma",
+            density_latex: density,
+            support_latex: support,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("Normalized density of sigma")).toBeVisible();
+    expect(screen.getByLabelText("Support of sigma")).toBeVisible();
+    expect(screen.queryByText("Normalized posterior density on its positive support")).toBeNull();
+  });
+
+  it("labels the three checked marginals of a joint posterior", () => {
+    render(
+      <StatisticsPanel
+        kind="statistics"
+        result={{
+          ...posterior,
+          posterior: {
+            ...posterior.posterior!,
+            family: "normal_inverse_gamma",
+            marginals: [
+              {
+                parameter: "mu",
+                family: "student_t",
+                density_latex: "p(\\mu)",
+                support_latex: "\\mu \\in \\mathbb{R}",
+              },
+              {
+                parameter: "v",
+                family: "inverse_gamma",
+                density_latex: "p(v)",
+                support_latex: "v > 0",
+              },
+              {
+                parameter: "sigma",
+                family: "sqrt_inverse_gamma",
+                density_latex: "p(\\sigma)",
+                support_latex: "\\sigma > 0",
+              },
+            ],
+          },
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Marginal posterior densities" })).toBeVisible();
+    for (const parameter of ["mu", "v", "sigma"]) {
+      expect(screen.getByLabelText(`Normalized density of ${parameter}`)).toBeVisible();
+      expect(screen.getByLabelText(`Support of ${parameter}`)).toBeVisible();
+    }
+  });
+
   it("shows conditions as established or assumed", () => {
     render(<StatisticsPanel kind="statistics" result={momentsNormal} />);
     const list = screen.getByTestId("conditions");

@@ -21,12 +21,20 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     GeometryResult,
+    HypothesisInput,
+    HypothesisResult,
     IntegralTransformInput,
     IntegralTransformResult,
     IntegrateResult,
     IsolateResult,
+    LdaInput,
+    LdaResult,
     LimitInput,
     LimitResult,
+    LinearGaussianInput,
+    LinearGaussianResult,
+    LogisticRegressionInput,
+    LogisticRegressionResult,
     MatrixCalculusInput,
     MatrixCalculusResult,
     MvnInput,
@@ -1125,6 +1133,20 @@ def statistics(
     return out
 
 
+@router.post("/lda-collapsed", response_model=LdaResult)
+def lda_collapsed(
+    body: LdaInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> LdaResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.lda_collapsed(body)
+    _log("lda_collapsed", result, user)
+    return result
+
+
 @router.post("/poisson-counts", response_model=StatModelResult)
 def poisson_counts(
     body: PoissonCountsInput,
@@ -1136,6 +1158,59 @@ def poisson_counts(
     _guard(user, limiter, settings, max(len(term.rate) for term in body.terms))
     result = engine.poisson_counts(body)
     _log("poisson_counts", result, user)
+    return result
+
+
+@router.post("/hypothesis-test", response_model=HypothesisResult)
+def hypothesis_test(
+    body: HypothesisInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> HypothesisResult:
+    _guard(user, limiter, settings, len(body.model_dump_json(exclude_defaults=True)))
+    result = engine.hypothesis_test(body)
+    _log("hypothesis_test", result, user)
+    return result
+
+
+@router.post("/logistic-regression", response_model=LogisticRegressionResult)
+def logistic_regression(
+    body: LogisticRegressionInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> LogisticRegressionResult:
+    _guard(user, limiter, settings, max(len(entry) for row in body.design for entry in row))
+    result = engine.logistic_regression(body)
+    _log("logistic_regression", result, user)
+    return result
+
+
+@router.post("/linear-gaussian", response_model=LinearGaussianResult)
+def linear_gaussian(
+    body: LinearGaussianInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> LinearGaussianResult:
+    entries = [
+        *body.mean,
+        *body.offset,
+        *(body.observation or []),
+        *(
+            value
+            for grid in (body.matrix, body.covariance, body.noise_covariance)
+            for row in grid
+            for value in row
+        ),
+    ]
+    _guard(user, limiter, settings, max(map(len, entries)))
+    result = engine.linear_gaussian(body)
+    _log("linear_gaussian", result, user)
     return result
 
 

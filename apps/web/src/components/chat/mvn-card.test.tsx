@@ -71,6 +71,50 @@ describe("MvnCard", () => {
     expect(screen.queryByLabelText("Density")).not.toBeInTheDocument();
   });
 
+  it("shows product and log likelihood under their sampling premises", () => {
+    render(
+      <MvnCard
+        result={{
+          ...ok,
+          action: "iid_likelihood",
+          density_latex: "",
+          likelihood_latex: "\\prod_{i=1}^{n} f(x_i,y_i)",
+          log_likelihood_latex: "\\sum_{i=1}^{n} \\log f(x_i,y_i)",
+          evidence: "conditional",
+          premises: ["the pairs are independent and identically distributed"],
+          conditions: [
+            {
+              latex: "\\text{the pairs are independent and identically distributed}",
+              established: false,
+              how: "stated for this sample",
+            },
+          ],
+          checks: [
+            {
+              ...ok.checks[0]!,
+              kind: "iid_likelihood",
+              method:
+                "Product and centered-sum log likelihood against independent joint densities on sampled pairs",
+              points_checked: 4,
+              points_agreed: 4,
+            },
+          ],
+          message:
+            "The product and log likelihood agreed with independent numerical joint densities at sampled values.",
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("Likelihood", { exact: true })).toBeVisible();
+    expect(screen.getByLabelText("Log likelihood", { exact: true })).toBeVisible();
+    expect(screen.queryByLabelText("Density")).not.toBeInTheDocument();
+    expect(screen.getByTestId("premises")).toHaveTextContent(
+      /independent and identically distributed/,
+    );
+    expect(screen.getByTestId("checks")).toHaveTextContent(/independent numerical joint densities/);
+    expect(screen.getByTestId("checks")).toHaveTextContent(/4 of 4 agree/);
+    expect(screen.getByTestId("checks")).not.toHaveTextContent(/quadrature/);
+  });
+
   it("a one-dimensional result is a variance, not a matrix", () => {
     render(
       <MvnCard
@@ -135,6 +179,9 @@ describe("MvnCard", () => {
       "not_positive_definite",
       "singular_covariance",
       "map_singular",
+      "independence_not_declared",
+      "sample_size_invalid",
+      "sample_index_unavailable",
       "variables_missing",
       "index_invalid",
       "parse_error",

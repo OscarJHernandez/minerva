@@ -12,6 +12,7 @@ import math
 import numpy as np
 import pytest
 import sympy as sp
+from minerva_engine.latexparse import parse_latex
 from minerva_knowledge import KnowledgeBase
 from scipy import special, stats
 
@@ -68,6 +69,23 @@ def test_wishart_expected_log_det_entropy_and_mean(d: int, nu: float) -> None:
     assert ln_pdf == pytest.approx(dist.logpdf(x), rel=1e-9)
     # wrong twin: the digamma sum without the D ln 2 term
     assert expected - d * math.log(2) != pytest.approx(mc, abs=0.02)
+
+
+@pytest.mark.parametrize("rho", [-0.7, 0.0, 0.65])
+def test_bivariate_normal_handbook_density(kb: KnowledgeBase, rho: float) -> None:
+    entry = kb.get("prob.bivariate_normal_density")
+    assert entry is not None and entry.statement_latex
+    density = parse_latex(entry.statement_latex.split("=", 1)[1])
+    x, y = 1.2, -0.7
+    mu_x, mu_y = 2.1, -1.5
+    sigma_x, sigma_y = 0.8, 2.5
+    values = dict(x=x, y=y, mu_x=mu_x, mu_y=mu_y, sigma_x=sigma_x, sigma_y=sigma_y, rho=rho)
+    observed = float(density.subs({s: values[s.name] for s in density.free_symbols}))
+    covariance = rho * sigma_x * sigma_y
+    expected = stats.multivariate_normal.pdf(
+        [x, y], mean=[mu_x, mu_y], cov=[[sigma_x**2, covariance], [covariance, sigma_y**2]]
+    )
+    assert observed == pytest.approx(expected, rel=1e-12)
 
 
 def test_affine_gaussian_and_linear_gaussian_marginal() -> None:

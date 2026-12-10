@@ -65,6 +65,31 @@ def test_a_step_that_reuses_the_result_inherits_its_restriction(ctx: ToolContext
     assert RESTRICTION in llm.seen[2][-1]["content"]
 
 
+def test_reusing_a_derivative_keeps_its_kink_exclusion(ctx: ToolContext) -> None:
+    kink = r"x \neq 0"
+    llm = ReplayLLM(
+        [
+            call(
+                "differentiate",
+                {
+                    "latex": r"\frac{x+\left|x\right|}{2}",
+                    "variables": [{"name": "x"}],
+                    "assumptions": {"x": ["real"]},
+                },
+            ),
+            call("differentiate", {"latex": "@r1 + y", "variables": [{"name": "y"}]}),
+            say("done"),
+        ]
+    )
+    msg = play(llm, ctx)
+    first, second = cards(msg)
+    assert first["data"]["restrictions_latex"] == [kink]
+    assert msg["trace"][0]["operation"]["restrictions"] == [kink]
+    assert second["data"]["status"] == "ok", msg["trace"][1]["for_model"]
+    assert second["data"]["result_text"] == "1"
+    assert second["data"]["inherited_restrictions_latex"] == [kink]
+
+
 def test_the_restriction_survives_a_chain_of_steps(ctx: ToolContext) -> None:
     llm = ReplayLLM(
         [

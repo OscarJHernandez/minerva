@@ -1,6 +1,17 @@
-# Probability inequalities, multiple testing and information measures. Literature records (`stated`):
+# Probability distributions, inequalities, multiple testing and information measures. Literature records (`stated`):
 # none of these is machine-checked or applied. The engine's own probability tools (`stats/`) check every
 # result they return on explicit distributions; these entries only give the definitions and conditions.
+- id: prob.bivariate_normal_density
+  title: Bivariate normal (Gaussian) joint probability density
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'f_{X,Y}(x,y)=\frac{1}{2\pi\sigma_x\sigma_y\sqrt{1-\rho^2}}\exp\left[-\frac{1}{2(1-\rho^2)}\left(\frac{(x-\mu_x)^2}{\sigma_x^2}-\frac{2\rho(x-\mu_x)(y-\mu_y)}{\sigma_x\sigma_y}+\frac{(y-\mu_y)^2}{\sigma_y^2}\right)\right]'
+  validity: "X and Y are jointly Gaussian with real means mu_x and mu_y, positive standard deviations sigma_x and sigma_y, and correlation coefficient -1 < rho < 1. Their covariance is rho sigma_x sigma_y. At either endpoint the law is singular and has no density on the plane. For one observed pair the density gives the likelihood as a function of the parameters. Multiply one density per pair when the pairs are independent and share these parameters."
+  keywords: [bivariate normal distribution, bivariate Gaussian likelihood, joint density, correlated variables, correlation coefficient, covariance]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.multivariate_normal, Notes, probability density function"}
+
 - id: prob.union_bound
   title: Union bound (Boole's inequality, first Bonferroni inequality)
   kind: theorem

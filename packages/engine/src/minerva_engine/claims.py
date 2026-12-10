@@ -13,6 +13,8 @@ A *relation* (a symbol on one side only, or a time derivative: `\\theta = \\phi 
 `m\\ddot x = -kx`) is not tested as an identity at all. It is checked only against definitions stated earlier in the
 conversation, by substitution, and the result names them (`given`); Minerva has not verified those definitions.
 A relation that disagrees with them after substitution `fails`; one they cannot decide stays `unverified`.
+A scalar assignment followed by exact rational arithmetic (`p = 2/20 = 0.1`) checks the right-hand
+expressions directly. If they agree it defines a new value, regardless of earlier uses of the same symbol.
 
 Two kinds of notation are never sampled, because the permissive parser reads them as something else: Big-O
 (`O(t^3)` is the product of a symbol O and t^3) and an applied function that nobody declared (`g(t)` is g times t).
@@ -296,6 +298,32 @@ def _definition(parsed: list[sp.Expr]) -> tuple[sp.Symbol, sp.Expr] | None:
     return None
 
 
+# Letter-bearing commands that can occur in an exact rational arithmetic expression. Check the source
+# as well as the parsed result: an expression such as x/x can lose its symbols during parsing.
+_ARITHMETIC_COMMANDS = frozenset(
+    {"frac", "dfrac", "tfrac", "sqrt", "left", "right", "cdot", "times"}
+)
+
+
+def _arithmetic_assignment(
+    parsed: list[sp.Expr], sides: list[str]
+) -> tuple[sp.Symbol, list[sp.Expr]] | None:
+    head, *values = parsed
+    if (
+        len(values) < 2
+        or not isinstance(head, sp.Symbol)
+        or not _SYMBOL_TOKEN.fullmatch(sides[0])
+        or any(not isinstance(value, sp.Rational) for value in values)
+        or any(
+            token.group(1) not in _ARITHMETIC_COMMANDS
+            for side in sides[1:]
+            for token in _SYMBOL_TOKEN.finditer(side)
+        )
+    ):
+        return None
+    return head, values
+
+
 _DISTRIBUTION_NOTATION = re.compile(
     r"\\(?:delta(?:\s*\^\s*(?:\{\s*(?:\(\s*3\s*\)|3)\s*\}|3))?|theta|Theta|vartheta)\s*(?:\\left)?\s*\("
 )
@@ -549,6 +577,12 @@ class ClaimChecker:
         if parsed and any(contains_distribution(p) or contains_indexed(p) for p in parsed):
             return
         found = _definition(parsed) if parsed else None
+        if parsed and found is None and (sides := split_equation(latex)):
+            chain = _arithmetic_assignment(parsed, sides)
+            if chain is not None:
+                head, values = chain
+                if all(value == values[0] for value in values[1:]):
+                    found = head, values[0]
         if found is None:
             return
         symbol, raw = found
@@ -689,6 +723,20 @@ class ClaimChecker:
         if any(contains_indexed(p) for p in parsed):
             # sampling numbers cannot stand in for data vectors or random variables
             return ClaimCheck(status="unverified", detail=_INDEXED_DETAIL)
+        chain = _arithmetic_assignment(parsed, sides)
+        if chain is not None:
+            _, values = chain
+            if any(value != values[0] for value in values[1:]):
+                return ClaimCheck(
+                    status="fails",
+                    detail="the numeric right-hand expressions disagree",
+                    kind="identity",
+                )
+            return ClaimCheck(
+                status="unverified",
+                detail="a new value assignment; the numeric right-hand expressions agree exactly",
+                kind="relation",
+            )
         outcome, detail = _compare(parsed)
         if outcome == "holds":
             return _holds_with_domain(parsed, denominators, detail).model_copy(

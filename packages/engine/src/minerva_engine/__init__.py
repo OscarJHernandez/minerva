@@ -39,6 +39,7 @@ from .distributions.models import (
 from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from .expansion import ExpansionReport
 from .geometry import GeometryInput, GeometryResult
+from .hypothesis.common import HypothesisInput, HypothesisResult
 from .independence import IndependenceReport, Relation
 from .indexed.models import InstanceVerification, SumsInput, SumsResult, SumStep
 from .integral_transform import (
@@ -110,6 +111,9 @@ from .series import SeriesResult, SeriesTerm, SeriesVerification
 from .service import Engine
 from .solve import SolveReport
 from .statmech.models import StatMechInput, StatMechResult
+from .stats.lda import LdaInput, LdaResult
+from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
+from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
 from .stats.models import (
     ExpectationInput,
     ExpectationResult,
@@ -164,6 +168,8 @@ __all__ = [
     "FormulaReading",
     "GeometryInput",
     "GeometryResult",
+    "HypothesisInput",
+    "HypothesisResult",
     "IdentitiesResult",
     "IndependenceReport",
     "InstanceVerification",
@@ -174,12 +180,18 @@ __all__ = [
     "InvariantReport",
     "IsolateResult",
     "LagrangianReport",
+    "LdaInput",
+    "LdaResult",
     "LimitCheck",
     "LimitError",
     "LimitInput",
     "LimitResult",
     "LimitVerification",
     "Limits",
+    "LinearGaussianInput",
+    "LinearGaussianResult",
+    "LogisticRegressionInput",
+    "LogisticRegressionResult",
     "MatrixCalculusInput",
     "MatrixCalculusResult",
     "MatrixDecl",

@@ -6,9 +6,10 @@ independent numerical leg and give `not_verified` with nothing shown.
 
 import pytest
 import sympy as sp
-from minerva_engine import Engine, MvnInput, Status
+from minerva_engine import Engine, MvnInput, Status, parse_text
 from minerva_engine.stats import mvn as M
 from minerva_engine.testing import budget_limits
+from scipy.stats import multivariate_normal
 
 BASE = {"mean": ["1", "-2"], "covariance": [["4", "1"], ["1", "2"]], "variables": ["x", "y"]}
 SYM = {
@@ -76,6 +77,44 @@ def test_marginal_conditional_and_affine_against_hand_worked_answers(engine) -> 
     # [[4, 5], [5, 8]]: Var(X + Y) = 4 + 2 + 2
     assert image.mean_text == ["1", "-1"]
     assert image.covariance_text == [["4", "5"], ["5", "8"]]
+
+
+def test_symbolic_scalar_kalman_conditioning_allows_zero_observation_gain(engine) -> None:
+    assumptions = {
+        "m": ["real"],
+        "p": ["positive"],
+        "h": ["real"],
+        "b": ["real"],
+        "r": ["positive"],
+        "y": ["real"],
+    }
+    joint = engine.multivariate_normal(
+        MvnInput(
+            action="affine",
+            mean=["m", "0"],
+            covariance=[["p", "0"], ["0", "r"]],
+            matrix=[["1", "0"], ["h", "1"]],
+            offset=["0", "b"],
+            assumptions=assumptions,
+        )
+    )
+    assert joint.status is Status.OK
+    result = engine.multivariate_normal(
+        MvnInput(
+            action="conditional",
+            mean=joint.mean_text,
+            covariance=joint.covariance_text,
+            variables=["x", "z"],
+            given={"z": "y"},
+            assumptions=assumptions,
+        )
+    )
+    assert result.status is Status.OK and all(check.passed for check in result.checks)
+    h, m, p = sp.symbols("h m p")
+    assert result.mean_text == ["(-b*h*p + h*p*y + m*r)/(h**2*p + r)"]
+    assert result.covariance_text == [["p*r/(h**2*p + r)"]]
+    assert sp.cancel(sp.sympify(result.mean_text[0]).subs(h, 0)) == m
+    assert sp.cancel(sp.sympify(result.covariance_text[0][0]).subs(h, 0)) == p
 
 
 def test_a_correlated_model_keeps_its_off_diagonal_covariance(engine) -> None:
@@ -303,3 +342,101 @@ def test_a_conditioning_value_may_not_name_a_component(engine) -> None:
     r = engine.multivariate_normal(MvnInput(**BASE, action="conditional", given={"y": "x"}))
     assert (r.status, r.reason) == (Status.PARSE_ERROR, "parse_error")
     assert "not a component" in r.message
+
+
+def test_iid_likelihood_needs_sample_and_matches_independent_reference(engine) -> None:
+    for count in ("n", "3"):
+        r = engine.multivariate_normal(
+            MvnInput(**BASE, action="iid_likelihood", iid=True, sample_size=count)
+        )
+        assert r.status is Status.OK and r.checks[0].passed
+        assert r.evidence == "conditional" and "independent" in " ".join(r.premises)
+        assert r"\prod" in r.likelihood_latex and r"\sum" in r.log_likelihood_latex
+    for extra, reason in [
+        ({"sample_size": "n"}, "independence_not_declared"),
+        ({"iid": True, "sample_size": "x"}, "sample_size_invalid"),
+        ({"iid": True, "sample_size": "0"}, "sample_size_invalid"),
+        ({"iid": True, "sample_size": "65"}, "sample_size_invalid"),
+        ({"iid": True, "sample_size": "lambda"}, "sample_size_invalid"),
+        ({"iid": True, "sample_size": "bad__size"}, "sample_size_invalid"),
+        ({"iid": True}, "sample_size_invalid"),
+    ]:
+        r = engine.multivariate_normal(MvnInput(**BASE, action="iid_likelihood", **extra))
+        assert r.reason == reason and not r.log_likelihood_latex and not r.likelihood_latex
+
+
+def test_symbolic_likelihood_printouts_preserve_names_and_agree_with_scipy(engine) -> None:
+    assumptions = {
+        "mu_x": ["real"],
+        "mu_y": ["real"],
+        "sigma_x": ["positive"],
+        "sigma_y": ["positive"],
+        "rho": ["real"],
+    }
+    request = MvnInput(
+        action="iid_likelihood",
+        iid=True,
+        sample_size="i",
+        variables=["first", "second"],
+        mean=["mu_x", "mu_y"],
+        covariance=[["sigma_x^2", "rho*sigma_x*sigma_y"], ["rho*sigma_x*sigma_y", "sigma_y^2"]],
+        assumptions=assumptions,
+    )
+    result = engine.multivariate_normal(request)
+    assert result.status is Status.OK and result.checks[0].passed
+    assert r"\prod_{j=1}^{i}" in result.likelihood_latex
+    assert r"\sum_{j=1}^{i}" in result.log_likelihood_latex
+    assert r"\mathrm{first}_{j}" in result.log_likelihood_latex
+    observations = [[0.1, 0.3], [2.1, -3.2], [-0.5, 1.4]]
+    values = {"mu_x": 0.2, "mu_y": -0.8, "sigma_x": 1.4, "sigma_y": 0.65, "rho": -0.72, "i": 3}
+    covariance = -0.72 * 1.4 * 0.65
+    reference = sum(
+        multivariate_normal.logpdf(
+            observations, mean=[0.2, -0.8], cov=[[1.4**2, covariance], [covariance, 0.65**2]]
+        )
+    )
+    for text, as_log in [(result.likelihood_text, True), (result.log_likelihood_text, False)]:
+        expr = parse_text(text, assumptions | {"i": ["positive", "integer"]}, allow_sums=True)
+        expr = expr.xreplace(
+            {s: values[s.name] for s in expr.free_symbols if s.name in values}
+        ).doit()
+        expr = expr.xreplace(
+            {
+                term: observations[int(term.indices[0]) - 1][
+                    request.variables.index(term.base.label.name)
+                ]
+                for term in expr.atoms(sp.Indexed)
+            }
+        )
+        assert float(sp.log(expr) if as_log else expr) == pytest.approx(reference)
+
+
+def test_likelihood_refuses_when_no_index_name_is_available(engine) -> None:
+    names = "abcdefghijklmnopqrstuvwxyzABCDFGHJKLMNOPQRSTUVWXYZ"
+    result = engine.multivariate_normal(
+        MvnInput(
+            **{
+                **BASE,
+                "mean": ["+".join(names), "0"],
+                "variables": ["first", "second"],
+            },
+            action="iid_likelihood",
+            iid=True,
+            sample_size="cohort",
+        )
+    )
+    assert (result.status, result.reason) == (Status.UNSUPPORTED, "sample_index_unavailable")
+    assert not result.likelihood_latex and not result.log_likelihood_latex
+
+
+@pytest.mark.parametrize("formula", ["product", "log_likelihood"])
+def test_wrong_cross_term_in_either_iid_formula_is_withheld(monkeypatch, formula) -> None:
+    if formula == "product":
+        density = M._density_2d
+        monkeypatch.setattr(M, "_density_2d", lambda m, x, y: density(m, x, 2 * m.mu[1] - y))
+    else:
+        loglik = M._sample_loglik
+        monkeypatch.setattr(M, "_sample_loglik", lambda m, dx, dy, i, n: loglik(m, dx, -dy, i, n))
+    result = direct(**BASE, action="iid_likelihood", iid=True, sample_size="n")
+    nothing_shown(result)
+    assert not result.likelihood_latex and not result.log_likelihood_latex

@@ -29,6 +29,7 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     IntegrateResult,
+    LdaInput,
     MatrixCalculusInput,
     MatrixDecl,
     MotionRequest,
@@ -1591,6 +1592,11 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"derivative=${result.result_latex}$; " if result.result_latex else "")
         + (
+            "valid only where " + ", ".join(f"${r}$" for r in result.restrictions_latex) + "; "
+            if result.restrictions_latex
+            else ""
+        )
+        + (
             f"numerically checked: {v.steps_checked} step(s), numeric {v.points_agreed}/{v.points_checked} "
             f"({'+'.join(v.directions)} direction); "
             if v
@@ -1610,7 +1616,11 @@ def run_differentiate(args: DifferentiateArgs, ctx: ToolContext) -> ToolOutput:
         if x
     ]
     return ToolOutput(
-        card, text, known, result.status.value, operation=_derivative_record(result, args)
+        card,
+        text,
+        [*known, *result.restrictions_latex],
+        result.status.value,
+        operation=_derivative_record(result, args),
     )
 
 
@@ -1634,6 +1644,7 @@ def _derivative_record(
         variable=variable.name,
         order=variable.order,
         result_latex=result.result_latex,
+        restrictions=result.restrictions_latex,
         assumptions={k: list(v) for k, v in args.assumptions.items()},
         basis="numeric",  # the derivative check has no symbolic zero: never "proved"
     ).model_dump()
@@ -4360,6 +4371,12 @@ def run_get_entry(args: EntryArgs, ctx: ToolContext) -> ToolOutput:
         f"{entry.id}: {entry.title}; verification={entry.verification}; statement=${data['statement_latex']}$; "
         f"valid: {entry.validity or 'not restricted'}; notes: {entry.notes or '-'}"
     )
+    if entry.verification == "stated":
+        text += "\nEvidence: stated in the literature. This lookup performed no mathematical check."
+        if entry.reference:
+            text += f" Source: {entry.reference.source}"
+            if entry.reference.locator:
+                text += f", {entry.reference.locator}"
     return ToolOutput(card, text, [data["statement_latex"]])
 
 
@@ -5679,6 +5696,7 @@ def _declared_text_names(
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
+    "lda_collapsed": "finite token ID rows and rational concentration vectors are typed counts and priors, without scalar expressions or matrix algebra",
     "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",
     "matrix_calculus": "the matrix tool itself: matrices are noncommutative symbols there",
     "vector_calculus": "typed vector fields; refuses what it cannot type",
@@ -5688,6 +5706,9 @@ MATRIX_SAFE: dict[str, str] = {
     "statistical_model": "families and parameters typed by their own schema",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
+    "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
+    "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
+    "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
@@ -6046,6 +6067,7 @@ TOOLS["expectation"] = Tool(
 )
 TOOLS["statistical_model"] = Tool(
     "statistical_model",
+    "For both Normal mean and variance unknown with a normal-inverse-gamma prior, derive the joint update and its normalized Student t mean and standard deviation marginals. "
     "Probability models derived from their density: moments, moment-generating functions (mgf) with convergence domains, log-likelihood and "
     "score, the maximum-likelihood estimator (with admissibility conditions, boundary cases refused, "
     "and the optimum called global only when concavity is proved), Fisher information, and the "
@@ -6056,6 +6078,24 @@ TOOLS["statistical_model"] = Tool(
     "Uniform(0, theta), moments that do not exist (Cauchy) and kernels outside the known families.",
     StatModelArgs,
     run_statistical_model,
+)
+
+from .lda_tools import run_lda_collapsed  # noqa: E402
+
+TOOLS["lda_collapsed"] = Tool(
+    "lda_collapsed",
+    "Finite-corpus latent Dirichlet allocation (LDA) with the user's token-by-token topic assignments "
+    "and explicit positive rational priors. Derive and check document-topic and topic-word "
+    "Dirichlet parameters and means given those assignments. Supply both zero-based held-out indices "
+    "only when the user requests one-token collapsed Gibbs probabilities. The engine removes the "
+    "token's current assignment and checks the normalized conditional across topics against exact "
+    "integrated joint probabilities. For the probability of the next word given a document and the existing "
+    "assignments, supply its zero-based predict_document. This predicts word IDs by summing over the new "
+    "topic using all existing assignments. The Gibbs conditional instead predicts a topic given an observed "
+    "word after its old assignment is removed. Ask for missing assignments or priors. Never infer assignments "
+    "from marginal counts or describe these means as marginal over unknown assignments.",
+    LdaInput,
+    run_lda_collapsed,
 )
 
 TOOLS["poisson_counts"] = Tool(
@@ -6070,14 +6110,60 @@ TOOLS["poisson_counts"] = Tool(
 )
 
 
+from minerva_engine import HypothesisInput  # noqa: E402
+
+from .hypothesis_tools import run_hypothesis_test  # noqa: E402
+
+TOOLS["hypothesis_test"] = Tool(
+    "hypothesis_test",
+    "Derive a classical hypothesis test from supplied data. Read test.<test> with get_entry "
+    "for its first-principles derivation, assumptions, null law and scope. For a finite example "
+    "provide the samples or counts and confirm the stated premises only on the user's word. "
+    "Report the reference law and tail convention. A p-value is conditional on the null.",
+    HypothesisInput,
+    run_hypothesis_test,
+)
+
+from minerva_engine import LinearGaussianInput, LogisticRegressionInput  # noqa: E402
+
+from .linear_gaussian_tools import run_linear_gaussian  # noqa: E402
+from .logistic_regression_tools import run_logistic_regression  # noqa: E402
+
+TOOLS["logistic_regression"] = Tool(
+    "logistic_regression",
+    "Derive the Bernoulli factors, log likelihood and checked score for binary logistic regression "
+    "with fixed sigmoid link and a supplied finite numeric design. Give each design row, the observed binary "
+    "outcomes in that order, and the real coefficient names in column order. Set independent_observations "
+    "only when the user stated independence; ask for missing data or premises. Include an intercept column "
+    "only if the user specified one. Copy the score signs from the checked formula in the tool; this tool "
+    "derives likelihood and score and does not fit coefficients.",
+    LogisticRegressionInput,
+    run_logistic_regression,
+)
+
+TOOLS["linear_gaussian"] = Tool(
+    "linear_gaussian",
+    "Finite linear-Gaussian prediction or conditioning for Kalman filters and Bayesian linear regression. "
+    "Give the Gaussian prior/state mean and covariance, affine matrix and offset, and covariance of the zero-mean "
+    "Gaussian noise. Declare independent_noise only if the user stated it. For predict, get the next mean and "
+    "covariance; for condition, also give the observed vector to get posterior mean and covariance, innovation, "
+    "innovation covariance and gain. Reuse the exact state from predict as the prior for condition. The state and "
+    "output each have one to eight components; entries are plain-text integers, decimals or fractions, never symbolic. "
+    "Prior and conditioning noise covariances must be positive definite; prediction noise can be positive "
+    "semidefinite, including zero. Ask for missing data or premises. Say numerically checked, never proved.",
+    LinearGaussianInput,
+    run_linear_gaussian,
+)
+
+
 from .mvn_tools import MvnArgs, run_multivariate_normal  # noqa: E402
 
 TOOLS["multivariate_normal"] = Tool(
     "multivariate_normal",
     "A bivariate Normal distribution given by the USER's mean and 2 x 2 covariance matrix: its density, "
     "its moments and correlation, the marginal of one component, the conditional distribution of one "
-    "component given a value of the other, and the image under a linear map. A result is shown only if "
-    "numerical quadrature of the printed answer agrees; word it 'numerically checked', never 'proved'. "
+    "component given a value of the other, the image under a linear map, and the likelihood of independent "
+    "pairs from that model (iid_likelihood). A result is shown only after an independent numerical check; word it 'numerically checked', never 'proved'. "
     "Never invent a mean, a covariance entry, a value to condition on or a map, and never read a zero "
     "off-diagonal entry into a covariance the user did not give (that is a claim of no correlation): ask. "
     "Refuses (with a reason) a covariance that is not symmetric and positive definite, a singular one "

@@ -1,0 +1,72 @@
+"""Research lookups use authoritative cards; fully specified joint models retain their parameters."""
+
+import asyncio
+
+import pytest
+from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
+from minerva_api.agent.replay import ReplayLLM, say
+from minerva_api.agent.routing import plan_route
+from minerva_api.agent.tools import ToolContext
+from minerva_engine import Engine
+from minerva_knowledge import KnowledgeBase
+
+MODEL = (
+    "x=[2, 4, 8]; iid N(mu,v); v ~ inverse-gamma(shape=4,scale=3); "
+    "mu|v ~ N(-1,v/5); derive the joint posterior and marginal densities for mu and sigma=sqrt(v)."
+)
+
+
+def test_closed_joint_model_reads_only_the_supplied_values() -> None:
+    route = plan_route(MODEL)
+    assert route is not None
+    assert route.arguments["prior"] == {
+        "family": "normal_inverse_gamma",
+        "parameters": {"m0": "-1", "kappa0": "5", "alpha": "4", "beta": "3"},
+    }
+    assert route.arguments["data"] == ["2", "4", "8"] and route.arguments["iid"] is True
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("iid", "correlated"),
+        ("iid", "not iid"),
+        ("scale=3", "rate=3"),
+        ("v/5", "5*v"),
+        ("sqrt(v)", "v"),
+        ("x=[2, 4, 8]", "x=[2, y, 8]"),
+        ("joint posterior", "joint posterior under truncation"),
+        ("iid", "both draws are independent from"),
+    ],
+)
+def test_unreadable_or_conflicting_premises_do_not_route(old, new):
+    assert plan_route(MODEL.replace(old, new)) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "tool", "reason"),
+    [
+        (MODEL, "statistical_model", "joint_normal_posterior"),
+        ("Derive Welch's t-test from first principles.", "get_entry", "hypothesis_derivation"),
+    ],
+)
+def test_real_loop_keeps_the_routed_research_card(question, tool, reason):
+    ctx = ToolContext(engine=Engine(), kb=KnowledgeBase.load())
+
+    async def simulate():
+        return [
+            event
+            async for event in run_agent(
+                ReplayLLM([say("The result is in the card.")]),
+                [{"role": "user", "content": question}],
+                ctx,
+                AgentLimits(max_seconds=20),
+                info=TurnInfo(routing=True),
+            )
+        ]
+
+    events = asyncio.run(simulate())
+    msg = next(e["data"] for e in events if e["event"] == "message")
+    step = msg["trace"][0]
+    assert step["routed"] and step["name"] == tool and step["status"] == "ok"
+    assert msg["debug"]["routing"]["reason"] == reason

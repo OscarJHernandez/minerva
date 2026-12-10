@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from ..distributions.models import Condition
 from ..models import Status
 
-MvnAction = Literal["density", "moments", "marginal", "conditional", "affine"]
+MvnAction = Literal["density", "moments", "marginal", "conditional", "affine", "iid_likelihood"]
 MvnReason = Literal[
     "dimension_unsupported",
     "not_symmetric",
@@ -18,6 +18,9 @@ MvnReason = Literal[
     "map_singular",
     "variables_missing",
     "index_invalid",
+    "independence_not_declared",
+    "sample_size_invalid",
+    "sample_index_unavailable",
     "parse_error",
     "verification_failed",
     "resource_limit",
@@ -36,6 +39,8 @@ class MvnInput(BaseModel):
     # names of the two components (x, y): needed for a density, a marginal and a conditional
     variables: list[str] | None = Field(default=None, max_length=8)
     action: MvnAction
+    iid: bool | None = None
+    sample_size: str | None = Field(default=None, max_length=32)
     keep: str | None = Field(default=None, max_length=32)  # marginal: the component kept
     # conditional: {name of the component fixed: its value}
     given: dict[str, str] | None = Field(default=None, max_length=4)
@@ -47,7 +52,7 @@ class MvnInput(BaseModel):
 class MvnCheck(BaseModel):
     """One independent numerical check a result had to pass."""
 
-    kind: Literal["normalisation", "moments", "marginal", "conditional", "affine"]
+    kind: Literal["normalisation", "moments", "marginal", "conditional", "affine", "iid_likelihood"]
     method: str
     points_checked: int = 0
     points_agreed: int = 0
@@ -68,6 +73,10 @@ class MvnResult(BaseModel):
     covariance_latex: list[list[str]] = Field(default_factory=list)
     density_text: str = ""
     density_latex: str = ""
+    likelihood_latex: str = ""
+    log_likelihood_latex: str = ""
+    likelihood_text: str = ""
+    log_likelihood_text: str = ""
     correlation_text: str = ""
     correlation_latex: str = ""
     # the model as read, so a follow-up can re-send exactly it

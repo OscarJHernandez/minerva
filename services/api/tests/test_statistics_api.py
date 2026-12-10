@@ -93,6 +93,33 @@ def test_the_gaussian_mle_is_derived_and_checked(authed: TestClient) -> None:
     assert items and items[0]["result"]["request"]["family"] == "normal"
 
 
+def test_normal_scale_posterior_api(authed: TestClient) -> None:
+    result = post(
+        authed,
+        STATISTICS,
+        family="normal",
+        parameters={"mu": "0"},
+        estimate=["sigma"],
+        data=["1", "3"],
+        iid=True,
+        action="posterior",
+        prior={
+            "family": "inverse_gamma",
+            "parametrization": "sqrt",
+            "parameters": {"alpha": "2", "beta": "3"},
+        },
+    )
+    assert result["status"] == "ok"
+    assert result["posterior"]["family"] == "sqrt_inverse_gamma"
+    assert result["posterior"]["parameter"] == "sigma"
+    assert result["posterior"]["parameters"] == {"alpha": "3", "beta": "8"}
+    assert result["posterior"]["support_latex"] == r"\sigma > 0"
+    assert (
+        result["posterior"]["density_latex"]
+        == r"\frac{512 \mathrm{e}^{- \frac{8}{\sigma^{2}}}}{\sigma^{7}}"
+    )
+
+
 def test_statistics_refusals_carry_an_enumerated_reason(authed: TestClient) -> None:
     cases = [
         (dict(family="normal", parameters={"mu": "0", "sigma": "-1"}, action="moments"), "parameter_invalid"),
@@ -207,3 +234,29 @@ def test_matrix_gradients_and_candidate_checks_over_the_api(authed: TestClient) 
         **{**base, "input": "logdet(X)", "matrices": [{"name": "X", "rows": 3}], "variable": "X"},
     )
     assert undeclared["reason"] == "invertibility_not_declared"
+
+
+def test_joint_normal_posterior_api(authed: TestClient) -> None:
+    result = post(
+        authed,
+        STATISTICS,
+        family="normal",
+        parametrization="variance",
+        estimate=["mu", "v"],
+        data=["1", "2", "4"],
+        iid=True,
+        action="posterior",
+        prior={
+            "family": "normal_inverse_gamma",
+            "parameters": {"m0": "0", "kappa0": "1", "alpha": "2", "beta": "3"},
+        },
+    )
+    assert result["status"] == "ok" and result["posterior"]["family"] == "normal_inverse_gamma"
+    assert result["posterior"]["parameters"] == {
+        "m": "7/4",
+        "kappa": "4",
+        "alpha": "7/2",
+        "beta": "59/8",
+    }
+    assert [row["parameter"] for row in result["posterior"]["marginals"]] == ["mu", "v", "sigma"]
+    assert all(row["density_latex"] for row in result["posterior"]["marginals"])

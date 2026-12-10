@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 from minerva_api.logging import ALLOWED_FIELDS
 
@@ -182,6 +183,7 @@ def test_differentiate_mixed_partial_and_assumptions(authed: TestClient) -> None
         },
     ).json()
     assert real["result_text"] == "sign(x)"
+    assert real["restrictions_latex"] == [r"x \neq 0"]
 
 
 def test_differentiate_validation(authed: TestClient) -> None:
@@ -838,12 +840,28 @@ def test_inspect_converts_only_when_parser_and_exclusions_agree(authed: TestClie
     assert authed.get("/v1/history").json() == []
 
 
-def test_continuation_carries_restrictions_and_blocks_integration(authed: TestClient) -> None:
+@pytest.mark.parametrize(
+    ("operation", "first_request"),
+    [
+        ("simplify", {"input": "(x**2-1)/(x-1)"}),
+        (
+            "differentiate",
+            {
+                "input": "(x+abs(x))/2",
+                "assumptions": {"x": ["real"]},
+                "variables": [{"name": "x"}],
+            },
+        ),
+    ],
+)
+def test_continuation_carries_restrictions_and_blocks_integration(
+    authed: TestClient, operation: str, first_request: dict[str, object]
+) -> None:
     derivation = authed.post("/v1/derivations").json()["id"]
     source = authed.post(
-        "/v1/compute/simplify",
+        f"/v1/compute/{operation}",
         json={
-            "input": "(x**2-1)/(x-1)",
+            **first_request,
             "format": "text",
             "derivation_id": derivation,
         },
@@ -852,6 +870,7 @@ def test_continuation_carries_restrictions_and_blocks_integration(authed: TestCl
     payload = {
         "input": source["result_text"],
         "format": "text",
+        "assumptions": first_request.get("assumptions", {}),
         "derivation_id": derivation,
         "parent_id": source["calculation_id"],
     }
@@ -861,7 +880,7 @@ def test_continuation_carries_restrictions_and_blocks_integration(authed: TestCl
         "/v1/compute/differentiate",
         json={
             **payload,
-            "variables": [{"name": "x", "order": 1}],
+            "variables": [{"name": "y", "order": 1}],
         },
     ).json()
     assert derivative["status"] == "ok"

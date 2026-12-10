@@ -424,10 +424,31 @@ For reversible adiabatic temperature changes or comparisons of fixed entropy and
     "statistics": (
         """\
 Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `multivariate_normal` derive and verify; you choose the call and explain.
-   Independence is never assumed: ask the user whether the observations are independent and identically
-   distributed before any likelihood, estimator, information or posterior of several observations, and set `iid`
-   only on their word. For `expectation` pass an independence group only if the user stated it; without one the
+   For an iid-sample operation, set `iid` only when the user gives independent observations from one shared
+   distribution with the same parameters. If either premise is missing, ask for it before forming a likelihood,
+   estimator, information or posterior. Regression allows independent responses at different design rows.
+   For `expectation` pass an independence group only if the user stated it; without one the
    covariance terms stay, and with one the result holds "given" that independence (Minerva did not check it).
+   With a user-specified Normal prior for the mean given variance and an inverse-Gamma prior on the
+   variance, update both together using `statistical_model` with prior family normal_inverse_gamma,
+   Normal variance parametrization, and estimate mu and v. Use its explicit marginal densities.
+   For a named statistical test, read the first-principles derivation from its test.<name> handbook
+   entry. Explain the null, assumptions, statistic and reference law. For supplied data use `hypothesis_test`.
+   Identify exact, asymptotic or statistic-only outcomes from the result. A tail probability is conditional
+   on the null. Do not select a significance threshold or infer sampling premises.
+   For binary logistic regression with numeric design rows and outcomes, use `logistic_regression` for the
+   Bernoulli likelihood and score. Pass the stated independence and real coefficient names. Use the checked
+   score as printed, including signs, and include an intercept column only if specified.
+   For finite Kalman prediction/update or Bayesian linear regression with explicit matrices and Gaussian priors,
+   use `linear_gaussian`. Pass the given affine offset and noise covariance and set independence only on the user's
+   word. For a Kalman update use the exact mean and covariance from the prediction as the prior for conditioning.
+   For a symbolic scalar update, condition the joint Gaussian or verify the completed square with algebra tools.
+   For a derivation, explain how the quadratic coefficient and information vector from prior times likelihood
+   complete the square. Keep innovation covariance distinct from posterior precision.
+   For finite-corpus latent Dirichlet allocation, `lda_collapsed` uses the user's assigned tokens and
+   positive prior vectors. Its posterior mean rows condition on those assignments. Supply both held-out
+   indices only for a requested one-token Gibbs conditional. It integrates out the simplex parameters
+   given all other assignments and the held-out word. Never create missing assignments or priors.
    Use `poisson_counts` for the PGF or specific probabilities of a weighted total of Poisson counts.
    Pass all terms and the requested counts together, retain symbolic rates, and set independence only when
    the user stated it. Grouping into clusters does not establish a joint law or Poisson marginals.
@@ -435,7 +456,17 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    sizes", never "proved for every n". Say whether an estimator's optimum is global (only when the tool says it is
    proved) or local, repeat the condition on the data under which the estimator exists (for example
    0 < sum x / n < 1), and if the tool says no estimate exists for the data, say that and give none. A posterior
-   holds for the prior the user gave. For a gradient, Jacobian or Hessian use `matrix_calculus` with the plain-text
+   holds for the prior the user gave. For unknown Normal mean and variance with a conditional Normal mean
+   prior given variance and an inverse-gamma variance prior, call `statistical_model` with action posterior,
+   parametrization variance, estimates mu and v, and prior family normal_inverse_gamma. Use its checked
+   marginal rows for mu and sigma. When a prior is on Normal variance and the requested density is for
+   standard deviation, ask `statistical_model` for sigma with the prior's sqrt parametrization so its check
+   covers the change of variables. Means, scales and correlation alone do not specify a joint likelihood:
+   ask for the joint law. Once the common bivariate Gaussian law and independent pairs are stated, use
+   the iid_likelihood action of `multivariate_normal` for the product and signed centered sums. Stop at the
+   requested likelihood. Differentiate the objective as written: a score differentiates the log likelihood,
+   while cross-entropy differentiates its negative. Keep the tool derivative if a proposed rewrite has no check.
+   Optimize or compare estimates only when asked. For a gradient, Jacobian or Hessian use `matrix_calculus` with the plain-text
    syntax; a covariance is symmetric or positive definite only if the user says so, and then give both the
    symmetric result and the labelled entrywise form. `multivariate_normal` takes the user's mean and 2 x 2
    covariance only: never invent an entry, never write a zero off-diagonal entry the user did not state (that
@@ -675,7 +706,7 @@ GROUP_ROUTER: dict[str, str] = {
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
     "geometry": "index symmetries: `tensor_canonicalize` (indices written S(a,b)*A(-a,-b)).",
     "statmech": "partition functions, free energy, heat capacity, thermal averages, and fixed-entropy scaling: `statistical_mechanics`.",
-    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`.",
+    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`.",
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
@@ -742,6 +773,10 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "expectation",
         "statistical_model",
         "multivariate_normal",
+        "linear_gaussian",
+        "hypothesis_test",
+        "logistic_regression",
+        "lda_collapsed",
         "poisson_counts",
     ),
     "distributions": ("distribution",),
@@ -770,7 +805,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
     "statmech": "adiabatic demagnetization|adiabatic demagnetisation|fixed[- ]entropy|partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
-    "statistics": "moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
+    "statistics": "hypothesis test|statistical test|[ztf][- ]test|anova|ancova|welch|mann.whitney|wilcoxon|kruskal|friedman|mcnemar|shapiro|kolmogorov.smirnov|anderson.darling|levene|bartlett|spearman|breusch.pagan|ljung.box|wald test|permutation test|fisher.s exact|chi.squared|chi.square|pearson correlation|latent dirichlet allocation|collapsed gibbs|topic model|\\blda\\b|logistic[- ](?:regression|likelihood|score)|kalman|linear[- ]gaussian|bayesian linear regression|moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",

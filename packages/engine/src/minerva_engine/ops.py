@@ -419,11 +419,38 @@ def op_statistical_model(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_lda_collapsed(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.lda import LdaInput, lda_collapsed
+
+    return lda_collapsed(LdaInput(**payload["input"])).model_dump(mode="json")
+
+
 def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.poisson_counts import PoissonCountsInput, poisson_counts
 
     result = poisson_counts(PoissonCountsInput(**payload["input"]), Limits(**payload["limits"]))
     return result.model_dump(mode="json")
+
+
+def op_hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
+    from .hypothesis.common import HypothesisInput
+    from .hypothesis.operation import hypothesis_test
+
+    return hypothesis_test(HypothesisInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_logistic_regression(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.logistic_regression import logistic_regression
+    from .stats.logistic_regression_models import LogisticRegressionInput
+
+    return logistic_regression(LogisticRegressionInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_linear_gaussian(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.linear_gaussian import linear_gaussian
+    from .stats.linear_gaussian_models import LinearGaussianInput
+
+    return linear_gaussian(LinearGaussianInput(**payload["input"])).model_dump(mode="json")
 
 
 def op_multivariate_normal(payload: dict[str, Any]) -> dict[str, Any]:
@@ -1127,7 +1154,11 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "sums": op_sums,
     "expectation": op_expectation,
     "statistical_model": op_statistical_model,
+    "lda_collapsed": op_lda_collapsed,
     "poisson_counts": op_poisson_counts,
+    "linear_gaussian": op_linear_gaussian,
+    "hypothesis_test": op_hypothesis_test,
+    "logistic_regression": op_logistic_regression,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
     "numeric": op_numeric,

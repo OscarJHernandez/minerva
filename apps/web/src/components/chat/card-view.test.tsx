@@ -1,19 +1,60 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Card } from "@/lib/chat-types";
+import type { EntrySummary } from "@/lib/types";
 import { okDerivative } from "@/test/fixtures";
 import { CardView } from "./card-view";
 
-const entries = (list: unknown[]): Card =>
-  ({
-    id: "c1",
-    tool: "search_handbook",
-    type: "entries",
-    title: "Handbook: curve of fastest descent",
-    data: { query: "curve of fastest descent", entries: list },
-  }) as unknown as Card;
+const entries = (list: EntrySummary[]): Card => ({
+  id: "c1",
+  tool: "search_handbook",
+  type: "entries",
+  title: "Handbook: curve of fastest descent",
+  data: { query: "curve of fastest descent", entries: list },
+});
+
+const handbookEntry: Extract<Card, { type: "entry" }>["data"] = {
+  id: "test.welch_t",
+  title: "Welch t test",
+  kind: "equation",
+  chapter: "math.probability",
+  statement_latex: "t=x",
+  validity: "Independent groups.",
+  verification: "stated",
+  reference: { source: "Welch", locator: "Section 2", url: "https://example.com" },
+  notes: "Match the first two moments of the estimated variance.",
+};
+
+const citation = (data: typeof handbookEntry): Card => ({
+  id: "direct",
+  type: "entry",
+  tool: "get_entry",
+  title: data.title,
+  data,
+});
+
+describe("CardView, direct handbook citation", () => {
+  it("shows the supplied notes with one formula and source", () => {
+    const { container } = render(<CardView card={citation(handbookEntry)} />);
+    expect(screen.getByRole("heading", { name: "Handbook notes" })).toBeVisible();
+    expect(screen.getByText(handbookEntry.notes!)).toBeVisible();
+    expect(screen.getAllByText("Source: Welch, Section 2")).toHaveLength(1);
+    expect(container.querySelectorAll(".katex-display")).toHaveLength(1);
+  });
+
+  it.each([undefined, "   "])("omits the heading when notes are %j", (notes) => {
+    render(<CardView card={citation({ ...handbookEntry, notes })} />);
+    expect(screen.queryByRole("heading", { name: "Handbook notes" })).not.toBeInTheDocument();
+  });
+});
 
 describe("CardView, handbook search", () => {
+  it("keeps search matches compact even when a result carries notes", () => {
+    render(<CardView card={entries([handbookEntry])} />);
+    expect(screen.getByRole("link", { name: handbookEntry.title })).toBeVisible();
+    expect(screen.queryByText(handbookEntry.notes!)).not.toBeInTheDocument();
+  });
+
   it("says in one line that nothing matched, with no empty card around it", () => {
     render(<CardView card={entries([])} />);
     const line = screen.getByLabelText("Handbook: curve of fastest descent");

@@ -182,3 +182,37 @@ _register(
         symbols=_symbols(("theta", _POS)),
     )
 )
+
+
+def _inverse_gamma_density(s: dict[str, sp.Expr], t: sp.Expr) -> sp.Expr:
+    alpha, beta = s["alpha"], s["beta"]
+    return beta**alpha * t ** (-alpha - 1) * sp.exp(-beta / t) / sp.gamma(alpha)
+
+
+def _sqrt_inverse_gamma_density(s: dict[str, sp.Expr], t: sp.Symbol) -> sp.Expr:
+    # v = t² is one-to-one on t > 0, with dv/dt = 2t.
+    return 2 * t * _inverse_gamma_density(s, t**2)
+
+
+# These families are supported for Bayesian updating. They are separate from the
+# likelihood registry, since the other statistical operations do not cover them.
+POSTERIOR_FAMILIES = {
+    **FAMILIES,
+    **{
+        name: Family(
+            id=name,
+            title=title,
+            parametrization={"default": (Param("alpha", "positive"), Param("beta", "positive"))},
+            discrete=False,
+            support=lambda s: (sp.Integer(0), sp.oo),
+            density=density,
+            support_open=(True, True),
+            symbols=_symbols(("alpha", _POS), ("beta", _POS)),
+            observation={"positive": True},
+        )
+        for name, title, density in (
+            ("inverse_gamma", "Inverse Gamma (shape and scale)", _inverse_gamma_density),
+            ("sqrt_inverse_gamma", "Square root of Inverse Gamma", _sqrt_inverse_gamma_density),
+        )
+    },
+}

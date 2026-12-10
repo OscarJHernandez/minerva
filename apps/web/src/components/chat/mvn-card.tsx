@@ -14,6 +14,9 @@ export const MVN_REASON_TEXT: Record<MvnReason, string> = {
     "The covariance matrix is singular, so the distribution has no density. Minerva does not use a pseudoinverse.",
   map_singular:
     "The linear map is singular: its image is a degenerate distribution without a density, which is not supported.",
+  independence_not_declared: "The likelihood needs independent pairs sharing the same joint model.",
+  sample_size_invalid: "Give a distinct positive sample-size symbol or a count from 1 to 64.",
+  sample_index_unavailable: "No unused single-letter sample index is available.",
   variables_missing: "The two components need names (for example x and y) for this operation.",
   index_invalid:
     "The component named is not one of the two components, or the value to condition on was not given for exactly one of them.",
@@ -25,6 +28,7 @@ export const MVN_REASON_TEXT: Record<MvnReason, string> = {
 
 const HEADING: Record<MvnResult["action"], string> = {
   density: "Density",
+  iid_likelihood: "Likelihood of independent pairs",
   moments: "Moments",
   marginal: "Marginal distribution",
   conditional: "Conditional distribution",
@@ -48,8 +52,8 @@ function checkText(c: MvnResult["checks"][number]): string {
 }
 
 /**
- * The bivariate Normal: the mean and covariance a result describes, its density or correlation, and how it
- * was checked. Everything drawn comes from the engine's result, which exists only if quadrature of the printed
+ * The bivariate Normal: the model parameters, requested quantities, and how they were checked.
+ * The card uses the engine's result, which exists only if the independent numerical check of the printed
  * answer agreed; the evidence is worded as numerical ("checked", never "proved"). A result that holds given a
  * condition the declared assumptions cannot decide says so above the result. A mean and covariance the user
  * never wrote are labelled as the assistant's.
@@ -160,6 +164,20 @@ export function MvnCard({
               <Formula latex={`f(${names}) = ${result.density_latex}`} display label="Density" />
             </div>
           )}
+          {result.likelihood_latex && (
+            <div className="overflow-x-auto">
+              <Formula latex={`L = ${result.likelihood_latex}`} display label="Likelihood" />
+            </div>
+          )}
+          {result.log_likelihood_latex && (
+            <div className="overflow-x-auto">
+              <Formula
+                latex={`\\log L = ${result.log_likelihood_latex}`}
+                display
+                label="Log likelihood"
+              />
+            </div>
+          )}
           {result.correlation_latex && (
             <div className="overflow-x-auto">
               <Formula latex={`\\rho = ${result.correlation_latex}`} display label="Correlation" />
@@ -170,7 +188,11 @@ export function MvnCard({
 
       {shown && (
         <div className="mt-3 text-xs text-muted" data-testid="checks">
-          <p>Checked numerically by quadrature of the printed result: evidence, not a proof.</p>
+          <p>
+            {result.action === "iid_likelihood"
+              ? result.message
+              : "Checked numerically by quadrature of the printed result: evidence, not a proof."}
+          </p>
           <ul className="mt-1 list-disc pl-5">
             {result.checks.map((c, i) => (
               <li key={`${i}-${c.kind}`} className={c.passed ? "" : "text-bad"}>

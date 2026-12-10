@@ -129,14 +129,14 @@ class StatModelArgs(BaseModel):
     iid: bool | None = Field(
         default=None,
         description="Set true ONLY if the USER said the observations are independent and identically "
-        "distributed. Never assume it: with several observations and no statement, the tool refuses "
-        "and you must ask.",
+        "distributed. Independence plus an explicitly shared distribution with the same parameters "
+        "states both premises. Never assume either premise. Ask if either is missing.",
     )
     estimate: list[str] = Field(
         default_factory=list,
         max_length=4,
         description="Parameters to estimate (mle), to differentiate by (score), whose information is "
-        "wanted (fisher_information) or to update (posterior: exactly one).",
+        "wanted (fisher_information) or to update (posterior: one, or mu and v with a normal_inverse_gamma prior).",
     )
     action: Literal[
         "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
@@ -149,7 +149,14 @@ class StatModelArgs(BaseModel):
     prior: dict[str, Any] | None = Field(
         default=None,
         description='Only the USER\'s prior: {"family": "beta", "parameters": {"alpha": "1", "beta": "1"}}. '
-        "Never choose a prior. The result holds for the prior given.",
+        "Never choose a prior. The result holds for the prior given. An inverse_gamma prior takes "
+        "alpha (shape) and beta (scale in exp(-beta/v)). For a Normal variance v, use normal "
+        'parametrization "variance" and estimate v. If the user gave that prior on variance and '
+        'wants the posterior of standard deviation sigma, use normal parametrization "sd", estimate '
+        'sigma, and set parametrization "sqrt" inside the prior to apply the square-root transformation. '
+        "For a joint prior mu|v ~ Normal(m0, variance v/kappa0) and v ~ inverse-gamma(alpha, beta), "
+        "use prior family normal_inverse_gamma with m0, kappa0, alpha, beta, normal parametrization "
+        '"variance", estimate ["mu","v"], and concrete data. It returns checked marginals of mu, v and sigma.',
     )
     data: list[str] | None = Field(
         default=None,
@@ -393,6 +400,40 @@ def _statistical_output(
                 + ", ".join(f"{k} = ${v}$" for k, v in result.posterior.parameters_latex.items())
             )
             formulas.extend(result.posterior.parameters_latex.values())
+            if result.posterior.family == "normal_inverse_gamma":
+                lines.append(
+                    "- in the joint posterior, v follows the displayed inverse-gamma marginal and "
+                    "mu given v is Normal with updated mean m and variance v/kappa"
+                )
+            for marginal in result.posterior.marginals:
+                params = ", ".join(
+                    f"{key} = ${value}$" for key, value in marginal.parameters_latex.items()
+                )
+                lines.append(
+                    f"- marginal posterior of {marginal.parameter} is {marginal.family} ({params}); "
+                    f"normalized density ${marginal.density_latex}$ on ${marginal.support_latex}$"
+                )
+                formulas.extend([marginal.density_latex, *marginal.parameters_latex.values()])
+            endpoint = result.posterior.right_limit_at_zero_latex or next(
+                (
+                    m.right_limit_at_zero_latex
+                    for m in result.posterior.marginals
+                    if m.parameter == "sigma"
+                ),
+                None,
+            )
+            if endpoint:
+                lines.append(
+                    f"- exact density limit: ${endpoint}$. The density tends to zero as sigma approaches 0 from above."
+                )
+                formulas.append(endpoint)
+            if result.posterior.density_latex and result.posterior.support_latex:
+                lines.append(
+                    f"- normalized posterior density of {result.posterior.parameter} is "
+                    f"${result.posterior.density_latex}$ for ${result.posterior.support_latex}$, "
+                    "and zero elsewhere"
+                )
+                formulas.append(result.posterior.density_latex)
         lines.extend(_lines_for_checks(result))
         lines.extend(_conditions(result))
         if premises:
@@ -404,7 +445,10 @@ def _statistical_output(
     else:
         head += f"; result=none (reason={result.reason or result.status.value}); {result.message}"
         if result.reason == "independence_not_declared" and tool == "statistical_model":
-            head += ". Ask the user whether the observations are independent and identically distributed"
+            head += (
+                ". If the user already gave independent observations from one distribution with shared "
+                "parameters, retry with iid=true. Ask the user for any premise that is still missing."
+            )
         if result.reason == "candidate_inadmissible":
             head += ". Do not invent an estimate; explain that no maximum-likelihood estimate exists for these data"
     formulas.extend(s.after_latex for s in result.steps)

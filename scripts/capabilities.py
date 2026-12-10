@@ -1571,7 +1571,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.field_quantization import FieldQuantizationInput
     from minerva_engine.free_field_kernel import FreeFieldKernelInput
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
+    from minerva_engine.hypothesis.common import HypothesisInput
     from minerva_engine.spacetime import SpacetimeInput
+    from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
+    from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
     from minerva_engine.stochastic_process import StochasticProcessInput
 
     request = spec["request"]
@@ -1583,6 +1586,12 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.free_field_kernel(FreeFieldKernelInput(**request))
     elif spec["op"] == "gaussian_functional":
         report = engine.gaussian_functional(GaussianFunctionalInput(**request))
+    elif spec["op"] == "linear_gaussian":
+        report = engine.linear_gaussian(LinearGaussianInput(**request))
+    elif spec["op"] == "hypothesis_test":
+        report = engine.hypothesis_test(HypothesisInput(**request))
+    elif spec["op"] == "logistic_regression":
+        report = engine.logistic_regression(LogisticRegressionInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -2212,6 +2221,58 @@ def run_poisson_counts(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) 
     return _example(spec, report.status.value, inputs, outputs, checks, notes)
 
 
+def run_lda(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    from minerva_engine.stats.lda import LdaInput
+
+    request = LdaInput(**spec["request"])
+    result = engine.lda_collapsed(request)
+    if result.status.value != "ok":
+        raise ValueError(f"{spec['id']}: {result.status.value}, {result.message}")
+    inputs = [{"label": "Assigned corpus and priors", "source": json.dumps(spec["request"])}]
+    outputs = [
+        {
+            "label": "Document-topic Dirichlet parameters",
+            "latex": _matrix_latex(result.document_topic_parameters),
+        },
+        {
+            "label": "Topic-word Dirichlet parameters",
+            "latex": _matrix_latex(result.topic_word_parameters),
+        },
+        {
+            "label": "Mean topic probabilities by document",
+            "latex": _matrix_latex(result.document_topic_means),
+        },
+        {
+            "label": "Mean word probabilities by topic",
+            "latex": _matrix_latex(result.topic_word_means),
+        },
+    ]
+    if result.next_word_probabilities:
+        outputs.append(
+            {
+                "label": "Next-word probabilities in vocabulary order",
+                "latex": _matrix_latex([result.next_word_probabilities]),
+            }
+        )
+    if result.held_out_topic_probabilities:
+        outputs.append(
+            {
+                "label": "Unnormalized topic weights",
+                "latex": _matrix_latex([result.held_out_topic_weights]),
+            }
+        )
+        outputs.append(
+            {
+                "label": "Topic probabilities for the held-out token",
+                "latex": _matrix_latex([result.held_out_topic_probabilities]),
+            }
+        )
+    return _example(
+        spec, result.status.value, inputs, outputs, result.verification, [result.message]
+    )
+
+
 def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = StatModelInput(
@@ -2251,9 +2312,10 @@ def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         inputs.append({"label": "Data", "source": ", ".join(spec["data"])})
     if spec.get("prior"):
         pr = spec["prior"]
+        on_variance = pr["family"] == "inverse_gamma" and pr.get("parametrization") == "sqrt"
         inputs.append(
             {
-                "label": "Prior (yours)",
+                "label": "Prior on the variance (yours)" if on_variance else "Prior (yours)",
                 "source": f"{pr['family']}({', '.join(f'{k} = {v}' for k, v in pr['parameters'].items())})",
             }
         )
@@ -2289,6 +2351,20 @@ def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
                     ),
                 }
             )
+            if r.posterior.density_latex and r.posterior.support_latex:
+                outputs.append(
+                    {
+                        "label": "Normalized posterior density",
+                        "latex": rf"{r.posterior.density_latex},\quad {r.posterior.support_latex}",
+                    }
+                )
+            for marginal in r.posterior.marginals:
+                outputs.append(
+                    {
+                        "label": f"Marginal density of {marginal.parameter}",
+                        "latex": rf"{marginal.density_latex},\quad {marginal.support_latex}",
+                    }
+                )
         checks += [f"{c.method}: {c.points_agreed} of {c.points_checked}" for c in r.checks]
         if r.premises:
             notes.append("Holds given: " + "; ".join(r.premises) + ".")
@@ -2440,6 +2516,8 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
             covariance=spec["covariance"],
             variables=spec.get("variables"),
             action=spec["action"],
+            iid=spec.get("iid"),
+            sample_size=spec.get("sample_size"),
             keep=spec.get("keep"),
             given=spec.get("given"),
             matrix=spec.get("matrix"),
@@ -2452,6 +2530,13 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
         {"label": "Covariance", "source": "; ".join(", ".join(row) for row in spec["covariance"])},
         {"label": "Action", "source": spec["action"]},
     ]
+    if spec.get("iid"):
+        inputs.append(
+            {
+                "label": "Sample",
+                "source": f"{spec['sample_size']} independent pairs sharing the given model",
+            }
+        )
     if spec.get("keep"):
         inputs.append({"label": "Component kept", "source": spec["keep"]})
     if spec.get("given"):
@@ -2476,6 +2561,13 @@ def run_mvn(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str
         outputs.append({"label": "Covariance", "latex": _matrix_latex(r.covariance_latex)})
         if r.density_latex:
             outputs.append({"label": "Density", "latex": r.density_latex})
+        if r.likelihood_latex:
+            outputs.extend(
+                [
+                    {"label": "Likelihood", "latex": r.likelihood_latex},
+                    {"label": "Log likelihood", "latex": r.log_likelihood_latex},
+                ]
+            )
         if r.correlation_latex:
             outputs.append({"label": "Correlation", "latex": r.correlation_latex})
         checks += [f"{c.method}: {c.points_agreed} of {c.points_checked}" for c in r.checks]
@@ -2803,6 +2895,10 @@ RUNNERS = {
     "expectation": run_expectation,
     "statistics": run_statistics,
     "poisson_counts": run_poisson_counts,
+    "lda_collapsed": run_lda,
+    "linear_gaussian": run_field_tool,
+    "hypothesis_test": run_field_tool,
+    "logistic_regression": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
     "numeric": run_numeric,

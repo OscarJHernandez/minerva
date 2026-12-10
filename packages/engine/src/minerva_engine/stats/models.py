@@ -174,11 +174,28 @@ class Estimate(BaseModel):
     admissible_if: list[Condition] = Field(default_factory=list)
 
 
+class PosteriorMarginal(BaseModel):
+    parameter: str
+    family: str
+    parameters: dict[str, str]
+    parameters_latex: dict[str, str]
+    density_text: str
+    density_latex: str
+    support_latex: str
+    right_limit_at_zero_latex: str | None = None
+
+
 class PosteriorOut(BaseModel):
     family: str
+    parameter: str | None = None
+    density_latex: str | None = None
+    density_text: str | None = None
+    support_latex: str | None = None
+    right_limit_at_zero_latex: str | None = None
     parameters: dict[str, str] = Field(default_factory=dict)
     parameters_latex: dict[str, str] = Field(default_factory=dict)
     dropped_factors_latex: list[str] = Field(default_factory=list)
+    marginals: list[PosteriorMarginal] = Field(default_factory=list)
 
 
 class StatModelResult(BaseModel):
