@@ -21,6 +21,7 @@ from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
+from .hypothesis.common import HypothesisInput, HypothesisResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
 from .inequality_check import DomainInterval, InequalityResult
@@ -373,6 +374,22 @@ class Engine:
             )
         result = StatModelResult(**outcome.value)
         result.duration_ms = ms
+        return result
+
+    def hypothesis_test(self, request: HypothesisInput) -> HypothesisResult:
+        """Derive a finite test statistic and check it against an independent reference."""
+        outcome, ms = self._run("hypothesis_test", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return HypothesisResult(
+                test=request.test,
+                status=status,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=int(ms),
+            )
+        result = HypothesisResult(**outcome.value)
+        result.duration_ms = int(ms)
         return result
 
     def logistic_regression(self, request: LogisticRegressionInput) -> LogisticRegressionResult:

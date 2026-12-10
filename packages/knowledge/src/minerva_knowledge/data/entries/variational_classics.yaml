@@ -75,7 +75,7 @@
   validity: "h > 0."
   statement_latex: '\int_0^{h}\frac{dy}{\sqrt{y}\,\sqrt{h-y}}=\pi'
   check: {kind: integral, integrand: "1/(sqrt(y)*sqrt(h - y))", variable: y, lower: "0", upper: "h", result: "pi", params: {h: {min: 0.5, max: 4.0}}}
-  keywords: [abel, abel kernel, beta function, inversion, integrable singularity, B(1/2, 1/2), arcsine]
+  keywords: [abel, abel kernel, beta function, inversion, integrable singularity, B(1/2, 1/2), arcsine, order one-half endpoint singularity]
   notes: "Both ends are integrable singularities of order one half; the value is B(1/2, 1/2) = pi, independent of h."
 - id: method.integral.abel_equation
   title: Abel integral equation and its inversion

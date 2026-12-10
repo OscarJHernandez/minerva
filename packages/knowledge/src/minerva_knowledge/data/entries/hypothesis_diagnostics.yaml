@@ -1,0 +1,45 @@
+# Original explanations of cited statistical results. The engine checks finite examples separately.
+- id: test.likelihood_ratio
+  title: Likelihood ratio test for nested models
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'G^2=2\{\ell(\hat\theta)-\ell(\hat\theta_0)\}\ \xrightarrow[H_0]{d}\ \chi^2_r'
+  validity: "The null model is nested in an identifiable regular alternative. The true parameter is an interior point, the information is nonsingular and the null imposes r independent smooth restrictions. The chi-squared calibration is asymptotic."
+  notes: "Start with the same observations and likelihood under both models. Maximize first subject to the null restrictions and then freely. Their likelihood ratio is at most one. Taking minus twice its logarithm gives the improvement in fit shown above. Locally the log likelihood is quadratic in the score and information; maximizing removes r constrained score directions. Under the null these standardized directions approach independent standard Normals, so their squared length approaches chi-squared with r degrees of freedom. Use the upper tail. For binomial data the unrestricted fit is k/n, and each count contributes twice its count times the logarithm of its observed-to-expected ratio. A boundary, unidentified parameter or choice among nonnested models needs a different calibration."
+  keywords: [likelihood ratio test, Wilks theorem, nested models, binomial deviance, restricted likelihood]
+  reference: {source: "S. S. Wilks, The Large-Sample Distribution of the Likelihood Ratio for Testing Composite Hypotheses (1938)", locator: "Annals of Mathematical Statistics 9, 60–62", url: "https://doi.org/10.1214/aoms/1177732360"}
+- id: test.wald
+  title: Wald test from the sampling distribution of an unrestricted estimator
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'W=g(\hat\theta)^\top[Dg(\hat\theta)\,\widehat{\mathrm{Cov}}(\hat\theta)\,Dg(\hat\theta)^\top]^{-1}g(\hat\theta)\ \xrightarrow[H_0]{d}\ \chi^2_r'
+  validity: "Test g(theta)=0 with r locally independent, differentiable restrictions. The unrestricted estimator is asymptotically Normal with a consistently estimated covariance, and the covariance of the restrictions is nonsingular."
+  notes: "Begin with the estimator’s sampling distribution. Linearize the restrictions at the true parameter to obtain the covariance of their displacement by the delta method. Whiten that displacement by the inverse square root of its covariance. Its coordinates are asymptotically standard Normal under the null; their squared length gives W and an upper chi-squared tail. For one binomial proportion use the fitted sampling variance p-hat times (1 minus p-hat) divided by n. Its square root is zero at a boundary fit, where this finite implementation declines the test. Nonlinear reparametrizations can change finite-sample Wald results."
+  keywords: [Wald test, Wald statistic, delta method, fitted information, binomial proportion]
+  reference: {source: "A. Wald, Tests of Statistical Hypotheses Concerning Several Parameters When the Number of Observations is Large (1943)", locator: "Transactions of the American Mathematical Society 54, 426–482", url: "https://doi.org/10.1090/S0002-9947-1943-0012401-3"}
+- id: test.breusch_pagan
+  title: Breusch–Pagan score test for heteroscedasticity
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'f_i=e_i^2/\hat\sigma^2,\quad \hat\sigma^2=n^{-1}\sum_i e_i^2,\qquad LM=\tfrac12\sum_i(\hat f_i-1)^2\ \xrightarrow[H_0]{d}\ \chi^2_q'
+  validity: "Original Gaussian score test. Use independent Normal errors and a correctly specified mean regression with an intercept. The q specified variance regressors have full rank after centering. The reference law is asymptotic."
+  notes: "Fit the mean model under constant variance to obtain residuals and the null variance estimate. Model local log variance by an intercept plus Z times a slope. Differentiating the Gaussian log likelihood at slope zero gives one half the centered predictors transposed times (f minus 1). Under a Gaussian null the variance of a squared standard Normal is two, so the efficient information is one half the centered predictor cross-product. The score quadratic therefore equals half the squared length of the projection of (f minus 1) onto those predictors. Equivalently regress f on an intercept and Z, obtaining the fitted values above. Large values depart from constant variance. The studentized Koenker variant uses a different normalization."
+  keywords: [Breusch Pagan test, heteroscedasticity, heteroskedasticity, variance score test, auxiliary regression]
+  reference: {source: "T. S. Breusch and A. R. Pagan, A Simple Test for Heteroscedasticity and Random Coefficient Variation (1979)", locator: "Econometrica 47, 1287–1294", url: "https://doi.org/10.2307/1911963"}
+- id: test.ljung_box
+  title: Ljung–Box portmanteau test for serial correlation
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'Q=n(n+2)\sum_{k=1}^{h}\frac{\hat r_k^2}{n-k}\ \xrightarrow[H_0]{d}\ \chi^2_{h-d}'
+  validity: "An ordered series or residual sequence under a white-noise null with suitable moment and regularity conditions. Choose the maximum lag h in advance. For raw data d=0; the usual fitted ARMA residual approximation uses d=p+q, with h>d. This is a joint test through lag h."
+  notes: "Center the series and divide each lagged cross-product sum by the total centered sum of squares to get its sample autocorrelation. Under white noise these autocorrelations are near zero with an asymptotically Gaussian joint law. A sum of their squared standardized values detects departures in either direction. The finite-sample Ljung–Box weighting uses n(n+2)/(n-k) for lag k instead of the Box–Pierce factor n; only n-k pairs enter that lag. Compare the resulting Q to the upper chi-squared tail. Estimating ARMA terms consumes approximately d autocorrelation degrees of freedom. Rejection indicates serial dependence at one or more tested lags and does not identify a particular lag."
+  keywords: [Ljung Box test, portmanteau, joint autocorrelation, residual diagnostics, lagged correlations]
+  reference: {source: "G. M. Ljung and G. E. P. Box, On a Measure of Lack of Fit in Time Series Models (1978)", locator: "Biometrika 65, 297–303", url: "https://doi.org/10.1093/biomet/65.2.297"}

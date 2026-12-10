@@ -39,6 +39,7 @@ from .distributions.models import (
 from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from .expansion import ExpansionReport
 from .geometry import GeometryInput, GeometryResult
+from .hypothesis.common import HypothesisInput, HypothesisResult
 from .independence import IndependenceReport, Relation
 from .indexed.models import InstanceVerification, SumsInput, SumsResult, SumStep
 from .integral_transform import (
@@ -167,6 +168,8 @@ __all__ = [
     "FormulaReading",
     "GeometryInput",
     "GeometryResult",
+    "HypothesisInput",
+    "HypothesisResult",
     "IdentitiesResult",
     "IndependenceReport",
     "InstanceVerification",

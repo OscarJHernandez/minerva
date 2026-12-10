@@ -1,0 +1,140 @@
+- id: test.shapiro_wilk
+  title: Shapiro–Wilk normality test from the Normal order statistics
+  kind: theorem
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'W=\frac{(a^\top x_{(\cdot)})^2}{\sum_{i=1}^{n}(x_i-\bar x)^2},\qquad a=\frac{V^{-1}m}{\lVert V^{-1}m\rVert_2}'
+  validity: >-
+    The null is that the observations are iid Normal with unknown location and positive scale.
+    Sort at least three observations, and use the mean vector m and covariance V of the ordered
+    standard Normal sample of the same size. A constant sample has a zero denominator. Rounded or
+    tied values need a measurement model for the continuous calibration. Small W is the rejection tail.
+  notes: >-
+    The ordered sample has mean mu times the all-ones vector plus sigma times m, and covariance sigma² V.
+    Normal-order reversal makes m antisymmetric and V invariant under reversal. The generalized least-squares
+    slope therefore uses the direction V⁻¹m and is orthogonal to the location vector. Normalizing that direction
+    makes W the squared fraction of centered sample variation in the Normal-order direction. For n=3 the
+    reversal-odd subspace is one-dimensional, so a=(-1,0,1)/sqrt(2). Under the Normal null the centered
+    direction is isotropic in a two-dimensional plane. Sorting restricts that direction to a sector of angle
+    pi/3, and W=cos²(theta) where theta is the angle from its bisector, uniform on [-pi/6,pi/6]. Thus
+    P(W≤w)=1-(6/pi) arccos(sqrt(w)) on [3/4,1], with no free degrees of freedom in this exact formula.
+    For larger samples Royston approximates expected ranks by Normal quantiles at (i-3/8)/(n+1/4),
+    adjusts the outer coefficients by polynomial regressions in 1/sqrt(n), and rescales the inner
+    coefficients to unit norm. Royston AS R94 calibrates Y=log(1-W) by a Normal approximation. For 4≤n≤11
+    it replaces Y by -log(0.459n-2.273-Y) and uses polynomial fits in n for its mean and log scale. For n≥12
+    it keeps Y and uses fits in log(n). The p-value is the upper Normal tail after this rescaling. This is
+    an approximation at finite n, unlike the exact n=3 law. Minerva omits the p-value if the small-sample
+    transform falls outside its domain. The coefficient approximation is described in Statistics and Computing
+    2, 117–119 (1992), doi:10.1007/BF01891203, and the calibration in Applied Statistics 44, 547–551 (1995),
+    doi:10.2307/2986146.
+  tags: [hypothesis tests, normality, order statistics, W statistic]
+  keywords: [Shapiro Wilk W test, Shapiro-Wilk normality, Royston coefficients, Normal order scores, exact lower tail]
+  reference: {source: "Shapiro and Wilk, Biometrika 52 (1965), 591–611", locator: "§2 and §3, W statistic and size-three null distribution", url: "https://doi.org/10.1093/biomet/52.3-4.591"}
+
+- id: test.kolmogorov_smirnov
+  title: One-sample two-sided Kolmogorov–Smirnov test for a fixed continuous distribution
+  kind: theorem
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'D_n=\max\!\left\{\max_i\left(\frac{i}{n}-F_0(x_{(i)})\right),\max_i\left(F_0(x_{(i)})-\frac{i-1}{n}\right)\right\}'
+  validity: >-
+    The null is iid observations from the specified continuous CDF F₀. Its parameters are fixed before
+    observing the sample. Tied or discrete data and fitting parameters to the same observations require a
+    different calibration. The implemented null CDF is Uniform(0,1) or standard Normal. Minerva refuses
+    standard Normal inputs whose probability transforms round to an endpoint or collapse to equal values.
+  notes: >-
+    Under the null u_i=F₀(x_(i)) are sorted iid uniforms. In uniform coordinates the empirical CDF is
+    constant between observations and jumps from (i-1)/n to i/n at u_i. Its distance from the linear
+    null CDF is maximal at one of the one-sided limits of a jump, giving the two maxima. For finite n,
+    the null event D_n≤d restricts the ordered uniforms to i/n-d≤u_i≤(i-1)/n+d; its probability is n!
+    times the volume of that constrained ordered simplex. The Durbin matrix evaluates this volume. For
+    d≥1/2 the two upper-tail events are disjoint up to events of probability zero, so the two-sided tail is
+    twice the one-sided Smirnov tail exactly. The implementation evaluates the exact finite law for
+    n≤64 in its central range, and uses the Miller approximation (twice the one-sided tail) when nD_n²>4
+    but D_n<1/2. For larger samples away from the disjoint tail, sqrt(n)D_n converges in law to the supremum of the absolute Brownian bridge, with upper tail
+    2 sum from k=1 to infinity of (-1)^(k-1) exp(-2 k² z²). The limiting law is an approximation at finite n.
+  tags: [hypothesis tests, goodness of fit, empirical CDF, Kolmogorov statistic]
+  keywords: [one sample Kolmogorov Smirnov test, KS distance, fixed continuous null, Durbin matrix, ECDF jump]
+  reference: {source: "Marsaglia, Tsang and Wang, Journal of Statistical Software 8(18) (2003)", locator: "§1–§3, two-sided statistic, finite Durbin matrix and limiting distribution", url: "https://doi.org/10.18637/jss.v008.i18"}
+
+- id: test.anderson_darling
+  title: Anderson–Darling goodness of fit for a fixed continuous distribution
+  kind: theorem
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'A^2=n\int_0^1\frac{(G_n(u)-u)^2}{u(1-u)}\,du=-n-\frac1n\sum_{i=1}^{n}(2i-1)\left[\log u_i+\log(1-u_{n+1-i})\right]'
+  validity: >-
+    The null sample is iid from a fully specified continuous CDF F₀ and u_i=F₀(x_(i)) are its sorted
+    probability transforms. The implementation takes Uniform(0,1) or standard Normal and requires all
+    transformed values to be distinct and strictly inside (0,1). Endpoints make a tail logarithm diverge.
+    Fitting parameters or observing tied, rounded, or discrete data requires a different calibration.
+  notes: >-
+    The Brownian bridge at u has variance u(1-u), so dividing the squared empirical CDF difference by
+    that weight emphasizes tail departures. On an interval between ordered observations G_n(u)=c=k/n,
+    and partial fractions turn the integrand into c²/u+(1-c)²/(1-u)-1. Integrate each interval and collect
+    the two logarithms at each jump; adjacent squared heights differ by (2i-1)/n², which gives the formula.
+    Large A² favors departure from the null. For n=1, A²=-1-log[u(1-u)] and solving the corresponding
+    quadratic inequality gives the exact upper tail 1-sqrt(1-4 exp(-1-A²)). For larger samples the limiting
+    null law is the integral of a squared Brownian bridge divided by u(1-u). Minerva evaluates that limiting
+    upper tail by quadrature in its checked range, A²≤12, without a finite-sample correction. Outside that
+    range the statistic is available without a calibrated p-value. No fitted-distribution critical values
+    or degrees of freedom are used.
+  tags: [hypothesis tests, goodness of fit, empirical CDF, tails]
+  keywords: [Anderson Darling test, AD goodness of fit, fixed distribution, probability transform, weighted empirical CDF]
+  reference: {source: "Marsaglia and Marsaglia, Journal of Statistical Software 9(2) (2004)", locator: "pp. 1–3, finite and limiting laws", url: "https://doi.org/10.18637/jss.v009.i02"}
+
+- id: test.chi_squared
+  title: Pearson chi-squared goodness-of-fit and independence tests
+  kind: theorem
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'X^2=\sum_j\frac{(O_j-E_j)^2}{E_j},\qquad E_j=Np_j\quad\text{or}\quad E_{ij}=\frac{R_iC_j}{N}'
+  validity: >-
+    The goodness-of-fit null has iid categorical observations and fixed positive category probabilities
+    summing to one. The independence null has iid observations classified into the cells of a contingency
+    table and the joint probabilities factor into row and column margins. Counts are nonnegative integers.
+    Minerva requires every expected count at least five for the chi-square approximation and excludes zero
+    marginal totals, structural zeros and estimated parameters in the goodness-of-fit variant.
+  notes: >-
+    With fixed probabilities p, the multinomial covariance after dividing residuals by sqrt(N p_j) is
+    I-ssᵀ with s_j=sqrt(p_j). The observed and expected counts share a fixed total, so the residual projection
+    is on a k-1 dimensional subspace. By the multinomial central limit theorem its squared norm has an
+    asymptotic chi-square law with k-1 degrees of freedom. In a table the null maximum-likelihood fit
+    uses the observed row and column proportions and gives R_i C_j/N. The standardized residual projection
+    now also removes r-1 row and c-1 column nuisance directions from the rc-1 dimensional space, leaving
+    (r-1)(c-1) degrees of freedom. The p-value is the upper tail. This is a large-sample approximation and
+    does not use a continuity correction or exact conditional table law.
+  tags: [hypothesis tests, chi square, contingency tables, categorical data]
+  keywords: [Pearson chi square test, chi squared goodness of fit, contingency table independence, expected counts, chi-square degrees of freedom]
+  reference: {source: "Pearson (1900), Philosophical Magazine 50, 157–175; SciPy Reference Guide", locator: "Pearson, pp. 157–165; scipy.stats.chi2_contingency, Notes", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2_contingency.html"}
+
+- id: test.pearson
+  title: Pearson correlation test for zero population correlation
+  kind: theorem
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  statement_latex: 'r=\frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}},\qquad T=r\sqrt{\frac{n-2}{1-r^2}},\qquad T\mid H_0\sim t_{n-2}'
+  validity: >-
+    At least three iid matched pairs are required, with nonzero variance in each coordinate and a
+    bivariate Normal joint distribution for the exact calibration. The null is zero population Pearson
+    correlation. Numeric ties need no rank correction, but substantial rounding or discreteness calls
+    the continuous Normal model into question. A constant column makes r undefined. Perfect sample
+    collinearity gives the limiting infinite absolute t value and has probability zero under this null.
+    Minerva refuses that degenerate case rather than returning a floating-point zero tail.
+  notes: >-
+    Center both columns and write S_uv as the sum of centered cross-products. Conditional on the first
+    column, the bivariate Normal null is a Gaussian regression with an intercept and zero slope. The
+    least-squares slope is S_xy/S_xx and its residual sum of squares is S_yy-S_xy²/S_xx=S_yy(1-r²).
+    The two fitted coefficients leave n-2 residual degrees of freedom. Orthogonal Gaussian projections
+    make the standardized slope and the scaled residual sum of squares independent Normal and chi-square
+    variables, so dividing their scales gives the Student t statistic. The p-value is twice the upper tail
+    beyond |T|. Equivalently, (r+1)/2 has a symmetric Beta law with both shapes (n-2)/2. Zero correlation
+    need not mean independence in a non-Normal population, and the exact t law requires the stated model.
+  tags: [hypothesis tests, Pearson correlation, paired samples, regression]
+  keywords: [Pearson product moment correlation test, zero correlation, Student t test correlation, exact beta law, paired observations]
+  reference: {source: "Fisher, Biometrika 10 (1915), 507–521", locator: "Exact sampling distribution, zero-correlation case", url: "https://doi.org/10.1093/biomet/10.4.507"}

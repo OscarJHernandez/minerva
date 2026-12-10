@@ -1,0 +1,109 @@
+# Original derivations and calibration conventions. Concrete data are checked by hypothesis_test.
+- id: test.mann_whitney
+  title: Mann–Whitney U test and the rank-sum null law
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'U_1=R_1-\frac{n_1(n_1+1)}2,\quad U_2=n_1n_2-U_1,\quad \mathbb E_0 U_1=n_1n_2/2'
+  validity: "Two independent samples with at least two observations each, exchangeable on pooling under the null of equal distributions. A location or median interpretation needs further shape assumptions. Use midranks for ties."
+  notes: "Sort the pooled observations and sum the first sample's ranks to obtain R1. The ranks from comparisons inside that sample contribute 1+...+n1, so subtracting this leaves the number of cross-sample wins with half a win per tie. Exchangeable group labels allocate n1 indices uniformly among N. Count assignments with absolute distance from n1*n2/2 at least the observed distance. When enumeration is too large, the rank-sum variance under sampling without replacement yields n1*n2*(N+1-sum(t^3-t)/(N*(N-1)))/12; a half-unit continuity correction moves the tail cutoff toward the mean. All-tied data give p=1 for the exact null and cannot be standardized."
+  keywords: [mann whitney, Mann Whitney U, Wilcoxon rank sum, independent ranks, rank sum test, ties, continuity correction]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.mannwhitneyu, Notes and Examples", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html"}
+- id: test.wilcoxon
+  title: Wilcoxon signed-rank test from paired differences
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'W^+=\sum_{d_i>0}R_i,\quad W^-=\sum_{d_i<0}R_i,\quad T=\min(W^+,W^-),\quad \mathrm{Var}_0(W^+)=\frac14\sum_i R_i^2'
+  validity: "Independent paired differences symmetric about the hypothesized shift under the null. Center by subtracting that shift, with zero used when none is specified. The Wilcox convention drops zero differences before ranking and averages ranks of tied absolute values. All-zero differences leave no statistic."
+  notes: "Subtract within each pair, discard zero differences and rank the magnitudes. Conditional on the retained magnitudes, symmetry and independence make the signs independent fair choices. Enumerate these signs and compare the absolute signed-rank sum W+ minus W- with its observed magnitude. For larger samples each positive-rank contribution is its rank times a Bernoulli half variable. Summing these means and variances gives the centered, tie-adjusted normal approximation, with no continuity correction in this convention."
+  keywords: [wilcoxon signed rank, paired differences, signed rank test, sign permutations, zeros, midranks]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.wilcoxon, zero_method and Notes", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html"}
+- id: test.kruskal_wallis
+  title: Kruskal–Wallis statistic as dispersion of pooled ranks
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'C=1-\frac{\sum_t(t^3-t)}{N^3-N},\qquad H=C^{-1}\left[\frac{12}{N(N+1)}\sum_j\frac{R_j^2}{n_j}-3(N+1)\right]'
+  validity: "Independent groups exchangeable upon pooling under the null of identical distributions. A median-only interpretation needs common shapes. At least two observations per group, at least two groups, and positive pooled rank variance are required."
+  notes: "Compare each group's mean rank with the pooled mean (N+1)/2, weighting squared differences by group size. Expanding those squares gives the bracketed statistic after division by the untied rank variance and the conventional normalization. Midranks reduce the pooled variance by C, where each t is a tied run length. An exact null permutes fixed group labels and counts the upper tail. The large-sample approximation uses chi-square with k-1 degrees of freedom for k groups and is unreliable with very small groups."
+  keywords: [kruskal wallis, kruskal wallis H, independent groups, nonparametric analysis of variance, pooled ranks, tie adjustment]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.kruskal, Notes; scipy.stats.tiecorrect", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html"}
+- id: test.friedman
+  title: Friedman test from within-block ranks
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'C=1-\frac{\sum_{i,t}(t^3-t)}{b(k^3-k)},\qquad Q=C^{-1}\left[\frac{12}{bk(k+1)}\sum_j R_j^2-3b(k+1)\right]'
+  validity: "Independent complete blocks with one observation for each of k at least three treatments. Under the null the treatment labels are exchangeable within each block. Midrank ties within blocks. Reject when the tie correction is zero."
+  notes: "Rank treatments separately inside each block, so differences in measurement scale across blocks cannot create a treatment effect. Sum ranks of each treatment across the b blocks to get Rj. The bracket is the dispersion of these totals about b(k+1)/2 with the untied variance normalization. Tie groups of size t reduce the rank variance and produce the factor C. Permuting treatment labels inside every block gives the exact upper tail. The chi-square approximation with k-1 degrees of freedom needs enough blocks and can be unreliable for small designs."
+  keywords: [friedman test, friedman chi square, complete blocks, repeated measures ranks, treatment ranks, within block permutations]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.friedmanchisquare, Notes and References", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.friedmanchisquare.html"}
+- id: test.fisher_exact
+  title: Fisher exact test by conditioning on fixed margins
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'P_0(A=a)=\frac{\binom{r_1}{a}\binom{N-r_1}{c_1-a}}{\binom{N}{c_1}},\qquad p=\sum_{x:P_0(A=x)\le P_0(A=a)}P_0(A=x)'
+  validity: "Two-by-two table of independent observations, exact integer cells, positive row and column margins. Null is odds ratio one with inference conditional on the observed margins."
+  notes: "Fix the first row total r1 and first column total c1. Under no association all ways of choosing the c1 indices in the first column are equally likely with those margins. Getting a of them in the first row requires choosing a of r1 and c1-a of the other N-r1. Divide the product of those two counts by the total number of choices. The two-sided probability-ordered convention sums tables of no greater conditional mass, including equal-mass tables; it is not generally twice a one-sided tail."
+  keywords: [fisher exact, fisher exact test, hypergeometric probability, fixed margins, two by two contingency table, probability ordering]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.fisher_exact, Notes: two-by-two null and two-sided tail", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html"}
+- id: test.mcnemar
+  title: Exact McNemar test from discordant matched pairs
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'm=b+c,\quad T=\min(b,c),\qquad p=\min\left(1,2\sum_{j=0}^{T}\binom{m}{j}2^{-m}\right)'
+  validity: "Independent matched pairs with two outcomes and a null equating the probabilities of the two discordant directions. Table b and c count 0-to-1 and 1-to-0 pairs."
+  notes: "Concordant pairs do not distinguish the two directions of change. Given that a pair is discordant, the equal-direction null makes its direction a fair sign. Condition on the number m of discordant pairs so that one off-diagonal count is binomial with m trials and success probability one-half. Double the smaller inclusive tail and cap it at one; a nonempty table with no discordances has p=1 under this conditional law."
+  keywords: [mcnemar, McNemar exact, paired proportions, discordant counts, matched pairs, exact binomial discordance]
+  reference: {source: "NIST Dataplot Reference Manual", locator: "MCNEMAR TEST, description and two-sided hypothesis", url: "https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/mcnemar.htm"}
+- id: test.binomial
+  title: Exact binomial test from Bernoulli outcome counts
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'P_0(K=j)=\binom nj p_0^j(1-p_0)^{n-j},\qquad p=\sum_{j:P_0(K=j)\le P_0(K=k)}P_0(K=j)'
+  validity: "Fixed n positive, independent Bernoulli trials with the same probability, success count k, and specified null probability p0. At p0=0 or 1 use the corresponding point mass."
+  notes: "Under the null every particular pattern of j successes and n-j failures has the same product probability. There are n choose j ways to place the successes, so multiply by this count. The probability-ordered two-sided rule adds the probabilities for counts whose masses are no larger than the observed mass. Equal masses are included and an unequal p0 can make the two tails asymmetric."
+  keywords: [binomial test, exact binomial test, Bernoulli success probability, probability ordered binomial tail, two sided binomial]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.binomtest, description and References; scipy.stats.binom, Notes", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"}
+- id: test.spearman
+  title: Spearman rank correlation and its pairing null
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: '\rho_s=\frac{\sum_i(R_i-\bar R)(S_i-\bar S)}{\sqrt{\sum_i(R_i-\bar R)^2\sum_i(S_i-\bar S)^2}}'
+  validity: "Independent aligned pairs with nonconstant rank vectors. Random re-pairing tests an independence null under exchangeability of one coordinate, stronger than merely zero rank correlation. Assign tied values midranks separately."
+  notes: "Replace each coordinate with its own pooled rank, center each rank vector and compute the Pearson correlation of the two centered vectors. Re-pairing one coordinate leaves its ranks and squared deviations unchanged, so only the rank cross product has to be reordered. Count pairings with absolute rank cross product at least the observed magnitude. The large-sample Student t approximation uses rho times sqrt((n-2)/(1-rho squared)) and n-2 degrees of freedom; it can be inaccurate for small samples and is singular at perfect correlation."
+  keywords: [spearman rank correlation, Spearman rho, rank correlation permutation, midranks, monotonic association, random pairing]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.spearmanr, Notes and permutation example", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.spearmanr.html"}
+- id: test.permutation
+  title: Exact two-sample permutation test for a mean difference
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: 'T(A)=\frac{1}{n_1}\sum_{i\in A}z_i-\frac{1}{n_2}\sum_{i\notin A}z_i,\quad p=\frac{\#\{A:|A|=n_1,\ |T(A)|\ge|T(A_{\rm obs})|\}}{\binom{n_1+n_2}{n_1}}'
+  validity: "Independent groups with at least two observations each and exchangeable labels under the null, such as a common sampling distribution or a randomized assignment under a sharp no-effect null. Equality of means alone is insufficient."
+  notes: "Hold the pooled values and group sizes fixed. Each index subset of size n1 specifies the first group and its complement specifies the second. Under exchangeability all subsets are equally likely, even when some values repeat. Recompute the signed mean difference for each subset. Count absolute differences at least as large as the observed one, including ties. This absolute-deviation two-sided convention is distinct from doubling the smaller tail for some unbalanced designs."
+  keywords: [permutation test, exact permutation test, difference in means, randomization test, exchangeability, absolute tail]
+  reference: {source: "SciPy Reference Guide", locator: "scipy.stats.permutation_test, independent exact enumeration in Notes", url: "https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html"}

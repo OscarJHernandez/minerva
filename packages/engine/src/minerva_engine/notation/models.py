@@ -33,6 +33,8 @@ class InputCode(StrEnum):
     AMBIGUOUS_NOTATION = "ambiguous_notation"
     INPUT_TOO_LARGE = "input_too_large"
     LDA_SHAPE_MISMATCH = "lda_shape_mismatch"
+    HYPOTHESIS_PREMISES = "hypothesis_premises_missing"
+    HYPOTHESIS_INPUT = "hypothesis_input_invalid"
     LDA_INDEX_INVALID = "lda_index_invalid"
     LDA_PRIOR_INVALID = "lda_prior_invalid"
     SYNTAX = "syntax"

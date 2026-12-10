@@ -116,6 +116,7 @@
   sections:
     - {id: inequalities, title: Probability inequalities}
     - {id: testing, title: Multiple testing}
+    - {id: hypothesis_tests, title: Derivations of statistical tests}
     - {id: information, title: Information theory}
     - {id: basics, title: Basic rules and graphical models}
 - {id: math.group_theory, book: mathematics, title: Group theory, planned: true}

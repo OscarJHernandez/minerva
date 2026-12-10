@@ -432,6 +432,13 @@ def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
+    from .hypothesis.common import HypothesisInput
+    from .hypothesis.operation import hypothesis_test
+
+    return hypothesis_test(HypothesisInput(**payload["input"])).model_dump(mode="json")
+
+
 def op_logistic_regression(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.logistic_regression import logistic_regression
     from .stats.logistic_regression_models import LogisticRegressionInput
@@ -1150,6 +1157,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "lda_collapsed": op_lda_collapsed,
     "poisson_counts": op_poisson_counts,
     "linear_gaussian": op_linear_gaussian,
+    "hypothesis_test": op_hypothesis_test,
     "logistic_regression": op_logistic_regression,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,

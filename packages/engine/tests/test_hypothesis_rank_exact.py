@@ -1,0 +1,147 @@
+"""Finite rank tests and exact conditional laws through the normal guarded operation."""
+
+from dataclasses import replace
+from fractions import Fraction
+from math import sqrt
+
+import pytest
+from minerva_engine import Engine, Status
+from minerva_engine.hypothesis.common import HypothesisInput
+from minerva_engine.hypothesis.operation import hypothesis_test
+from minerva_engine.hypothesis.rank_exact import run
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "statistic", "p"),
+    [
+        ("mann_whitney", {"samples": [[0, 0], [0, 1, 1]]}, 1, Fraction(2, 5)),
+        ("wilcoxon", {"samples": [[0, 2, 2, -1, -1, 4, 0]]}, 3, Fraction(1, 4)),
+        (
+            "kruskal_wallis",
+            {"samples": [[0, 1], [1, 2], [4, 5]]},
+            Fraction(285, 68),
+            Fraction(2, 15),
+        ),
+        (
+            "friedman",
+            {"samples": [[1, 2, 2], [0, 2, 4], [1, 3, 1], [2, 3, 4]]},
+            Fraction(37, 7),
+            Fraction(7, 54),
+        ),
+        ("fisher_exact", {"table": [[8, 2], [1, 5]]}, Fraction(27, 1144), Fraction(5, 143)),
+        ("mcnemar", {"table": [[8, 1], [7, 5]]}, 1, Fraction(9, 128)),
+        (
+            "binomial",
+            {"trials": 10, "successes": 7, "null_value": 0.5},
+            Fraction(7, 10),
+            Fraction(11, 32),
+        ),
+        ("spearman", {"samples": [[1, 2, 2, 4], [1, 2, 3, 4]]}, sqrt(0.9), Fraction(1, 6)),
+        ("permutation", {"samples": [[2, 5, 11], [1, 2, 3, 4]]}, Fraction(7, 2), Fraction(8, 35)),
+    ],
+)
+def test_exact_statistics_and_inclusive_tails(name, data, statistic, p) -> None:
+    result = hypothesis_test(HypothesisInput(test=name, assumptions_confirmed=True, **data))
+    assert result.status is Status.OK, result.message
+    assert result.calibration == "exact"
+    assert result.statistic == pytest.approx(float(statistic), abs=1e-12)
+    assert result.p_value == pytest.approx(float(p), abs=1e-12)
+    assert result.checks and result.checks[0].passed and result.rows
+
+
+@pytest.mark.parametrize(
+    ("name", "samples", "df"),
+    [
+        ("mann_whitney", [list(range(10)), list(range(8, 18))], []),
+        ("wilcoxon", [[(-1) ** i * (i // 3 + 1) for i in range(25)]], []),
+        ("kruskal_wallis", [list(range(j, j + 7)) for j in (0, 3, 6)], [2]),
+        ("friedman", [[i, i + 1, i + 2] for i in range(12)], [2]),
+        ("spearman", [list(range(20)), [1, 0, *range(2, 20)]], [18]),
+    ],
+)
+def test_larger_rank_tests_label_and_verify_the_approximation(name, samples, df) -> None:
+    result = hypothesis_test(
+        HypothesisInput(test=name, samples=samples, assumptions_confirmed=True)
+    )
+    assert result.status is Status.OK, result.message
+    assert result.calibration == "asymptotic"
+    assert result.degrees_of_freedom == df
+    assert result.p_value is not None and 0 <= result.p_value <= 1
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "p"),
+    [
+        ("mann_whitney", {"samples": [[1, 1], [1, 1]]}, 1),
+        ("wilcoxon", {"samples": [[2, 2, 2, 3]], "null_value": 2.0}, 1),
+        ("mcnemar", {"table": [[8, 0], [0, 5]]}, 1),
+        ("binomial", {"trials": 4, "successes": 0, "null_value": 0.0}, 1),
+        ("binomial", {"trials": 4, "successes": 1, "null_value": 0.0}, 0),
+        ("binomial", {"trials": 4, "successes": 0, "null_value": 0.2}, 1),
+        ("binomial", {"trials": 4, "successes": 0, "null_value": 0.200000000000001}, 0.5904),
+    ],
+)
+def test_exact_degenerate_or_tied_cases(name, data, p) -> None:
+    result = hypothesis_test(HypothesisInput(test=name, assumptions_confirmed=True, **data))
+    assert result.status is Status.OK, result.message
+    assert result.p_value == pytest.approx(p)
+
+
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("wilcoxon", {"samples": [[1, 1, 1]], "null_value": 1}),
+        ("wilcoxon", {"samples": [[1, 2], [1]]}),
+        ("kruskal_wallis", {"samples": [[1, 1], [1, 1]]}),
+        ("friedman", {"samples": [[0, 0, 0], [1, 1, 1]]}),
+        ("fisher_exact", {"table": [[1, 2], [0, 0]]}),
+        ("mcnemar", {"table": [[0, 0], [0, 0]]}),
+        ("binomial", {"trials": 3, "successes": 4, "null_value": 0.2}),
+        ("spearman", {"samples": [[1, 1, 1], [1, 2, 3]]}),
+        ("permutation", {"samples": [list(range(10)), list(range(10))]}),
+    ],
+)
+def test_undefined_or_unbounded_tests_withhold_statistics(name, data) -> None:
+    result = hypothesis_test(HypothesisInput(test=name, assumptions_confirmed=True, **data))
+    assert result.status is Status.CONDITIONS_NOT_SATISFIED
+    assert result.reason == "invalid_test_input"
+    assert result.statistic is None and result.p_value is None
+
+
+def test_perfect_large_sample_spearman_does_not_report_a_zero_tail() -> None:
+    result = hypothesis_test(
+        HypothesisInput(
+            test="spearman", samples=[list(range(20)), list(range(20))], assumptions_confirmed=True
+        )
+    )
+    assert result.status is Status.OK and result.statistic == 1
+    assert result.calibration == "statistic_only" and result.p_value is None
+
+
+def test_independent_tail_disagreement_withholds_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    from minerva_engine.hypothesis import rank_exact
+
+    def wrong(q):
+        return replace(run(q), p_value=1.0)
+
+    monkeypatch.setattr(rank_exact, "run", wrong)
+    query = HypothesisInput(
+        test="mann_whitney",
+        samples=[[0, 0], [0, 1, 1]],
+        assumptions_confirmed=True,
+    )
+    result = hypothesis_test(query)
+    assert result.status is Status.NOT_VERIFIED
+    assert result.reason == "verification_failed" and result.p_value is None
+
+
+def test_permutation_runs_through_engine_sandbox() -> None:
+    result = Engine().hypothesis_test(
+        HypothesisInput(
+            test="permutation",
+            samples=[[2, 5, 11], [1, 2, 3, 4]],
+            assumptions_confirmed=True,
+        )
+    )
+    assert result.status is Status.OK
+    assert result.p_value == pytest.approx(8 / 35)
