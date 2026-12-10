@@ -13,7 +13,7 @@ CALL = {
     "parametrization": "variance",
     "action": "posterior",
     "estimate": ["mu", "v"],
-    "data": ["1", "2", "4"],
+    "data": ["1.0", "2", "4"],
     "iid": True,
     "prior": {
         "family": "normal_inverse_gamma",

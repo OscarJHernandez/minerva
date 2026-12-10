@@ -299,6 +299,12 @@ def run(
             "no_observations",
             "Give the finite numeric observations for the joint posterior.",
         )
+    if any(not value.is_Rational for value in lk.obs.values):
+        raise Refusal(
+            Status.UNSUPPORTED,
+            "unsupported_form",
+            "The joint posterior requires rational observations, such as integers, decimals or fractions.",
+        )
     prior = _prior(data)
     updated = _update(prior, lk.obs.values)
     mu = sp.Symbol("mu", real=True)

@@ -770,14 +770,17 @@ def test_the_nested_cards_keep_a_top_level_result_first() -> None:
     assert result_formula("step", {"result": {"status": "ok", "result_latex": "b"}}) == "b"
 
 
-def test_joint_normal_posterior_chat_tool_reports_each_marginal(ctx: ToolContext) -> None:
+@pytest.mark.parametrize("nonrational", [False, True])
+def test_joint_normal_posterior_chat_tool_reports_each_marginal(
+    ctx: ToolContext, nonrational: bool
+) -> None:
     post = execute(
         "statistical_model",
         {
             "family": "normal",
             "parametrization": "variance",
             "estimate": ["mu", "v"],
-            "data": ["1", "2", "4"],
+            "data": ["sqrt(2)" if nonrational else "1.0", "2", "4"],
             "iid": True,
             "action": "posterior",
             "prior": {
@@ -787,6 +790,11 @@ def test_joint_normal_posterior_chat_tool_reports_each_marginal(ctx: ToolContext
         },
         ctx,
     )
+    if nonrational:
+        result = post.card.data["result"]
+        assert post.status == "unsupported" and result["reason"] == "unsupported_form"
+        assert result["posterior"] is None and "requires rational observations" in post.for_model
+        return
     assert post.status == "ok"
     marginals = post.card.data["result"]["posterior"]["marginals"]
     assert [(row["parameter"], row["family"]) for row in marginals] == [
