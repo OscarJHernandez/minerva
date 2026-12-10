@@ -54,3 +54,22 @@
     tool: free_field_kernel
     arguments: { field: scalar, observable: retarded, mass: "2", momentum: ["0", "0", "0"] }
   source: "The retarded inverse of d_t^2+4 vanishes for t<0 and is sin(2t)/2 for t>0, giving a unit jump in its first derivative at zero."
+
+- id: collinear-clock-event-inverse
+  category: physics
+  prompt: "An inertial clock moves at +3 in a laboratory with c=5. Its start is at (t,x)=(2,11), its end at (7,26). Transform the end into the clock frame whose origin is the start, and report the elapsed inertial clock time."
+  expected_tool: spacetime_kinematics
+  expect_card:
+    status: ok
+    row_latex:
+      "Event end in Sp (time, position)": '\left(4,\ 0\right)'
+      "Elapsed inertial clock time for start and end": '4'
+  reference:
+    tool: spacetime_kinematics
+    arguments:
+      boost_velocity: "3"
+      light_speed: "5"
+      origin: start
+      events: { start: {t: "2", x: "11"}, end: {t: "7", x: "26"} }
+      comparisons: [{ events: [start, end], inertial_clock: true }]
+  source: "The clock traverses 15 units in five lab time units. The timelike interval gives sqrt(25*25-225)/5 = 4 time units; in the clock rest frame its position remains zero."

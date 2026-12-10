@@ -19,6 +19,7 @@ from ..models import ExpressionInput, Limits
 from ..ops import parse_expression
 from .models import (
     MAX_LEVELS,
+    MAX_PARAMETERS,
     LevelsSystem,
     Reason,
     StatMechInput,
@@ -147,6 +148,16 @@ def build_problem(request: StatMechInput, limits: Limits) -> Problem:
 
     beta, T, k_B = symbol(request.beta), symbol(request.T), symbol(request.k_B)
     params = [symbol(p) for p in request.parameters]
+    if request.action == "scale_entropy" and request.energy_scale:
+        scale = symbol(request.energy_scale)
+        if scale in {beta, T, k_B}:
+            raise Refusal(
+                "assumptions_insufficient", "the energy scale must differ from beta, T and k_B"
+            )
+        if scale not in params:
+            if len(params) >= MAX_PARAMETERS:
+                raise Refusal("resource_limit", "too many parameters including the energy scale")
+            params.append(scale)
     problem = Problem(
         request=request,
         limits=limits,

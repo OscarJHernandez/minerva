@@ -16,7 +16,9 @@ from ..distributions.models import Condition
 from ..models import Status
 
 Ensemble = Literal["canonical", "grand_canonical", "microcanonical"]
-Action = Literal["analyze", "partition", "derive", "expectation", "evaluate", "approximate"]
+Action = Literal[
+    "analyze", "partition", "derive", "expectation", "evaluate", "approximate", "scale_entropy"
+]
 Method = Literal["high_temperature", "low_temperature", "stirling", "thermodynamic_limit"]
 TemperatureVariable = Literal["beta", "T"]
 BaseQuantity = Literal["Z", "lnZ", "F", "U", "S", "Var_E", "Xi", "lnXi", "Omega", "N", "Var_N"]
@@ -50,6 +52,7 @@ BASE_QUANTITIES: tuple[str, ...] = ("Z", "lnZ", "F", "U", "S", "Var_E")
 GRAND_QUANTITIES: tuple[str, ...] = ("Xi", "lnXi", "Omega", "N", "U", "S", "Var_N")
 
 MAX_LEVELS = 64
+MAX_PARAMETERS = 6
 MAX_ORDER = 4
 
 
@@ -229,7 +232,7 @@ class StatMechInput(BaseModel):
     beta: str = Field(default="beta", max_length=16)
     T: str = Field(default="T", max_length=16)
     k_B: str = Field(default="k_B", max_length=16)
-    parameters: list[str] = Field(default_factory=list, max_length=6)
+    parameters: list[str] = Field(default_factory=list, max_length=MAX_PARAMETERS)
     assumptions: dict[str, list[str]] = Field(default_factory=dict)
     action: Action = "partition"
     # derive
@@ -248,6 +251,7 @@ class StatMechInput(BaseModel):
     total_energy: str | None = Field(default=None, max_length=32)
     # approximate: which approximation to apply (the order of an expansion is `order`)
     method: Method | None = None
+    energy_scale: str | None = Field(default=None, max_length=32)
 
 
 class StatStep(BaseModel):
@@ -278,6 +282,7 @@ class LevelProbability(BaseModel):
     degeneracy_latex: str
     probability_latex: str
     probability_text: str
+    fixed_temperature_zero_scale_latex: str | None = None
 
 
 class StatQuantity(BaseModel):

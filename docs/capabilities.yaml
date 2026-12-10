@@ -1078,6 +1078,39 @@ capabilities:
         action: evolve
         variable: t
 
+  - id: spacetime-kinematics
+    title: Measure events and distances in inertial frames
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Specify events and a signed collinear boost. Compare event coordinates, invariant intervals and
+      elapsed proper times. To measure a distance, give both worldlines and choose the frame in which
+      the endpoints must be simultaneous. Worldlines may change velocity at a named event.
+    limits:
+      - This calculation covers one spatial dimension and inertial segments. Proper time for a single inertial clock requires a timelike or coincident pair. Event labels identify the origin and the direction of every difference.
+    examples:
+      - id: moving-endpoint-slice
+        title: Measure the same two markers at equal times in different frames
+        op: spacetime_kinematics
+        request:
+          source_frame: Lab
+          target_frame: Ship
+          light_speed: "1"
+          boost_velocity: "3/5"
+          origin: rear
+          events: { rear: { t: "0", x: "0" }, front: { t: "0", x: "5" } }
+          comparisons: [{ events: [rear, front] }]
+          worldlines:
+            A: { event: rear, before_velocity: "0", after_velocity: "0" }
+            B: { event: front, before_velocity: "0", after_velocity: "0" }
+          slices:
+            - { frame: source, at_event: rear, worldlines: [A, B] }
+            - { frame: target, at_event: rear, worldlines: [A, B] }
+        note: >-
+          The two marked events are simultaneous in the lab. Measuring the distance in the ship frame
+          requires a new pair of simultaneous readings on the worldlines.
+
   - id: two-body-decay
     title: Two-body decay in flight
     group: physics
@@ -1210,6 +1243,25 @@ capabilities:
       - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
       - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
     examples:
+      - id: entropy-paths-scaled-spectrum
+        title: Compare reversible cooling with an isothermal reduction of the energy gap
+        op: statmech
+        request:
+          action: scale_entropy
+          ensemble: canonical
+          system:
+            {
+              kind: levels,
+              levels: [{ energy: "-h", degeneracy: "1" }, { energy: "h", degeneracy: "2" }],
+            }
+          parameters: [h]
+          assumptions: { h: [positive] }
+          energy_scale: h
+          temperature: T
+        note: >-
+          Changing the gap along an isentrope preserves the level probabilities. Taking the gap to zero
+          at fixed positive temperature gives each level a probability proportional to its degeneracy.
+          Specify the path before interpreting the zero-gap endpoint.
       - id: canonical-level-probabilities
         title: Distinguish an energy level from a single microstate
         op: statmech
@@ -3929,6 +3981,38 @@ capabilities:
         random: [X, Y]
         action: check
         candidate: { result: "Var(X) + Var(Y)" }
+
+  - id: weighted-poisson-counts
+    title: Weighted Poisson counts
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Derive the probability generating function of a weighted sum of Poisson counts and extract
+      probabilities for specified totals. Supply a mean and a positive integer weight for each count.
+      State whether the counts are mutually independent.
+    limits:
+      - Separate Poisson marginals can have different joint laws. When the dependence is unspecified, a unique sum distribution generally cannot be inferred.
+      - Coefficients are available for totals from zero through 24 and up to eight terms.
+    examples:
+      - id: weighted-counts-unequal-weights
+        title: Count items delivered in singles and triples
+        op: poisson_counts
+        request:
+          terms: [{ weight: 1, rate: "2" }, { weight: 3, rate: "1" }]
+          coefficients: [3]
+          dependence: independent
+        note: >-
+          Three items can arrive as three single deliveries or as one triple delivery.
+          Independence is an input to the calculation.
+      - id: weighted-counts-marginals-only
+        title: Ask for the same total with only the marginal laws
+        op: poisson_counts
+        expected_status: conditions_not_satisfied
+        request:
+          terms: [{ weight: 1, rate: "2" }, { weight: 3, rate: "1" }]
+          coefficients: [3]
+          dependence: marginals_only
 
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates

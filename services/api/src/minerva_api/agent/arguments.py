@@ -459,7 +459,12 @@ def _nested_numbers(
         info = fields.get(name)
         if info is None or not isinstance(value, (list, dict)):
             continue
-        new, changed = _stringify(info.annotation, value)
+        annotation = info.annotation
+        if isinstance(value, dict) and isinstance(info.discriminator, str):
+            tag = value.get(info.discriminator)
+            if isinstance(tag, str):
+                annotation = _tags(info).get(tag, annotation)
+        new, changed = _stringify(annotation, value)
         if changed:
             out[name] = new
             notes.append(

@@ -11,7 +11,13 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal
 
-from minerva_engine import ExpectationInput, StatModelInput, SumsInput
+from minerva_engine import (
+    ExpectationInput,
+    PoissonCountsInput,
+    StatModelInput,
+    StatModelResult,
+    SumsInput,
+)
 from pydantic import BaseModel, Field
 
 from .events import Card
@@ -310,18 +316,39 @@ def run_expectation(args: ExpectationArgs, ctx: ToolContext) -> ToolOutput:
 
 def run_statistical_model(args: StatModelArgs, ctx: ToolContext) -> ToolOutput:
     request = StatModelInput(**args.model_dump())
-    result = ctx.engine.statistical_model(request)
+    return _statistical_output(
+        "statistical_model",
+        "Statistical model",
+        args.family,
+        request,
+        ctx.engine.statistical_model(request),
+    )
+
+
+def run_poisson_counts(args: PoissonCountsInput, ctx: ToolContext) -> ToolOutput:
+    return _statistical_output(
+        "poisson_counts",
+        "Weighted Poisson counts",
+        "poisson",
+        args,
+        ctx.engine.poisson_counts(args),
+    )
+
+
+def _statistical_output(
+    tool: str, title: str, family: str, request: BaseModel, result: StatModelResult
+) -> ToolOutput:
     card = Card(
         id=uuid.uuid4().hex[:8],
-        tool="statistical_model",
+        tool=tool,
         type="statistics",
-        title="Statistical model",
+        title=title,
         data={
             "result": result.model_dump(mode="json"),
             "request": request.model_dump(mode="json"),
         },
     )
-    head = f"status={result.status.value}; action={result.action}; family={args.family}"
+    head = f"status={result.status.value}; action={result.action}; family={family}"
     lines: list[str] = []
     formulas: list[str] = []
     # A given parameter whose constraint the declarations cannot establish makes the result hold only
@@ -376,7 +403,7 @@ def run_statistical_model(args: StatModelArgs, ctx: ToolContext) -> ToolOutput:
         lines.append(result.message)
     else:
         head += f"; result=none (reason={result.reason or result.status.value}); {result.message}"
-        if result.reason == "independence_not_declared":
+        if result.reason == "independence_not_declared" and tool == "statistical_model":
             head += ". Ask the user whether the observations are independent and identically distributed"
         if result.reason == "candidate_inadmissible":
             head += ". Do not invent an estimate; explain that no maximum-likelihood estimate exists for these data"

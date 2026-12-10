@@ -34,6 +34,7 @@ export interface StatForm {
   copies: { on: boolean; count: string; identical: "yes" | "no" | "" };
   temperature: "beta" | "T";
   parameters: string;
+  energyScale: string;
   assumptions: Assumptions;
   quantities: StatQuantityName[];
   partials: {
@@ -111,6 +112,7 @@ export function blankForm(): StatForm {
     copies: { on: false, count: "N", identical: "" },
     temperature: "beta",
     parameters: "",
+    energyScale: "",
     assumptions: { epsilon: ["positive"] },
     quantities: ["Z", "F", "U", "S"],
     partials: [],
@@ -429,6 +431,13 @@ export function buildRequest(form: StatForm, action: StatAction): BuildResult {
         }
       : null,
   };
+  if (action === "scale_entropy") {
+    const scale = form.energyScale?.trim();
+    if (!scale || !NAME.test(scale)) {
+      return { ok: false, error: "Give the name of the positive parameter that scales the energy gaps." };
+    }
+    request.energy_scale = scale;
+  }
   if (action === "derive" || action === "evaluate") {
     request.quantities = form.quantities;
     request.partials = action === "derive" ? parts : [];
@@ -469,6 +478,7 @@ export function buildRequest(form: StatForm, action: StatAction): BuildResult {
 /** Loads a saved problem back into the form so that it can be changed and run again. */
 export function restoreForm(request: StatMechRequest): StatForm {
   const form = blankForm();
+  form.energyScale = request.energy_scale ?? "";
   const sys = request.system;
   form.kind = sys.kind;
   if (request.ensemble === "microcanonical") {

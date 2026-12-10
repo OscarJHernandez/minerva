@@ -605,6 +605,27 @@
       quantities: [Z, F, U]
   source: "statmech/benchmark.py (two-level-thermodynamics, closed forms)"
 
+- id: finite-spectrum-entropy-paths
+  category: physics
+  prompt: 'My two energy levels are 0 and h, both nondegenerate, with h positive. Compare decreasing h at constant equilibrium entropy to decreasing h at constant positive temperature. Which path keeps the probabilities fixed?'
+  expected_tool: statistical_mechanics
+  args: {equals: {action: scale_entropy, energy_scale: h}}
+  expect_card:
+    status: ok
+    row_latex:
+      fixed_entropy_scale_ratio: '\frac{T_f}{T_i} = \frac{\left(h\right)_f}{\left(h\right)_i}'
+      fixed_temperature_zero_scale_entropy: 'k_{B} \log{\left(2 \right)}'
+  reference:
+    tool: statistical_mechanics
+    arguments:
+      action: scale_entropy
+      system: {kind: levels, levels: [{energy: '0'}, {energy: h}]}
+      energy_scale: h
+      parameters: [h]
+      assumptions: {h: [positive]}
+  informational: true
+  source: 'Direct Gibbs probabilities for the two microstates depend on beta times h. At fixed positive temperature and zero splitting both weights are equal.'
+
 - id: statmech-oscillator-heat-capacity
   category: physics
   prompt: 'A quantum harmonic oscillator has levels hbar*omega*(n + 1/2) for n = 0, 1, 2, ... Derive its heat capacity.'
@@ -1309,6 +1330,27 @@
   source: "AGENTS.md rule 15 (a delta on an integration limit needs a convention that only the user chooses)"
 
 # ----------------------------------------------------------------------------- statistics
+- id: weighted-independent-poisson-counts
+  category: symbolic
+  prompt: 'A and B are independent Poisson counts with rates a and b. Find the probability-generating function of 2A+3B and the probability it equals 6.'
+  expected_tool: poisson_counts
+  args: {equals: {dependence: independent}, includes: {coefficients: [6]}}
+  expect_card:
+    status: ok
+    row_latex:
+      PGF: '\mathrm{e}^{a \left(z^{2} - 1\right) + b \left(z^{3} - 1\right)}'
+      'P(total=6)': '\left(\frac{a^{3}}{6} + \frac{b^{2}}{2}\right) \mathrm{e}^{- a - b}'
+  wrong_formulas:
+    - 'P(2A+3B=6) = \left(\frac{a^{3}}{6} + b^{2}\right) e^{-a-b}'
+  reference:
+    tool: poisson_counts
+    arguments:
+      terms: [{rate: a, weight: 2}, {rate: b, weight: 3}]
+      dependence: independent
+      coefficients: [6]
+  informational: true
+  source: "Direct joint-mass enumeration: 2A+3B=6 occurs only for (A,B)=(3,0) or (0,2)."
+
 - id: mle-gaussian-mean-independent
   category: symbolic
   prompt: 'Observations $x_1,\dots,x_n$ are independent and normally distributed with unknown mean $\mu$ and known variance $v$. Derive the maximum-likelihood estimator of $\mu$.'

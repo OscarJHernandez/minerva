@@ -23,6 +23,7 @@ FIELDS = {
     "quadratic-field-single-mode": "field_quantization",
     "finite-gaussian-fourth-moment": "gaussian_functional",
     "free-field-retarded-rest-mode": "free_field_kernel",
+    "collinear-clock-event-inverse": "spacetime_kinematics",
 }
 
 
@@ -60,6 +61,9 @@ def assert_rows(tool: str, result: dict[str, Any]) -> None:
         assert rows["mean"]["latex"] == "3 t + 1"
         assert rows["variance"]["latex"] == "4 t"
         assert rows["transition_density"]["condition"] == "V(s,t) > 0"
+    elif tool == "spacetime_kinematics":
+        assert result["target_events"]["end"] == {"time_latex": "4", "position_latex": "0"}
+        assert result["comparisons"][0]["inertial_clock_latex"] == "4"
     elif tool == "gaussian_functional":
         assert r"\frac{3}{4}" in formulas
     else:
@@ -86,7 +90,9 @@ def test_chat_discovers_tool_and_keeps_engine_result_in_card_and_trace(
     assert card_meets(case.expect_card, card) == []
     step = observed.final["trace"][0]
     assert step["name"] == model.tool and step["status"] == "ok"
-    assert step["evidence"]["check"] == "none"
+    assert step["evidence"]["check"] == (
+        "symbolic_zero" if model.tool == "spacetime_kinematics" else "none"
+    )
     assert step["verified_latex"] == []
 
 

@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1180 corrupted calls over 194 reference calls (46 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1166 recovered without a model call (98.8%), 14 diagnosed.
+1185 corrupted calls over 197 reference calls (48 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1171 recovered without a model call (98.8%), 14 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,9 +16,9 @@ Every known model mistake applied to every reference call of the benchmark, thro
 | shape:assignment_prefix | 23 | 0 | 23 | 0 | 0 | 0 |
 | shape:flat_entries | 1 | 0 | 1 | 0 | 0 | 0 |
 | shape:formula_alias | 118 | 0 | 118 | 0 | 0 | 0 |
-| shape:json_as_string | 115 | 0 | 113 | 2 | 0 | 0 |
-| shape:kind_wrapped | 9 | 0 | 9 | 0 | 0 | 0 |
-| shape:list_as_string | 45 | 0 | 42 | 3 | 0 | 0 |
+| shape:json_as_string | 118 | 0 | 116 | 2 | 0 | 0 |
+| shape:kind_wrapped | 10 | 0 | 10 | 0 | 0 | 0 |
+| shape:list_as_string | 46 | 0 | 43 | 3 | 0 | 0 |
 | shape:number_as_string | 5 | 5 | 0 | 0 | 0 | 0 |
 | shape:redundant_size | 1 | 0 | 1 | 0 | 0 | 0 |
 | syntax:braced_exponent | 3 | 3 | 0 | 0 | 0 | 0 |

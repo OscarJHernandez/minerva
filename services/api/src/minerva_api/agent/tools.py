@@ -38,6 +38,7 @@ from minerva_engine import (
     OdeSolveInput,
     OperationEvidence,
     Pins,
+    PoissonCountsInput,
     QuantitySpec,
     SeriesEvidence,
     SeriesResult,
@@ -5583,6 +5584,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "poisson_counts": "rates in plain text syntax; positive integer weights and requested counts",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
@@ -5911,6 +5913,7 @@ from .stat_tools import (  # noqa: E402
     StatModelArgs,
     SumsArgs,
     run_expectation,
+    run_poisson_counts,
     run_statistical_model,
     run_sums,
 )
@@ -5947,6 +5950,17 @@ TOOLS["statistical_model"] = Tool(
     "Uniform(0, theta), moments that do not exist (Cauchy) and kernels outside the known families.",
     StatModelArgs,
     run_statistical_model,
+)
+
+TOOLS["poisson_counts"] = Tool(
+    "poisson_counts",
+    "Probability-generating function (PGF) and specified probabilities P(total=n) for a weighted sum "
+    "of distinct Poisson counts. Pass all rates and positive integer weights; use symbolic rates "
+    "as given. Set dependence=independent only if the USER explicitly assumed mutual independence. "
+    "If only marginal laws are given, the tool explains why the total is generally undetermined. "
+    "A confirmed calculation holds under the stated model, never proves independence.",
+    PoissonCountsInput,
+    run_poisson_counts,
 )
 
 
@@ -6153,6 +6167,9 @@ from .statmech_tools import StatMechArgs, run_statistical_mechanics  # noqa: E40
 
 TOOLS["statistical_mechanics"] = Tool(
     "statistical_mechanics",
+    "For an isentropic change of temperature with a shared energy-gap scale, or a comparison with fixed "
+    "temperature, use action scale_entropy on the explicit canonical levels. It checks entropy, changes "
+    "of temperature, and the level populations on both paths. "
     "Statistical mechanics of an explicit system in the canonical ensemble: a list of levels with "
     "degeneracies, a level family E(n) (finite or infinite), a density of states, or a separable classical "
     "Hamiltonian, optionally with N independent copies. Builds the partition function, derives free "

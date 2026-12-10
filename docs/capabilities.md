@@ -3110,6 +3110,43 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
 
+### Measure events and distances in inertial frames
+
+*Available in:* chat, HTTP API.
+
+Specify events and a signed collinear boost. Compare event coordinates, invariant intervals and elapsed proper times. To measure a distance, give both worldlines and choose the frame in which the endpoints must be simultaneous. Worldlines may change velocity at a named event.
+
+**Limits**
+
+- This calculation covers one spatial dimension and inertial segments. Proper time for a single inertial clock requires a timelike or coincident pair. Event labels identify the origin and the direction of every difference.
+
+#### Measure the same two markers at equal times in different frames
+
+- **Tool arguments:** `{"boost_velocity": "3/5", "comparisons": [{"events": ["rear", "front"]}], "events": {"front": {"t": "0", "x": "5"}, "rear": {"t": "0", "x": "0"}}, "light_speed": "1", "origin": "rear", "slices": [{"at_event": "rear", "frame": "source", "worldlines": ["A", "B"]}, {"at_event": "rear", "frame": "target", "worldlines": ["A", "B"]}], "source_frame": "Lab", "target_frame": "Ship", "worldlines": {"A": {"after_velocity": "0", "before_velocity": "0", "event": "rear"}, "B": {"after_velocity": "0", "before_velocity": "0", "event": "front"}}}`
+- **Status:** `ok`
+- **Event rear in Ship (time, position):** $\left(0,\ 0\right)$
+- **Event front in Ship (time, position):** $\left(- \frac{15}{4},\ \frac{25}{4}\right)$
+- **Worldline A in Lab (before velocity, after velocity) (Joins at event rear):** $\left(0,\ 0\right)$
+- **Worldline B in Lab (before velocity, after velocity) (Joins at event front):** $\left(0,\ 0\right)$
+- **Time difference front minus rear in Lab (Simultaneous):** $0$
+- **Time difference front minus rear in Ship (front is earlier than rear):** $- \frac{15}{4}$
+- **Spacetime interval squared for rear and front (Convention: positive for timelike separation):** $-25$
+- **Equal-time distance in Lab at rear between A and B (A: after join; B: after join. Common rest frame for these segments.):** $5$
+- **Position of A in Lab on the rear slice:** $0$
+- **Position of B in Lab on the rear slice:** $5$
+- **Velocities in Lab on the rear slice (A, B) (Velocities of the selected worldline segments):** $\left(0,\ 0\right)$
+- **Equal-time distance in Ship at rear between A and B (A: after join; B: after join. Common rest in this frame was not established.):** $4$
+- **Position of A in Ship on the rear slice:** $0$
+- **Position of B in Ship on the rear slice:** $4$
+- **Velocities in Ship on the rear slice (A, B) (Velocities of the selected worldline segments):** $\left(- \frac{3}{5},\ - \frac{3}{5}\right)$
+- **Check:** Event coordinates recovered by inverse transformation in null coordinates
+- **Check:** Spacetime intervals agree in both frames
+- **Check:** Equal-time intersections agree with transformed segment slopes
+- Collinear inertial frames with aligned axes. Ship moves at 3/5 relative to Lab; light speed 1; require |3/5| < 1.
+- The rear event sets the target origin. All event inputs and segment velocities refer to Lab.
+- Each slice uses simultaneity in its named frame. At a join use the segment immediately after the event. A frame change preserves events and worldlines; a change in velocity at a join changes the worldline.
+- The two marked events are simultaneous in the lab. Measuring the distance in the ship frame requires a new pair of simultaneous readings on the worldlines.
+
 ### Two-body decay in flight
 
 *Available in:* chat.
@@ -3257,6 +3294,32 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 - The ensemble is never substituted. Grand canonical needs particles with a statistic (Bose needs mu provably below every level); microcanonical counting needs numeric levels, a number of copies and a total energy that some microstate has, and its comparison with the canonical ensemble is measured, never assumed.
 - The phase-space cell and whether copies are indistinguishable are your choices, never defaulted; indistinguishable copies use the classical-limit N! counting, not exact Bose or Fermi statistics. Numbers for a numerical evaluation are yours too.
 - Numerical agreement is evidence, not a proof; a symbolic zero is reported separately and only where SymPy finds one. A series or integral without a closed form is evaluated numerically only and labelled as such.
+
+#### Compare reversible cooling with an isothermal reduction of the energy gap
+
+- **System:** `2 levels` (plain text)
+- **Energy scale:** `h` (plain text)
+- **Status:** `ok`
+- **Entropy per system:** $- \frac{k_{B} \left(\left(\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2\right) \left(- \log{\left(\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2 \right)} + \frac{h}{T k_{B}}\right) + \frac{h \left(\mathrm{e}^{\frac{2 h}{T k_{B}}} - 2\right)}{T k_{B}}\right)}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Canonical level probabilities:** $P_{1} = \frac{\mathrm{e}^{\frac{2 h}{T k_{B}}}}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2},\quad P_{2} = \frac{2}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Temperature ratio at fixed entropy:** $\frac{T_f}{T_i} = \frac{\left(h\right)_f}{\left(h\right)_i}$
+- **Entropy per system at zero scale and fixed positive temperature:** $k_{B} \log{\left(3 \right)}$
+- **Level 1 probability:** $E_{1} = - h,\quad g_{1} = 1,\quad P_{1} = \frac{\mathrm{e}^{\frac{2 h}{T k_{B}}}}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Level 1 zero-scale limit at fixed positive temperature:** $\frac{1}{3}$
+- **Level 2 probability:** $E_{2} = h,\quad g_{2} = 2,\quad P_{2} = \frac{2}{\mathrm{e}^{\frac{2 h}{T k_{B}}} + 2}$
+- **Level 2 zero-scale limit at fixed positive temperature:** $\frac{2}{3}$
+- **Check:** S: enumeration, finite difference agreed
+- **Check:** probabilities: enumeration, normalisation agreed
+- **Check:** fixed_entropy_scale_ratio: enumeration agreed
+- **Check:** fixed_temperature_zero_scale_entropy: enumeration agreed
+- **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- Write E_i = C + h a_i with a common energy offset C. The offset cancels from the Gibbs probabilities. Entropy depends on x = h/(k_B T) through S/k_B = log(sum_i g_i exp(-x a_i)) + x sum_i P_i a_i.
+- The derivative of S/k_B with respect to x is -x Var(a). At positive x every weight is positive and two slopes were proved unequal, so the derivative is strictly negative. Fixed entropy therefore fixes x and all microstate and level populations on this reversible equilibrium path.
+- In reversible isothermal preparation, increasing the scale lowers spin entropy and rejects heat to the bath. During the reversible isolated sweep there is no heat exchange, and changing the scale can still exchange work. The entropy per system adds over a fixed number of independent systems.
+- At fixed positive temperature, zero scale gives equal probabilities per microstate and probabilities proportional to degeneracy per level. Along the fixed-entropy path the nonzero-scale populations instead stay at their initial values as both scale and temperature approach zero. The joint limit depends on the path; this calculation does not establish an equilibrium sample at zero temperature.
+- Every result above agreed with an independent numerical evaluation.
+- Verified against an independent numerical evaluation.
+- Changing the gap along an isentrope preserves the level probabilities. Taking the gap to zero at fixed positive temperature gives each level a probability proportional to its degeneracy. Specify the path before interpreting the zero-gap endpoint.
 
 #### Distinguish an energy level from a single microstate
 
@@ -4679,6 +4742,40 @@ Linearity of expectation and bilinearity of covariance for declared random varia
 - **Status:** `not_verified`
 - Refused (verification_failed).
 - the result did not agree with the original on explicit joint distributions; not shown
+
+### Weighted Poisson counts
+
+*Available in:* chat, HTTP API.
+
+Derive the probability generating function of a weighted sum of Poisson counts and extract probabilities for specified totals. Supply a mean and a positive integer weight for each count. State whether the counts are mutually independent.
+
+**Limits**
+
+- Separate Poisson marginals can have different joint laws. When the dependence is unspecified, a unique sum distribution generally cannot be inferred.
+- Coefficients are available for totals from zero through 24 and up to eight terms.
+
+#### Count items delivered in singles and triples
+
+- **Count 1:** `weight 1, mean 2`
+- **Count 2:** `weight 3, mean 1`
+- **Dependence:** `independent`
+- **Status:** `ok`
+- **PGF:** $\mathrm{e}^{z^{3} + 2 z - 3}$
+- **P(total=3):** $\frac{7}{3 \mathrm{e}^{3}}$
+- **Check:** G(1)=1 and the exact log-derivative of the marginal product
+- **Check:** Exact convolution of the marginal series against the PGF log-derivative recurrence
+- the supplied counts are mutually independent
+- the Poisson rate must be finite and nonnegative
+- The algebra is exact under the stated model. The way events are grouped does not establish mutual independence or Poisson marginal laws.
+- Three items can arrive as three single deliveries or as one triple delivery. Independence is an input to the calculation.
+
+#### Ask for the same total with only the marginal laws
+
+- **Count 1:** `weight 1, mean 2`
+- **Count 2:** `weight 3, mean 1`
+- **Dependence:** `marginals only`
+- **Status:** `conditions_not_satisfied`
+- The marginal Poisson laws do not by themselves determine the weighted total. Independent counts and counts with a shared Poisson component can have the same marginals and different totals. Specify a joint law or state mutual independence as a modeling premise. Dependence among events within a group does not decide the dependence between group counts.
 
 ### Maximum likelihood, Fisher information and Bayesian updates
 

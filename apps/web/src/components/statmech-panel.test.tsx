@@ -87,6 +87,47 @@ describe("StatMechPanel", () => {
     expect(screen.getByTestId("quantity-probabilities")).toBeInTheDocument();
   });
 
+  it("labels the zero-scale column with the quantity held fixed and preserves row order", () => {
+    const rows = [
+      {
+        level: 1,
+        energy_latex: "-h",
+        degeneracy_latex: "1",
+        probability_latex: "p",
+        probability_text: "p",
+        fixed_temperature_zero_scale_latex: "1/3",
+      },
+      {
+        level: 2,
+        energy_latex: "h",
+        degeneracy_latex: "2",
+        probability_latex: "1-p",
+        probability_text: "1-p",
+        fixed_temperature_zero_scale_latex: "2/3",
+      },
+    ];
+    render(
+      <StatMechPanel
+        result={{ ...twoLevel, action: "scale_entropy", level_probabilities: rows }}
+      />,
+    );
+    const table = screen.getByRole("table", { name: "Probability of each level" });
+    expect(
+      within(table).getByRole("columnheader", {
+        name: "Zero-scale limit at fixed positive temperature",
+      }),
+    ).toBeVisible();
+    expect(
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map(
+          (row) =>
+            within(row).getAllByRole("cell").at(-1)?.querySelector("annotation")?.textContent,
+        ),
+    ).toEqual(["1/3", "2/3"]);
+  });
+
   it("shows a refusal with its reason and no formula", () => {
     render(<StatMechPanel result={refused} />);
     expect(screen.getByRole("status")).toHaveTextContent("the series diverges");

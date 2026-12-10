@@ -260,3 +260,19 @@
   validity: "q-state Potts model on a graph G = (V, E): each vertex takes one of q states and every edge <ij> whose two ends are in the same state lowers the energy by J (Kronecker delta of the two states). For q = 2, writing s_i = +1 or -1, the delta equals (1 + s_i s_j)/2, so the two-state Potts model is the Ising model with coupling J/2 and no field, shifted by the constant -J |E|/2. An external field adds -h sum over i of the delta of sigma_i and one chosen state."
   keywords: [potts model, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
 
+- id: statmech.adiabatic_demagnetization_cycle
+  title: Adiabatic demagnetization and limits of a paramagnetic refrigerant
+  kind: method
+  chapter: physics.thermodynamics
+  section: canonical
+  verification: stated
+  statement_latex: '\delta Q_{\mathrm{rev}} = T\,\mathrm{d}S'
+  validity: >-
+    Heat is positive into the refrigerant. During reversible isothermal magnetization the spin entropy decreases and
+    the heat sink accepts heat. During a reversible isolated field sweep the spin system exchanges work at constant
+    entropy. A spin-only spectrum with all gaps proportional to the applied field gives ideal cooling along this path.
+    In a material, interactions between magnetic moments can produce ordering at low temperature. Heat conducted
+    through supports or wiring also loads the cold stage. A material-specific endpoint requires information about
+    the spectrum and the thermal load.
+  keywords: [adiabatic demagnetization, paramagnet, heat switch, isentropic cooling, magnetic ordering, heat leak]
+  reference: {source: "S. Castles, NASA (1983)", locator: "Principle of Operation and Thermal Design, pp. 391–396", url: "https://ntrs.nasa.gov/citations/19840007284"}

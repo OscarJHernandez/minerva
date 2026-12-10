@@ -40,6 +40,7 @@ from minerva_engine import (
     OdeSolveInput,
     PlotInput,
     PlotResult,
+    PoissonCountsInput,
     SeriesResult,
     StatMechInput,
     StatMechResult,
@@ -68,6 +69,7 @@ from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
+from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
@@ -731,6 +733,21 @@ def free_field_kernel(
     return _finish_field_compute("free_field_kernel", engine.free_field_kernel(body), user)
 
 
+@router.post("/spacetime-kinematics", response_model=SpacetimeReport)
+def spacetime_kinematics(
+    body: SpacetimeInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> SpacetimeReport:
+    """Transform collinear events and verify inertial clock readings and equal-time separations."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    result = engine.spacetime_kinematics(body)
+    _finish_field_compute("spacetime_kinematics", result, user)
+    return result
+
+
 def _geometry_length(body: GeometryRequest) -> int:
     cells = [c for row in body.metric for c in row]
     if body.tensor is not None:
@@ -1106,6 +1123,20 @@ def statistics(
             result.status.value, saved,
         )  # fmt: skip
     return out
+
+
+@router.post("/poisson-counts", response_model=StatModelResult)
+def poisson_counts(
+    body: PoissonCountsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> StatModelResult:
+    _guard(user, limiter, settings, max(len(term.rate) for term in body.terms))
+    result = engine.poisson_counts(body)
+    _log("poisson_counts", result, user)
+    return result
 
 
 @router.post("/mvn", response_model=MvnResult)

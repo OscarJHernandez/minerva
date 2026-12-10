@@ -236,6 +236,7 @@ function heading(kind: StatisticsKind, result: { action: string }): string {
   if (kind === "sums") return "Finite sums";
   if (kind === "expectation") return "Expectation, variance, covariance";
   const names: Record<string, string> = {
+    pgf: "Weighted Poisson counts",
     moments: "Moments",
     log_likelihood: "Log-likelihood",
     score: "Score",
@@ -362,7 +363,11 @@ export function StatisticsPanel({
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-muted">Numerical agreement is evidence, not a proof.</p>
+          <p className="mt-1 text-xs text-muted">
+            {stat?.action === "pgf"
+              ? "The algebraic checks use the stated model and its premises."
+              : "Numerical agreement is evidence, not a proof."}
+          </p>
         </div>
       )}
 

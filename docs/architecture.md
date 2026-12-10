@@ -240,6 +240,18 @@ one most likely to be wrong.
     `diagnostics` because the sandbox child cannot log; the API turns them into allow-listed log lines (trace id,
     operation, stage, status, duration, enumerated reason) and never logs expressions. Benchmark:
     `docs/distribution-benchmark.md`.
+  - `spacetime.py` (`spacetime_kinematics`, `POST /v1/compute/spacetime-kinematics`) checks collinear
+    Lorentz transformations of named `(t, x)` events. The direction is the signed target velocity in
+    source coordinates, and a named event sets the target origin. The inverse check uses null
+    coordinates. Ordered event pairs carry their interval and frame-specific ordering, with elapsed
+    inertial clock time only for a timelike or coincident pair. Piecewise inertial worldlines use
+    explicit before and after velocities at named joins. A distance intersects both lines on one
+    frame's simultaneity slice and independently checks the intersections with the transformed slopes.
+    A request for the slice after both joins uses the last join in that frame. The report echoes the
+    two input velocities for each worldline and names the selected segments, corresponding velocities,
+    and whether both are at rest in the measuring frame. Optional
+    ideal-clock offsets are zeroed at each line's join and checked against the interval on its selected
+    segment. Unknown order may be reported for a comparison; an ambiguous segment refuses the slice.
   - `vector/` (`vector_calculus`: gradient, divergence, curl, scalar and vector Laplacian, dot, cross and triple
     products, directional and partial derivatives, Jacobians and conversion of explicit fields, in Cartesian,
     cylindrical and spherical coordinates). A vector expression is an ordinary SymPy tree (`expressions.py`):

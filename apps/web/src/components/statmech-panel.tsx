@@ -199,6 +199,7 @@ function LevelProbabilities({
   rows: StatLevelProbability[];
   checks: StatCheck[];
 }) {
+  const hasTemperatureLimit = rows.some((row) => row.fixed_temperature_zero_scale_latex != null);
   return (
     <section className="mt-4 min-w-0 rounded border border-rule bg-sunk p-3">
       <div className="overflow-x-auto">
@@ -218,6 +219,11 @@ function LevelProbabilities({
               <th scope="col" className="font-medium">
                 Probability
               </th>
+              {hasTemperatureLimit && (
+                <th scope="col" className="pl-3 font-medium">
+                  Zero-scale limit at fixed positive temperature
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -235,6 +241,15 @@ function LevelProbabilities({
                 <td className="py-1.5">
                   <Math latex={row.probability_latex} />
                 </td>
+                {hasTemperatureLimit && (
+                  <td className="py-1.5 pl-3">
+                    {row.fixed_temperature_zero_scale_latex != null ? (
+                      <Math latex={row.fixed_temperature_zero_scale_latex} />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

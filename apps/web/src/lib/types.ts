@@ -1346,7 +1346,7 @@ export interface StatModelRequest {
 
 export interface StatModelResult {
   status: Status;
-  action: StatAction;
+  action: StatAction | "pgf";
   reason: string | null;
   steps: StatStep[];
   moments: Record<string, string>;

@@ -8,6 +8,7 @@ from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 
 from .events import Card
@@ -58,7 +59,27 @@ def run_free_field_kernel(args: FreeFieldKernelInput, ctx: ToolContext) -> ToolO
     )
 
 
+def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutput:
+    return _output(
+        "spacetime_kinematics", "Special relativity", ctx.engine.spacetime_kinematics(args)
+    )
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
+    Tool(
+        "spacetime_kinematics",
+        "Check symbolic or exact numeric Lorentz boosts along x, event ordering, elapsed inertial clock time, "
+        "and simultaneous distance between two piecewise inertial worldlines. Supply named source-frame events "
+        "{t, x} in plain text syntax (time, not ct), a named origin event, and signed velocity of target relative "
+        "to source. For each object, give its own worldline with the join event and distinct before and after "
+        "velocities if its motion changes. A moving object held at a fixed source position then has after_velocity 0. "
+        "Comparisons are second event minus first. Simultaneous slices pick source, target or a declared frame label and two worldline "
+        "names. Use after_all_joins for immediately after both joins; the tool selects the later event. Otherwise "
+        "specify at_event. Set clock_readings for ideal clocks on those segments, zero at their joins. Evaluate both "
+        "frames if asked. Use symbolic c unless the user chose different units.",
+        SpacetimeInput,
+        run_spacetime_kinematics,
+    ),
     Tool(
         "stochastic_process",
         "For free-space Brownian diffusion with no drift in one, two or three dimensions, use "

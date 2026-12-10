@@ -124,6 +124,12 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
     )
     stage: Stage = "parse"
     try:
+        if request.action == "scale_entropy" and (
+            request.ensemble != "canonical" or request.copies is not None
+        ):
+            raise Refusal(
+                "unsupported_system", "analyze one canonical spectrum without copy counting"
+            )
         problem = build_problem(request, limits)
         trace.mark("parse")
         stage = "build"
@@ -146,7 +152,12 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             return result
         approximation = None
         level_probabilities: list[LevelProbability] = []
-        if request.action == "approximate":
+        if request.action == "scale_entropy":
+            from .scale_entropy import analyze_scale
+
+            steps, quantities, conditions, level_probabilities, path_notes = analyze_scale(problem)
+            notes.extend(path_notes)
+        elif request.action == "approximate":
             from .approximate import approximate
 
             steps, quantities, conditions, approximation = approximate(problem, request, deadline)

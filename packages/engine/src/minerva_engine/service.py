@@ -72,9 +72,11 @@ from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
 from .solve import SolveReport
+from .spacetime import SpacetimeInput, SpacetimeReport
 from .statmech.models import StatMechInput, StatMechResult
 from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, StatModelResult
 from .stats.mvn_models import MvnInput, MvnResult
+from .stats.poisson_counts import PoissonCountsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
 
@@ -339,6 +341,22 @@ class Engine:
         result.duration_ms = ms
         return result
 
+    def poisson_counts(self, request: PoissonCountsInput) -> StatModelResult:
+        """Check the PGF and selected probabilities of a weighted sum of Poisson counts."""
+        outcome, ms = self._run("poisson_counts", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return StatModelResult(
+                status=status,
+                action="pgf",
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = StatModelResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
     def multivariate_normal(self, request: MvnInput) -> MvnResult:
         """Density, moments, marginal, conditional and affine image of a bivariate Normal, each shown
         only if quadrature of the printed result at sampled parameter values agrees."""
@@ -435,6 +453,16 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return FieldToolReport(status=status, message=message, duration_ms=ms)
         report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
+        """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""
+        outcome, ms = self._run("spacetime_kinematics", {"input": request.model_dump(mode="json")})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return SpacetimeReport(status=status, message=message, duration_ms=ms)
+        report = SpacetimeReport.model_validate(outcome.value)
         report.duration_ms = ms
         return report
 

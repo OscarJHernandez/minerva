@@ -11,7 +11,7 @@ export type StatKind =
   | "occupation"
   | "chain";
 export type StatAction =
-  "analyze" | "partition" | "derive" | "expectation" | "evaluate" | "approximate";
+  "analyze" | "partition" | "scale_entropy" | "derive" | "expectation" | "evaluate" | "approximate";
 export type StatMethodName =
   "high_temperature" | "low_temperature" | "stirling" | "thermodynamic_limit";
 export type StatQuantityName =
@@ -101,6 +101,7 @@ export interface StatMechRequest {
   copies?: { count: string; identical: boolean | null } | null;
   format?: "text" | "latex";
   temperature?: "beta" | "T";
+  energy_scale?: string | null;
   parameters?: string[];
   assumptions?: Record<string, string[]>;
   action: StatAction;
@@ -167,6 +168,7 @@ export interface StatLevelProbability {
   degeneracy_latex: string;
   probability_latex: string;
   probability_text: string;
+  fixed_temperature_zero_scale_latex?: string | null;
 }
 
 export interface StatMechResult {

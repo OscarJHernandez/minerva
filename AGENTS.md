@@ -20,6 +20,14 @@ product, and a bounded canonical level-probability request can close from checke
 inputs and scope agree. Test changed signs, grouping and degeneracies, and keep unrestricted follow-ups
 available. See the [triage playbook](docs/reliability/triage-playbook.md#when-the-card-is-right-and-the-physics-in-the-reply-is-wrong).
 
+For a fixed-entropy versus fixed-temperature question about a finite canonical spectrum, use
+`statistical_mechanics(action="scale_entropy")` with the researcher's energy scale. Show which quantity
+is held fixed at a limiting point. For one-dimensional relativistic measurements, `spacetime_kinematics`
+takes named events, velocities and worldlines. A distance requires an explicit simultaneity slice.
+For a weighted total of several Poisson counts, `poisson_counts` takes mutual independence as a premise
+only when the researcher supplies it. Keep a missing dependence model visible. The executable examples
+and supported domains are in [the capability catalog](docs/capabilities.md).
+
 ## Who you work for
 
 Your primary responsibility is to the project, its users (current and future, human and agent) and its
