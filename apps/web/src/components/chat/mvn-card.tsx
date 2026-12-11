@@ -1,5 +1,6 @@
 import { CopyMath as Formula } from "@/components/copyable-math";
 import type { MvnProvenance, MvnReason, MvnResult } from "@/lib/chat-types";
+import { Numbered } from "./equation-number";
 import { StatusPill } from "../result-panel";
 
 /** A refusal in plain words, one sentence for each reason the engine can give. */
@@ -166,16 +167,20 @@ export function MvnCard({
           )}
           {result.likelihood_latex && (
             <div className="overflow-x-auto">
-              <Formula latex={`L = ${result.likelihood_latex}`} display label="Likelihood" />
+              <Numbered k="likelihood">
+                <Formula latex={`L = ${result.likelihood_latex}`} display label="Likelihood" />
+              </Numbered>
             </div>
           )}
           {result.log_likelihood_latex && (
             <div className="overflow-x-auto">
-              <Formula
-                latex={`\\log L = ${result.log_likelihood_latex}`}
-                display
-                label="Log likelihood"
-              />
+              <Numbered k="log_likelihood">
+                <Formula
+                  latex={`\\log L = ${result.log_likelihood_latex}`}
+                  display
+                  label="Log likelihood"
+                />
+              </Numbered>
             </div>
           )}
           {result.correlation_latex && (

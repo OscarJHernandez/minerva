@@ -35,6 +35,7 @@ TITLES = {
     "log_of_product": "Logarithm of a product",
     "differentiate": "Derivative of a finite sum",
     "check": "Check an answer",
+    "combine_exponentials": "Finite product of exponentials",
 }
 
 
@@ -68,6 +69,12 @@ def _read(text: str, data: SumsInput, limits: Limits) -> sp.Expr:
 
 def sums(data: SumsInput, limits: Limits) -> SumsResult:
     started = time.monotonic()
+    if data.action == "combine_exponentials":
+        from .selected_rewrite import combine_exponentials
+
+        result = combine_exponentials(data, limits)
+        result.duration_ms = (time.monotonic() - started) * 1000
+        return result
     try:
         expr = _read(data.expression.input, data, limits)
         candidate: sp.Expr | None = None

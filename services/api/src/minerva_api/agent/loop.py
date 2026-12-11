@@ -82,6 +82,7 @@ from .scope import (
     with_turn_calls,
 )
 from .segments import normalize, split_segments
+from .selected_product import selected_product
 from .statmech_route import bounded_statmech_close
 from .tools import (
     NEEDS_CHOICE,
@@ -1026,6 +1027,7 @@ async def _run_turn(
     referenced_field = (
         referenced_electric_field(user_messages[-1], store.equations) if user_messages else None
     )
+    selected = selected_product(user_messages, store.equations) if info.routing else None
     distributional_followup: Route | None = None
     numbers_delegated = delegation_active(user_messages)
     user_numbers = frozenset(x for text in user_messages for x in numbers_in(text))
@@ -1180,7 +1182,38 @@ async def _run_turn(
     pre: _Routed | None = None
     restated = False
     try:
-        if ctx.earlier_field_card is not None and is_card_restatement(user_text):
+        selection_reply = selected.reply if selected else ""
+        if selected and selected.route:
+            comparison = ctx.selected_comparisons.get(selected.number)
+
+            def selected_ctx(notes: tuple[Normalization, ...]) -> ToolContext:
+                return replace(make_call_ctx(notes), selected_product_comparison=comparison)
+
+            selected_assumptions = dict(prior_assumptions or {})
+            sample_size = ctx.selected_sample_sizes.get(selected.number)
+            if sample_size:
+                selected_assumptions[sample_size] = list(
+                    dict.fromkeys(
+                        [*selected_assumptions.get(sample_size, []), "integer", "positive"]
+                    )
+                )
+            selection_route = replace(
+                selected.route,
+                arguments={**selected.route.arguments, "assumptions": selected_assumptions},
+            )
+            pre = await _run_route(selection_route, selected_ctx, store, tracer, debug, remaining)
+            if pre is None:
+                tool_calls_made += 1
+                selection_reply = (
+                    f"I could not verify the requested rewrite of equation ({selected.number})."
+                )
+        if selection_reply:
+            full_text.append(selection_reply)
+            order.append(selection_reply)
+            restated = True
+            debug.closing = "server_summary"
+            yield {"event": "text", "data": {"delta": selection_reply}}
+        elif not selected and ctx.earlier_field_card is not None and is_card_restatement(user_text):
             redisplayed = redisplay_field_card(ctx.earlier_field_card)
             order.append(redisplayed)
             restated = True
@@ -1194,6 +1227,7 @@ async def _run_turn(
         )
         if (
             info.routing
+            and selected is None
             and not restated
             and not replying
             and (route := plan_route(user_text, route_context)) is not None
@@ -1989,6 +2023,24 @@ async def _run_turn(
                 messages.append(
                     {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": content}
                 )
+                if (
+                    selected
+                    and routed_now is not None
+                    and routed_now.reason == RouteReason.SELECTED_PRODUCT
+                ):
+                    selected_result = output.card.data.get("result") or {}
+                    if output.status != "ok":
+                        selection_text = f"I could not verify the requested rewrite of equation ({selected.number})."
+                    elif selected_result.get("sign_comparison") == "opposite":
+                        selection_text = f"Equation ({selected.number}) has the opposite exponent sign from the checked likelihood. The displayed sum uses the corrected sign."
+                    else:
+                        selection_text = f"Equation ({selected.number}) with the exponents summed."
+                    full_text.append(selection_text)
+                    order.append(selection_text)
+                    debug.closing = "server_summary"
+                    info.snapshot.record(trace, result_ids, debug, tracer)
+                    yield {"event": "text", "data": {"delta": selection_text}}
+                    break
                 if len(calls) == 1 and not inherited and not unverified_inputs:
                     ready_summary = ""
                     if routed_now is not None and routed_now.reason == RouteReason.TWO_BODY_DECAY:

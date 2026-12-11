@@ -20,13 +20,14 @@ over four turns and compares what it hands the loop with a file written before t
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Protocol
 
 from .budget import fit_history
-from .card_equations import result_formula, result_restrictions
+from .card_equations import accepted_iid_likelihood, result_formula, result_restrictions
 from .constants import KnownConstant, constants_of_blocks
 from .declarations import scan, typed_scalar_names
 from .equations import (
@@ -45,6 +46,7 @@ from .loop import matrix_names, vector_names
 from .refs import reference_note
 from .scope import ExplorationState, exploration_of_blocks
 from .segments import normalize, split_segments
+from .selected_product import selected_product
 from .tools import ToolContext
 from .toolsets import conversation_groups
 
@@ -272,6 +274,101 @@ def _prior_evidence(messages: Sequence[StoredMessage]) -> list[dict[str, Any]]:
     return rows
 
 
+def _selected_iid_context(
+    messages: Sequence[StoredMessage],
+    selected: Sequence[dict[str, Any]],
+    equations: EquationTable,
+) -> tuple[dict[int, str], dict[int, str]]:
+    """Find one exact accepted iid-likelihood card in the selected formula's own turn.
+
+    A later turn may ask for a product written in model prose that was shown beside the authoritative
+    `multivariate_normal(iid_likelihood)` card. Only that co-located card can provide a comparison or sample
+    size. We do not synthesize a formula, search unrelated turns, infer a likelihood from a density, or choose
+    among different cards. A formula already sourced from the tool needs no comparison.
+    """
+    if len(selected) != 1:
+        return {}, {}
+    row = selected[0]
+    number_value = row.get("number")
+    if not isinstance(number_value, int):
+        return {}, {}
+    number: int = number_value
+    equation = equations.items.get(number)
+    if equation is None:
+        return {}, {}
+    selected_latex = normalize(equation.latex)
+    compare_model_formula = (
+        equation.source == "written_by_model"
+        and equation.part_of is None
+        and re.match(r"\s*(?:L|\\mathcal\{L\})(?:\s*\([^=]*\))?\s*=", equation.latex) is not None
+    )
+    compare_card_formula = equation.part_of == "multivariate_normal"
+    if not compare_model_formula and not compare_card_formula:
+        return {}, {}
+    candidates: set[tuple[str, str | None]] = set()
+    for message in messages:
+        if message.role != "assistant":
+            continue
+        blocks = message.content.get("blocks", []) or []
+        for block in blocks:
+            if not isinstance(block, dict) or block.get("kind") != "card":
+                continue
+            card = block.get("card")
+            if not isinstance(card, dict) or card.get("type") != "multivariate_normal":
+                continue
+            if compare_model_formula:
+                wrote_selected_formula = any(
+                    isinstance(segment, dict)
+                    and segment.get("type") == "display_math"
+                    and segment.get("number") == number
+                    and normalize(str(segment.get("value", ""))) == selected_latex
+                    for candidate_block in blocks
+                    if isinstance(candidate_block, dict)
+                    for segment in candidate_block.get("segments", []) or []
+                )
+                if not wrote_selected_formula:
+                    continue
+            else:
+                numbers = card.get("numbers") or {}
+                if numbers.get("likelihood") != number and numbers.get("log_likelihood") != number:
+                    continue
+            data = card.get("data") or {}
+            result = accepted_iid_likelihood(data) if isinstance(data, dict) else None
+            if result is None:
+                continue
+            candidate = result.get("likelihood_latex")
+            if not isinstance(candidate, str):
+                continue
+            request = data.get("request")
+            sample_size = request.get("sample_size") if isinstance(request, dict) else None
+            sample_name: str | None = None
+            if (
+                isinstance(sample_size, str)
+                and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", sample_size)
+                and sample_size not in {"E", "I", "pi", "oo"}
+                and any(
+                    isinstance(condition, dict)
+                    and condition.get("how") == "domain of the sample size"
+                    and isinstance(condition.get("latex"), str)
+                    for condition in result.get("conditions", []) or []
+                )
+            ):
+                # status=ok means the engine accepted this identifier as a positive integer sample size;
+                # its explicit condition is kept on the card. Only the name is returned here.
+                sample_name = sample_size
+            candidates.add((candidate, sample_name))
+    if len(candidates) != 1:
+        return {}, {}
+    candidate, sample_name = next(iter(candidates))
+    comparisons = (
+        {number: candidate}
+        if compare_model_formula and normalize(candidate) != selected_latex
+        else {}
+    )
+    sample_sizes = {number: sample_name} if sample_name is not None else {}
+    return comparisons, sample_sizes
+
+
 class Declarations(NamedTuple):
     """What a conversation declared as matrices or vectors, read three ways for three purposes."""
 
@@ -339,6 +436,10 @@ class TurnContext:
     )
     user_equations: list[dict[str, Any]]  # the displayed formulas of the new message, numbered
     shown_references: list[dict[str, Any]]  # what "equation 3" in the new message was taken to mean
+    # Exact likelihood formulas from a unique accepted iid_likelihood card in the same assistant message
+    # that wrote a selected formula. The selected-product route uses these only as a tool-backed comparison.
+    selected_comparisons: dict[int, str]
+    selected_sample_sizes: dict[int, str]
     prior_known: set[str]
     prior_quoted: dict[str, str]
     prior_results: dict[str, str]
@@ -381,6 +482,8 @@ class TurnContext:
         constants of earlier discovery results (from the stored cards, never from the model's text)."""
         ctx.user_messages = self.user_messages
         ctx.constants = self.constants
+        ctx.selected_comparisons = dict(self.selected_comparisons)
+        ctx.selected_sample_sizes = dict(self.selected_sample_sizes)
         ctx.exploration = self.exploration
         ctx.earlier_field_card = self.earlier_field_card
 
@@ -404,6 +507,19 @@ def turn_context(
     equations = build_table(previous, counter)
     # What "equation 3" in this message means (resolved before this message's own formulas are numbered).
     shown_references, reference_note_text = resolve_references(find_references(text), equations)
+    selected_for_context: Sequence[dict[str, Any]] = shown_references
+    if not shown_references:
+        prior_user_messages = [
+            str(message.content.get("text", "")) for message in previous if message.role == "user"
+        ]
+        carried_selection = selected_product([*prior_user_messages, text], equations.items)
+        if carried_selection is not None and carried_selection.route is not None:
+            # Internal routing context only. The new user message has no equation reference, so do not
+            # invent a displayed reference or add a note to its bubble.
+            selected_for_context = [{"number": carried_selection.number}]
+    selected_comparisons, selected_sample_sizes = _selected_iid_context(
+        previous, selected_for_context, equations
+    )
     user_equations = number_user_text(text, equations)
     history, prior_known, prior_quoted, prior_results, prior_restrictions = _history(
         previous, max_messages=max_messages, max_tokens=max_tokens
@@ -435,6 +551,8 @@ def turn_context(
         equations=equations,
         user_equations=user_equations,
         shown_references=shown_references,
+        selected_comparisons=selected_comparisons,
+        selected_sample_sizes=selected_sample_sizes,
         prior_known=prior_known,
         prior_quoted=prior_quoted,
         prior_results=prior_results,

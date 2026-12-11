@@ -1003,6 +1003,49 @@ def vector(data: dict[str, Any]) -> Listed:
     return out
 
 
+def accepted_iid_likelihood(data: dict[str, Any]) -> dict[str, Any] | None:
+    """The result of a successfully checked iid likelihood, or None for any other card state."""
+    result = data.get("result")
+    if (
+        not isinstance(result, dict)
+        or result.get("status") != "ok"
+        or result.get("action") != "iid_likelihood"
+    ):
+        return None
+    checks = result.get("checks")
+    if not isinstance(checks, list) or not any(
+        isinstance(check, dict)
+        and check.get("kind") == "iid_likelihood"
+        and check.get("passed") is True
+        and isinstance(check.get("points_checked"), int)
+        and check["points_checked"] > 0
+        and check.get("points_agreed") == check.get("points_checked")
+        for check in checks
+    ):
+        return None
+    return result
+
+
+def multivariate_normal(data: dict[str, Any]) -> Listed:
+    """The checked product and log likelihood of an accepted iid-likelihood result.
+
+    Other multivariate-normal actions show a mean/covariance model together with a density or moments;
+    those remain unnumbered as a model card. The iid action's two scalar formulas are independently
+    nameable rows, but their numerical check and sampling conditions do not travel with `@eN`.
+    """
+    result = accepted_iid_likelihood(data)
+    if result is None:
+        return []
+    return [
+        (key, formula)
+        for key, field, lhs in (
+            ("likelihood", "likelihood_latex", "L"),
+            ("log_likelihood", "log_likelihood_latex", r"\log L"),
+        )
+        if (text := _text(result.get(field))) is not None and (formula := f"{lhs} = {text}")
+    ]
+
+
 # Card types whose listed equations are numbered one by one.
 LIST_READERS: dict[str, Callable[[dict[str, Any]], Listed]] = {
     "geometry": geometry,
@@ -1023,6 +1066,7 @@ LIST_READERS: dict[str, Callable[[dict[str, Any]], Listed]] = {
     "matrix": matrix,
     "simplify": simplify,
     "vector": vector,
+    "multivariate_normal": multivariate_normal,
 }
 
 # One primary result (`result_latex`, numbered as a whole) or no formula of its own to refer to.
@@ -1106,11 +1150,6 @@ EXCLUDED_WITH_REASON: dict[str, str] = {
     "limit": (
         "a limit is a numerically checked statement about a variable, a point and a direction; its bare value "
         "(`1/2`, `\\infty`) would lose all three, so it gets no number, no `@eN` and no `@rN`"
-    ),
-    "multivariate_normal": (
-        "a mean vector, a covariance matrix and a density, shown together and checked by quadrature of the "
-        "printed density; not numbered yet (a number would name a vector or matrix, which `@eN` cannot carry "
-        "with the model it was computed under), so no handle and no `@rN` either"
     ),
 }
 

@@ -82,13 +82,43 @@ def test_every_exclusion_states_its_reason() -> None:
         "problem",
         "ode_numeric",
         "motion",
-        "multivariate_normal",
         "plot",
         "inequality",
         "equation_step",
         "limit",
     }
     assert all(len(reason) > 30 for reason in EXCLUDED_WITH_REASON.values())
+
+
+def test_multivariate_normal_numbers_only_an_accepted_iid_likelihood() -> None:
+    result = {
+        "status": "ok",
+        "action": "iid_likelihood",
+        "likelihood_latex": r"\prod_{i=1}^{N} \exp(a_i)",
+        "log_likelihood_latex": r"\sum_{i=1}^{N} a_i",
+        "checks": [
+            {
+                "kind": "iid_likelihood",
+                "passed": True,
+                "points_checked": 4,
+                "points_agreed": 4,
+            }
+        ],
+    }
+    assert listed_equations("multivariate_normal", {"result": result}) == [
+        ("likelihood", f"L = {result['likelihood_latex']}"),
+        ("log_likelihood", rf"\log L = {result['log_likelihood_latex']}"),
+    ]
+    assert (
+        listed_equations("multivariate_normal", {"result": {**result, "action": "density"}}) == []
+    )
+    assert (
+        listed_equations(
+            "multivariate_normal",
+            {"result": {**result, "checks": [{**result["checks"][0], "passed": False}]}},
+        )
+        == []
+    )
 
 
 def test_field_rows_keep_their_conditions_without_reusable_equation_numbers() -> None:

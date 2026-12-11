@@ -159,6 +159,12 @@ class ToolContext:
     exploration: ExplorationState = field(default_factory=ExplorationState)
     # A stored checked field card selected by an explicit follow-up reference. Not claim evidence.
     earlier_field_card: Card | None = None
+    # Only the selected-product route supplies a comparison from the same stored message.
+    selected_product_comparison: str | None = None
+    # Exact likelihood formulas from unique checked iid_likelihood cards, keyed by selected equation number.
+    selected_comparisons: dict[int, str] = field(default_factory=dict)
+    # Positive-integer sample-size names from the same checked card, keyed by selected equation number.
+    selected_sample_sizes: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass
