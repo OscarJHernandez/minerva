@@ -29,6 +29,7 @@ def products() -> EquationTable:
         "Combine the exponents in Eq. (1)",
         "Can you simplify equation (1) by turning the product into a sum in my notation?",
         "Just collect the exponents from Eq. (1).",
+        "For Equation (1), combine the scalar exponentials into one exponential with a sum in the notation shown. Stop there.",
     ],
 )
 def test_one_exact_reference(text):

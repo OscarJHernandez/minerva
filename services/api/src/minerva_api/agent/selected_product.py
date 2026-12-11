@@ -26,10 +26,10 @@ _PRODUCT = re.compile(
     rf"(?:for\s+{_SELECTION}[, ]+)?{_OPENER}"
     rf"(?:simplify (?:this )?(?:expression )?{_SELECTION} by )?"
     rf"(?:(?:turn(?:ing)?|convert(?:ing)?|rewrit(?:e|ing)|combin(?:e|ing)|collaps(?:e|ing)) "
-    rf"(?:the |this |its )?(?:product(?: of exponentials)?{_TARGET}|{_SELECTION}) "
+    rf"(?:the |this |its )?(?:product(?: of exponentials)?{_TARGET}|(?:[a-z]+ )?exponentials{_TARGET}|{_SELECTION}) "
     r"(?:into|to|as) (?:one |a single |an? )?(?:exponential (?:with|of) a sum|sum)"
     rf"|(?:sum|combine|collect) (?:the |its )?exponents{_TARGET})"
-    rf"(?: over (?P<index>[a-z]))?(?: in {_SELECTION})?(?: (?:in|using) my notation)?"
+    rf"(?: over (?P<index>[a-z]))?(?: in {_SELECTION})?(?: (?:in|using) (?:my notation|the (?:same notation|notation shown)))?"
     r"(?:[., ]+(?:keep (?:my|the same) notation(?: and stop(?: there)?)?|stop(?: there)?))?[.!?]?"
 )
 

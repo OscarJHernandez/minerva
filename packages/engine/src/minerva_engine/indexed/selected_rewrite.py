@@ -37,14 +37,15 @@ def _exp_argument(text: str, pos: int) -> tuple[str, int] | None:
         tail = text[pos:].lstrip()
         pos += len(text[pos:]) - len(tail)
     tail = text[pos:]
-    if tail.startswith(r"\left["):
-        start = pos + len(r"\left[")
-        end = text.find(r"\right]", start)
-        return (text[start:end], end + len(r"\right]")) if end >= 0 else None
-    if tail.startswith(r"\left("):
-        start = pos + len(r"\left(")
-        end = text.find(r"\right)", start)
-        return (text[start:end], end + len(r"\right)")) if end >= 0 else None
+    for opening, closing in ((r"\left[", r"\right]"), (r"\left(", r"\right)")):
+        if tail.startswith(opening):
+            start = pos + len(opening)
+            depth = 1
+            for token in re.finditer(re.escape(opening) + "|" + re.escape(closing), text[start:]):
+                depth += 1 if token.group() == opening else -1
+                if depth == 0:
+                    return text[start : start + token.start()], start + token.end()
+            return None
     if tail.startswith("{"):
         return _group(text, pos)
     return None
@@ -110,6 +111,18 @@ def _source_parts(source: str) -> tuple[str, str, str, str, str] | None:
         if numerator is None:
             return None
         denominator = _group(body, numerator[1])
+        if denominator is not None and not after and body[: denominator[1]].strip() == before:
+            # A constant fraction preceding the exponential, rather than a fraction
+            # whose numerator contains it. Keep a general ratio intact as a factor.
+            if numerator[0].strip() == "1":
+                return (
+                    index,
+                    lower,
+                    upper,
+                    exponent,
+                    "denominator:" + denominator[0] + ":" + exp_kind,
+                )
+            return index, lower, upper, exponent, "numerator:" + before + ":" + exp_kind
         if denominator is None or denominator[1] != len(body):
             return None
         # Numerator must be exactly the selected exponential, no hidden prefactor.
@@ -172,7 +185,7 @@ def _product_parts(expr: sp.Expr) -> tuple[sp.Product, sp.Expr, sp.Expr, str] | 
     ):
         return None
     if residual_num != 1 and residual_den != 1:
-        return None
+        return product, exponent, sp.cancel(residual_num / residual_den), "numerator"
     if residual_den != 1:
         scalar, orientation = residual_den, "denominator"
     elif residual_num != 1:
@@ -364,7 +377,8 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
                 raise UnsupportedInput("source and parsed normalizer differ")
         elif factor_spec.startswith("numerator:"):
             declared = _parse(factor_spec[len("numerator:") :].rsplit(":", 1)[0], data, limits)
-            if orientation != "numerator" or sp.simplify(scalar - declared) != 0:
+            actual_factor = 1 / scalar if orientation == "denominator" else scalar
+            if sp.simplify(actual_factor - declared) != 0:
                 raise UnsupportedInput("source and parsed prefactor differ")
         else:
             raise UnsupportedInput("only a single scalar prefactor or denominator is supported")
