@@ -106,8 +106,8 @@ def test_multivariate_normal_numbers_only_an_accepted_iid_likelihood() -> None:
         ],
     }
     assert listed_equations("multivariate_normal", {"result": result}) == [
-        ("likelihood", result["likelihood_latex"]),
-        ("log_likelihood", result["log_likelihood_latex"]),
+        ("likelihood", f"L = {result['likelihood_latex']}"),
+        ("log_likelihood", rf"\log L = {result['log_likelihood_latex']}"),
     ]
     assert (
         listed_equations("multivariate_normal", {"result": {**result, "action": "density"}}) == []

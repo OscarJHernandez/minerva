@@ -196,12 +196,14 @@ def _render(
     lower: str,
     upper: str,
     exponent: str,
-    factor: str,
     kind: str,
     *,
+    group_summand: bool = False,
     negate_exponent: bool = False,
 ) -> str:
     term = rf"-\left({exponent}\right)" if negate_exponent else exponent
+    if group_summand and not negate_exponent:
+        term = rf"\left({term}\right)"
     sum_latex = rf"\sum_{{{index}={lower}}}^{{{upper}}} {term}"
     if kind.startswith("denominator:"):
         normalizer, exp_kind = kind[len("denominator:") :].rsplit(":", 1)
@@ -213,9 +215,7 @@ def _render(
         exp_kind = kind[len("none:") :]
         constant = ""
     exponential = (
-        rf"\mathrm{{e}}^{{{sum_latex}}}"
-        if exp_kind == "e"
-        else rf"\exp\left({sum_latex}\right)"
+        rf"\mathrm{{e}}^{{{sum_latex}}}" if exp_kind == "e" else rf"\exp\left({sum_latex}\right)"
     )
     result = f"{constant} {exponential}" if constant else exponential
     return f"{prefix}{result}" if prefix else result
@@ -231,10 +231,11 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
             reason="unsupported_form",
             message="select one LaTeX scalar equation with one finite product of scalar exponentials",
         )
-    lhs, rhs = (pieces if pieces is not None else ("", source.strip()))
+    lhs, rhs = pieces if pieces is not None else ("", source.strip())
     prefix = ""
     if lhs:
-        eq_pos = source.find("=")
+        # The label may itself contain a subscript with an equals sign.
+        eq_pos = source.index("=", source.index(lhs) + len(lhs))
         prefix = source[: eq_pos + 1]
     raw = _source_parts(rhs)
     if raw is None:
@@ -250,7 +251,9 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
         original = _parse(rhs, data, limits)
         parts = _product_parts(original)
         if parts is None:
-            raise UnsupportedInput("the expression must contain exactly one scalar finite exponential product")
+            raise UnsupportedInput(
+                "the expression must contain exactly one scalar finite exponential product"
+            )
         product, exponent, scalar, orientation = parts
         if product.limits[0][0].name != re.sub(r"\\([A-Za-z]+)", r"\1", index_name):
             raise UnsupportedInput("the source index does not match the parsed product index")
@@ -279,17 +282,19 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
             raise UnsupportedInput("the lower bound must be nonnegative")
         count = sp.simplify(product.limits[0][2] - product.limits[0][1] + 1)
         if count.is_positive is not True:
-            raise RangeNotProvable("the declared finite product range must contain a positive number of terms")
+            raise RangeNotProvable(
+                "the declared finite product range must contain a positive number of terms"
+            )
 
-        kind = factor_spec.split(":", 1)[0]
-        factor = factor_spec.split(":", 1)[1] if ":" in factor_spec else ""
-        if kind == "denominator":
-            rendered_kind = "denominator:" + factor
-        elif kind == "numerator":
-            rendered_kind = "numerator:" + factor
-        else:
-            rendered_kind = "none:" + factor
-        literal = _render(prefix, index_name, lower_text, upper_text, raw_exp, "", rendered_kind)
+        literal = _render(
+            prefix,
+            index_name,
+            lower_text,
+            upper_text,
+            raw_exp,
+            factor_spec,
+            group_summand=exponent.is_Add,
+        )
         candidate_rhs_text = literal[len(prefix) :] if prefix else literal
         candidate_rhs = _parse(candidate_rhs_text, data, limits)
         candidate_parts = list(candidate_rhs.atoms(sp.Sum))
@@ -321,7 +326,9 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
                         product.limits[0][1:] == ref_product.limits[0][1:]
                         and product.limits[0][0].name == ref_product.limits[0][0].name
                     )
-                    same_factor = orientation == ref_orientation and sp.simplify(scalar - ref_scalar) == 0
+                    same_factor = (
+                        orientation == ref_orientation and sp.simplify(scalar - ref_scalar) == 0
+                    )
                     if same_bounds and same_factor:
                         delta = sp.simplify(exponent - ref_exp)
                         total = sp.simplify(exponent + ref_exp)
@@ -335,8 +342,7 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
                                 lower_text,
                                 upper_text,
                                 raw_exp,
-                                "",
-                                rendered_kind,
+                                factor_spec,
                                 negate_exponent=True,
                             )
                             corrected_rhs_text = corrected[len(prefix) :] if prefix else corrected
@@ -365,7 +371,11 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
             corrected_verification=corrected_verification,
             message=(
                 "the finite exponential product was combined and checked on explicit instances"
-                + ("; its exponent is opposite to the trusted likelihood exponent" if corrected else "")
+                + (
+                    "; its exponent is opposite to the trusted likelihood exponent"
+                    if corrected
+                    else ""
+                )
             ),
         )
     except RangeNotProvable as exc:

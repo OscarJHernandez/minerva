@@ -23,6 +23,8 @@ def products() -> EquationTable:
         "Can we simplify this expression (1) I did not ask for extra notation",
         "Rewrite Eq. (1) as an exponential of a sum.",
         "Combine the exponents in Eq. (1)",
+        "Can you simplify equation (1) by turning the product into a sum in my notation?",
+        "Just collect the exponents from Eq. (1).",
     ],
 )
 def test_one_exact_reference(text):
@@ -34,6 +36,8 @@ def test_scope_and_selection_expiry():
     eqs = products().items
     assert selected_product(["Use Eq. (1)", "Sum the exponents"], eqs).number == 1
     assert selected_product(["Use Eq. (1)", "Something else", "Sum the exponents"], eqs) is None
+    rename = selected_product(["For Eq. (1), turn the product into a sum over i."], eqs)
+    assert rename and rename.reply and not rename.route
     for request in ("Sum the exponents in Eq. (1) then differentiate", "Compare Eq. (1) with (2)"):
         assert selected_product([request], eqs) is None
 

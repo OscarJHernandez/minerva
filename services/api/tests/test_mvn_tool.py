@@ -325,8 +325,8 @@ def test_accepted_iid_likelihood_rows_are_numbered_and_restore_from_stored_card(
     number_blocks([card_block], table)
     assert output.card.number is None
     assert output.card.numbers == {"likelihood": 1, "log_likelihood": 2}
-    assert table.items[1].latex == result["likelihood_latex"]
-    assert table.items[2].latex == result["log_likelihood_latex"]
+    assert table.items[1].latex == f"L = {result['likelihood_latex']}"
+    assert table.items[2].latex == rf"\log L = {result['log_likelihood_latex']}"
     assert all(table.items[n].source == "from_tool" for n in (1, 2))
     assert all(table.items[n].part_of == "multivariate_normal" for n in (1, 2))
 

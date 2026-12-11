@@ -1003,20 +1003,15 @@ def vector(data: dict[str, Any]) -> Listed:
     return out
 
 
-def multivariate_normal(data: dict[str, Any]) -> Listed:
-    """The checked product and log likelihood of an accepted iid-likelihood result.
-
-    Other multivariate-normal actions show a mean/covariance model together with a density or moments;
-    those remain unnumbered as a model card. The iid action's two scalar formulas are independently
-    nameable rows, but their numerical check and sampling conditions do not travel with `@eN`.
-    """
+def accepted_iid_likelihood(data: dict[str, Any]) -> dict[str, Any] | None:
+    """The result of a successfully checked iid likelihood, or None for any other card state."""
     result = data.get("result")
     if (
         not isinstance(result, dict)
         or result.get("status") != "ok"
         or result.get("action") != "iid_likelihood"
     ):
-        return []
+        return None
     checks = result.get("checks")
     if not isinstance(checks, list) or not any(
         isinstance(check, dict)
@@ -1027,14 +1022,27 @@ def multivariate_normal(data: dict[str, Any]) -> Listed:
         and check.get("points_agreed") == check.get("points_checked")
         for check in checks
     ):
+        return None
+    return result
+
+
+def multivariate_normal(data: dict[str, Any]) -> Listed:
+    """The checked product and log likelihood of an accepted iid-likelihood result.
+
+    Other multivariate-normal actions show a mean/covariance model together with a density or moments;
+    those remain unnumbered as a model card. The iid action's two scalar formulas are independently
+    nameable rows, but their numerical check and sampling conditions do not travel with `@eN`.
+    """
+    result = accepted_iid_likelihood(data)
+    if result is None:
         return []
     return [
-        (key, text)
-        for key, field in (
-            ("likelihood", "likelihood_latex"),
-            ("log_likelihood", "log_likelihood_latex"),
+        (key, formula)
+        for key, field, lhs in (
+            ("likelihood", "likelihood_latex", "L"),
+            ("log_likelihood", "log_likelihood_latex", r"\log L"),
         )
-        if (text := _text(result.get(field))) is not None
+        if (text := _text(result.get(field))) is not None and (formula := f"{lhs} = {text}")
     ]
 
 

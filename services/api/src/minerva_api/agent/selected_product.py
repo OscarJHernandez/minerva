@@ -20,14 +20,17 @@ _SIMPLIFY = re.compile(
 )
 # Require a complete one-operation request. In particular "then differentiate" must not
 # be swallowed by a shortcut that finishes after the first operation.
+_OPENER = r"(?:(?:can|could|would) (?:we|you) (?:please )?|please )?(?:just |only )?"
+_TARGET = rf"(?: (?:in|of|from) {_SELECTION})?"
 _PRODUCT = re.compile(
-    rf"(?:for\s+{_SELECTION}[, ]+)?(?:(?:can|could) (?:we|you) |please )?"
-    rf"(?:(?:turn|convert|rewrite|combine|collapse) (?:the |this )?"
-    rf"(?:product(?: of exponentials)?(?: (?:in|of) {_SELECTION})?|{_SELECTION}) "
+    rf"(?:for\s+{_SELECTION}[, ]+)?{_OPENER}"
+    rf"(?:simplify (?:this )?(?:expression )?{_SELECTION} by )?"
+    rf"(?:(?:turn(?:ing)?|convert(?:ing)?|rewrit(?:e|ing)|combin(?:e|ing)|collaps(?:e|ing)) "
+    rf"(?:the |this |its )?(?:product(?: of exponentials)?{_TARGET}|{_SELECTION}) "
     r"(?:into|to|as) (?:one |a single |an? )?(?:exponential (?:with|of) a sum|sum)"
-    rf"|(?:sum|combine) the exponents(?: in {_SELECTION})?)"
-    r"(?: over [a-z])?(?:[., ]+(?:keep (?:my|the same) notation(?: and stop(?: there)?)?"
-    r"|stop(?: there)?))?[.!?]?"
+    rf"|(?:sum|combine|collect) (?:the |its )?exponents{_TARGET})"
+    rf"(?: over (?P<index>[a-z]))?(?: in {_SELECTION})?(?: (?:in|using) my notation)?"
+    r"(?:[., ]+(?:keep (?:my|the same) notation(?: and stop(?: there)?)?|stop(?: there)?))?[.!?]?"
 )
 
 
@@ -77,6 +80,13 @@ def selected_product(
             number,
             reply=f"I cannot identify a product of exponentials in equation ({number}). Please select the product you mean.",
         )
+    if explicit and (requested_index := explicit.group("index")):
+        selected_bound = re.search(r"\\prod\s*_\{\s*([a-zA-Z])\s*=", eq.latex)
+        if not selected_bound or selected_bound[1] != requested_index:
+            return SelectedProduct(
+                number,
+                reply=f"Should I keep the index in equation ({number}) or rename it to {requested_index}?",
+            )
     return SelectedProduct(
         number,
         Route(

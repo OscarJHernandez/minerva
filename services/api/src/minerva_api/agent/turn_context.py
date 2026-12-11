@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, NamedTuple, Protocol
 
 from .budget import fit_history
-from .card_equations import result_formula, result_restrictions
+from .card_equations import accepted_iid_likelihood, result_formula, result_restrictions
 from .constants import KnownConstant, constants_of_blocks
 from .declarations import scan, typed_scalar_names
 from .equations import (
@@ -332,28 +332,14 @@ def _selected_iid_context(
                 numbers = card.get("numbers") or {}
                 if numbers.get("likelihood") != number and numbers.get("log_likelihood") != number:
                     continue
-            result = (card.get("data") or {}).get("result")
-            if (
-                not isinstance(result, dict)
-                or result.get("status") != "ok"
-                or result.get("action") != "iid_likelihood"
-            ):
-                continue
-            checks = result.get("checks")
-            if not isinstance(checks, list) or not any(
-                isinstance(check, dict)
-                and check.get("kind") == "iid_likelihood"
-                and check.get("passed") is True
-                and isinstance(check.get("points_checked"), int)
-                and check["points_checked"] > 0
-                and check.get("points_agreed") == check.get("points_checked")
-                for check in checks
-            ):
+            data = card.get("data") or {}
+            result = accepted_iid_likelihood(data) if isinstance(data, dict) else None
+            if result is None:
                 continue
             candidate = result.get("likelihood_latex")
             if not isinstance(candidate, str):
                 continue
-            request = (card.get("data") or {}).get("request")
+            request = data.get("request")
             sample_size = request.get("sample_size") if isinstance(request, dict) else None
             sample_name: str | None = None
             if (

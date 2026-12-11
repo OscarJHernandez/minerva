@@ -42,7 +42,12 @@ class InstanceVerification(BaseModel):
 
 
 SumAction = Literal[
-    "expand", "evaluate_constant", "factor", "log_of_product", "differentiate", "check",
+    "expand",
+    "evaluate_constant",
+    "factor",
+    "log_of_product",
+    "differentiate",
+    "check",
     "combine_exponentials",
 ]
 SumReason = Literal[

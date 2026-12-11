@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
+from minerva_engine.errors import ParseError
 from minerva_engine.indexed.models import SumsInput
 from minerva_engine.indexed.selected_rewrite import combine_exponentials
-from minerva_engine.indexed.instantiate import verify_equal_indexed
 from minerva_engine.models import ExpressionInput, Limits, Status
 from minerva_engine.ops import parse_expression
 
@@ -24,8 +24,14 @@ def run(source: str, *, assumptions=None, comparison: str | None = None):
 def test_finite_exp_product_keeps_lhs_index_bounds_and_exponent_tokens() -> None:
     result = run(r"A=\prod_{j=1}^{3}\exp{(u_j)}")
     assert result.status is Status.OK
-    assert result.result_latex == r"A=\exp\left(\sum_{j=1}^{3} \left((u_j)\right)\right)"
+    assert result.result_latex == r"A=\exp\left(\sum_{j=1}^{3} (u_j)\right)"
     assert result.verification is not None and result.verification.passed
+
+
+def test_equality_inside_the_label_survives() -> None:
+    result = run(r"A_{k=1}=\prod_{j=1}^{3}\exp{(u_j)}")
+    assert result.status is Status.OK
+    assert result.result_latex and result.result_latex.startswith("A_{k=1}=")
 
 
 def test_exact_opposite_comparison_requires_matching_product_and_checks_correction() -> None:
@@ -36,30 +42,33 @@ def test_exact_opposite_comparison_requires_matching_product_and_checks_correcti
     assert result.sign_comparison == "opposite"
     assert (
         result.corrected_result_latex
-        == r"L=\left(c\right)^{-N} \exp\left(\sum_{i=1}^{N} \left(-\left((a x_i^2)\right)\right)\right)"
+        == r"L=\left(c\right)^{-N} \exp\left(\sum_{i=1}^{N} -\left((a x_i^2)\right)\right)"
     )
     assert result.corrected_verification is not None and result.corrected_verification.passed
 
 
-def test_un_grouped_multi_term_exponent_is_kept_as_one_summand() -> None:
+def test_ungrouped_multi_term_exponent_is_kept_as_one_summand() -> None:
     source = r"A=\prod_{i=1}^{N}\exp{u_i+v_i}"
     result = run(source, assumptions={"N": ["integer", "positive"]})
     assert result.status is Status.OK
     assert result.result_latex == r"A=\exp\left(\sum_{i=1}^{N} \left(u_i+v_i\right)\right)"
     assert result.verification is not None and result.verification.passed
 
-    assumptions = {"N": ["integer", "positive"]}
+    assumptions = {"N": ["integer", "positive"], "i": ["integer"]}
     original = parse_expression(
         ExpressionInput(input=r"\prod_{i=1}^{N}\exp{u_i+v_i}", assumptions=assumptions),
         Limits(),
         allow_sums=True,
     )
-    wrong_scope = parse_expression(
-        ExpressionInput(input=r"\exp\left(\sum_{i=1}^{N}u_i+v_i\right)", assumptions=assumptions),
-        Limits(),
-        allow_sums=True,
-    )
-    assert not verify_equal_indexed(original, wrong_scope).passed
+    assert original is not None
+    with pytest.raises(ParseError, match="is also used outside its sum"):
+        parse_expression(
+            ExpressionInput(
+                input=r"\exp\left(\sum_{i=1}^{N}u_i+v_i\right)", assumptions=assumptions
+            ),
+            Limits(),
+            allow_sums=True,
+        )
 
 
 @pytest.mark.parametrize(
