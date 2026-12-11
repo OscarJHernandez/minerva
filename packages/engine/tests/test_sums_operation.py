@@ -182,3 +182,20 @@ def test_exponential_product_does_not_distribute_over_addition(run) -> None:
     assert not verify_equal_indexed(
         P("Product(c*exp(x[i]), (i, 0, n))"), P("c**n*exp(Sum(x[i], (i, 0, n)))")
     ).passed
+
+
+@pytest.mark.parametrize(
+    "exponent",
+    [
+        "-(x[i]-mu)**2/2",
+        "x[i]*y[i]-mu*x[i]**2",
+        "sin(x[i])+cos(y[i])",
+        "x[i]/(1+y[i]**2)",
+        "exp(-x[i]**2)",
+        "i*x[i]-i**2",
+    ],
+)
+def test_product_preserves_the_whole_exponent(run, exponent: str) -> None:
+    result = run(f"Product(c*exp({exponent}), (i, 1, n))")
+    assert result.status is Status.OK and result.verification and result.verification.passed
+    assert P(result.result_text) == P(f"c**n*exp(Sum({exponent}, (i, 1, n)))")
