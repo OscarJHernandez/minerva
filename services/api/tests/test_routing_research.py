@@ -4,6 +4,7 @@ import asyncio
 
 import pytest
 from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
+from minerva_api.agent.prompts import GROUP_RULES
 from minerva_api.agent.replay import ReplayLLM, say
 from minerva_api.agent.routing import plan_route
 from minerva_api.agent.tools import ToolContext
@@ -14,6 +15,30 @@ MODEL = (
     "x=[2, 4, 8]; iid N(mu,v); v ~ inverse-gamma(shape=4,scale=3); "
     "mu|v ~ N(-1,v/5); derive the joint posterior and marginal densities for mu and sigma=sqrt(v)."
 )
+
+
+def test_unknown_multivariate_normal_prior_handoff_is_explicit_and_conservative() -> None:
+    rules = " ".join(GROUP_RULES["statistics"])
+    assert "prob.normal_inverse_wishart_joint_posterior" in rules
+    assert "prob.flat_mean_jeffreys_covariance_joint_posterior" in rules
+    assert "prob.two_pair_unknown_means_correlation" in rules
+
+
+def test_unspecified_multivariate_normal_prior_does_not_route_to_a_guessed_prior() -> None:
+    question = (
+        "For iid multivariate Normal observations with both the mean vector and covariance unknown, "
+        "derive the joint posterior."
+    )
+    assert plan_route(question) is None
+
+
+def test_an_explicit_unmatched_prior_is_not_routed_to_a_nearby_handbook_prior() -> None:
+    question = (
+        "For iid vectors from a multivariate Normal with both mean and covariance unknown, "
+        "derive the joint posterior under an independent inverse-Wishart prior on Sigma and a "
+        "point-mass prior on mu."
+    )
+    assert plan_route(question) is None
 
 
 def test_closed_joint_model_reads_only_the_supplied_values() -> None:

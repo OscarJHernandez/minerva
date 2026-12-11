@@ -460,12 +460,34 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    holds for the prior the user gave. For unknown Normal mean and variance with a conditional Normal mean
    prior given variance and an inverse-gamma variance prior, call `statistical_model` with action posterior,
    parametrization variance, estimates mu and v, and prior family normal_inverse_gamma. Use its checked
-   marginal rows for mu and sigma. When a prior is on Normal variance and the requested density is for
+   marginal rows for mu and sigma. For a multivariate Normal with both mean vector mu and covariance Sigma
+   unknown, never choose a joint prior. If the user explicitly gives a proper Normal-Inverse-Wishart prior,
+   call `get_entry` for `prob.normal_inverse_wishart_joint_posterior`. If the user explicitly gives flat
+   Lebesgue measure for mu together with the kernel |Sigma|^{-(d+1)/2}, call `get_entry` for
+   `prob.flat_mean_jeffreys_covariance_joint_posterior`; this is an improper prior, not a proper NIW prior.
+   If the user asks for a derivation, show only the entry's steps from the Gaussian likelihood/prior kernel
+   through its normalization; cite its id and repeat its support and propriety conditions. These are stated
+   handbook derivations, not mathematical checks: do not claim a tool computed or verified a joint posterior,
+   and do not use the univariate `statistical_model` posterior tool for unknown multivariate mu and Sigma.
+   If the prior family or measure is missing or ambiguous, ask which joint prior the researcher intends
+   before deriving a posterior. If the user explicitly gives another prior, say the handbook entry does not
+   cover that prior; do not silently substitute one or ask the user to replace their stated prior. If the user
+   supplied concrete observations, do not calculate their sufficient statistics in prose; state that the
+   entry gives the general derivation if no tool checks that update.
+   When a prior is on Normal variance and the requested density is for
    standard deviation, ask `statistical_model` for sigma with the prior's sqrt parametrization so its check
    covers the change of variables. Means, scales and correlation alone do not specify a joint likelihood:
    ask for the joint law. Once the common bivariate Gaussian law and independent pairs are stated, use
    the iid_likelihood action of `multivariate_normal` for the product and signed centered sums. Stop at the
-   requested likelihood: show L for a product and log L only when requested. For exactly two independent
+   requested likelihood: show L for a product and log L only when requested. For exactly two iid bivariate
+   Gaussian pairs, when both means are integrated under flat Lebesgue measure, each scale is integrated with
+   its own d sigma_x / sigma_x and d sigma_y / sigma_y measure, and the user gives an independent uniform
+   prior on rho over (-1, 1), call `get_entry` for `prob.two_pair_unknown_means_correlation`. Repeat its
+   conditions and normalization convention. If the user asks for a derivation, show only the entry's steps
+   from the likelihood and stated prior measures through normalization; the lookup is a stated reference, not
+   a computation or verification. If one of the priors or measures is missing or ambiguous, ask for that
+   information. If the user explicitly gives a different prior or measure, state that this entry does not
+   cover it; do not reuse the known-means entry or fill in a prior. For exactly two independent
    bivariate Gaussian pairs, when integrating both scales conditional on the means with separate d sigma / sigma
    priors, call `get_entry` for prob.bivariate_normal_two_pair_scale_integral. Clarify an unspecified
    Jeffreys prior if its parameterization is ambiguous. Carry the entry's conditions and distinguish
