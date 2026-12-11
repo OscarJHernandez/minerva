@@ -43,7 +43,7 @@ class SumsArgs(SimplifyArgs):
     action: Literal["expand", "evaluate_constant", "factor", "log_of_product", "differentiate"] = (
         Field(
             default="expand",
-            description="expand: linearity (split a sum, pull out what does not depend on the index). "
+            description="expand: linearity (split a sum, pull out what does not depend on the index). For a product of scalar exponentials, use expand to sum their exponents and raise a constant prefactor to the number of terms. "
             "evaluate_constant: closed form of a sum whose summand has no data (n c, n(n+1)/2). factor: a "
             "double sum of a product becomes a product of sums. log_of_product: log of a product becomes "
             "a sum of logs, only if every factor is provably positive (declare it). differentiate needs "

@@ -153,3 +153,32 @@ def test_check_rejects_a_wrong_answer_and_accepts_a_right_one(run) -> None:
     )
     assert right.status is Status.OK
     assert run("Sum(x[i], (i, 1, n))", "check").status is Status.PARSE_ERROR  # nothing to check
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Product(c*exp(mu), (i, 1, n))", "c**n*exp(n*mu)"),
+        ("Product(c*exp(x[i]), (i, 1, n))", "c**n*exp(Sum(x[i], (i, 1, n)))"),
+        ("Product(c*exp(x[i]), (i, 0, n))", "c**(n+1)*exp(Sum(x[i], (i, 0, n)))"),
+        (
+            "Product(-2*exp(x[i])*exp(-y[i]), (i, 1, n))",
+            "(-2)**n*exp(Sum(x[i]-y[i], (i, 1, n)))",
+        ),
+        (
+            "Product(y[i]*exp(x[i]), (i, 1, n))",
+            "Product(y[i], (i, 1, n))*exp(Sum(x[i], (i, 1, n)))",
+        ),
+    ],
+)
+def test_collect_exponential_product(run, source: str, expected: str) -> None:
+    result = run(source)
+    assert result.status is Status.OK and result.verification and result.verification.passed
+    assert P(result.result_text) == P(expected)
+
+
+def test_exponential_product_does_not_distribute_over_addition(run) -> None:
+    assert run("Product(c+exp(x[i]), (i, 1, n))").status is Status.UNCHANGED
+    assert not verify_equal_indexed(
+        P("Product(c*exp(x[i]), (i, 0, n))"), P("c**n*exp(Sum(x[i], (i, 0, n)))")
+    ).passed

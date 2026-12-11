@@ -84,3 +84,8 @@ Regression tests compare the scale integral with direct density quadrature and c
 
 Estimation from data, conjugate priors, singular (degenerate) distributions, more than two components, and a
 workbench form.
+
+For a likelihood written as a finite product of scalar exponentials, use
+`sums(action="expand")`. For example, a factor independent of the observation
+index becomes its power with exponent equal to the inclusive number of pairs.
+The exponential contains the sum of the original exponents over those same bounds.
