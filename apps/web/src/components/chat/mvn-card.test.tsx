@@ -115,6 +115,37 @@ describe("MvnCard", () => {
     expect(screen.getByTestId("checks")).not.toHaveTextContent(/quadrature/);
   });
 
+  it("places the server-numbered likelihood equations beside their own formulas", () => {
+    const card: Card = {
+      id: "iid-card",
+      tool: "multivariate_normal",
+      type: "multivariate_normal",
+      title: "Bivariate Normal",
+      numbers: { likelihood: 7, log_likelihood: 8 },
+      data: {
+        result: {
+          ...ok,
+          action: "iid_likelihood",
+          density_latex: "",
+          likelihood_latex: "\\prod_{i=1}^{N} \\exp(a_i)",
+          log_likelihood_latex: "\\sum_{i=1}^{N} a_i",
+          message: "Numerically checked at sampled pairs.",
+          checks: [],
+        },
+        request: {},
+      },
+    };
+    render(<CardView card={card} />);
+    const likelihood = screen.getByLabelText("Likelihood", { exact: true });
+    const logLikelihood = screen.getByLabelText("Log likelihood", { exact: true });
+    expect(likelihood.closest(".flex.items-baseline")).toHaveTextContent("(7)");
+    expect(logLikelihood.closest(".flex.items-baseline")).toHaveTextContent("(8)");
+    expect(screen.getAllByTestId("equation-number").map((node) => node.textContent)).toEqual([
+      "(7)",
+      "(8)",
+    ]);
+  });
+
   it("a one-dimensional result is a variance, not a matrix", () => {
     render(
       <MvnCard

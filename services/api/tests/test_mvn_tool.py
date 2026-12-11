@@ -9,15 +9,19 @@ from __future__ import annotations
 
 import json
 import re
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from minerva_api.agent.equations import EquationTable, build_table, number_blocks
+from minerva_api.agent.events import Block, Segment
 from minerva_api.agent.mvn_tools import ASSUMED_LABEL, DELEGATED_LABEL, MODEL_LINE
 from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
 from minerva_api.agent.refs import REFERENCEABLE_TOOLS
 from minerva_api.agent.segments import normalize
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
+from minerva_api.agent.turn_context import turn_context
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
@@ -302,3 +306,70 @@ def test_iid_product_and_loglik_are_quoted_given_independence(ctx) -> None:
     assert result["status"] == "ok" and result["log_likelihood_latex"] in output.for_model
     assert normalize(result["likelihood_latex"]) in dict(output.quoted_latex)
     assert "quadrature" not in output.for_model
+
+
+def test_accepted_iid_likelihood_rows_are_numbered_and_restore_from_stored_card(
+    ctx: ToolContext,
+) -> None:
+    output = execute(
+        "multivariate_normal",
+        {**BASE, "iid": True, "sample_size": "N", "action": "iid_likelihood"},
+        ctx,
+    )
+    assert output.status == "ok"
+    result = output.card.data["result"]
+    assert result["checks"][0]["passed"] is True
+
+    card_block = Block(kind="card", card=output.card)
+    table = EquationTable()
+    number_blocks([card_block], table)
+    assert output.card.number is None
+    assert output.card.numbers == {"likelihood": 1, "log_likelihood": 2}
+    assert table.items[1].latex == result["likelihood_latex"]
+    assert table.items[2].latex == result["log_likelihood_latex"]
+    assert all(table.items[n].source == "from_tool" for n in (1, 2))
+    assert all(table.items[n].part_of == "multivariate_normal" for n in (1, 2))
+
+    stored = [
+        SimpleNamespace(
+            role="assistant",
+            content={
+                "blocks": [{"kind": "card", "card": output.card.model_dump(mode="json")}],
+                "trace": [],
+            },
+        )
+    ]
+    restored = build_table(stored)
+    assert {n: e.latex for n, e in restored.items.items()} == {
+        n: e.latex for n, e in table.items.items()
+    }
+
+    wrong_sign = (
+        r"L(\mu_x,\mu_y,\sigma_x,\sigma_y,\rho\mid D)="
+        r"\prod_{i=1}^{N}\frac{\exp\!\left[\frac{"
+        r"\sigma_y^2(x_i-\mu_x)^2-2\rho\sigma_x\sigma_y(x_i-\mu_x)(y_i-\mu_y)"
+        r"+\sigma_x^2(y_i-\mu_y)^2}"
+        r"{2\sigma_x^2\sigma_y^2(1-\rho^2)}\right]}"
+        r"{2\pi\sigma_x\sigma_y\sqrt{1-\rho^2}}"
+    )
+    formula_block = Block(
+        kind="text",
+        segments=[Segment(type="display_math", value=wrong_sign, status="unchecked")],
+    )
+    blocks = [Block(kind="card", card=output.card), formula_block]
+    with_model_formula = EquationTable()
+    number_blocks(blocks, with_model_formula)
+    selected_number = formula_block.segments[0].number
+    assert selected_number is not None
+    prior = [
+        SimpleNamespace(
+            role="assistant",
+            content={
+                "blocks": [block.model_dump(mode="json") for block in blocks],
+                "trace": [],
+            },
+        )
+    ]
+    turn = turn_context(prior, f"Simplify equation ({selected_number})")
+    assert turn.selected_comparisons == {selected_number: result["likelihood_latex"]}
+    assert turn.selected_sample_sizes == {selected_number: "N"}
