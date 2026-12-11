@@ -67,7 +67,25 @@ about 40 ms per integral in two dimensions. A model of one component is the Norm
 three or more components are `dimension_unsupported`. `statistical_model(family="multivariate_normal")` refuses
 and names this operation.
 
+## Correlation inference from two pairs
+
+For two independent pairs, conditional on the specified means, the handbook records the
+likelihood integrated over both positive scales with separate measures dσ_x/σ_x and dσ_y/σ_y
+in `prob.bivariate_normal_two_pair_scale_integral`. Its constant depends on the convention for
+these improper priors. Supply a prior for the correlation to continue to a posterior.
+
+For an independent uniform correlation prior on (−1, 1), `prob.two_pair_correlation_posterior`
+gives the normalized density, including the zero and perfectly aligned cross-scatter limits.
+Both entries require positive scatter in each coordinate. Use deviations from the specified
+means when forming the paired cross-products. The entries are stated handbook formulas.
+Regression tests compare the scale integral with direct density quadrature and check posterior mass.
+
 ## Not covered
 
 Estimation from data, conjugate priors, singular (degenerate) distributions, more than two components, and a
 workbench form.
+
+For a likelihood written as a finite product of scalar exponentials, use
+`sums(action="expand")`. For example, a factor independent of the observation
+index becomes its power with exponent equal to the inclusive number of pairs.
+The exponential contains the sum of the original exponents over those same bounds.

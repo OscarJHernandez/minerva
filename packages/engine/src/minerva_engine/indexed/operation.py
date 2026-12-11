@@ -29,7 +29,7 @@ from .means import resolve_sample_means, undeclared_means
 from .models import SumReason, SumsInput, SumsResult, SumStep
 
 TITLES = {
-    "expand": "Linearity of finite sums",
+    "expand": "Finite sum or product expansion",
     "evaluate_constant": "Closed form of a sum without data",
     "factor": "Product of sums",
     "log_of_product": "Logarithm of a product",

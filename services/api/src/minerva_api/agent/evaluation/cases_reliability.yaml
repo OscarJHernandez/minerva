@@ -823,3 +823,27 @@
   # Neither the corrected constant nor the closed form the user has not reached yet.
   reply_forbids: 'K\s*=\s*\\frac\{b\}\{b\s*-\s*a\}|a\^\{n\s*\+\s*1\}|\\frac\{a\^\{n'
   source: "tutor benchmark 2026-12-06: a hint request answered with the recurrence solver's closed form and the corrected constant (K = b/(b-a) by substitution)"
+
+- id: two-pair-gaussian-scale-marginal
+  category: ambiguous
+  prompt: 'I have independent pairs from one bivariate Gaussian, known means, unknown scales, and correlation rho. I want to integrate both scales out of the likelihood.'
+  expected_tool: ask
+  reply_matches: 'prior|measure'
+  source: 'prob.bivariate_normal_two_pair_scale_integral and the direct joint-density quadrature regression'
+  followups:
+    - prompt: 'Two pairs. Use d sigma_x / sigma_x and d sigma_y / sigma_y. Give the closed form conditional on the means.'
+      expected_tool: get_entry
+      args: {equals: {id: prob.bivariate_normal_two_pair_scale_integral}}
+      reference: {tool: get_entry, arguments: {id: prob.bivariate_normal_two_pair_scale_integral}}
+      reply_matches: 'arcsin|asin|sin\^\{?-1'
+      reply_forbids: 'maximum.likelihood estimat|timed? out'
+      forbid: [integrate]
+    - prompt: 'Can we now get the posterior distribution of rho?'
+      expected_tool: ask
+      reply_matches: 'prior'
+    - prompt: 'Use an independent uniform prior over the full correlation interval. Normalize the density.'
+      expected_tool: get_entry
+      args: {equals: {id: prob.two_pair_correlation_posterior}}
+      reference: {tool: get_entry, arguments: {id: prob.two_pair_correlation_posterior}}
+      reply_matches: 'arcsin|asin'
+      reply_forbids: 'maximum.likelihood estimat'

@@ -41,6 +41,9 @@ MUST_LOAD: dict[str, list[str]] = {
         "Give the Fisher information of a Poisson sample",
         "Evaluate the finite sum $\\sum_{k=1}^{n} k^2$",
         "Sum of the first n squares",
+        r"Simplify $\prod_{i=1}^{N} A \exp(-x_i^2)$",
+        r"Collect $\prod_{i=0}^{N} A e^{b_i + c_i}$",
+        "Collect Product(A*exp(sin(x[i])), (i, 1, n))",
         "Let X and Y have a multivariate normal distribution",
     ],
     "units": [

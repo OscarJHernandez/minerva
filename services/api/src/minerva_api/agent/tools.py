@@ -4372,7 +4372,7 @@ def run_get_entry(args: EntryArgs, ctx: ToolContext) -> ToolOutput:
         f"valid: {entry.validity or 'not restricted'}; notes: {entry.notes or '-'}"
     )
     if entry.verification == "stated":
-        text += "\nEvidence: stated in the literature. This lookup performed no mathematical check."
+        text += "\nEvidence: stated in the handbook. This lookup performed no mathematical check."
         if entry.reference:
             text += f" Source: {entry.reference.source}"
             if entry.reference.locator:
@@ -6047,7 +6047,7 @@ from .stat_tools import (  # noqa: E402
 
 TOOLS["sums"] = Tool(
     "sums",
-    "Finite sums and products with symbolic bounds: expand by linearity, closed forms of sums without "
+    "Finite sums and products with symbolic bounds: expand by linearity, collect exponential products into one exponential of a sum, closed forms of sums without "
     "data, factor a double sum, log of a product (only for provably positive factors), differentiate "
     "through a sum. Indexed data x_i inside \\sum are separate unknowns. A result is shown only if it "
     "agrees with the original on explicit expansions at several sizes (including n >= 2); it is NOT "

@@ -14,7 +14,7 @@ import pytest
 import sympy as sp
 from minerva_engine.latexparse import parse_latex
 from minerva_knowledge import KnowledgeBase
-from scipy import special, stats
+from scipy import integrate, special, stats
 
 
 def _spd(rng: np.random.Generator, d: int) -> np.ndarray:
@@ -86,6 +86,28 @@ def test_bivariate_normal_handbook_density(kb: KnowledgeBase, rho: float) -> Non
         [x, y], mean=[mu_x, mu_y], cov=[[sigma_x**2, covariance], [covariance, sigma_y**2]]
     )
     assert observed == pytest.approx(expected, rel=1e-12)
+
+
+@pytest.mark.parametrize("rho", [-0.6, 0.0, 0.7])
+def test_two_pair_scale_integral_against_joint_density(kb: KnowledgeBase, rho: float) -> None:
+    entry = kb.get("prob.bivariate_normal_two_pair_scale_integral")
+    assert entry is not None and entry.statement_latex
+    expression = parse_latex(entry.statement_latex.split("=", 1)[1])
+    # Deviations of two observed pairs from the specified means, not from sample means.
+    dx, dy = np.array([1.0, -2.0]), np.array([-0.5, 1.5])
+    a, b, c = dx @ dx, dx @ dy, dy @ dy
+    values = {"A": a, "C": c, "rho": rho, "t": rho * b / math.sqrt(a * c)}
+    closed_form = float(expression.subs({s: values[s.name] for s in expression.free_symbols}))
+    standard = stats.multivariate_normal(cov=[[1, rho], [rho, 1]])
+
+    def integrand(sy: float, sx: float) -> float:
+        pairs = np.column_stack((dx / sx, dy / sy))
+        densities = standard.pdf(pairs) / (sx * sy)
+        return float(np.prod(densities)) / (sx * sy)
+
+    direct, error = integrate.dblquad(integrand, 0, np.inf, 0, np.inf, epsabs=1e-10)
+    assert error < 1e-8
+    assert closed_form == pytest.approx(direct, rel=1e-7)
 
 
 def test_affine_gaussian_and_linear_gaussian_marginal() -> None:
@@ -379,3 +401,27 @@ def test_entries_exist_with_expected_levels(kb: KnowledgeBase) -> None:
         assert levels[stated] == "stated"
     assert levels["fluids.jurin_law"] == "dimensional"
     assert levels["hyp.arccosh_log"] == "numeric"
+
+
+@pytest.mark.parametrize("k", [-1.0, -0.75, 0.0, 0.5, 1.0])
+def test_two_pair_correlation_posterior_normalizes(kb: KnowledgeBase, k: float) -> None:
+    entry = kb.get("prob.two_pair_correlation_posterior")
+    assert entry is not None and entry.statement_latex
+    pdf, normalizer = entry.statement_latex.split(r",\qquad Z=")
+    z = parse_latex(normalizer)
+    if k == 0:
+        assert "at k = 0 use z = 4/3" in entry.validity.lower()
+        value = 4 / 3
+    else:
+        value = float(z.subs({sp.Symbol("k"): k}))
+    density = parse_latex(pdf.split("=", 1)[1])
+    evaluate = sp.lambdify(sp.symbols("rho t Z"), density, "math")
+    mass, error = integrate.quad(lambda r: evaluate(r, k * r, value), -1, 1)
+    assert error < 1e-7
+    assert mass == pytest.approx(1, abs=1e-9)
+    # Reflecting one observed coordinate reverses k and the posterior's preference.
+    positive_mass = integrate.quad(lambda r: evaluate(r, k * r, value), 0, 1)[0]
+    if k:
+        assert (positive_mass - 0.5) * k > 0
+    else:
+        assert positive_mass == pytest.approx(0.5)

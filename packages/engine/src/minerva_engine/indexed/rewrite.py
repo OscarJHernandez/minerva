@@ -48,8 +48,37 @@ def _linear_sum(function: sp.Expr, limit: tuple[sp.Symbol, sp.Expr, sp.Expr]) ->
     return sp.Add(*total)
 
 
+def _collect_exp_product(product: sp.Product) -> sp.Expr:
+    """Collect scalar exponential factors over a single finite range."""
+    if len(product.limits) != 1 or product.function.is_commutative is not True:
+        return product
+    (limit,) = product.limits
+    index, lower, upper = limit
+    exponents, constants, remaining = [], [], []
+    for factor in sp.Mul.make_args(product.function):
+        if factor.func == sp.exp:
+            exponents.append(factor.args[0])
+        elif factor.has(index):
+            remaining.append(factor)
+        else:
+            constants.append(factor)
+    if not exponents:
+        return product
+    count = upper - lower + 1
+    exponent = sp.Add(*exponents)
+    total = sp.Sum(exponent, limit) if exponent.has(index) else count * exponent
+    result = sp.Mul(*constants) ** count * sp.exp(total)
+    return result * sp.Product(sp.Mul(*remaining), limit) if remaining else result
+
+
 def expand_sums(expr: sp.Expr) -> sp.Expr:
-    """Linearity of finite sums, bottom up: sum(f + g) = sum f + sum g, sum(c f) = c sum f, sum c = n c."""
+    """Collect exponential products, or expand finite sums by linearity."""
+
+    # Keep the new exponent grouped. Polynomial expansion of a Gaussian exponent can
+    # distribute it back into many separate exponentials before the instance check.
+    collected = expr.replace(lambda node: isinstance(node, sp.Product), _collect_exp_product)
+    if collected != expr:
+        return collected
 
     def rec(node: sp.Basic) -> sp.Basic:
         if isinstance(node, sp.Sum):
