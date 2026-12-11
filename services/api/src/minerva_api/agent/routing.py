@@ -896,15 +896,18 @@ def joint_normal_posterior(text: str, context: RouteContext = NO_CONTEXT) -> Rou
 
 
 def hypothesis_derivation(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
-    """An explicit derivation request naming exactly one published test, with no case data."""
-    from .hypothesis_names import derivation_name
+    """A proof request identifying a published statistical test or theorem."""
+    from .hypothesis_names import derivation_entry, theorem_audit_entry
 
-    if context.previous_calls or any(message != text for message in context.user_messages):
+    if context.previous_calls:
+        entry_id = theorem_audit_entry(text, context.previous_calls)
+    elif any(message != text for message in context.user_messages):
         return None
-    name = derivation_name(text)
-    if name is None:
+    else:
+        entry_id = derivation_entry(text)
+    if entry_id is None:
         return None
-    return Route("get_entry", {"id": f"test.{name}"}, "hypothesis_derivation")
+    return Route("get_entry", {"id": entry_id}, "hypothesis_derivation")
 
 
 RULES: tuple[Rule, ...] = (

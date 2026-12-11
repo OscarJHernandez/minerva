@@ -39,6 +39,8 @@ MUST_LOAD: dict[str, list[str]] = {
         "Compute the expectation of the sum of two dice",
         "Derive the posterior for a Bernoulli likelihood with a beta prior",
         "Give the Fisher information of a Poisson sample",
+        "Derive Wilks' theorem from first principles",
+        "Prove the Gauss-Markov theorem for OLS",
         "Evaluate the finite sum $\\sum_{k=1}^{n} k^2$",
         "Sum of the first n squares",
         r"Simplify $\prod_{i=1}^{N} A \exp(-x_i^2)$",
