@@ -154,7 +154,7 @@ def _product_parts(expr: sp.Expr) -> tuple[sp.Product, sp.Expr, sp.Expr, str] | 
     numerator, denominator = sp.fraction(function)
     numerator_exps = [f for f in sp.Mul.make_args(numerator) if f.func == sp.exp]
     denominator_exps = [f for f in sp.Mul.make_args(denominator) if f.func == sp.exp]
-    if len(numerator_exps) + len(denominator_exps) != 1 or denominator.has(index):
+    if len(numerator_exps) + len(denominator_exps) != 1:
         return None
     if numerator_exps:
         exponential = numerator_exps[0]

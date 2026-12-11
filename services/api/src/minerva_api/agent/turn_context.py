@@ -45,8 +45,8 @@ from .field_followup import earlier_field_card
 from .loop import matrix_names, vector_names
 from .refs import reference_note
 from .scope import ExplorationState, exploration_of_blocks
-from .selected_product import selected_product
 from .segments import normalize, split_segments
+from .selected_product import selected_product
 from .tools import ToolContext
 from .toolsets import conversation_groups
 
@@ -300,8 +300,7 @@ def _selected_iid_context(
     compare_model_formula = (
         equation.source == "written_by_model"
         and equation.part_of is None
-        and re.match(r"\s*(?:L|\\mathcal\{L\})(?:\s*\([^=]*\))?\s*=", equation.latex)
-        is not None
+        and re.match(r"\s*(?:L|\\mathcal\{L\})(?:\s*\([^=]*\))?\s*=", equation.latex) is not None
     )
     compare_card_formula = equation.part_of == "multivariate_normal"
     if not compare_model_formula and not compare_card_formula:

@@ -1011,7 +1011,11 @@ def multivariate_normal(data: dict[str, Any]) -> Listed:
     nameable rows, but their numerical check and sampling conditions do not travel with `@eN`.
     """
     result = data.get("result")
-    if not isinstance(result, dict) or result.get("status") != "ok" or result.get("action") != "iid_likelihood":
+    if (
+        not isinstance(result, dict)
+        or result.get("status") != "ok"
+        or result.get("action") != "iid_likelihood"
+    ):
         return []
     checks = result.get("checks")
     if not isinstance(checks, list) or not any(
@@ -1026,7 +1030,10 @@ def multivariate_normal(data: dict[str, Any]) -> Listed:
         return []
     return [
         (key, text)
-        for key, field in (("likelihood", "likelihood_latex"), ("log_likelihood", "log_likelihood_latex"))
+        for key, field in (
+            ("likelihood", "likelihood_latex"),
+            ("log_likelihood", "log_likelihood_latex"),
+        )
         if (text := _text(result.get(field))) is not None
     ]
 
