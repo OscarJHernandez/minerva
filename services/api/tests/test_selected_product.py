@@ -1,12 +1,16 @@
 """A selected equation bounds both the input and the work requested on it."""
 
+from dataclasses import replace
+
 import pytest
 from minerva_api.agent.equations import EquationTable
 from minerva_api.agent.loop import TurnInfo
 from minerva_api.agent.replay import ReplayLLM
 from minerva_api.agent.selected_product import selected_product
+from minerva_api.agent.turn_context import turn_context
 
 from .test_equations import ctx, play  # noqa: F401
+from .test_selected_product_context import iid_card, stored_turn
 
 
 def products() -> EquationTable:
@@ -68,3 +72,24 @@ def test_rewrite_of_one_selected_product_runs_once(ctx):  # noqa: F811
     assert result["result_latex"].split("=")[0].strip() == "A"
     assert "u_" in result["result_latex"] and "v_" not in result["result_latex"]
     assert message["debug"]["llm_calls"] == []
+
+
+def test_rewrite_discloses_verified_sign_correction_then_stops(ctx):  # noqa: F811
+    original = r"L=\prod_{j=1}^{N}\frac{\exp{u_j}}{c}"
+    checked = r"\prod_{j=1}^{N}\frac{\exp{(-u_j)}}{c}"
+    history, number = stored_turn(formula=original, cards=[iid_card(likelihood=checked)])
+    prompt = f"Rewrite Eq. ({number}) as an exponential of a sum."
+    turn = turn_context(history, prompt)
+    local = replace(ctx)
+    turn.apply_to(local)
+    reply = play(ReplayLLM([]), local, prompt, info=TurnInfo(routing=True), **turn.agent_kwargs())
+    assert [(step["name"], step["status"]) for step in reply["trace"]] == [("sums", "ok")]
+    card, text = reply["blocks"]
+    result = card["card"]["data"]["result"]
+    assert (
+        result["result_latex"]
+        == r"L=\left(c\right)^{-N} \exp\left(\sum_{j=1}^{N} -\left(u_j\right)\right)"
+    )
+    assert result["corrected_verification"]["passed"]
+    assert "opposite exponent sign" in text["segments"][0]["value"]
+    assert reply["debug"]["llm_calls"] == []

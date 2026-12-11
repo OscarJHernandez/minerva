@@ -10,7 +10,7 @@ from ..claims import split_equation
 from ..errors import MinervaMathError, RangeNotProvable, UnsupportedInput
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
-from .instantiate import verify_equal_indexed
+from .instantiate import InstanceError, explicit, size_assignments
 from .models import InstanceVerification, SumsInput, SumsResult
 
 
@@ -221,6 +221,103 @@ def _render(
     return f"{prefix}{result}" if prefix else result
 
 
+def _verification(
+    original: sp.Expr,
+    candidate: sp.Expr,
+    parts: tuple[sp.Product, sp.Expr, sp.Expr, str],
+    *,
+    expected_scalar: sp.Expr | None = None,
+) -> InstanceVerification:
+    """Check canonical AST structure, then exact rational probes on small explicit instances."""
+    product, expected_exponent, scalar, orientation = parts
+    if expected_scalar is not None:
+        scalar = expected_scalar
+    index, lower, upper = product.limits[0]
+    candidate_numerator, candidate_denominator = sp.fraction(candidate)
+    numerator_exps = [f for f in sp.Mul.make_args(candidate_numerator) if f.func == sp.exp]
+    denominator_exps = [f for f in sp.Mul.make_args(candidate_denominator) if f.func == sp.exp]
+    if len(numerator_exps) + len(denominator_exps) != 1:
+        return InstanceVerification(
+            method="exact structural comparison with the canonical finite-product rewrite",
+            passed=False,
+            note="the parsed output is not the expected constant power times exponential sum",
+        )
+    if numerator_exps:
+        exponential = numerator_exps[0]
+        actual_exponent = exponential.args[0]
+        actual_coefficient = sp.cancel((candidate_numerator / exponential) / candidate_denominator)
+    else:
+        exponential = denominator_exps[0]
+        actual_exponent = -exponential.args[0]
+        actual_coefficient = sp.cancel(candidate_numerator / (candidate_denominator / exponential))
+    count = upper - lower + 1
+    expected_coefficient = scalar ** (-count if orientation == "denominator" else count)
+    if orientation == "none":
+        expected_coefficient = sp.S.One
+    summation = actual_exponent if isinstance(actual_exponent, sp.Sum) else None
+    structural_match = (
+        summation is not None
+        and len(summation.limits) == 1
+        and summation.limits[0] == (index, lower, upper)
+        and sp.simplify(summation.function - expected_exponent) == 0
+        and sp.simplify(actual_coefficient - expected_coefficient) == 0
+    )
+    if not structural_match:
+        return InstanceVerification(
+            method="exact structural comparison with the canonical finite-product rewrite",
+            passed=False,
+            note="the parsed output does not match the canonical factor, bounds and exponent sum",
+        )
+    try:
+        assignments = size_assignments(original, candidate)
+        sizes: list[dict[str, int]] = []
+        agreed = 0
+        for assignment in assignments:
+            left = explicit(original.subs(assignment))
+            right = explicit(candidate.subs(assignment))
+            symbols = sorted(
+                left.free_symbols | right.free_symbols,
+                key=lambda symbol: symbol.name,
+            )
+            values: dict[sp.Symbol, sp.Expr] = {}
+            for position, symbol in enumerate(symbols):
+                if symbol.is_integer:
+                    values[symbol] = sp.Integer(position + 2)
+                elif symbol.is_negative or symbol.is_nonpositive:
+                    values[symbol] = -sp.Rational(1, position + 3)
+                elif symbol.is_positive or symbol.is_nonnegative:
+                    values[symbol] = sp.Rational(1, position + 3)
+                else:
+                    values[symbol] = sp.Rational(1, position + 3)
+            difference = sp.simplify((left - right).subs(values))
+            sizes.append({symbol.name: int(value) for symbol, value in assignment.items()})
+            if difference == 0:
+                agreed += 1
+        return InstanceVerification(
+            method=(
+                "exact structural match to the canonical finite-product rewrite plus bounded "
+                "rational checks of fully expanded expressions"
+            ),
+            sizes=sizes,
+            instances_checked=len(assignments),
+            instances_agreed=agreed,
+            exact_zero_instances=0,
+            general_symbolic_zero=None,
+            passed=bool(assignments) and agreed == len(assignments),
+            note=(
+                "the parsed formula matches the canonical constant-power/exponential-sum form; "
+                "rational probes are not symbolic zeros and cover only these explicit sizes, "
+                "not arbitrary N"
+            ),
+        )
+    except InstanceError as exc:
+        return InstanceVerification(
+            method="exact structural comparison with the canonical finite-product rewrite",
+            passed=False,
+            note=str(exc),
+        )
+
+
 def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
     source = data.expression.input
     pieces = split_equation(source)
@@ -300,7 +397,7 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
         candidate_parts = list(candidate_rhs.atoms(sp.Sum))
         if not candidate_parts:
             raise UnsupportedInput("the resulting exponential sum could not be parsed")
-        verification = verify_equal_indexed(original, candidate_rhs)
+        verification = _verification(original, candidate_rhs, parts)
         if not verification.passed:
             return SumsResult(
                 status=Status.NOT_VERIFIED,
@@ -327,7 +424,7 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
                         and product.limits[0][0].name == ref_product.limits[0][0].name
                     )
                     same_factor = (
-                        orientation == ref_orientation and sp.simplify(scalar - ref_scalar) == 0
+                        orientation == ref_orientation and sp.factor(scalar / ref_scalar) == 1
                     )
                     if same_bounds and same_factor:
                         delta = sp.simplify(exponent - ref_exp)
@@ -347,11 +444,26 @@ def combine_exponentials(data: SumsInput, limits: Limits) -> SumsResult:
                             )
                             corrected_rhs_text = corrected[len(prefix) :] if prefix else corrected
                             corrected_rhs = _parse(corrected_rhs_text, data, limits)
-                            corrected_verification = verify_equal_indexed(ref, corrected_rhs)
+                            corrected_verification = _verification(
+                                ref,
+                                corrected_rhs,
+                                ref_parts,
+                                expected_scalar=scalar,
+                            )
                             if not corrected_verification.passed:
-                                corrected = None
-                                corrected_verification = None
-                                sign_comparison = "incomparable"
+                                return SumsResult(
+                                    status=Status.NOT_VERIFIED,
+                                    action=data.action,
+                                    reason="verification_failed",
+                                    input_latex=source,
+                                    verification=verification,
+                                    sign_comparison="opposite",
+                                    corrected_verification=corrected_verification,
+                                    message=(
+                                        "the comparison established an opposite exponent, but the "
+                                        "corrected formula failed its structural or finite-instance check"
+                                    ),
+                                )
                         else:
                             sign_comparison = "incomparable"
                     else:
