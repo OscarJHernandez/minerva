@@ -84,6 +84,7 @@ class RouteReason(StrEnum):
     MATRIX_SIMPLIFY = "matrix_simplify"
     HYPOTHESIS_DERIVATION = "hypothesis_derivation"
     JOINT_NORMAL_POSTERIOR = "joint_normal_posterior"
+    SELECTED_PRODUCT = "selected_product"
     EXPLICIT_OPERATION = "explicit_operation"
     FREE_SCALAR_POSITION_KERNEL = "free_scalar_position_kernel"
     PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"

@@ -42,7 +42,8 @@ class InstanceVerification(BaseModel):
 
 
 SumAction = Literal[
-    "expand", "evaluate_constant", "factor", "log_of_product", "differentiate", "check"
+    "expand", "evaluate_constant", "factor", "log_of_product", "differentiate", "check",
+    "combine_exponentials",
 ]
 SumReason = Literal[
     "parse_error",
@@ -64,6 +65,8 @@ class SumsInput(BaseModel):
     sample_means: list[str] = Field(default_factory=list, max_length=8)
     # `check`: the answer to be checked, keyed like the benchmark outputs ({"result": "..."})
     candidate: dict[str, str] | None = None
+    # Private context only: a trusted, prior likelihood formula supplied by the caller, never the model.
+    comparison_latex: str | None = Field(default=None, max_length=20_000)
 
 
 class SumStep(BaseModel):
@@ -86,4 +89,7 @@ class SumsResult(InputAware):
     derivative_verification: DerivativeVerification | None = None
     conditions: list[Condition] = Field(default_factory=list)
     message: str = ""
+    sign_comparison: Literal["not_provided", "same", "opposite", "incomparable"] = "not_provided"
+    corrected_result_latex: str | None = None
+    corrected_verification: InstanceVerification | None = None
     duration_ms: float = 0.0

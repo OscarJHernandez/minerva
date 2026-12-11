@@ -1222,7 +1222,13 @@ export interface VectorResult {
 // ---- sums, expectations and statistical models -------------------------------------------------
 
 export type SumsAction =
-  "expand" | "evaluate_constant" | "factor" | "log_of_product" | "differentiate" | "check";
+  | "expand"
+  | "evaluate_constant"
+  | "factor"
+  | "log_of_product"
+  | "differentiate"
+  | "check"
+  | "combine_exponentials";
 export type ExpectationAction = "expand" | "to_moments" | "check";
 export type StatAction =
   "moments" | "mgf" | "log_likelihood" | "score" | "mle" | "fisher_information" | "posterior";

@@ -342,6 +342,7 @@ export function stepLabel(item: HistoryItem): string {
           expand: "Linearity of finite sums",
           evaluate_constant: "Closed form of a sum without data",
           factor: "Product of sums",
+          combine_exponentials: "Finite product of exponentials",
           log_of_product: "Logarithm of a product",
           differentiate: "Derivative of a finite sum",
           check: "Check an answer",

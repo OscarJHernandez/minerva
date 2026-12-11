@@ -194,6 +194,13 @@ class ResultStore:
                     # from it); a relation is refused wherever it sits (it would be wrapped in brackets).
                     if kind is None or (kind == "expression" and not whole):
                         continue
+                    if (
+                        tool == "sums"
+                        and arguments.get("action") == "combine_exponentials"
+                        and key == "latex"
+                        and whole
+                    ):
+                        continue  # this action accepts the entire labelled equation
                     refused = refusal_diagnostic(tool, key, n, kind)
                     if refused is not None:
                         return Resolution(arguments, error=refused[1], diagnostic=refused[0])

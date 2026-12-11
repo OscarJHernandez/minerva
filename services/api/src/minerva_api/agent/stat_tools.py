@@ -40,15 +40,21 @@ class SumsArgs(SimplifyArgs):
             "sums and x_{ij} are refused."
         ),
     )
-    action: Literal["expand", "evaluate_constant", "factor", "log_of_product", "differentiate"] = (
-        Field(
-            default="expand",
-            description="expand: linearity (split a sum, pull out what does not depend on the index). For a product of scalar exponentials, use expand to sum their exponents and raise a constant prefactor to the number of terms. "
-            "evaluate_constant: closed form of a sum whose summand has no data (n c, n(n+1)/2). factor: a "
-            "double sum of a product becomes a product of sums. log_of_product: log of a product becomes "
-            "a sum of logs, only if every factor is provably positive (declare it). differentiate needs "
-            "`variable`.",
-        )
+    action: Literal[
+        "expand",
+        "evaluate_constant",
+        "factor",
+        "log_of_product",
+        "differentiate",
+        "combine_exponentials",
+    ] = Field(
+        default="expand",
+        description="expand: linearity (split a sum, pull out what does not depend on the index). For a product of scalar exponentials, use expand to sum their exponents and raise a constant prefactor to the number of terms. "
+        "combine_exponentials: rewrite the selected finite scalar product in its original notation. "
+        "evaluate_constant: closed form of a sum whose summand has no data (n c, n(n+1)/2). factor: a "
+        "double sum of a product becomes a product of sums. log_of_product: log of a product becomes "
+        "a sum of logs, only if every factor is provably positive (declare it). differentiate needs "
+        "`variable`.",
     )
     variable: str | None = Field(
         default=None,
@@ -212,8 +218,24 @@ def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
         action=args.action,
         variable=args.variable,
         sample_means=args.sample_means,
+        comparison_latex=ctx.selected_product_comparison
+        if args.action == "combine_exponentials"
+        else None,
     )
-    return sums_output(args, request, ctx.engine.sums(request))
+    result = ctx.engine.sums(request)
+    if args.action == "combine_exponentials":
+        # A correction is explicitly attributed in the reply. Show just the requested
+        # equation; the trace still records the selected input and bounded operation.
+        result = result.model_copy(
+            update={
+                "result_latex": result.corrected_result_latex or result.result_latex,
+                "result_text": result.corrected_result_latex or result.result_text,
+                "verification": result.corrected_verification or result.verification,
+                "input_latex": None,
+                "steps": [],
+            }
+        )
+    return sums_output(args, request, result)
 
 
 def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutput:
@@ -225,7 +247,7 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
         data={
             "result": result.model_dump(mode="json"),
             "request": {
-                **request.model_dump(mode="json", exclude={"expression"}),
+                **request.model_dump(mode="json", exclude={"expression", "comparison_latex"}),
                 "latex": args.latex,
                 "assumptions": args.assumptions,
             },
