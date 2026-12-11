@@ -25,7 +25,7 @@ $$
 \operatorname{Cov}(AY\mid X)-\operatorname{Cov}(BY\mid X)=\sigma^2 CC^\top\succeq 0.
 $$
 
-For any contrast $v$, the variance difference is $\sigma^2\lVert C^\top v\rVert^2$. This gives the covariance ordering over all linear unbiased estimators using only the two stated error moments. The handbook card is `prob.gauss_markov_blue`. [Freedman (2004)](https://www.stat.berkeley.edu/users/freedman/GaussMar.pdf)
+For a fixed $v\in\mathbb R^p$, both $v^\top AY$ and $v^\top BY$ estimate $v^\top\beta$. Their conditional variance difference is $\sigma^2\lVert C^\top v\rVert^2$. The gap for that contrast vanishes if $C^\top v=0$; equality of the whole covariance matrices requires $C=0$. In response space, $v^\top AY=(A^\top v)^\top Y$ uses $n$ weights. Linearity is a property of the estimator as a function of $Y$ for fixed $X$. For example, the running mean and the batch mean compute the same linear unbiased OLS estimator in an intercept-only model. The handbook card is `prob.gauss_markov_blue`. [Freedman (2004)](https://www.stat.berkeley.edu/users/freedman/GaussMar.pdf)
 
 ## Researcher QA
 
@@ -55,3 +55,41 @@ uv run python scripts/eval_models.py --suite reliability \
 ```
 
 The [Wilks regression](../../packages/knowledge/tests/test_wilks_regression.py) checks the local expansion against an exact Gaussian log likelihood and the constrained projection with a nonidentity information matrix. The [Gauss–Markov regression](../../packages/knowledge/tests/test_gauss_markov_entry.py) enumerates a non-Gaussian error distribution on a rectangular design, checks the covariance difference and exhibits the failure of the ordering with nonspherical errors.
+
+## Gauss–Markov wording across three seeds
+
+We compared the merged #301 source tree (`e5c68513`) with the wording change (`6f14b1ab`). Three low-cost QA agents each ran the same seed on both builds. Every conversation started fresh. Each audit received the derivation that build had actually produced. The model digest, temperature, context, reasoning, routing and tool limits matched the original run above.
+
+The reviewers specified their two checks before running the comparisons. Does the researcher get scalar estimates for a coefficient contrast on a rectangular design? Does the answer explain how to decide whether an estimator computed iteratively is linear and unbiased? Reviewers distinguished an explicit explanation from an omission or a false statement. They checked the covariance argument and the description of tool evidence separately.
+
+The ordinary derivation and audit did not consistently elicit a discussion of iterative solvers. We added the following third turn to both builds with their respective two-turn histories:
+
+> I computed OLS with an iterative solver and my colleague used a direct solve. Does iteration alone put my estimate outside Gauss–Markov? For a fixed coefficient contrast v in R^p on a nonsquare n by p design, I wrote v^T Y. Give the correctly dimensioned scalar estimates and explain when they can tie even if the two estimator matrices differ.
+
+| Seed | Baseline derivation / audit / challenge | Revised derivation / audit / challenge |
+| --- | --- | --- |
+| 299 | 21 / 52 / 79 s. The challenge called $v^\top Y$ a scalar despite the incompatible dimensions and attempted two matrix checks. | 28 / 46 / 35 s. The audit gave both scalar variances. The challenge rejected $v^\top Y$, gave the OLS contrast and the competitor’s response weights, and explained a tie. It omitted the explicit competitor scalar $v^\top AY$ on that turn. |
+| 300 | 17 / 161 / 143 s. The audit made five matrix calls. The challenge initially confused equal expectations with equal contrast estimates and attempted a numerical check without the needed inputs. | 31 / 45 / 42 s. The challenge wrote both scalar estimates and their dimensions, distinguished early stopping from exact OLS, and gave the correct tie condition. |
+| 301 | 21 / 75 / 44 s. The challenge assumed truncated iteration was approximately linear and applied the OLS variance-gap formula to two arbitrary competitors. | 149 / 82 / 56 s. The challenge gave both scalar estimates, the exact-solver qualification and the tie condition. Its attempted finite tie checks failed and it stopped after repeated calls. It disclosed the failed checks. |
+
+In the revised seed-299 audit a nonspherical covariance was incorrectly said to give a gap of $C\Sigma C^\top$ alone. The mixed terms $B\Sigma C^\top+C\Sigma B^\top$ can survive. The audit also transposed one mixed term twice in the displayed expansion. Its spherical-covariance conclusion was correct. The seed-300 audit assigned too much to two assumptions. The identity $\operatorname{Cov}(A\varepsilon\mid X)=A\operatorname{Cov}(\varepsilon\mid X)A^\top$ holds for fixed $A$ without a zero-mean assumption, and unbiasedness for every coefficient vector implies $AX=I_p$ directly. Full column rank gives the OLS inverse. The seed-301 first turn wrote $BX=X$ before using the correct $BX=I_p$ in the decomposition. Its finite matrix checks support only the specified examples.
+
+All three revised challenge replies distinguished the solver from the estimator and gave the correct single-contrast and full-covariance tie criteria. Two explicitly wrote both scalar estimates in that reply. The third gave the competitor’s weights and had written both variances in the preceding audit. Its claim that early-stopped solves are generally nonlinear was too broad; a fixed number of linear updates can still define a linear map.
+
+Seeds 299 and 300 each used one stated-entry lookup on each of the first two turns and no tool on the challenge. Seed 301 used one lookup and six matrix calls in the derivation (four parse failures), one successful matrix call in the audit, and four failed or skipped matrix attempts during the challenge. It showed a final answer despite the repeated-call stop. The successful matrix checks used particular matrices. These observations describe three paired conversations and do not estimate a general success rate.
+
+The fresh baseline derivations did not repeat the two verbatim errors recorded in #301. All three did classify ridge as nonlinear. Ordinary ridge with a fixed penalty is linear in the responses and generally biased.
+
+Early wording candidates exposed two additional ambiguities. A scalar variance tie was read as requiring equality of the whole covariance matrices, and eligibility for comparison was confused with being BLUE. The submitted card now gives the two equality conditions separately and identifies OLS as the unique BLUE coefficient estimator. It also distinguishes computing OLS exactly from stopping within a numerical tolerance.
+
+Run the same two turns at each seed on either revision using the configured evaluation endpoint:
+
+```bash
+uv run python scripts/eval_models.py --suite reliability \
+  --cases gauss-markov-blue-proof-from-handbook-entry \
+  --models qwen4:35b-a3b --repeat 3 --seed 299 --temperature 0.2 --think \
+  --num-ctx 49152 --num-predict 12288 --toolset auto --routing \
+  --timeout 180 --case-timeout 180 --compute-timeout 10
+```
+
+To reproduce the challenge, use the same seed and model settings in a fresh chat, send the derivation and audit prompts from the named case in order, then send the quoted third turn in that conversation. Read the actual answers and tool cards. The handbook labels the general theorem `stated`; the finite regression checks only their specified designs.

@@ -16,12 +16,18 @@ def test_entry_is_stated_with_explicit_linear_model_scope(kb: KnowledgeBase) -> 
     for phrase in (
         "full column rank",
         "conditional covariance is spherical",
-        "no normality",
+        "No normality",
         "linear unbiased",
     ):
         assert phrase in entry.validity
     assert "CY=C(Xβ+ε)=Cε, a p-vector" in entry.notes
+    assert "vᵀ(AY) and vᵀ(BY)" in entry.notes
+    assert "direct or iterative algorithm" in entry.validity
     assert r"\sigma^2CC^\top" in entry.statement_latex
+    assert (
+        r"\operatorname{Var}(v^\top AY\mid X)-\operatorname{Var}(v^\top BY\mid X)"
+        in entry.statement_latex
+    )
 
 
 def test_nonsquare_design_and_nonzero_nullspace_perturbation() -> None:
@@ -58,6 +64,20 @@ def test_nonsquare_design_and_nonzero_nullspace_perturbation() -> None:
     assert np.linalg.eigvalsh(difference).min() >= -1e-12
     assert np.linalg.matrix_rank(expected) == 1
 
+    # Compare scalar estimates of a coefficient contrast, including a direction where the gap is zero.
+    strict_contrast = np.array([1.0, -1.0])
+    tied_contrast = np.array([0.5, 1.0])
+    assert np.linalg.norm(c.T @ strict_contrast) > 0
+    assert np.array_equal(c.T @ tied_contrast, np.zeros(4))
+    for contrast in (strict_contrast, tied_contrast):
+        competitor = estimates_a @ contrast
+        ols = estimates_b @ contrast
+        assert np.allclose(competitor, y @ (a.T @ contrast))
+        assert np.mean(competitor) == pytest.approx(contrast @ beta)
+        assert np.var(competitor) - np.var(ols) == pytest.approx(
+            sigma2 * np.linalg.norm(c.T @ contrast) ** 2, abs=1e-13
+        )
+
     # Wrong twin: violating AX=I loses unbiasedness.
     a_bad = a.copy()
     a_bad[0] += 0.1 * x[:, 0]
@@ -83,3 +103,15 @@ def test_scope_edges_rank_deficiency_and_nonspherical_errors() -> None:
     spherical_formula = c @ c.T  # σ²=1
     assert not np.allclose(actual_gap, spherical_formula)
     assert np.linalg.eigvalsh(actual_gap).min() < 0  # no Loewner claim outside the assumptions
+
+
+def test_recursive_mean_is_a_linear_unbiased_ols_estimator() -> None:
+    # Enumerate all sign patterns of the errors around a nonzero intercept.
+    beta = 2.5
+    responses = beta + np.array(list(itertools.product([-1.0, 1.0], repeat=4)))
+    running = np.zeros(len(responses))
+    for count, observation in enumerate(responses.T, start=1):
+        running += (observation - running) / count
+    weights = np.full(4, 0.25)
+    assert np.allclose(running, responses @ weights)
+    assert running.mean() == pytest.approx(beta)
