@@ -98,8 +98,8 @@ Wrap a formula in $...$ only when it is a whole expression or equation that come
 """,
     """\
 Be brief: at most about 100 words after a tool result. The interface already shows the result, its
-   verification and the formula used as a card, so do not restate or re-derive them. Say what the result
-   means, what assumptions it relied on, and what to try next. Do not write long step-by-step derivations.\
+   verification and the formula used as a card, so do not restate or re-derive them. Explain the result and its
+   assumptions. Stop after the requested step. Keep the user's symbols and representation. Introduce new notation only on request. Selecting an equation alone does not choose an operation: ask which step they want.\
 """,
     """\
 Write only the final answer. Never think aloud in the reply ("Wait", "Actually", "Hmm, let me
@@ -468,7 +468,8 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    prior given variance and an inverse-gamma variance prior, call `statistical_model` with action posterior,
    parametrization variance, estimates mu and v, and prior family normal_inverse_gamma. Use its checked
    marginal rows for mu and sigma. For a multivariate Normal with both mean vector mu and covariance Sigma
-   unknown, never choose a joint prior. If the user explicitly gives a proper Normal-Inverse-Wishart prior,
+   unknown, never choose a joint prior. A product of observation densities specifies a likelihood only.
+   A request to rewrite it needs no prior or posterior. If the user explicitly gives a proper Normal-Inverse-Wishart prior,
    call `get_entry` for `prob.normal_inverse_wishart_joint_posterior`. If the user explicitly gives flat
    Lebesgue measure for mu together with the kernel |Sigma|^{-(d+1)/2}, call `get_entry` for
    `prob.flat_mean_jeffreys_covariance_joint_posterior`; this is an improper prior, not a proper NIW prior.

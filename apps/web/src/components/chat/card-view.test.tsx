@@ -36,6 +36,9 @@ const citation = (data: typeof handbookEntry): Card => ({
 describe("CardView, direct handbook citation", () => {
   it("shows the supplied notes with one formula and source", () => {
     const { container } = render(<CardView card={citation(handbookEntry)} />);
+    expect(screen.getByText(handbookEntry.notes!)).not.toBeVisible();
+    expect(screen.getByText(handbookEntry.validity!)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Entry details"));
     expect(screen.getByRole("heading", { name: "Handbook notes" })).toBeVisible();
     expect(screen.getByText(handbookEntry.notes!)).toBeVisible();
     expect(screen.getAllByText("Source: Welch, Section 2")).toHaveLength(1);
