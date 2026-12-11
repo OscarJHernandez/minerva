@@ -215,6 +215,7 @@ class Followup(BaseModel):
     reply_forbids: str | None = None
     max_unchecked: int | None = None
     max_calls: int = 1
+    max_reply_words: int | None = None
     wrong_formulas: list[str] = Field(default_factory=list)
     right_formulas: list[str] = Field(default_factory=list)
     must_reuse: bool = False
@@ -422,19 +423,22 @@ def _digest_view(case: EvalCase) -> str:
         for name in _RELIABILITY_FIELDS
         if getattr(case, name) == EvalCase.model_fields[name].get_default(call_default_factory=True)
     }
-    # A follow-up carries `claim_marks` too; while no turn of the case uses it, it is left out of the turns' view
-    # as well, so the digest of every earlier case with follow-ups is unchanged.
     exclude: Any = dict.fromkeys(unused, True)
-    if case.followups and not any(t.claim_marks for t in case.followups):
-        exclude["followups"] = {"__all__": {"claim_marks"}}
-    # The same for the scope fields of a follow-up turn.
-    if case.followups and not any(
-        getattr(t, name) != EvalCase.model_fields[name].get_default(call_default_factory=True)
-        for t in case.followups
-        for name in _SCOPE_FIELDS
-    ):
-        hidden = {"claim_marks", *_SCOPE_FIELDS} if "followups" in exclude else set(_SCOPE_FIELDS)
-        exclude["followups"] = {"__all__": hidden}
+    if case.followups:
+        # Keep frozen suites' fingerprints when new optional fields have their defaults.
+        hidden = set()
+        if not any(t.claim_marks for t in case.followups):
+            hidden.add("claim_marks")
+        if all(t.max_reply_words is None for t in case.followups):
+            hidden.add("max_reply_words")
+        if not any(
+            getattr(t, name) != EvalCase.model_fields[name].get_default(call_default_factory=True)
+            for t in case.followups
+            for name in _SCOPE_FIELDS
+        ):
+            hidden.update(_SCOPE_FIELDS)
+        if hidden:
+            exclude["followups"] = {"__all__": hidden}
     return case.model_dump_json(exclude=exclude)
 
 

@@ -225,6 +225,19 @@ def test_with_no_time_for_a_summary_call_the_server_text_is_used(
     assert len(llm.seen) == 1 and FALLBACK_ONE in msg["text"]
 
 
+@pytest.mark.parametrize("with_calculation", [False, True])
+def test_lookup_is_reported_as_reference_information(
+    ctx: ToolContext, with_calculation: bool
+) -> None:
+    replies = [call("get_entry", {"id": "test.likelihood_ratio"})]
+    if with_calculation:
+        replies.append(call("simplify", SIMPLIFY))
+    msg = final(play(ReplayLLM(replies), ctx, limits=AgentLimits(max_steps=len(replies))))
+    assert "1 lookup returned reference information" in msg["text"]
+    assert (FALLBACK_ONE in msg["text"]) == with_calculation
+    assert ("No verified result was established" in msg["text"]) != with_calculation
+
+
 def test_a_turn_that_established_nothing_says_so(ctx: ToolContext) -> None:
     llm = ReplayLLM([call("simplify", {"latex": r"\foo{a}"})])
     msg = final(play(llm, ctx, limits=AgentLimits(max_steps=1)))
@@ -971,3 +984,10 @@ def test_issue_137_chat_expand_motion_at_a_short_limit_is_a_resource_limit_not_r
     assert trace[0]["status"] == "resource_limit" and trace[1]["repeated"] is True
     assert "No verified result was established" in msg["text"]
     assert "stopped at the time or resource limit" in msg["text"]
+
+
+def test_single_stated_theorem_search_identifies_the_derivation_card(ctx: ToolContext) -> None:
+    result = execute(
+        "search_handbook", {"query": "Gauss Markov theorem ordinary least squares BLUE"}, ctx
+    )
+    assert "call get_entry with id prob.gauss_markov_blue" in result.for_model

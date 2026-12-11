@@ -46,3 +46,5 @@ Rows in the result show how the data enter the calculation. The response include
 | Ljung–Box · `ljung_box` | Residuals or ordered observations, prespecified maximum lag, and an explicit fitted AR/MA parameter count. Uses a corrected sum of squared autocorrelations. |
 
 To open a full derivation explicitly, use `get_entry` with `test.` followed by the suffix in the table. The finite input accepts at most 128 observations per sample row. Individual tests also impose limits on enumeration, dimensions and numerical tails. A fitted distribution for an empirical-CDF test, a repeated-measures ANOVA, or a nonlinear restriction for a numerical Wald test requires a different calculation from the implemented finite variant.
+
+For the local likelihood expansion behind Wilks’ calibration and the covariance comparison behind Gauss–Markov BLUE, see [the two theorem derivations and their researcher QA](reliability/wilks-gauss-markov.md).

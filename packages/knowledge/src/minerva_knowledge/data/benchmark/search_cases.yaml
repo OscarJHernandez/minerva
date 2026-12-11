@@ -89,3 +89,5 @@
 - {id: screened_coulomb_delta, query: "Laplacian of a screened Coulomb potential delta function", expect: distributions.screened_coulomb_laplacian, max_rank: 1}
 - {id: two_pair_scale_integral, query: "integrate out both Gaussian scales with independent Jeffreys priors for two pairs", expect: prob.bivariate_normal_two_pair_scale_integral, max_rank: 1}
 - {id: two_pair_rho_posterior, query: "normalized correlation posterior two Gaussian pairs uniform prior", expect: prob.two_pair_correlation_posterior, max_rank: 1}
+- {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
+- {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}
