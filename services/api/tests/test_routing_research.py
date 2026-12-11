@@ -6,7 +6,7 @@ import pytest
 from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
 from minerva_api.agent.prompts import GROUP_RULES
 from minerva_api.agent.replay import ReplayLLM, say
-from minerva_api.agent.routing import plan_route
+from minerva_api.agent.routing import RouteContext, plan_route
 from minerva_api.agent.tools import ToolContext
 from minerva_engine import Engine
 from minerva_knowledge import KnowledgeBase
@@ -72,6 +72,7 @@ def test_unreadable_or_conflicting_premises_do_not_route(old, new):
     ("question", "tool", "reason"),
     [
         (MODEL, "statistical_model", "joint_normal_posterior"),
+        ("Prove the Gauss-Markov theorem.", "get_entry", "hypothesis_derivation"),
         ("Derive Welch's t-test from first principles.", "get_entry", "hypothesis_derivation"),
     ],
 )
@@ -95,3 +96,36 @@ def test_real_loop_keeps_the_routed_research_card(question, tool, reason):
     step = msg["trace"][0]
     assert step["routed"] and step["name"] == tool and step["status"] == "ok"
     assert msg["debug"]["routing"]["reason"] == reason
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Derive Wilks' theorem from first principles.", "test.likelihood_ratio"),
+        ("Derive Gauss\u2013Markov.", "prob.gauss_markov_blue"),
+        ("Assume a fixed full-rank design. Show that OLS is BLUE.", "prob.gauss_markov_blue"),
+        ("Is OLS BLUE under heteroskedasticity?", None),
+        ("Show that OLS is BLUE under arbitrary heteroskedasticity.", None),
+        ("Prove that OLS is biased.", None),
+        ("Compare Wilks' theorem and Gauss-Markov.", None),
+        ("Which test is appropriate for these data?", None),
+    ],
+)
+def test_statistical_theorem_reference_requires_a_proof_request(question, expected):
+    route = plan_route(question)
+    assert (route.arguments["id"] if route else None) == expected
+
+
+def test_theorem_audit_reopens_only_an_unambiguous_previous_reference():
+    audit = "Please audit the two central equations in your previous answer."
+    wilks = ("get_entry", {"id": "test.likelihood_ratio"})
+    blue = ("get_entry", {"id": "prob.gauss_markov_blue"})
+    route = plan_route(audit, RouteContext(previous_calls=(("search_handbook", {}), wilks)))
+    assert route is not None and route.arguments == wilks[1]
+    for history in [
+        (wilks, blue),
+        (wilks, ("simplify", {"latex": "x"})),
+        (("search_handbook", {}),),
+    ]:
+        assert plan_route(audit, RouteContext(previous_calls=history)) is None
+    assert plan_route("Compute a p-value.", RouteContext(previous_calls=(wilks,))) is None

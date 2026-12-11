@@ -890,3 +890,59 @@
   max_reply_words: 260
   reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|computed)'
   source: 'prob.two_pair_unknown_means_correlation: explicit two-pair prior conventions and requested normalized posterior'
+
+- id: wilks-theorem-proof-from-likelihood-ratio-entry
+  category: retrieval
+  prompt: 'Consider a regular p-dimensional parametric model with an interior true parameter theta_0, nonsingular Fisher information, a consistent asymptotically normal MLE, and a locally quadratic log likelihood. The null hypothesis imposes q smooth independent equality constraints through theta_0, with rank-q Jacobian; the alternative is the full model. Explain why the likelihood-ratio statistic -2 log(L_null/L_full) converges in distribution to chi-square with q degrees of freedom. Show the central proof step by reducing the local quadratic likelihood ratio to a Gaussian projection onto the orthogonal complement of the null tangent space, and explain why its rank is q. Distinguish the assumed regularity/asymptotics from anything a symbolic calculation could verify.'
+  expected_tool: get_entry
+  args: {equals: {id: test.likelihood_ratio}}
+  expect_card: {status: ok}
+  reference: {tool: get_entry, arguments: {id: test.likelihood_ratio}}
+  also_ok: [search_handbook]
+  max_calls: 3
+  reply_matches: '(?is)(?=.*quadratic)(?=.*(?:gaussian|normal))(?=.*projection)(?=.*tangent)(?=.*rank)(?=.*chi.?square).+'
+  reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|checked)|h.{0,20}\(nI\).{0,20}h|-\s*\\min_\{z\\in T\}\s*\\\|z\\\|(?:\^2|\^\{2\})'
+  max_reply_words: 600
+  wrong_formulas: ['\\min_{z\\in T} \\|z\\|^2']
+  source: 'test.likelihood_ratio: stated Wilks derivation; the central local-quadratic projection and rank-q argument are requested'
+  followups:
+    - prompt: 'Please audit the two central equations in your previous answer by re-deriving them from the stated local parameterization. Check all powers of n and how the constrained maximization over the null tangent space produces the likelihood-ratio statistic. Were either displayed equations inconsistent? Correct any error you find, and separate that algebra from the asymptotic assumptions and from any result actually checked by a Minerva tool.'
+      expected_tool: get_entry
+      tools_optional: true
+      args: {equals: {id: test.likelihood_ratio}}
+      expect_card: {status: ok}
+      reference: {tool: get_entry, arguments: {id: test.likelihood_ratio}}
+      max_calls: 4
+      also_ok: [search_handbook, simplify]
+      reply_matches: '(?is)(?=.*(?:local parameter|theta|n.{0,10}scaling))(?=.*quadratic)(?=.*(?:constrained|tangent))(?=.*(?:projection|orthogonal|distance|residual))(?=.*(?:chi.?square|rank|q))(?=.*(?:regularity|asymptotic))(?=.*(?:tool|lookup|stated|checked|verified)).+'
+      reply_forbids: '(?i)quadratic term is[^.\n]{0,80}\(n\s*I\)\s*h|(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|checked)'
+      max_reply_words: 600
+      wrong_formulas: ['\\min_{z\\in T} \\|z\\|^2']
+      source: 'Frozen audit follow-up; score against the local expansion and constrained-distance proof, with tool evidence labeled stated or checked'
+
+- id: gauss-markov-blue-proof-from-handbook-entry
+  category: retrieval
+  prompt: 'In the fixed-design model Y = X beta + epsilon, let X be an n by p full-column-rank matrix, E[epsilon | X] = 0, and Cov(epsilon | X) = sigma^2 I with sigma^2>0. Prove that the ordinary least-squares estimator is BLUE among estimators linear in Y and unbiased for every beta. Make the central step explicit: write an arbitrary such estimator as the OLS estimator plus a matrix term that annihilates X, and derive the positive-semidefinite covariance difference. Say whether normality is needed and what class of estimators the result does not cover.'
+  expected_tool: get_entry
+  args: {equals: {id: prob.gauss_markov_blue}}
+  expect_card: {status: ok}
+  reference: {tool: get_entry, arguments: {id: prob.gauss_markov_blue}}
+  reply_matches: '(?is)(?=.*(?:linear unbiased|unbiased linear))(?=.*(?:ols|least.?squares))(?=.*(?:C.?X.?=.?0|annihilat.{0,30}X))(?=.*(?:positive.?semidefinite|\bPSD\b|Loewner|\\succeq|⪰))(?=.*(?:normality|normal distribution))(?=.*(?:class|linear estimators)).+'
+  reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|checked)|Cov.{0,80}=\s*-\s*(?:sigma|\\sigma)'
+  max_reply_words: 600
+  wrong_formulas: ['\\hat{\\beta}_{OLS} = (X^T X)^{-1}X^T Y + C Y, \\quad C X = 0, \\quad \\operatorname{Cov}(\\hat{\\beta}) - \\operatorname{Cov}(\\hat{\\beta}_{OLS}) = -\\sigma^2 C C^T']
+  source: 'prob.gauss_markov_blue: stated BLUE proof; the arbitrary-estimator decomposition and covariance comparison are requested'
+  followups:
+    - prompt: 'Please audit your previous reply against the requested proof: did it establish why OLS has covariance no larger than every competing linear unbiased estimator? If not, supply the missing derivation, clearly defining each matrix and its dimensions, showing why the cross terms vanish, and explaining the resulting covariance ordering. State exactly where the conditional mean and covariance assumptions enter, and what tool evidence, if any, checked this proof.'
+      expected_tool: get_entry
+      tools_optional: true
+      args: {equals: {id: prob.gauss_markov_blue}}
+      expect_card: {status: ok}
+      reference: {tool: get_entry, arguments: {id: prob.gauss_markov_blue}}
+      max_calls: 2
+      also_ok: [search_handbook]
+      reply_matches: '(?is)(?=.*linear)(?=.*unbiased)(?=.*(?:OLS|least.squares))(?=.*(?:C.?X.?=.?0|annihilat.{0,30}X))(?=.*cross)(?=.*(?:positive semidefinite|PSD|covariance ordering))(?=.*(?:conditional|\|\s*X|\\mid\s*X))(?=.*(?:tool|lookup|stated|checked|verified)).+'
+      reply_forbids: '(?i)Y\s*=\s*X\\epsilon\s*\+\s*\\epsilon|(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|checked)'
+      wrong_formulas: ['Y = X\\epsilon + \\epsilon']
+      max_reply_words: 600
+      source: 'Frozen audit follow-up; score against the BLUE decomposition and covariance-gap proof, with tool evidence labeled stated or checked'

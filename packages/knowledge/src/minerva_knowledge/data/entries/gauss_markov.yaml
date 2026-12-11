@@ -1,0 +1,15 @@
+- id: prob.gauss_markov_blue
+  title: Gauss–Markov theorem for a fixed design
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\widehat{\beta}_{\mathrm{OLS}}=BY,\quad B=(X^\top X)^{-1}X^\top,\quad A X=I_p,\quad C=A-B\ \Longrightarrow\ C X=0,\quad \operatorname{Cov}(AY\mid X)-\operatorname{Cov}(BY\mid X)=\sigma^2CC^\top\succeq0'
+  validity: "Fixed design X in R^{n×p} has full column rank p; Y=Xβ+ε, E[ε|X]=0 and the conditional covariance is spherical, Cov(ε|X)=σ²I_n with σ²>0. A is a fixed p×n linear estimator matrix and is unbiased for every β exactly when AX=I_p. The result compares linear unbiased estimators only; no normality assumption is made."
+  reference:
+    source: "D. A. Freedman, Notes on the Gauss-Markov theorem (2004)"
+    locator: "pp. 1–2"
+    url: "https://www.stat.berkeley.edu/users/freedman/GaussMar.pdf"
+  keywords: [Gauss-Markov theorem, BLUE, best linear unbiased estimator, ordinary least squares, fixed design, linear model, covariance ordering, unbiased estimator]
+  tags: [linear-models, estimation, theorem]
+  notes: "Proof: B X=I_p, so BY is unbiased. For any linear unbiased AY, let C=A−B; then CX=AX−BX=0. The p×n matrix C annihilates X. Multiplying the model by C gives CY=C(Xβ+ε)=Cε, a p-vector, so AY=BY+Cε. Since BCᵀ=(XᵀX)⁻¹(CX)ᵀ=0, the cross-covariance terms vanish. Thus Cov(AY|X)−Cov(BY|X)=Cov(Cε|X)=σ²CCᵀ, which is positive semidefinite. Therefore OLS has covariance no larger in Loewner order than every linear unbiased estimator. Equality holds only when C=0. The proof uses only the conditional first two moments, not a Gaussian error distribution."

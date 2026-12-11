@@ -4354,6 +4354,12 @@ def run_search(args: SearchArgs, ctx: ToolContext) -> ToolOutput:
         + (f" Valid: {e['validity']}" if e["validity"] else "")
         for e in entries
     ]
+    if (
+        len(entries) == 1
+        and entries[0]["kind"] == "theorem"
+        and entries[0]["verification"] == "stated"
+    ):
+        lines.append(f"For the derivation notes and source, call get_entry with id {ids[0]}.")
     return ToolOutput(card, "\n".join(lines), [e["statement_latex"] for e in entries])
 
 

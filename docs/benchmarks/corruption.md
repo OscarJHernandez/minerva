@@ -2,7 +2,7 @@
 
 Every known model mistake applied to every reference call of the benchmark, through the same pipeline a model's call takes. Each corrupted call must give the clean call's result or fail with a typed reason; anything else is a defect.
 
-1185 corrupted calls over 202 reference calls (48 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1171 recovered without a model call (98.8%), 14 diagnosed.
+1185 corrupted calls over 206 reference calls (48 tools), mode `pr`: **0 different verified results**, 0 untyped failures; 1171 recovered without a model call (98.8%), 14 diagnosed.
 
 | Operator | Applied | Same | Same after cleaning | Diagnosed | Untyped | Different |
 | --- | --- | --- | --- | --- | --- | --- |

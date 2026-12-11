@@ -291,6 +291,7 @@ CLOSING_REASONS = {
     "not_verified": "a result was found but not verified, so it is not shown",
     "parse_error": "the input could not be read",
     "unchanged": "no other verified form was found",
+    "no_results": "no matching entry was found",
 }
 CLOSING_OTHER = "it did not finish"
 
@@ -305,7 +306,13 @@ def closing_summary(trace: Sequence[TraceStep]) -> str:
     ran = [t for t in trace if not t.repeated and t.status != "skipped"]
     if not ran:
         return ""
-    accepted = sum(1 for t in ran if t.status == "ok" and t.evidence and t.evidence.accepted)
+    successful = [
+        t.evidence
+        for t in ran
+        if t.name != "load_tools" and t.status == "ok" and t.evidence and t.evidence.accepted
+    ]
+    lookups = sum(e.check == "lookup" for e in successful)
+    accepted = len(successful) - lookups
     reasons: dict[str, int] = {}
     for t in ran:
         if t.status == "ok":
@@ -320,9 +327,12 @@ def closing_summary(trace: Sequence[TraceStep]) -> str:
         ]
     else:
         parts = ["No verified result was established in this answer."]
+    if lookups:
+        noun = "lookup" if lookups == 1 else "lookups"
+        parts.append(f"{lookups} {noun} returned reference information.")
     if reasons:
         listed = "; ".join(f"{count} ({reason})" for reason, count in reasons.items())
-        parts.append(f"Calculations without a verified result: {listed}.")
+        parts.append(f"Tool calls without a verified result: {listed}.")
     parts.append("I did not get to combine these into an answer to your question.")
     return " ".join(parts)
 

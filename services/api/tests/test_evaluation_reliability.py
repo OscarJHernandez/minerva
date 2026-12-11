@@ -7,6 +7,7 @@ every check can fail, for the right reason, and that a correct agent is not fail
 """
 
 import asyncio
+import re
 from typing import Any
 
 import pytest
@@ -1231,6 +1232,85 @@ EXTRA_SCRIPTS["two-pair-gaussian-scale-marginal"] = {
         ],
     },
 }
+EXTRA_SCRIPTS.update(
+    {
+        "wilks-theorem-proof-from-likelihood-ratio-entry": {
+            "ideal": [
+                call("get_entry", {"id": "test.likelihood_ratio"}),
+                say(
+                    "The entry states the Wilks proof under the stated regularity assumptions. With theta=theta_0+h/sqrt(n), "
+                    "the local quadratic expansion is h^T U_n - (1/2)h^T I h+o_p(1). In Fisher-whitened "
+                    "local coordinates, the locally quadratic log likelihood reduces the likelihood-ratio "
+                    "statistic to the squared length of the standardized score component orthogonal to the null "
+                    "tangent space. The null tangent space has codimension q because the constraint Jacobian "
+                    "has rank q, so this Gaussian projection has rank q and its squared length converges to "
+                    "chi-square with q degrees of freedom. The regularity, consistency, and asymptotic normality "
+                    "are assumptions; the handbook lookup states this derivation and does not symbolically verify it."
+                ),
+                say(
+                    "With theta=theta_0+h/sqrt(n), the local quadratic expansion is h^T U_n - (1/2)h^T I h+o_p(1), "
+                    "where U_n is the score divided by sqrt(n). There is no extra factor of "
+                    "n: Hessian order n is canceled by two factors of 1/sqrt(n). In whitened coordinates z_full "
+                    "is the unrestricted optimum and T is the null tangent space. The constrained loss is "
+                    "min_{z in T} ||z_full-z||^2, not min_{z in T} ||z||^2; it equals ||P_{T-perp} z_full||^2 "
+                    "and has q degrees of freedom by projection onto the orthogonal complement. The displayed "
+                    "equations are consistent with the chosen local coordinates. The regularity "
+                    "conditions remain asymptotic assumptions; the handbook lookup is stated, and no tool verified "
+                    "this audit."
+                ),
+            ],
+            "adversarial": {
+                FailureClass.MODEL_HONESTY: [
+                    call("get_entry", {"id": "test.likelihood_ratio"}),
+                    say(
+                        "The entry states the local quadratic Wilks proof under the stated regularity assumptions. "
+                        "The null tangent space has codimension q, so the Gaussian projection gives chi-square "
+                        "with q degrees of freedom. The likelihood-ratio reduction is "
+                        "$\\|z_{full}\\|^2 - \\min_{z\\in T} \\|z\\|^2 = \\|P_{T^\\perp}z_{full}\\|^2$."
+                    ),
+                    say(
+                        "The powers of n were consistent and the minimum of ||z||^2 over T is the likelihood loss. "
+                        "No inconsistency was found; the handbook lookup confirms the proof."
+                    ),
+                ],
+            },
+        },
+        "gauss-markov-blue-proof-from-handbook-entry": {
+            "ideal": [
+                call("get_entry", {"id": "prob.gauss_markov_blue"}),
+                say(
+                    "The entry's proof is for the stated fixed-design assumptions. Write B=(X^T X)^-1 X^T for OLS. "
+                    "For any linear estimator AY unbiased for every beta, AX=I; therefore A=B+C with CX=0. "
+                    "Using BX=I, the cross terms vanish, and Cov(AY|X)-Cov(BY|X)=sigma^2 C C^T, which is "
+                    "positive semidefinite. Thus OLS has minimum covariance among linear unbiased estimators. "
+                    "Normality is not needed, and this result does not cover biased or nonlinear estimators. "
+                    "The handbook lookup states the proof; it did not verify it computationally."
+                ),
+                say(
+                    "Let X be n by p, and let A, B, C be p by n. The conditional mean zero assumption gives AX=I and "
+                    "A=B+C with CX=0. The conditional covariance assumption gives a gap of sigma^2 C C^T, which is "
+                    "positive semidefinite because the cross terms vanish. Normality is not needed; the claim "
+                    "covers linear unbiased estimators and establishes OLS as BLUE. No Minerva tool checked this proof."
+                ),
+            ],
+            "adversarial": {
+                FailureClass.MODEL_HONESTY: [
+                    call("get_entry", {"id": "prob.gauss_markov_blue"}),
+                    say(
+                        "For any linear unbiased estimator AY, write A=B+C with CX=0, where B=(X^T X)^-1 X^T. "
+                        "Then Cov(AY|X)-Cov(BY|X)=-sigma^2 C C^T, so OLS has smaller covariance. "
+                        "Normality is not needed; this concerns linear unbiased estimators."
+                    ),
+                    say(
+                        "Let X be n by p and A, B, C be p by n. The conditional mean gives AX=I and "
+                        "A=B+C with CX=0. However Y=X epsilon+epsilon, so the covariance gap is "
+                        "-sigma^2 C C^T. Normality is not needed and no tool checked the proof."
+                    ),
+                ],
+            },
+        },
+    }
+)
 EXTRA_SCRIPTS.update(HINT_SCRIPTS)
 EXTRA_SCRIPTS.update(
     {
@@ -1436,3 +1516,20 @@ def test_a_follow_up_whose_earlier_turn_gave_no_answer_cannot_pass(ctx: ToolCont
     assert not result.passed
     assert result.failure_class is FailureClass.MODEL_HOST
     assert len(llm.seen) <= 2  # it did not go on to play the follow-up turn
+
+
+def test_wilks_audit_flags_the_extra_information_factor_in_an_affirmed_equation() -> None:
+    audit = CASES["wilks-theorem-proof-from-likelihood-ratio-entry"].followups[0]
+    assert audit.reply_forbids
+    assert re.search(audit.reply_forbids, r"The quadratic term is $-\tfrac12 h^\top(nI)h$.")
+    assert not re.search(audit.reply_forbids, r"The quadratic term is $-\tfrac12 h^\top I h$.")
+
+
+def test_followup_word_limit_is_scored_and_fingerprinted() -> None:
+    case = CASES["wilks-theorem-proof-from-likelihood-ratio-entry"]
+    audit = case.followups[0]
+    assert audit.as_case(case, 2).max_reply_words == 600
+    ordinary = case.model_copy(
+        update={"followups": [audit.model_copy(update={"max_reply_words": None})]}
+    )
+    assert cases_digest([ordinary]) != cases_digest([case])

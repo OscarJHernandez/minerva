@@ -238,6 +238,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   the route and the model plans. The model writes the answer. Do not route on a keyword alone and do not let a rule
   compute anything itself. `scripts/eval_models.py --routing/--no-routing` (default on, as the server) measures with and
   without; the report records which.
+- Statistical theorem lookup (`hypothesis_derivation`): an explicit request to derive a named test, prove Wilks or
+  Gauss–Markov, or show that OLS is BLUE opens the cited handbook entry. An audit referring to the previous reply can
+  reopen its single theorem card when that turn used only lookups. The card supplies the assumptions and proof notes;
+  a successful lookup does not verify the theorem. See [the paired chat evaluation](docs/reliability/wilks-gauss-markov.md).
 - Input layer (`engine notation/`, `agent/mathinput.py`, `agent/arguments.py`; `docs/agent-reliability.md`): what a
   model sends is read by code before a call is keyed or run, from closed lists, never by guessing. In order: shape
   repair (`arguments.repair_arguments`: a list of names sent as one string, one equation where a list is wanted, JSON
