@@ -239,7 +239,7 @@ jobs:
         with:
           persist-credentials: false
       # Node first: the stock self-hosted runner image has no `node`, and pnpm's installer needs it.
-      # No package-manager cache: pods are ephemeral, and setup-node v5 would otherwise look for pnpm before it is installed.
+      # No package-manager cache: pods are ephemeral, and setup-node would otherwise look for pnpm before it is installed.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -419,7 +419,7 @@ jobs:
           uv export --frozen --no-hashes --no-emit-workspace > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --cache-dir "$RUNNER_TEMP/pip-audit-cache"
       # Node first: the stock self-hosted runner image has no `node`, and pnpm's installer needs it.
-      # No package-manager cache: pods are ephemeral, and setup-node v5 would otherwise look for pnpm before it is installed.
+      # No package-manager cache: pods are ephemeral, and setup-node would otherwise look for pnpm before it is installed.
       - if: ${{ needs.changes.outputs.deps == 'true' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
