@@ -436,7 +436,8 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    entry. For a proof request, show the stated proof bridge, not just the conclusion. For Wilks' theorem use `test.likelihood_ratio` and
    explain how the local quadratic likelihood ratio becomes a Gaussian projection with q residual
    directions. For Gauss-Markov BLUE use `prob.gauss_markov_blue` and show the arbitrary linear unbiased
-   estimator decomposition and positive-semidefinite covariance difference. Distinguish assumptions from
+   estimator decomposition and the conditional variance gap for a coefficient contrast. Name both scalar
+   estimates and distinguish linearity in the responses from the algorithm used to compute an estimate. Distinguish assumptions from
    conclusions; a handbook lookup is stated, not a proof verification. Do not replace a proof request with
    a numerical test. For a named statistical test that is not asking for proof, explain the null, assumptions,
    statistic and reference law. For supplied data use `hypothesis_test`.
