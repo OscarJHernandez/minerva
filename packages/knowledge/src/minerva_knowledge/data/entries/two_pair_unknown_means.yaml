@@ -1,0 +1,30 @@
+- id: prob.two_pair_unknown_means_correlation
+  title: Correlation posterior from two bivariate Gaussian pairs with both means unknown
+  kind: equation
+  chapter: math.probability
+  section: basics
+  provenance: original
+  verification: stated
+  statement_latex: 'p(\rho\mid D)=\frac{1}{2}+\frac{\arcsin(s\rho)}{\pi}'
+  validity: >-
+    Exactly two independent bivariate normal observations with a common unknown mean vector and covariance.
+    The prior measure is flat in both means, d mu_x d mu_y, times separate d sigma_x/sigma_x and
+    d sigma_y/sigma_y measures on the positive scales and an independent uniform correlation on (-1,1).
+    Write a=x_1-x_2, b=y_1-y_2, and s=sign(a b). Require both differences nonzero.
+    The density is zero outside (-1,1). A tie in either coordinate makes the corresponding scale integral
+    diverge under this prior. A different joint prior requires its own calculation.
+  keywords: [two pairs, unknown means, correlation posterior, integrate out both unknown means, paired Gaussian observations, sample differences, log-uniform scales]
+  notes: >-
+    Start with the product of two bivariate normal densities with covariance Sigma. Completing the square
+    about the sample midpoint and integrating the flat mean vector leaves the density of the difference
+    (a,b) under N(0,2 Sigma). Write q=1-rho^2. This density is exp[-(a^2/sigma_x^2 -
+    2 rho a b/(sigma_x sigma_y) + b^2/sigma_y^2)/(4q)]/(4 pi sigma_x sigma_y sqrt(q)).
+    Substitute u=|a|/(sigma_x sqrt(2q)), v=|b|/(sigma_y sqrt(2q)). After reversing both
+    integration limits the density times the scale measures becomes sqrt(q)/(2 pi |a b|)
+    times exp[-(u^2-2 s rho u v+v^2)/2] du dv on the positive quadrant. Polar coordinates
+    integrate the radius first. With z=tan(theta) the remaining integral is the integral from zero
+    to infinity of 1/[(z-s rho)^2+q], equal to (pi/2+asin(s rho))/sqrt(q).
+    The sqrt(q) factors cancel. The odd arcsine integrates to zero on (-1,1), leaving pi as the
+    integral of pi/2+asin(s rho). Dividing by pi gives the stated posterior. If a=0, for example,
+    the difference density times the x-scale measure contains d sigma_x/sigma_x^2 with no
+    suppressing exponential as sigma_x tends to zero.

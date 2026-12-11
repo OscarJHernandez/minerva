@@ -89,3 +89,44 @@ For a likelihood written as a finite product of scalar exponentials, use
 `sums(action="expand")`. For example, a factor independent of the observation
 index becomes its power with exponent equal to the inclusive number of pairs.
 The exponential contains the sum of the original exponents over those same bounds.
+
+## Deriving posteriors when both parameters are unknown
+
+For iid multivariate normal data, specify a joint prior on the mean vector and covariance before
+requesting their marginal posteriors. For example, ask “Under a normal–inverse-Wishart prior,
+derive both marginal posteriors from the sampling density and show where each determinant power
+comes from.” The handbook gives the derivation under that prior and under a flat mean prior times
+the covariance measure proportional to |Σ|^{−(d+1)/2}. The latter requires a full-rank centered
+scatter matrix and more observations than dimensions. With two observations in two dimensions,
+the centered scatter has rank at most one.
+
+For the proper prior, write $\Sigma\sim IW_d(\Psi_0,\nu_0)$ and
+$\mu\mid\Sigma\sim N_d(m_0,\Sigma/\kappa_0)$. Here the inverse-Wishart density has determinant
+power $-(\nu+d+1)/2$. With $W=\sum_i(x_i-\bar x)(x_i-\bar x)^T$, completing the square gives
+
+$$
+\kappa_n=\kappa_0+n,\quad \nu_n=\nu_0+n,\quad
+m_n=(\kappa_0m_0+n\bar x)/\kappa_n,\quad
+\Psi_n=\Psi_0+W+\frac{\kappa_0n}{\kappa_n}(\bar x-m_0)(\bar x-m_0)^T.
+$$
+
+Integrating the joint Gaussian kernel over $\mu$ supplies a factor proportional to
+$|\Sigma|^{1/2}$ and gives $\Sigma\mid D\sim IW_d(\Psi_n,\nu_n)$.
+Integrating over $\Sigma$ instead gives a multivariate Student distribution for $\mu\mid D$
+with $h=\nu_n-d+1$ degrees of freedom, location $m_n$, and **scale** $\Psi_n/(\kappa_n h)$.
+The full calculation is in `prob.normal_inverse_wishart_joint_posterior`.
+
+Under the flat-mean determinant-power prior, there is no conditional Normal prior factor
+$|\Sigma|^{-1/2}$. The same mean integration leaves determinant power $-(n+d)/2$.
+Thus $\Sigma\mid D\sim IW_d(W,n-1)$, while $\mu\mid D$ has a multivariate Student
+distribution with $n-d$ degrees of freedom, location $\bar x$, and scale $W/[n(n-d)]$.
+See `prob.flat_mean_jeffreys_covariance_joint_posterior` for both integrations and the
+propriety conditions. These degrees of freedom use the stated prior on both unknown parameters.
+
+For exactly two bivariate pairs there is also a result for a different prior. With flat unknown
+means, separate log-uniform scales and independent uniform correlation, integrate the means first.
+The data enter through the difference of the two pairs, whose covariance is 2Σ. If neither
+coordinate is tied and s is the sign of the product of the two differences, the posterior density
+on (−1,1) is 1/2 + arcsin(sρ)/π. See `prob.two_pair_unknown_means_correlation` for the
+scale integral, normalizer and tie case. These are stated derivations; their regression tests
+check finite instances against independent calculations.

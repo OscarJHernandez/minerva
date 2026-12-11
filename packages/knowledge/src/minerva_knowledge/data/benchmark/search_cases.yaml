@@ -89,5 +89,11 @@
 - {id: screened_coulomb_delta, query: "Laplacian of a screened Coulomb potential delta function", expect: distributions.screened_coulomb_laplacian, max_rank: 1}
 - {id: two_pair_scale_integral, query: "integrate out both Gaussian scales with independent Jeffreys priors for two pairs", expect: prob.bivariate_normal_two_pair_scale_integral, max_rank: 1}
 - {id: two_pair_rho_posterior, query: "normalized correlation posterior two Gaussian pairs uniform prior", expect: prob.two_pair_correlation_posterior, max_rank: 1}
+- {id: niw_unknown_mean_covariance_posterior, query: "normal inverse Wishart conjugate posterior unknown Gaussian mean covariance", expect: prob.normal_inverse_wishart_joint_posterior, max_rank: 1}
+- {id: niw_student_mean_marginal, query: "NIW marginal posterior mean multivariate Student t degrees of freedom scale matrix", expect: prob.normal_inverse_wishart_joint_posterior, max_rank: 1}
+- {id: flat_mean_covariance_reference_prior, query: "flat unknown Gaussian mean determinant power covariance prior posterior degrees of freedom", expect: prob.flat_mean_jeffreys_covariance_joint_posterior, max_rank: 1}
+- {id: joint_gaussian_posterior_propriety, query: "posterior propriety improper flat mean covariance prior positive definite centered scatter sample size", expect: prob.flat_mean_jeffreys_covariance_joint_posterior, max_rank: 1}
+- {id: two_pair_unknown_means_correlation, query: "two paired Gaussian observations integrate out both unknown means before the correlation posterior", expect: prob.two_pair_unknown_means_correlation, max_rank: 1}
+
 - {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
 - {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}

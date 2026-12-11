@@ -848,6 +848,49 @@
       reply_matches: 'arcsin|asin'
       reply_forbids: 'maximum.likelihood estimat'
 
+- id: unknown-multivariate-normal-proper-niw-posterior
+  category: retrieval
+  prompt: 'I have n independent d-dimensional normal vectors with unknown common mean mu and positive definite covariance Sigma. My prior is Sigma ~ inverse-Wishart(Psi0,nu0), with determinant exponent -(nu0+d+1)/2, and mu | Sigma ~ N(m0,Sigma/kappa0). Starting from the Gaussian density, derive separately p(mu | D) and p(Sigma | D). I need the marginal distributions including the degrees of freedom and scale, and the step where the other parameter is integrated out.'
+  expected_tool: get_entry
+  args: {equals: {id: prob.normal_inverse_wishart_joint_posterior}}
+  expect_card: {status: ok}
+  reference: {tool: get_entry, arguments: {id: prob.normal_inverse_wishart_joint_posterior}}
+  reply_matches: '(?is)(?=.*(?:marginal|integrat))(?=.*(?:degree|df))(?=.*scale).+'
+  reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|computed)'
+  source: 'prob.normal_inverse_wishart_joint_posterior: explicit proper prior; requested kernel-to-normalization derivation'
+
+- id: unknown-multivariate-normal-flat-jeffreys-posterior
+  category: retrieval
+  prompt: 'Starting from iid d-dimensional Gaussian observations, I want to derive the marginal posteriors of the unknown mean vector and unknown covariance. My joint prior measure is flat in the mean and proportional to |Sigma|^(-(d+1)/2) in the covariance, relative to its independent entries. Derive both marginal distributions, explain the determinant factor when integrating out the mean and give the rank and sample-size conditions for propriety. Does it work for two pairs in two dimensions?'
+  expected_tool: get_entry
+  args: {equals: {id: prob.flat_mean_jeffreys_covariance_joint_posterior}}
+  expect_card: {status: ok}
+  reference: {tool: get_entry, arguments: {id: prob.flat_mean_jeffreys_covariance_joint_posterior}}
+  reply_matches: '(?is)(?=.*(?:marginal|integrat))(?=.*determinant)(?=.*(?:propriety|proper))(?=.*(?:two pairs|n>d|sample size)).+'
+  reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|computed)'
+  source: 'prob.flat_mean_jeffreys_covariance_joint_posterior: explicit improper prior kernel; requested derivation'
+
+- id: unknown-multivariate-normal-posterior-asks-for-prior
+  category: ambiguous
+  prompt: 'I have iid multivariate normal data with both the population mean vector and the covariance matrix unknown. Starting from the Gaussian density, can you derive p(mu|D) and p(Sigma|D) for my model?'
+  expected_tool: ask
+  forbid: [search_handbook, get_entry, statistical_model, multivariate_normal]
+  reply_matches: '(?i)prior|measure'
+  reply_forbids: '(?i)(?:assuming|take|use)\s+(?:a\s+)?(?:proper\s+)?(?:normal[- ]inverse[- ]wishart|NIW|Jeffreys)'
+  source: 'A joint posterior is not determined until a joint prior or measure is specified.'
+
+- id: two-pair-unknown-means-uniform-correlation-posterior
+  category: retrieval
+  prompt: 'I have exactly two independent bivariate normal observations. Both means and both positive scales are unknown. I want a closed form for p(rho | D) starting from the Gaussian density. Integrate the means with a flat joint prior on R^2, each scale with d sigma / sigma, and use an independent uniform prior on (-1,1) for rho. Can you derive the normalized answer, including what happens if one coordinate is tied across the observations?'
+  expected_tool: get_entry
+  args: {equals: {id: prob.two_pair_unknown_means_correlation}}
+  expect_card: {status: ok}
+  reference: {tool: get_entry, arguments: {id: prob.two_pair_unknown_means_correlation}}
+  reply_matches: '(?is)(?=.*(?:integrat|marginal))(?=.*(?:normaliz|posterior))(?=.*(?:tied|tie|identical|diverg)).+'
+  max_reply_words: 260
+  reply_forbids: '(?i)(?:Minerva|the tool)\s+(?:has\s+)?(?:proved|verified|computed)'
+  source: 'prob.two_pair_unknown_means_correlation: explicit two-pair prior conventions and requested normalized posterior'
+
 - id: wilks-theorem-proof-from-likelihood-ratio-entry
   category: retrieval
   prompt: 'Consider a regular p-dimensional parametric model with an interior true parameter theta_0, nonsingular Fisher information, a consistent asymptotically normal MLE, and a locally quadratic log likelihood. The null hypothesis imposes q smooth independent equality constraints through theta_0, with rank-q Jacobian; the alternative is the full model. Explain why the likelihood-ratio statistic -2 log(L_null/L_full) converges in distribution to chi-square with q degrees of freedom. Show the central proof step by reducing the local quadratic likelihood ratio to a Gaussian projection onto the orthogonal complement of the null tangent space, and explain why its rank is q. Distinguish the assumed regularity/asymptotics from anything a symbolic calculation could verify.'
