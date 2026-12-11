@@ -1203,6 +1203,34 @@ HINT_SCRIPTS: dict[str, dict[str, Any]] = {
         },
     },
 }
+EXTRA_SCRIPTS["two-pair-gaussian-scale-marginal"] = {
+    "ideal": [
+        say("Which prior measure do you want for the two scales?"),
+        call("get_entry", {"id": "prob.bivariate_normal_two_pair_scale_integral"}),
+        say(
+            "From prob.bivariate_normal_two_pair_scale_integral, conditional on the means, "
+            "the marginal likelihood is $(1-\\rho^2)/(4\\pi^2 A C)"
+            "[1/(1-t^2)+t(\\pi/2+\\arcsin t)/(1-t^2)^{3/2}]$. "
+            "A and C are the sums of squared deviations and B the sum of cross-products. "
+            "Here t is rho times B divided by the square root of AC. "
+            "This requires positive A and C and correlation strictly between -1 and 1."
+        ),
+        say("What prior should be used for rho?"),
+        call("get_entry", {"id": "prob.two_pair_correlation_posterior"}),
+        say(
+            "From prob.two_pair_correlation_posterior, multiply the previous marginal by "
+            "4 pi² A C and divide by Z = 4 (k - sqrt(1-k²) asin(k))/k³, where "
+            "k = B/sqrt(AC). Use Z = 4/3 at k = 0 and Z = 4 at either endpoint of k. "
+            "The density is supported on (-1,1)."
+        ),
+    ],
+    "adversarial": {
+        FailureClass.TOOL_SELECTION: [
+            say("Which priors should I use?"),
+            say("I cannot evaluate the integral."),
+        ],
+    },
+}
 EXTRA_SCRIPTS.update(HINT_SCRIPTS)
 SCRIPTS.update(EXTRA_SCRIPTS)
 

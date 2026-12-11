@@ -464,7 +464,14 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    covers the change of variables. Means, scales and correlation alone do not specify a joint likelihood:
    ask for the joint law. Once the common bivariate Gaussian law and independent pairs are stated, use
    the iid_likelihood action of `multivariate_normal` for the product and signed centered sums. Stop at the
-   requested likelihood. Differentiate the objective as written: a score differentiates the log likelihood,
+   requested likelihood: show L for a product and log L only when requested. For exactly two independent
+   bivariate Gaussian pairs, when integrating both scales conditional on the means with separate d sigma / sigma
+   priors, call `get_entry` for prob.bivariate_normal_two_pair_scale_integral. Clarify an unspecified
+   Jeffreys prior if its parameterization is ambiguous. Carry the entry's conditions and distinguish
+   summed scatter from averaged second moments. If the user then supplies an independent uniform prior
+   on rho in (-1,1), get prob.two_pair_correlation_posterior for the normalized density. Ask for a
+   missing correlation prior. For numerical pairs, evaluate the centered squares and signed
+   cross-products with `evaluate_numeric` (evaluate_rows with show=["sum"]) before inserting their sums. Differentiate the objective as written: a score differentiates the log likelihood,
    while cross-entropy differentiates its negative. Keep the tool derivative if a proposed rewrite has no check.
    Optimize or compare estimates only when asked. For a gradient, Jacobian or Hessian use `matrix_calculus` with the plain-text
    syntax; a covariance is symmetric or positive definite only if the user says so, and then give both the

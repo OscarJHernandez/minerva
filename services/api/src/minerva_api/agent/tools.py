@@ -4372,7 +4372,7 @@ def run_get_entry(args: EntryArgs, ctx: ToolContext) -> ToolOutput:
         f"valid: {entry.validity or 'not restricted'}; notes: {entry.notes or '-'}"
     )
     if entry.verification == "stated":
-        text += "\nEvidence: stated in the literature. This lookup performed no mathematical check."
+        text += "\nEvidence: stated in the handbook. This lookup performed no mathematical check."
         if entry.reference:
             text += f" Source: {entry.reference.source}"
             if entry.reference.locator:

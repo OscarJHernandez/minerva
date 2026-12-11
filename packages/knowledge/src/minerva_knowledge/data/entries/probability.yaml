@@ -12,6 +12,28 @@
   keywords: [bivariate normal distribution, bivariate Gaussian likelihood, joint density, correlated variables, correlation coefficient, covariance]
   reference: {source: "SciPy Reference Guide", locator: "scipy.stats.multivariate_normal, Notes, probability density function"}
 
+- id: prob.bivariate_normal_two_pair_scale_integral
+  title: Bivariate Gaussian marginal likelihood after integrating both scales for two pairs
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'M(\rho)=\frac{1-\rho^2}{4\pi^2 A C}\left[\frac{1}{1-t^2}+\frac{t\left(\pi/2+\arcsin{t}\right)}{(1-t^2)^{3/2}}\right]'
+  validity: "Exactly two independent bivariate normal observations with common parameters, conditional on both means. A and C are the sums of squared x and y deviations from their respective means, and B is the sum of paired cross-products of those deviations. For averaged second moments, A = 2 S_xx, B = 2 S_xy, C = 2 S_yy. Require A,C > 0 and |rho| < 1. Set t = rho B / sqrt(A C). Integrate each positive scale with measure d sigma / sigma. The displayed convention uses unit multiplicative constants for these improper priors. A posterior for rho further requires its prior and finite normalization."
+  keywords: [two pairs, bivariate Gaussian, integrate out standard deviations, marginal likelihood, independent Jeffreys scale priors, correlation]
+  notes: "Put u = sqrt(A/(1-rho²))/sigma_x and v = sqrt(C/(1-rho²))/sigma_y. The remaining positive-quadrant integral is the derivative with respect to t of the integral of exp(-(u²-2tuv+v²)/2). Polar coordinates give the latter as (pi/2 + asin(t))/sqrt(1-t²). The sample sums satisfy B² <= AC, so |t| < 1."
+
+- id: prob.two_pair_correlation_posterior
+  title: Normalized two-pair Gaussian correlation posterior with a uniform prior
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'p(\rho\mid D)=\frac{(1-\rho^2)}{Z}\left[\frac{1}{1-t^2}+\frac{t(\pi/2+\arcsin{t})}{(1-t^2)^{3/2}}\right],\qquad Z=\frac{4\left(k-\sqrt{1-k^2}\arcsin{k}\right)}{k^3}'
+  validity: "Exactly two independent bivariate Gaussian pairs with common fixed means, separate scale measures d sigma_x / sigma_x and d sigma_y / sigma_y, and an independent uniform prior on -1 < rho < 1. Density is zero outside that interval. Let A,C be positive sums of squared deviations from the specified means and B the sum of paired cross-products. Put k = B / sqrt(A C), t = k rho. For 0 < |k| < 1, Z = 4 (k - sqrt(1-k²) asin(k)) / k³. At k = 0 use Z = 4/3 and at |k| = 1 use Z = 4."
+  keywords: [posterior density of rho, correlation coefficient, bivariate normal, two observations, marginalize scales, uniform prior, normalization constant]
+  notes: "Start from prob.bivariate_normal_two_pair_scale_integral. The bracket is the derivative with respect to t of (pi/2 + asin(t))/sqrt(1-t²). Integration by parts over rho gives Z = 4/k³ times the integral of t asin(t)/sqrt(1-t²) from 0 to k. The endpoint values follow by taking limits."
+
 - id: prob.union_bound
   title: Union bound (Boole's inequality, first Bonferroni inequality)
   kind: theorem

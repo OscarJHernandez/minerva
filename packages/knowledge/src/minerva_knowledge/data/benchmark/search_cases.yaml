@@ -87,3 +87,5 @@
 - {id: abel_kernel_integral, query: "Abel kernel integral one over sqrt y sqrt h minus y", expect: int.abel_kernel, max_rank: 2}
 
 - {id: screened_coulomb_delta, query: "Laplacian of a screened Coulomb potential delta function", expect: distributions.screened_coulomb_laplacian, max_rank: 1}
+- {id: two_pair_scale_integral, query: "integrate out both Gaussian scales with independent Jeffreys priors for two pairs", expect: prob.bivariate_normal_two_pair_scale_integral, max_rank: 1}
+- {id: two_pair_rho_posterior, query: "normalized correlation posterior two Gaussian pairs uniform prior", expect: prob.two_pair_correlation_posterior, max_rank: 1}
