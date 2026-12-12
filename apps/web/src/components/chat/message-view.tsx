@@ -1,5 +1,6 @@
 import { Math } from "@minerva/ui/math";
-import type { StoredMessage } from "@/lib/chat-types";
+import { AnswerFeedback } from "./answer-feedback";
+import type { AnswerRating, StoredMessage } from "@/lib/chat-types";
 import { splitMath } from "@/lib/inline-math";
 import { replyToMarkdown } from "@/lib/reply-markdown";
 import { CardView } from "./card-view";
@@ -18,12 +19,14 @@ function noToolRan(content: StoredMessage["content"]): boolean {
 
 export function MessageView({
   message,
+  onRate,
   getReport,
   onRetry,
   retryLabel = "Regenerate",
   onEdit,
 }: {
   message: StoredMessage;
+  onRate?: (rating: AnswerRating | null) => Promise<void>;
   /** Answer the last message again (the reply replaces this one). Only the last message gets it. */
   onRetry?: () => void;
   retryLabel?: string;
@@ -83,6 +86,7 @@ export function MessageView({
     );
   }
   const { blocks = [] } = message.content;
+  const usage = message.content.debug ?? message.content.usage;
   return (
     <div className="space-y-3">
       {blocks.map((block, i) =>
@@ -121,8 +125,8 @@ export function MessageView({
           }
         />
       ) : (
-        message.content.debug?.provider === "openrouter" && (
-          <p className="text-xs text-muted">via OpenRouter · {message.content.debug.model}</p>
+        usage?.provider === "openrouter" && (
+          <p className="text-xs text-muted">via OpenRouter · {usage.model}</p>
         )
       )}
       {(blocks.length > 0 || onRetry) && (
@@ -135,6 +139,7 @@ export function MessageView({
           )}
         </div>
       )}
+      {onRate && <AnswerFeedback rating={message.content.feedback} onRate={onRate} />}
       {getReport && <DebugPanel content={message.content} getReport={getReport} />}
     </div>
   );

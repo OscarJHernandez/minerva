@@ -1561,7 +1561,25 @@ export interface ModelInfo {
   host?: string | null;
 }
 
+export type AnswerRating =
+  | "helpful"
+  | "wrong_result"
+  | "explanation"
+  | "misunderstood"
+  | "assumptions"
+  | "missing_capability"
+  | "slow";
+export type PageCursor = Pick<ConversationSummary, "id" | "updated_at">;
+
 export interface AssistantContent {
+  message_id?: string;
+  feedback?: AnswerRating | null;
+  usage?: Pick<
+    TurnDebug,
+    "provider" | "model" | "context_window" | "prompt_estimate_tokens" | "history_dropped"
+  > & {
+    llm_calls: Pick<LLMCall, "prompt_tokens" | "completion_tokens">[];
+  };
   text: string;
   blocks: Block[];
   truncated: boolean;

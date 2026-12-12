@@ -14,10 +14,13 @@ vi.mock("@/lib/chat-api", () => ({
   sendMessage: (...args: unknown[]) => sendMessage(...args),
   chatApi: {
     status: async () => ({ enabled: true, images: false }),
-    list: async () => [
-      { id: "a", title: "First", updated_at: "2026-01-01" },
-      { id: "b", title: "Second", updated_at: "2026-01-01" },
-    ],
+    list: async () => ({
+      before: null,
+      items: [
+        { id: "a", title: "First", updated_at: "2026-01-01" },
+        { id: "b", title: "Second", updated_at: "2026-01-01" },
+      ],
+    }),
     get: (...args: unknown[]) => get(...args),
   },
 }));
@@ -95,4 +98,55 @@ describe("ChatApp conversation isolation", () => {
     expect(screen.queryByText("late reply")).not.toBeInTheDocument();
     expect(screen.getByText("b saved")).toBeInTheDocument();
   });
+});
+
+it("recovers saved partial content after an error without a final message", async () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  get.mockResolvedValueOnce({ messages: [] }).mockResolvedValueOnce({
+    messages: [{ id: "saved", role: "assistant", content: { text: "Partial result" } }],
+  });
+  sendMessage.mockImplementationOnce(async (_id, _text, emit) => {
+    emit({ event: "error", data: { message: "Internal failure" } });
+    emit({ event: "done", data: {} });
+  });
+  render(<ChatApp />);
+  fireEvent.click((await screen.findByText("First")).closest("button")!);
+  await waitFor(() => expect(screen.getByText("Send mock")).toBeEnabled());
+  fireEvent.click(screen.getByText("Send mock"));
+  expect(await screen.findByText("Partial result")).toBeInTheDocument();
+  expect(screen.getByText("Internal failure")).toBeInTheDocument();
+});
+
+it("limits initial rendering and requests full history for debug mode", async () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  get.mockReset();
+  const messages = Array.from({ length: 42 }, (_, i) => ({
+    id: String(i),
+    role: "assistant",
+    content: { text: "Reply " + i, usage: { llm_calls: [] } },
+  }));
+  get.mockResolvedValue({ title: "First", messages });
+  render(<ChatApp />);
+  fireEvent.click((await screen.findByText("First")).closest("button")!);
+  expect(await screen.findByText("Reply 41")).toBeInTheDocument();
+  expect(screen.queryByText("Reply 0")).toBeNull();
+  fireEvent.click(screen.getByText(/Show earlier messages/));
+  expect(screen.getByText("Reply 0")).toBeInTheDocument();
+  expect(get).toHaveBeenLastCalledWith("a", expect.any(AbortSignal), true);
+  fireEvent.click(screen.getByLabelText("Debug mode"));
+  await waitFor(() => expect(get).toHaveBeenLastCalledWith("a", expect.any(AbortSignal), false));
+  localStorage.clear();
+});
+
+it("waits for the saved debug preference before loading a direct link", async () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  get.mockReset().mockResolvedValue({ title: "First", messages: [] });
+  localStorage.setItem("minerva.debug", "1");
+  try {
+    render(<ChatApp initialId="a" />);
+    await waitFor(() => expect(get).toHaveBeenCalledWith("a", expect.any(AbortSignal), false));
+    expect(get).toHaveBeenCalledTimes(1);
+  } finally {
+    localStorage.clear();
+  }
 });

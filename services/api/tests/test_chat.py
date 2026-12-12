@@ -915,3 +915,88 @@ def test_rename_and_import_a_stored_result(chat_client: tuple[TestClient, str]) 
         register(other, "another-user@example.com")
         assert other.patch(path, json={"title": "Other"}).status_code == 404
         assert other.post("/v1/compute/chat-result", json=source).status_code == 404
+
+
+def test_conversation_search_pages_tied_dates_and_literal_titles(
+    chat_client: tuple[TestClient, str],
+) -> None:
+    from minerva_api.db import Conversation, utcnow
+    from sqlalchemy import update
+
+    client, _ = chat_client
+    url = "/v1/chat/conversations"
+    ids = [
+        client.post(url, json={"title": title}).json()["id"] for title in ["a%_x", "A%_y", "aZx"]
+    ]
+    with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
+        db.execute(update(Conversation).values(updated_at=utcnow()))
+        db.commit()
+    body = {"query": "a%_", "limit": 1}
+    page = client.post(url + "/search", json=body).json()
+    assert page["before"]
+    last = client.post(url + "/search", json={**body, "before": page["before"]}).json()
+    assert last["before"] is None
+    assert [page["items"][0]["id"], last["items"][0]["id"]] == sorted(ids[:2], reverse=True)
+    register(client, "other@example.com")
+    assert client.post(url + "/search", json={}).json()["items"] == []
+
+
+def test_compact_history_and_private_feedback(chat_client: tuple[TestClient, str]) -> None:
+    client, cid = chat_client
+    url = f"/v1/chat/conversations/{cid}"
+    reply = dict(sse(client, cid, "simplify $x+x$"))["message"]
+    user, answer = client.get(url).json()["messages"]
+    assert reply["message_id"] == answer["id"]
+    feedback = f"{url}/messages/{answer['id']}/feedback"
+    assert (
+        client.put(feedback.replace(answer["id"], user["id"]), json={"rating": "slow"}).status_code
+        == 404
+    )
+    assert client.put(feedback, json={"rating": "free text"}).status_code == 422
+    for rating in ("helpful", "assumptions", None):
+        assert client.put(feedback, json={"rating": rating}).status_code == 204
+        compact = client.get(url + "?compact=true").json()["messages"][-1]["content"]
+        assert compact.get("feedback") == rating
+        assert compact["blocks"] == answer["content"]["blocks"]
+        assert compact["usage"]["model"] == answer["content"]["debug"]["model"]
+        assert "debug" not in compact and "trace" not in compact
+    assert client.get(url).json()["messages"][-1] == answer
+    register(client, "other@example.com")
+    assert client.put(feedback, json={"rating": "slow"}).status_code == 404
+
+
+def test_failed_reply_commit_overrides_success(
+    chat_client: tuple[TestClient, str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from minerva_api import logging as api_logging
+    from minerva_api.db import ChatMessage
+    from sqlalchemy.orm import Session
+
+    client, cid = chat_client
+    flush = Session.flush
+
+    def fail_reply(db: Session, objects: object = None) -> None:
+        if any(
+            isinstance(m, ChatMessage)
+            and m.role == "assistant"
+            and m.content.get("stop_reason") == "completed"
+            for m in db.new
+        ):
+            raise RuntimeError("save failed")
+        flush(db)
+
+    monkeypatch.setattr(Session, "flush", fail_reply)
+    api_logging.configure_logging()
+    capsys.readouterr()
+    assert "error" in dict(sse(client, cid, "hello"))
+    lines = [
+        json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")
+    ]
+    turn = next(line for line in lines if line["event"] == "chat_turn")
+    assert (turn["status"], turn["stop_reason"]) == ("error", "internal_error")
+    assert (
+        client.get(f"/v1/chat/conversations/{cid}").json()["messages"][-1]["content"]["stop_reason"]
+        == "internal_error"
+    )

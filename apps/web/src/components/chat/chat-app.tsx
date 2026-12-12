@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { ApproximationToolArgs } from "@/lib/approximation-types";
 import type { PlotToolArgs } from "@/lib/plot-types";
@@ -15,10 +15,12 @@ import type { StatAnswers, StatToolArgs } from "@/lib/statmech-types";
 import type { DistributionAnswer, GeometryRequest } from "@/lib/types";
 import type { VariationRequest } from "@/lib/variation-types";
 import type {
+  AnswerRating,
   AssistantContent,
   Block,
   ChatStatus,
   ConversationSummary,
+  PageCursor,
   MotionRequest,
   PerturbationRequest,
   StoredMessage,
@@ -54,6 +56,13 @@ export function ChatApp({
   const [status, setStatus] = useState<ChatStatus | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [search, setSearch] = useState("");
+  const latestSearch = useRef("");
+  const [before, setBefore] = useState<PageCursor | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [loadedTitle, setLoadedTitle] = useState("");
+  const [visibleCount, setVisibleCount] = useState(40);
+  const listRequest = useRef<AbortController | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<StoredMessage[]>([]);
   // The server's equation-number high-water mark when the conversation was opened, for the debug report.
@@ -62,7 +71,7 @@ export function ChatApp({
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [debugOn, setDebugOn] = useDebugMode();
+  const [debugOn, setDebugOn, debugReady] = useDebugMode();
   const [paramOverrides, setParamOverrides] = useState<Overrides>({});
   const [referenceRequest, setReferenceRequest] = useState<{ id: number; text: string } | null>(
     null,
@@ -111,13 +120,56 @@ export function ChatApp({
     [router],
   );
 
-  const refreshList = useCallback(async () => {
-    try {
-      setConversations(await chatApi.list());
-    } catch (e) {
-      fail(e);
+  const refreshList = useCallback(
+    async (cursor: PageCursor | null = null) => {
+      listRequest.current?.abort();
+      const controller = new AbortController();
+      listRequest.current = controller;
+      setSearching(true);
+      try {
+        const page = await chatApi.list(latestSearch.current, cursor, controller.signal);
+        if (controller.signal.aborted) return;
+        setBefore(page.before);
+        setConversations((current) =>
+          cursor
+            ? [...current, ...page.items.filter((item) => !current.some((c) => c.id === item.id))]
+            : page.items,
+        );
+      } catch (e) {
+        if (!controller.signal.aborted) fail(e);
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    },
+    [fail],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refreshList(), search ? 200 : 0);
+    return () => {
+      clearTimeout(timer);
+      listRequest.current?.abort();
+    };
+  }, [search, refreshList]);
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      if (window.innerWidth < 768) setListOpen(true);
+      requestAnimationFrame(() =>
+        Array.from(
+          document.querySelectorAll<HTMLInputElement>(
+            'nav[aria-label="Conversations"] input[type="search"]',
+          ),
+        )
+          .find((el) => el.getClientRects().length)
+          ?.focus(),
+      );
     }
-  }, [fail]);
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
 
   useEffect(() => {
     chatApi.status().then(setStatus).catch(fail);
@@ -133,10 +185,8 @@ export function ChatApp({
       .me()
       .then((user) => setAccountId(user.id))
       .catch(fail);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
-    void refreshList();
     return () => window.clearInterval(timer);
-  }, [fail, refreshList]);
+  }, [fail]);
 
   useEffect(() => {
     // Restore the remembered host once the server lists it (a host that is gone is not applied).
@@ -201,13 +251,14 @@ export function ChatApp({
   async function rename(id: string, title: string) {
     try {
       const updated = await chatApi.rename(id, title);
-      setConversations((items) => items.map((item) => (item.id === id ? updated : item)));
+      if (activeIdRef.current === id) setLoadedTitle(updated.title);
+      await refreshList();
     } catch (error) {
       fail(error);
     }
   }
 
-  async function open(id: string, options: { keepError?: boolean } = {}) {
+  async function open(id: string, options: { keepError?: boolean; full?: boolean } = {}) {
     const generation = ++viewGeneration.current;
     if (!options.keepError) clearComposerRequests();
     loadRef.current?.abort();
@@ -218,8 +269,10 @@ export function ChatApp({
     setLoading(true);
     activeIdRef.current = id;
     setActiveId(id);
-    setMessages([]);
-    setEquationCounter(null);
+    if (!options.full) {
+      setMessages([]);
+      setEquationCounter(null);
+    }
     pendingRef.current = null;
     setPending(null);
     if (!options.keepError) {
@@ -228,13 +281,16 @@ export function ChatApp({
     }
     setListOpen(false);
     try {
-      const detail = await chatApi.get(id, controller.signal);
+      const detail = await chatApi.get(id, controller.signal, !(options.full ?? debugOn));
       if (viewGeneration.current !== generation) return;
+      setLoadedTitle(detail.title);
+      if (!options.full) setVisibleCount(40);
       setMessages(detail.messages);
       setEquationCounter(detail.equation_counter ?? null);
       setPending(null);
     } catch (e) {
       if (viewGeneration.current !== generation) return;
+      if (options.full) setDebugOn(false);
       if (e instanceof ApiError && e.status === 404) {
         // An address for a conversation that is gone (deleted, or someone else's): start fresh.
         setActiveId(null);
@@ -261,12 +317,13 @@ export function ChatApp({
     return () => clearTimeout(timer);
   }, [initialDraft]);
 
+  // Debug preferences are read after hydration. The timer must use the current setting.
+  const openInitial = useEffectEvent((id: string) => void open(id));
   useEffect(() => {
-    if (!initialId) return;
-    const timer = setTimeout(() => void open(initialId), 0);
+    if (!initialId || !debugReady) return;
+    const timer = setTimeout(() => openInitial(initialId), 0);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only once, for the address the page was opened at
-  }, [initialId]);
+  }, [initialId, debugReady]);
 
   function startNew() {
     clearComposerRequests();
@@ -279,6 +336,8 @@ export function ChatApp({
     abortRef.current = null;
     activeIdRef.current = null;
     setActiveId(null);
+    setLoadedTitle("");
+    setVisibleCount(40);
     setMessages([]);
     setEquationCounter(null);
     setPending(null);
@@ -344,7 +403,8 @@ export function ChatApp({
     let id = activeIdRef.current;
     let bubble = false; // the message was added to the screen
     let started = false; // the server answered and the reply began
-    let finished = false; // a reply or an error event arrived
+    let finished = false; // only the final message confirms a saved reply
+    let streamError = false;
     try {
       if (!id) {
         const created = await chatApi.create();
@@ -399,7 +459,7 @@ export function ChatApp({
             setMessages((m) => [
               ...m,
               {
-                id: `reply-${m.length}`,
+                id: content.message_id ?? `reply-${m.length}`,
                 role: "assistant",
                 content,
                 created_at: new Date().toISOString(),
@@ -408,7 +468,7 @@ export function ChatApp({
             pendingRef.current = null;
             setPending(null);
           } else if (event.event === "error") {
-            finished = true;
+            streamError = true;
             setError(event.data.message);
             setLastError(event.data);
             pendingRef.current = null;
@@ -423,7 +483,8 @@ export function ChatApp({
       if (generation !== viewGeneration.current) return true;
       if (!finished && id) {
         // The stream ended without a reply (a dropped connection): show what the server kept.
-        setError("The connection ended before the reply was complete. Showing what was saved.");
+        if (!streamError)
+          setError("The connection ended before the reply was complete. Showing what was saved.");
         await open(id, { keepError: true });
       }
       await refreshList();
@@ -676,8 +737,45 @@ export function ChatApp({
     if (ok) setEditing(false);
     return ok;
   }
-  const title = conversations.find((c) => c.id === activeId)?.title ?? "";
+  const title = conversations.find((c) => c.id === activeId)?.title ?? loadedTitle;
 
+  function feedbackHandler(message: StoredMessage) {
+    if (
+      !activeId ||
+      message.role !== "assistant" ||
+      message.id.startsWith("stopped-") ||
+      message.id.startsWith("reply-")
+    )
+      return;
+    const id = activeId;
+    return async (rating: AnswerRating | null) => {
+      await chatApi.feedback(id, message.id, rating);
+      if (activeIdRef.current !== id) return;
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === message.id
+            ? { ...item, content: { ...item.content, feedback: rating } }
+            : item,
+        ),
+      );
+    };
+  }
+
+  const listProps = {
+    items: conversations,
+    query: search,
+    searching,
+    onQuery: (query: string) => {
+      listRequest.current?.abort();
+      setSearching(true);
+      setBefore(null);
+      setConversations([]);
+      latestSearch.current = query;
+      setSearch(query);
+    },
+    onMore: before ? () => void refreshList(before) : undefined,
+  };
+  const hidden = Math.max(0, messages.length - visibleCount);
   if (status && !status.enabled) {
     return (
       <div className="mx-auto mt-24 max-w-lg text-center">
@@ -722,7 +820,7 @@ export function ChatApp({
           <div className="flex h-[calc(100dvh-3.5rem-1px)] gap-6">
             <aside className="hidden w-60 shrink-0 py-4 md:block">
               <ConversationList
-                items={conversations}
+                {...listProps}
                 activeId={activeId}
                 onOpen={open}
                 onNew={startNew}
@@ -748,7 +846,7 @@ export function ChatApp({
               {listOpen && (
                 <div className="mb-2 max-h-64 overflow-y-auto rounded-lg border border-rule bg-raised p-3 md:hidden">
                   <ConversationList
-                    items={conversations}
+                    {...listProps}
                     activeId={activeId}
                     onOpen={open}
                     onNew={startNew}
@@ -780,30 +878,44 @@ export function ChatApp({
                   <EmptyState onPick={(t) => void send(t)} disabled={busy || loading || !status} />
                 ) : (
                   <div className="mx-auto max-w-3xl space-y-6">
-                    {messages.map((m, i) => (
-                      <MessageView
-                        key={m.id}
-                        message={m}
-                        onRetry={
-                          !busy &&
-                          ((m.role === "assistant" && i === messages.length - 1) ||
-                            (m.role === "user" && i === messages.length - 1))
-                            ? () => void retryLast()
-                            : undefined
-                        }
-                        retryLabel={retryLabel(m.content.stop_reason)}
-                        onEdit={
-                          !busy && m.role === "user" && i === lastUserIndex
-                            ? () => startEdit(m.content.text)
-                            : undefined
-                        }
-                        getReport={
-                          debugOn && m.role === "assistant"
-                            ? () => buildTurnReport({ title, status, equationCounter }, messages, i)
-                            : undefined
-                        }
-                      />
-                    ))}
+                    {hidden > 0 && (
+                      <button
+                        type="button"
+                        className="text-sm text-accent hover:underline"
+                        onClick={() => setVisibleCount((n) => n + 40)}
+                      >
+                        Show earlier messages ({hidden})
+                      </button>
+                    )}
+                    {messages.slice(hidden).map((m, index) => {
+                      const i = index + hidden;
+                      return (
+                        <MessageView
+                          key={m.id}
+                          message={m}
+                          onRate={feedbackHandler(m)}
+                          onRetry={
+                            !busy &&
+                            ((m.role === "assistant" && i === messages.length - 1) ||
+                              (m.role === "user" && i === messages.length - 1))
+                              ? () => void retryLast()
+                              : undefined
+                          }
+                          retryLabel={retryLabel(m.content.stop_reason)}
+                          onEdit={
+                            !busy && m.role === "user" && i === lastUserIndex
+                              ? () => startEdit(m.content.text)
+                              : undefined
+                          }
+                          getReport={
+                            debugOn && !loading && m.role === "assistant"
+                              ? () =>
+                                  buildTurnReport({ title, status, equationCounter }, messages, i)
+                              : undefined
+                          }
+                        />
+                      );
+                    })}
                     {pending && <PendingView pending={pending} />}
                     {error && (
                       <p role="alert" className="rounded bg-bad-soft px-3 py-2 text-sm text-bad">
@@ -886,11 +998,16 @@ export function ChatApp({
                     <input
                       type="checkbox"
                       checked={debugOn}
-                      onChange={(e) => setDebugOn(e.target.checked)}
+                      disabled={busy || loading}
+                      onChange={(e) => {
+                        setDebugOn(e.target.checked);
+                        if (e.target.checked && activeId && messages.some((m) => m.content.usage))
+                          void open(activeId, { keepError: true, full: true });
+                      }}
                     />
                     Debug mode
                   </label>
-                  {debugOn && (
+                  {debugOn && !loading && (
                     <CopyButton
                       label="Copy debug report"
                       getText={() =>
