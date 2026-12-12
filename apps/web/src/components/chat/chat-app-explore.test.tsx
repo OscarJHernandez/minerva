@@ -12,7 +12,7 @@ vi.mock("@/lib/chat-api", () => ({
   sendMessage: (...args: unknown[]) => sendMessage(...args),
   chatApi: {
     status: async () => ({ enabled: true, images: false }),
-    list: async () => [],
+    list: async () => ({ items: [], before: null }),
     create: async () => ({ id: "new-conversation" }),
     get: async () => ({ id: "x", messages: [] }),
   },

@@ -17,8 +17,8 @@ function read(): boolean {
 }
 
 /** Debug mode: per-browser, off by default, switched on with the toggle or `?debug=1`. */
-export function useDebugMode(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(false);
+export function useDebugMode(): [boolean, (on: boolean) => void, boolean] {
+  const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading browser storage after mount
     setOn(read());
@@ -32,5 +32,5 @@ export function useDebugMode(): [boolean, (on: boolean) => void] {
       /* not persisted; still applies to this page */
     }
   }, []);
-  return [on, set];
+  return [on ?? false, set, on !== null];
 }

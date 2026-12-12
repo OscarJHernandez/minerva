@@ -8,6 +8,7 @@ reviewed: `uv run python scripts/eval_offline.py --json-out docs/benchmarks/orch
 """
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,13 @@ def report() -> dict:  # type: ignore[type-arg]
 
 
 def test_the_stored_report_is_current(report: dict) -> None:  # type: ignore[type-arg]
+    if os.getenv("GITHUB_EVENT_NAME") == "pull_request" and (
+        path := os.getenv("GITHUB_STEP_SUMMARY")
+    ):
+        from scripts.reliability_summary import comparison
+
+        with Path(path).open("a") as summary:
+            summary.write(comparison(DOCS, report))
     stored = json.loads((DOCS / "orchestration-offline.json").read_text())
     assert offline.deterministic_view(report) == offline.deterministic_view(stored)
 

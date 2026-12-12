@@ -111,6 +111,66 @@ Settings (see `.env.example`):
 
 The stored trace and its events are kept at every setting; the setting only controls the server log.
 
+## Local agent health report
+
+Run this on the operator's machine with the default summary logging enabled.
+
+```bash
+uv run python scripts/agent_health.py api.log > /tmp/health.html
+uv run python scripts/agent_health.py api.log --baseline earlier.log --feedback > /tmp/comparison.html
+```
+
+Open the file locally. Keep the report private. It contains aggregate counts and model identifiers.
+Pass multiple log files or use `-` for standard input. Choose comparable log windows for the baseline
+and current run. The report joins `chat_turn` with `agent.completed` by trace ID, counts each turn
+once and excludes standalone card runs. The request outcome includes storage failures after the
+agent finished. Client stops have their own row and are excluded from the error count.
+
+- Tool rates count turns where that tool failed or declined at least once, divided by turns using
+  the tool. A turn can contain both outcomes. See the diagnostic code report below for individual calls.
+- Timings use nearest-rank percentiles of reported values. The queue is part of tool time.
+  A missing summary reduces coverage. A dash means no measurements.
+- Cost is the mean of reported costs on completed, successful requests, with sample count.
+  A completed reply can still be wrong. Formula evidence covers only the formulas the engine tracks.
+- `--feedback` separately reads counts of current ratings across all saved assistant messages from
+  `MINERVA_DATABASE_URL`. Run with operator access to a migrated database. Changes, removals and
+  deletions are reflected on the next run. This section spans the database, independent of log dates.
+  No rating is logged, sent to the model or used to decide mathematical correctness.
+
+## Conversation history and feedback
+
+Press Ctrl+K or ⌘K to search your conversation titles. Search uses the database's case folding
+(SQLite folds ASCII by default). The web client posts the literal query in the request body to
+`/v1/chat/conversations/search`, then passes the returned `before` cursor to load older results.
+Pages are ordered by update time and ID. The original GET list still returns the latest 100 titles.
+
+Choose **Helpful** or a reason under **What went wrong?** on an assistant reply. **Clear feedback**
+removes the selection. The final streamed message includes the saved message ID. The API accepts
+only a predefined rating or null at `PUT /v1/chat/conversations/{id}/messages/{message_id}/feedback`.
+The rating lives on the owner's answer and disappears with that answer.
+
+The web app requests `?compact=true` on conversation detail outside debug mode. This omits tool
+trace details and debug records while retaining cards, equation references, usage counts and the
+empty trace that controls the no-tool warning. Enabling debug mode loads the full conversation.
+The browser renders the latest 40 messages first. **Show earlier messages** reveals 40 more.
+The API still reads the complete history for references and evidence.
+
+```bash
+uv run python scripts/bench_chat_history.py --turns 100 --repeat 5
+```
+
+This repeats a single scripted tool turn in memory and measures uncompressed response size and
+median local GET time after one warm-up per mode. It excludes network and browser rendering time.
+
+## Pull request reliability summary
+
+The API test running the offline suite appends a table to the GitHub Actions job summary before
+checking the snapshot. It compares the actual replay to `orchestration-offline-baseline.json`
+and the checked-in verification summary to `verification-summary-baseline.json`. The Python
+job verifies the latter snapshot. These are historical comparisons. Check the corpus sizes
+before interpreting changes and consult the CI checks for regressions against current expectations.
+No extra model call, workflow or test run is required.
+
 ## Tool outcomes in the log
 
 At the default setting the log answers three questions about a turn without opening the conversation:

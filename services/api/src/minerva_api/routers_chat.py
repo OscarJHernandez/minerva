@@ -22,7 +22,7 @@ from minerva_engine import MotionRequest, VariationInput, trace_scope
 from minerva_engine.distributions.models import NotationName, Reading, check_readings
 from minerva_engine.statmech.models import Sweep
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.orm import Session
 
 from .agent.equations import (
@@ -453,6 +453,116 @@ def list_conversations(user: UserDep, db: DbDep) -> list[ConversationOut]:
     return [ConversationOut(id=r.id, title=r.title, updated_at=r.updated_at) for r in rows]
 
 
+class PageCursor(BaseModel):
+    updated_at: datetime
+    id: uuid.UUID
+
+
+class ConversationSearch(BaseModel):
+    query: str = Field(default="", max_length=120)
+    before: PageCursor | None = None
+    limit: int = Field(default=50, ge=1, le=100)
+
+
+class ConversationPage(BaseModel):
+    items: list[ConversationOut]
+    before: PageCursor | None
+
+
+@router.post("/conversations/search")
+def search_conversations(body: ConversationSearch, user: UserDep, db: DbDep) -> ConversationPage:
+    # Search terms can contain private mathematics. Keep them out of URLs and access logs.
+    statement = select(Conversation).where(Conversation.user_id == user.id)
+    if query := body.query.strip():
+        statement = statement.where(Conversation.title.icontains(query, autoescape=True))
+    if cursor := body.before:
+        statement = statement.where(
+            tuple_(Conversation.updated_at, Conversation.id) < (cursor.updated_at, cursor.id)
+        )
+    rows = db.scalars(
+        statement.order_by(Conversation.updated_at.desc(), Conversation.id.desc()).limit(
+            body.limit + 1
+        )
+    ).all()
+    items = [ConversationOut.model_validate(r, from_attributes=True) for r in rows[: body.limit]]
+    before = (
+        PageCursor.model_validate(items[-1], from_attributes=True)
+        if len(rows) > body.limit
+        else None
+    )
+    return ConversationPage(items=items, before=before)
+
+
+class AnswerFeedback(BaseModel, extra="forbid"):
+    rating: (
+        Literal[
+            "helpful",
+            "wrong_result",
+            "explanation",
+            "misunderstood",
+            "assumptions",
+            "missing_capability",
+            "slow",
+        ]
+        | None
+    )
+
+
+@router.put("/conversations/{conversation_id}/messages/{message_id}/feedback", status_code=204)
+def rate_answer(
+    conversation_id: uuid.UUID,
+    message_id: uuid.UUID,
+    body: AnswerFeedback,
+    user: UserDep,
+    db: DbDep,
+) -> None:
+    _owned(db, conversation_id, user.id)
+    row = db.scalar(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation_id,
+            ChatMessage.id == message_id,
+            ChatMessage.role == "assistant",
+        )
+        .with_for_update()
+    )
+    if row is None:
+        raise HTTPException(404, "Answer not found.")
+    content = dict(row.content)
+    if body.rating is None:
+        content.pop("feedback", None)
+    else:
+        content["feedback"] = body.rating
+    row.content = content
+    db.commit()
+
+
+def _display_content(message: ChatMessage) -> dict[str, Any]:
+    if message.role != "assistant":
+        return message.content
+    content = dict(message.content)
+    debug = content.pop("debug", None)
+    if debug:
+        content["usage"] = {
+            key: debug.get(key)
+            for key in (
+                "provider",
+                "model",
+                "context_window",
+                "prompt_estimate_tokens",
+                "history_dropped",
+            )
+        }
+        content["usage"]["llm_calls"] = [
+            {key: call.get(key) for key in ("prompt_tokens", "completion_tokens")}
+            for call in debug.get("llm_calls", [])
+        ]
+    if content.get("trace"):
+        # An empty trace drives the no-tool warning. Keep it distinct from a missing legacy trace.
+        content.pop("trace")
+    return content
+
+
 @router.post("/conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
 def create_conversation(body: NewConversation, user: UserDep, db: DbDep) -> ConversationOut:
     row = Conversation(user_id=user.id, title=(body.title or "New conversation").strip()[:120])
@@ -462,7 +572,9 @@ def create_conversation(body: NewConversation, user: UserDep, db: DbDep) -> Conv
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetail)
-def get_conversation(conversation_id: uuid.UUID, user: UserDep, db: DbDep) -> ConversationDetail:
+def get_conversation(
+    conversation_id: uuid.UUID, user: UserDep, db: DbDep, compact: bool = False
+) -> ConversationDetail:
     row = _owned(db, conversation_id, user.id)
     messages = list(
         db.scalars(
@@ -477,7 +589,12 @@ def get_conversation(conversation_id: uuid.UUID, user: UserDep, db: DbDep) -> Co
         title=row.title,
         updated_at=row.updated_at,
         messages=[
-            MessageOut(id=m.id, role=m.role, content=m.content, created_at=m.created_at)
+            MessageOut(
+                id=m.id,
+                role=m.role,
+                content=_display_content(m) if compact else m.content,
+                created_at=m.created_at,
+            )
             for m in messages
         ],
         equation_counter=row.equation_counter,
@@ -1448,11 +1565,10 @@ async def send_message(
                             reply_budget=params.num_predict,
                         ).model_dump(mode="json")
                     with session_factory() as session:
-                        session.add(
-                            ChatMessage(
-                                conversation_id=conv_id, role="assistant", content=event["data"]
-                            )
+                        reply = ChatMessage(
+                            conversation_id=conv_id, role="assistant", content=event["data"]
                         )
+                        session.add(reply)
                         conv = session.get(Conversation, conv_id)
                         if conv is not None:
                             conv.updated_at = utcnow()
@@ -1461,12 +1577,14 @@ async def send_message(
                     # Only now is the reply stored: a client that leaves while it is being stamped or written
                     # is a stopped reply (`_store_stopped`), never a turn with no stored answer.
                     replied = True
+                    event["data"] = {**event["data"], "message_id": str(reply.id)}
                 yield _sse(event["event"], {**event["data"], "trace_id": trace_id})
             yield _sse("done", {"trace_id": trace_id})
         except (asyncio.CancelledError, GeneratorExit):
             # The browser went away (Stop, a closed tab, a dropped connection) before the reply was stored.
-            stop_reason = StopReason.STOPPED.value
             if not replied:
+                outcome = "error"
+                stop_reason = StopReason.STOPPED.value
                 _store_stopped(
                     session_factory,
                     conv_id,
@@ -1478,6 +1596,8 @@ async def send_message(
                 )
             raise
         except Exception as exc:
+            outcome = "error"
+            stop_reason = StopReason.INTERNAL_ERROR.value
             site = error_fields(exc)  # the class and where our code raised it, never the message
             log.error("chat_turn_failed", trace_id=trace_id, **site)
             if not replied:

@@ -7,6 +7,8 @@ import type { PlotToolArgs } from "./plot-types";
 import type { VariationRequest } from "./variation-types";
 import type {
   ChatStatus,
+  AnswerRating,
+  PageCursor,
   ModelInfo,
   ConnectionResult,
   ProviderChoice,
@@ -37,11 +39,24 @@ export const chatApi = {
   /** What one installed local model is, as the host reports it. */
   modelInfo: (model: string) =>
     json<ModelInfo>(`/v1/chat/model-info?model=${encodeURIComponent(model)}`),
-  list: () => json<ConversationSummary[]>("/v1/chat/conversations"),
+  list: (query: string, before: PageCursor | null, signal: AbortSignal) =>
+    json<{ items: ConversationSummary[]; before: PageCursor | null }>(
+      "/v1/chat/conversations/search",
+      {
+        method: "POST",
+        body: JSON.stringify({ query, before }),
+        signal,
+      },
+    ),
+  feedback: (id: string, message: string, rating: AnswerRating | null) =>
+    json<void>(`/v1/chat/conversations/${id}/messages/${message}/feedback`, {
+      method: "PUT",
+      body: JSON.stringify({ rating }),
+    }),
   create: () => json<ConversationSummary>("/v1/chat/conversations", { method: "POST", body: "{}" }),
-  get: (id: string, signal?: AbortSignal) =>
+  get: (id: string, signal?: AbortSignal, compact = false) =>
     json<ConversationSummary & { messages: StoredMessage[]; equation_counter?: number }>(
-      `/v1/chat/conversations/${id}`,
+      `/v1/chat/conversations/${id}${compact ? "?compact=true" : ""}`,
       {
         signal,
       },

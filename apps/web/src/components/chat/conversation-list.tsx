@@ -15,6 +15,10 @@ function revealed(active: boolean): string {
 
 export function ConversationList({
   items,
+  query = "",
+  onQuery,
+  onMore,
+  searching,
   activeId,
   onOpen,
   onNew,
@@ -22,19 +26,21 @@ export function ConversationList({
   onRename,
 }: {
   items: ConversationSummary[];
+  query?: string;
+  onQuery?: (query: string) => void;
+  onMore?: () => void;
+  searching?: boolean;
   activeId: string | null;
   onOpen: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
   onRename?: (id: string, title: string) => void;
 }) {
-  const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   // Set once an edit has ended (Enter, Escape, blur) so the blur that follows cannot save a second time.
   const closed = useRef(true);
-  const visible = items.filter((c) => c.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     if (editing) {
@@ -68,16 +74,19 @@ export function ConversationList({
         + New conversation
       </button>
       <label className="mb-2 block text-xs text-muted">
-        Search recent conversations
+        Search conversations
         <input
           type="search"
+          maxLength={120}
+          aria-keyshortcuts="Control+k Meta+k"
+          placeholder="Title · Ctrl / ⌘ K"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onQuery?.(event.target.value)}
           className="mt-1 w-full rounded border border-rule bg-raised px-2 py-1 text-sm"
         />
       </label>
       <ul className="-mx-1 flex-1 space-y-0.5 overflow-y-auto px-1">
-        {visible.map((c) => {
+        {items.map((c) => {
           const active = c.id === activeId;
           return (
             <li key={c.id} className="group flex items-center">
@@ -135,9 +144,25 @@ export function ConversationList({
             </li>
           );
         })}
-        {visible.length === 0 && (
+        {searching && (
+          <li role="status" className="p-2 text-sm text-muted">
+            Searching…
+          </li>
+        )}
+        {onMore && !searching && (
+          <li>
+            <button
+              type="button"
+              className="p-2 text-sm text-accent hover:underline"
+              onClick={onMore}
+            >
+              Load more
+            </button>
+          </li>
+        )}
+        {!searching && items.length === 0 && (
           <li className="px-2.5 py-1.5 text-sm text-muted">
-            {items.length === 0 ? "No conversations yet." : "No matching conversations."}
+            {!query.trim() ? "No conversations yet." : "No matching conversations."}
           </li>
         )}
       </ul>

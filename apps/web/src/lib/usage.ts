@@ -28,7 +28,7 @@ export interface ConversationUsage {
 }
 
 function sums(content: StoredMessage["content"]): TokenSums | null {
-  const calls = content.debug?.llm_calls;
+  const calls = (content.debug ?? content.usage)?.llm_calls;
   if (!calls) return null;
   const out: TokenSums = { prompt: 0, completion: 0, unreported: 0 };
   for (const c of calls) {
@@ -52,7 +52,7 @@ export function conversationUsage(messages: StoredMessage[]): ConversationUsage 
   let turns = 0;
   let last: StoredMessage | null = null;
   for (const m of messages) {
-    if (m.role !== "assistant" || !m.content.debug) continue;
+    if (m.role !== "assistant") continue;
     const s = sums(m.content);
     if (!s) continue;
     turns += 1;
@@ -61,8 +61,8 @@ export function conversationUsage(messages: StoredMessage[]): ConversationUsage 
     total.unreported += s.unreported;
     last = m;
   }
-  if (!last?.content.debug) return null;
-  const debug = last.content.debug;
+  const debug = last?.content.debug ?? last?.content.usage;
+  if (!last || !debug) return null;
   const calls = debug.llm_calls ?? [];
   const reported = [...calls].reverse().find((c) => typeof c.prompt_tokens === "number");
   const cloud = debug.provider === "openrouter";
