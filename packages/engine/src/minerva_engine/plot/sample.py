@@ -569,6 +569,10 @@ def _density(
 def plot(data: PlotInput, limits: Limits) -> PlotResult:
     start = time.monotonic()
     deadline = start + 0.7 * limits.timeout_seconds
+    if data.contour is not None:
+        from .contour import plot_contours
+
+        return plot_contours(data.contour, limits)
     try:
         window: tuple[float, float] | None = None
         if data.window is not None:
