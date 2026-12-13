@@ -1,0 +1,2722 @@
+{
+  "cases": 30,
+  "cases_digest": "d46641940736",
+  "comparison": {
+    "baseline": "fts5",
+    "changed_cases": [
+      {
+        "baseline": {
+          "first_rank": 6,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q206",
+        "kind": "keyword",
+        "new": {
+          "first_rank": 5,
+          "grounded": false,
+          "hit": true
+        }
+      },
+      {
+        "baseline": {
+          "first_rank": 3,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q176",
+        "kind": "keyword",
+        "new": {
+          "first_rank": 2,
+          "grounded": false,
+          "hit": true
+        }
+      },
+      {
+        "baseline": {
+          "first_rank": 4,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q307",
+        "kind": "question",
+        "new": {
+          "first_rank": 1,
+          "grounded": true,
+          "hit": true
+        }
+      },
+      {
+        "baseline": {
+          "first_rank": 4,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q154",
+        "kind": "notation",
+        "new": {
+          "first_rank": 1,
+          "grounded": true,
+          "hit": true
+        }
+      },
+      {
+        "baseline": {
+          "first_rank": null,
+          "grounded": false,
+          "hit": false
+        },
+        "case_id": "gr-q770",
+        "kind": "paraphrase",
+        "new": {
+          "first_rank": 2,
+          "grounded": false,
+          "hit": true
+        }
+      }
+    ],
+    "new": "hybrid-hashing",
+    "paired": {
+      "cases": 30,
+      "mcnemar": {
+        "gained": 2,
+        "lost": 0,
+        "p_value": 0.5,
+        "verdict": "no detectable difference"
+      },
+      "metrics": [
+        {
+          "baseline": 0.7333333333333333,
+          "ci": [
+            0.0,
+            0.1
+          ],
+          "difference": 0.03333333333333333,
+          "label": "relevant entry retrieved",
+          "metric": "hit",
+          "new": 0.7666666666666667,
+          "verdict": "no detectable difference"
+        },
+        {
+          "baseline": 0.5944444444444444,
+          "ci": [
+            0.011027777777777924,
+            0.15113888888888874
+          ],
+          "difference": 0.07333333333333333,
+          "label": "reciprocal rank of the first relevant entry",
+          "metric": "reciprocal_rank",
+          "new": 0.6677777777777778,
+          "verdict": "better"
+        },
+        {
+          "baseline": 0.7166666666666667,
+          "ci": [
+            0.0,
+            0.13333333333333333
+          ],
+          "difference": 0.05,
+          "label": "share of relevant entries retrieved",
+          "metric": "recall",
+          "new": 0.7666666666666667,
+          "verdict": "no detectable difference"
+        },
+        {
+          "baseline": 0.5333333333333333,
+          "ci": [
+            0.0,
+            0.16666666666666666
+          ],
+          "difference": 0.06666666666666667,
+          "label": "reply used a relevant entry",
+          "metric": "used_relevant",
+          "new": 0.6,
+          "verdict": "no detectable difference"
+        },
+        {
+          "baseline": 1.0,
+          "ci": [
+            0.0,
+            0.0
+          ],
+          "difference": 0.0,
+          "label": "no contradicted or misattributed formula",
+          "metric": "faithful",
+          "new": 1.0,
+          "verdict": "no detectable difference"
+        },
+        {
+          "baseline": 0.5333333333333333,
+          "ci": [
+            0.0,
+            0.16666666666666666
+          ],
+          "difference": 0.06666666666666667,
+          "label": "retrieved, used and faithful",
+          "metric": "grounded",
+          "new": 0.6,
+          "verdict": "no detectable difference"
+        }
+      ],
+      "repeats": 1
+    }
+  },
+  "model": "scripted stand-in: searches with the benchmark query's own text, then quotes the first result's statement under its id (not a language model)",
+  "retrievers": {
+    "fts5": {
+      "by_kind": {
+        "keyword": {
+          "cases": 8,
+          "grounded": 6,
+          "grounded_interval": [
+            0.40926987910258916,
+            0.9285223111419724
+          ],
+          "hit": 8
+        },
+        "misspelt": {
+          "cases": 2,
+          "grounded": 2,
+          "grounded_interval": [
+            0.34237195288961925,
+            1.0
+          ],
+          "hit": 2
+        },
+        "notation": {
+          "cases": 6,
+          "grounded": 0,
+          "grounded_interval": [
+            0.0,
+            0.3903430336530645
+          ],
+          "hit": 2
+        },
+        "paraphrase": {
+          "cases": 6,
+          "grounded": 2,
+          "grounded_interval": [
+            0.09676933255921683,
+            0.7000116786584712
+          ],
+          "hit": 2
+        },
+        "question": {
+          "cases": 8,
+          "grounded": 6,
+          "grounded_interval": [
+            0.40926987910258916,
+            0.9285223111419724
+          ],
+          "hit": 8
+        }
+      },
+      "description": {
+        "name": "fts5"
+      },
+      "results": [
+        {
+          "case_id": "gr-q206",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 6,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "deriv.arctan"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "ml.sigmoid_derivative",
+              "deriv.log",
+              "vector.adv_scalar",
+              "deriv.tan",
+              "deriv.sinh",
+              "deriv.arctan"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.sigmoid_derivative": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q378",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "distributions.delta_even"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "distributions.delta_even",
+              "distributions.delta_composite_smooth",
+              "distributions.delta_times_function",
+              "distributions.heaviside_derivative",
+              "distributions.delta_composite_simple_roots",
+              "distributions.heaviside_affine_derivative"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "distributions.delta_even": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q350",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "em.continuity"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "em.continuity",
+              "em.static.poisson",
+              "em.poynting_theorem",
+              "em.static.laplace",
+              "em.maxwell.gauss",
+              "method.mech.beltrami_identity"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.continuity": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q355",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "em.energy_density"
+            ],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "em.energy_density",
+              "em.lorentz_force",
+              "statmech.partition_function_continuous"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.energy_density": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q410",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 2,
+            "relevant_ignored": [
+              "method.mech.first_variation_boundary_form"
+            ],
+            "relevant_total": 2,
+            "relevant_used": [
+              "method.mech.natural_boundary_conditions"
+            ],
+            "result_sizes": [
+              4
+            ],
+            "retrieved": [
+              "method.mech.natural_boundary_conditions",
+              "method.mech.first_variation_boundary_form",
+              "em.boundary.tangential_h",
+              "em.boundary.normal_d"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.mech.natural_boundary_conditions": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q176",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 3,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "alg.difference_of_cubes"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              4
+            ],
+            "retrieved": [
+              "alg.difference_of_squares",
+              "alg.difference_of_fourth_powers",
+              "alg.difference_of_cubes",
+              "alg.binomial_cube_difference"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "alg.difference_of_squares": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q291",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "vector.triple_product_expansion"
+            ],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "vector.triple_product_expansion"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "vector.triple_product_expansion": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q567",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "ml.sigmoid_derivative"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "ml.sigmoid_derivative",
+              "ml.sigmoid_definition",
+              "ml.logistic_likelihood_score",
+              "ml.logistic_nll_logit_gradient",
+              "ml.logistic_l2_gradient_component",
+              "ml.softmax_cross_entropy_gradient"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.sigmoid_derivative": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q652",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 3,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "test.likelihood_ratio"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              4
+            ],
+            "retrieved": [
+              "deriv.implicit_function",
+              "deriv.implicit_function_2x2",
+              "test.likelihood_ratio",
+              "prob.gauss_markov_blue"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "deriv.implicit_function": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q425",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 2,
+            "relevant_used": [
+              "method.poly.abel_ruffini"
+            ],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "method.poly.abel_ruffini"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.poly.abel_ruffini": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q603",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "prob.correlation_bound"
+            ],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "prob.correlation_bound"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.correlation_bound": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q190",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "alg.binomial_square"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "alg.binomial_square",
+              "test.wilcoxon",
+              "test.anova",
+              "test.chi_squared",
+              "test.kruskal_wallis",
+              "test.student_t"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "alg.binomial_square": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q307",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 4,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "vector.grad_square"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "vector.laplacian_scalar",
+              "vector.adv_scalar",
+              "rel.velocity_addition",
+              "vector.grad_square",
+              "em.induction.rotating_rod_emf",
+              "ml.ridge_normal_equations_scalar"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "vector.laplacian_scalar": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q421",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "method.phys.dimensional_homogeneity"
+            ],
+            "result_sizes": [
+              2
+            ],
+            "retrieved": [
+              "method.phys.dimensional_homogeneity",
+              "em.induction.rotating_rod_emf"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.phys.dimensional_homogeneity": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q448",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "matrix.covariance_rank_one_update"
+            ],
+            "result_sizes": [
+              2
+            ],
+            "retrieved": [
+              "matrix.covariance_rank_one_update",
+              "prob.gauss_markov_blue"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "matrix.covariance_rank_one_update": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q236",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "int.laplace_sin"
+            ],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "int.laplace_sin",
+              "int.laplace_cos",
+              "statmech.partition_function_continuous"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "int.laplace_sin": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q120",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "info.mutual_information",
+              "mech.cycloid_arc_length",
+              "prob.variance_linear_combination",
+              "ml.logistic_nll_logit_gradient",
+              "method.mech.beltrami_identity",
+              "mech.descent_time_functional"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "info.mutual_information": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q333",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "test.student_t"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "test.student_t": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q154",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 4,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "hyp.sum_sinh"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "hyp.product_sinh_sinh",
+              "hyp.product_sinh_cosh",
+              "hyp.sum_to_product_sinh",
+              "hyp.sum_sinh",
+              "hyp.sum_cosh",
+              "hyp.power_reduction_sinh"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "hyp.product_sinh_sinh": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q348",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 2,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "em.lorentz_force_vector"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "em.lorentz_force",
+              "em.lorentz_force_vector",
+              "prob.two_pair_unknown_means_correlation"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.lorentz_force": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q474",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "em.boundary.tangential_e",
+              "ml.wishart_expected_log_det",
+              "em.static.gauss_point_charge"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.boundary.tangential_e": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q503",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              4
+            ],
+            "retrieved": [
+              "ml.wishart_expected_log_det",
+              "test.anova",
+              "method.poly.trigonometric_cubic",
+              "test.bartlett"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.wishart_expected_log_det": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q803",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "ml.kl_gaussians"
+            ],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "ml.kl_gaussians"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.kl_gaussians": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q776",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "prob.variance_linear_combination"
+            ],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "prob.variance_linear_combination",
+              "test.ljung_box",
+              "test.pearson"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.variance_linear_combination": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q770",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              1
+            ],
+            "retrieved": [
+              "geometry.riemann"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "geometry.riemann": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q769",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
+        },
+        {
+          "case_id": "gr-q771",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "prob.two_pair_correlation_posterior",
+              "prob.bivariate_normal_two_pair_scale_integral",
+              "prob.normal_inverse_wishart_joint_posterior"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.two_pair_correlation_posterior": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q782",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 2,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
+        },
+        {
+          "case_id": "gr-q654",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "test.mann_whitney"
+            ],
+            "result_sizes": [
+              2
+            ],
+            "retrieved": [
+              "test.mann_whitney",
+              "test.wilcoxon"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "test.mann_whitney": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "misspelt",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q659",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "matrix.sherman_morrison"
+            ],
+            "result_sizes": [
+              3
+            ],
+            "retrieved": [
+              "matrix.sherman_morrison",
+              "matrix.woodbury",
+              "matrix.covariance_rank_one_update"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "matrix.sherman_morrison": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "misspelt",
+          "passed": true
+        }
+      ],
+      "summary": {
+        "attributed": 0,
+        "contradicted": 0,
+        "faithful_turns": 30,
+        "formulas": 28,
+        "grounded": 16,
+        "grounded_interval": [
+          0.3614201328152505,
+          0.6976787277587178
+        ],
+        "grounded_rate": 0.5333333333333333,
+        "hit": 22,
+        "hit_interval": [
+          0.5555169795568831,
+          0.8581750444608938
+        ],
+        "hit_rate": 0.7333333333333333,
+        "ignored": 6,
+        "judged_turns": 30,
+        "mean_recall": 0.7166666666666667,
+        "misattributed": 0,
+        "mrr": 0.5944444444444444,
+        "relevant_in_context_turns": 22,
+        "searched": 30,
+        "sourced": 28,
+        "turns": 30,
+        "unchecked": 0,
+        "unretrieved_quoted_turns": 0,
+        "used_any_turns": 28,
+        "used_rate_given_context": 0.7272727272727273,
+        "used_relevant": 16,
+        "used_relevant_strong": 16
+      }
+    },
+    "hybrid-hashing": {
+      "by_kind": {
+        "keyword": {
+          "cases": 8,
+          "grounded": 6,
+          "grounded_interval": [
+            0.40926987910258916,
+            0.9285223111419724
+          ],
+          "hit": 8
+        },
+        "misspelt": {
+          "cases": 2,
+          "grounded": 2,
+          "grounded_interval": [
+            0.34237195288961925,
+            1.0
+          ],
+          "hit": 2
+        },
+        "notation": {
+          "cases": 6,
+          "grounded": 1,
+          "grounded_interval": [
+            0.03005258587173032,
+            0.563509436563646
+          ],
+          "hit": 2
+        },
+        "paraphrase": {
+          "cases": 6,
+          "grounded": 2,
+          "grounded_interval": [
+            0.09676933255921683,
+            0.7000116786584712
+          ],
+          "hit": 3
+        },
+        "question": {
+          "cases": 8,
+          "grounded": 7,
+          "grounded_interval": [
+            0.5291051942301386,
+            0.9775830911367038
+          ],
+          "hit": 8
+        }
+      },
+      "description": {
+        "embed_model": "hashing stand-in",
+        "name": "hybrid-hashing",
+        "note": "evaluation only; the server does not build this retriever"
+      },
+      "results": [
+        {
+          "case_id": "gr-q206",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 5,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "deriv.arctan"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "deriv.log",
+              "deriv.tan",
+              "ml.sigmoid_derivative",
+              "deriv.sinh",
+              "deriv.arctan",
+              "vector.adv_scalar"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "deriv.log": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q378",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "distributions.delta_even"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "distributions.delta_even",
+              "distributions.delta_composite_smooth",
+              "distributions.delta_times_function",
+              "distributions.heaviside_derivative",
+              "distributions.newtonian_laplacian",
+              "distributions.coulomb_divergence"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "distributions.delta_even": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q350",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "em.continuity"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "em.continuity",
+              "em.poynting_theorem",
+              "em.static.poisson",
+              "em.static.laplace",
+              "deriv.implicit_function",
+              "em.maxwell.gauss"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.continuity": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q355",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "em.energy_density"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "em.energy_density",
+              "em.lorentz_force",
+              "statmech.partition_function_continuous",
+              "mech.kinetic_energy",
+              "em.wave_equation.magnetic",
+              "em.induction.motional_emf_rod"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.energy_density": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q410",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 2,
+            "relevant_ignored": [
+              "method.mech.first_variation_boundary_form"
+            ],
+            "relevant_total": 2,
+            "relevant_used": [
+              "method.mech.natural_boundary_conditions"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "method.mech.natural_boundary_conditions",
+              "method.mech.first_variation_boundary_form",
+              "em.boundary.tangential_h",
+              "em.boundary.normal_d",
+              "em.boundary.tangential_e",
+              "em.boundary.normal_b"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.mech.natural_boundary_conditions": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q176",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 2,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "alg.difference_of_cubes"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "alg.difference_of_squares",
+              "alg.difference_of_cubes",
+              "alg.difference_of_fourth_powers",
+              "alg.binomial_cube_difference",
+              "trig.difference_to_product_sin",
+              "trig.difference_to_product_cos"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "alg.difference_of_squares": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q291",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "vector.triple_product_expansion"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "vector.triple_product_expansion",
+              "geometry.sphere_curvature",
+              "deriv.power",
+              "test.z_test",
+              "matrix.covariance_rank_one_update",
+              "statmech.microcanonical_counting"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "vector.triple_product_expansion": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q567",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "ml.sigmoid_derivative"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "ml.sigmoid_derivative",
+              "ml.sigmoid_definition",
+              "ml.logistic_nll_logit_gradient",
+              "ml.logistic_likelihood_score",
+              "ml.logistic_l2_gradient_component",
+              "ml.softmax_cross_entropy_gradient"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.sigmoid_derivative": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "keyword",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q652",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 3,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "test.likelihood_ratio"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "deriv.implicit_function",
+              "deriv.implicit_function_2x2",
+              "test.likelihood_ratio",
+              "prob.gauss_markov_blue",
+              "geometry.compatibility",
+              "method.poly.rational_root_theorem"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "deriv.implicit_function": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q425",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 2,
+            "relevant_ignored": [
+              "method.poly.galois_criterion"
+            ],
+            "relevant_total": 2,
+            "relevant_used": [
+              "method.poly.abel_ruffini"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "method.poly.abel_ruffini",
+              "method.poly.galois_criterion",
+              "em.continuity",
+              "method.poly.ferrari",
+              "ml.logistic_nll_logit_gradient",
+              "distributions.delta_composite_smooth"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.poly.abel_ruffini": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q603",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "prob.correlation_bound"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "prob.correlation_bound",
+              "prob.bivariate_normal_density",
+              "prob.bonferroni_correction",
+              "prob.two_pair_correlation_posterior",
+              "statmech.entropy_from_z",
+              "test.pearson"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.correlation_bound": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q190",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "alg.binomial_square"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "alg.binomial_square",
+              "test.welch_t",
+              "test.chi_squared",
+              "test.anova",
+              "test.student_t",
+              "test.kruskal_wallis"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "alg.binomial_square": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q307",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "vector.grad_square"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "vector.grad_square",
+              "vector.laplacian_scalar",
+              "vector.adv_scalar",
+              "em.induction.rotating_rod_emf",
+              "ml.ridge_normal_equations_scalar",
+              "rel.velocity_addition"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "vector.grad_square": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q421",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "method.phys.dimensional_homogeneity"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "method.phys.dimensional_homogeneity",
+              "em.induction.rotating_rod_emf",
+              "method.mech.euler_lagrange_higher_order",
+              "statmech.heat_capacity_from_variance",
+              "qft.dirac",
+              "qft.klein_gordon"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.phys.dimensional_homogeneity": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q448",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "matrix.covariance_rank_one_update"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "matrix.covariance_rank_one_update",
+              "prob.gauss_markov_blue",
+              "prob.law_of_total_probability",
+              "ml.gaussian_conditional_moment",
+              "prob.variance_linear_combination",
+              "ml.factor_analysis_marginal"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "matrix.covariance_rank_one_update": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q236",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "int.laplace_sin"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "int.laplace_sin",
+              "int.laplace_cos",
+              "statmech.partition_function_continuous",
+              "em.static.laplace",
+              "vector.lap_sum_scalar",
+              "em.gauge.transformation"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "int.laplace_sin": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "question",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q120",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "prob.variance_linear_combination",
+              "info.mutual_information",
+              "deriv.implicit_function",
+              "prob.bivariate_normal_two_pair_scale_integral",
+              "ml.kl_empirical_likelihood",
+              "mech.cycloid_arc_length"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.variance_linear_combination": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q333",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "test.student_t",
+              "vector.time_grad",
+              "vector.curl_grad",
+              "vector.time_curl",
+              "deriv.sinh",
+              "vector.grad_dot"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "test.student_t": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q154",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "hyp.sum_sinh"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "hyp.sum_sinh",
+              "hyp.sum_cosh",
+              "hyp.product_sinh_sinh",
+              "hyp.product_sinh_cosh",
+              "hyp.double_sinh",
+              "hyp.sum_to_product_sinh"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "hyp.sum_sinh": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q348",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 2,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "em.lorentz_force_vector"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "em.lorentz_force",
+              "em.lorentz_force_vector",
+              "prob.two_pair_unknown_means_correlation",
+              "vector.curl_cross",
+              "vector.cross_sum",
+              "trig.product_to_sum"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "em.lorentz_force": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q474",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "ml.wishart_expected_log_det",
+              "em.boundary.tangential_e",
+              "em.static.gauss_point_charge",
+              "trig.power_reduction_sin",
+              "rel.four_momentum_invariant",
+              "trig.pythagorean"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.wishart_expected_log_det": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q503",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "method.poly.trigonometric_cubic",
+              "test.bartlett",
+              "ml.wishart_expected_log_det",
+              "test.anova",
+              "deriv.log",
+              "series.log1p"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "method.poly.trigonometric_cubic": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "notation",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q803",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "ml.kl_gaussians"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "ml.kl_gaussians",
+              "ml.gaussian_information_form",
+              "distributions.delta_composite_simple_roots",
+              "em.statics.parallel_cylinders_capacitance",
+              "ml.gaussian_score_variance",
+              "ml.gaussian_score_mean"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "ml.kl_gaussians": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q776",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "prob.variance_linear_combination"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "prob.variance_linear_combination",
+              "test.pearson",
+              "test.ljung_box",
+              "statmech.heat_capacity_from_variance",
+              "em.gauge.transformation",
+              "ml.gaussian_mle"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.variance_linear_combination": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q770",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 2,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "geometry.sphere_curvature"
+            ],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "geometry.riemann",
+              "geometry.sphere_curvature",
+              "distributions.screened_coulomb_laplacian",
+              "em.maxwell.gauss",
+              "em.static.gauss_point_charge",
+              "method.mech.poincare_lindstedt"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "geometry.riemann": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q769",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
+        },
+        {
+          "case_id": "gr-q771",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "prob.two_pair_correlation_posterior",
+              "prob.bivariate_normal_two_pair_scale_integral",
+              "prob.normal_inverse_wishart_joint_posterior",
+              "alg.difference_of_squares",
+              "alg.binomial_square",
+              "radical.sqrt_square_abs"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "prob.two_pair_correlation_posterior": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "paraphrase",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q782",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 2,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
+        },
+        {
+          "case_id": "gr-q654",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "test.mann_whitney"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "test.mann_whitney",
+              "test.wilcoxon",
+              "alg.sum_of_cubes",
+              "alg.difference_of_cubes",
+              "prob.normal_inverse_wishart_joint_posterior",
+              "method.poly.newton"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "test.mann_whitney": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "misspelt",
+          "passed": true
+        },
+        {
+          "case_id": "gr-q659",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": 1,
+            "formulas": 1,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 1,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
+              "matrix.sherman_morrison"
+            ],
+            "result_sizes": [
+              6
+            ],
+            "retrieved": [
+              "matrix.sherman_morrison",
+              "matrix.woodbury",
+              "matrix.covariance_rank_one_update",
+              "deriv.arctan",
+              "deriv.arcsin",
+              "series.arctan"
+            ],
+            "searched": true,
+            "searches": 1,
+            "sourced": 1,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {
+              "matrix.sherman_morrison": [
+                "formula",
+                "id"
+              ]
+            }
+          },
+          "kind": "misspelt",
+          "passed": true
+        }
+      ],
+      "summary": {
+        "attributed": 0,
+        "contradicted": 0,
+        "faithful_turns": 30,
+        "formulas": 28,
+        "grounded": 18,
+        "grounded_interval": [
+          0.42320052498273836,
+          0.7540960567391659
+        ],
+        "grounded_rate": 0.6,
+        "hit": 23,
+        "hit_interval": [
+          0.5907132766967574,
+          0.8820776078949878
+        ],
+        "hit_rate": 0.7666666666666667,
+        "ignored": 5,
+        "judged_turns": 30,
+        "mean_recall": 0.7666666666666667,
+        "misattributed": 0,
+        "mrr": 0.6677777777777778,
+        "relevant_in_context_turns": 23,
+        "searched": 30,
+        "sourced": 28,
+        "turns": 30,
+        "unchecked": 0,
+        "unretrieved_quoted_turns": 0,
+        "used_any_turns": 28,
+        "used_rate_given_context": 0.782608695652174,
+        "used_relevant": 18,
+        "used_relevant_strong": 18
+      }
+    }
+  },
+  "schema": 1,
+  "suite": "grounding"
+}

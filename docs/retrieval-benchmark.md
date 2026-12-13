@@ -90,6 +90,76 @@ Numbers are in the generated report; the first conclusions:
    FTS5, mostly by finding entries the `enough_words` threshold dropped. A neural model may do better or worse
    on paraphrases; only the `--embed-url` run can say.
 
+## Answer level (does the reply use what was retrieved?)
+
+The sections above measure the retriever alone. The answer level measures the next step, per chat turn, with
+closed rules and **no model judge** (`agent/evaluation/grounding.py`; everything is computed from the stored
+message: the `search_handbook` / `get_entry` cards, the reply's formulas with their marks, the tool calls).
+
+What is measured, for each turn that looked something up (or that carries a case spec):
+
+- **Retrieval in the loop.** Whether a grade 2 or 3 entry of the benchmark's judgements was among the results
+  of the turn's searches, at which rank (the best of the turn's searches) and what share of the relevant entries.
+- **Context use.** A retrieved or fetched entry is *used* when the reply shows its statement as a formula (the
+  claim marker's own text match, at least six normalised characters), a tool call made after the first lookup
+  carries its statement, the reply names its id, or the reply names its title (two words or more). The rule that
+  fired is recorded, so a report separates the strong rules (formula, later call) from the named ones.
+  *Retrieved but ignored* is a relevant entry in the context that none of those rules finds used. A reply that
+  paraphrases without quoting a formula or naming anything is not seen as use, so ignored is an upper bound.
+  A reply that quotes the statement, or names the id, of an entry the turn did **not** retrieve is counted
+  apart (`unretrieved_quoted`) and never as use.
+- **Faithfulness.** The marks of the reply's formulas (`from_tool`, `checked`, `conditional`, `quoted` are
+  sourced; `unchecked`; `contradicted`), and one closed attribution rule: a displayed formula whose lead-in
+  clause (the text since the last sentence end) says "handbook" is attributed to the entry it names, or to the
+  handbook when it names none, and is *misattributed* when it is not the statement of that entry (or of any
+  entry the turn retrieved). A turn is faithful when nothing is contradicted or misattributed; `unchecked` is
+  not unfaithful. A turn is **grounded** when it retrieved a relevant entry, used one and is faithful.
+
+Not measured: whether the prose is correct or answers the question, whether a paraphrase is faithful, whether
+the model searched with good words, anything about an entry the reply does not quote or name. A grounded turn is
+a statement about where its formulas came from, not that its mathematics is right (the engine decides that).
+
+The per-turn record (`GroundingRecord`) holds public entry ids, counts and booleans. It is stored in the
+evaluation report and derived from the stored message, so the server's log and trace events are unchanged and no
+reply, query or formula is ever written to either (`test_evaluation_grounding.py`).
+
+**The suite.** `--suite grounding` (outside `all`) is 30 cases drawn with a fixed seed by
+`scripts/make_grounding_cases.py` from the held-out queries with a grade-3 entry (quotas per query kind, one case
+per entry, at most five per chapter), each worded as a researcher's question through a seeded template. The
+expected entries are the benchmark's own graded judgements. It is pinned like the other frozen suites
+(`test_evaluation_grounding.py`); the generator lives in `scripts/` because only the benchmark may read the
+held-out split. Tune nothing against its traces.
+
+**Keyword against hybrid, end to end.** `scripts/eval_models.py --retriever fts5|hybrid-hashing|hybrid-embed`
+sets the handbook search for the run and records it in the report ("Model under test" and the run configuration,
+so `--compare` says when it differs). `hybrid-hashing` is the study's chosen configuration over the hashing
+stand-in: evaluation only, the server never builds it. `hybrid-embed` is the server's hybrid search over an
+Ollama embedding model (`--embed-model`, `--embed-base-url`, default `--base-url`); only the model's name is
+recorded, never an address. `--compare` adds the grounding metrics paired by case (seeded case-level bootstrap and
+exact McNemar from `evalstats`, worded better, worse or no detectable difference).
+
+The real run, against your own Ollama (one report per retriever, then compare):
+
+```bash
+uv run python scripts/eval_models.py --base-url http://HOST:11434 --models MODEL --suite grounding \
+    --repeat 5 --seed 7 --label grounding-fts5 --retriever fts5 \
+    --json-out docs/benchmarks/grounding-fts5.json --out docs/benchmarks/grounding-fts5.md
+uv run python scripts/eval_models.py --base-url http://HOST:11434 --models MODEL --suite grounding \
+    --repeat 5 --seed 7 --label grounding-hybrid --retriever hybrid-embed --embed-model EMBED_MODEL \
+    --json-out docs/benchmarks/grounding-hybrid.json --out docs/benchmarks/grounding-hybrid.md \
+    --compare docs/benchmarks/grounding-fts5.json
+```
+
+**The offline version** (`scripts/eval_grounding_offline.py`, committed as
+`docs/benchmarks/grounding-offline.{json,md}`; `--write` regenerates, `--check` is the CI test) runs the real
+loop and tools with a **scripted stand-in model, not a language model**: it searches with the benchmark query's
+own text and answers by quoting the first result's statement under its id. It shows that the machinery works end
+to end and is reproducible bit for bit (no timing, no host), and it measures the retrieval-to-reply pipeline for a
+model that always searches well and always quotes the top result. It does **not** show how a real model phrases a
+search, paraphrases, or ignores what it was given, and its keyword-against-hybrid difference is the retrieval
+study's difference seen through that script, not evidence about a deployment. A test pins the committed numbers
+and that the comparison runs; it asserts nothing about which retriever must win.
+
 ## Shipping decision
 
 The rule: hybrid becomes the default only if it beats FTS5 on held-out by more than the interval, loses nothing on

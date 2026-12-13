@@ -80,7 +80,7 @@ a new entry for such a topic gets one, and a failing case is fixed in the entry,
 quality is measured by `retrieval-benchmark` ([docs/retrieval-benchmark.md](docs/retrieval-benchmark.md): 800+ model-written
 queries with graded judgements, dev and held-out, abstention on queries the handbook does not cover). Dense and hybrid
 search (`dense.py`, `MINERVA_EMBED_MODEL`, off by default) sits behind the same `Retriever` protocol: it never answers
-a structural query, keeps the lexical refusals and falls back to FTS5 on any embedder failure. Tune only on `dev`.
+a structural query, keeps the lexical refusals and falls back to FTS5 on any embedder failure. Tune only on `dev`. The answer level (does a reply use, ignore or misattribute what was retrieved; closed rules, no model judge, ids and counts only) is `--suite grounding` with `scripts/eval_models.py --retriever fts5|hybrid-hashing|hybrid-embed`, and its offline version with a scripted stand-in model is `scripts/eval_grounding_offline.py` (docs/retrieval-benchmark.md, "Answer level").
 
 ## Commands
 
@@ -105,6 +105,7 @@ uv run python -m minerva_engine.statmech.benchmark [--check]       # statistical
 uv run python -m minerva_engine.reference_benchmark [--check]      # problems whose answers come from outside Minerva (mpmath.expm, regularised deltas, quarter-period quadrature, plain arithmetic); docs/reference-benchmark.md + docs/benchmarks/reference.json; CI fails on a wrong answer or a lost one
 uv run python -m minerva_engine.vector.benchmark [--check]  # vector calculus corpus (textbook references, refusals); writes docs/benchmarks/vector.json + docs/vector-benchmark.md (--check: deterministic part only)
 uv run python -m minerva_knowledge retrieval-benchmark [--check|--write|--calibrate|--embed-url URL --embed-model NAME]   # recall, MRR, nDCG, abstention, latency with intervals; docs/benchmarks/retrieval.json + .md (--check recomputes the deterministic part, ~40 s)
+uv run python scripts/eval_grounding_offline.py [--check|--write]   # grounding suite with a scripted stand-in model, fts5 against hybrid-hashing; docs/benchmarks/grounding-offline.{json,md} (CI `--check`)
 uv run python -m minerva_knowledge benchmark --only distributions [--json out.json] [--compare docs/benchmarks/distributions.json]
 uv run python -m minerva_engine.variational.benchmark [--check]  # 21 closed-form cases; docs/variational-benchmark.md + docs/benchmarks/variational.json
 uv run python -m minerva_engine.approx.benchmark [--check]       # 20 cases with answers from outside Minerva (Bessel, Hurwitz zeta, OEIS, Stirling); docs/approximation-benchmark.md + docs/benchmarks/approximation.json (`make bench-approximation`)
