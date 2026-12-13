@@ -193,3 +193,18 @@ def test_the_default_latest_tag_is_not_an_alias() -> None:
     e = entry([70, 70, 70])
     e["identity"]["base_model"] = "glm-4.7-flash:latest"
     assert rows_of([doc({"glm-4.7-flash": e})])[0].display == "glm-4.7-flash"
+
+
+def test_pass_interval_needs_repeats_and_is_seeded() -> None:
+    from minerva_api.agent.evaluation.matrix import Row, pass_interval
+
+    base = dict(
+        source=0, model="m", weights="w", digest=None, thinking=None, reply_budget="",
+        gpu_share=None, runs=30, passed=24, std=1.0, tool_selection=None, valid_arguments=None,
+        completion=None, false_verified=0, no_tool_runs=0, cut_off=0, median_s=None, p95_s=None,
+        tokens_out=None,
+    )  # fmt: skip
+    assert pass_interval(Row(repeats=[24], **base)) is None  # type: ignore[arg-type]
+    row = Row(repeats=[7, 8, 9], **base)  # type: ignore[arg-type]
+    lo, hi = pass_interval(row) or (0, 0)
+    assert 0.65 <= lo <= 0.8 <= hi <= 0.9 and pass_interval(row) == (lo, hi)

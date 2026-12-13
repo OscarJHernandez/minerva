@@ -23,6 +23,8 @@ import statistics
 from dataclasses import dataclass, field
 from typing import Any
 
+from minerva_knowledge import evalstats
+
 from .cases import ASK, NO_TOOL
 
 # Whole turn on the host that serves the deployed model, about twice the 2026-11-19 baseline (7.0 s, 20.2 s).
@@ -211,6 +213,19 @@ def within_noise(a: Row, b: Row) -> bool | None:
     if len(a.repeats) < 2 or len(b.repeats) < 2:
         return None
     return abs(a.mean_passes - b.mean_passes) <= noise_limit(a, b)
+
+
+def pass_interval(row: Row, level: float = 0.95) -> tuple[float, float] | None:
+    """Interval for a row's pass rate from the spread of its repeats (None with fewer than two).
+
+    Repeats are the resampling unit, so this reflects run-to-run noise only, not which cases were chosen;
+    per-case intervals are in the `--compare` report. Reported next to `within_noise`, never replacing it.
+    """
+    if len(row.repeats) < 2 or row.runs <= 0:
+        return None
+    per_repeat = row.runs / len(row.repeats)
+    lo, hi = evalstats.bootstrap_ci([k / per_repeat for k in row.repeats], level=level)
+    return (lo, hi)
 
 
 def screen(rows: list[Row], keep: int = 3) -> list[Row]:

@@ -115,6 +115,7 @@ uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a --s
 uv run python scripts/bench_invariants.py check|run|compare|sweep|promote   # generated-Hamiltonian discovery benchmarks (docs/conserved-quantities.md)
 uv run python scripts/eval_models.py --matrix a.json b.json [--out M.md]   # one table across saved reports: model, digest, thinking, reply budget, GPU share, the chat latency ceiling and the written decision rule (docs/reliability/model-comparison.md); runs nothing
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)
+# evaluation statistics (intervals, paired comparison, power): `minerva_knowledge.evalstats`, used by `--compare`; docs/reliability/statistics.md
 uv run python scripts/eval_corruptions.py [--check|--full|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
 uv run python scripts/agent_health.py api.log [--baseline earlier.log] [--feedback] > /tmp/health.html  # private aggregate report, optional ratings from configured database
 uv run python scripts/bench_chat_history.py --turns 100 --repeat 5  # scripted full and compact conversation GETs in memory

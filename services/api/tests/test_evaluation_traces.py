@@ -216,3 +216,18 @@ def test_an_unchecked_relation_still_counts() -> None:
     result = score_case(_simple_case(max_unchecked=0), _with_formulas(["x", "a = b + 1"]))
     assert result.unchecked == 1
     assert any("unchecked" in n for n in result.notes)
+
+
+def test_comparison_adds_a_paired_verdict_next_to_the_noise_rule() -> None:
+    good = [_result(case_id=f"c{i}") for i in range(12)]
+    bad = [_result(case_id=f"c{i}", passed=False, result_ok=False) for i in range(12)]
+    table = compare(
+        build_document({"label": "a"}, {"m": good}), build_document({"label": "b"}, {"m": bad})
+    )
+    assert "Run-to-run noise" in table  # the old rule is still reported
+    assert "Paired comparison on 12 shared case(s)" in table and "**worse**" in table
+    assert "Exact McNemar on single runs: 0 gained, 12 lost" in table
+    assert "not reliably detectable at 80% power" in table
+    assert table == compare(
+        build_document({"label": "a"}, {"m": good}), build_document({"label": "b"}, {"m": bad})
+    )

@@ -12,6 +12,8 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from typing import Any
 
+from minerva_knowledge import evalstats
+
 from .cases import ASK, CATEGORIES, NO_TOOL
 from .score import CaseResult
 
@@ -677,6 +679,7 @@ def compare(base: dict[str, Any], new: dict[str, Any]) -> str:
                 digits = 1 if key == "latency_seconds" else 0
                 lines.append(f"| {label} {stat} | {_num(va, digits)} | {_num(vb, digits)} | |")
         lines += _noise_lines(a, b)
+        lines += _paired_lines(old, cur)
         flaky_a, flaky_b = a.get("flaky_cases") or [], b.get("flaky_cases") or []
         lines += [
             "",
@@ -764,6 +767,60 @@ def _noise_lines(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
         f"The change of {delta:+.1f} passes per repeat is **{verdict}** (limit {limit:.1f}, twice the larger "
         "std and at least one case).",
     ]
+
+
+def _runs_by_case(entry: dict[str, Any]) -> dict[str, list[float]]:
+    by_case: dict[str, list[float]] = defaultdict(list)
+    for r in entry["results"]:
+        if not r["informational"]:
+            by_case[r["case_id"]].append(1.0 if r["passed"] else 0.0)
+    return dict(by_case)
+
+
+def _pass_interval_text(by_case: dict[str, list[float]]) -> str:
+    if not by_case:
+        return "n/a"
+    rate = evalstats.case_means(by_case)
+    mean = sum(rate.values()) / len(rate)
+    lo, hi = evalstats.cluster_bootstrap_ci(by_case)
+    return f"{100 * mean:.1f}% [{100 * lo:.1f}, {100 * hi:.1f}] over {len(rate)} cases"
+
+
+def _paired_lines(old: dict[str, Any], cur: dict[str, Any]) -> list[str]:
+    """Intervals and a paired verdict on the cases both runs share, next to (never replacing) the noise rule.
+
+    Pass rates are per case (repeats averaged inside a case) with a 95% case-level bootstrap interval; the
+    difference is paired on the shared cases. With one repeat on both sides the exact McNemar test is also
+    given. Seeded, so the same two reports always give the same lines.
+    """
+    a, b = _runs_by_case(old), _runs_by_case(cur)
+    diff = evalstats.paired_bootstrap(a, b)
+    if diff is None:
+        return ["", "Paired comparison: no case is present in both runs."]
+    lines = [
+        "",
+        f"Pass rate with 95% interval (cases resampled): baseline {_pass_interval_text(a)}, "
+        f"new {_pass_interval_text(b)}.",
+        f"Paired comparison on {diff.cases} shared case(s): change {100 * diff.difference:+.1f} points "
+        f"[{100 * diff.ci[0]:+.1f}, {100 * diff.ci[1]:+.1f}], **{diff.verdict}**. This is the "
+        "case-level test; the noise rule above is kept for comparison with older reports.",
+    ]
+    if all(len(v) == 1 for v in a.values()) and all(len(v) == 1 for v in b.values()):
+        m = evalstats.mcnemar(
+            {c: v[0] == 1.0 for c, v in a.items()}, {c: v[0] == 1.0 for c, v in b.items()}
+        )
+        lines.append(
+            f"Exact McNemar on single runs: {m.gained} gained, {m.lost} lost, p = {m.p_value:.3f} "
+            f"({m.verdict})."
+        )
+    n = diff.cases
+    reps = max(1, round(statistics.fmean(len(v) for v in a.values())))
+    mdd = evalstats.min_detectable_difference(n, reps)
+    lines.append(
+        f"With {n} cases and {reps} repeat(s) a change below about {100 * mdd:.1f} points is not "
+        "reliably detectable at 80% power (model assumptions in docs/reliability/statistics.md)."
+    )
+    return lines
 
 
 def _coverage_line(s: dict[str, Any]) -> str:
