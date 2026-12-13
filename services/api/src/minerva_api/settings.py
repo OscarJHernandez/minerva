@@ -56,6 +56,20 @@ class Settings(BaseSettings):
     # default and replaces llm_base_url; the chat lets the user pick one, or "auto" (the least busy). Labels are
     # shown to signed-in users, addresses never leave the server. Keep the real list in deployment config only.
     llm_hosts: str = ""
+    # Dense + hybrid handbook search (embedding.py, docs/retrieval-benchmark.md). Off unless embed_model names
+    # an embedding model of the Ollama host (embed_base_url, else llm_base_url). The fusion settings are the
+    # operator's: calibrate them on the benchmark's dev split (`retrieval-benchmark --embed-url ...`).
+    embed_model: str = ""
+    embed_base_url: str = ""
+    embed_cache_dir: str = ""
+    embed_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
+    embed_fusion: Literal["rrf", "weighted"] = "weighted"
+    embed_dense_weight: float = Field(default=1.0, gt=0, le=10)
+    embed_min_cosine: float = Field(default=0.0, ge=0, le=1)
+    embed_rescue_cosine: float = Field(
+        default=1.1, ge=0, le=1.1
+    )  # 1.1: the dense side never answers alone
+    embed_veto_cosine: float = Field(default=0.0, ge=0, le=1)
     # Optional: "label=url" of a host_load.py endpoint per host (deploy/ollama/host_load.py), for the busy light.
     llm_host_load: str = ""
     llm_timeout_seconds: float = Field(default=120.0, gt=0, le=900)

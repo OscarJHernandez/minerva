@@ -27,6 +27,7 @@ from .agent.llm import LLMClient, OllamaClient
 from .agent.scripted import ScriptedLLM
 from .agent.vision import FormulaReader, OllamaFormulaReader, ScriptedFormulaReader
 from .db import Base, make_engine, make_session_factory
+from .embedding import attach_hybrid_search
 from .llm_hosts import HostBoard
 from .logging import configure_logging, error_fields, get_logger
 from .security import RateLimiter
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None, *, create_tables: bool = False)
         with app.state.session_factory() as housekeeping:
             maybe_purge(housekeeping)  # deletions past their undo window become final
         app.state.kb = KnowledgeBase.load()
+        attach_hybrid_search(app.state.kb, settings)  # no-op unless MINERVA_EMBED_MODEL is set
         app.state.engine = Engine(
             Limits(
                 max_input_chars=settings.max_input_chars,

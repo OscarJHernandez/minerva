@@ -76,7 +76,11 @@ remaining words (one word: one; two: both, or one in the title, keywords or tags
 matched on structural features are exempt (identity retrieval). "No entry matched" is a real answer: the handbook
 may not cover the question, and the model says so instead of retrying with synonyms. Questions that once found
 nothing are cases in `data/benchmark/search_cases.yaml` (entry and worst rank, run by `benchmark` and the tests):
-a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query.
+a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query. Retrieval
+quality is measured by `retrieval-benchmark` ([docs/retrieval-benchmark.md](docs/retrieval-benchmark.md): 800+ model-written
+queries with graded judgements, dev and held-out, abstention on queries the handbook does not cover). Dense and hybrid
+search (`dense.py`, `MINERVA_EMBED_MODEL`, off by default) sits behind the same `Retriever` protocol: it never answers
+a structural query, keeps the lexical refusals and falls back to FTS5 on any embedder failure. Tune only on `dev`.
 
 ## Commands
 
@@ -100,6 +104,7 @@ uv run python -m minerva_engine.geometry.benchmark [--check] # geometry corpus, 
 uv run python -m minerva_engine.statmech.benchmark [--check]       # statistical mechanics against closed forms, with refusals that must carry a named reason; docs/statmech-benchmark.md + docs/benchmarks/statmech.json (CI fails on a wrong answer or a lost refusal; `make statmech-benchmark`)
 uv run python -m minerva_engine.reference_benchmark [--check]      # problems whose answers come from outside Minerva (mpmath.expm, regularised deltas, quarter-period quadrature, plain arithmetic); docs/reference-benchmark.md + docs/benchmarks/reference.json; CI fails on a wrong answer or a lost one
 uv run python -m minerva_engine.vector.benchmark [--check]  # vector calculus corpus (textbook references, refusals); writes docs/benchmarks/vector.json + docs/vector-benchmark.md (--check: deterministic part only)
+uv run python -m minerva_knowledge retrieval-benchmark [--check|--write|--calibrate|--embed-url URL --embed-model NAME]   # recall, MRR, nDCG, abstention, latency with intervals; docs/benchmarks/retrieval.json + .md (--check recomputes the deterministic part, ~40 s)
 uv run python -m minerva_knowledge benchmark --only distributions [--json out.json] [--compare docs/benchmarks/distributions.json]
 uv run python -m minerva_engine.variational.benchmark [--check]  # 21 closed-form cases; docs/variational-benchmark.md + docs/benchmarks/variational.json
 uv run python -m minerva_engine.approx.benchmark [--check]       # 20 cases with answers from outside Minerva (Bessel, Hurwitz zeta, OEIS, Stirling); docs/approximation-benchmark.md + docs/benchmarks/approximation.json (`make bench-approximation`)
