@@ -462,6 +462,20 @@ class HybridConfig:
     extra: dict[str, float] = field(default_factory=dict)
 
 
+@dataclass
+class HybridTrace:
+    """How a hybrid search came to its answer. `path` is the rule that decided: `lexical_only` (not sent to the
+    dense side), `vetoed`, `lexical_refusal_no_dense`, `lexical_no_dense`, `abstained`, `rescued` or `fused`.
+    `hits` is what is returned; `candidates` is the list it was cut from, before the result limit."""
+
+    path: str
+    hits: list[Hit]
+    candidates: list[Hit]
+    lexical: list[Hit] = field(default_factory=list)
+    dense_all: list[Hit] = field(default_factory=list)  # the dense side's top candidates (FETCH)
+    dense_kept: list[Hit] = field(default_factory=list)  # of those, at or above `min_cosine`
+
+
 class HybridRetriever:
     """The lexical retriever's answer, extended and re-ranked by the dense one, never replacing its refusals
     except through `rescue_cosine`."""
@@ -476,18 +490,25 @@ class HybridRetriever:
         self.stats = HybridStats()
 
     def search(self, query: SearchQuery) -> list[Hit]:
+        return self.trace(query).hits
+
+    def trace(self, query: SearchQuery) -> HybridTrace:
+        """The answer and the route to it. `search` is exactly `trace(...).hits`; the route (which rule decided,
+        and the candidate lists before truncation) is for diagnosis and never changes the answer."""
         self.stats.searches += 1
         cfg = self.config
         if query.features or not query.text.strip() or not self.dense.ready:
             self.stats.lexical_only += 1
-            return self.lexical.search(query)
+            hits = self.lexical.search(query)
+            return HybridTrace("lexical_only", hits, hits)
         if self._is_common is not None:
             words = [w for w in re.findall(r"[A-Za-z0-9]+", query.text) if len(w) > 1]
             if words and all(self._is_common(w) for w in words):
                 self.stats.lexical_only += (
                     1  # nothing in the query tells entries apart: not a query
                 )
-                return self.lexical.search(query)
+                hits = self.lexical.search(query)
+                return HybridTrace("lexical_only", hits, hits)
         limit = max(1, min(query.limit, 200))
         wide = SearchQuery(**{**query.__dict__, "limit": FETCH})
         lex = self.lexical.search(wide)
@@ -495,18 +516,21 @@ class HybridRetriever:
         den = [h for h in den_all if -h.score >= cfg.min_cosine]
         if lex and cfg.veto_cosine and not any(-h.score >= cfg.veto_cosine for h in den_all):
             self.stats.abstained += 1
-            return []
+            return HybridTrace("vetoed", [], [], lex, den_all, den)
         if not den:
             self.stats.lexical_only += 1
-            return lex[:limit]
+            path = "lexical_refusal_no_dense" if not lex else "lexical_no_dense"
+            return HybridTrace(path, lex[:limit], lex, lex, den_all, den)
         if not lex:
             if -den[0].score < cfg.rescue_cosine:
                 self.stats.abstained += 1
-                return []
+                return HybridTrace("abstained", [], [], lex, den_all, den)
             self.stats.rescued += 1
-            return den[: min(limit, cfg.rescue_limit)]
+            kept = den[: min(limit, cfg.rescue_limit)]
+            return HybridTrace("rescued", kept, den, lex, den_all, den)
         self.stats.fused += 1
-        return self._fuse(lex, den)[:limit]
+        fused = self._fuse(lex, den)
+        return HybridTrace("fused", fused[:limit], fused, lex, den_all, den)
 
     def _fuse(self, lex: list[Hit], den: list[Hit]) -> list[Hit]:
         cfg = self.config

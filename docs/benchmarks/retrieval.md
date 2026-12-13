@@ -132,12 +132,12 @@ Abstention recall by kind of query is the negative row of the abstention table a
 
 | retriever | pass | calls | p50 ms | p95 ms | p99 ms |
 |---|---|---|---|---|---|
-| fts5 | cold | 818 | 0.24 | 0.634 | 0.779 |
-| fts5 | warm | 2454 | 0.238 | 0.621 | 0.777 |
-| dense-hashing | cold | 818 | 0.315 | 0.389 | 0.426 |
-| dense-hashing | warm | 2454 | 0.32 | 0.409 | 0.491 |
-| hybrid-hashing | cold | 818 | 0.814 | 1.319 | 1.651 |
-| hybrid-hashing | warm | 2454 | 0.927 | 1.386 | 1.595 |
+| fts5 | cold | 818 | 0.245 | 0.665 | 0.865 |
+| fts5 | warm | 2454 | 0.251 | 0.658 | 0.852 |
+| dense-hashing | cold | 818 | 0.346 | 0.565 | 0.656 |
+| dense-hashing | warm | 2454 | 0.322 | 0.411 | 0.471 |
+| hybrid-hashing | cold | 818 | 0.898 | 1.457 | 1.696 |
+| hybrid-hashing | warm | 2454 | 0.948 | 1.449 | 1.767 |
 
 ## Missed recall, fts5, all split
 
@@ -151,6 +151,144 @@ Abstention recall by kind of query is the negative row of the abstention table a
 | vocabulary mismatch | 36 |
 | notation only (no searchable words) | 26 |
 | ranked below the result limit | 2 |
+
+## Missed recall, hybrid-hashing, dev split
+
+80 of 444 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 110). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 26 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
+| rescue returns only its best rescue_limit entries | 3 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 28 | 0 |
+| ranked below the result limit | 23 | 0 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 30 | 30 |
+| still missed (both miss) | 80 | 73 |
+| newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
+
+The query ids of each row are in `retrieval.json`.
+
+## Missed recall, hybrid-hashing, heldout split
+
+71 of 342 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 96). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 21 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
+| rescue returns only its best rescue_limit entries | 3 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 23 | 0 |
+| ranked below the result limit | 24 | 0 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 25 | 25 |
+| still missed (both miss) | 71 | 63 |
+| newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
+
+The query ids of each row are in `retrieval.json`.
+
+## Missed recall, hybrid-hashing-no-notation, dev split
+
+86 of 444 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 110). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 30 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 2 | 0 |
+| rescue returns only its best rescue_limit entries | 1 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 33 | 0 |
+| ranked below the result limit | 20 | 0 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 24 | 24 |
+| still missed (both miss) | 86 | 79 |
+| newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
+
+The query ids of each row are in `retrieval.json`.
+
+## Missed recall, hybrid-hashing-no-notation, heldout split
+
+76 of 342 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 96). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 24 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 2 | 0 |
+| rescue returns only its best rescue_limit entries | 2 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 28 | 0 |
+| ranked below the result limit | 20 | 0 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 20 | 20 |
+| still missed (both miss) | 76 | 67 |
+| newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
+
+The query ids of each row are in `retrieval.json`.
+
+## Missed recall, hybrid-hashing-weighted-breaks-a-pin, dev split
+
+72 of 444 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 110). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 26 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
+| rescue returns only its best rescue_limit entries | 3 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 28 | 0 |
+| ranked below the result limit | 15 | 1 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 39 | 39 |
+| still missed (both miss) | 71 | 64 |
+| newly lost (FTS5 returned, hybrid misses) | 1 | 1 |
+
+The query ids of each row are in `retrieval.json`.
+
+## Missed recall, hybrid-hashing-weighted-breaks-a-pin, heldout split
+
+65 of 342 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 96). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+
+| cause | missed pairs | of which newly lost |
+|---|---|---|
+| not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
+| vetoed: best cosine below the veto cosine | 0 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 21 | 0 |
+| abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
+| rescue returns only its best rescue_limit entries | 3 | 0 |
+| dense cosine below the min cosine floor | 0 | 0 |
+| dense also ranks it outside its top candidates | 23 | 0 |
+| ranked below the result limit | 18 | 4 |
+
+| against FTS5 | pairs | queries |
+|---|---|---|
+| recovered (FTS5 missed, hybrid returns) | 35 | 34 |
+| still missed (both miss) | 61 | 54 |
+| newly lost (FTS5 returned, hybrid misses) | 4 | 3 |
+
+The query ids of each row are in `retrieval.json`.
 
 ## Calibration on dev (stand-in embedders)
 

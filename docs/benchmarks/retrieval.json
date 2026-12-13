@@ -733,6 +733,1548 @@
     "vector.lap_sum_scalar"
   ],
   "format": 1,
+  "hybrid_missed_recall": {
+    "hybrid-hashing": {
+      "dev": {
+        "baseline_missed_pairs": 110,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 26,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+          "dense also ranks it outside its top candidates": 28,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 23,
+          "rescue returns only its best rescue_limit entries": 3,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "misspelt": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 2,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 17,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 15,
+            "rescue returns only its best rescue_limit entries": 2,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 3,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 6,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 7,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 6,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 2,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q111"
+            },
+            {
+              "entry": "trig.triple_sin",
+              "query": "q144"
+            },
+            {
+              "entry": "vector.laplacian_scalar",
+              "query": "q277"
+            },
+            {
+              "entry": "vector.epsilon_delta",
+              "query": "q289"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.sum_cos",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.sum_sin",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q140"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.euler",
+              "query": "q129"
+            },
+            {
+              "entry": "trig.sin_exp",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.tan_secant",
+              "query": "q133"
+            },
+            {
+              "entry": "trig.power_reduction_cos",
+              "query": "q147"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "vector.div_cross",
+              "query": "q282"
+            },
+            {
+              "entry": "vector.curl_grad",
+              "query": "q284"
+            },
+            {
+              "entry": "em.poynting_vector",
+              "query": "q353"
+            }
+          ]
+        },
+        "missed_pairs": 80,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 0,
+          "queries": []
+        },
+        "queries_with_a_miss": 73,
+        "recovered": {
+          "pairs": 30,
+          "queries": [
+            "q121",
+            "q171",
+            "q186",
+            "q199",
+            "q200",
+            "q213",
+            "q214",
+            "q241",
+            "q242",
+            "q255",
+            "q263",
+            "q280",
+            "q281",
+            "q283",
+            "q294",
+            "q296",
+            "q353",
+            "q383",
+            "q406",
+            "q443",
+            "q450",
+            "q461",
+            "q470",
+            "q471",
+            "q499",
+            "q572",
+            "q773",
+            "q796",
+            "q801",
+            "q807"
+          ]
+        },
+        "relevant_pairs": 444,
+        "split": "dev",
+        "still_missed": {
+          "pairs": 80,
+          "queries": [
+            "q111",
+            "q129",
+            "q131",
+            "q133",
+            "q136",
+            "q140",
+            "q144",
+            "q147",
+            "q157",
+            "q185",
+            "q196",
+            "q198",
+            "q211",
+            "q212",
+            "q225",
+            "q252",
+            "q253",
+            "q256",
+            "q274",
+            "q276",
+            "q277",
+            "q282",
+            "q284",
+            "q289",
+            "q290",
+            "q317",
+            "q323",
+            "q324",
+            "q325",
+            "q327",
+            "q344",
+            "q351",
+            "q353",
+            "q367",
+            "q381",
+            "q384",
+            "q396",
+            "q397",
+            "q399",
+            "q403",
+            "q408",
+            "q413",
+            "q451",
+            "q463",
+            "q464",
+            "q485",
+            "q488",
+            "q490",
+            "q491",
+            "q496",
+            "q497",
+            "q501",
+            "q511",
+            "q515",
+            "q527",
+            "q552",
+            "q554",
+            "q555",
+            "q566",
+            "q648",
+            "q774",
+            "q777",
+            "q779",
+            "q785",
+            "q787",
+            "q789",
+            "q791",
+            "q793",
+            "q804",
+            "q805",
+            "q812",
+            "q815",
+            "q818"
+          ]
+        }
+      },
+      "heldout": {
+        "baseline_missed_pairs": 96,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 21,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+          "dense also ranks it outside its top candidates": 23,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 24,
+          "rescue returns only its best rescue_limit entries": 3,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 5,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 19,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 15,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 6,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 4,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 7,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 2,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.double_cos",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos_sin",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos",
+              "query": "q107"
+            },
+            {
+              "entry": "trig.double_cos_cos",
+              "query": "q107"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q135"
+            },
+            {
+              "entry": "hyp.power_reduction_cosh",
+              "query": "q161"
+            },
+            {
+              "entry": "vector.div_curl",
+              "query": "q275"
+            },
+            {
+              "entry": "em.maxwell.gauss_magnetic",
+              "query": "q322"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.pythagorean",
+              "query": "q113"
+            },
+            {
+              "entry": "trig.product_cos_cos",
+              "query": "q119"
+            },
+            {
+              "entry": "trig.product_sin_sin",
+              "query": "q120"
+            },
+            {
+              "entry": "trig.power_reduction_cos",
+              "query": "q123"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "int.abel_kernel",
+              "query": "q245"
+            },
+            {
+              "entry": "vector.div_scalar_vector",
+              "query": "q278"
+            },
+            {
+              "entry": "thermo.stefan_boltzmann",
+              "query": "q778"
+            }
+          ]
+        },
+        "missed_pairs": 71,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 0,
+          "queries": []
+        },
+        "queries_with_a_miss": 63,
+        "recovered": {
+          "pairs": 25,
+          "queries": [
+            "q143",
+            "q187",
+            "q195",
+            "q204",
+            "q215",
+            "q222",
+            "q224",
+            "q227",
+            "q231",
+            "q232",
+            "q235",
+            "q245",
+            "q247",
+            "q295",
+            "q336",
+            "q338",
+            "q356",
+            "q368",
+            "q425",
+            "q466",
+            "q477",
+            "q642",
+            "q770",
+            "q794",
+            "q806"
+          ]
+        },
+        "relevant_pairs": 342,
+        "split": "heldout",
+        "still_missed": {
+          "pairs": 71,
+          "queries": [
+            "q106",
+            "q107",
+            "q109",
+            "q113",
+            "q119",
+            "q120",
+            "q123",
+            "q135",
+            "q139",
+            "q161",
+            "q182",
+            "q188",
+            "q197",
+            "q201",
+            "q221",
+            "q223",
+            "q226",
+            "q230",
+            "q237",
+            "q238",
+            "q245",
+            "q247",
+            "q260",
+            "q273",
+            "q275",
+            "q278",
+            "q285",
+            "q287",
+            "q288",
+            "q322",
+            "q333",
+            "q337",
+            "q340",
+            "q345",
+            "q368",
+            "q395",
+            "q419",
+            "q433",
+            "q465",
+            "q467",
+            "q468",
+            "q472",
+            "q474",
+            "q475",
+            "q479",
+            "q480",
+            "q487",
+            "q503",
+            "q517",
+            "q519",
+            "q528",
+            "q564",
+            "q769",
+            "q771",
+            "q775",
+            "q778",
+            "q782",
+            "q783",
+            "q792",
+            "q806",
+            "q808",
+            "q809",
+            "q813"
+          ]
+        }
+      }
+    },
+    "hybrid-hashing-no-notation": {
+      "dev": {
+        "baseline_missed_pairs": 110,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 30,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 2,
+          "dense also ranks it outside its top candidates": 33,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 20,
+          "rescue returns only its best rescue_limit entries": 1,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "misspelt": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 2,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 13,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 2,
+            "dense also ranks it outside its top candidates": 22,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 12,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 3,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 6,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 7,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 6,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 2,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q111"
+            },
+            {
+              "entry": "trig.triple_sin",
+              "query": "q144"
+            },
+            {
+              "entry": "vector.curl_curl",
+              "query": "q276"
+            },
+            {
+              "entry": "vector.laplacian_scalar",
+              "query": "q277"
+            }
+          ],
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": [
+            {
+              "entry": "vector.curl_grad",
+              "query": "q284"
+            },
+            {
+              "entry": "const.epsilon_0",
+              "query": "q464"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.sum_cos",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.sum_sin",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q140"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.euler",
+              "query": "q129"
+            },
+            {
+              "entry": "trig.sin_exp",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.tan_secant",
+              "query": "q133"
+            },
+            {
+              "entry": "trig.power_reduction_cos",
+              "query": "q147"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "em.poynting_vector",
+              "query": "q353"
+            }
+          ]
+        },
+        "missed_pairs": 86,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 0,
+          "queries": []
+        },
+        "queries_with_a_miss": 79,
+        "recovered": {
+          "pairs": 24,
+          "queries": [
+            "q121",
+            "q171",
+            "q186",
+            "q199",
+            "q200",
+            "q241",
+            "q255",
+            "q263",
+            "q294",
+            "q296",
+            "q353",
+            "q383",
+            "q406",
+            "q443",
+            "q450",
+            "q461",
+            "q470",
+            "q471",
+            "q499",
+            "q572",
+            "q773",
+            "q796",
+            "q801",
+            "q807"
+          ]
+        },
+        "relevant_pairs": 444,
+        "split": "dev",
+        "still_missed": {
+          "pairs": 86,
+          "queries": [
+            "q111",
+            "q129",
+            "q131",
+            "q133",
+            "q136",
+            "q140",
+            "q144",
+            "q147",
+            "q157",
+            "q185",
+            "q196",
+            "q198",
+            "q211",
+            "q212",
+            "q213",
+            "q214",
+            "q225",
+            "q242",
+            "q252",
+            "q253",
+            "q256",
+            "q274",
+            "q276",
+            "q277",
+            "q280",
+            "q281",
+            "q282",
+            "q283",
+            "q284",
+            "q289",
+            "q290",
+            "q317",
+            "q323",
+            "q324",
+            "q325",
+            "q327",
+            "q344",
+            "q351",
+            "q353",
+            "q367",
+            "q381",
+            "q384",
+            "q396",
+            "q397",
+            "q399",
+            "q403",
+            "q408",
+            "q413",
+            "q451",
+            "q463",
+            "q464",
+            "q485",
+            "q488",
+            "q490",
+            "q491",
+            "q496",
+            "q497",
+            "q501",
+            "q511",
+            "q515",
+            "q527",
+            "q552",
+            "q554",
+            "q555",
+            "q566",
+            "q648",
+            "q774",
+            "q777",
+            "q779",
+            "q785",
+            "q787",
+            "q789",
+            "q791",
+            "q793",
+            "q804",
+            "q805",
+            "q812",
+            "q815",
+            "q818"
+          ]
+        }
+      },
+      "heldout": {
+        "baseline_missed_pairs": 96,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 24,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 2,
+          "dense also ranks it outside its top candidates": 28,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 20,
+          "rescue returns only its best rescue_limit entries": 2,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 8,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 2,
+            "dense also ranks it outside its top candidates": 24,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 11,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 6,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 4,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 7,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 2,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.double_cos",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos_sin",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos",
+              "query": "q107"
+            },
+            {
+              "entry": "trig.double_cos_cos",
+              "query": "q107"
+            }
+          ],
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": [
+            {
+              "entry": "const.mu_0",
+              "query": "q465"
+            },
+            {
+              "entry": "const.hbar",
+              "query": "q466"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q135"
+            },
+            {
+              "entry": "log.product",
+              "query": "q195"
+            },
+            {
+              "entry": "log.power",
+              "query": "q197"
+            },
+            {
+              "entry": "radical.sqrt_square_abs",
+              "query": "q201"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.product_cos_cos",
+              "query": "q119"
+            },
+            {
+              "entry": "trig.product_sin_sin",
+              "query": "q120"
+            },
+            {
+              "entry": "trig.power_reduction_cos",
+              "query": "q123"
+            },
+            {
+              "entry": "trig.pythagorean",
+              "query": "q139"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "int.abel_kernel",
+              "query": "q245"
+            },
+            {
+              "entry": "thermo.stefan_boltzmann",
+              "query": "q778"
+            }
+          ]
+        },
+        "missed_pairs": 76,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 0,
+          "queries": []
+        },
+        "queries_with_a_miss": 67,
+        "recovered": {
+          "pairs": 20,
+          "queries": [
+            "q113",
+            "q143",
+            "q187",
+            "q204",
+            "q226",
+            "q227",
+            "q232",
+            "q235",
+            "q245",
+            "q247",
+            "q295",
+            "q336",
+            "q338",
+            "q356",
+            "q425",
+            "q477",
+            "q642",
+            "q770",
+            "q794",
+            "q806"
+          ]
+        },
+        "relevant_pairs": 342,
+        "split": "heldout",
+        "still_missed": {
+          "pairs": 76,
+          "queries": [
+            "q106",
+            "q107",
+            "q109",
+            "q119",
+            "q120",
+            "q123",
+            "q135",
+            "q139",
+            "q161",
+            "q182",
+            "q188",
+            "q195",
+            "q197",
+            "q201",
+            "q215",
+            "q221",
+            "q222",
+            "q223",
+            "q224",
+            "q230",
+            "q231",
+            "q237",
+            "q238",
+            "q245",
+            "q247",
+            "q260",
+            "q273",
+            "q275",
+            "q278",
+            "q285",
+            "q287",
+            "q288",
+            "q322",
+            "q333",
+            "q337",
+            "q340",
+            "q345",
+            "q368",
+            "q395",
+            "q419",
+            "q433",
+            "q465",
+            "q466",
+            "q467",
+            "q468",
+            "q472",
+            "q474",
+            "q475",
+            "q479",
+            "q480",
+            "q487",
+            "q503",
+            "q517",
+            "q519",
+            "q528",
+            "q564",
+            "q769",
+            "q771",
+            "q775",
+            "q778",
+            "q782",
+            "q783",
+            "q792",
+            "q806",
+            "q808",
+            "q809",
+            "q813"
+          ]
+        }
+      }
+    },
+    "hybrid-hashing-weighted-breaks-a-pin": {
+      "dev": {
+        "baseline_missed_pairs": 110,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 26,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+          "dense also ranks it outside its top candidates": 28,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 15,
+          "rescue returns only its best rescue_limit entries": 3,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "misspelt": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 2,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 17,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 8,
+            "rescue returns only its best rescue_limit entries": 2,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 3,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 4,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 7,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 6,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 3,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q111"
+            },
+            {
+              "entry": "trig.triple_sin",
+              "query": "q144"
+            },
+            {
+              "entry": "vector.laplacian_scalar",
+              "query": "q277"
+            },
+            {
+              "entry": "vector.epsilon_delta",
+              "query": "q289"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.sum_cos",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.sum_sin",
+              "query": "q136"
+            },
+            {
+              "entry": "trig.quadruple_cos",
+              "query": "q140"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.sin_exp",
+              "query": "q131"
+            },
+            {
+              "entry": "trig.power_reduction_cos",
+              "query": "q147"
+            },
+            {
+              "entry": "alg.difference_of_fourth_powers",
+              "query": "q185"
+            },
+            {
+              "entry": "deriv.arctan",
+              "query": "q211"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "vector.div_cross",
+              "query": "q282"
+            },
+            {
+              "entry": "vector.curl_grad",
+              "query": "q284"
+            },
+            {
+              "entry": "em.poynting_vector",
+              "query": "q353"
+            }
+          ]
+        },
+        "missed_pairs": 72,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 1,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 1,
+          "queries": [
+            "q639"
+          ]
+        },
+        "queries_with_a_miss": 65,
+        "recovered": {
+          "pairs": 39,
+          "queries": [
+            "q121",
+            "q129",
+            "q133",
+            "q171",
+            "q186",
+            "q196",
+            "q198",
+            "q199",
+            "q200",
+            "q212",
+            "q213",
+            "q214",
+            "q225",
+            "q241",
+            "q242",
+            "q255",
+            "q263",
+            "q280",
+            "q281",
+            "q283",
+            "q294",
+            "q296",
+            "q353",
+            "q383",
+            "q406",
+            "q443",
+            "q450",
+            "q461",
+            "q470",
+            "q471",
+            "q499",
+            "q515",
+            "q572",
+            "q773",
+            "q796",
+            "q801",
+            "q807",
+            "q812",
+            "q818"
+          ]
+        },
+        "relevant_pairs": 444,
+        "split": "dev",
+        "still_missed": {
+          "pairs": 71,
+          "queries": [
+            "q111",
+            "q131",
+            "q136",
+            "q140",
+            "q144",
+            "q147",
+            "q157",
+            "q185",
+            "q211",
+            "q252",
+            "q253",
+            "q256",
+            "q274",
+            "q276",
+            "q277",
+            "q282",
+            "q284",
+            "q289",
+            "q290",
+            "q317",
+            "q323",
+            "q324",
+            "q325",
+            "q327",
+            "q344",
+            "q351",
+            "q353",
+            "q367",
+            "q381",
+            "q384",
+            "q396",
+            "q397",
+            "q399",
+            "q403",
+            "q408",
+            "q413",
+            "q451",
+            "q463",
+            "q464",
+            "q485",
+            "q488",
+            "q490",
+            "q491",
+            "q496",
+            "q497",
+            "q501",
+            "q511",
+            "q527",
+            "q552",
+            "q554",
+            "q555",
+            "q566",
+            "q648",
+            "q774",
+            "q777",
+            "q779",
+            "q785",
+            "q787",
+            "q789",
+            "q791",
+            "q793",
+            "q804",
+            "q805",
+            "q815"
+          ]
+        }
+      },
+      "heldout": {
+        "baseline_missed_pairs": 96,
+        "by_cause": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": 21,
+          "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+          "dense also ranks it outside its top candidates": 23,
+          "dense cosine below the min cosine floor": 0,
+          "not sent to the dense side (structural, empty or common-word query)": 0,
+          "ranked below the result limit": 18,
+          "rescue returns only its best rescue_limit entries": 3,
+          "vetoed: best cosine below the veto cosine": 0
+        },
+        "by_kind": {
+          "keyword": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 1,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 0,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "notation": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 5,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 19,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 9,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "paraphrase": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 6,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 4,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 6,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "question": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 9,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 3,
+            "rescue returns only its best rescue_limit entries": 1,
+            "vetoed: best cosine below the veto cosine": 0
+          }
+        },
+        "examples": {
+          "abstained: lexical refusal kept, best cosine below the rescue cosine": [
+            {
+              "entry": "trig.double_cos",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos_sin",
+              "query": "q106"
+            },
+            {
+              "entry": "trig.double_cos",
+              "query": "q107"
+            },
+            {
+              "entry": "trig.double_cos_cos",
+              "query": "q107"
+            }
+          ],
+          "dense also ranks it outside its top candidates": [
+            {
+              "entry": "trig.euler",
+              "query": "q135"
+            },
+            {
+              "entry": "hyp.power_reduction_cosh",
+              "query": "q161"
+            },
+            {
+              "entry": "vector.div_curl",
+              "query": "q275"
+            },
+            {
+              "entry": "em.maxwell.gauss_magnetic",
+              "query": "q322"
+            }
+          ],
+          "ranked below the result limit": [
+            {
+              "entry": "trig.product_sin_sin",
+              "query": "q120"
+            },
+            {
+              "entry": "trig.pythagorean",
+              "query": "q139"
+            },
+            {
+              "entry": "antideriv.sec2",
+              "query": "q223"
+            },
+            {
+              "entry": "antideriv.arcsin",
+              "query": "q226"
+            }
+          ],
+          "rescue returns only its best rescue_limit entries": [
+            {
+              "entry": "int.abel_kernel",
+              "query": "q245"
+            },
+            {
+              "entry": "vector.div_scalar_vector",
+              "query": "q278"
+            },
+            {
+              "entry": "thermo.stefan_boltzmann",
+              "query": "q778"
+            }
+          ]
+        },
+        "missed_pairs": 65,
+        "newly_lost": {
+          "by_cause": {
+            "abstained: lexical refusal kept, best cosine below the rescue cosine": 0,
+            "abstained: lexical refusal kept, no dense candidate above the min cosine": 0,
+            "dense also ranks it outside its top candidates": 0,
+            "dense cosine below the min cosine floor": 0,
+            "not sent to the dense side (structural, empty or common-word query)": 0,
+            "ranked below the result limit": 4,
+            "rescue returns only its best rescue_limit entries": 0,
+            "vetoed: best cosine below the veto cosine": 0
+          },
+          "pairs": 4,
+          "queries": [
+            "q348",
+            "q551",
+            "q645"
+          ]
+        },
+        "queries_with_a_miss": 57,
+        "recovered": {
+          "pairs": 35,
+          "queries": [
+            "q113",
+            "q119",
+            "q123",
+            "q143",
+            "q182",
+            "q187",
+            "q195",
+            "q197",
+            "q201",
+            "q204",
+            "q215",
+            "q221",
+            "q222",
+            "q224",
+            "q227",
+            "q231",
+            "q232",
+            "q235",
+            "q245",
+            "q247",
+            "q273",
+            "q287",
+            "q295",
+            "q336",
+            "q338",
+            "q356",
+            "q368",
+            "q425",
+            "q466",
+            "q477",
+            "q642",
+            "q770",
+            "q794",
+            "q806"
+          ]
+        },
+        "relevant_pairs": 342,
+        "split": "heldout",
+        "still_missed": {
+          "pairs": 61,
+          "queries": [
+            "q106",
+            "q107",
+            "q109",
+            "q120",
+            "q135",
+            "q139",
+            "q161",
+            "q188",
+            "q223",
+            "q226",
+            "q230",
+            "q237",
+            "q238",
+            "q245",
+            "q247",
+            "q260",
+            "q275",
+            "q278",
+            "q285",
+            "q288",
+            "q322",
+            "q333",
+            "q337",
+            "q340",
+            "q345",
+            "q368",
+            "q395",
+            "q419",
+            "q433",
+            "q465",
+            "q467",
+            "q468",
+            "q472",
+            "q474",
+            "q475",
+            "q479",
+            "q480",
+            "q487",
+            "q503",
+            "q517",
+            "q519",
+            "q528",
+            "q564",
+            "q769",
+            "q771",
+            "q775",
+            "q778",
+            "q782",
+            "q783",
+            "q792",
+            "q806",
+            "q808",
+            "q809",
+            "q813"
+          ]
+        }
+      }
+    }
+  },
   "missed_recall": {
     "fts5": {
       "by_cause": {
@@ -916,16 +2458,16 @@
       "latency": {
         "cold": {
           "calls": 818,
-          "p50_ms": 0.315,
-          "p95_ms": 0.389,
-          "p99_ms": 0.426
+          "p50_ms": 0.346,
+          "p95_ms": 0.565,
+          "p99_ms": 0.656
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2454,
-          "p50_ms": 0.32,
-          "p95_ms": 0.409,
-          "p99_ms": 0.491
+          "p50_ms": 0.322,
+          "p95_ms": 0.411,
+          "p99_ms": 0.471
         }
       },
       "per_query": {
@@ -4134,16 +5676,16 @@
       "latency": {
         "cold": {
           "calls": 818,
-          "p50_ms": 0.24,
-          "p95_ms": 0.634,
-          "p99_ms": 0.779
+          "p50_ms": 0.245,
+          "p95_ms": 0.665,
+          "p99_ms": 0.865
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2454,
-          "p50_ms": 0.238,
-          "p95_ms": 0.621,
-          "p99_ms": 0.777
+          "p50_ms": 0.251,
+          "p95_ms": 0.658,
+          "p99_ms": 0.852
         }
       },
       "per_query": {
@@ -5758,16 +7300,16 @@
       "latency": {
         "cold": {
           "calls": 818,
-          "p50_ms": 0.814,
-          "p95_ms": 1.319,
-          "p99_ms": 1.651
+          "p50_ms": 0.898,
+          "p95_ms": 1.457,
+          "p99_ms": 1.696
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2454,
-          "p50_ms": 0.927,
-          "p95_ms": 1.386,
-          "p99_ms": 1.595
+          "p50_ms": 0.948,
+          "p95_ms": 1.449,
+          "p99_ms": 1.767
         }
       },
       "per_query": {

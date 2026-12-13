@@ -24,7 +24,7 @@ from typing import Any
 
 import yaml
 
-from .dense import DenseRetriever, Embedder, HybridRetriever
+from .dense import DenseRetriever, Embedder, HybridRetriever, HybridTrace
 from .kb import Fts5Retriever, KnowledgeBase, Retriever, SearchQuery
 from .loader import DATA_DIR
 from .models import Entry
@@ -358,6 +358,119 @@ def missed_recall(
     }
 
 
+# -- the same breakdown for a hybrid retriever ---------------------------------------------------
+HYBRID_CAUSES = (
+    "not sent to the dense side (structural, empty or common-word query)",
+    "vetoed: best cosine below the veto cosine",
+    "abstained: lexical refusal kept, best cosine below the rescue cosine",
+    "abstained: lexical refusal kept, no dense candidate above the min cosine",
+    "rescue returns only its best rescue_limit entries",
+    "dense cosine below the min cosine floor",
+    "dense also ranks it outside its top candidates",
+    "ranked below the result limit",
+)
+
+
+def diagnose_hybrid_miss(trace: HybridTrace, entry_id: str) -> str:
+    """Why a hybrid search did not return a relevant entry, by the first rule that explains it.
+
+    Reads the route the search took (`HybridRetriever.trace`), never changes it. The rules run in the order
+    of the search: the dense side not consulted, the veto, the two kept refusals, the rescue cut, then the
+    candidates (the entry is not a candidate: its cosine is under the floor, or too far down the dense
+    ranking; it is one and was cut by the result limit)."""
+    path = trace.path
+    if path == "lexical_only":
+        return HYBRID_CAUSES[0]
+    if path == "vetoed":
+        return HYBRID_CAUSES[1]
+    if path == "abstained":
+        return HYBRID_CAUSES[2]
+    if path == "lexical_refusal_no_dense":
+        return HYBRID_CAUSES[3]
+    candidates = {h.entry_id for h in trace.candidates}
+    if entry_id in candidates:
+        return HYBRID_CAUSES[4] if path == "rescued" else HYBRID_CAUSES[7]
+    if entry_id in {h.entry_id for h in trace.dense_all}:
+        return HYBRID_CAUSES[5]  # dense saw it, but under min_cosine
+    return HYBRID_CAUSES[6]
+
+
+def _relevant_missed(
+    data: Dataset, answers: Mapping[str, Sequence[str]], split: str
+) -> dict[tuple[str, str], str]:
+    """(query id, entry id) -> query kind, for the relevant (grade >= 2) pairs not in `answers`."""
+    out: dict[tuple[str, str], str] = {}
+    for q in data.subset(split):
+        for e, g in (data.qrels.get(q.id) or {}).items():
+            if g >= 2 and e not in set(answers.get(q.id, ())):
+                out[(q.id, e)] = q.kind
+    return out
+
+
+def _relevant_pairs(data: Dataset, split: str) -> int:
+    return sum(
+        1 for q in data.subset(split) for g in (data.qrels.get(q.id) or {}).values() if g >= 2
+    )
+
+
+def hybrid_missed_recall(
+    hybrid: HybridRetriever,
+    base_answers: Mapping[str, Sequence[str]],
+    answers: Mapping[str, Sequence[str]],
+    data: Dataset,
+    split: str,
+) -> dict[str, Any]:
+    """The hybrid's missed relevant pairs by cause, and how they differ from the lexical baseline's.
+
+    `recovered` = the baseline missed it, the hybrid returns it; `newly_lost` = the baseline returned it, the
+    hybrid does not; `still_missed` = both miss it, so `recovered + still_missed` is the baseline's missed
+    count. Each carries the query ids. `answers` and `base_answers` are what the report stores (the top
+    `STORED_RANK`)."""
+    texts = {q.id: q.text for q in data.subset(split)}
+    base_missed = _relevant_missed(data, base_answers, split)
+    missed = _relevant_missed(data, answers, split)
+    traces: dict[str, HybridTrace] = {}
+    causes: Counter[str] = Counter()
+    by_kind: dict[str, Counter[str]] = {}
+    examples: dict[str, list[dict[str, str]]] = {}
+    lost_causes: Counter[str] = Counter()
+    for (qid, entry), kind in sorted(missed.items()):
+        if qid not in traces:
+            traces[qid] = hybrid.trace(SearchQuery(text=texts[qid], limit=RESULT_LIMIT))
+        cause = diagnose_hybrid_miss(traces[qid], entry)
+        causes[cause] += 1
+        by_kind.setdefault(kind, Counter())[cause] += 1
+        if (qid, entry) not in base_missed:
+            lost_causes[cause] += 1
+        bucket = examples.setdefault(cause, [])
+        if len(bucket) < 4:
+            bucket.append({"query": qid, "entry": entry})
+
+    def queries(pairs: Collection[tuple[str, str]]) -> list[str]:
+        return sorted({q for q, _ in pairs})
+
+    recovered = [p for p in base_missed if p not in missed]
+    newly_lost = [p for p in missed if p not in base_missed]
+    still = [p for p in missed if p in base_missed]
+    return {
+        "split": split,
+        "relevant_pairs": _relevant_pairs(data, split),
+        "baseline_missed_pairs": len(base_missed),
+        "missed_pairs": len(missed),
+        "queries_with_a_miss": len(queries(list(missed))),
+        "by_cause": {c: causes.get(c, 0) for c in HYBRID_CAUSES},
+        "by_kind": {k: {c: v.get(c, 0) for c in HYBRID_CAUSES} for k, v in sorted(by_kind.items())},
+        "examples": {c: examples[c] for c in HYBRID_CAUSES if c in examples},
+        "recovered": {"pairs": len(recovered), "queries": queries(recovered)},
+        "still_missed": {"pairs": len(still), "queries": queries(still)},
+        "newly_lost": {
+            "pairs": len(newly_lost),
+            "queries": queries(newly_lost),
+            "by_cause": {c: lost_causes.get(c, 0) for c in HYBRID_CAUSES},
+        },
+    }
+
+
 # -- the document and its report -----------------------------------------------------------------
 def dataset_summary(data: Dataset) -> dict[str, Any]:
     out: dict[str, Any] = {"digest": data.digest(), "queries": len(data.queries)}
@@ -516,6 +629,37 @@ def format_markdown(doc: Mapping[str, Any]) -> str:
         for cause in CAUSES:
             lines.append(f"| {cause} | {mr['by_cause'].get(cause, 0)} |")
         lines.append("")
+    for rname, per_split in doc.get("hybrid_missed_recall", {}).items():
+        for split, hm in per_split.items():
+            lines += [
+                f"## Missed recall, {rname}, {split} split",
+                "",
+                f"{hm['missed_pairs']} of {hm['relevant_pairs']} relevant (grade >= 2) query/entry pairs were "
+                f"not returned (FTS5: {hm['baseline_missed_pairs']}). Cause = the first rule of the hybrid "
+                "search that explains it, in the order the search applies them.",
+                "",
+                "| cause | missed pairs | of which newly lost |",
+                "|---|---|---|",
+            ]
+            for cause in HYBRID_CAUSES:
+                lines.append(
+                    f"| {cause} | {hm['by_cause'].get(cause, 0)} "
+                    f"| {hm['newly_lost']['by_cause'].get(cause, 0)} |"
+                )
+            lines += [
+                "",
+                "| against FTS5 | pairs | queries |",
+                "|---|---|---|",
+                f"| recovered (FTS5 missed, hybrid returns) | {hm['recovered']['pairs']} "
+                f"| {len(hm['recovered']['queries'])} |",
+                f"| still missed (both miss) | {hm['still_missed']['pairs']} "
+                f"| {len(hm['still_missed']['queries'])} |",
+                f"| newly lost (FTS5 returned, hybrid misses) | {hm['newly_lost']['pairs']} "
+                f"| {len(hm['newly_lost']['queries'])} |",
+                "",
+                "The query ids of each row are in `retrieval.json`.",
+                "",
+            ]
     for study in doc.get("studies", []):
         lines += [f"## {study['title']}", "", study["body"], ""]
     return "\n".join(lines).rstrip() + "\n"
@@ -530,8 +674,19 @@ COMPARED = (
     "dense-hashing",
     "dense-lsa",
 )
+HYBRID_RUNS = (
+    "hybrid-hashing",
+    "hybrid-hashing-no-notation",
+    "hybrid-hashing-weighted-breaks-a-pin",
+)
 JSON_PATH = "docs/benchmarks/retrieval.json"
 MD_PATH = "docs/benchmarks/retrieval.md"
+
+
+def _as_hybrid(r: Retriever) -> HybridRetriever:
+    if not isinstance(r, HybridRetriever):
+        raise TypeError("not a hybrid retriever")
+    return r
 
 
 def build_document(kb: KnowledgeBase, *, latency: bool = True) -> dict[str, Any]:
@@ -571,6 +726,19 @@ def build_document(kb: KnowledgeBase, *, latency: bool = True) -> dict[str, Any]
         ],
         "missed_recall": {
             "fts5": missed_recall(kb, lexical, base_answers, data, "all"),
+        },
+        "hybrid_missed_recall": {
+            name: {
+                split: hybrid_missed_recall(
+                    _as_hybrid(retrievers[name]),
+                    base_answers,
+                    {q: tuple(v) for q, v in runs[name]["per_query"].items()},
+                    data,
+                    split,
+                )
+                for split in SPLITS
+            }
+            for name in HYBRID_RUNS
         },
     }
     return doc

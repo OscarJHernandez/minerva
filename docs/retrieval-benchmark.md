@@ -27,6 +27,18 @@ measurement; a label error moves a retriever's score by about one query in 800.
   explains it (filler-word filter, `enough_words` threshold, stemming, vocabulary mismatch, notation only, cut by the
   result limit). The labels were written against the whole list of entries, so this is a count over the full
   handbook (about 380 entries), not only over a pool.
+* Missed recall of the hybrid retrievers (`hybrid_missed_recall` in the JSON, one table per retriever and split
+  in the report; `hybrid-hashing` is the chosen one, the other two are its ablations). Each relevant pair the
+  hybrid did not return gets one cause from a closed list (`HYBRID_CAUSES`), the first rule that explains it,
+  in the order `HybridRetriever.trace` applies them: not sent to the dense side (structural, empty or
+  common-word query); vetoed (best cosine below `veto_cosine`); abstained, lexical refusal kept (lexical empty and the best cosine below
+  `rescue_cosine`, or no dense candidate above `min_cosine`); the rescue returns only its best
+  `rescue_limit`; the dense cosine is below the `min_cosine` floor; dense also ranks it outside its top
+  candidates (60); it was a candidate and ranked below the result limit. The diagnosis reads the route of the
+  search and never changes its answer (`search` is `trace(...).hits`). Against FTS5 each hybrid reports
+  `recovered` (FTS5 missed, hybrid returns), `still_missed` and `newly_lost` (FTS5 returned, hybrid misses),
+  with the query ids in the JSON; `recovered + still_missed` is FTS5's missed count on that split, and
+  `newly_lost` is also broken down by cause. FTS5's own table above is over both splits; the hybrid tables are per split.
 
 ## Running it
 
