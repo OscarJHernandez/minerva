@@ -71,6 +71,7 @@ spec:
             - { name: MINERVA_LLM_HOST_LOAD, value: {{ $llm.hostLoad | default "" | quote }} }
             - { name: MINERVA_LLM_TIMEOUT_SECONDS, value: {{ $llm.timeoutSeconds | quote }} }
             - { name: MINERVA_LLM_THINK, value: {{ $llm.think | quote }} }
+            - { name: MINERVA_LLM_CONSTRAINED_TOOLS, value: {{ $llm.constrainedTools | default false | quote }} }
             - { name: MINERVA_LLM_STRIP_THINKING, value: {{ $llm.stripThinking | quote }} }
             - { name: MINERVA_LLM_VISION_MODEL, value: {{ $llm.visionModel | default "" | quote }} }
             - { name: MINERVA_LLM_NUM_CTX, value: {{ $llm.numCtx | default 32768 | quote }} }

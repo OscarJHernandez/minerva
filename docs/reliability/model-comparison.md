@@ -191,3 +191,11 @@ suite (they tied it on the screen and are 2-3 times slower).
 | Date | Report | Model (digest) | Thinking | Reply budget | Cases | Passed | Median / p95 s | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-11-19 | `thinking-subset-...-thinking-on.json` (11-case subset) | `gemma4:26b` deployed build (`149a0ff8a1ca`) | on | host default 1200 | 11 no-tool cases x 3 | 9/33 | 13.7 / 58.4 (max) | against 1/33 with thinking off in the 2026-11-19 baseline; 7 of 33 cut off at 1200 tokens; false verified 0 |
+
+## Constrained tool-call arguments and other model servers (issue #285)
+
+Decision, 2026-12-13: Ollama stays the only server. Comparing llama.cpp, vLLM and SGLang is dropped. Ollama's
+`format` constrains reply content and not `tool_calls`, so the adopted mechanism is a single constrained
+re-request for the arguments of an unusable call (`docs/agent-reliability.md`, "Constrained tool-call
+arguments"). It ships off. No measurement has been made yet: run `scripts/template_check.py` against your host
+and a `reliability` suite with the setting on and off, and record both in a report before enabling it.

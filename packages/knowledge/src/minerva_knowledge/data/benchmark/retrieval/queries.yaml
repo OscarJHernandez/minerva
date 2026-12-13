@@ -1,0 +1,820 @@
+# Retrieval benchmark queries (docs/retrieval-benchmark.md). MODEL-WRITTEN: written by a language model working from the entry list, to be spot-checked by the maintainer.
+# `split` is fixed at creation and never changes. Do not tune against `heldout`.
+- {"id": "q001", "text": "motional emf rod rotating about one end in uniform magnetic field", "kind": "question", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q002", "text": "sequential testing alpha spending Bonferroni correction false positive rate", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q003", "text": "probability at least one of independent tests crosses threshold", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q004", "text": "Bonferroni inequality union bound probability", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q005", "text": "mutual information definition", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q006", "text": "Ising model energy on a graph", "kind": "question", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q007", "text": "Potts model energy on a graph", "kind": "question", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q008", "text": "implicit function theorem Jacobian condition", "kind": "keyword", "chapter": "math.derivatives", "source": "search-case", "split": "dev"}
+- {"id": "q009", "text": "bivariate normal distribution correlated variables correlation coefficient", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q010", "text": "joint probability density two Gaussian variables covariance", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q011", "text": "bivariate Gaussian likelihood", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q012", "text": "logistic regression score of the Bernoulli log likelihood", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q013", "text": "logistic negative log-likelihood binary cross-entropy derivative in the logit", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q014", "text": "union bound", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q015", "text": "Bonferroni correction", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q016", "text": "familywise error rate", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q017", "text": "mutual information", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q018", "text": "Kullback Leibler divergence", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q019", "text": "rotating rod emf", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q020", "text": "Faraday disc", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q021", "text": "motional emf", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q022", "text": "implicit function theorem", "kind": "keyword", "chapter": "math.derivatives", "source": "search-case", "split": "dev"}
+- {"id": "q023", "text": "Ising Potts model energy graph", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q024", "text": "modified Bessel function second kind half-integer order exponential closed form", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q025", "text": "besselk modified Bessel function second kind", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q026", "text": "DLMF Bessel K half integer order 10.39", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q027", "text": "modified Bessel function second kind K_nu small argument asymptotic", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q028", "text": "integral representation modified Bessel function K cosh", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q029", "text": "recurrence modified Bessel function K order", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q030", "text": "gaussian integral", "kind": "keyword", "chapter": "math.integrals", "source": "search-case", "split": "dev"}
+- {"id": "q031", "text": "Basel problem", "kind": "keyword", "chapter": "math.series", "source": "search-case", "split": "dev"}
+- {"id": "q032", "text": "Ising chain transfer matrix", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q033", "text": "Faraday's law", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q034", "text": "Wishart expected log determinant", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q035", "text": "entropy of the Wishart distribution", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q036", "text": "multivariate gamma function", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q037", "text": "affine transformation of a Gaussian", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q038", "text": "linear Gaussian model marginal distribution", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q039", "text": "factor analysis marginal covariance", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q040", "text": "law of total probability", "kind": "keyword", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q041", "text": "variance of a linear combination of random variables", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q042", "text": "correlation coefficient bounded by one Cauchy-Schwarz", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q043", "text": "Sherman-Morrison formula", "kind": "keyword", "chapter": "math.methods", "source": "search-case", "split": "dev"}
+- {"id": "q044", "text": "Woodbury matrix identity", "kind": "keyword", "chapter": "math.methods", "source": "search-case", "split": "dev"}
+- {"id": "q045", "text": "rank-one update of the sample covariance", "kind": "question", "chapter": "math.methods", "source": "search-case", "split": "dev"}
+- {"id": "q046", "text": "exponential family log partition function moments", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q047", "text": "KL divergence empirical distribution maximum likelihood", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q048", "text": "Jurin's law capillary rise", "kind": "keyword", "chapter": "physics.fluids", "source": "search-case", "split": "dev"}
+- {"id": "q049", "text": "Mayer's relation Cp - Cv", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q050", "text": "reversible adiabatic ideal gas pV^gamma", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "search-case", "split": "dev"}
+- {"id": "q051", "text": "relativistic velocity addition", "kind": "keyword", "chapter": "physics.relativity", "source": "search-case", "split": "dev"}
+- {"id": "q052", "text": "time dilation", "kind": "keyword", "chapter": "physics.relativity", "source": "search-case", "split": "dev"}
+- {"id": "q053", "text": "four-momentum invariant mass", "kind": "keyword", "chapter": "physics.relativity", "source": "search-case", "split": "dev"}
+- {"id": "q054", "text": "arccosh logarithm form", "kind": "keyword", "chapter": "math.hyperbolic", "source": "search-case", "split": "dev"}
+- {"id": "q055", "text": "elastic collision energy transfer", "kind": "keyword", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q056", "text": "capacitance of two parallel cylinders", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "search-case", "split": "dev"}
+- {"id": "q057", "text": "Apollonius circle", "kind": "keyword", "chapter": "math.plane_geometry", "source": "search-case", "split": "dev"}
+- {"id": "q058", "text": "number of free parameters of a conditional probability table", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q059", "text": "cycloid parametrisation and arc length", "kind": "keyword", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q060", "text": "brachistochrone curve", "kind": "keyword", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q061", "text": "tautochrone cycloid", "kind": "keyword", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q062", "text": "time of descent of a bead on a wire, brachistochrone functional", "kind": "question", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q063", "text": "Beltrami identity", "kind": "keyword", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q064", "text": "first integral when the integrand does not depend explicitly on x", "kind": "question", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q065", "text": "complete elliptic integral of the first kind", "kind": "question", "chapter": "math.special_functions", "source": "search-case", "split": "dev"}
+- {"id": "q066", "text": "exact pendulum period large amplitude elliptic integral", "kind": "question", "chapter": "physics.mechanics", "source": "search-case", "split": "dev"}
+- {"id": "q067", "text": "Abel integral equation inversion formula", "kind": "keyword", "chapter": "math.integrals", "source": "search-case", "split": "dev"}
+- {"id": "q068", "text": "Abel kernel integral one over sqrt y sqrt h minus y", "kind": "question", "chapter": "math.integrals", "source": "search-case", "split": "dev"}
+- {"id": "q069", "text": "Laplacian of a screened Coulomb potential delta function", "kind": "question", "chapter": "math.distributions", "source": "search-case", "split": "dev"}
+- {"id": "q070", "text": "integrate out both Gaussian scales with independent Jeffreys priors for two pairs", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q071", "text": "normalized correlation posterior two Gaussian pairs uniform prior", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q072", "text": "normal inverse Wishart conjugate posterior unknown Gaussian mean covariance", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q073", "text": "NIW marginal posterior mean multivariate Student t degrees of freedom scale matrix", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q074", "text": "flat unknown Gaussian mean determinant power covariance prior posterior degrees of freedom", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q075", "text": "posterior propriety improper flat mean covariance prior positive definite centered scatter sample size", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q076", "text": "two paired Gaussian observations integrate out both unknown means before the correlation posterior", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q077", "text": "Wilks theorem likelihood ratio constrained maximum null tangent space", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q078", "text": "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", "kind": "question", "chapter": "math.probability", "source": "search-case", "split": "dev"}
+- {"id": "q079", "text": "logistic regression negative log-likelihood gradient L2 penalty", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q080", "text": "naive Bayes Bernoulli Beta prior posterior probability", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q081", "text": "derivative of the sigmoid", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q082", "text": "binary cross-entropy gradient", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q083", "text": "logistic loss derivative with respect to logit", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q084", "text": "softmax cross-entropy gradient", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q085", "text": "softmax derivative", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q086", "text": "ridge regression closed form", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q087", "text": "ridge regression normal equations", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q088", "text": "Laplace smoothing naive Bayes", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q089", "text": "posterior mean Beta prior Bernoulli", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q090", "text": "MLE of the variance of a Gaussian", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q091", "text": "bias variance decomposition", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q092", "text": "KL divergence between two Gaussians", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q093", "text": "intercept not penalised", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q094", "text": "Chebyshev inequality bound on tail probability variance", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q095", "text": "Cantelli inequality one-sided Chebyshev bound", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q096", "text": "Markov inequality probability tail bound", "kind": "keyword", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q097", "text": "block matrix inverse Schur complement partitioned matrix", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q098", "text": "Gaussian marginal conditional precision canonical parameters information form", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q099", "text": "multivariate Gaussian conditional mean and covariance", "kind": "question", "chapter": "math.machine_learning", "source": "search-case", "split": "dev"}
+- {"id": "q100", "text": "triple angle sine", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q101", "text": "triple angle cosine", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q102", "text": "double angle formula for tangent", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q103", "text": "sine of a sum", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q104", "text": "cosine addition formula", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q105", "text": "tangent addition formula", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q106", "text": "how do I write cos 2x using only sine", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q107", "text": "how do I write cos 2x using only cosine", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q108", "text": "double angle cosine", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q109", "text": "sin 2x", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q110", "text": "\\sin(3\\theta)", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q111", "text": "\\cos(4x) expansion", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q112", "text": "\\sin 4\\theta in terms of \\sin\\theta", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q113", "text": "\\sin^2 x + \\cos^2 x", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q114", "text": "\\sin A \\cos B", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q115", "text": "\\sin a + \\sin b", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q116", "text": "\\cos a - \\cos b", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q117", "text": "\\sin a - \\sin b", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q118", "text": "\\cos a + \\cos b", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q119", "text": "\\cos x \\cos y as a sum", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q120", "text": "\\sin x \\sin y as a sum", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q121", "text": "rewrite a product of two sines as a difference of cosines", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q122", "text": "turn a sum of two sines into a product", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q123", "text": "linearise the square of the cosine so I can integrate it", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q124", "text": "integrate sine squared by reducing the power first", "kind": "paraphrase", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q125", "text": "sine cubed", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q126", "text": "cosine to the fourth power", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q127", "text": "cos cubed linearise", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q128", "text": "sin fourth power reduction", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q129", "text": "e^{i\\theta}", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q130", "text": "how is cosine expressed with complex exponentials", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q131", "text": "sine as a combination of e to the i x", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q132", "text": "\\tan x = \\sin x / \\cos x", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q133", "text": "1 + \\tan^2 x", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q134", "text": "1 + \\cot^2 x = \\csc^2 x", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q135", "text": "e^{i\\pi} + 1 = 0", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q136", "text": "trigonometric adition formulas", "kind": "misspelt", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q137", "text": "pythagorian identity", "kind": "misspelt", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q138", "text": "tripple angle", "kind": "misspelt", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q139", "text": "why does sin squared plus cos squared equal one", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q140", "text": "express cos(4x) as a polynomial in cos x", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q141", "text": "what is cos(a+b)", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q142", "text": "formula for tan of a sum of two angles", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q143", "text": "express the tangent of twice an angle", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q144", "text": "sin 3x expansion", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q145", "text": "half angle power reduction cosine squared", "kind": "keyword", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q146", "text": "what is sin a minus sin b as a product", "kind": "question", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q147", "text": "\\cos^2\\theta = \\frac{1+\\cos 2\\theta}{2}", "kind": "notation", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q148", "text": "hyperbolic pythagorean identity", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q149", "text": "\\cosh^2 x - \\sinh^2 x = 1", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q150", "text": "\\sinh 2x", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q151", "text": "\\cosh 2x", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q152", "text": "tanh double argument", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q153", "text": "\\cosh(a+b)", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q154", "text": "\\sinh(a+b)", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q155", "text": "tanh addition formula", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q156", "text": "sinh in terms of exponentials", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q157", "text": "how is cosh written with e^x", "kind": "question", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q158", "text": "arcsinh logarithm form", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q159", "text": "inverse hyperbolic cosine as a natural log", "kind": "question", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q160", "text": "\\operatorname{arsinh} x", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q161", "text": "\\cosh^2 x in terms of \\cosh 2x", "kind": "notation", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q162", "text": "sinh squared power reduction", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q163", "text": "triple argument sinh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q164", "text": "triple argument cosh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q165", "text": "product of two sinh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q166", "text": "product of sinh and cosh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q167", "text": "product of two cosh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q168", "text": "sum of two cosh to product", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q169", "text": "sum of two sinh as a product", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q170", "text": "tanh as a ratio of sinh and cosh", "kind": "keyword", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q171", "text": "relation between hyperbolic cosine and ordinary cosine of an imaginary argument", "kind": "paraphrase", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q172", "text": "hyperbolic tanjent", "kind": "misspelt", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q173", "text": "asinh", "kind": "misspelt", "chapter": "math.hyperbolic", "source": "model-written", "split": "heldout"}
+- {"id": "q174", "text": "double the argument of sinh", "kind": "paraphrase", "chapter": "math.hyperbolic", "source": "model-written", "split": "dev"}
+- {"id": "q175", "text": "difference of squares", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q176", "text": "difference of cubes factorisation", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q177", "text": "sum of cubes", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q178", "text": "difference of fourth powers", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "dev"}
+- {"id": "q179", "text": "expand (a+b)^3", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q180", "text": "expand (a-b)^3", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q181", "text": "expand (a+b)^4", "kind": "keyword", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q182", "text": "(a+b)^2", "kind": "notation", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q183", "text": "a^3 - b^3", "kind": "notation", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q184", "text": "a^3 + b^3", "kind": "notation", "chapter": "math.algebra", "source": "model-written", "split": "dev"}
+- {"id": "q185", "text": "x^4 - y^4", "kind": "notation", "chapter": "math.algebra", "source": "model-written", "split": "dev"}
+- {"id": "q186", "text": "a^2 - b^2 = (a-b)(a+b)", "kind": "notation", "chapter": "math.algebra", "source": "model-written", "split": "dev"}
+- {"id": "q187", "text": "factor a quartic of the form a to the fourth minus b to the fourth", "kind": "paraphrase", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q188", "text": "how do I expand a binomial raised to the third power", "kind": "question", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q189", "text": "differnce of squares", "kind": "misspelt", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q190", "text": "what is the square of a sum", "kind": "question", "chapter": "math.algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q191", "text": "logarithm of a product", "kind": "keyword", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q192", "text": "logarithm of a quotient", "kind": "keyword", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q193", "text": "log of a power", "kind": "keyword", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q194", "text": "log of exp", "kind": "keyword", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q195", "text": "\\ln(ab)", "kind": "notation", "chapter": "math.exp_log", "source": "model-written", "split": "heldout"}
+- {"id": "q196", "text": "\\ln(a/b)", "kind": "notation", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q197", "text": "\\log(x^n)", "kind": "notation", "chapter": "math.exp_log", "source": "model-written", "split": "heldout"}
+- {"id": "q198", "text": "\\ln(e^x)", "kind": "notation", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q199", "text": "when does log of a product split into a sum", "kind": "question", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q200", "text": "can I pull the exponent out of a logarithm", "kind": "question", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q201", "text": "\\sqrt{x^2}", "kind": "notation", "chapter": "math.exp_log", "source": "model-written", "split": "heldout"}
+- {"id": "q202", "text": "is the square root of x squared equal to x", "kind": "question", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q203", "text": "square root of a square absolute value", "kind": "keyword", "chapter": "math.exp_log", "source": "model-written", "split": "dev"}
+- {"id": "q204", "text": "simplify the root of a squared quantity when it is known to be non-negative", "kind": "paraphrase", "chapter": "math.exp_log", "source": "model-written", "split": "heldout"}
+- {"id": "q205", "text": "derivative of arcsin", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q206", "text": "derivative of arctan", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q207", "text": "derivative of the natural logarithm", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q208", "text": "power rule for derivatives", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q209", "text": "derivative of sinh", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q210", "text": "derivative of tangent", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q211", "text": "\\frac{d}{dx}\\arctan x", "kind": "notation", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q212", "text": "\\frac{d}{dx} x^n", "kind": "notation", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q213", "text": "\\frac{d}{dx}\\tan x", "kind": "notation", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q214", "text": "\\frac{d}{dx}\\sinh x", "kind": "notation", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q215", "text": "\\frac{d}{dx}\\ln x", "kind": "notation", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q216", "text": "slope of the inverse sine function", "kind": "paraphrase", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q217", "text": "when can I solve F(x,y)=0 for y as a function of x", "kind": "question", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q218", "text": "conditions for solving two equations for two unknowns locally", "kind": "question", "chapter": "math.derivatives", "source": "model-written", "split": "heldout"}
+- {"id": "q219", "text": "implicit differentiation theorem", "kind": "keyword", "chapter": "math.derivatives", "source": "model-written", "split": "dev"}
+- {"id": "q220", "text": "integral of arcsin radical 1/sqrt(1-x^2)", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q221", "text": "\\int \\frac{dx}{1+x^2}", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q222", "text": "\\int \\ln x\\, dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q223", "text": "\\int \\sec^2 x\\, dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q224", "text": "\\int \\sin^2 x\\, dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q225", "text": "\\int x e^x dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q226", "text": "\\int \\frac{dx}{\\sqrt{1-x^2}}", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q227", "text": "what is the antiderivative of x times e to the x", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q228", "text": "antiderivative of the logarithm by parts", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q229", "text": "antiderivative of secant squared", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q230", "text": "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q231", "text": "\\int_0^\\infty t^{z-1} e^{-t}\\,dt", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q232", "text": "\\int_0^1 t^{a-1}(1-t)^{b-1}dt", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q233", "text": "euler integral of the first kind", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q234", "text": "euler integral of the second kind", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q235", "text": "what is the laplace transform of cos at", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q236", "text": "laplace transform of sine", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q237", "text": "\\int_0^\\infty e^{-st}\\cos(\\omega t)\\,dt", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q238", "text": "\\int_0^\\infty e^{-st}\\sin(\\omega t)\\,dt", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q239", "text": "lorentzian integral", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q240", "text": "cauchy distribution integral arctangent", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q241", "text": "integral of exponential decay from zero to infinity", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q242", "text": "\\int_0^{\\pi/2}\\sin^2 x\\,dx", "kind": "notation", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q243", "text": "the area under sine squared over a quarter period", "kind": "paraphrase", "chapter": "math.integrals", "source": "model-written", "split": "dev"}
+- {"id": "q244", "text": "wallis integral", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q245", "text": "beta integral that appears when inverting an Abel equation", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q246", "text": "abel integral equation", "kind": "keyword", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q247", "text": "how do I invert an integral equation with a 1/sqrt(x-t) kernel", "kind": "question", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q248", "text": "geometric series", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q249", "text": "exponential series", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q250", "text": "maclaurin series for sine", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q251", "text": "maclaurin series for cosine", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q252", "text": "\\sum_{n=0}^\\infty \\frac{x^n}{n!}", "kind": "notation", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q253", "text": "\\sum_{n=1}^\\infty \\frac{1}{n^2}", "kind": "notation", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q254", "text": "\\ln(1+x) series", "kind": "notation", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q255", "text": "\\arctan x = x - x^3/3 + \\dots", "kind": "notation", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q256", "text": "what is the sum of one over n squared", "kind": "question", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q257", "text": "when does a geometric series converge", "kind": "question", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q258", "text": "how large is the remainder of a Taylor polynomial", "kind": "question", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q259", "text": "taylor remainder order", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q260", "text": "polynomial approximation of a function near a point with an error term", "kind": "paraphrase", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q261", "text": "inverse tangent series", "kind": "keyword", "chapter": "math.series", "source": "model-written", "split": "dev"}
+- {"id": "q262", "text": "gamma function recurrence", "kind": "keyword", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q263", "text": "what is Gamma(x+1)", "kind": "question", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q264", "text": "\\Gamma(z)\\Gamma(1-z)", "kind": "notation", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q265", "text": "\\Gamma(z)\\Gamma(z+1/2)", "kind": "notation", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q266", "text": "gamma reflection formula", "kind": "keyword", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q267", "text": "legendre duplication formula", "kind": "keyword", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q268", "text": "K(k)", "kind": "notation", "chapter": "math.special_functions", "source": "model-written", "split": "heldout"}
+- {"id": "q269", "text": "K_{1/2}(z)", "kind": "notation", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q270", "text": "closed form of the modified bessel function of half integer order", "kind": "question", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q271", "text": "recurrence relating K_{nu+1}, K_nu and K_{nu-1}", "kind": "question", "chapter": "math.special_functions", "source": "model-written", "split": "heldout"}
+- {"id": "q272", "text": "integral representation of the modified Bessel K function", "kind": "question", "chapter": "math.special_functions", "source": "model-written", "split": "dev"}
+- {"id": "q273", "text": "how does K_nu behave as z goes to zero", "kind": "question", "chapter": "math.special_functions", "source": "model-written", "split": "heldout"}
+- {"id": "q274", "text": "\\nabla \\times (\\nabla f)", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q275", "text": "\\nabla \\cdot (\\nabla \\times \\mathbf{A})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q276", "text": "\\nabla \\times (\\nabla \\times \\mathbf{A})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q277", "text": "\\nabla^2 \\phi", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q278", "text": "\\nabla \\cdot (f \\mathbf{A})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q279", "text": "\\nabla \\times (f \\mathbf{A})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q280", "text": "\\nabla (fg)", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q281", "text": "\\nabla (\\mathbf{A}\\cdot\\mathbf{B})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q282", "text": "\\nabla \\cdot (\\mathbf{A}\\times\\mathbf{B})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q283", "text": "\\nabla \\times (\\mathbf{A}\\times\\mathbf{B})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q284", "text": "∇×(∇φ)", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q285", "text": "∇·(∇×A)", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q286", "text": "∇²f", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q287", "text": "\\mathbf{A}\\times(\\mathbf{B}\\times\\mathbf{C})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q288", "text": "\\mathbf{A}\\cdot(\\mathbf{B}\\times\\mathbf{C})", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q289", "text": "\\epsilon_{ijk}\\epsilon_{ilm}", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q290", "text": "\\epsilon_{ijk}\\epsilon_{ijk}", "kind": "notation", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q291", "text": "BAC-CAB rule", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q292", "text": "why is the curl of a gradient zero", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q293", "text": "what is the divergence of a curl", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q294", "text": "a vector field with zero divergence everywhere because it is a curl", "kind": "paraphrase", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q295", "text": "a field that is the gradient of a potential has no circulation", "kind": "paraphrase", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q296", "text": "how is the curl of a curl related to the laplacian", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q297", "text": "is the cross product commutative", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q298", "text": "cross product antisymmetric", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q299", "text": "does the cross product distribute over addition", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q300", "text": "does the dot product distribute over addition", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q301", "text": "directional derivative of a scalar field", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q302", "text": "gradient of a sum", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q303", "text": "divergence of a sum", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q304", "text": "curl linearity sum", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q305", "text": "laplacian of a sum", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q306", "text": "laplacian of a product", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q307", "text": "gradient of the square of a velocity field", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q308", "text": "does the time derivative commute with the curl", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q309", "text": "does the time derivative commute with the divergence", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q310", "text": "does the time derivative commute with the gradient", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q311", "text": "time derivative of a dot product of two fields", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q312", "text": "time derivative of a scalar times a vector", "kind": "question", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q313", "text": "time derivative of a sum of vectors", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q314", "text": "time derivative of a sum of scalars", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "heldout"}
+- {"id": "q315", "text": "levi-civita contraction on one index", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q316", "text": "levi-civita two indices contracted", "kind": "keyword", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q317", "text": "permutation symbol product reduced to Kronecker deltas", "kind": "paraphrase", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q318", "text": "gauss law in differential form", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q319", "text": "faraday law of induction", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q320", "text": "ampere maxwell law", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q321", "text": "no magnetic monopoles", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q322", "text": "\\nabla\\cdot\\mathbf{B} = 0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q323", "text": "\\nabla\\times\\mathbf{E} = -\\partial_t\\mathbf{B}", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q324", "text": "\\nabla\\cdot\\mathbf{E} = \\rho/\\epsilon_0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q325", "text": "\\nabla\\times\\mathbf{B} = \\mu_0\\mathbf{J} + \\mu_0\\epsilon_0\\partial_t\\mathbf{E}", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q326", "text": "what are Maxwell's equations in integral form", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q327", "text": "how does a changing electric field produce a magnetic field", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q328", "text": "electric field divergence with no charges present", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q329", "text": "displacement current", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q330", "text": "electromagnetic wave equation", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q331", "text": "why do electric fields in vacuum propagate at the speed of light", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q332", "text": "wave equation for magnetic field", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q333", "text": "\\nabla^2\\mathbf{E} - \\mu_0\\epsilon_0\\partial_t^2\\mathbf{E} = 0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q334", "text": "lorenz gauge", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q335", "text": "coulomb gauge transverse", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q336", "text": "how do the potentials change under a gauge transformation", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q337", "text": "\\mathbf{A} \\to \\mathbf{A} + \\nabla\\chi", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q338", "text": "how do I get E from the scalar and vector potentials", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q339", "text": "magnetic field as the curl of the vector potential", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q340", "text": "\\mathbf{E} = -\\nabla\\phi - \\partial_t\\mathbf{A}", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q341", "text": "poisson equation electrostatics", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q342", "text": "laplace equation harmonic potential", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q343", "text": "electrostatic potential", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q344", "text": "\\nabla^2 \\phi = -\\rho/\\epsilon_0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q345", "text": "\\nabla^2 \\phi = 0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q346", "text": "coulomb force between charges", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q347", "text": "lorentz force", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q348", "text": "\\mathbf{F} = q(\\mathbf{E} + \\mathbf{v}\\times\\mathbf{B})", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q349", "text": "force on a moving charge in a magnetic field", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q350", "text": "continuity equation charge conservation", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q351", "text": "\\partial_t\\rho + \\nabla\\cdot\\mathbf{J} = 0", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q352", "text": "poynting vector", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q353", "text": "how does energy flow in an electromagnetic wave", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q354", "text": "poynting theorem energy conservation", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q355", "text": "electromagnetic energy density", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q356", "text": "energy stored per unit volume in electric and magnetic fields", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q357", "text": "boundary conditions at an interface normal component of D", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q358", "text": "boundary condition normal component of B", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q359", "text": "boundary condition tangential electric field", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q360", "text": "boundary condition tangential H surface current", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q361", "text": "what happens to the electric field across a surface with surface charge", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q362", "text": "electric displacement field", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q363", "text": "linear dielectric permittivity", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q364", "text": "linear magnetic medium permeability", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q365", "text": "magnetising field H", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q366", "text": "ohm law local form conductivity", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q367", "text": "\\mathbf{J} = \\sigma\\mathbf{E}", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q368", "text": "\\mathbf{D} = \\epsilon\\mathbf{E}", "kind": "notation", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q369", "text": "emf induced in a rod moving through a magnetic field", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q370", "text": "emf across a rod spinning about one end in a uniform field", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q371", "text": "capacitance per unit length of a two wire line", "kind": "question", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q372", "text": "point charge divergence of the electric field delta function", "kind": "keyword", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q373", "text": "what is the divergence of the field of a point charge in the sense of distributions", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q374", "text": "laplacian of one over r", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q375", "text": "yukawa potential laplacian", "kind": "keyword", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q376", "text": "dirac delta of a scaled argument", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q377", "text": "sifting property of the delta", "kind": "keyword", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q378", "text": "delta function is even", "kind": "keyword", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q379", "text": "x times delta of x", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q380", "text": "delta of a function with simple zeros", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q381", "text": "delta of x squared minus a squared", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q382", "text": "\\delta(ax)", "kind": "notation", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q383", "text": "\\int f(x)\\delta(x-a)\\,dx", "kind": "notation", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q384", "text": "\\frac{d}{dx}\\Theta(x)", "kind": "notation", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q385", "text": "derivative of the heaviside step function", "kind": "keyword", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q386", "text": "derivative of a reversed step function", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q387", "text": "derivative of a smooth function times a step", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q388", "text": "strength of a point source", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q389", "text": "shifted point source divergence", "kind": "question", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q390", "text": "newton second law", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q391", "text": "kinetic energy", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q392", "text": "newtonian gravitation inverse square", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q393", "text": "harmonic oscillator frequency", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q394", "text": "small angle pendulum period", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q395", "text": "T = 2\\pi\\sqrt{L/g}", "kind": "notation", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q396", "text": "\\omega = \\sqrt{k/m}", "kind": "notation", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q397", "text": "F = ma", "kind": "notation", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q398", "text": "period of a pendulum swinging at large amplitude", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q399", "text": "how does the length of a cycloid arc depend on the parameter", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q400", "text": "time for a bead to slide down a curve under gravity", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q401", "text": "energy transferred in an elastic collision", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q402", "text": "euler lagrange equations", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q403", "text": "\\frac{d}{dt}\\frac{\\partial L}{\\partial \\dot q} - \\frac{\\partial L}{\\partial q} = 0", "kind": "notation", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q404", "text": "euler lagrange equation with second derivatives in the integrand", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q405", "text": "noether theorem", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q406", "text": "how is a symmetry linked to a conserved quantity", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q407", "text": "cyclic coordinate conserved momentum", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q408", "text": "which quantity is conserved if the lagrangian does not depend on time explicitly", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q409", "text": "legendre transform hamiltonian", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q410", "text": "natural boundary conditions free end", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q411", "text": "first variation boundary term", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q412", "text": "second variation legendre condition", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q413", "text": "how do I tell whether an extremal is a minimum", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q414", "text": "poincare lindstedt", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q415", "text": "frequency shift of a weakly nonlinear oscillator", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q416", "text": "small oscillations about an equilibrium normal modes", "kind": "question", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q417", "text": "reduce the order using conserved quantities", "kind": "keyword", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q418", "text": "buckingham pi theorem", "kind": "keyword", "chapter": "physics.methods", "source": "model-written", "split": "dev"}
+- {"id": "q419", "text": "how do I find dimensionless groups", "kind": "question", "chapter": "physics.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q420", "text": "dimensional homogeneity", "kind": "keyword", "chapter": "physics.methods", "source": "model-written", "split": "dev"}
+- {"id": "q421", "text": "check that both sides of an equation have the same units", "kind": "question", "chapter": "physics.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q422", "text": "quadratic formula", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q423", "text": "cardano formula cubic", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q424", "text": "quartic ferrari", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q425", "text": "why can the quintic not be solved with radicals", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q426", "text": "galois solvable by radicals", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q427", "text": "rational root theorem", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q428", "text": "vieta relations sum and product of roots", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q429", "text": "newton raphson method", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q430", "text": "roots of a polynomial as eigenvalues", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q431", "text": "cubic with three real roots solved with cosines", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q432", "text": "sum of the roots of a quadratic from its coefficients", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q433", "text": "ax^2+bx+c=0", "kind": "notation", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q434", "text": "x_{n+1} = x_n - f(x_n)/f'(x_n)", "kind": "notation", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q435", "text": "matrix exponential derivative", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q436", "text": "derivative of exp(A(t)) when A does not commute with its derivative", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q437", "text": "product of exponentials of two commuting matrices", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q438", "text": "duhamel integral", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q439", "text": "compute an integral of a matrix exponential product from one block exponential", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q440", "text": "liouville formula determinant of evolution operator", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q441", "text": "sylvester equation unique solution", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q442", "text": "evolution operator commuting generator", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q443", "text": "integral of exp(At) when A is invertible", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q444", "text": "sylvester equation satisfied by an integral of exponentials", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q445", "text": "sherman morrison", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q446", "text": "woodbury identity", "kind": "keyword", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q447", "text": "update the inverse of a matrix after adding a rank one term", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q448", "text": "online update of the sample covariance when a new point arrives", "kind": "question", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q449", "text": "inverse of a 2 by 2 block matrix", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q450", "text": "(A + uv^T)^{-1}", "kind": "notation", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q451", "text": "(A + UCV)^{-1}", "kind": "notation", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q452", "text": "speed of light", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q453", "text": "elementary charge", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q454", "text": "vacuum permittivity", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q455", "text": "vacuum permeability", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q456", "text": "gravitational constant", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q457", "text": "planck constant", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q458", "text": "reduced planck constant hbar", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q459", "text": "boltzmann constant", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q460", "text": "avogadro number", "kind": "keyword", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q461", "text": "\\epsilon_0", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q462", "text": "\\hbar", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q463", "text": "k_B", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q464", "text": "ε₀", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q465", "text": "μ₀", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q466", "text": "ħ", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q467", "text": "N_A", "kind": "notation", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q468", "text": "how many particles are there in one mole", "kind": "question", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q469", "text": "what is the value of the charge of the electron", "kind": "question", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q470", "text": "how fast does light travel in a vacuum", "kind": "question", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q471", "text": "constant relating temperature to energy per particle", "kind": "paraphrase", "chapter": "physics.constants", "source": "model-written", "split": "dev"}
+- {"id": "q472", "text": "number of entities per mole", "kind": "paraphrase", "chapter": "physics.constants", "source": "model-written", "split": "heldout"}
+- {"id": "q473", "text": "mass energy equivalence", "kind": "keyword", "chapter": "physics.relativity", "source": "model-written", "split": "dev"}
+- {"id": "q474", "text": "E = mc^2", "kind": "notation", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q475", "text": "E^2 = p^2c^2 + m^2c^4", "kind": "notation", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q476", "text": "how do velocities add in special relativity", "kind": "question", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q477", "text": "invariant mass from four momentum", "kind": "question", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q478", "text": "einstein field equations", "kind": "keyword", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q479", "text": "G_{\\mu\\nu} = 8\\pi G T_{\\mu\\nu}", "kind": "notation", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q480", "text": "how much slower does a moving clock tick", "kind": "question", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q481", "text": "relation between energy, momentum and rest mass", "kind": "paraphrase", "chapter": "physics.relativity", "source": "model-written", "split": "heldout"}
+- {"id": "q482", "text": "lorentz factor", "kind": "keyword", "chapter": "physics.relativity", "source": "model-written", "split": "dev"}
+- {"id": "q483", "text": "de broglie wavelength", "kind": "keyword", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q484", "text": "heisenberg uncertainty", "kind": "keyword", "chapter": "physics.quantum", "source": "model-written", "split": "heldout"}
+- {"id": "q485", "text": "\\Delta x \\Delta p \\ge \\hbar/2", "kind": "notation", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q486", "text": "planck einstein relation", "kind": "keyword", "chapter": "physics.quantum", "source": "model-written", "split": "heldout"}
+- {"id": "q487", "text": "E = h\\nu", "kind": "notation", "chapter": "physics.quantum", "source": "model-written", "split": "heldout"}
+- {"id": "q488", "text": "\\lambda = h/p", "kind": "notation", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q489", "text": "time independent schrodinger equation", "kind": "keyword", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q490", "text": "-\\frac{\\hbar^2}{2m}\\psi'' + V\\psi = E\\psi", "kind": "notation", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q491", "text": "iħ∂ψ/∂t", "kind": "notation", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q492", "text": "what is the energy of a photon of a given frequency", "kind": "question", "chapter": "physics.quantum", "source": "model-written", "split": "heldout"}
+- {"id": "q493", "text": "wavelength associated with a moving particle", "kind": "question", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q494", "text": "dirac equation", "kind": "keyword", "chapter": "physics.qft", "source": "model-written", "split": "dev"}
+- {"id": "q495", "text": "klein gordon equation", "kind": "keyword", "chapter": "physics.qft", "source": "model-written", "split": "heldout"}
+- {"id": "q496", "text": "(i\\gamma^\\mu\\partial_\\mu - m)\\psi = 0", "kind": "notation", "chapter": "physics.qft", "source": "model-written", "split": "dev"}
+- {"id": "q497", "text": "(\\Box + m^2)\\phi = 0", "kind": "notation", "chapter": "physics.qft", "source": "model-written", "split": "dev"}
+- {"id": "q498", "text": "wave equation for a relativistic free scalar field", "kind": "question", "chapter": "physics.qft", "source": "model-written", "split": "dev"}
+- {"id": "q499", "text": "relativistic equation for spin one half particles", "kind": "question", "chapter": "physics.qft", "source": "model-written", "split": "dev"}
+- {"id": "q500", "text": "ideal gas law", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q501", "text": "PV = nRT", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q502", "text": "boltzmann entropy", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q503", "text": "S = k_B \\ln W", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q504", "text": "stefan boltzmann law", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q505", "text": "power radiated by a black body per unit area", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q506", "text": "mayer relation heat capacities", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q507", "text": "C_p - C_v = nR", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q508", "text": "how do pressure and volume relate in a reversible adiabatic process", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q509", "text": "PV^\\gamma = const", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q510", "text": "jurin law capillary rise", "kind": "keyword", "chapter": "physics.fluids", "source": "model-written", "split": "heldout"}
+- {"id": "q511", "text": "how high does water rise in a thin tube", "kind": "question", "chapter": "physics.fluids", "source": "model-written", "split": "dev"}
+- {"id": "q512", "text": "canonical partition function", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q513", "text": "Z = \\sum_i g_i e^{-\\beta E_i}", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q514", "text": "probability of a microstate in the canonical ensemble", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q515", "text": "p_i = e^{-\\beta E_i}/Z", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q516", "text": "helmholtz free energy", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q517", "text": "F = -k_B T \\ln Z", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q518", "text": "internal energy from the partition function", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q519", "text": "U = -\\partial_\\beta \\ln Z", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q520", "text": "entropy from the partition function", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q521", "text": "energy variance from the partition function", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q522", "text": "heat capacity from energy fluctuations", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q523", "text": "equipartition theorem", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q524", "text": "mean energy per quadratic degree of freedom", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q525", "text": "bose einstein occupation", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q526", "text": "fermi dirac occupation", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q527", "text": "\\langle n \\rangle = 1/(e^{\\beta(\\epsilon-\\mu)} - 1)", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q528", "text": "\\langle n\\rangle = 1/(e^{\\beta(\\epsilon-\\mu)}+1)", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q529", "text": "grand potential", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q530", "text": "particle number fluctuations", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q531", "text": "partition function of a quantum harmonic oscillator", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q532", "text": "partition function of a classical gas of N particles", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q533", "text": "sackur tetrode", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q534", "text": "entropy of a monatomic ideal gas", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q535", "text": "stirling approximation log factorial", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q536", "text": "\\ln N! \\approx N\\ln N - N", "kind": "notation", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q537", "text": "partition function from a density of states", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q538", "text": "number of microstates of N spins with fixed energy", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q539", "text": "fluctuation response susceptibility", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q540", "text": "adiabatic demagnetization", "kind": "keyword", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q541", "text": "does the first order response of the log partition function need commuting operators", "kind": "question", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q542", "text": "Hamiltonian of spins on the vertices of a graph with pair couplings", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q543", "text": "christoffel symbols", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q544", "text": "geodesic equation", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q545", "text": "riemann curvature tensor", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q546", "text": "ricci tensor and scalar", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q547", "text": "contracted bianchi identity", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q548", "text": "metric compatibility torsion free", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q549", "text": "covariant derivative of a vector", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q550", "text": "curvature of a sphere", "kind": "keyword", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q551", "text": "\\Gamma^\\lambda_{\\mu\\nu}", "kind": "notation", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q552", "text": "\\nabla_\\mu G^{\\mu\\nu} = 0", "kind": "notation", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q553", "text": "\\nabla_\\mu V^\\nu", "kind": "notation", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q554", "text": "\\nabla_\\mu g_{\\nu\\rho} = 0", "kind": "notation", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q555", "text": "equation of a freely falling path in curved space", "kind": "question", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q556", "text": "symmetries of the curvature tensor", "kind": "question", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q557", "text": "locus of points with a fixed ratio of distances to two points", "kind": "question", "chapter": "math.plane_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q558", "text": "first bianchi identity", "kind": "keyword", "chapter": "math.tensors", "source": "model-written", "split": "dev"}
+- {"id": "q559", "text": "riemann antisymmetry first pair", "kind": "keyword", "chapter": "math.tensors", "source": "model-written", "split": "heldout"}
+- {"id": "q560", "text": "riemann pair exchange symmetry", "kind": "keyword", "chapter": "math.tensors", "source": "model-written", "split": "dev"}
+- {"id": "q561", "text": "trace of the Riemann tensor over its first two indices", "kind": "question", "chapter": "math.tensors", "source": "model-written", "split": "heldout"}
+- {"id": "q562", "text": "contracting a symmetric tensor with an antisymmetric one", "kind": "question", "chapter": "math.tensors", "source": "model-written", "split": "heldout"}
+- {"id": "q563", "text": "kl divergence between gaussians", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q564", "text": "D_{KL}(p\\|q)", "kind": "notation", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q565", "text": "I(X;Y)", "kind": "notation", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q566", "text": "how much does one variable tell about another", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q567", "text": "logistic sigmoid derivative", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q568", "text": "sigmoid symmetry", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q569", "text": "softmax cross entropy", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q570", "text": "softmax jacobian", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q571", "text": "gradient of softmax cross entropy with respect to the logits", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q572", "text": "\\sigma'(x) = \\sigma(x)(1-\\sigma(x))", "kind": "notation", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q573", "text": "p - y", "kind": "notation", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q574", "text": "\\frac{\\partial p_i}{\\partial z_j}", "kind": "notation", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q575", "text": "logistic regression l2 gradient", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q576", "text": "binary cross entropy gradient logit", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q577", "text": "gaussian maximum likelihood", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q578", "text": "maximum likelihood estimate of mean and variance of a normal sample", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q579", "text": "derivative of the Gaussian log-likelihood with respect to the mean", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q580", "text": "derivative of the Gaussian log-likelihood with respect to the variance", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q581", "text": "multivariate gaussian conditional", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q582", "text": "gaussian precision form", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q583", "text": "distribution of a linear transformation of a Gaussian vector", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q584", "text": "marginal of a linear Gaussian model", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q585", "text": "factor analysis covariance", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q586", "text": "exponential family natural parameters", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q587", "text": "wishart distribution", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q588", "text": "expected log determinant of a Wishart matrix", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q589", "text": "laplace smoothing add one", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q590", "text": "what prior gives add one smoothing", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q591", "text": "naive bayes posterior", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q592", "text": "posterior mean of a bernoulli parameter with a beta prior", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q593", "text": "markov inequality", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q594", "text": "chebyshev inequality", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q595", "text": "cantelli one sided chebyshev", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q596", "text": "bound on the probability a nonnegative variable exceeds a threshold", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q597", "text": "P(|X-\\mu|\\ge k\\sigma)", "kind": "notation", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q598", "text": "kl divergence to the empirical distribution", "kind": "keyword", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q599", "text": "why does maximum likelihood minimise a kl divergence", "kind": "question", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q600", "text": "chance that at least one of several independent tests rejects", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q601", "text": "bivariate normal density", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q602", "text": "correlation coefficient bounded by one", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q603", "text": "why is the correlation between minus one and one", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q604", "text": "number of free parameters in a conditional probability table", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q605", "text": "gauss markov theorem", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q606", "text": "show that ordinary least squares is the best linear unbiased estimator", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q607", "text": "variance of a linear combination", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q608", "text": "\\mathrm{Var}(aX+bY)", "kind": "notation", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q609", "text": "posterior of the correlation coefficient from two pairs", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q610", "text": "normal inverse wishart posterior", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q611", "text": "student t test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q612", "text": "welch t test unequal variances", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q613", "text": "paired t test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q614", "text": "one way anova", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q615", "text": "mann whitney u test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q616", "text": "wilcoxon signed rank", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q617", "text": "kruskal wallis", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q618", "text": "friedman test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q619", "text": "chi squared goodness of fit", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q620", "text": "fisher exact test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q621", "text": "mcnemar test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q622", "text": "exact binomial test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q623", "text": "permutation test difference in means", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q624", "text": "shapiro wilk normality", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q625", "text": "anderson darling", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q626", "text": "kolmogorov smirnov", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q627", "text": "bartlett test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q628", "text": "levene test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q629", "text": "f test for variances", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q630", "text": "breusch pagan", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q631", "text": "ljung box", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q632", "text": "likelihood ratio test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q633", "text": "wald test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q634", "text": "z test known standard deviation", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q635", "text": "pearson correlation test", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q636", "text": "spearman rank correlation", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q637", "text": "ancova", "kind": "keyword", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q638", "text": "which test compares the means of two independent groups when variances differ", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q639", "text": "how to test whether a sample comes from a normal distribution", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q640", "text": "test for equal variances of several groups", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q641", "text": "nonparametric alternative to the paired t test", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q642", "text": "nonparametric alternative to one way anova", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q643", "text": "test for heteroscedasticity in a regression", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q644", "text": "is there serial correlation in the residuals", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q645", "text": "compare two proportions in a two by two table with small counts", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q646", "text": "test for independence in a contingency table", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q647", "text": "test comparing nested models using the likelihood", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q648", "text": "do repeated measurements on the same subjects differ", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q649", "text": "rank based correlation for monotone association", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q650", "text": "are three or more treatments different within blocks", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q651", "text": "exact p value without distributional assumptions", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q652", "text": "prove Wilks theorem", "kind": "question", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q653", "text": "kolmogorov smirnoff test", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q654", "text": "mann whitney wilcoxon rank sum", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q655", "text": "bonferoni correction", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q656", "text": "shapiro wilks", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q657", "text": "chebychev inequality", "kind": "misspelt", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q658", "text": "softmax crossentropy gradient", "kind": "misspelt", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q659", "text": "sherman morison inverse", "kind": "misspelt", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q660", "text": "poynting vecter", "kind": "misspelt", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q661", "text": "christofel symbols", "kind": "misspelt", "chapter": "math.differential_geometry", "source": "model-written", "split": "dev"}
+- {"id": "q662", "text": "heisenburg uncertainty", "kind": "misspelt", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q663", "text": "boltzman entropy", "kind": "misspelt", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q664", "text": "lagrange euler equation", "kind": "misspelt", "chapter": "physics.mechanics", "source": "model-written", "split": "heldout"}
+- {"id": "q665", "text": "laplacian operater", "kind": "misspelt", "chapter": "math.vector_calculus", "source": "model-written", "split": "dev"}
+- {"id": "q666", "text": "gauss markov therom", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q667", "text": "anova f test for equal means", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q668", "text": "fourier transform of a gaussian", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q669", "text": "navier stokes existence of smooth solutions", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q670", "text": "lagrange multipliers for constrained optimisation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q671", "text": "schwarzschild metric line element", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q672", "text": "residue theorem contour integration", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q673", "text": "closed form of the fibonacci sequence", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q674", "text": "chinese remainder theorem modular arithmetic", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q675", "text": "balanced binary search tree insertion", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q676", "text": "scaled dot product attention in transformers", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q677", "text": "adam optimiser update rule", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q678", "text": "haar wavelet transform", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q679", "text": "hermite polynomials recurrence", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q680", "text": "spherical harmonics addition theorem", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q681", "text": "pauli matrices commutation relations", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q682", "text": "bcs theory of superconductivity", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q683", "text": "hawking radiation temperature", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q684", "text": "friedmann equations for the expansion of the universe", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q685", "text": "torque on a rigid body and moment of inertia", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q686", "text": "snell's law of refraction", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q687", "text": "single slit diffraction pattern", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q688", "text": "doppler shift of sound from a moving source", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q689", "text": "radioactive decay half life", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q690", "text": "arrhenius equation for reaction rates", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q691", "text": "carnot engine efficiency", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q692", "text": "clausius clapeyron relation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q693", "text": "van der waals equation of state", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q694", "text": "singular value decomposition of a matrix", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q695", "text": "gram schmidt orthogonalisation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q696", "text": "k means clustering algorithm", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q697", "text": "decision tree split criterion gini impurity", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q698", "text": "euler totient function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q699", "text": "dijkstra shortest path", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q700", "text": "heat equation on a rod", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q701", "text": "hydrogen atom energy levels", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q702", "text": "hamilton jacobi equation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q703", "text": "compton scattering wavelength shift", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q704", "text": "bernoulli principle for fluid flow", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q705", "text": "reynolds number transition to turbulence", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q706", "text": "debye model of specific heat of solids", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q707", "text": "maxwell boltzmann speed distribution", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q708", "text": "bekenstein hawking black hole entropy", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q709", "text": "central limit theorem proof", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q710", "text": "poisson distribution mean and variance", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q711", "text": "binomial distribution probability mass function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q712", "text": "bayes theorem medical test example", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q713", "text": "principal component analysis eigenvectors of covariance", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q714", "text": "convolutional neural network layer output size", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q715", "text": "batch normalisation formula", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q716", "text": "cross validation k fold", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q717", "text": "monte carlo integration error", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q718", "text": "runge kutta method step", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q719", "text": "simpson rule numerical integration", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q720", "text": "gaussian elimination row reduction", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q721", "text": "jordan normal form", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q722", "text": "euler characteristic of a surface", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q723", "text": "green function of the helmholtz equation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q724", "text": "multipole expansion of the electrostatic potential", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q725", "text": "magnetic dipole moment of a current loop", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q726", "text": "skin depth in a conductor", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q727", "text": "larmor formula for radiated power", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q728", "text": "rutherford scattering cross section", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q729", "text": "bloch theorem periodic potential", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q730", "text": "fermi golden rule transition rate", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q731", "text": "angular momentum commutation relations", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q732", "text": "path integral for a free particle", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q733", "text": "feynman rules for scalar phi four theory", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q734", "text": "noether current in field theory", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q735", "text": "renormalisation group beta function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q736", "text": "lorentz transformation of coordinates", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q737", "text": "twin paradox", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q738", "text": "geodesic deviation equation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q739", "text": "gravitational waves quadrupole formula", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q740", "text": "prime number theorem", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q741", "text": "riemann zeta function zeros", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q742", "text": "fermat's little theorem", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q743", "text": "pigeonhole principle", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q744", "text": "cantor diagonal argument", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q745", "text": "the weather in Paris tomorrow", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q746", "text": "best pizza recipe", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q747", "text": "how do I install python packages", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q748", "text": "who won the world cup in 2014", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q749", "text": "translate this sentence into german", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q750", "text": "fix my javascript promise bug", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q751", "text": "stock market prediction", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q752", "text": "how many calories in an apple", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q753", "text": "taylor series of the tangent function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout", "near_miss": true}
+- {"id": "q754", "text": "derivative of the cosecant", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout", "near_miss": true}
+- {"id": "q755", "text": "triple angle formula for tangent", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev", "near_miss": true}
+- {"id": "q756", "text": "antiderivative of one over x", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev", "near_miss": true}
+- {"id": "q757", "text": "sum of the first n squares", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev", "near_miss": true}
+- {"id": "q758", "text": "integral of exp(-x^2) times cos(kx)", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev", "near_miss": true}
+- {"id": "q759", "text": "derivative of arccosh", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout", "near_miss": true}
+- {"id": "q760", "text": "maxwell equations in curved spacetime", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev", "near_miss": true}
+- {"id": "q761", "text": "laplace transform of a derivative", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout", "near_miss": true}
+- {"id": "q762", "text": "bootstrap confidence interval for the median", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q763", "text": "bayesian information criterion", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q764", "text": "ordinary differential equation integrating factor", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q765", "text": "partial fractions decomposition", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q766", "text": "eigenvalues of a symmetric matrix are real", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q767", "text": "stirling numbers of the second kind", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q768", "text": "cauchy riemann equations", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q769", "text": "area enclosed under a bell curve over the whole line", "kind": "paraphrase", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
+- {"id": "q770", "text": "surface that touches a sphere with the same curvature everywhere", "kind": "paraphrase", "chapter": "math.differential_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q771", "text": "how the sum of reciprocal squares evaluates to pi squared over six", "kind": "paraphrase", "chapter": "math.series", "source": "model-written", "split": "heldout"}
+- {"id": "q772", "text": "combining a sine and a cosine factor into a sum of sines", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "heldout"}
+- {"id": "q773", "text": "sine of three times an angle in terms of the sine itself", "kind": "paraphrase", "chapter": "math.trigonometry", "source": "model-written", "split": "dev"}
+- {"id": "q774", "text": "the probability that something happens in a collection of rare events is no more than the sum", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q775", "text": "when running many hypothesis tests, how to keep the overall false alarm rate down", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q776", "text": "variance of a weighted sum of correlated variables", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q777", "text": "energy carried by light per unit area per unit time", "kind": "paraphrase", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q778", "text": "heat radiated by a hot object grows with the fourth power of temperature", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q779", "text": "an object swinging back and forth under gravity", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q780", "text": "mass on a spring oscillation rate", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q781", "text": "an unbiased estimator with smallest variance among linear ones", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q782", "text": "check whether each group has the same spread", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q783", "text": "test whether two categorical variables are associated", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q784", "text": "compare observed and expected counts", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "heldout"}
+- {"id": "q785", "text": "fitting a line through points while penalising large weights", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q786", "text": "squashing function mapping real numbers into zero to one", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q787", "text": "probabilities from scores that sum to one", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q788", "text": "how many independent numbers define a conditional distribution table", "kind": "paraphrase", "chapter": "math.probability", "source": "model-written", "split": "dev"}
+- {"id": "q789", "text": "an electron and a positron annihilating, how much energy is released", "kind": "paraphrase", "chapter": "physics.relativity", "source": "model-written", "split": "dev"}
+- {"id": "q790", "text": "momentum of a particle and its associated wave", "kind": "paraphrase", "chapter": "physics.quantum", "source": "model-written", "split": "heldout"}
+- {"id": "q791", "text": "the product of the spreads of position and momentum cannot be small", "kind": "paraphrase", "chapter": "physics.quantum", "source": "model-written", "split": "dev"}
+- {"id": "q792", "text": "a magnetic field that curls around a changing electric one", "kind": "paraphrase", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q793", "text": "a changing magnetic flux creates an electric field", "kind": "paraphrase", "chapter": "physics.electromagnetism", "source": "model-written", "split": "dev"}
+- {"id": "q794", "text": "potentials are not unique, which transformations leave the fields unchanged", "kind": "paraphrase", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q795", "text": "what a conducting rod does when whirled in a magnetic field", "kind": "paraphrase", "chapter": "physics.electromagnetism", "source": "model-written", "split": "heldout"}
+- {"id": "q796", "text": "stationary values of an action integral give equations of motion", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q797", "text": "conserved quantity linked to translation in time", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q798", "text": "momentum is constant when the coordinate does not appear", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q799", "text": "equations you cannot solve in radicals beyond degree four", "kind": "paraphrase", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q800", "text": "iterating tangent lines to find a root", "kind": "paraphrase", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q801", "text": "invert a matrix cheaply after a small change", "kind": "paraphrase", "chapter": "math.methods", "source": "model-written", "split": "dev"}
+- {"id": "q802", "text": "covariance of the observed variables in a latent factor model", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q803", "text": "distance between two bell curves in information terms", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "heldout"}
+- {"id": "q804", "text": "prior counts that avoid zero probabilities in word frequencies", "kind": "paraphrase", "chapter": "math.machine_learning", "source": "model-written", "split": "dev"}
+- {"id": "q805", "text": "the number of ways to arrange spins with a given total energy", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q806", "text": "average number of particles in a quantum state at a given chemical potential", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q807", "text": "how energy is shared among the degrees of freedom of a classical system", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "dev"}
+- {"id": "q808", "text": "spread of the energy in thermal equilibrium", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q809", "text": "volume dependence of the pressure when heat cannot flow", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q810", "text": "difference between heat capacity at constant pressure and constant volume", "kind": "paraphrase", "chapter": "physics.thermodynamics", "source": "model-written", "split": "heldout"}
+- {"id": "q811", "text": "liquid climbing up a narrow tube", "kind": "paraphrase", "chapter": "physics.fluids", "source": "model-written", "split": "dev"}
+- {"id": "q812", "text": "a function that jumps from zero to one and its derivative", "kind": "paraphrase", "chapter": "math.distributions", "source": "model-written", "split": "dev"}
+- {"id": "q813", "text": "a spike at the origin that integrates to one", "kind": "paraphrase", "chapter": "math.distributions", "source": "model-written", "split": "heldout"}
+- {"id": "q814", "text": "a circle defined by distances to two fixed points in a constant ratio", "kind": "paraphrase", "chapter": "math.plane_geometry", "source": "model-written", "split": "heldout"}
+- {"id": "q815", "text": "the path that makes a bead fall fastest", "kind": "paraphrase", "chapter": "physics.mechanics", "source": "model-written", "split": "dev"}
+- {"id": "q816", "text": "derivative of a determinant of an evolution operator", "kind": "paraphrase", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q817", "text": "dimension check on both sides of a physics formula", "kind": "paraphrase", "chapter": "physics.methods", "source": "model-written", "split": "heldout"}
+- {"id": "q818", "text": "reduce the number of variables to dimensionless combinations", "kind": "paraphrase", "chapter": "physics.methods", "source": "model-written", "split": "dev"}

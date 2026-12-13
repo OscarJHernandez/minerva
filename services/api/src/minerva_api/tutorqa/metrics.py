@@ -13,13 +13,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from statistics import median
 from typing import Any
+
+from minerva_knowledge.evalstats import sign_test as sign_test
+from minerva_knowledge.evalstats import wilson as wilson
 
 from .actors import Verdict
 from .session import Session, counters, deterministic_categories
@@ -117,17 +119,6 @@ def score(session: Session, verdict: Verdict | None) -> SessionScore:
         summary=verdict.summary if verdict else "",
         fix_suggestion=verdict.fix_suggestion if verdict else "",
     )
-
-
-def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """Wilson score interval for a proportion (0, 0 when n is 0)."""
-    if n == 0:
-        return (0.0, 0.0)
-    p = successes / n
-    denom = 1 + z * z / n
-    centre = (p + z * z / (2 * n)) / denom
-    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
-    return (max(0.0, centre - half), min(1.0, centre + half))
 
 
 @dataclass
@@ -258,16 +249,6 @@ class Comparison:
     lost: int  # solved before, not now
     p_value: float  # exact two-sided sign test on the discordant pairs
     verdict: str  # "better", "worse" or "within noise"
-
-
-def sign_test(gained: int, lost: int) -> float:
-    """Two-sided exact binomial (McNemar) p-value for discordant pairs."""
-    n = gained + lost
-    if n == 0:
-        return 1.0
-    k = min(gained, lost)
-    tail: float = sum(math.comb(n, i) for i in range(k + 1)) / float(2**n)
-    return min(1.0, 2 * tail)
 
 
 def compare_runs(current: dict[str, Any], previous: dict[str, Any]) -> Comparison:

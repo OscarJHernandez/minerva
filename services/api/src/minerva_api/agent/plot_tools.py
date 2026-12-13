@@ -17,9 +17,10 @@ import uuid
 from collections.abc import Sequence
 from typing import Any, Literal
 
-from minerva_engine import PlotCurveIn, PlotInput, PlotResult, PlotWindow
+from minerva_engine import PlotContourIn, PlotCurveIn, PlotInput, PlotResult, PlotWindow
 from minerva_engine.claims import mentions_name
-from pydantic import BaseModel, Field, field_validator
+from minerva_engine.plot import ContourWindow
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .choice import delegation_active, numbers_in
 from .events import Card
@@ -38,6 +39,12 @@ _ASK = {
     "not_numeric": "Ask the user for the value of each symbol the message names; do not choose one",
     "parameter_missing": "Ask the user for the missing parameter; do not choose one",
     "parameter_invalid": "Tell the user which parameter is invalid and ask for another; do not repair it",
+    "probability_missing": "Ask the user which probabilities the contours should enclose (for example 0.5 "
+    "and 0.9); do not choose them",
+    "probability_invalid": "Tell the user a probability must be strictly between 0 and 1 and ask again",
+    "not_symmetric": "Tell the user a covariance matrix is symmetric: entries (1, 2) and (2, 1) differ",
+    "not_positive_definite": "Tell the user the covariance matrix is not positive definite and ask for another",
+    "singular_covariance": "Tell the user the covariance matrix is singular (no density) and ask for another",
 }
 
 
@@ -109,14 +116,74 @@ class PlotCurveArgs(BaseModel):
         return value
 
 
+class PlotContourWindowArgs(BaseModel):
+    x: PlotWindowArgs
+    y: PlotWindowArgs
+
+
+class PlotContourArgs(BaseModel):
+    """Contours of a bivariate Normal distribution with numeric mean and covariance."""
+
+    mean: list[str] = Field(
+        min_length=2,
+        max_length=2,
+        description='The mean (two numbers) the USER gave, e.g. ["0", "1"].',
+    )
+    covariance: list[list[str]] = Field(
+        min_length=2,
+        max_length=2,
+        description='The 2 x 2 covariance matrix (numbers the USER gave), e.g. [["2", "1"], ["1", "2"]]. '
+        "Symmetric and positive definite; never symmetrise or repair it.",
+    )
+    probabilities: list[str] = Field(
+        default_factory=list,
+        max_length=6,
+        description="The probabilities the contours enclose, ONLY as the USER named them (0.5, 0.9). No default: "
+        "if the user named none, ask which ones. Each strictly between 0 and 1, at most 6.",
+    )
+    window: PlotContourWindowArgs | None = Field(
+        default=None,
+        description="x and y ranges, only as the USER gave them. May be omitted: Minerva then chooses a box "
+        "that holds the largest contour and says so.",
+    )
+    assumptions: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
+
+    @field_validator("mean", "probabilities", mode="before")
+    @classmethod
+    def _list_numbers_as_text(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return [_text(v) for v in value]
+        return value
+
+    @field_validator("covariance", mode="before")
+    @classmethod
+    def _matrix_numbers_as_text(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return [[_text(v) for v in row] if isinstance(row, list) else row for row in value]
+        return value
+
+
 class PlotArgs(BaseModel):
     """Arguments of `plot`. Everything the user did not give stays empty."""
 
     curves: list[PlotCurveArgs] = Field(
-        min_length=1,
+        default_factory=list,
         max_length=4,
-        description="One to four curves, each an expression or a family.",
+        description="One to four curves, each an expression or a family (omit when sending `contour`).",
     )
+    contour: PlotContourArgs | None = Field(
+        default=None,
+        description="Instead of curves: contours (ellipses of equal density) of a BIVARIATE NORMAL with a "
+        "numeric mean and covariance, enclosing the probabilities the user names, drawn over a heatmap of "
+        "the density. Use it for 'plot / draw the contours of a bivariate normal'.",
+    )
+
+    @model_validator(mode="after")
+    def _curves_or_contour(self) -> PlotArgs:
+        if bool(self.curves) == (self.contour is not None):
+            raise ValueError("send either `curves` or one `contour`, not both and not neither")
+        return self
+
     window: PlotWindowArgs | None = Field(
         default=None,
         description="The interval to draw, ONLY as the USER gave it. REQUIRED for an expression: if the user "
@@ -142,6 +209,27 @@ def _in_words(entry: str, texts: list[str]) -> bool:
     return any(pattern.search(t) for t in texts)
 
 
+def _contour_entries(contour: PlotContourArgs | None) -> list[str]:
+    if contour is None:
+        return []
+    window = (
+        [
+            contour.window.x.lower,
+            contour.window.x.upper,
+            contour.window.y.lower,
+            contour.window.y.upper,
+        ]
+        if contour.window
+        else []
+    )
+    return [
+        *contour.mean,
+        *(v for row in contour.covariance for v in row),
+        *contour.probabilities,
+        *window,
+    ]
+
+
 def provenance(args: PlotArgs, ctx: ToolContext) -> tuple[str, list[str]]:
     """`user`, `assistant` or `assistant_delegated`, and the window ends and parameters that no message of
     the user wrote. Outside a chat turn (`user_messages is None`) the values are the caller's own."""
@@ -151,6 +239,7 @@ def provenance(args: PlotArgs, ctx: ToolContext) -> tuple[str, list[str]]:
     entries = [
         *((args.window.lower, args.window.upper) if args.window else ()),
         *(v for c in args.curves for v in c.parameters.values()),
+        *_contour_entries(args.contour),
     ]
     if delegation_active(messages):
         return "assistant_delegated", entries
@@ -208,6 +297,28 @@ def _curve_lines(index: int, curve: Any) -> list[str]:
     return lines
 
 
+def _contour_lines(result: PlotResult) -> list[str]:
+    lines: list[str] = []
+    for contour in result.contours:
+        major, minor = contour.axes
+        lines.append(
+            f"contour p={contour.probability_text}: encloses probability {_g(contour.probability)} "
+            f"(Q = c = {_g(contour.c)}), density level {_g(contour.level)}; half-lengths "
+            f"{_g(major.half_length)} along ({_g(major.direction[0])}, {_g(major.direction[1])}) and "
+            f"{_g(minor.half_length)} along ({_g(minor.direction[0])}, {_g(minor.direction[1])})"
+        )
+    view = result.contour_view
+    if view is not None:
+        lines.append(
+            f"window x in [{_g(view.x_lower)}, {_g(view.x_upper)}], y in [{_g(view.y_lower)}, "
+            f"{_g(view.y_upper)}]"
+            + ("; chosen by Minerva, not by the user" if view.window_chosen_by_engine else "")
+        )
+        lines.append("checks passed: " + ", ".join(c.kind.replace("_", " ") for c in view.checks))
+    lines.append("a plot shows samples; the contours are checked against the exact ellipse")
+    return lines
+
+
 def run_plot(args: PlotArgs, ctx: ToolContext) -> ToolOutput:
     declared = sorted(
         n
@@ -223,9 +334,23 @@ def run_plot(args: PlotArgs, ctx: ToolContext) -> ToolOutput:
             "supported; do not plot it.",
             "unsupported",
         )
+    contour = (
+        PlotContourIn(
+            mean=args.contour.mean,
+            covariance=args.contour.covariance,
+            probabilities=args.contour.probabilities,
+            window=ContourWindow(**args.contour.window.model_dump())
+            if args.contour.window
+            else None,
+            assumptions=args.contour.assumptions,
+        )
+        if args.contour
+        else None
+    )
     request = PlotInput(
         curves=[PlotCurveIn(**c.model_dump()) for c in args.curves],
         window=PlotWindow(**args.window.model_dump()) if args.window else None,
+        contour=contour,
         assumptions=args.assumptions,
     )
     result: PlotResult = ctx.engine.plot(request)
@@ -245,9 +370,13 @@ def run_plot(args: PlotArgs, ctx: ToolContext) -> ToolOutput:
     status = result.status.value
     lines: list[str] = []
     if status == "ok":
-        head = f"status=ok; curves={len(result.curves)}"
-        for i, curve in enumerate(result.curves, 1):
-            lines.extend(_curve_lines(i, curve))
+        if result.contours:
+            head = f"status=ok; contours={len(result.contours)}"
+            lines.extend(_contour_lines(result))
+        else:
+            head = f"status=ok; curves={len(result.curves)}"
+            for i, curve in enumerate(result.curves, 1):
+                lines.extend(_curve_lines(i, curve))
         lines.append(
             NOT_A_PROOF
             + ". Describe only what the picture and these numbers show; no formula of a plot is verified"

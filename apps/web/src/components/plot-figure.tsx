@@ -1,10 +1,19 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { CopyMath as Formula } from "@/components/copyable-math";
 import type { ExcludedReason, PlotCurve, PlotResult } from "@/lib/plot-types";
-import { curvePoints, downloadText, formatValue, plotCsv, serializeSvg } from "@/lib/plot-export";
+import {
+  curvePoints,
+  downloadPng,
+  downloadText,
+  formatProbability,
+  formatValue,
+  plotCsv,
+  serializeSvg,
+} from "@/lib/plot-export";
 import { plotView } from "@/lib/plot-view";
+import { ContourFigure } from "./contour-figure";
 import { LinePlot, seriesColor, type PlotSeries } from "./chat/line-plot";
 
 /** The first rows of each curve in the accessible table (the CSV has all of them). */
@@ -41,16 +50,13 @@ function uniqueNames(curves: PlotCurve[]): string[] {
  * point as an open circle on the axis) and listed with its reason; a window Minerva chose says so and says
  * how much probability lies outside it; and the picture is never called a proof.
  */
-/** A small probability with two significant digits: 1e-6, 1.4e-6, 0.012 (never 1.0000e-6). */
-function formatProbability(p: number): string {
-  if (!Number.isFinite(p)) return "";
-  if (p === 0) return "0";
-  return p < 1e-3 ? Number(p.toPrecision(2)).toExponential() : String(Number(p.toPrecision(2)));
-}
-
 export function PlotFigure({ result }: { result: PlotResult }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const [pngFailed, setPngFailed] = useState(false);
   const curves = result.curves;
+  if (result.contour_view && (result.contours ?? []).length > 0) {
+    return <ContourFigure result={result} />;
+  }
   if (curves.length === 0) return null;
   const names = uniqueNames(curves);
   const view = plotView(curves);
@@ -59,6 +65,7 @@ export function PlotFigure({ result }: { result: PlotResult }) {
     x: [],
     y: [],
     segments: c.kind === "mass" ? [] : c.segments,
+    hover: curvePoints(c),
   }));
   const gaps = curves.flatMap((c, i) => c.excluded.map((e) => ({ ...e, curve: names[i] ?? "" })));
   const chosen = curves.filter((c) => c.window_chosen_by_engine);
@@ -76,6 +83,7 @@ export function PlotFigure({ result }: { result: PlotResult }) {
         xDomain={view.xDomain}
         yDomain={view.yDomain}
         svgRef={svgRef}
+        interactive
         overlay={(g) => (
           <g data-testid="plot-marks">
             {curves.map((c, i) =>
@@ -232,7 +240,23 @@ export function PlotFigure({ result }: { result: PlotResult }) {
         >
           Download SVG
         </button>
+        <button
+          type="button"
+          className="rounded border border-rule bg-raised px-3 py-1.5 text-sm hover:bg-sunk"
+          onClick={() => {
+            if (svgRef.current) {
+              void downloadPng("minerva-plot.png", svgRef.current).then((ok) => setPngFailed(!ok));
+            }
+          }}
+        >
+          Download PNG
+        </button>
       </div>
+      {pngFailed && (
+        <p className="mt-1 text-xs text-bad" role="status">
+          This browser could not make a PNG; the SVG and CSV downloads still work.
+        </p>
+      )}
 
       <details className="mt-3 text-sm" data-testid="plot-data">
         <summary className="cursor-pointer">Data table (the samples behind the drawing)</summary>

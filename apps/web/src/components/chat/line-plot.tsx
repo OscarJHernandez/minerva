@@ -1,6 +1,18 @@
 /** A small dependency-free SVG line chart: several series, axes with round ticks, a legend. */
 
-import { useId, type ReactNode, type Ref } from "react";
+import {
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { ZoomControls } from "@/components/plot-controls";
+import { formatValue } from "@/lib/plot-export";
+import { nearestByX, orderedDomain, panDomain, scaleDomain, stops } from "@/lib/plot-viewport";
 
 export interface PlotSeries {
   label: string;
@@ -12,6 +24,8 @@ export interface PlotSeries {
    * them instead of `x` and `y`, which stay as the series' own data (use `[]`).
    */
   segments?: ReadonlyArray<ReadonlyArray<readonly [number, number]>>;
+  /** The samples hover reads values from (a mass function's points, or the curve's samples). */
+  hover?: ReadonlyArray<readonly [number, number]>;
 }
 
 const W = 520;
@@ -84,6 +98,7 @@ export function LinePlot({
   yDomain,
   overlay,
   svgRef,
+  interactive = false,
 }: {
   series: PlotSeries[];
   xLabel: string;
@@ -103,9 +118,16 @@ export function LinePlot({
   overlay?: (g: PlotGeometry) => ReactNode;
   /** The chart's `<svg>`, for exporting it. */
   svgRef?: Ref<SVGSVGElement>;
+  /** Zoom, reset and hover values (needs `hover` samples on the series). */
+  interactive?: boolean;
 }) {
   const clipId = useId();
-  const [x0, x1] =
+  const innerRef = useRef<SVGSVGElement | null>(null);
+  useImperativeHandle(svgRef, () => innerRef.current as SVGSVGElement);
+  const [zoom, setZoom] = useState<{ x: [number, number]; y: [number, number] } | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [drag, setDrag] = useState<{ a: [number, number]; b: [number, number] } | null>(null);
+  const [bx0, bx1] =
     xDomain ??
     extent(
       series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[0])) : s.x)),
@@ -113,26 +135,122 @@ export function LinePlot({
   const [lo, hi] = extent(
     series.flatMap((s) => (s.segments ? s.segments.flatMap((g) => g.map((p) => p[1])) : s.y)),
   );
-  const y0 = yDomain ? yDomain[0] : (yFloor ?? lo);
-  const y1 = yDomain ? yDomain[1] : yFloor === undefined ? hi : hi > yFloor ? hi : yFloor + 1;
+  const by0 = yDomain ? yDomain[0] : (yFloor ?? lo);
+  const by1 = yDomain ? yDomain[1] : yFloor === undefined ? hi : hi > yFloor ? hi : yFloor + 1;
+  const [x0, x1] = zoom ? zoom.x : [bx0, bx1];
+  const [y0, y1] = zoom ? zoom.y : [by0, by1];
+  const clipped = Boolean(yDomain) || zoom !== null;
+  const samples = series.map((s) => s.hover ?? []);
+  const keyStops = stops(samples);
+  const readout =
+    cursor === null
+      ? null
+      : series.map((s, i) => {
+          const p = nearestByX(samples[i] ?? [], cursor);
+          const span = x1 - x0;
+          const near = p !== null && Math.abs(p[0] - cursor) <= span * 0.02;
+          return { label: s.label, x: p?.[0], y: p?.[1], near, i };
+        });
+  const baseX: [number, number] = [bx0, bx1];
+  const baseY: [number, number] = [by0, by1];
+  const view = () => ({ x: [x0, x1] as [number, number], y: [y0, y1] as [number, number] });
+  const zoomBy = (f: number) => {
+    const v = view();
+    setZoom({ x: scaleDomain(v.x, f), y: scaleDomain(v.y, f) });
+  };
+  const toData = (e: PointerEvent<SVGSVGElement>): [number, number] | null => {
+    const el = innerRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    const sx = ((e.clientX - r.left) / r.width) * W;
+    const sy = ((e.clientY - r.top) / r.height) * H;
+    const cx = Math.min(Math.max(sx, M.l), W - M.r);
+    const cy = Math.min(Math.max(sy, M.t), H - M.b);
+    return [
+      x0 + ((cx - M.l) / (W - M.l - M.r)) * (x1 - x0),
+      y0 + ((H - M.b - cy) / (H - M.t - M.b)) * (y1 - y0),
+    ];
+  };
+  const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (!interactive) return;
+    const k = e.key;
+    if (k === "+" || k === "=") zoomBy(0.5);
+    else if (k === "-" || k === "_") zoomBy(2);
+    else if (k === "0" || k === "Escape") {
+      setZoom(null);
+      setCursor(null);
+    } else if ((k === "ArrowLeft" || k === "ArrowRight") && keyStops.length > 0) {
+      const dir = k === "ArrowRight" ? 1 : -1;
+      const at = cursor ?? (dir > 0 ? x0 - 1e-300 : x1 + 1e-300);
+      const visible = keyStops.filter((v) => v >= x0 && v <= x1);
+      const next =
+        dir > 0 ? visible.find((v) => v > at) : [...visible].reverse().find((v) => v < at);
+      setCursor(next ?? (dir > 0 ? visible[visible.length - 1] : visible[0]) ?? null);
+    } else if (k === "ArrowUp" || k === "ArrowDown") {
+      if (!zoom) return;
+      setZoom({ x: zoom.x, y: panDomain(zoom.y, k === "ArrowUp" ? 0.2 : -0.2) });
+    } else return;
+    e.preventDefault();
+  };
   const px = (x: number) => M.l + ((x - x0) / (x1 - x0)) * (W - M.l - M.r);
   const py = (y: number) => H - M.b - ((y - y0) / (y1 - y0)) * (H - M.t - M.b);
   const xt = niceTicks(x0, x1);
+  const cursorX = cursor !== null && cursor >= x0 && cursor <= x1 ? cursor : null;
   const yt = niceTicks(y0, y1);
 
   return (
     <figure className="mt-2">
-      <div className="overflow-x-auto">
+      <div className="max-w-[640px] overflow-x-auto rounded has-[svg:focus-visible]:outline-2 has-[svg:focus-visible]:-outline-offset-2 has-[svg:focus-visible]:outline-accent">
         <svg
-          ref={svgRef}
+          ref={innerRef}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label={label}
-          className="w-full text-muted"
+          className="w-full text-muted outline-none"
           style={{ minWidth: 380, maxWidth: 640 }}
+          tabIndex={interactive ? 0 : undefined}
+          onKeyDown={onKey}
+          onPointerMove={
+            interactive
+              ? (e) => {
+                  const d = toData(e);
+                  if (!d) return;
+                  if (drag) setDrag({ a: drag.a, b: d });
+                  else setCursor(d[0]);
+                }
+              : undefined
+          }
+          onPointerDown={
+            interactive
+              ? (e) => {
+                  const d = toData(e);
+                  if (!d) return;
+                  setCursor(d[0]);
+                  if (e.pointerType === "mouse") {
+                    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+                    setDrag({ a: d, b: d });
+                  }
+                }
+              : undefined
+          }
+          onPointerUp={
+            interactive
+              ? () => {
+                  if (drag) {
+                    const bx = orderedDomain(drag.a[0], drag.b[0], (x1 - x0) * 0.02);
+                    const by = orderedDomain(drag.a[1], drag.b[1], (y1 - y0) * 0.02);
+                    if (bx && by) setZoom({ x: bx, y: by });
+                    setDrag(null);
+                  }
+                }
+              : undefined
+          }
+          onPointerLeave={interactive ? () => setDrag(null) : undefined}
+          data-testid={interactive ? "plot-svg" : undefined}
         >
           <title>{label}</title>
-          {yDomain && (
+          {clipped && (
             <clipPath id={clipId}>
               <rect x={M.l} y={M.t} width={W - M.l - M.r} height={H - M.t - M.b} />
             </clipPath>
@@ -180,7 +298,7 @@ export function LinePlot({
           >
             {yLabel}
           </text>
-          <g clipPath={yDomain ? `url(#${clipId})` : undefined}>
+          <g clipPath={clipped ? `url(#${clipId})` : undefined}>
             {series.map((s, i) => {
               if (s.segments) {
                 // Each run is its own path; a non-finite value splits a run instead of being joined across,
@@ -248,6 +366,44 @@ export function LinePlot({
               );
             })}
           </g>
+          {cursorX !== null && (
+            <line
+              data-testid="plot-cursor"
+              x1={px(cursorX)}
+              x2={px(cursorX)}
+              y1={M.t}
+              y2={H - M.b}
+              stroke="var(--accent)"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+            />
+          )}
+          {readout?.map((r) =>
+            r.near && r.x !== undefined && r.y !== undefined && cursorX !== null ? (
+              <circle
+                key={r.i}
+                data-testid="plot-cursor-dot"
+                cx={px(r.x)}
+                cy={py(r.y)}
+                r={4}
+                fill={seriesColor(r.i)}
+                stroke="var(--paper-raised)"
+                strokeWidth={1.5}
+              />
+            ) : null,
+          )}
+          {drag && (
+            <rect
+              data-testid="zoom-box"
+              x={px(Math.min(drag.a[0], drag.b[0]))}
+              y={py(Math.max(drag.a[1], drag.b[1]))}
+              width={Math.abs(px(drag.b[0]) - px(drag.a[0]))}
+              height={Math.abs(py(drag.b[1]) - py(drag.a[1]))}
+              fill="var(--accent)"
+              fillOpacity={0.12}
+              stroke="var(--accent)"
+            />
+          )}
           {overlay?.({
             px,
             py,
@@ -278,6 +434,33 @@ export function LinePlot({
           </span>
         ))}
       </figcaption>
+      {interactive && (
+        <>
+          <ZoomControls
+            onIn={() => zoomBy(0.5)}
+            onOut={() => zoomBy(2)}
+            onReset={() => setZoom(null)}
+            zoomed={
+              zoom !== null &&
+              (zoom.x[0] !== baseX[0] ||
+                zoom.x[1] !== baseX[1] ||
+                zoom.y[0] !== baseY[0] ||
+                zoom.y[1] !== baseY[1])
+            }
+          />
+          <p className="mt-1 min-h-5 text-xs" aria-live="polite" data-testid="plot-readout">
+            {readout === null
+              ? "Hover, tap or focus the plot and use the arrow keys to read values."
+              : readout
+                  .map((r) =>
+                    r.near && r.x !== undefined && r.y !== undefined
+                      ? `${r.label}: ${xLabel} = ${formatValue(r.x)}, ${yLabel} = ${formatValue(r.y)}`
+                      : `${r.label}: no sample near ${xLabel} = ${formatValue(cursor ?? 0)}`,
+                  )
+                  .join(" · ")}
+          </p>
+        </>
+      )}
     </figure>
   );
 }

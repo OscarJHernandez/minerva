@@ -76,7 +76,11 @@ remaining words (one word: one; two: both, or one in the title, keywords or tags
 matched on structural features are exempt (identity retrieval). "No entry matched" is a real answer: the handbook
 may not cover the question, and the model says so instead of retrying with synonyms. Questions that once found
 nothing are cases in `data/benchmark/search_cases.yaml` (entry and worst rank, run by `benchmark` and the tests):
-a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query.
+a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query. Retrieval
+quality is measured by `retrieval-benchmark` ([docs/retrieval-benchmark.md](docs/retrieval-benchmark.md): 800+ model-written
+queries with graded judgements, dev and held-out, abstention on queries the handbook does not cover). Dense and hybrid
+search (`dense.py`, `MINERVA_EMBED_MODEL`, off by default) sits behind the same `Retriever` protocol: it never answers
+a structural query, keeps the lexical refusals and falls back to FTS5 on any embedder failure. Tune only on `dev`. The answer level (does a reply use, ignore or misattribute what was retrieved; closed rules, no model judge, ids and counts only) is `--suite grounding` with `scripts/eval_models.py --retriever fts5|hybrid-hashing|hybrid-embed`, and its offline version with a scripted stand-in model is `scripts/eval_grounding_offline.py` (docs/retrieval-benchmark.md, "Answer level").
 
 ## Commands
 
@@ -100,6 +104,8 @@ uv run python -m minerva_engine.geometry.benchmark [--check] # geometry corpus, 
 uv run python -m minerva_engine.statmech.benchmark [--check]       # statistical mechanics against closed forms, with refusals that must carry a named reason; docs/statmech-benchmark.md + docs/benchmarks/statmech.json (CI fails on a wrong answer or a lost refusal; `make statmech-benchmark`)
 uv run python -m minerva_engine.reference_benchmark [--check]      # problems whose answers come from outside Minerva (mpmath.expm, regularised deltas, quarter-period quadrature, plain arithmetic); docs/reference-benchmark.md + docs/benchmarks/reference.json; CI fails on a wrong answer or a lost one
 uv run python -m minerva_engine.vector.benchmark [--check]  # vector calculus corpus (textbook references, refusals); writes docs/benchmarks/vector.json + docs/vector-benchmark.md (--check: deterministic part only)
+uv run python -m minerva_knowledge retrieval-benchmark [--check|--write|--calibrate|--embed-url URL --embed-model NAME]   # recall, MRR, nDCG, abstention, latency with intervals; docs/benchmarks/retrieval.json + .md (--check recomputes the deterministic part, ~40 s)
+uv run python scripts/eval_grounding_offline.py [--check|--write]   # grounding suite with a scripted stand-in model, fts5 against hybrid-hashing; docs/benchmarks/grounding-offline.{json,md} (CI `--check`)
 uv run python -m minerva_knowledge benchmark --only distributions [--json out.json] [--compare docs/benchmarks/distributions.json]
 uv run python -m minerva_engine.variational.benchmark [--check]  # 21 closed-form cases; docs/variational-benchmark.md + docs/benchmarks/variational.json
 uv run python -m minerva_engine.approx.benchmark [--check]       # 20 cases with answers from outside Minerva (Bessel, Hurwitz zeta, OEIS, Stirling); docs/approximation-benchmark.md + docs/benchmarks/approximation.json (`make bench-approximation`)
@@ -115,6 +121,7 @@ uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a --s
 uv run python scripts/bench_invariants.py check|run|compare|sweep|promote   # generated-Hamiltonian discovery benchmarks (docs/conserved-quantities.md)
 uv run python scripts/eval_models.py --matrix a.json b.json [--out M.md]   # one table across saved reports: model, digest, thinking, reply budget, GPU share, the chat latency ceiling and the written decision rule (docs/reliability/model-comparison.md); runs nothing
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)
+# evaluation statistics (intervals, paired comparison, power): `minerva_knowledge.evalstats`, used by `--compare`; docs/reliability/statistics.md
 uv run python scripts/eval_corruptions.py [--check|--full|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
 uv run python scripts/agent_health.py api.log [--baseline earlier.log] [--feedback] > /tmp/health.html  # private aggregate report, optional ratings from configured database
 uv run python scripts/bench_chat_history.py --turns 100 --repeat 5  # scripted full and compact conversation GETs in memory
@@ -320,6 +327,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
   "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
   (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
+- Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
   only the `code` is logged (`reason_code`, vocabulary `tracing.REASON_CODES`). Symbols and suggestions are the user's
@@ -1657,6 +1665,13 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `sampled` (never `verified`, never accepted). The window and numbers are the user's (a missing window is asked); a
   value no user message wrote is labelled "assumed by the assistant". `LinePlot` draws optional segments as separate
   paths; a caller that passes none draws as before.
+  Contours (`plot/contour.py`, `PlotInput.contour`, part 3 of #235): a numeric mean and covariance (read by `stats/mvn.py`'s
+  `_Model`, so the same refusals) and the probabilities the USER names (no default: `probability_missing`; the tool and the
+  card ask). The ellipse enclosing p is Q = c_p = -2 ln(1 - p) at density level (1 - p)/(2 pi sqrt(det S)), axes
+  sqrt(c_p lambda_i). It is shown only if three checks independent of the eigen-decomposition pass (vertices have Q = c_p to
+  1e-9 by NumPy's inverse; the enclosed probability by quadrature over the periodic spline through the vertices agrees with
+  p to 1e-7; the grid equals SciPy's density and peaks at the smallest-Q cell), else `not_verified` and nothing is drawn.
+  Do not replace the spline by chords (1e-5 off) or loosen the tolerances; wrong twins are in `test_plot_contours.py`.
 - Statistical mechanics (`statmech/`, tool `statistical_mechanics`, endpoint `POST /v1/compute/statmech`, docs
   `docs/statistical-mechanics.md`) builds a canonical partition function and derives every thermodynamic quantity by
   one generic route: differentiate ln Z with the other state variables held fixed. Do not add a per-system or
