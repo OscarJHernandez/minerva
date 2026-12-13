@@ -21,6 +21,18 @@ export const PLOT_REASON_TEXT: Record<PlotReason, string> = {
   parameter_missing:
     "A parameter of the family has no value. Give it; Minerva does not choose one.",
   too_many_curves: "Too many curves in one plot.",
+  too_many_contours: "At most 6 contours at once.",
+  probability_missing:
+    "Contours enclose probabilities you choose, for example 0.5 and 0.9. Give them; Minerva has no default.",
+  probability_invalid: "A probability must be strictly between 0 and 1, and each listed once.",
+  dimension_unsupported: "Contours are drawn for a Normal distribution of two components only.",
+  not_symmetric:
+    "The covariance matrix is not symmetric, so it is not a covariance. Minerva does not symmetrise it for you.",
+  not_positive_definite:
+    "The covariance matrix is not positive definite, so it describes no Normal distribution.",
+  singular_covariance:
+    "The covariance matrix is singular (or too close to it to check), so there are no contours to draw.",
+  verification_failed: "The contours did not pass their independent checks, so none is shown.",
   nothing_to_plot: "There is nothing to draw in this window.",
   resource_limit: "The computation reached a resource limit.",
 };
@@ -43,6 +55,7 @@ export function PlotCard({
 }) {
   const run = useMotionRunner()?.plot;
   const first = result.curves[0];
+  const isContour = request?.contour != null || (result.contours ?? []).length > 0;
   // Empty, with the current window as a placeholder: a redraw sends only what the user typed, so an engine
   // window (and its measured tail) or an assistant's window is never passed off as the user's.
   const [lower, setLower] = useState("");
@@ -105,7 +118,7 @@ export function PlotCard({
 
       {shown && <PlotFigure result={result} />}
 
-      {run && request && (
+      {run && request && !isContour && (
         <form onSubmit={submit} className="mt-4 flex flex-wrap items-end gap-3" aria-label="Window">
           <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
             {chosen ? "Lower end (chosen by Minerva)" : "Lower end"}

@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { MotionRunnerProvider } from "./motion-runner";
 import type { Card, MvnReason, MvnResult } from "@/lib/chat-types";
 import { CardView } from "./card-view";
 import { MVN_REASON_TEXT, MvnCard } from "./mvn-card";
@@ -257,5 +258,94 @@ describe("MvnCard", () => {
     render(<CardView card={card} />);
     expect(screen.getByRole("region")).toBeInTheDocument();
     expect(screen.getByTestId("distribution")).toBeInTheDocument();
+  });
+});
+
+describe("MvnCard contours", () => {
+  function mount(result = ok) {
+    const plot = vi.fn().mockResolvedValue(undefined);
+    render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <MvnCard result={result} />
+      </MotionRunnerProvider>,
+    );
+    return plot;
+  }
+
+  it("asks for the probabilities (none prefilled) and posts the numeric model with them", async () => {
+    const plot = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Contours" }));
+    const input = screen.getByPlaceholderText("e.g. 0.5, 0.9") as HTMLInputElement;
+    expect(input.value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Draw contours" }));
+    expect(plot).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/at least one probability/);
+    fireEvent.change(input, { target: { value: "0.5, 0.9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Draw contours" }));
+    expect(plot).toHaveBeenCalledWith({
+      contour: {
+        mean: ["1", "-2"],
+        covariance: [
+          ["4", "1"],
+          ["1", "2"],
+        ],
+        probabilities: ["0.5", "0.9"],
+      },
+    });
+  });
+
+  it("refuses a probability outside (0, 1) without calling the server", () => {
+    const plot = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Contours" }));
+    fireEvent.change(screen.getByPlaceholderText("e.g. 0.5, 0.9"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Draw contours" }));
+    expect(plot).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/strictly between 0 and 1/);
+  });
+
+  it("has no Contours button for a symbolic model", () => {
+    mount({ ...ok, input_mean_text: ["m_1", "m_2"] });
+    expect(screen.queryByRole("button", { name: "Contours" })).not.toBeInTheDocument();
+  });
+});
+
+describe("MvnCard plot of a marginal or conditional", () => {
+  const marginal: MvnResult = {
+    ...ok,
+    action: "marginal",
+    variables: ["x"],
+    mean_text: ["1"],
+    mean_latex: ["1"],
+    covariance_text: [["4"]],
+    covariance_latex: [["4"]],
+  };
+
+  it("plots the verified one-dimensional result as a Normal with its own mean and variance", () => {
+    const plot = vi.fn().mockResolvedValue(undefined);
+    render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <MvnCard result={marginal} />
+      </MotionRunnerProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Plot this density" }));
+    expect(plot).toHaveBeenCalledWith({
+      curves: [{ family: "normal", parametrization: "variance", parameters: { mu: "1", v: "4" } }],
+    });
+  });
+
+  it("offers it for neither a symbolic result nor the two-dimensional density", () => {
+    const plot = vi.fn();
+    const { rerender } = render(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <MvnCard result={{ ...marginal, mean_text: ["m"] }} />
+      </MotionRunnerProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Plot this density" })).not.toBeInTheDocument();
+    rerender(
+      <MotionRunnerProvider value={{ run: vi.fn(), plot }}>
+        <MvnCard result={ok} />
+      </MotionRunnerProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Plot this density" })).not.toBeInTheDocument();
   });
 });

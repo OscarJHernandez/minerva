@@ -137,9 +137,9 @@
       {
         "source": "reference",
         "domain": "plot",
-        "problems": 4,
-        "correct": 3,
-        "refused_as_expected": 1,
+        "problems": 6,
+        "correct": 4,
+        "refused_as_expected": 2,
         "false_accepts": 0,
         "incorrect_accepted": 0,
         "false_rejects": 0,
@@ -344,9 +344,9 @@
       }
     ],
     "totals": {
-      "problems": 266,
-      "correct": 151,
-      "refused_as_expected": 111,
+      "problems": 268,
+      "correct": 152,
+      "refused_as_expected": 112,
       "false_accepts": 0,
       "incorrect_accepted": 0,
       "false_rejects": 0,
@@ -356,10 +356,10 @@
     },
     "evidence_of_accepted_reference_results": {
       "symbolic_proof": 8,
-      "numeric_agreement": 63,
+      "numeric_agreement": 64,
       "structural": 9,
       "conditional": 3,
-      "refusal": 36,
+      "refusal": 37,
       "unrecorded": 0
     },
     "counterexamples_by_probe": {
@@ -394,10 +394,10 @@
     }
   },
   "measurements": {
-    "adversarial_total_s": 1.62,
-    "adversarial_median_ms": 13.3,
-    "adversarial_max_ms": 133.9,
+    "adversarial_total_s": 2.32,
+    "adversarial_median_ms": 21.6,
+    "adversarial_max_ms": 210.9,
     "report_wall_s": 4.09,
-    "peak_rss_mb": 218.2
+    "peak_rss_mb": 0.2
   }
 }

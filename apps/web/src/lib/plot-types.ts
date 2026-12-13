@@ -10,6 +10,14 @@ export type PlotReason =
   | "parameter_invalid"
   | "parameter_missing"
   | "too_many_curves"
+  | "too_many_contours"
+  | "probability_missing"
+  | "probability_invalid"
+  | "dimension_unsupported"
+  | "not_symmetric"
+  | "not_positive_definite"
+  | "singular_covariance"
+  | "verification_failed"
   | "nothing_to_plot"
   | "resource_limit";
 
@@ -42,11 +50,59 @@ export interface PlotCurve {
   latex: string;
 }
 
+export interface ContourAxis {
+  direction: [number, number];
+  half_length: number;
+}
+
+/** The ellipse Q = c that encloses `probability`: a closed polyline (last point = first), axes major first. */
+export interface Contour {
+  probability: number;
+  probability_text: string;
+  c: number;
+  level: number;
+  polyline: [number, number][];
+  axes: ContourAxis[];
+}
+
+export interface ContourGrid {
+  x: number[];
+  y: number[];
+  /** values[j][i] is the density at (x[i], y[j]) */
+  values: number[][];
+  max_value: number;
+}
+
+export interface ContourCheck {
+  kind: "vertices" | "enclosed_probability" | "grid";
+  method: string;
+  passed: boolean;
+  worst: number;
+  tolerance: number;
+  note: string;
+}
+
+export interface ContourView {
+  mean: [number, number];
+  covariance: [[number, number], [number, number]];
+  mean_text: string[];
+  covariance_text: string[][];
+  x_lower: number;
+  x_upper: number;
+  y_lower: number;
+  y_upper: number;
+  window_chosen_by_engine: boolean;
+  grid: ContourGrid;
+  checks: ContourCheck[];
+}
+
 export interface PlotResult {
   status: Status;
   reason: PlotReason | null;
   message: string;
   curves: PlotCurve[];
+  contours?: Contour[];
+  contour_view?: ContourView | null;
   duration_ms: number;
 }
 
@@ -68,8 +124,17 @@ export interface PlotCurveArgs {
 }
 
 /** The arguments of the `plot` tool and of `POST /v1/compute/plot` (the window is the user's). */
+export interface PlotContourArgs {
+  mean: string[];
+  covariance: string[][];
+  /** only what the user named: there is no default */
+  probabilities: string[];
+  window?: { x: { lower: string; upper: string }; y: { lower: string; upper: string } } | null;
+}
+
 export interface PlotToolArgs {
-  curves: PlotCurveArgs[];
+  curves?: PlotCurveArgs[];
+  contour?: PlotContourArgs | null;
   window?: { lower: string; upper: string } | null;
   assumptions?: Record<string, string[]>;
 }

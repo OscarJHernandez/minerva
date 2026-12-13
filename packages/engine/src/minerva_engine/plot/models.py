@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..distributions.models import Condition
 from ..models import Status
@@ -18,6 +18,14 @@ PlotReason = Literal[
     "parameter_invalid",
     "parameter_missing",
     "too_many_curves",
+    "too_many_contours",
+    "probability_missing",
+    "probability_invalid",
+    "dimension_unsupported",
+    "not_symmetric",
+    "not_positive_definite",
+    "singular_covariance",
+    "verification_failed",
     "nothing_to_plot",
     "resource_limit",
 ]
@@ -43,13 +51,37 @@ class PlotCurveIn(BaseModel):
     source: Source = "input"
 
 
+class ContourWindow(BaseModel):
+    x: PlotWindow
+    y: PlotWindow
+
+
+class PlotContourIn(BaseModel):
+    """Contours of a bivariate Normal distribution (numbers only): the ellipses that enclose the probabilities
+    the caller names. The probabilities have no default and the window is the engine's only when none is given."""
+
+    mean: list[str] = Field(min_length=1, max_length=8)
+    covariance: list[list[str]] = Field(min_length=1, max_length=8)
+    probabilities: list[str] = Field(default_factory=list, max_length=32)
+    window: ContourWindow | None = None
+    assumptions: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
+
+
 class PlotInput(BaseModel):
     """What to draw and over which interval. A window is required for an expression; for a family the engine
-    proposes one (and reports the probability it leaves out) unless the caller gives it."""
+    proposes one (and reports the probability it leaves out) unless the caller gives it. A request has curves
+    or one `contour`, never both."""
 
-    curves: list[PlotCurveIn] = Field(min_length=1, max_length=8)
+    curves: list[PlotCurveIn] = Field(default_factory=list, max_length=8)
     window: PlotWindow | None = None
+    contour: PlotContourIn | None = None
     assumptions: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
+
+    @model_validator(mode="after")
+    def _curves_or_contour(self) -> PlotInput:
+        if bool(self.curves) == (self.contour is not None):
+            raise ValueError("a plot request has curves or one contour, not both and not neither")
+        return self
 
 
 class Excluded(BaseModel):
@@ -82,9 +114,59 @@ class PlotCurveOut(BaseModel):
     latex: str = ""
 
 
+class ContourAxis(BaseModel):
+    """One axis of an ellipse: a unit eigenvector of the covariance and the half-length sqrt(c lambda)."""
+
+    direction: tuple[float, float]
+    half_length: float
+
+
+class ContourOut(BaseModel):
+    """The ellipse Q(x) = c that encloses probability p: c = -2 ln(1 - p), density level (1 - p) / (2 pi sqrt det)."""
+
+    probability: float
+    probability_text: str
+    c: float
+    level: float
+    polyline: list[tuple[float, float]]  # closed: the last point is the first
+    axes: list[ContourAxis]  # major axis first
+
+
+class ContourGrid(BaseModel):
+    x: list[float]
+    y: list[float]
+    values: list[list[float]]  # values[j][i] is the density at (x[i], y[j])
+    max_value: float
+
+
+class ContourCheck(BaseModel):
+    kind: Literal["vertices", "enclosed_probability", "grid"]
+    method: str
+    passed: bool
+    worst: float = 0.0  # the largest deviation measured, in the unit of the tolerance's comparison
+    tolerance: float = 0.0
+    note: str = ""
+
+
+class ContourView(BaseModel):
+    mean: tuple[float, float]
+    covariance: tuple[tuple[float, float], tuple[float, float]]
+    mean_text: list[str]
+    covariance_text: list[list[str]]
+    x_lower: float
+    x_upper: float
+    y_lower: float
+    y_upper: float
+    window_chosen_by_engine: bool
+    grid: ContourGrid
+    checks: list[ContourCheck]
+
+
 class PlotResult(BaseModel):
     status: Status
     reason: PlotReason | None = None
     message: str = ""
     curves: list[PlotCurveOut] = Field(default_factory=list)
+    contours: list[ContourOut] = Field(default_factory=list)
+    contour_view: ContourView | None = None
     duration_ms: float = 0.0
