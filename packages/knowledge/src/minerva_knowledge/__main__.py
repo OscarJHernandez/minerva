@@ -49,6 +49,73 @@ def _distribution_benchmark(args: list[str]) -> int:
     return 1 if report.failures or regressed else 0
 
 
+def _retrieval_benchmark(args: list[str]) -> int:
+    import json
+    from pathlib import Path
+
+    from . import retrieval_benchmark as rb
+    from .kb import KnowledgeBase
+    from .retrieval_study import calibrate, make_embedder
+
+    kb = KnowledgeBase.load()
+    if "--calibrate" in args:  # searches the fusion settings on the dev split only
+        for label, name, methods in (
+            ("hashing", "hashing", ("rrf", "weighted")),
+            ("lsa", "lsa", ("rrf", "weighted")),
+            ("hashing-weighted", "hashing", ("weighted",)),
+        ):
+            found = calibrate(
+                kb.entries, make_embedder(name, kb.entries), kb.retriever, methods=methods
+            )
+            print(label, json.dumps({k: found[k] for k in ("chosen", "chosen_dev", "lexical_dev")}))
+        return 0
+    url, model = _flag(args, "--embed-url"), _flag(args, "--embed-model")
+    if (
+        url and model
+    ):  # a real embedding model on the operator's Ollama: calibrate on dev, report both splits
+        from .dense import OllamaEmbedder
+
+        study_doc = rb.embedder_study(kb.entries, kb.retriever, OllamaEmbedder(url, model))
+        out = _flag(args, "--json")
+        text = json.dumps(study_doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        if out:
+            Path(out).write_text(text, encoding="utf-8")
+            print(f"wrote {out}")
+        else:
+            print(text)
+        return 0
+    json_path = Path(_flag(args, "--json") or rb.JSON_PATH)
+    md_path = Path(_flag(args, "--md") or rb.MD_PATH)
+    ids = [e.id for e in kb.entries]
+    check = "--check" in args
+    document = rb.encode(rb.build_document(kb, latency=not check), ids)
+    study = json_path.with_name("retrieval_study.json")
+    if study.exists():
+        document["studies"] = json.loads(study.read_text(encoding="utf-8"))
+    if check:
+        committed = json.loads(json_path.read_text(encoding="utf-8"))
+        problems = rb.check_document(committed, document)
+        if md_path.exists() and md_path.read_text(encoding="utf-8") != rb.format_markdown(
+            committed
+        ):
+            problems.append("the Markdown report is not the one the committed JSON makes")
+        for p in problems:
+            print("differs:", p)
+        print(
+            "retrieval benchmark: "
+            + ("OUT OF DATE" if problems else "matches the committed report")
+        )
+        return 1 if problems else 0
+    text = rb.format_markdown(document)
+    if "--write" in args:
+        json_path.write_text(rb.dumps(document), encoding="utf-8")
+        md_path.write_text(text, encoding="utf-8")
+        print(f"wrote {json_path} and {md_path}")
+    else:
+        print(text)
+    return 0
+
+
 def _stat_benchmark(args: list[str]) -> int:
     import json
     from pathlib import Path
@@ -219,6 +286,8 @@ def main(argv: list[str]) -> int:
     command = argv[0] if argv else "verify"
     if command == "benchmark":
         return _benchmark(argv[1:])
+    if command == "retrieval-benchmark":
+        return _retrieval_benchmark(argv[1:])
     if command == "stat-benchmark":
         return _stat_benchmark(argv[1:])
     if command == "matrix-benchmark":
@@ -234,7 +303,7 @@ def main(argv: list[str]) -> int:
             "[--repeat N] [--trace] [--convergence] [--section LABEL] [--out FILE] | "
             "stat-benchmark [--group G] [--json PATH] [--compare BASELINE.json] [--label NAME] | "
             "step-benchmark [--adapter existing|steps] [--repeat N] [--timing] [--write-baseline] | "
-            "generate [--check]",
+            "generate [--check] | retrieval-benchmark [--write|--check|--calibrate] [--json PATH] [--md PATH]",
             file=sys.stderr,
         )
         return 2
