@@ -31,6 +31,9 @@ from .arguments import repair_arguments
 from .budget import estimate_tokens, fit_history, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
+from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
+from .constrained import parse_arguments, recoverable_name, schema_of
+from .constrained import with_notice as constrained_messages
 from .decay_route import decay_close
 from .declarations import declared_in_reply, typed_scalar_names
 from .diagnosis import diagnose
@@ -687,22 +690,27 @@ def _emit_outcome(
 _TOOL_JSON = re.compile(r"^\s*(```(?:json)?)?\s*(\{.*\})\s*(```)?\s*$", re.DOTALL)
 
 
-def looks_like_tool_call(text: str) -> bool:
-    """Did the model write a tool call as prose (`{"name": "simplify", "arguments": {...}}`)?"""
+def prose_tool_name(text: str) -> str | None:
+    """The registered tool a tool call written as prose names (`{"name": "simplify", ...}`), else None."""
     match = _TOOL_JSON.match(text)
     if not match:
-        return False
+        return None
     try:
         data = json.loads(match.group(2))
     except json.JSONDecodeError:
-        return False
+        return None
     if not isinstance(data, dict):
-        return False
+        return None
     name = data.get("name")
     function = data.get("function")
     if name is None and isinstance(function, dict):
         name = function.get("name")
-    return isinstance(name, str) and name in TOOLS
+    return name if isinstance(name, str) and name in TOOLS else None
+
+
+def looks_like_tool_call(text: str) -> bool:
+    """Did the model write a tool call as prose (`{"name": "simplify", "arguments": {...}}`)?"""
+    return prose_tool_name(text) is not None
 
 
 def _call_key(name: str, arguments: dict[str, Any]) -> str:
@@ -1041,6 +1049,11 @@ async def _run_turn(
     cut_mid_text = False  # the time limit stopped a call while it was writing visible text
     # A client for the next model call only (thinking off after the reasoning used the whole reply).
     once: LLMClient | None = None
+    # Constrained re-ask of an unusable call's arguments (`constrained.py`): Ollama only, operator setting.
+    constrained_ok = bool(getattr(llm, "constrained_tools", False)) and callable(
+        getattr(llm, "with_schema", None)
+    )
+    constrained_used = 0
     step = 0
 
     def remaining() -> float:
@@ -1418,6 +1431,62 @@ async def _run_turn(
                     order.append(text)
                 break
 
+            if (
+                constrained_ok
+                and constrained_used < MAX_CONSTRAINED_PER_TURN
+                and result.error is None
+                and not result.timed_out
+                and remaining() > 15
+            ):
+                # An unusable call (arguments that are not a JSON object, or a call written as prose) of a tool
+                # the model named: ONE request for just its arguments, the reply constrained to that tool's
+                # schema (`constrained.py`). The object goes into a call of the same name and takes the normal
+                # path below; a reply that does not parse leaves everything as it was.
+                wanted: list[tuple[int | None, str]] = []
+                for idx, c in enumerate(calls):
+                    if (cname := recoverable_name(c, TOOLS)) is not None:
+                        wanted.append((idx, cname))
+                if not calls and text and (pname := prose_tool_name(text)) is not None:
+                    wanted.append((None, pname))
+                for slot, cname in wanted[: MAX_CONSTRAINED_PER_TURN - constrained_used]:
+                    constrained_used += 1
+                    schema = schema_of(TOOLS[cname])
+                    tracer.emit(
+                        AgentRetry, step, reason=RetryReason.CONSTRAINED_ARGUMENTS, attempt=1
+                    )
+                    again = _Step()
+                    async for ev in _model_step(
+                        llm.with_schema(schema),  # type: ignore[attr-defined]
+                        constrained_messages(messages, cname, schema),
+                        [],
+                        min(remaining(), 60.0),
+                        hold=True,
+                    ):
+                        if ev["event"] == "_step":
+                            again = ev["data"]
+                    debug.llm_calls.append(
+                        LLMCallDebug(
+                            ms=again.latency_ms,
+                            text_chars=len(again.text),
+                            tool_calls=0,
+                            purpose="constrained_arguments",
+                            tools_offered=0,
+                            first_token_ms=again.first_token_ms,
+                            finish_reason=_finish(again),
+                            prompt_tokens=again.usage.prompt_tokens if again.usage else None,
+                            completion_tokens=again.usage.completion_tokens
+                            if again.usage
+                            else None,
+                            **_thinking_fields(again),
+                        )
+                    )
+                    parsed = parse_arguments(again.text) if again.error is None else None
+                    if parsed is None:
+                        continue
+                    if slot is None:
+                        calls, text = [ToolCall(name=cname, arguments=parsed)], ""
+                    else:
+                        calls[slot] = ToolCall(name=cname, arguments=parsed, id=calls[slot].id)
             if not calls and text and looks_like_tool_call(text):
                 # A tool call written as prose: never shown as an answer; one correction, then stop.
                 malformed_streak += 1

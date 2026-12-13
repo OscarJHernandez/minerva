@@ -102,6 +102,8 @@ class RetryReason(StrEnum):
     THINKING_EXHAUSTED = "thinking_exhausted"
     # The reply would have revealed part of an exploration problem's solution: asked once more to rewrite it.
     DISCLOSURE_GUARD = "disclosure_guard"
+    # An unusable tool call: asked once for just its arguments, the reply constrained to the tool's schema.
+    CONSTRAINED_ARGUMENTS = "constrained_arguments"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout", "thinking_cut"]

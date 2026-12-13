@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     llm_host_load: str = ""
     llm_timeout_seconds: float = Field(default=120.0, gt=0, le=900)
     llm_think: bool = False  # let reasoning models think before replying (slower)
+    # Re-ask once for the arguments of an unusable tool call, constrained to the tool's JSON schema (Ollama
+    # `format`). Off until measured on the operator's host (scripts/template_check.py); docs/agent-reliability.md.
+    llm_constrained_tools: bool = False
     llm_strip_thinking: bool = (
         False  # drop reasoning a model leaks into its reply (delays streaming)
     )
