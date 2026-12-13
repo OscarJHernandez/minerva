@@ -14,6 +14,7 @@ from typing import Any
 
 from minerva_knowledge import evalstats
 
+from . import grounding
 from .cases import ASK, CATEGORIES, NO_TOOL
 from .score import CaseResult
 
@@ -170,6 +171,8 @@ def summarise(results: Sequence[CaseResult]) -> dict[str, Any]:
         "unclassified_failures": sum(1 for r in scored if not r.passed and not r.failure_class),
         "flaky_cases": flaky,
         "dimensions": _dimension_rates(scored),
+        # Handbook grounding (None when no run looked anything up and no case carries a spec).
+        "grounding": grounding.summarise(r.grounding for r in scored),
         "pass_counts_per_repeat": repeat_counts,
         "pass_count_stdev": statistics.pstdev(repeat_counts) if len(repeat_counts) > 1 else 0.0,
     }
@@ -343,7 +346,21 @@ def _model_section(doc: dict[str, Any]) -> list[str]:
         f"Ollama {meta.get('ollama') or 'not recorded'}.",
         "",
     ]
+    if meta.get("retriever"):
+        lines += [f"Handbook retriever: {_retriever_text(meta['retriever'])}.", ""]
     return lines
+
+
+def _retriever_text(value: Any) -> str:
+    """The retriever a run used (name and, for a dense one, the embedding model; never an address)."""
+    if not isinstance(value, dict):
+        return str(value)
+    parts = [str(value.get("name", "?"))]
+    if value.get("embed_model"):
+        parts.append(f"embedding model {value['embed_model']}")
+    if value.get("note"):
+        parts.append(str(value["note"]))
+    return ", ".join(parts)
 
 
 def _config_rows(meta: dict[str, Any]) -> dict[str, Any]:
@@ -359,8 +376,12 @@ def _config_rows(meta: dict[str, Any]) -> dict[str, Any]:
         "strip_thinking",
         "request_timeout_seconds",
         "ollama",
+        "retriever",
     )
-    return {k: meta.get(k, "not recorded") for k in keys}
+    rows = {k: meta.get(k, "not recorded") for k in keys}
+    if isinstance(rows["retriever"], dict):
+        rows["retriever"] = _retriever_text(rows["retriever"])
+    return rows
 
 
 def _identity_diff(
@@ -536,6 +557,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
             ]
         else:
             lines.append("No failures.")
+        lines += grounding.markdown_section(s.get("grounding"))
         lines += [
             "",
             f"Formulas the model wrote: {s['unchecked_formulas']} unchecked, {s['contradicted_formulas']} "
@@ -680,6 +702,7 @@ def compare(base: dict[str, Any], new: dict[str, Any]) -> str:
                 lines.append(f"| {label} {stat} | {_num(va, digits)} | {_num(vb, digits)} | |")
         lines += _noise_lines(a, b)
         lines += _paired_lines(old, cur)
+        lines += grounding.compare_lines(old["results"], cur["results"])
         flaky_a, flaky_b = a.get("flaky_cases") or [], b.get("flaky_cases") or []
         lines += [
             "",

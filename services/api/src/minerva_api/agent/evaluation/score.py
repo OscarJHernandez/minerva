@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from ..loop import is_lone_symbol
 from ..segments import normalize
 from .cases import ASK, NO_TOOL, Alternative, EvalCase
+from .grounding import GroundingRecord
 from .reference import card_meets, card_status
 
 VERIFIED_MARKS = ("from_tool", "checked")
@@ -120,6 +121,8 @@ class CaseResult(BaseModel):
     consistent: bool | None = (
         None  # every turn of a multi-turn case passed (None for a single turn)
     )
+    # What the turn did with the handbook (ids, counts, booleans; see `grounding.py`). None: no lookup, no spec.
+    grounding: GroundingRecord | None = None
 
 
 @dataclass

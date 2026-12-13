@@ -19,6 +19,7 @@ from ..params import EffectiveParams
 from ..tools import ToolContext
 from ..turn_context import HISTORY_MESSAGES, declarations_of, turn_context
 from .cases import EvalCase
+from .grounding import catalog_of, measure
 from .score import CaseResult, FailureClass, Observation, combine, score_case
 
 ProgressFn = Callable[[CaseResult], None]
@@ -141,6 +142,8 @@ async def run_case(
     """
     obs = await observe(llm, case, ctx, limits, params=params, routing=routing)
     results = [score_case(case, obs, repeat)]
+    catalog = catalog_of(ctx.kb)
+    results[0].grounding = measure(obs.final, obs.calls, catalog, case.grounding)
     if on_turn is not None:
         on_turn(case.id, repeat, 1, case.prompt, obs, results[0].passed)
     stored: list[Any] = []
@@ -157,9 +160,12 @@ async def run_case(
         )
         previous_prompt = turn_case.prompt
         results.append(score_case(turn_case, previous, repeat))
+        results[-1].grounding = measure(previous.final, previous.calls, catalog)
         if on_turn is not None:
             on_turn(case.id, repeat, number, turn_case.prompt, previous, results[-1].passed)
-    return combine(results)
+    combined = combine(results)
+    combined.grounding = next((r.grounding for r in results if r.grounding is not None), None)
+    return combined
 
 
 async def run_suite(
