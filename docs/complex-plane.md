@@ -191,7 +191,7 @@ labelled as such, and the note names the cut that meets the inside.
 
 ## Screenshots (live model)
 
-Taken on 2026-12-14 from this branch running locally against the deployed chat model (`qwen4:35b-a3b`, thinking
+Taken on 2026-12-14 from this branch (retaken after the round-2 fixes) running locally against the deployed chat model (`qwen4:35b-a3b`, thinking
 on, the production context and reply budget), with simulated graduate students asking the questions. Dark theme at
 1440 px unless noted.
 
@@ -202,11 +202,18 @@ on, the production context and reply budget), with simulated graduate students a
   first call is refused (a branch named by the variable instead of `pow`), the retry gives 2π, with the note that
   the cut lies outside the contour so the residue route applies.
   ![Chat card: keyhole contour integral](images/complex-plane/chat-keyhole.png)
-- Chat, the residue of `e^z/z^3` at 0: a pole of order 3, residue 1/2 and the Laurent coefficients c₋₃, c₋₂, c₋₁.
-  ![Chat card: residue and Laurent coefficients](images/complex-plane/chat-residue.png)
-- The same card in the light theme at phone width (390 px).
+- Chat, the residue of `1/(z^2+1)` at `i`: a simple pole, residue `-i/2`, with its small-circle check.
+  ![Chat card: residue at i](images/complex-plane/chat-residue.png)
+- An earlier residue card (`e^z/z^3` at 0, Laurent coefficients) in the light theme at phone width (390 px).
   ![Chat card: residue, light theme, phone width](images/complex-plane/chat-residue-phone-light.png)
-- Workbench, a contour drawn by hand round the pole at `i` of `1/(z^2+1)` (five clicks, closed), integrated: π.
+- Chat, the picture of `1/(z^2+1)` on the window the student gave, `[-3, 3] x [-3, 3]`: ticks on every side.
+  ![Chat card: picture with the student's window](images/complex-plane/chat-picture.png)
+- Chat, a contour card with no window: the frame is drawn round the contour and the winding numbers are listed as
+  text. (Round 2 still shows a false "assumed by the assistant" label for the centre `0 + 1i`.)
+  ![Chat card: contour with no window](images/complex-plane/chat-no-window.png)
+- Chat, a contour drawn by hand on the picture card (five clicks round `i`, closed) and integrated from the card: π.
+  ![Chat card: hand-drawn contour](images/complex-plane/chat-hand-drawn.png)
+- Workbench, a contour drawn by hand round the pole at `i` of `1/(z^2+1)` (five clicks, closed), integrated: π; the marker at `-i` stays after the run.
   ![Workbench: hand-drawn contour](images/complex-plane/workbench-hand-drawn.png)
-- Workbench, the keyhole preset with typed numbers on `z^(-1/2)/(1+z)` with the `pow` cut at angle 2π: 2π.
+- Workbench, the keyhole preset with typed numbers on `z^(-1/2)/(1+z)` with the `pow` cut typed as `2*pi`: 2π.
   ![Workbench: keyhole preset](images/complex-plane/workbench-keyhole.png)
