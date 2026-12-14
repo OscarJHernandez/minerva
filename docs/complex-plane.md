@@ -309,3 +309,9 @@ the questions in prose or typing the grammar. Dark theme at 1440 px unless noted
   ![Chat card: zeta at the first zero to 20 digits](images/complex-plane/chat-zeta-value.png)
 - Workbench, a click on the pole marker of zeta writes `residue at 1` (the point the engine found, not the click).
   ![Workbench: a click on the pole of zeta](images/complex-plane/workbench-zeta-pole-click.png)
+- Workbench, `value at 0.5+14.134725141734693790i` typed: the point is sent as written, so |f| = 3.6e-19 as in the
+  chat (the 4-decimal point gives 2.0e-5).
+  ![Workbench: zeta at the first zero to 20 digits](images/complex-plane/workbench-zeta-20-digits.png)
+- Chat, "Differentiate ζ(z)": the differentiate tool refuses ζ and names the complex-plane tool, instead of reading
+  ζ(z) as a symbol times z.
+  ![Chat card: the derivative of zeta is refused](images/complex-plane/chat-zeta-derivative-refused.png)
