@@ -1,0 +1,31 @@
+"""A time-limited closing keeps its words and loses only the equations no tool checked (QA after PR 313)."""
+
+from minerva_api.agent.segments import formula_spans, leave_out_formulas, split_segments
+
+
+def _formulas(text: str) -> list[str]:
+    return [s.value for s in split_segments(text, set()) if s.type != "text"]
+
+
+def test_spans_follow_the_order_of_the_segments() -> None:
+    text = "Start with $a = b$, then $$c = d$$. So x^2 + 1 = y. Also \\(e\\)."
+    spans = formula_spans(text)
+    formulas = _formulas(text)
+    assert len(spans) == len(formulas) == 4
+    for (a, b), formula in zip(spans, formulas, strict=True):
+        assert formula in text[a:b]
+    assert [text[a:b] for a, b in spans][:2] == ["$a = b$", "$$c = d$$"]
+
+
+def test_only_the_chosen_formulas_are_replaced() -> None:
+    text = "Use $$E = T + V$$ and then $$\\omega^2 = g/l$$ for the frequency."
+    kept = leave_out_formulas(text, {1}, "[left out]")
+    assert kept == "Use $$E = T + V$$ and then [left out] for the frequency."
+    assert leave_out_formulas(text, set(), "[left out]") == text
+
+
+def test_a_bare_equation_is_replaced_without_its_sentence_punctuation() -> None:
+    text = "So x^2 + 1 = y. Next, think about the sign."
+    assert (
+        leave_out_formulas(text, {0}, "[left out]") == "So [left out]. Next, think about the sign."
+    )

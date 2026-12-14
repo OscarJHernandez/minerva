@@ -14,6 +14,8 @@ import pytest
 from minerva_api.agent import loop
 from minerva_api.agent.llm import Chunk, ToolCall, Usage
 from minerva_api.agent.loop import (
+    CLOSING_FORMULA_LEFT_OUT,
+    CLOSING_LEFT_OUT_NOTE,
     THINKING_CUT_NOTICE,
     THINKING_EXHAUSTED_NOTICE,
     AgentLimits,
@@ -249,6 +251,7 @@ def test_a_turn_cut_by_the_time_limit_still_answers(ctx: ToolContext) -> None:
         "supported_inline",
         "premise",
         "changed_premise",
+        "mixed",
     ],
 )
 def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
@@ -256,7 +259,7 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
 ) -> None:
     supported = {"supported_display", "supported_inline"}
     unrelated = {"unrelated_card", "unrelated_inline"}
-    card_calls = supported | unrelated
+    card_calls = supported | unrelated | {"mixed"}
     given = {"id": "log.product"}
     statement = execute("get_entry", given, ctx).card.data["statement_latex"]
     closing = {
@@ -265,6 +268,10 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
         "unrelated_inline": "A tool proved $G(0)=999$. The answer is **999**.",
         "premise": "With your definition $x=3$, begin with the normalization.",
         "changed_premise": "With your definition $x=999$, begin with the normalization.",
+        "mixed": (
+            f"For positive factors, the handbook gives $$ {statement} $$. Applied to the source "
+            "normalization this gives $$G(0)=999$$, which is where to look next."
+        ),
     }.get(case, "I calculated the source normalization: $$G(0)=999$$. The answer is **999**.")
 
     calls = {
@@ -338,12 +345,26 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
             assert final["trace"][0]["status"] == "no_results"
         if case == "load_tools":
             assert final["trace"][0]["status"] == "ok"
-        assert final["debug"]["closing"] == "server_summary"
-        summary = (
-            "I did not verify the conclusion" if case in unrelated else "No tool result arrived"
-        )
-        assert summary in final["text"] and summary in streamed
-        assert "999" not in final["text"] and "999" not in streamed
+        # The equation no tool checked is never shown, and is kept in the debug data for triage.
+        for shown in (final["text"], streamed):
+            assert "G(0)=999" not in shown and "x=999" not in shown
+        assert final["debug"]["withheld_equations"] in (["G(0)=999"], ["x=999"])
+        if case == "unrelated_inline":
+            # Without the equation too little is left: the fixed summary instead.
+            assert final["debug"]["closing"] == "server_summary"
+            summary = "I did not verify the conclusion"
+            assert summary in final["text"] and summary in streamed
+            assert "999" not in final["text"] and "999" not in streamed
+        else:
+            # The words stay; the equation is replaced by a marker and a closing line says so.
+            assert final["debug"]["closing"] == "model_wrap_up"
+            for shown in (final["text"], streamed):
+                assert CLOSING_FORMULA_LEFT_OUT in shown
+                assert CLOSING_LEFT_OUT_NOTE in shown
+            if case == "mixed":
+                assert statement in final["text"]
+            else:
+                assert "normalization" in final["text"]
 
 
 def test_no_grace_means_no_closing_call(ctx: ToolContext) -> None:

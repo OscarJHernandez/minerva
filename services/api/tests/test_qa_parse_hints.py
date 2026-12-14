@@ -5,6 +5,7 @@ now says what to send instead, and the refused input carries a closed code.
 """
 
 import pytest
+from minerva_api.agent.segments import normalize, split_segments
 from minerva_api.agent.tools import ToolContext, execute
 from minerva_engine import Engine, Limits
 from minerva_knowledge import KnowledgeBase
@@ -221,3 +222,34 @@ def test_only_a_zero_component_is_dropped(ctx: ToolContext, wrong: str) -> None:
     known = {normalize(k) for k in out.known_latex}
     marks = [s.status for s in split_segments(f"So ${wrong}$.", known) if s.type != "text"]
     assert marks == ["unchecked"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "prose"),
+    [
+        (r"\operatorname{tr}\left(A\right) = 0", r"\mathrm{tr}\,A = 0"),
+        (r"\operatorname{tr}\left(A\right) = 0", r"\text{Tr}(A) = 0"),
+        (r"\operatorname{tr}\left(A\right) = 0", r"\operatorname{tr} A = 0"),
+        (r"\det\left(A\right) = -3", r"\det A = -3"),
+        (r"\det\left(A\right) = -3", r"\mathrm{det}(A) = -3"),
+    ],
+)
+def test_a_trace_or_determinant_an_identity_confirmed_is_marked_from_the_tool(
+    tool: str, prose: str
+) -> None:
+    """QA after PR 313: `tr A = 0` stayed unchecked right after the identity check confirmed it."""
+    [segment] = [s for s in split_segments(f"So ${prose}$.", {normalize(tool)}) if s.type != "text"]
+    assert segment.status == "from_tool"
+
+
+@pytest.mark.parametrize(
+    "prose",
+    [r"\mathrm{tr}\,A = 1", r"\det A = 3", r"\det AB = -3", r"\operatorname{tr}(AB) = 0"],
+)
+def test_a_different_trace_or_determinant_stays_unchecked(prose: str) -> None:
+    known = {
+        normalize(r"\operatorname{tr}\left(A\right) = 0"),
+        normalize(r"\det\left(A\right) = -3"),
+    }
+    [segment] = [s for s in split_segments(f"So ${prose}$.", known) if s.type != "text"]
+    assert segment.status != "from_tool"
