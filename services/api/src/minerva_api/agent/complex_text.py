@@ -499,6 +499,12 @@ def main_call(model: ComplexText) -> dict[str, Any] | None:
         base["parameters"] = dict(model.parameters)
     if model.branch_cuts:
         base["branch_cuts"] = dict(model.branch_cuts)
+    # the window the user typed goes with every call: the card draws the picture on it (the tool runs the
+    # picture beside an integral, a winding count or a residue), not on a frame of its own
+    if model.window is not None:
+        base["window"] = model.window
+        if model.resolution is not None:
+            base["resolution"] = model.resolution
     if model.integrate or model.winding:
         if model.contour is None:
             return None
@@ -509,6 +515,5 @@ def main_call(model: ComplexText) -> dict[str, Any] | None:
         extra = {"laurent_order": terms} if terms is not None else {}
         return {**base, "action": "residue", "point": point, **extra}
     if model.window is not None:
-        extra = {"resolution": model.resolution} if model.resolution is not None else {}
-        return {**base, "action": "picture", "window": model.window, **extra}
+        return {**base, "action": "picture"}
     return None

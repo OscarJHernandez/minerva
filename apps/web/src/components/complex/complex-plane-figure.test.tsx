@@ -158,6 +158,91 @@ describe("ComplexPlaneFigure", () => {
     expect(onStroke.mock.calls[0]![0].length).toBeGreaterThanOrEqual(3);
   });
 
+  it("closes an open path when the first corner's handle is clicked, and only that one", () => {
+    const onClose = vi.fn();
+    const onMove = vi.fn();
+    const points: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ];
+    render(
+      <ComplexPlaneFigure
+        window={W}
+        handles={points.map((p, k) => ({
+          id: `v${k}`,
+          re: p[0],
+          im: p[1],
+          label: `Vertex ${k + 1}`,
+        }))}
+        onHandleMove={onMove}
+        drawing={{
+          active: true,
+          points,
+          closed: false,
+          onClick: vi.fn(),
+          onStroke: vi.fn(),
+          onClose,
+        }}
+      />,
+    );
+    const second = screen.getByRole("slider", { name: "Vertex 2" });
+    fireEvent.pointerDown(second, { ...clientOf(1, 0), pointerId: 1 });
+    fireEvent.pointerUp(second, { ...clientOf(1, 0), pointerId: 1 });
+    expect(onClose).not.toHaveBeenCalled();
+    const first = screen.getByRole("slider", { name: "Vertex 1" });
+    fireEvent.pointerDown(first, { ...clientOf(0, 0), pointerId: 1 });
+    fireEvent.pointerMove(first, {
+      clientX: clientOf(0, 0).clientX + 1,
+      clientY: clientOf(0, 0).clientY,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(first, { ...clientOf(0, 0), pointerId: 1 });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onMove).not.toHaveBeenCalled(); // a tremor under 3 px is a click, not a drag
+    // a real drag of the first corner moves it and does not close the path
+    fireEvent.pointerDown(first, { ...clientOf(0, 0), pointerId: 1 });
+    fireEvent.pointerMove(first, { ...clientOf(-1, -1), pointerId: 1 });
+    fireEvent.pointerUp(first, { ...clientOf(-1, -1), pointerId: 1 });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onMove).toHaveBeenCalled();
+  });
+
+  it("reads a drag against where the plot was when it started, even if the page reflows under it", () => {
+    const onMove = vi.fn();
+    render(
+      <ComplexPlaneFigure
+        window={W}
+        handles={[{ id: "center", re: 0, im: 1, label: "Centre" }]}
+        onHandleMove={onMove}
+      />,
+    );
+    const svg = screen.getByRole("img", { name: "Complex plane picture" });
+    let top = 0;
+    vi.spyOn(svg, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          left: 0,
+          top,
+          width: 674,
+          height: 650,
+          right: 674,
+          bottom: top + 650,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        }) as DOMRect,
+    );
+    const h = screen.getByRole("slider", { name: "Centre" });
+    fireEvent.pointerDown(h, { ...clientOf(0, 1), pointerId: 1 });
+    top = -270; // the text box above it changed and the page scrolled: the plot moved up on screen
+    fireEvent.pointerMove(h, { ...clientOf(0.5, 1), pointerId: 1 });
+    const [, re, im] = onMove.mock.calls.at(-1)!;
+    expect(re).toBeCloseTo(0.5, 1);
+    expect(im).toBeCloseTo(1, 1);
+    fireEvent.pointerUp(h, { pointerId: 1 });
+  });
+
   it("makes markers selectable by click and by keyboard when asked", () => {
     const onSelect = vi.fn();
     render(

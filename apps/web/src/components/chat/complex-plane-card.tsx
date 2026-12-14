@@ -35,16 +35,22 @@ export function ComplexPlaneCard({
   result,
   request: stored,
   provenance,
+  drawn,
+  orientationDefault,
   headingId = "complex-heading",
 }: {
+  /** set when no message of the user named a direction for a closed contour */
+  orientationDefault?: "ccw" | "cw";
   result: ComplexPlaneResult;
+  /** the picture of the user's window that the tool drew beside an integral, a winding count or a residue */
+  drawn?: ComplexPlaneResult;
   request?: ComplexPlaneArgs;
   /** who wrote the window, contour and numbers: what no message of the user wrote is labelled as the assistant's */
   provenance?: MvnProvenance;
   headingId?: string;
 }) {
   const request = useMemo(() => readRequest(stored), [stored]);
-  const picture = result.grid ? result : null;
+  const picture = result.grid ? result : drawn?.grid ? drawn : null;
   const analysis = result.grid || (result.status !== "ok" && !result.action) ? null : result;
   const chosen = useMemo(() => windowOf(request, picture ?? result), [request, picture, result]);
   const win = chosen?.window ?? null;
@@ -65,7 +71,10 @@ export function ComplexPlaneCard({
         <h3 id={headingId} className="font-serif text-xl">
           Complex plane
         </h3>
-        <StatusPill status={shown.status} okLabel={picture ? "Drawn from samples" : "Checked"} />
+        <StatusPill
+          status={shown.status}
+          okLabel={picture === result ? "Drawn from samples" : "Checked"}
+        />
       </div>
       {label && (
         <div
@@ -109,6 +118,13 @@ export function ComplexPlaneCard({
                 : []
             }
           />
+          {orientationDefault && result.status === "ok" && (
+            <p className="mt-1 text-xs text-muted" data-testid="orientation-note">
+              {orientationDefault === "ccw"
+                ? "Traversed anticlockwise: the default, since no direction was given. Clockwise changes the sign."
+                : "Traversed clockwise, as the assistant chose: no direction was given. Anticlockwise changes the sign."}
+            </p>
+          )}
           {framed && (
             <p className="mt-1 text-xs text-muted" data-testid="framed-note">
               You gave no window, so the figure is framed around the contour and the marked points.

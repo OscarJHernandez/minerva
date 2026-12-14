@@ -321,7 +321,13 @@ def _semicircle(spec: ContourSpec, limits: Limits) -> Contour:
         raise Refusal(
             Status.PARSE_ERROR,
             "contour_invalid",
-            "`eps` of a semicircle goes inside each indent: indents: [{at, eps}]",
+            (
+                "remove the top-level `eps` and send the call again: a semicircle has no `eps` of its own, "
+                "each indent carries its own radius inside it: indents: [{at, eps}]"
+                if indents
+                else "`eps` of a semicircle goes inside each indent: indents: [{at, eps}], "
+                "with no top-level `eps`"
+            ),
         )
     if k == "indented_semicircle" and not indents:
         raise Refusal(

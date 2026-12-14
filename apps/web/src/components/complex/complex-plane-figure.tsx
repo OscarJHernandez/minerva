@@ -158,6 +158,14 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
   const clipId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<string | null>(null);
+  /** where the drag started, in screen pixels, and whether it has moved: a click on a handle is not a drag */
+  const dragStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  /**
+   * The plot's place on screen when a gesture starts. A drag or a stroke rewrites the text, and the page can
+   * reflow under the pointer while it is read (a line of text above the picture appears or goes); reading every
+   * move against the place the gesture started on keeps the point under the pointer where the hand put it.
+   */
+  const gestureRect = useRef<DOMRect | null>(null);
   const stroke = useRef<{ pts: Pt[]; px: Pt[]; travel: number } | null>(null);
   const [liveStroke, setLiveStroke] = useState<Pt[]>([]);
   const [hover, setHover] = useState<Readout | null>(null);
@@ -203,7 +211,7 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
 
   /** Pointer position in plot pixels (the SVG may be scaled by CSS). */
   function plotPx(e: { clientX: number; clientY: number }): Pt {
-    const rect = svgRef.current?.getBoundingClientRect();
+    const rect = gestureRect.current ?? svgRef.current?.getBoundingClientRect();
     const sx = rect && rect.width > 0 ? VW / rect.width : 1;
     const sy = rect && rect.height > 0 ? VH / rect.height : 1;
     return [(e.clientX - (rect?.left ?? 0)) * sx - M.l, (e.clientY - (rect?.top ?? 0)) * sy - M.t];
@@ -238,11 +246,18 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
   function startDrag(e: React.PointerEvent, id: string) {
     e.stopPropagation();
     drag.current = id;
+    dragStart.current = { x: e.clientX, y: e.clientY, moved: false };
+    gestureRect.current = svgRef.current?.getBoundingClientRect() ?? null;
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   }
   function moveDrag(e: React.PointerEvent) {
     const id = drag.current;
     if (!id) return;
+    const s = dragStart.current;
+    if (s && !s.moved) {
+      if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 3) return;
+      s.moved = true;
+    }
     const [x, y] = plotPx(e);
     const [re, im] = toPlane(
       view,
@@ -252,9 +267,25 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
     props.onHandleMove?.(id, re, im);
   }
   function endDrag(e: React.PointerEvent) {
-    if (!drag.current) return;
+    const id = drag.current;
+    if (!id) return;
+    const moved = dragStart.current?.moved ?? true;
     drag.current = null;
+    dragStart.current = null;
+    gestureRect.current = null;
     (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+    // a click on the first corner of an open path of at least three closes it (the handle sits over the
+    // drawing surface, so the surface never sees that click)
+    if (
+      !moved &&
+      e.type === "pointerup" &&
+      id === "v0" &&
+      drawing?.active &&
+      !drawing.closed &&
+      drawing.points.length >= 3
+    ) {
+      drawing.onClose();
+    }
   }
   function keyMove(e: React.KeyboardEvent, h: Handle) {
     const step = Math.min(spanRe, spanIm) / (e.shiftKey ? 10 : e.altKey ? 500 : 100);
@@ -277,6 +308,7 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
   /* ---- drawing ---- */
   function startStroke(e: React.PointerEvent) {
     if (!drawing?.active) return;
+    gestureRect.current = svgRef.current?.getBoundingClientRect() ?? null;
     const [x, y] = plotPx(e);
     stroke.current = { pts: [toPlane(view, x, y)], px: [[x, y]], travel: 0 };
     setLiveStroke([]);
@@ -298,6 +330,7 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
     const s = stroke.current;
     if (!s || !drawing) return;
     stroke.current = null;
+    gestureRect.current = null;
     setLiveStroke([]);
     (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
     if (s.travel < 5) {

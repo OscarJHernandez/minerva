@@ -438,3 +438,7 @@ def test_an_indented_semicircle_needs_its_indents_and_eps_goes_inside_them(engin
     assert r.status != Status.OK and "inside each indent" in (r.message or "")
     r = integrate(engine, "exp(I*z)/z", {**bare, "kind": "semicircle", "eps": "0.1"})
     assert r.status != Status.OK
+    # indents given and a leftover top-level eps: the message says to remove it
+    both = {**bare, "eps": "0.1", "indents": [{"at": "0", "eps": "0.1"}], "side": "over"}
+    r = integrate(engine, "exp(I*z)/z", both)
+    assert r.status != Status.OK and "remove the top-level `eps`" in (r.message or "")

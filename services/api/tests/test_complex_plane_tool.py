@@ -426,3 +426,56 @@ def test_a_centre_sent_as_one_number_is_stored_as_a_pair(ctx: ToolContext) -> No
         ctx,
     )
     assert out.card.data["request"]["contour"]["center"] == [0, 0]
+
+
+def test_an_integral_on_a_window_draws_that_window_beside_it(ctx: ToolContext) -> None:
+    said = "f = 1/(z^2+1); window -3..3, -3..3; contour |z - i| = 1; integrate"
+    args = {**INTEGRAL, "window": {"re": ["-3", "3"], "im": ["-3", "3"]}, "resolution": 64}
+    out = execute("complex_plane", args, with_messages(ctx, said))
+    assert out.status == "ok", out.for_model
+    drawn = out.card.data["picture"]
+    assert drawn["action"] == "picture" and drawn["grid"]["re"] == [-3, 3]
+    # the answer is the integral's own, unchanged, and the picture is not evidence
+    assert out.card.data["result"]["action"] == "integrate" and out.known_latex == [r"\pi"]
+    assert "domain colouring of f on the user's window" in out.for_model
+    # no window: nothing is drawn beside it
+    assert "picture" not in execute("complex_plane", INTEGRAL, with_messages(ctx, said)).card.data
+
+
+def test_a_direction_nobody_named_is_said_on_the_card(ctx: ToolContext) -> None:
+    said = "Integrate 1/(z^2+1) on the circle with centre I and radius 1."
+    out = execute("complex_plane", INTEGRAL, with_messages(ctx, said))
+    assert out.card.data["orientation_default"] == "ccw"
+    assert "anticlockwise, the default" in out.for_model
+    cw = {**INTEGRAL, "contour": {**INTEGRAL["contour"], "orientation": "cw"}}
+    out = execute("complex_plane", cw, with_messages(ctx, said))
+    assert out.card.data["orientation_default"] == "cw"
+    assert "clockwise, chosen by the assistant" in out.for_model
+    for named in (
+        said + " Go anticlockwise.",
+        said + " counter-clockwise",
+        "contour |z - i| = 1 cw",
+    ):
+        out = execute("complex_plane", INTEGRAL, with_messages(ctx, named))
+        assert "orientation_default" not in out.card.data, named
+    # a polygon's direction is its corners' order: nothing to say
+    poly = {
+        **INTEGRAL,
+        "contour": {
+            "kind": "polygon",
+            "points": [["2", "0"], ["0", "2"], ["-2", "0"]],
+            "closed": True,
+        },
+    }
+    assert (
+        "orientation_default"
+        not in execute("complex_plane", poly, with_messages(ctx, said)).card.data
+    )
+
+
+def test_the_keyhole_gap_and_the_indent_eps_are_described_for_the_model() -> None:
+    from minerva_api.agent.complex_tools import ComplexPlaneArgs
+
+    text = str(ComplexPlaneArgs.model_json_schema())
+    assert "distance of EACH straight segment from the cut" in text
+    assert "no top-level eps" in text

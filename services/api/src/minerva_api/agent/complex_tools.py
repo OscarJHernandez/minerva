@@ -116,8 +116,10 @@ class ComplexPlaneArgs(BaseModel):
         default=None,
         description="The contour, ONLY as the USER described it, as a typed shape: `circle` (center, radius), "
         "`arc`, `rectangle` (re_lo, re_hi, im_lo, im_hi), `polygon` (points, closed), `semicircle` (center, "
-        "radius, half upper|lower), `indented_semicircle` (+ indents [{at, eps}], side over|under), `keyhole` "
-        "(radius, eps, gap, cut_angle), `wedge` (radius, angle), `dogbone` (a, b, eps, gap), `bromwich` (c, close "
+        "radius, half upper|lower), `indented_semicircle` (+ indents [{at, eps}], one per point on the real axis, each with its own eps and no "
+        "top-level eps; side over|under), `keyhole` "
+        "(radius, eps, gap, cut_angle; `gap` is the distance of EACH straight segment from the cut, half the width "
+        "between the two segments, with 0 < gap < eps < radius), `wedge` (radius, angle), `dogbone` (a, b, eps, gap), `bromwich` (c, close "
         "left|right|none, height or radius), `hankel` (eps, length, cut_angle), `parametric` (z_of_t, t_lo, "
         "t_hi). `orientation` is ccw unless the user said clockwise. Every number is the user's: ask for a "
         "missing one, never fill it in. Required for `contour` and `integrate`.",
@@ -190,6 +192,26 @@ def _contour_entries(contour: ContourSpec | None) -> list[str]:
                     if entry is not None:
                         out.append(entry)
     return out
+
+
+_DIRECTION = re.compile(
+    r"\b(?:anti-?clockwise|counter-?clockwise|clockwise|ccw|cw|positively|negatively|"
+    r"(?:positive|negative)(?:ly)?\s+(?:orient\w*|sense|direction))\b",
+    re.IGNORECASE,
+)
+_ORIENTED = ("arc", "polygon", "parametric")
+
+
+def default_orientation(args: ComplexPlaneArgs, ctx: ToolContext) -> str | None:
+    """The direction a closed preset is traversed when no message of the user named one: `ccw`, the tool's
+    default, or `cw` if the assistant chose it. None when the user named a direction, when the shape's own
+    numbers fix it (an arc, a polygon, a parametric path) or outside a chat turn."""
+    c = args.contour
+    if c is None or c.kind in _ORIENTED or ctx.user_messages is None:
+        return None
+    if any(_DIRECTION.search(m) for m in ctx.user_messages):
+        return None
+    return c.orientation or "ccw"
 
 
 def provenance(args: ComplexPlaneArgs, ctx: ToolContext) -> tuple[str, list[str]]:
@@ -416,8 +438,25 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
         payload.pop("expression", None)
     request = ComplexPlaneInput.model_validate(payload)
     result: ComplexPlaneResult = ctx.engine.complex_plane(request)
+    # An integral, a winding count or a residue asked for on a window: the card draws the domain colouring of
+    # that window beside the answer, as a second engine call. It is samples, never evidence, and a refusal of it
+    # (a window too small, a time limit) leaves the answer as it is.
+    beside: ComplexPlaneResult | None = None
+    if args.action != "picture" and args.window is not None and result.status.value == "ok":
+        shown = ComplexPlaneInput.model_validate(
+            {
+                k: v
+                for k, v in payload.items()
+                if k not in ("contour", "point", "laurent_order", "winding_points")
+            }
+            | {"action": "picture"}
+        )
+        drawn = ctx.engine.complex_plane(shown)
+        if drawn.status.value == "ok" and drawn.grid is not None:
+            beside = drawn
     who, values = provenance(args, ctx)
     label = {"assistant": ASSUMED_LABEL, "assistant_delegated": DELEGATED_LABEL}.get(who)
+    unnamed = default_orientation(args, ctx)
     status = result.status.value
     exact = (
         result.result_latex
@@ -433,8 +472,14 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
         title="Complex plane",
         data={
             "result": result.model_dump(mode="json", by_alias=True),
+            **(
+                {"picture": beside.model_dump(mode="json", by_alias=True)}
+                if beside is not None
+                else {}
+            ),
             "request": numeric_request(args.model_dump(mode="json", exclude_none=True)),
             "provenance": {"who": who, "values": values, "label": label},
+            **({"orientation_default": unnamed} if unnamed is not None else {}),
             # a number may name only an integral both routes proved with exact residues
             "result_latex": exact,
         },
@@ -444,6 +489,10 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
         lines = _lines(result)
         if result.action in ("picture", "contour"):
             lines.append(NOT_EVIDENCE + ". Describe only what the card and these lines report")
+        if beside is not None:
+            lines.append(
+                f"the card also draws the domain colouring of f on the user's window; {NOT_EVIDENCE}"
+            )
     else:
         head = (
             f"status={status}; result=none (reason={result.reason or status}); {result.message}. "
@@ -453,6 +502,16 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
         if ask:
             head += f". {ask}"
         lines = _lines(result)
+    if unnamed is not None and status == "ok":
+        lines.append(
+            "the user named no direction: the contour is traversed "
+            + (
+                "anticlockwise, the default"
+                if unnamed == "ccw"
+                else "clockwise, chosen by the assistant"
+            )
+            + ". The card says so; say it in one sentence and that reversing it changes the sign"
+        )
     if label is not None and status == "ok":
         lines.append(
             f"{label}: {', '.join(values[:12])}. The card says so. Tell the user these were not theirs "

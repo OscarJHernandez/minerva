@@ -196,6 +196,29 @@ describe("ComplexWorkbench", () => {
     expect(screen.queryByTestId("draw-surface")).not.toBeInTheDocument();
   });
 
+  it("closes the polygon when the first corner's handle is clicked (the handle sits over the drawing surface)", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\npolygon -1-1i, 1-1i, 0+1.5i`);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const first = screen.getByRole("slider", { name: "Vertex 1" });
+    fireEvent.pointerDown(first, { ...clientOf(-1, -1), pointerId: 1 });
+    fireEvent.pointerUp(first, { ...clientOf(-1, -1), pointerId: 1 });
+    expect(box().value.split("\n")[2]).toMatch(/ closed$/);
+  });
+
+  it("puts the lines about the text under the picture once there is one, so they do not move it", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\npolygon -1-1i`);
+    runNow();
+    const figure = await screen.findByTestId("complex-figure");
+    const problems = screen.getByTestId("complex-problems");
+    expect(problems).toHaveTextContent("The polygon has 1 corner");
+    expect(
+      figure.compareDocumentPosition(problems) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("marks the picture stale while the text changes and a new one is drawn", async () => {
     render(<ComplexWorkbench />);
     type(BASE);

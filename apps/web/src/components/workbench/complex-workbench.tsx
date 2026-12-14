@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { handlesOf, simplifyRdp, moveHandle } from "@/lib/complex-plane";
 import {
@@ -197,6 +197,42 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
   });
   const sentences = sentencesOf(model);
 
+  // While the engine answers a changed contour the old answer is gone and the new one not yet there: the result
+  // area keeps the height it had, so the page does not get shorter, the browser does not scroll up under the
+  // pointer, and a handle being dragged stays under the hand.
+  const pending = [pictureKey, ...wanted.analyses.map((a) => a.key)].some(
+    (k) => k && (!entries[k] || entries[k]?.state === "loading"),
+  );
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(0);
+  useLayoutEffect(() => {
+    if (!pending && resultRef.current) setHeld(resultRef.current.offsetHeight);
+  }, [pending, entries, shown]);
+
+  // Below the picture once there is one: a line that appears or goes while you drag a handle or click corners
+  // would move the picture under the pointer.
+  const feedback = (
+    <>
+      {sentences.length > 0 && (
+        <ul className="space-y-1 text-sm text-warn" data-testid="complex-problems">
+          {sentences.map((s, k) => (
+            <li key={k}>{s}</li>
+          ))}
+        </ul>
+      )}
+      {errors.map((m, k) => (
+        <p key={k} role="alert" className="text-sm text-bad">
+          {m}
+        </p>
+      ))}
+      {waiting && (
+        <p role="status" className="text-sm text-muted">
+          Asking the engine…
+        </p>
+      )}
+    </>
+  );
+
   return (
     <section aria-labelledby="complex-workbench-heading" className="space-y-4">
       <h2 id="complex-workbench-heading" className="font-serif text-xl">
@@ -238,26 +274,15 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
           <p className="text-xs text-muted" data-testid="complex-contours">
             Contours: <span className="font-mono">{CONTOUR_LIST}</span>
           </p>
-          {sentences.length > 0 && (
-            <ul className="space-y-1 text-sm text-warn" data-testid="complex-problems">
-              {sentences.map((s, k) => (
-                <li key={k}>{s}</li>
-              ))}
-            </ul>
-          )}
-          {errors.map((m, k) => (
-            <p key={k} role="alert" className="text-sm text-bad">
-              {m}
-            </p>
-          ))}
-          {waiting && (
-            <p role="status" className="text-sm text-muted">
-              Asking the engine…
-            </p>
-          )}
+          {!win && feedback}
         </div>
 
-        <div className="min-w-0">
+        <div
+          className="min-w-0"
+          ref={resultRef}
+          style={pending && held > 0 ? { minHeight: held } : undefined}
+          data-testid="complex-result-area"
+        >
           {pictureRefusal && (
             <div className="mb-3" data-testid="complex-result">
               <ComplexRefusal result={pictureRefusal} />
@@ -300,6 +325,7 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
               />
             </div>
           )}
+          {win && <div className="mt-3 space-y-2">{feedback}</div>}
         </div>
       </div>
     </section>

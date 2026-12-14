@@ -79,6 +79,44 @@ describe("ComplexPlaneCard", () => {
     expect(screen.getByTestId("quadrature")).toBeInTheDocument();
   });
 
+  it("draws the user's window coloured beside an integral when the tool drew it", () => {
+    const stored: Card = {
+      ...card,
+      data: {
+        result: INTEGRATE,
+        picture: PICTURE,
+        request: {
+          ...request,
+          action: "integrate",
+          contour: { kind: "circle", center: [0, 1], radius: 1 },
+        },
+      },
+    } as Card;
+    render(<CardView card={stored} />);
+    expect(screen.getByTestId("domain-colouring")).toBeInTheDocument();
+    expect(screen.getByTestId("quadrature")).toBeInTheDocument();
+    expect(screen.queryByTestId("framed-note")).toBeNull();
+  });
+
+  it("says the contour goes anticlockwise by default when no direction was given", () => {
+    const stored: Card = {
+      ...card,
+      data: {
+        result: INTEGRATE,
+        orientation_default: "ccw",
+        request: {
+          ...request,
+          action: "integrate",
+          contour: { kind: "circle", center: [0, 1], radius: 1 },
+        },
+      },
+    } as Card;
+    render(<CardView card={stored} />);
+    expect(screen.getByTestId("orientation-note")).toHaveTextContent(
+      /anticlockwise: the default, since no direction was given/,
+    );
+  });
+
   describe("a card stored with text numbers, and a card with no window", () => {
     const stringRequest = {
       action: "picture",

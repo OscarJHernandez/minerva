@@ -1137,6 +1137,10 @@ type CardBody =
         result: ComplexPlaneResult;
         request: ComplexPlaneArgs;
         provenance?: MvnProvenance;
+        /** the domain colouring of the user's window, drawn beside an integral, a winding count or a residue */
+        picture?: ComplexPlaneResult;
+        /** the direction of a closed preset when no message of the user named one */
+        orientation_default?: "ccw" | "cw";
       };
     }
   | {

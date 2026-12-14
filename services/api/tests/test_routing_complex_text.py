@@ -151,7 +151,10 @@ def test_the_whole_grammar_in_one_message() -> None:
 
 
 def test_the_verbs_pick_one_call_integrate_then_residue_then_winding_then_picture() -> None:
-    assert _call(MULTI)["action"] == "integrate" and "window" not in _call(MULTI)
+    assert _call(MULTI)["action"] == "integrate"
+    # the typed window goes with the integral, so the card is drawn on it and not on a frame of its own
+    assert _call(MULTI)["window"] == {"re": ["-3", "3"], "im": ["-3", "3"]}
+    assert "window" not in _call("f = 1/z; contour |z| = 1; integrate")
     assert _call("f = 1/z; residue at 0; window -1..1, -1..1")["action"] == "residue"
     assert _call("f = 1/z; contour |z| = 1; winding")["action"] == "contour"
     assert _call("f = 1/z; window -1..1, -1..1; levels")["action"] == "picture"
