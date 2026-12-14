@@ -41,8 +41,8 @@ def normalise(text: str) -> str:
         text = text.replace(noise, " ")
     text = re.sub(r"\\(?:lvert|rvert|vert)\b", "|", text)
     text = re.sub(r"\\(?:mathrm|operatorname|text)\s*\{\s*([A-Za-z]+)\s*\}", r"\1", text)
-    text = text.replace("\\cdot", "*").replace("\\times", "*").replace("\\pi", " pi ")
-    text = text.replace("\u03c0", " pi ").replace("\u2212", "-").replace("\u00d7", "*")
+    text = text.replace("\\cdot", "*").replace("\\times", "*").replace("\\pi", "pi ")
+    text = text.replace("\u03c0", "pi ").replace("\u2212", "-").replace("\u00d7", "*")
     for _ in range(3):
         text = re.sub(r"\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"((\1)/(\2))", text)
         text = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"sqrt(\1)", text)

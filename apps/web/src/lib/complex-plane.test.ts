@@ -384,3 +384,21 @@ describe("branch cut angles in the form", () => {
     expect(bad.ok).toBe(false);
   });
 });
+
+describe("readRequest: points the model sent as one number", () => {
+  it("reads a centre of 0 as the pair [0, 0] and drops a contour whose point is text", async () => {
+    const { readRequest } = await import("./complex-plane");
+    const one = readRequest({
+      action: "integrate",
+      expression: "exp(z)/z**3",
+      contour: { kind: "circle", center: 0, radius: 1 },
+    } as never);
+    expect((one!.contour as { center: unknown }).center).toEqual([0, 0]);
+    const text = readRequest({
+      action: "integrate",
+      expression: "1/z",
+      contour: { kind: "circle", center: "2+i", radius: 1 },
+    } as never);
+    expect(text!.contour).toBeUndefined();
+  });
+});

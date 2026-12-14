@@ -158,6 +158,16 @@ class ComplexPlaneArgs(BaseModel):
 # ---------------------------------------------------------------------------------- provenance
 
 
+def _point_entry(value: Any) -> str | None:
+    """One point as one entry: `[re, im]` is the number `re + im*I`, so the centre `i` of `|z - i| = 1` is compared
+    as `i`, never as its parts 0 and 1."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and len(value) == 2 and all(isinstance(v, str) for v in value):
+        return f"({value[0]})+({value[1]})*I"
+    return None
+
+
 def _contour_entries(contour: ContourSpec | None) -> list[str]:
     if contour is None:
         return []
@@ -165,14 +175,20 @@ def _contour_entries(contour: ContourSpec | None) -> list[str]:
     for name, value in contour.model_dump(exclude_none=True).items():
         if name in ("kind", "orientation", "half", "side", "close", "closed", "z_of_t"):
             continue
-        if isinstance(value, str):
+        if name == "center":
+            entry = _point_entry(value)
+            if entry is not None:
+                out.append(entry)
+        elif isinstance(value, str):
             out.append(value)
         elif isinstance(value, list):
             for item in value:
-                if isinstance(item, str):
-                    out.append(item)
-                elif isinstance(item, dict):
+                if isinstance(item, dict):
                     out.extend(str(v) for v in item.values())
+                else:
+                    entry = _point_entry(item)
+                    if entry is not None:
+                        out.append(entry)
     return out
 
 
@@ -190,8 +206,8 @@ def provenance(args: ComplexPlaneArgs, ctx: ToolContext) -> tuple[str, list[str]
         *(args.window.im if args.window else ()),
         *args.parameters.values(),
         *args.branch_cuts.values(),
-        *args.winding_points,
-        *([args.point] if args.point else []),
+        *(_point_entry(p) for p in args.winding_points),
+        *([_point_entry(args.point)] if args.point else []),
         *_contour_entries(args.contour),
     ]
     if delegation_active(messages):
@@ -243,6 +259,11 @@ def numeric_request(request: dict[str, Any]) -> dict[str, Any]:
             out[key] = _as_number(out[key])
     contour = out.get("contour")
     if isinstance(contour, dict):
+        contour = dict(contour)
+        if "center" in contour:
+            contour["center"] = _as_pair(contour["center"])
+        if isinstance(contour.get("points"), list):
+            contour["points"] = [_as_pair(p) for p in contour["points"]]
         out["contour"] = {
             k: (
                 v
@@ -252,6 +273,15 @@ def numeric_request(request: dict[str, Any]) -> dict[str, Any]:
             for k, v in contour.items()
         }
     return out
+
+
+def _as_pair(value: Any) -> Any:
+    """A point the model sent as one number or text (`"center": 0`, `"2+i"`) as the `[re, im]` pair the card draws;
+    a text that does not read as one number is left as it was (the card then draws no handle for it)."""
+    if isinstance(value, list):
+        return value
+    at = _complex_of(value)
+    return value if at is None else [repr(at.real), repr(at.imag)]
 
 
 def _complex_of(value: Any) -> complex | None:

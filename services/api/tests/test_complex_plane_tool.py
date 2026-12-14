@@ -207,7 +207,7 @@ def test_numbers_the_user_wrote_are_theirs(ctx: ToolContext) -> None:
     assert out.card.data["provenance"]["who"] == "user", out.card.data["provenance"]
 
 
-def _circle(center: str, radius: str) -> dict[str, Any]:
+def _circle(center: Any, radius: str) -> dict[str, Any]:
     return {"action": "contour", "contour": {"kind": "circle", "center": center, "radius": radius}}
 
 
@@ -396,3 +396,33 @@ def test_another_users_conversation_is_not_found() -> None:
         cid = a.post("/v1/chat/conversations", json={}).json()["id"]
         r = b.post(f"/v1/chat/conversations/{cid}/tools/complex_plane", json=INTEGRAL)
         assert r.status_code == 404
+
+
+def test_a_centre_is_one_value_and_two_pi_written_with_the_symbol_is_the_users(
+    ctx: ToolContext,
+) -> None:
+    # the centre i of |z - i| = 1 is compared as i, never as its parts 0 and 1
+    out = execute(
+        "complex_plane", _circle(["0", "1"], "1"), with_messages(ctx, "the contour |z-i|=1")
+    )
+    assert out.card.data["provenance"]["who"] == "user"
+    out = execute(
+        "complex_plane", _circle(["0", "2"], "1"), with_messages(ctx, "the contour |z-i|=1")
+    )
+    assert out.card.data["provenance"]["who"] == "assistant"
+    said = "take arg z in (0, 2π), i.e. $\\arg z \\in (0, 2\\pi)$"
+    out = execute(
+        "complex_plane",
+        {**PICTURE, "branch_cuts": {"pow": "2*pi"}},
+        with_messages(ctx, said + " on [-3,3]x[-3,3]"),
+    )
+    assert "2*pi" not in _assumed(out)
+
+
+def test_a_centre_sent_as_one_number_is_stored_as_a_pair(ctx: ToolContext) -> None:
+    out = execute(
+        "complex_plane",
+        {**INTEGRAL, "contour": {"kind": "circle", "center": 0, "radius": 1}},
+        ctx,
+    )
+    assert out.card.data["request"]["contour"]["center"] == [0, 0]

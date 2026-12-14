@@ -428,3 +428,13 @@ def test_decimal_residue_text_is_tidy():
     assert _decimal(-0.5j) == "-0.5 i"
     assert _decimal(2 - 1j) == "2 - i"
     assert _decimal(1.5) == "1.5"
+
+
+def test_an_indented_semicircle_needs_its_indents_and_eps_goes_inside_them(engine):
+    bare = {"kind": "indented_semicircle", "radius": "20", "half": "upper"}
+    r = integrate(engine, "exp(I*z)/z", bare)
+    assert r.status != Status.OK and "indents" in (r.message or "")
+    r = integrate(engine, "exp(I*z)/z", {**bare, "eps": "0.1"})
+    assert r.status != Status.OK and "inside each indent" in (r.message or "")
+    r = integrate(engine, "exp(I*z)/z", {**bare, "kind": "semicircle", "eps": "0.1"})
+    assert r.status != Status.OK

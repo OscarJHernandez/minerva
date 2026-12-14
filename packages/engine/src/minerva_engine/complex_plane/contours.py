@@ -317,6 +317,19 @@ def _semicircle(spec: ContourSpec, limits: Limits) -> Contour:
     R = _positive(_real(spec, "radius", limits), "the radius")
     c0 = _real(spec, "center_re", limits) if spec.center_re is not None else mp.mpf(0)
     indents = spec.indents or []
+    if spec.eps is not None:
+        raise Refusal(
+            Status.PARSE_ERROR,
+            "contour_invalid",
+            "`eps` of a semicircle goes inside each indent: indents: [{at, eps}]",
+        )
+    if k == "indented_semicircle" and not indents:
+        raise Refusal(
+            Status.PARSE_ERROR,
+            "contour_invalid",
+            "an indented semicircle needs `indents`, a list of {at, eps} (the points to go round and the "
+            "radius of each bump); none is chosen for you. Without bumps it is a plain `semicircle`",
+        )
     if k == "semicircle" and indents:
         raise Refusal(
             Status.PARSE_ERROR, "contour_invalid", "use indented_semicircle to indent the diameter"

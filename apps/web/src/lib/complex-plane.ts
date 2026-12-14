@@ -933,7 +933,30 @@ export function readRequest(request: ComplexPlaneArgs | undefined): ComplexPlane
     if (ok(w.re) && ok(w.im) && w.re[0] < w.re[1] && w.im[0] < w.im[1]) out.window = w;
     else delete out.window;
   }
-  if (out.contour) out.contour = numbersIn(out.contour);
+  if (out.contour) {
+    const c = numbersIn(out.contour) as Record<string, unknown>;
+    // a point stored as one number (`"center": 0`) is the pair [n, 0]; any other point that is not a finite
+    // pair (text the engine read, `"2+i"`) cannot be drawn as a handle, so the contour is left off the figure
+    const pair = (p: unknown): [number, number] | null =>
+      typeof p === "number" && isFinite(p)
+        ? [p, 0]
+        : Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === "number" && isFinite(v))
+          ? (p as [number, number])
+          : null;
+    let drawable = true;
+    if ("center" in c && c.center !== undefined) {
+      const at = pair(c.center);
+      if (at) c.center = at;
+      else drawable = false;
+    }
+    if (Array.isArray(c.points)) {
+      const pts = c.points.map(pair);
+      if (pts.every((p) => p !== null)) c.points = pts;
+      else drawable = false;
+    }
+    if (drawable) out.contour = c;
+    else delete out.contour;
+  }
   if (out.branch_cuts) out.branch_cuts = numbersIn(out.branch_cuts);
   return out as unknown as ComplexPlaneArgs;
 }
