@@ -471,7 +471,12 @@ def test_invalid_expressions(engine: Engine) -> None:
 def test_invalid_declarations_and_requests(engine: Engine) -> None:
     one = [abstract("A", 2)]
     assert mc(engine, "A", one + one, action="simplify").status is Status.PARSE_ERROR
-    assert mc(engine, "A", [abstract("E", 2)], action="simplify").status is Status.PARSE_ERROR
+    assert mc(engine, "A", [abstract("sin", 2)], action="simplify").status is Status.PARSE_ERROR
+    # a matrix named E is fine: in LaTeX E is an ordinary symbol (only the function names stay reserved)
+    assert mc(engine, "E A", [abstract("E", 2), abstract("A", 2)], action="simplify").status in {
+        Status.OK,
+        Status.UNCHANGED,
+    }
     assert mc(engine, r"\exp(tA)", one, action="differentiate").status is Status.PARSE_ERROR
     assert (
         mc(engine, r"\exp(tA)", one, action="integrate", variable="t", lower="0").status

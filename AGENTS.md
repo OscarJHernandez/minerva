@@ -1757,7 +1757,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
   `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
   exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
-  `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
+  `e`, `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
+  applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
@@ -1800,7 +1801,11 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   (`notation/names.alias_in_latex`), reported as a `declared_name` normalization; two candidates, a candidate
   without a velocity (a mass `m_1` for `m1`), one already declared, or text syntax: refused as before.
 - In text syntax `E`, `I`, `pi`, `oo` are reserved constants: never use `E` as a variable name in
-  handbook entries (use `En`, `Ef`, ...).
+  handbook entries (use `En`, `Ef`, ...). In LaTeX a bare `E` and `I` are symbols (`Builder.latex_plain_constants`).
+- Two typed refusals instead of a bare parse error (`InputCode.INDEX_EXPRESSION_SUBSCRIPT`, `ARGUMENT_LIST_NOT_READ`): a braced
+  subscript with an operator (`a_{n+1}`: a sequence term, see `solve_recurrence`, or name it `a_{np1}`) and an undeclared
+  name applied to several comma-separated arguments (`B(\alpha, \beta)`: only the named forms are read, for the Beta
+  function `\operatorname{B}(\alpha, \beta)`); nothing is read as an index or guessed to be a function.
 
 Use the `math-regression` skill when adding or changing any operation or handbook entry. A new operation or
 user-visible capability also gets an example in `docs/capabilities.yaml`, then regenerate

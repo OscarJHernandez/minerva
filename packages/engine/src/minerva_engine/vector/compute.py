@@ -249,7 +249,7 @@ def _run(
     kind = kind_of(expr)
     unknown = low.unknown_symbols(expr)
     if unknown:
-        raise Undeclared(unknown)
+        raise Undeclared(unknown, vector_names)
     diag.operator_depth = depth_of_operators(expr)
     diag.result_kind = kind
     _stage(diag.stages, "parse", t0)

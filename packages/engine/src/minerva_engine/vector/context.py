@@ -114,7 +114,7 @@ class Context:
             )
         unknown = self.low.unknown_symbols(expr)
         if unknown:
-            raise Undeclared(unknown)
+            raise Undeclared(unknown, self.vector_names)
         if depth_of_operators(expr) > MAX_OPERATOR_DEPTH:
             raise Refused(
                 Status.RESOURCE_LIMIT,
