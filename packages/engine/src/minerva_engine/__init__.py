@@ -11,6 +11,13 @@ from .algebraic import AlgebraicReport
 from .approx import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence, SeriesTermEvidence
 from .claims import ClaimCheck, check_claim, check_claims, split_equation
+from .complex_plane.models import (
+    ComplexPlaneInput,
+    ComplexPlaneResult,
+    ComplexWindow,
+    ContourSpec,
+    Indent,
+)
 from .creative_telescoping import TelescopingInput, TelescopingResult
 from .curve_motion import (
     CurveMotionCheck,
@@ -107,6 +114,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotContourIn, PlotCurveIn, PlotInput, PlotResult, PlotWindow
+from .point_evidence import PointEvidence
 from .series import SeriesResult, SeriesTerm, SeriesVerification
 from .service import Engine
 from .solve import SolveReport
@@ -137,9 +145,13 @@ __all__ = [
     "ClaimCheck",
     "ClaimEvidence",
     "CompareRequest",
+    "ComplexPlaneInput",
+    "ComplexPlaneResult",
+    "ComplexWindow",
     "Condition",
     "ConstantCandidate",
     "ConstantSuggestion",
+    "ContourSpec",
     "CurveMotionCheck",
     "CurveMotionInput",
     "CurveMotionResult",
@@ -171,6 +183,7 @@ __all__ = [
     "HypothesisInput",
     "HypothesisResult",
     "IdentitiesResult",
+    "Indent",
     "IndependenceReport",
     "InstanceVerification",
     "IntegralTransformInput",
@@ -224,6 +237,7 @@ __all__ = [
     "PlotResult",
     "PlotWindow",
     "PmfVerification",
+    "PointEvidence",
     "PoissonCountsInput",
     "PoissonTerm",
     "QuadratureVerification",

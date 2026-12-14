@@ -44,6 +44,8 @@
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
 #   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}, or
 #                contour {mean [2], covariance [[2 x 2]], probabilities [text], window {x, y}}
+#   complex_plane action (picture | contour | integrate | residue | value), expression (text syntax), window {re [lo, hi], im [lo, hi]},
+#                branch_cuts {log | sqrt | pow: angle text}, contour {kind and its numbers, see docs/complex-plane.md}, point
 #   numeric      action (evaluate | summary | distances | classification | regression | evaluate_rows | root), expression, format, values {symbol: number}, variable, lower, upper (root),
 #                assumptions, digits, data [numbers], variance (population | sample | both), points [[numbers]],
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
@@ -4388,6 +4390,71 @@ capabilities:
           mean: ["0", "0"]
           covariance: [["2", "1"], ["1", "2"]]
           probabilities: ["1/2", "9/10"]
+
+  - id: complex-plane
+    title: "The complex plane: pictures, contours, contour integrals and residues"
+    status: available
+    group: math
+    where: [chat, workbench, api]
+    summary: >-
+      Draw f(z) by domain colouring on a window you give (hue is the argument, brightness the magnitude), with the
+      zeros, poles, essential singularities and branch points that sampling confirmed, and the branch cuts of log,
+      sqrt and powers. Build a contour (a circle, rectangle, polygon, semicircle, indented semicircle, keyhole, wedge,
+      dogbone, Bromwich or Hankel contour, or your own parametric curve) and see its winding number about any point.
+      The integral of f along a closed contour is shown only when two independent routes agree: quadrature of the
+      path, and 2 pi i times the winding-weighted residues (each residue itself checked against a small-circle
+      integral). A contour through a pole, or across a branch cut, is refused. A residue comes with its order and
+      the Laurent terms you ask for; an essential singularity is labelled, never called a pole. The Riemann and
+      Hurwitz zeta, Dirichlet eta, polylogarithm, digamma, Airy and Lambert W functions can be drawn, and the value of
+      f at a point you give is evaluated numerically at 30 and 60 digits and shown only when the two agree.
+    limits:
+      - A picture shows samples and proves nothing; a pole that sampling cannot confirm is not marked.
+      - The non-trivial zeros of zeta in a window are located numerically (a root finder), never listed from a table; the
+        trivial zeros and the pole at 1 are exact. A value at a pole or on a branch cut is refused, never shown.
+      - Lambert W, polylog with z in its argument and Hurwitz zeta with z in the shift are multivalued, so a picture uses
+        the principal branch and says so, a contour or residue is refused.
+      - The window, the contour and every number of it are yours; none is chosen for you, and the branch of log, sqrt and
+        powers is the principal one unless you give an angle.
+      - An integral over an open path, or round a branch cut, is a numerical estimate (two quadrature rules agree),
+        never an exact value; the truncation of an infinite contour is a measurement, not a bound.
+      - Inverse trigonometric and hyperbolic functions, conjugates, |z|, and real or imaginary parts are refused.
+    examples:
+      - id: complex-zeta-residue
+        title: The residue of the Riemann zeta function at 1
+        op: complex_plane
+        action: residue
+        expression: "zeta(z)"
+        point: "1"
+      - id: complex-zeta-value
+        title: Zeta at 2, evaluated numerically
+        op: complex_plane
+        action: value
+        expression: "zeta(z)"
+        point: "2"
+      - id: complex-pole-inside
+        title: One pole inside a circle, one outside
+        op: complex_plane
+        action: integrate
+        expression: "1/(z**2+1)"
+        contour: { kind: circle, center: "I", radius: "1" }
+      - id: complex-third-order-pole
+        title: A pole of order three, by its residue
+        op: complex_plane
+        action: integrate
+        expression: "exp(z)/z**3"
+        contour: { kind: circle, center: "0", radius: "1" }
+      - id: complex-residue-tan
+        title: The residue of tan at pi/2
+        op: complex_plane
+        action: residue
+        expression: "tan(z)"
+        point: "pi/2"
+      - id: complex-pole-on-path
+        title: A contour through the poles is refused
+        op: complex_plane
+        action: integrate
+        expression: "1/(z**2+1)"
+        contour: { kind: circle, center: "0", radius: "1" }
 
   - id: exact-numbers
     title: Exact arithmetic on your numbers

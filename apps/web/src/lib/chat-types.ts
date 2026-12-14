@@ -27,6 +27,7 @@ import type { StatAnswers, StatMechResult, StatToolArgs } from "./statmech-types
 import type { ApproximationReport, ApproximationToolArgs } from "./approximation-types";
 import type { TelescopingResult } from "./telescoping-types";
 import type { NumericProvenance, NumericResult } from "./numeric-types";
+import type { ComplexPlaneArgs, ComplexPlaneResult } from "./complex-plane-types";
 import type { PlotProvenance, PlotResult, PlotToolArgs } from "./plot-types";
 
 /** Who chose the numbers of a numerical run (`motion`, `ode_numeric`). */
@@ -1126,6 +1127,21 @@ type CardBody =
       type: "plot";
       title: string;
       data: { result: PlotResult; request: PlotToolArgs; provenance?: PlotProvenance };
+    }
+  | {
+      id: string;
+      tool: string;
+      type: "complex_plane";
+      title: string;
+      data: {
+        result: ComplexPlaneResult;
+        request: ComplexPlaneArgs;
+        provenance?: MvnProvenance;
+        /** the domain colouring of the user's window, drawn beside an integral, a winding count or a residue */
+        picture?: ComplexPlaneResult;
+        /** the direction of a closed preset when no message of the user named one */
+        orientation_default?: "ccw" | "cw";
+      };
     }
   | {
       id: string;

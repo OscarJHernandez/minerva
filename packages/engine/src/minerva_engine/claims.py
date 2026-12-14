@@ -50,6 +50,7 @@ from .indexed.guard import contains_indexed
 from .latexparse import _GREEK, parse_latex
 from .models import ALLOWED_ASSUMPTIONS, Limits
 from .operation_evidence import OperationEvidence, OperationIndex
+from .point_evidence import PointEvidence, PointIndex
 from .restrictions import domain_restrictions
 from .verify import verify_equal
 
@@ -129,6 +130,7 @@ def check_claims(
     evidence: Sequence[ClaimEvidence] = (),
     series: Sequence[SeriesEvidence] = (),
     operations: Sequence[OperationEvidence] = (),
+    places: Sequence[PointEvidence] = (),
 ) -> list[ClaimCheck]:
     """Check equations in order. `relations` are formulas stated earlier in the conversation: the
     ones that are definitions (`\\theta = \\phi + \\omega t`) are used by substitution. Each checked
@@ -140,7 +142,9 @@ def check_claims(
     the Taylor series tools verified in the conversation: a claim that restates one is linked to it, and the
     centre and error locations of one are parameters, not definitions (see the module docstring). `operations` are
     the derivatives and integrals tools verified: a claim `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` that restates one
-    is linked to it (`operation_evidence.py`)."""
+    is linked to it (`operation_evidence.py`). `places` are the points and circles a verified `complex_plane` call
+    named: an equation that only restates one (`z = 0` for its pole, `|z| = 1` for its contour) is a parameter of that
+    call, neither learned nor tested against (`point_evidence.py`)."""
     clean, noncommutative = clean_assumptions(assumptions)
     checker = ClaimChecker(
         clean,
@@ -150,6 +154,7 @@ def check_claims(
         evidence,
         series,
         operations,
+        places,
     )
     for relation in relations:
         checker.learn(relation)
@@ -440,6 +445,36 @@ _LOCATION_DETAIL = (
     "the expansion point or a place where the series tool measured its error: a parameter of that call, "
     "not a definition; not tested"
 )
+_LOCUS_DETAIL = (
+    "describes a set of points (a line or ray in the plane: Re, Im or arg of a variable), not one value; not "
+    "tested against a value stated for that variable"
+)
+
+# |z - c| = r stays tested against a stated value of z: a circle with a wrong radius about a stated point is a
+# wrong value (`test_point_evidence.py`, `test_series_claims.py` pin that).
+_LOCUS_HEADS = (sp.re, sp.im, sp.arg)
+
+
+def _is_locus(parsed: list[sp.Expr]) -> bool:
+    """`Re(z) = 1/2`, `Im(z) = 0`, `arg z = pi/4`: one side is Re, Im or arg of an expression in a variable and the
+    other side does not contain that variable. Such an equation names a line or a ray (the critical line), so an
+    earlier `z = 1` (a pole named in prose) is not a value it must agree with."""
+    if len(parsed) != 2:
+        return False
+    for side, other in ((parsed[0], parsed[1]), (parsed[1], parsed[0])):
+        if (
+            isinstance(side, _LOCUS_HEADS)
+            and side.args[0].free_symbols
+            and not (side.args[0].free_symbols & other.free_symbols)
+        ):
+            return True
+    return False
+
+
+_PLACE_DETAIL = (
+    "a pole, zero, residue point or contour a verified complex-plane result named: a parameter of that call, "
+    "not a definition; not tested"
+)
 _REMAINDER_HEAD = re.compile(
     r"\+\s*(?:\\(?:mathcal|mathscr|mathrm|operatorname)\s*\{\s*O\s*\}|O)\s*(?:\\left\s*)?\("
 )
@@ -531,6 +566,7 @@ class ClaimChecker:
         evidence: Sequence[ClaimEvidence] = (),
         series: Sequence[SeriesEvidence] = (),
         operations: Sequence[OperationEvidence] = (),
+        places: Sequence[PointEvidence] = (),
     ) -> None:
         self.assumptions = assumptions
         self.limits = limits
@@ -539,6 +575,7 @@ class ClaimChecker:
         self.evidence = EvidenceIndex(list(evidence), assumptions, limits) if evidence else None
         self.series = SeriesIndex(list(series), limits) if series else None
         self.operations = OperationIndex(list(operations), limits) if operations else None
+        self.places = PointIndex(list(places), limits) if places else None
         # `g(x) = expression` as stated in the conversation (latest wins): only a series claim written `g(x) = ...` reads it
         self.function_definitions: dict[tuple[str, str], str] = {}
         # symbol -> (right side with earlier definitions substituted, its text, texts it was built on)
@@ -566,6 +603,8 @@ class ClaimChecker:
             return  # read as a product, it would define a symbol by a statement about something else
         if self.series is not None and self.series.location(split_equation(latex) or []):
             return  # the centre or a measurement point of a series result: a parameter, not a definition
+        if self.places is not None and self.places.location(split_equation(latex) or []):
+            return  # a pole, zero, residue point or contour a verified complex_plane call named: a parameter
         if any(self._labels(split_equation(latex) or [])):
             return  # a component of a tensor or connection, written by its label: not a scalar definition
         if mentions_name(_text(latex), self.matrices) or _TRANSPOSE.search(latex):
@@ -689,6 +728,8 @@ class ClaimChecker:
             linked_series = self._match_series(sides)
             if linked_series is not None:
                 return linked_series
+        if self.places is not None and self.places.location(sides) is not None:
+            return ClaimCheck(status="unverified", kind="relation", detail=_PLACE_DETAIL)
         if _BIG_O.search(latex):
             return ClaimCheck(status="unverified", kind="relation", detail=_BIG_O_DETAIL)
         if not distribution_notation(latex):
@@ -773,6 +814,8 @@ class ClaimChecker:
             # Name the symbols that make it a relation, so a caller can substitute them (`r = 1 - p - q`)
             # and ask again: the names are the caller's own, returned to the caller only.
             kind = f"a relation between quantities ({lone} on one side only)"
+        if kind is not None and _is_locus(parsed):
+            return ClaimCheck(status="unverified", kind="relation", detail=_LOCUS_DETAIL)
         if kind is not None:
             return self._check_relation(parsed, kind, latex)
         # A claim that is false for complex symbols may be the usual real-variable statement whose

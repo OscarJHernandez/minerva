@@ -24,6 +24,7 @@ from typing import Any
 import yaml
 from minerva_engine import (
     ApproximationInput,
+    ComplexPlaneInput,
     DistributionInput,
     Engine,
     ExpectationInput,
@@ -2746,6 +2747,42 @@ def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
     return _example(spec, r.status.value, inputs, outputs, [], notes)
 
 
+def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    request = ComplexPlaneInput.model_validate(
+        {k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    )
+    r = engine.complex_plane(request)
+    inputs: list[dict[str, str]] = []
+    if request.expression:
+        inputs.append({"label": "f(z)", "source": request.expression, "syntax": "text"})
+    if request.contour is not None:
+        shape = ", ".join(
+            f"{k} = {v}" for k, v in request.contour.model_dump(exclude_none=True).items()
+        )
+        inputs.append({"label": "Contour", "source": shape})
+    if request.point:
+        inputs.append({"label": "Point", "source": request.point})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        if r.result_latex:
+            outputs.append({"label": "Integral", "latex": r.result_latex})
+        elif r.residue_latex is not None:
+            outputs.append({"label": f"Residue (order {r.order})", "latex": r.residue_latex})
+        elif r.value_latex is not None:
+            outputs.append({"label": "Value (evaluated numerically)", "latex": r.value_latex})
+        if r.evidence:
+            checks.append(f"evidence: {r.evidence.replace('_', ' ')}")
+        if r.check is not None:
+            checks.append(r.check.message)
+    else:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     action = spec["action"]
@@ -2937,6 +2974,7 @@ RUNNERS = {
     "logistic_regression": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
+    "complex_plane": run_complex_plane,
     "numeric": run_numeric,
     "geometry": run_geometry,
     "vector": run_vector,

@@ -41,6 +41,7 @@ from .models import (
 )
 from .notation.models import InputReading, Normalization
 from .operation_evidence import OperationEvidence
+from .point_evidence import PointEvidence
 from .restrictions import domain_restrictions
 from .tensor import canonicalize
 from .textparse import parse_text
@@ -63,6 +64,7 @@ def parse_expression(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
+    special_functions: bool = False,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -82,6 +84,7 @@ def parse_expression(
             allow_sums=allow_sums,
             random_variables=random_variables,
             normalizations=normalizations,
+            special_functions=special_functions,
         )
     else:
         expr = parse_text(
@@ -97,6 +100,7 @@ def parse_expression(
             allow_sums=allow_sums,
             random_variables=random_variables,
             normalizations=normalizations,
+            special_functions=special_functions,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces
@@ -468,6 +472,13 @@ def op_plot(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_complex_plane(payload: dict[str, Any]) -> dict[str, Any]:
+    from .complex_plane import ComplexPlaneInput, complex_plane
+
+    result = complex_plane(ComplexPlaneInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json", by_alias=True)
+
+
 def op_numeric(payload: dict[str, Any]) -> dict[str, Any]:
     from .numeric import NumericInput, numeric
 
@@ -688,8 +699,18 @@ def op_check_claims(payload: dict[str, Any]) -> dict[str, Any]:
     evidence = [ClaimEvidence(**e) for e in payload.get("evidence", [])]
     series = [SeriesEvidence(**s) for s in payload.get("series", [])]
     operations = [OperationEvidence(**o) for o in payload.get("operations", [])]
+    places = [PointEvidence(**p) for p in payload.get("places", [])]
     results = check_claims(
-        formulas, assumptions, relations, limits, matrices, vectors, evidence, series, operations
+        formulas,
+        assumptions,
+        relations,
+        limits,
+        matrices,
+        vectors,
+        evidence,
+        series,
+        operations,
+        places,
     )
     return {"results": [r.model_dump() for r in results]}
 
@@ -1161,6 +1182,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "logistic_regression": op_logistic_regression,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
+    "complex_plane": op_complex_plane,
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
     "statmech": op_statmech,

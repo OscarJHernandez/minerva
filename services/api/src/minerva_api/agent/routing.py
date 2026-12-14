@@ -14,7 +14,9 @@ Rules (`RULES`): `lagrangian_equations`; `followup_reuse` ("differentiate that r
 result the previous turn produced); `ode_analyze` (one equation with a derivative of an applied function:
 classification only, solving stays the user's choice); `lagrangian_followup` ("what is conserved?" after one
 analysed Lagrangian); `explicit_row_column` (one fully specified numeric product); `matrix_simplify` (a formula over matrices the user declared as n x n); `explicit_operation` (one imperative sentence: simplify, differentiate,
-Taylor series or antiderivative of one formula, every argument written in it). Each is a pure function of the message and a `RouteContext`.
+Taylor series or antiderivative of one formula, every argument written in it); `complex_plane_text` (a message
+that is entirely the complex-plane text grammar: `f = ...`, `window ...`, `contour ...`, `integrate`, `residue at ...`).
+Each is a pure function of the message and a `RouteContext`.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from dataclasses import dataclass, field
 
 from minerva_engine.notation.derivatives import spelled_derivatives
 
+from .complex_text import main_call, read_complex_text
 from .decay_route import read_decay_request
 from .mathinput import strip_assignment
 from .segments import split_segments
@@ -910,6 +913,32 @@ def hypothesis_derivation(text: str, context: RouteContext = NO_CONTEXT) -> Rout
     return Route("get_entry", {"id": entry_id}, "hypothesis_derivation")
 
 
+# --- complex_plane_text: a message that is the workbench's text grammar, nothing else --------------------------
+# Structure: EVERY statement of the message reads as the grammar (`agent/complex_text.py`, the same grammar as the
+# workbench's `complex-plane-text.ts`), with every number it needs; a prose sentence, a typo'd keyword, a circle without
+# a radius or a window without `f` makes the whole message not this grammar. Words: the operation is asked for by a
+# verb of the grammar (`integrate`, `winding`, `residue at p`) or, for a plain picture, by the `window` line itself.
+# Every value is the user's own text; the one call is the main verb (integrate > residue > winding > picture) and the
+# model, which writes the answer, still sees the rest of the message.
+_COMPLEX_TEXT_ANSWERS = frozenset({"ok", "unsupported"})
+
+
+def complex_plane_text(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    """`complex_plane` for a message that is entirely the complex-plane text grammar."""
+    model = read_complex_text(text)
+    if model is None:
+        return None
+    arguments = main_call(model)
+    if arguments is None:
+        return None
+    return Route(
+        "complex_plane",
+        arguments,
+        reason="complex_plane_text",
+        answers=_COMPLEX_TEXT_ANSWERS,
+    )
+
+
 RULES: tuple[Rule, ...] = (
     hypothesis_derivation,
     joint_normal_posterior,
@@ -923,6 +952,7 @@ RULES: tuple[Rule, ...] = (
     photon_scalar_commutator,
     two_body_decay,
     bounded_canonical_levels,
+    complex_plane_text,
     explicit_operation,  # last: the specific rules above read the same sentences with more context
 )
 

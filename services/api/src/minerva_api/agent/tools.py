@@ -205,6 +205,10 @@ class ToolOutput:
     # respect to which variable, with which result. Built from the engine's own result; the claim check links the
     # model's `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` to it (`operation_evidence.py`), nothing else reads it.
     operation: dict[str, Any] | None = None
+    # The places a verified `complex_plane` call named (poles, zeros, its residue point, circular contours) as a typed
+    # record (`PointEvidence.model_dump()`): the claim check reads them as parameters of the call, not definitions
+    # (`point_evidence.py`). Built from the engine's own result; never linked to a claim and never a verification.
+    places: dict[str, Any] | None = None
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------
@@ -5425,6 +5429,15 @@ def _validation_message(
     )
 
 
+CARD_MESSAGE_MAX = 300
+
+
+def _card_message(full: str) -> str:
+    """The user-facing part of a validation message: what was wrong, without the schema hints for the model."""
+    head = full.split(" It must be ", 1)[0]
+    return head if len(head) <= CARD_MESSAGE_MAX else head[: CARD_MESSAGE_MAX - 1] + "…"
+
+
 # A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
 _BARE_E_POWER = re.compile(
     r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
@@ -5771,6 +5784,7 @@ MATRIX_SAFE: dict[str, str] = {
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
+    "complex_plane": "every symbol other than the variable must have a number (the engine refuses others as `not_numeric`) and `run_complex_plane` refuses a declared matrix or vector by name, so a matrix is never sampled as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
@@ -5949,12 +5963,11 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     try:
         args = tool.args_model(**_coerce_numbers(tool.args_model, arguments))
     except ValidationError as exc:
-        invalid = _error(
-            name,
-            _validation_message(exc, tool.args_model, arguments),
-            "invalid_arguments",
-            arguments_valid=False,
-        )
+        full = _validation_message(exc, tool.args_model, arguments)
+        invalid = _error(name, full, "invalid_arguments", arguments_valid=False)
+        # The model gets the shape the field must have (it can be a whole schema); the card shows the user
+        # only which argument was wrong, never the schema.
+        invalid.card.data["message"] = _card_message(full)
         invalid.reason_code, invalid.invalid_fields = _validation_fields(exc, tool.args_model)
         return invalid
     except TypeError:
@@ -6338,6 +6351,8 @@ TOOLS["classic_problem"] = Tool(
 )
 
 
+from .complex_tools import ComplexPlaneArgs as ComplexPlaneArgs  # noqa: E402
+from .complex_tools import run_complex_plane  # noqa: E402
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -6350,6 +6365,21 @@ TOOLS["plot"] = Tool(
     "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
     PlotArgs,
     run_plot,
+)
+
+
+TOOLS["complex_plane"] = Tool(
+    "complex_plane",
+    "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
+    "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
+    "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
+    "agree); the residue of f at a point with its order and Laurent terms; the value of f at a point "
+    "(evaluated numerically at two precisions). f may use zeta (Riemann and Hurwitz), polylog, digamma, "
+    "gamma, erf, Airy and Lambert W. A picture shows samples and is not "
+    "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "
+    "USER's: never invent one, ask. Refuses (with a reason) a contour through a pole or across a branch cut.",
+    ComplexPlaneArgs,
+    run_complex_plane,
 )
 
 

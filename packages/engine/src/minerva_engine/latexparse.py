@@ -26,7 +26,16 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from .build import BESSEL_LETTERS, FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
+from .build import (
+    BESSEL_LETTERS,
+    FUNCTIONS,
+    FUNCTIONS_2,
+    SPECIAL_LATEX_WORDS,
+    Builder,
+    JetBinding,
+    NotationLog,
+    special_function_not_read_here,
+)
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
@@ -523,6 +532,27 @@ class _Parser:
         raise ParseError("unexpected end of input")
 
     def _symbol_with_subscript(self, name: str, *, greek: bool = False) -> sp.Expr:
+        if (
+            name == "zeta"
+            and greek
+            and self.b.special_functions
+            and self.cur.kind == "op"
+            and self.cur.text == "("
+            and not self._zeta_is_plain()
+        ):
+            # `\\zeta(s)` is the Riemann zeta function only where the formula never uses `\\zeta` as a plain letter
+            # (the rule of `\\delta(` and `\\theta(`: an applied name that is also used plainly is a product).
+            return self._apply_special("zeta")
+        if (
+            name == "zeta"
+            and greek
+            and not self.b.special_functions
+            and self.cur.kind == "op"
+            and self.cur.text == "("
+            and not self._zeta_is_plain()
+        ):
+            # Only applied, so it is meant as the function: here it would be zeta times its argument.
+            raise special_function_not_read_here("\\zeta")
         if self.accept_op("_"):
             if name in self._indexed_bases:
                 return self.b.indexed(name, self._index_script())
@@ -1241,6 +1271,10 @@ class _Parser:
             return self._apply(word, None)
         if word in BESSEL_LETTERS or word in _BESSEL_WORDS:  # Bessel block (see _bessel)
             return self._bessel(cmd, word)
+        if self.b.special_functions and word in SPECIAL_LATEX_WORDS:
+            return self._apply_special(SPECIAL_LATEX_WORDS[word])
+        if word in SPECIAL_LATEX_WORDS and word not in {"W"}:
+            raise special_function_not_read_here(f"\\{cmd}{{{word}}}")
         if cmd == "operatorname" and word in {"B", "Beta"}:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
@@ -1300,6 +1334,30 @@ class _Parser:
         else:
             result = self.b.function(name, [argument])
         return self.b.power(result, power) if power is not None else result
+
+    def _apply_special(self, name: str) -> sp.Expr:
+        """`\\operatorname{zeta}(s)`, `\\operatorname{zeta}(s, a)`, `\\operatorname{polylog}(s, z)`: brackets and a
+        comma-separated list (`Builder.special` checks the count)."""
+        wrapped = self.accept_op("{")
+        if not self.accept_op("("):
+            raise ParseError(f"{name} needs its arguments in brackets: {name}(…)")
+        args = [self.expr()]
+        while self.accept_op(","):
+            args.append(self.expr())
+        self.expect_op(")")
+        if wrapped:
+            self.expect_op("}")
+        return self.b.special(name, args)
+
+    def _zeta_is_plain(self) -> bool:
+        """Is `\\zeta` written anywhere in this formula without an argument list (`\\zeta z`, `\\zeta^2`)?"""
+        toks = self.t
+        for k, tok in enumerate(toks):
+            if tok.kind == "cmd" and tok.text == "zeta":
+                nxt = toks[k + 1] if k + 1 < len(toks) else None
+                if nxt is None or not (nxt.kind == "op" and nxt.text == "("):
+                    return True
+        return False
 
     def _apply_two(self, name: str) -> sp.Expr:
         """`\\operatorname{B}(a, b)`, `\\operatorname{polygamma}(k, x)`: a function of two arguments, always
@@ -1658,6 +1716,7 @@ def parse_latex(
     indexed_bases: Iterable[str] = (),
     moment_notation: bool = False,
     reject_bare_symbol_calls: bool = False,
+    special_functions: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1684,6 +1743,7 @@ def parse_latex(
         allow_sums=allow_sums,
         random_variables=random_variables,
         moment_notation=moment_notation,
+        special_functions=special_functions,
     )
     if denominators is not None:
         builder.denominators = denominators

@@ -533,3 +533,24 @@ def test_canceled_symbols_do_not_become_a_fresh_numeric_assignment() -> None:
     assert comparison.status == "fails" and comparison.given == [r"p = 1"]
     left_expression = check_claims([r"p + 0 = 0.1 = \frac{1}{10}"], {}, [r"p = 1"], L)[0]
     assert left_expression.status == "fails" and left_expression.given == [r"p = 1"]
+
+
+def test_a_locus_is_not_tested_against_a_value_of_its_variable():
+    """Live QA: "the zeros lie on Re(z) = 1/2" after "a pole at z = 1" was shown as contradicted."""
+    limits = budget_limits()
+    for locus in (r"\operatorname{Re}(z)=\tfrac12", r"\operatorname{Im}(z) = 0"):
+        [check] = check_claims([locus], {}, ["z = 1"], limits)
+        assert check.status == "unverified", locus
+        assert "set of points" in (check.detail or "")
+
+
+def test_a_wrong_value_of_the_same_variable_is_still_contradicted():
+    limits = budget_limits()
+    [check] = check_claims([r"2 z = 3"], {}, ["z = 1"], limits)
+    assert check.status == "fails"
+    # a circle about a stated point with the wrong radius is still a wrong value
+    [check] = check_claims([r"|z| = 2"], {}, ["z = 5"], limits)
+    assert check.status == "fails"
+    # Re of an expression whose variable is also on the other side is not a locus: still tested
+    [check] = check_claims([r"\operatorname{Re}(z) = z + 1"], {}, [], limits)
+    assert check.status != "unverified" or "set of points" not in (check.detail or "")

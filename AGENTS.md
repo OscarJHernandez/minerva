@@ -235,6 +235,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the operation. Rules: `lagrangian_equations`, `followup_reuse` ("differentiate that result", "integrate it from
   0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice),
   `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
+  `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > value > winding > picture (`value at <point>` is f at a point, evaluated numerically at 30 and 60 digits, no number and no handle), every value the user's own text, else None), and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
   "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
@@ -655,6 +656,11 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   neither learned (not from the reply and not from the conversation's earlier messages) nor tested against; every other
   `symbol = value` is still a definition and still contradicts a wrong value. Without a series record (the call failed or
   fell out of the evidence window) `x = 0` is still a definition (A-012).
+  The same holds for the places a verified `complex_plane` call named (`point_evidence.py`, `PointEvidence` from
+  `ToolOutput.places`): a pole, zero, residue point (`z = 0`) or circular contour (`|z - c| = r`) restated in prose is a
+  parameter of that call, neither learned nor tested; any other `z = value` is still a definition.
+  A locus `Re(z) = c`, `Im(z) = c` or `arg z = c` (the variable on one side only) names a line or a ray, so it is
+  `unverified` and never tested against an earlier `z = value` (`claims._is_locus`); `|z - c| = r` is still tested.
   A false identity at generic points is `not_identity` (shown unchecked): Minerva cannot tell it from an equation to
   solve, a definition or an equation of motion, which are `unverified`. Do not map `not_identity` to contradicted.
   The one place a false identity is called false is `check_identity` (`identity_check.py`, tool and `Engine.check_identity`), and only
@@ -912,6 +918,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
+- Special functions in `complex_plane` (`complex_plane/special.py`, `Builder(special_functions=True)`, off everywhere else): `zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog`, `digamma`, `airyai`, `airybi`, `lambertw`. In LaTeX `\operatorname{zeta}(z)` is the function and `\zeta(z)` only when `\zeta` is not also used plainly in the formula (as for `\delta(`); otherwise it is the Greek letter. The picture grid uses numpy/scipy inside a stated domain and otherwise mpmath, capped; a grid that cannot finish is `resource_limit`, never partial. Non-trivial zeta zeros are located by a root finder and labelled "located numerically", never listed from a table; multivalued specials are drawn on the principal branch and refused for contours and residues. Action `value` is `ok` only when mpmath at 30 and 60 digits agree, refuses poles, branch points and cuts, and is never numbered. Everywhere else a special function applied to arguments (`\zeta(z)` with `\zeta` never used plainly, `\operatorname{zeta}(z)`, text `zeta(s)`, `polylog(s, z)`) is refused with `InputCode.SPECIAL_FUNCTION_NOT_READ_HERE` naming `complex_plane`, never read as the letter times its argument. The workbench sends a point typed as a plain literal as its digit texts `[re, im]` (a JavaScript number keeps about 17 digits). Tests: `test_complex_special.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -1748,7 +1755,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.
-- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. Parsers are
+- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. A text-syntax decimal is read from the digits
+  as written (`ast.get_source_segment`), never through a binary float: `14.134725141734693790` keeps all 20 digits. Parsers are
   `latexparse.py` and `textparse.py`, building SymPy trees through `build.Builder`.
 - All computation runs in the sandbox (`sandbox.py`): child process, wall-clock timeout, rlimits,
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.

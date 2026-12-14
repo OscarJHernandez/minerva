@@ -3116,6 +3116,77 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 - Canonical form from SymPy (Butler-Portugal), using only the declared monoterm symmetries. Multi-term identities (e.g. Bianchi) are not applied. Not independently verified.
 - This cyclic sum vanishes by the algebraic Bianchi identity, a multi-term identity that Minerva does not apply, so it is returned in canonical form and not as 0.
 
+### The complex plane: pictures, contours, contour integrals and residues
+
+*Available in:* chat, workbench, HTTP API.
+
+Draw f(z) by domain colouring on a window you give (hue is the argument, brightness the magnitude), with the zeros, poles, essential singularities and branch points that sampling confirmed, and the branch cuts of log, sqrt and powers. Build a contour (a circle, rectangle, polygon, semicircle, indented semicircle, keyhole, wedge, dogbone, Bromwich or Hankel contour, or your own parametric curve) and see its winding number about any point. The integral of f along a closed contour is shown only when two independent routes agree: quadrature of the path, and 2 pi i times the winding-weighted residues (each residue itself checked against a small-circle integral). A contour through a pole, or across a branch cut, is refused. A residue comes with its order and the Laurent terms you ask for; an essential singularity is labelled, never called a pole. The Riemann and Hurwitz zeta, Dirichlet eta, polylogarithm, digamma, Airy and Lambert W functions can be drawn, and the value of f at a point you give is evaluated numerically at 30 and 60 digits and shown only when the two agree.
+
+**Limits**
+
+- A picture shows samples and proves nothing; a pole that sampling cannot confirm is not marked.
+- The non-trivial zeros of zeta in a window are located numerically (a root finder), never listed from a table; the trivial zeros and the pole at 1 are exact. A value at a pole or on a branch cut is refused, never shown.
+- Lambert W, polylog with z in its argument and Hurwitz zeta with z in the shift are multivalued, so a picture uses the principal branch and says so, a contour or residue is refused.
+- The window, the contour and every number of it are yours; none is chosen for you, and the branch of log, sqrt and powers is the principal one unless you give an angle.
+- An integral over an open path, or round a branch cut, is a numerical estimate (two quadrature rules agree), never an exact value; the truncation of an infinite contour is a measurement, not a bound.
+- Inverse trigonometric and hyperbolic functions, conjugates, |z|, and real or imaginary parts are refused.
+
+#### The residue of the Riemann zeta function at 1
+
+- **f(z):** `zeta(z)` (plain text)
+- **Point:** `1`
+- **Status:** `ok`
+- **Residue (order 1):** $1$
+- **Check:** evidence: checked numerically
+- **Check:** no exact residue was found that passes the check: the value is the small-circle integral, agreeing at two radii
+- 
+
+#### Zeta at 2, evaluated numerically
+
+- **f(z):** `zeta(z)` (plain text)
+- **Point:** `2`
+- **Status:** `ok`
+- **Value (evaluated numerically):** $1.64493406684823$
+- **Check:** evidence: checked numerically
+- **Check:** evaluated at 30 and at 60 digits; they agree to 7.2e-32
+- 
+
+#### One pole inside a circle, one outside
+
+- **f(z):** `1/(z**2+1)` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = I, radius = 1`
+- **Status:** `ok`
+- **Integral:** $\pi$
+- **Check:** evidence: symbolic residues
+- 
+
+#### A pole of order three, by its residue
+
+- **f(z):** `exp(z)/z**3` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = 0, radius = 1`
+- **Status:** `ok`
+- **Integral:** $\mathrm{i} \pi$
+- **Check:** evidence: symbolic residues
+- 
+
+#### The residue of tan at pi/2
+
+- **f(z):** `tan(z)` (plain text)
+- **Point:** `pi/2`
+- **Status:** `ok`
+- **Residue (order 1):** $-1$
+- **Check:** evidence: symbolic residues
+- **Check:** the exact residue agrees with the small-circle integral
+- 
+
+#### A contour through the poles is refused
+
+- **f(z):** `1/(z**2+1)` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = 0, radius = 1`
+- **Status:** `unsupported`
+- Refused (contour_through_pole).
+- the contour passes through a singular point: the integral is not defined there (the path passes through the pole at 0+1i)
+
 ## Physics
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
