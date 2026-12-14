@@ -902,6 +902,8 @@ def integrate(
     result = _integrate_routes(data, variable, limits, lower, upper, strategy, parameter)
     if report is not None and result.improper is None:
         result.improper = report
+    if target is not None and lower is not None and upper is not None:
+        result = _ordinary_claim(result, data, variable, lower, upper, target, limits)
     if (
         report is not None
         and report.verdict == "not_verified"
@@ -914,6 +916,100 @@ def integrate(
             f"decided. {_declare_hint(report.reason)} and ask again."
         )
     return result
+
+
+def _ordinary_claim(
+    result: IntegrateResult,
+    data: ExpressionInput,
+    variable: str,
+    lower: str,
+    upper: str,
+    target: str,
+    limits: Limits,
+) -> IntegrateResult:
+    """The user's claimed value (`target`) of an ordinary definite integral, judged against quadrature of the ORIGINAL
+    integrand, never against the route's closed form (QA after PR 308: the target was silently dropped here, and the
+    model called an identity confirmed that no tool had compared).
+
+    As on the improper path, the verified value is then not shown: only whether the user's value agrees. A target
+    without parameters is compared to the digits it states (`improper._claim`); one with parameters is checked by
+    `check_definite` at sampled parameter values. `differs` needs enough reliable points and a disagreement at one of
+    them; anything less is `not_confirmed`, never `differs`."""
+    from .improper import _claim
+    from .ops import parse_expression
+
+    if result.status not in (Status.OK, Status.UNSUPPORTED, Status.NOT_VERIFIED):
+        return result
+    if result.improper is not None and result.improper.verdict not in (
+        "converges_absolutely",
+        "converges_conditionally",
+    ):
+        return result  # no value exists or convergence is undecided: the claim cannot be compared
+    deadline = time.monotonic() + 0.3 * limits.timeout_seconds
+    verdict: ClaimVerdict = "not_confirmed"
+    claimed: sp.Expr | None = None
+    try:
+        f = parse_expression(data, limits)
+        symbol = Builder(data.assumptions, limits).symbol(variable)
+        low, high = _bound(lower, data, limits), _bound(upper, data, limits)
+        claimed = parse_expression(
+            ExpressionInput(input=target, format=data.format, assumptions=data.assumptions),
+            limits,
+        )
+    except MinervaMathError:
+        f = None
+    if f is not None and claimed is not None and claimed.is_real is not False:
+        known = (f.free_symbols | low.free_symbols | high.free_symbols) - {symbol}
+        extra = claimed.free_symbols - known
+        if extra or symbol in claimed.free_symbols:
+            verdict = "not_confirmed"  # a symbol the integral does not have cannot be compared
+        elif not (known or claimed.free_symbols):
+            pair = _quad_value(f, symbol, low, high, deadline)
+            verdict = _claim(claimed, target, pair[0] if pair else None, pair[1] if pair else None)
+        else:
+            q = check_definite(f, symbol, low, high, claimed, deadline=deadline)
+            if q.passed:
+                verdict = "confirmed"
+            elif q.points_checked >= MIN_VALID_POINTS and q.points_agreed < q.points_checked:
+                verdict = "differs"
+    result.claimed_latex = None if claimed is None else str(to_latex(claimed))
+    result.claim_verdict = verdict
+    if verdict != "not_confirmed" or result.status is Status.OK:
+        # the value is withheld whatever the verdict, so a claim check never reveals it
+        result.result_latex = None
+        result.result_text = None
+        result.numeric = None
+        result.numeric_error = None
+        result.representation_latex = None
+        if result.result_kind == "numeric":
+            result.result_kind = "closed_form"
+    if verdict != "not_confirmed":
+        result.status = Status.OK
+        result.message = "The user's value was compared with quadrature of the integrand; the verified value is not shown."
+    return result
+
+
+def _quad_value(
+    f: sp.Expr, symbol: sp.Symbol, low: sp.Expr, high: sp.Expr, deadline: float
+) -> tuple[mpmath.mpf, float] | None:
+    """Adaptive quadrature of the original integrand at a parameter-free point, with its error estimate."""
+    if time.monotonic() > deadline or contains_indexed(f):
+        return None
+    try:
+        with mpmath.workdps(QUAD_DPS):
+            fn = sp.lambdify(symbol, f, "mpmath")
+            a, b = _mp(low), _mp(high)
+            if low.is_finite and high.is_finite and not _grid_is_clean(fn, a, b):
+                return None
+            got, err = mpmath.quad(fn, [a, b], error=True)
+            if got != got or (isinstance(got, mpmath.mpc) and abs(got.imag) > QUAD_ERROR_TOL):
+                return None
+            value = mpmath.mpf(got.real) if isinstance(got, mpmath.mpc) else mpmath.mpf(got)
+            if err > QUAD_ERROR_TOL * max(1.0, float(abs(value))):
+                return None
+            return value, float(err)
+    except (TypeError, ValueError, ZeroDivisionError, OverflowError, AttributeError):
+        return None
 
 
 def _integrate_ordered(

@@ -711,7 +711,11 @@ class _Parser:
         return None
 
     def _subscript_expression_error(self, base: str, start: int) -> ParseError:
-        """A braced subscript that holds an operator (`a_{n+1}`): a sequence term, not a symbol name."""
+        """A braced subscript that holds an operator (`a_{n+1}`): a sequence term, not a symbol name.
+
+        No renamed spelling is suggested: `a_{mpn}` would be a symbol unrelated to `a_{m}` and `a_{n}`, so an identity
+        between such terms would be judged as if they were independent numbers (QA after PR 308). The refusal is not
+        recoverable by respelling: it is either a recurrence (`solve_recurrence`) or a question for the user."""
         depth = 1
         k = start
         while self.t[k].kind != "end":
@@ -723,39 +727,18 @@ class _Parser:
                 if depth == 0:
                     break
             k += 1
-        inner = self.t[start:k]
         shown = self._group_source(start, k)
-        spelled: list[str] = []
-        joined: list[str] = []
-        for tok in inner:
-            if tok.kind == "op" and tok.text == "+":
-                spelled.append("p")
-            elif tok.kind == "op" and tok.text == "-":
-                spelled.append("m")
-            elif tok.kind in ("num", "letter"):
-                spelled.append(tok.text)
-                joined.append(tok.text)
-            elif tok.kind == "cmd" and tok.text in _GREEK:
-                name = _GREEK_NAME.get(tok.text, tok.text)
-                spelled.append(name)
-                joined.append(name)
-        suggestions = []
-        for text in ("".join(joined), "".join(spelled)):
-            candidate = f"{base.split('_')[0]}_{{{text}}}" if text else ""
-            if candidate and candidate not in suggestions:
-                suggestions.append(candidate)
-        names = list(suggestions)
-        suggestions.append("solve_recurrence (for a recurrence)")
         stem = base.split("_")[0]
-        examples = (" (for example " + " or ".join(names[:2]) + ")") if names else ""
         return ParseError(
-            f"a subscript that is an expression ({stem}_{{{shown}}}) is a sequence term, not a symbol name, "
-            "and is not read as an index here. For a recurrence use the `solve_recurrence` tool; otherwise "
-            f"name the symbol without an operator{examples}",
+            f"a subscript that is an expression ({stem}_{{{shown}}}) is a term of a sequence, not a symbol name, "
+            f"and is not read as an index. Renaming it would make it a symbol unrelated to the other terms of "
+            f"{stem}, so do not rename it. For a linear recurrence in one index use the `solve_recurrence` tool; an "
+            "equation between terms of an unknown sequence at several computed indices cannot be checked by "
+            "sampling numbers: say so to the user",
             code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
             symbols=[f"{stem}_{{{shown}}}"],
-            suggestions=suggestions,
-            recoverable=True,
+            suggestions=["solve_recurrence"],
+            recoverable=False,
         )
 
     def _subscript_text(self, base: str = "") -> str:
