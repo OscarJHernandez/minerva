@@ -71,6 +71,15 @@ _GREEK_ARGUMENT = re.compile(
 _BRACED_COMMAND = re.compile(r"(?<=[\^_])\{(\\[A-Za-z]+)\}")
 
 
+# A unit vector as `normalize` leaves it: `\hat r`, `\hat{\theta}`, `\hat{\mathbf e}_r`, `\mathbf e_\phi`.
+_UNIT = (
+    r"(?:\\hat(?:\{\\mathbf\x01?e\}_(?:\{[^{}]*\}|\\?[A-Za-z]+)|\{[^{}]*\}|\x01?\\?[A-Za-z]+)"
+    r"|\\mathbf\x01?e_(?:\{[^{}]*\}|\\?[A-Za-z]+))"
+)
+_ZERO_COMPONENT = re.compile(r"[+-]0" + _UNIT + r"(?![A-Za-z_^{(])")
+_ZERO_COMPONENT_LEAD = re.compile(r"^0" + _UNIT + r"\+(?=.)")
+
+
 def normalize(latex: str) -> str:
     """Whitespace-, spacing-command- and alias-insensitive form used for comparison.
 
@@ -92,6 +101,9 @@ def normalize(latex: str) -> str:
     text = _PRINTED_CALL.sub(r"\1(\2)", text)
     text = _BARE_ARGUMENT.sub(r"\1(\2)", text)
     text = _GREEK_ARGUMENT.sub(lambda m: f"{m.group(1)}({m.group(2) or m.group(3)})", text)
+    # `+ 0\,\hat{\phi}`: a component written as zero adds nothing (QA after PR 312)
+    text = _ZERO_COMPONENT_LEAD.sub("", text)
+    text = _ZERO_COMPONENT.sub("", text)
     return text.replace("\x01", " ")
 
 

@@ -62,3 +62,17 @@ def test_a_printed_2f1_goes_back_into_simplify() -> None:
     assert (
         result.result_latex is not None and r"\log" in result.result_latex
     )  # 2F1(1,1;2;x) = -log(1-x)/x
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        r"{}_{2}F_{1}\!\left(\begin{matrix} -b, a+1 \\ a+2 \end{matrix}\middle| 1\right)",
+        r"{}_{2}F_{1}\,\left(\begin{matrix} -b, a+1 \\ a+2 \end{matrix}\middle| 1\right)",
+        r"{}_2F_1\!(-b, a+1; a+2; 1)",
+    ],
+)
+def test_a_spacing_command_before_the_bracket_is_read(source: str) -> None:
+    # QA after PR 312: the model wrote `\!` before `\left(` and the read-back failed with "unexpected '}'"
+    a, b = sp.symbols("a b")
+    assert parse_latex(source) == sp.hyper((-b, a + 1), (a + 2,), 1)

@@ -88,10 +88,24 @@ def test_no_new_model_call_starts_inside_the_reserve(ctx: ToolContext) -> None:
 def test_a_short_turn_keeps_no_reserve() -> None:
     """Tests and evaluations with second-long turns: four times the reserve is needed before it applies."""
     assert (
-        loop._reserve(AgentLimits(max_seconds=420.0)) == 60.0
+        loop._reserve(AgentLimits(max_seconds=420.0)) == 90.0
     )  # the deployed limit with thinking on
     assert loop._reserve(AgentLimits(max_seconds=180.0)) == 0.0
     assert loop._reserve(AgentLimits(max_seconds=2.0, wrap_up_reserve_seconds=1.0)) == 0.0
+
+
+def test_the_reserve_grows_to_the_last_model_call() -> None:
+    """QA after PR 312: a call started with 73 s left after a 77 s call and ran into the limit."""
+    limits = AgentLimits(max_seconds=420.0)
+    assert loop._reserve(limits, 77.0) == 90.0  # the configured reserve already covers it
+    assert loop._reserve(limits, 100.0) == 100.0  # a longer last call: keep that much
+    assert loop._reserve(limits, 180.0) == 105.0  # never more than a quarter of the turn
+    assert loop._reserve(AgentLimits(max_seconds=180.0), 170.0) == 0.0  # a short turn keeps none
+
+
+def test_the_closing_grace_covers_a_slow_first_token() -> None:
+    """QA after PR 312: 77 s to the first token on a busy host; the old 45 s grace ended in the fixed summary."""
+    assert AgentLimits().wrap_up_grace_seconds >= 80.0
 
 
 def test_a_step_limit_closing_gets_no_time_note() -> None:
