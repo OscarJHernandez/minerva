@@ -267,16 +267,13 @@ def test_an_applied_e_follows_the_rule_of_every_undeclared_name() -> None:
 def test_a_subscript_that_is_an_expression_is_a_typed_refusal() -> None:
     from minerva_engine.notation.models import InputCode
 
-    for source, spelled in (
-        (r"a_{n+1}", "a_{np1}"),
-        (r"a_{m+n}", "a_{mn}"),
-        (r"x_{n-1} + 1", "x_{nm1}"),
-    ):
+    for source in (r"a_{n+1}", r"a_{m+n}", r"x_{n-1} + 1"):
         with pytest.raises(ParseError) as caught:
             parse_latex(source)
         exc = caught.value
-        assert exc.code is InputCode.INDEX_EXPRESSION_SUBSCRIPT and exc.recoverable
-        assert spelled in exc.suggestions and "solve_recurrence" in str(exc)
+        # not recoverable by respelling, and no renamed symbol is offered: a_{mpn} would be unrelated to a_{m}
+        assert exc.code is InputCode.INDEX_EXPRESSION_SUBSCRIPT and not exc.recoverable
+        assert list(exc.suggestions) == ["solve_recurrence"] and "do not rename" in str(exc)
         assert list(exc.symbols) == [source.split(" ")[0]]
     # a plain multi-letter or numeric subscript is still a name
     assert parse_latex("a_{mn}") == sp.Symbol("a_mn") and parse_latex("a_{12}") == sp.Symbol("a_12")

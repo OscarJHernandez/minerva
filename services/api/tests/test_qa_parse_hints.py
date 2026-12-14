@@ -116,3 +116,30 @@ def test_a_sequence_identity_with_computed_indices_is_explained(ctx: ToolContext
     assert out.status == "parse_error"
     assert out.reason_code == "index_expression_subscript"
     assert "solve_recurrence" in out.for_model
+
+
+@pytest.mark.parametrize(
+    ("target", "verdict"),
+    [(r"\operatorname{B}(a+1, b)", "confirmed"), (r"\operatorname{B}(a, b)", "differs")],
+)
+def test_a_claimed_value_of_an_ordinary_integral_is_judged_and_the_value_withheld(
+    ctx: ToolContext, target: str, verdict: str
+) -> None:
+    """QA after PR 308: the target was dropped, and the model called an identity confirmed that no tool compared."""
+    out = execute(
+        "integrate",
+        {
+            "latex": r"p^{a}(1-p)^{b-1}",
+            "variable": "p",
+            "lower": "0",
+            "upper": "1",
+            "target": target,
+            "assumptions": {"a": ["positive"], "b": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert f"the user's value: {verdict}" in out.for_model
+    assert "value=$" not in out.for_model and "hypergeometric" not in out.for_model.lower()
+    assert out.card.data["claim_verdict"] == verdict and out.card.data["result_latex"] is None
+    assert out.operation is None  # a claim check is not a verified closed form to link claims to

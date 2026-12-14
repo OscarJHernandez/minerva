@@ -384,8 +384,8 @@ RETRY = "call the tool again; do not answer from your own reasoning"
 
 
 def test_a_recoverable_refusal_ends_with_the_retry_instruction(ctx: ToolContext) -> None:
-    # a subscript that is an expression: a typed recoverable diagnostic
-    out = execute("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"}, ctx)
+    # a primed letter: a typed recoverable diagnostic
+    out = execute("simplify", {"goal": "expand", "latex": "(x'+1)^2-x'^2"}, ctx)
     assert out.status == "parse_error"
     assert out.for_model.splitlines()[-1].startswith("next: rewrite the input")
     assert RETRY in out.for_model and out.for_model.count("next: rewrite the input") == 1
@@ -424,8 +424,8 @@ def test_a_refusal_then_a_corrected_call_gives_the_result_and_the_note_is_seen(
 ) -> None:
     llm = ReplayLLM(
         [
-            call("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"}),
-            call("simplify", {"goal": "expand", "latex": "(a_{np1}+1)^2-a_{np1}^2"}),
+            call("simplify", {"goal": "expand", "latex": "(x'+1)^2-x'^2"}),
+            call("simplify", {"goal": "expand", "latex": "(x_{p}+1)^2-x_{p}^2"}),
             say("Done."),
         ]
     )
@@ -436,9 +436,14 @@ def test_a_refusal_then_a_corrected_call_gives_the_result_and_the_note_is_seen(
 
 
 def test_a_model_that_ignores_the_note_is_still_bounded(ctx: ToolContext) -> None:
-    replies = [call("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"})] * 6 + [
-        say("Stop.")
-    ]
+    replies = [call("simplify", {"goal": "expand", "latex": "(x'+1)^2-x'^2"})] * 6 + [say("Stop.")]
     message = final(play(ReplayLLM(replies), ctx))
     statuses = [t["status"] for t in message["trace"]]
     assert "ok" not in statuses and message["stop_reason"] in {"completed", "repeated_calls"}
+
+
+def test_a_computed_index_refusal_does_not_ask_for_a_respelling(ctx: ToolContext) -> None:
+    """a_{m+n} renamed to a_{mpn} would be unrelated to a_{m}: the refusal must not invite that (QA after PR 308)."""
+    out = execute("check_identity", {"latex": r"a_{m+n} = a_{m} a_{n}"}, ctx)
+    assert out.status == "parse_error" and "next: rewrite" not in out.for_model
+    assert "a_{mpn}" not in out.for_model and "a_{mn}" not in out.for_model

@@ -1865,6 +1865,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
         + _improper_text(result)
+        + _claim_text(result)
         + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
@@ -1970,6 +1971,21 @@ def _result_word(result: IntegrateResult) -> str:
     return "value" if result.definite else "antiderivative"
 
 
+def _claim_text(result: IntegrateResult) -> str:
+    """The user's claimed value of a definite integral, compared with quadrature of the integrand by the engine."""
+    if result.claim_verdict is None:
+        return ""
+    meaning = {
+        "confirmed": "it agrees with quadrature of the integrand",
+        "differs": "it DIFFERS from quadrature of the integrand",
+        "not_confirmed": "it could NOT be compared; do not call it confirmed or wrong",
+    }[result.claim_verdict]
+    return (
+        f"the user's value: {result.claim_verdict}, {meaning} (the verified value is NOT shown and must not be "
+        "stated or hinted at; say only whether theirs agrees, and that the check is numerical). "
+    )
+
+
 def _improper_text(result: IntegrateResult) -> str:
     """What the model may say about convergence: the engine's verdict and test, never a verdict of its own."""
     rep = result.improper
@@ -2001,11 +2017,6 @@ def _improper_text(result: IntegrateResult) -> str:
     if result.diagnostic is not None and result.diagnostic.code.value == "improper_kind_missing":
         parts.append(
             "ASK THE USER whether they mean the Cauchy principal value; do not choose it for them. "
-        )
-    if result.claim_verdict is not None:
-        parts.append(
-            f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
-            "or hinted at; say only whether theirs agrees). "
         )
     if (
         rep.verdict in ("converges_absolutely", "converges_conditionally")

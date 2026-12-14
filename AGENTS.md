@@ -1036,7 +1036,10 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
   pole is blocked (`\int_{-1}^{1} x^{-2}` is never -2); a value needs independent endpoint-aware quadrature. A `target` is
   `confirmed`/`differs`/`not_confirmed` and the true value is not revealed. Do not add a symbolic-only path or loosen the
-  comparison test.
+  comparison test. An ordinary definite integral takes a `target` too (`integrate._ordinary_claim`): it is compared with
+  quadrature of the ORIGINAL integrand (to the digits a decimal states, at least 6; at sampled parameter values through
+  `check_definite` for a target with parameters), never with the route's closed form, and the value is withheld as on
+  the improper path; `differs` needs enough reliable points, and a symbol the integral lacks is `not_confirmed`.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -1803,7 +1806,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - In text syntax `E`, `I`, `pi`, `oo` are reserved constants: never use `E` as a variable name in
   handbook entries (use `En`, `Ef`, ...). In LaTeX a bare `E` and `I` are symbols (`Builder.latex_plain_constants`).
 - Two typed refusals instead of a bare parse error (`InputCode.INDEX_EXPRESSION_SUBSCRIPT`, `ARGUMENT_LIST_NOT_READ`): a braced
-  subscript with an operator (`a_{n+1}`: a sequence term, see `solve_recurrence`, or name it `a_{np1}`) and an undeclared
+  subscript with an operator (`a_{n+1}`: a sequence term, see `solve_recurrence`; no renamed spelling is offered, because `a_{np1}` would be unrelated to `a_{n}`, and the refusal is not a respelling retry) and an undeclared
   name applied to several comma-separated arguments (`B(\alpha, \beta)`: only the named forms are read, for the Beta
   function `\operatorname{B}(\alpha, \beta)`); nothing is read as an index or guessed to be a function.
 
