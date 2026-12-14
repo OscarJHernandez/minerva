@@ -14,7 +14,7 @@ import time
 import sympy as sp
 
 from ..distributions.guard import DISTRIBUTION_REFUSAL, contains_distribution
-from ..errors import LimitError, MinervaMathError, ParseError
+from ..errors import LimitError, MinervaMathError, ParseError, diagnostic_of
 from ..models import Limits, Status
 from .algebra import exact_zero, regularise
 from .context import MAX_OPERATOR_DEPTH, SEED, Refused, build_context, tidy, time_budget
@@ -147,6 +147,7 @@ def vector_calculus(inp: VectorInput, limits: Limits | None = None) -> VectorRes
         )
     except ParseError as exc:
         result.status, result.message = Status.PARSE_ERROR, str(exc)
+        result.diagnostic = diagnostic_of(exc, "expression")
         diag.reason = (
             "type_error"
             if "vector" in str(exc) or "scalar" in str(exc)

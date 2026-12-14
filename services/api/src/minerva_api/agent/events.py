@@ -178,6 +178,11 @@ class TraceStep(BaseModel):
     # What each verified formula is and the coordinates of the system, so a later equation of the model
     # can be compared with this result (see `claim_evidence.py`).
     routed: bool = False  # chosen by a rule (routing.py), not by the model
+    # The engine's verdict on a value the USER claimed (`integrate`'s or `limit`'s `target`/`claimed`):
+    # `confirmed`, `differs` or `not_confirmed`, read from the tool's own result. A reply that calls a claim true
+    # while no call of the turn confirmed it is counted (`verification_claims.uncompared_claims`). Used within the
+    # turn only and never stored (`exclude`), so the stored trace and the turn-context pin stay unchanged.
+    claim_verdict: str | None = Field(default=None, exclude=True)
     formula_roles: dict[str, str] = Field(default_factory=dict)
     variables: list[str] = Field(default_factory=list)
     restrictions: list[str] = Field(

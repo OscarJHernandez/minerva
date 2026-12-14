@@ -610,3 +610,14 @@ def test_a_component_name_of_an_abstract_vector_is_refused_with_the_way_out() ->
         constants=["E_x", "E_y", "E_z"],
     )
     assert named.status is Status.OK
+
+
+def test_plain_text_functions_in_latex_get_the_latex_spelling() -> None:
+    """QA after PR 310: `cos(theta)` in LaTeX was read as letters and refused as "undeclared symbol(s): c, e, h, o, s",
+    which the model resent unchanged. It is refused with the LaTeX spelling, as every other LaTeX reader does."""
+    result = run(r"\nabla (r^2 cos(theta))", "spherical")
+    assert result.status is Status.PARSE_ERROR
+    assert r"\cos(" in result.message and "format text" in result.message
+    assert result.undeclared in (None, [])
+    ok = run(r"\nabla (r^2 \cos(\theta))", "spherical")
+    assert ok.status is Status.OK

@@ -1040,6 +1040,11 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   quadrature of the ORIGINAL integrand (to the digits a decimal states, at least 6; at sampled parameter values through
   `check_definite` for a target with parameters), never with the route's closed form, and the value is withheld as on
   the improper path; `differs` needs enough reliable points, and a symbol the integral lacks is `not_confirmed`.
+  A `not_confirmed` claim carries `claim_note` (`integrate.target_note`, both paths): the reader's own refusal (a bare
+  `B(a+1,b+1)` names `\operatorname{B}`) or the symbols the integral lacks, and the tool text tells the model to call
+  again with the target respelled and never to say the claim holds until a call confirms it. A reply that calls a
+  claimed value true while the turn's comparisons gave only `differs`/`not_confirmed` (`TraceStep.claim_verdict`) is
+  counted in `unbacked_verification_claims` (`verification_claims.uncompared_claims`), whatever else was verified.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -1352,7 +1357,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   that is an ordinary SymPy tree: vector fields are noncommutative symbols and the operators are inert heads
   (`Grad`, `Div`, `Curl`, `Lap`, `Dot`, `Cross`, `Pd`, `Adv`, `Pos`, `Unit` in `expressions.py`); `kind_of` types every node
   and a product of two vectors, a scalar plus a vector or a cross product of scalars is a `parse_error`, never a guess
-  (`\nabla` acts on the one factor after it). Every symbol must be a coordinate, `t`, a declared field or a declared
+  (`\nabla` acts on the one factor after it). Plain-text syntax in the LaTeX (`cos(theta)`) is refused first with the
+  `text_syntax_in_latex` diagnostic (`VectorResult.diagnostic`), never as letters. Every symbol must be a coordinate, `t`, a declared field or a declared
   constant: an undeclared symbol is refused, never read as a constant (a silent zero gradient is a plausible-looking
   wrong answer). The result is built exactly (`lower.py`, scale factors, physical components, vector Laplacian as
   the scalar Laplacian of each Cartesian component, which needs no commuting of mixed partials, unlike grad div -

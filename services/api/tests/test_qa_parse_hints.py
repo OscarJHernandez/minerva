@@ -143,3 +143,19 @@ def test_a_claimed_value_of_an_ordinary_integral_is_judged_and_the_value_withhel
     assert "value=$" not in out.for_model and "hypergeometric" not in out.for_model.lower()
     assert out.card.data["claim_verdict"] == verdict and out.card.data["result_latex"] is None
     assert out.operation is None  # a claim check is not a verified closed form to link claims to
+
+
+def test_plain_text_functions_in_a_vector_expression_get_the_latex_spelling(
+    ctx: ToolContext,
+) -> None:
+    """QA after PR 310: `cos(theta)` in LaTeX was refused as "undeclared symbol(s): c, e, h, o, s"; the model resent
+    it unchanged until the tool's failure limit. Now it gets the typed hint and the retry instruction."""
+    out = execute(
+        "vector_calculus",
+        {"expression": r"\nabla (r^2 cos(theta))", "coordinates": "spherical"},
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.reason_code == "text_syntax_in_latex"
+    assert r"\cos(" in out.for_model
+    assert "undeclared" not in out.for_model

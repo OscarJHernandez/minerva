@@ -1,4 +1,5 @@
-"""Replies that say a result was checked when no tool in the conversation checked anything.
+"""Replies that say a result was checked when no tool in the conversation checked anything, or call a claimed value
+true that a tool of the turn compared and did not confirm.
 
 A closed word list over the reply's own prose (formulas are not read). It only counts: the reply is never
 rewritten or blocked, and the matched words are never kept (a count goes to `debug.unbacked_verification_claims`
@@ -63,3 +64,43 @@ def unbacked_claims(
     if has_verified_result(trace, prior_evidence):
         return 0
     return sum(count_claims(t) for t in texts)
+
+
+# What a reply says when it calls a claimed value true (QA after PR 310: "The claim holds." after `integrate` said the
+# user's value could NOT be compared). Read only in a sentence that also names what is claimed, so "the series
+# converges" or "this holds for x > 0" in passing is not counted.
+_AFFIRM = re.compile(
+    r"""\b(?:
+        holds
+        | is\s+(?:correct|right|true|valid|confirmed|verified|exact)
+        | checks?\s+out
+        | (?:is\s+|was\s+|been\s+)?(?:confirmed|verified)
+        | agrees?
+    )\b""",
+    re.IGNORECASE | re.VERBOSE,
+)
+_SUBJECT = re.compile(
+    r"\b(?:claims?|claimed|values?|identity|identities|statement|equality|equation|answer|formula|result)\b",
+    re.IGNORECASE,
+)
+_VERDICTS = ("confirmed", "differs", "not_confirmed")
+
+
+def count_affirmations(text: str) -> int:
+    """Sentences of `text` that call a claimed value true (negated ones excluded)."""
+    count = 0
+    for sentence in _SENTENCE.split(text):
+        match = _AFFIRM.search(sentence)
+        if match and _SUBJECT.search(sentence) and not _NEGATION.search(sentence[: match.start()]):
+            count += 1
+    return count
+
+
+def uncompared_claims(texts: Iterable[str], trace: Iterable[Any]) -> int:
+    """Sentences that call the user's claimed value true although a tool of this turn compared it and none confirmed
+    it (`differs` or `not_confirmed`). Other verified results do not back it: only the comparison of that value can."""
+    verdicts = [getattr(step, "claim_verdict", None) for step in trace]
+    verdicts = [v for v in verdicts if v in _VERDICTS]
+    if not verdicts or "confirmed" in verdicts:
+        return 0
+    return sum(count_affirmations(t) for t in texts)

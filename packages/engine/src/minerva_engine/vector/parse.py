@@ -27,7 +27,7 @@ import sympy as sp
 
 from ..build import CONSTANTS, FUNCTIONS, TEXT_FUNCTION_ALIASES, Builder
 from ..errors import LimitError, ParseError
-from ..latexparse import _GREEK, _GREEK_NAME, Token, _Parser, _tokenize
+from ..latexparse import _GREEK, _GREEK_NAME, Token, _Parser, _tokenize, reject_text_syntax_in
 from ..models import Limits
 from .expressions import (
     Adv,
@@ -294,6 +294,9 @@ def parse_vector_latex(
 ) -> sp.Expr:
     if len(source) > limits.max_input_chars:
         raise LimitError("input is too long")
+    # Plain-text syntax (`cos(theta)`) is refused with the LaTeX spelling, as every other LaTeX reader does. Read as
+    # letters it became "undeclared symbol(s): c, e, h, o, s", which the model resent unchanged (QA after PR 310).
+    reject_text_syntax_in([source])
     names = frozenset(vectors)
     builder = _VectorBuilder(assumptions, limits, names, None, False, None)
     if denominators is not None:

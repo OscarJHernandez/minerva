@@ -158,6 +158,10 @@ class IntegrateResult(InputAware):
     improper: ImproperReport | None = None
     claimed_latex: str | None = None
     claim_verdict: ClaimVerdict | None = None
+    # Why a claimed value could not be compared (`not_confirmed`): the reader's own refusal, which names the spelling
+    # it reads (a bare `B(a+1, b+1)`: write `\operatorname{B}`), or the symbols the integral does not have. QA after
+    # PR 310: an unreadable target came back `not_confirmed` with no reason, and the model called the claim true.
+    claim_note: str | None = None
     # A bound order the USER stated (`bound_order`), used because the assumptions cannot decide it: the result then
     # holds only given that relation (`evidence == "conditional"`), which Minerva never checks.
     evidence: Literal["conditional"] | None = None
@@ -952,17 +956,23 @@ def _ordinary_claim(
         f = parse_expression(data, limits)
         symbol = Builder(data.assumptions, limits).symbol(variable)
         low, high = _bound(lower, data, limits), _bound(upper, data, limits)
-        claimed = parse_expression(
-            ExpressionInput(input=target, format=data.format, assumptions=data.assumptions),
-            limits,
-        )
     except MinervaMathError:
         f = None
+    note: str | None = None
+    if f is not None:
+        try:
+            claimed = parse_expression(
+                ExpressionInput(input=target, format=data.format, assumptions=data.assumptions),
+                limits,
+            )
+        except MinervaMathError:
+            note = target_note(target, data, limits, set())
     if f is not None and claimed is not None and claimed.is_real is not False:
         known = (f.free_symbols | low.free_symbols | high.free_symbols) - {symbol}
         extra = claimed.free_symbols - known
         if extra or symbol in claimed.free_symbols:
             verdict = "not_confirmed"  # a symbol the integral does not have cannot be compared
+            note = target_note(target, data, limits, known)
         elif not (known or claimed.free_symbols):
             pair = _quad_value(f, symbol, low, high, deadline)
             verdict = _claim(claimed, target, pair[0] if pair else None, pair[1] if pair else None)
@@ -974,6 +984,7 @@ def _ordinary_claim(
                 verdict = "differs"
     result.claimed_latex = None if claimed is None else str(to_latex(claimed))
     result.claim_verdict = verdict
+    result.claim_note = note if verdict == "not_confirmed" else None
     if verdict != "not_confirmed" or result.status is Status.OK:
         # the value is withheld whatever the verdict, so a claim check never reveals it
         result.result_latex = None
@@ -987,6 +998,30 @@ def _ordinary_claim(
         result.status = Status.OK
         result.message = "The user's value was compared with quadrature of the integrand; the verified value is not shown."
     return result
+
+
+def target_note(
+    text: str, data: ExpressionInput, limits: Limits, known: set[sp.Symbol]
+) -> str | None:
+    """Why the claimed value `text` cannot be compared, in words safe to show: the parser's own refusal (it names
+    the spelling that is read), or the symbols it has that the integral (`known`) does not. None when it reads and
+    every symbol is known: then the comparison itself was inconclusive."""
+    from .ops import parse_expression
+
+    try:
+        claimed = parse_expression(
+            ExpressionInput(input=text, format=data.format, assumptions=data.assumptions), limits
+        )
+    except MinervaMathError as exc:
+        return f"the claimed value could not be read: {exc}"
+    extra = sorted(str(s) for s in claimed.free_symbols - known)
+    if extra:
+        return (
+            "the claimed value has symbol(s) the integral does not have ("
+            + ", ".join(extra)
+            + "), so it cannot be compared"
+        )
+    return None
 
 
 def _quad_value(

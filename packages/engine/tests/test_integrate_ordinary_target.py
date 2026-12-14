@@ -49,3 +49,36 @@ def test_the_users_value_is_compared(engine: Engine, src, lo, hi, target, expect
 def test_without_a_target_the_value_is_shown(engine: Engine) -> None:
     r = run(engine, "p^2", "0", "1", None)
     assert r.claim_verdict is None and r.result_latex == r"\frac{1}{3}"
+
+
+def test_an_unreadable_target_says_how_to_spell_it(engine: Engine) -> None:
+    """QA after PR 310: a bare `B(a+1,b+1)` came back `not_confirmed` with no reason, and the model then told the user
+    the claim held. The reason now carries the reader's refusal, which names `\\operatorname{B}`."""
+    out = run(engine, r"p^{a}(1-p)^{b}", "0", "1", "B(a+1,b+1)")
+    assert out.claim_verdict == "not_confirmed"
+    assert out.claim_note is not None and r"\operatorname{B}" in out.claim_note
+    assert out.result_latex is None  # still withheld
+    fixed = run(engine, r"p^{a}(1-p)^{b}", "0", "1", r"\operatorname{B}(a+1, b+1)")
+    assert fixed.claim_verdict == "confirmed" and fixed.claim_note is None
+
+
+def test_a_target_with_a_foreign_symbol_names_it(engine: Engine) -> None:
+    out = run(engine, "p^2", "0", "1", "k")
+    assert out.claim_verdict == "not_confirmed"
+    assert out.claim_note is not None and "k" in out.claim_note
+
+
+def test_a_decided_verdict_has_no_note(engine: Engine) -> None:
+    assert run(engine, "p^2", "0", "1", r"\frac{1}{2}").claim_note is None
+
+
+def test_an_unreadable_target_of_an_improper_integral_says_why(engine: Engine) -> None:
+    out = engine.integrate(
+        ExpressionInput(input=r"\exp(-p^2)", format="latex"),
+        "p",
+        "0",
+        r"\infty",
+        target="sqrt(pi)/2",
+    )
+    assert out.claim_verdict == "not_confirmed"
+    assert out.claim_note is not None and "could not be read" in out.claim_note
