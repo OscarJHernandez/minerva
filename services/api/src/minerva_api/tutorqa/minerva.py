@@ -15,6 +15,7 @@ debug, stop reason), plus the text a student would read on screen.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -397,8 +398,17 @@ class HttpMinerva:
             timeout=httpx.Timeout(timeout, connect=30.0), headers=headers, transport=transport
         )
         self._signed_in = False
+        self._sign_in_lock = asyncio.Lock()
+
+    async def prepare(self) -> None:
+        """Sign in and learn the model's name now, so that every session of a parallel run has the final label."""
+        await self._sign_in()
 
     async def _sign_in(self) -> None:
+        async with self._sign_in_lock:
+            await self._sign_in_once()
+
+    async def _sign_in_once(self) -> None:
         if self._signed_in:
             return
         body = {"email": self.email, "password": self.password}
@@ -688,6 +698,19 @@ def inprocess_ollama(
         params=params,
         identity=identity,
     )
+
+
+async def prepare_backends(backends: Sequence[Any]) -> None:
+    """Let every backend that needs it settle its report label before any session starts.
+
+    A failure here is left for the first session to report (`run_session` records a start error), so a bad
+    login still ends up in the report, as before.
+    """
+    for backend in backends:
+        prepare = getattr(backend, "prepare", None)
+        if prepare is not None:
+            with contextlib.suppress(Exception):
+                await prepare()
 
 
 class PooledMinerva:
