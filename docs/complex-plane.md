@@ -222,32 +222,34 @@ labelled as such, and the note names the cut that meets the inside.
 
 ## Screenshots (live model)
 
-The images below were taken before the interface became a text box and a picture; they show the earlier
-controls (preset picker, buttons). The engine answers they show are unchanged.
+Taken on 2026-12-14 from this branch (the text-only interface) running locally against the deployed chat model
+(`qwen4:35b-a3b`, thinking on, the production context and reply budget), with simulated graduate students asking
+the questions in prose or typing the grammar. Dark theme at 1440 px unless noted.
 
-Taken on 2026-12-14 from this branch (retaken after the round-2 fixes) running locally against the deployed chat model (`qwen4:35b-a3b`, thinking
-on, the production context and reply budget), with simulated graduate students asking the questions. Dark theme at
-1440 px unless noted.
-
-- Chat, the integral of `1/(z^2+1)` round `|z - i| = 1`: the value π from two agreeing routes, and the residue
-  `-i/2` with its small-circle check.
-  ![Chat card: contour integral round |z-i|=1](images/complex-plane/chat-circle-integral.png)
-- Chat, a keyhole contour for `z^(-1/2)/(1+z)` with the cut on the positive real axis (the student's branch): the
-  first call is refused (a branch named by the variable instead of `pow`), the retry gives 2π, with the note that
-  the cut lies outside the contour so the residue route applies.
+- Chat, a message that is only the grammar (`f = 1/(z^2+1)`, `window`, `contour |z - i| = 1`, `integrate`): the
+  engine runs before the model replies; ∮ = π from two agreeing routes, no "assumed" label.
+  ![Chat: grammar message and its card](images/complex-plane/chat-grammar-circle.png)
+- Chat, the grammar for a circle traversed twice, `z(t) = 2*exp(2*I*t) for t in 0..2*pi closed`: winding number 2
+  about both poles of `z/(z^2-1)`, ∮ = 4πi.
+  ![Chat: winding numbers of a double circle](images/complex-plane/chat-grammar-winding.png)
+- Chat, the grammar for a keyhole on `z^(-1/2)/(1+z)` with `cut pow 2*pi`: ∮ = 2π.
   ![Chat card: keyhole contour integral](images/complex-plane/chat-keyhole.png)
-- Chat, the residue of `1/(z^2+1)` at `i`: a simple pole, residue `-i/2`, with its small-circle check.
-  ![Chat card: residue at i](images/complex-plane/chat-residue.png)
-- An earlier residue card (`e^z/z^3` at 0, Laurent coefficients) in the light theme at phone width (390 px).
-  ![Chat card: residue, light theme, phone width](images/complex-plane/chat-residue-phone-light.png)
-- Chat, the picture of `1/(z^2+1)` on the window the student gave, `[-3, 3] x [-3, 3]`: ticks on every side.
+- Chat (asked in prose), the integral round `|z - i| = 1` with no window: the frame is drawn round the contour and
+  the winding number is shown beside the pole.
+  ![Chat card: contour integral with no window](images/complex-plane/chat-circle-integral.png)
+- Chat (asked in prose), the picture of `1/(z^2+1)` on the student's window `[-3, 3] x [-3, 3]`.
   ![Chat card: picture with the student's window](images/complex-plane/chat-picture.png)
-- Chat, a contour card with no window: the frame is drawn round the contour and the winding numbers are listed as
-  text. (Round 2 still shows a false "assumed by the assistant" label for the centre `0 + 1i`.)
-  ![Chat card: contour with no window](images/complex-plane/chat-no-window.png)
-- Chat, a contour drawn by hand on the picture card (five clicks round `i`, closed) and integrated from the card: π.
-  ![Chat card: hand-drawn contour](images/complex-plane/chat-hand-drawn.png)
-- Workbench, a contour drawn by hand round the pole at `i` of `1/(z^2+1)` (five clicks, closed), integrated: π; the marker at `-i` stays after the run.
-  ![Workbench: hand-drawn contour](images/complex-plane/workbench-hand-drawn.png)
-- Workbench, the keyhole preset with typed numbers on `z^(-1/2)/(1+z)` with the `pow` cut typed as `2*pi`: 2π.
-  ![Workbench: keyhole preset](images/complex-plane/workbench-keyhole.png)
+- Chat, `residue at 0 terms 3` for `e^z/z^3`: a pole of order 3, residue 1/2, c₋₃ = 1, c₋₂ = 1, c₋₁ = 1/2; and the
+  same card in the light theme at phone width (390 px).
+  ![Chat card: residue and Laurent coefficients](images/complex-plane/chat-residue.png)
+  ![Chat card: residue, light theme, phone width](images/complex-plane/chat-residue-phone-light.png)
+- Workbench, the text box and the picture: a circle round `i` with `integrate`.
+  ![Workbench: text box and circle](images/complex-plane/workbench-text-circle.png)
+- Workbench, `polygon` and five clicks on the picture (the corners are written into the line), then `closed`: π.
+  ![Workbench: corners clicked on the picture](images/complex-plane/workbench-hand-drawn.png)
+- Workbench, a keyhole with `cut pow 2*pi`: 2π.
+  ![Workbench: keyhole](images/complex-plane/workbench-keyhole.png)
+- Workbench, `contour circle` with no numbers: the sentence names what is missing and nothing is sent.
+  ![Workbench: a missing number](images/complex-plane/workbench-missing-number.png)
+- Workbench in the light theme at phone width (390 px).
+  ![Workbench: light theme, phone width](images/complex-plane/workbench-phone-light.png)
