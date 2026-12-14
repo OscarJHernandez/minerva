@@ -1360,6 +1360,8 @@ _BESSEL_WORDS = frozenset({"besselj", "bessely", "besseli", "besselk"})
 # `{}_{2}F_{1}` / `{}_2F_1` / `{}_{p}F_{q}`: the prefix of a generalised hypergeometric function.
 _HYPER_PREFIX = re.compile(
     r"\{\s*\}\s*_\s*(?:\{\s*(\d)\s*\}|(\d))\s*F\s*_\s*(?:\{\s*(\d)\s*\}|(\d))\s*"
+    # spacing commands a writer puts before the bracket (`\!\left(`, `\,(`) are part of the prefix
+    r"(?:(?:\\[,;:!]|\\(?:quad|qquad|thinspace|medspace|thickspace|negthinspace)(?![A-Za-z]))\s*)*"
 )
 _HYPER_MATRIX = re.compile(
     r"\\left\s*\(\s*\\begin\{matrix\}(.*?)\\\\(.*?)\\end\{matrix\}\s*\\middle\s*\|",

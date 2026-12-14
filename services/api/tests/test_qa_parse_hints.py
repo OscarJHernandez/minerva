@@ -166,6 +166,8 @@ def test_plain_text_functions_in_a_vector_expression_get_the_latex_spelling(
     [
         r"2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta}",  # the result alone
         r"\nabla(r^2\cos\theta) = 2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta}",  # the whole evaluation
+        # QA after PR 312: a component written out as zero adds nothing
+        r"2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta} + 0\,\hat{\phi}",
     ],
 )
 def test_a_reply_restating_the_spherical_gradient_is_marked_as_the_tools_result(
@@ -196,5 +198,26 @@ def test_a_different_gradient_is_not_marked_as_the_tools_result(ctx: ToolContext
     )
     known = {normalize(k) for k in out.known_latex}
     wrong = r"2r\cos\theta\,\hat{r} + r\sin\theta\,\hat{\theta}"
+    marks = [s.status for s in split_segments(f"So ${wrong}$.", known) if s.type != "text"]
+    assert marks == ["unchecked"]
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        r"2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta} + 1\,\hat{\phi}",  # not a zero component
+        r"2r\cos\theta\,\hat{r} + 0\,\hat{\theta}",  # a component written as zero that is not zero
+    ],
+)
+def test_only_a_zero_component_is_dropped(ctx: ToolContext, wrong: str) -> None:
+    """Wrong twins of the zero-component rule: a nonzero term, or a real component written as zero, stay unchecked."""
+    from minerva_api.agent.segments import normalize, split_segments
+
+    out = execute(
+        "vector_calculus",
+        {"expression": r"\nabla (r^2 \cos(\theta))", "coordinates": "spherical"},
+        ctx,
+    )
+    known = {normalize(k) for k in out.known_latex}
     marks = [s.status for s in split_segments(f"So ${wrong}$.", known) if s.type != "text"]
     assert marks == ["unchecked"]

@@ -343,3 +343,33 @@ def test_explicit_complex_entries_do_not_enable_identity_adjoint(check) -> None:
     result = check("adjoint(A) = transpose(A)", [{"name": "A", "entries": [["i", "1"]]}])
     assert result.status is Status.UNSUPPORTED
     assert "explicit complex entries" in result.message
+
+
+@pytest.mark.parametrize(
+    ("text", "example"),
+    [
+        (r"\operatorname{tr}(A)", "tr(A) = <the value you expect>"),
+        (r"\det(A)", "det(A) = <the value you expect>"),
+        (r"A^{-1} A", "inv(A)*A = eye(n)"),
+    ],
+)
+def test_a_refusal_in_evaluate_gives_the_identity_call_to_send(
+    check, text: str, example: str
+) -> None:
+    """QA after PR 312: evaluate refused the trace and determinant of an explicit matrix and the model never
+    sent them to identity, so neither was checked."""
+    r = check(
+        text, [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}], action="evaluate", fmt="latex"
+    )
+    assert r.diagnostic is not None and r.diagnostic.code is InputCode.MATRIX_FUNCTION_UNSUPPORTED
+    assert example in r.message
+    assert "does not compute" in r.message
+
+
+def test_the_suggested_trace_equation_is_checked_by_identity(check) -> None:
+    """The call the refusal suggests works with the same explicit matrix: a right value holds, a wrong one fails."""
+    mats = [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}]
+    assert check("tr(A) = 5", mats).status is Status.OK
+    assert check("det(A) = -2", mats).status is Status.OK
+    wrong = check("det(A) = 2", mats)
+    assert wrong.status is not Status.OK

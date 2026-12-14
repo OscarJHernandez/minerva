@@ -149,6 +149,32 @@ def _refuse_structure(data: MatrixCalculusInput) -> None:
         )
 
 
+def _identity_example(found: list[str], data: MatrixCalculusInput) -> str:
+    """A plain-text equation for action identity built from the refused notation (QA after PR 312: after
+    `evaluate` refused `\\operatorname{tr}(A)` the model never sent the trace to identity)."""
+    if not data.matrices:
+        return ""
+    name = data.matrices[0].name
+    kinds: list[str] = []
+    for token in found:
+        word = re.search(r"logdet|transpose|trace|inv|tr|det", token)
+        if word is not None:
+            kinds.append("tr" if word.group(0) == "trace" else word.group(0))
+        elif "-" in token:
+            kinds.append("inv")
+        else:
+            kinds.append("transpose")
+    examples = {
+        "tr": f"`tr({name}) = <the value you expect>`",
+        "det": f"`det({name}) = <the value you expect>`",
+        "logdet": f"`logdet({name}) = <the value you expect>`",
+        "inv": f"`inv({name})*{name} = eye(n)`",
+        "transpose": f"`transpose({name}*B) = transpose(B)*transpose({name})`",
+    }
+    chosen = [examples[k] for k in dict.fromkeys(kinds) if k in examples]
+    return " or ".join(chosen[:2])
+
+
 def _refuse_matrix_notation(data: MatrixCalculusInput) -> None:
     """`inv(Q)` in LaTeX is the product of the letters i, n, v and Q: a verified answer about another
     expression. Inverses, transposes, traces and determinants are refused here with where they are read."""
@@ -168,6 +194,12 @@ def _refuse_matrix_notation(data: MatrixCalculusInput) -> None:
             "plain-text syntax (inv(A), transpose(B), tr(M), det(M), eye(n), `lhs = rhs`); "
             "for a derivative send gradient, jacobian or hessian"
         )
+        example = _identity_example(found, data)
+        if example:
+            message += (
+                f". For example send action identity with the same matrices (explicit entries are kept) "
+                f"and the equation {example}: identity checks a value you state, it does not compute one"
+            )
         raise _UnsupportedNotation(
             message,
             InputDiagnostic(

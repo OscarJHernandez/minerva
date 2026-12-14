@@ -173,12 +173,16 @@ class AgentLimits:
     retry_thinking_seconds: float | None = 90.0
     # A turn cut at the time limit gets one last call without tools or thinking, bounded by this many extra
     # seconds, to answer from what it has (it used to end with no answer, or with the server's fixed summary).
-    wrap_up_grace_seconds: float = 45.0
+    # In the QA after PR 312 (2026-12-14) a busy host took 77 s to the first token of a call without thinking on a
+    # ~20k-token prompt, so 45 s gave both time-limited turns the fixed summary.
+    wrap_up_grace_seconds: float = 90.0
     # A new model call is not started with less than this left (and only in a turn of at least four times as
     # long): it could not finish, so the turn goes straight to the closing call with the time that is left plus
     # the grace above. In the QA after PR 311 (2026-12-14) five turns ran into the limit in a model call and ended
-    # with the fixed summary; a student's request for a hint went unanswered.
-    wrap_up_reserve_seconds: float = 60.0
+    # with the fixed summary; a student's request for a hint went unanswered. The reserve also grows to the length
+    # of the turn's last model call (at most a quarter of the turn): after PR 312 a call started with 73 s left,
+    # after calls of 77 s and 90 s, and ran into the limit.
+    wrap_up_reserve_seconds: float = 90.0
 
 
 @dataclass
@@ -1268,7 +1272,8 @@ async def _run_turn(
                 if needed:
                     causes.setdefault(needed, "route")
         while not restated and step < limits.max_steps:
-            if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits)):
+            last_call = debug.llm_calls[-1].ms / 1000 if debug.llm_calls else 0.0
+            if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits, last_call)):
                 stop = StopReason.TIME_LIMIT
                 break
             step += 1
@@ -2630,10 +2635,14 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
     return names
 
 
-def _reserve(limits: AgentLimits) -> float:
-    """Seconds below which no new model call starts (`AgentLimits.wrap_up_reserve_seconds`): none in a short turn."""
+def _reserve(limits: AgentLimits, last_call_seconds: float = 0.0) -> float:
+    """Seconds below which no new model call starts: `AgentLimits.wrap_up_reserve_seconds`, or the length of the
+    turn's last model call if that is longer (a call is likely to take about as long), at most a quarter of the
+    turn. None in a short turn (under four times the reserve)."""
     reserve = limits.wrap_up_reserve_seconds
-    return reserve if limits.max_seconds >= 4 * reserve else 0.0
+    if limits.max_seconds < 4 * reserve:
+        return 0.0
+    return max(reserve, min(last_call_seconds, limits.max_seconds / 4))
 
 
 def _claim_verdict(data: Mapping[str, Any]) -> str | None:
