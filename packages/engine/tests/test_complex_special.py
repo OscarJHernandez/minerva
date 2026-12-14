@@ -236,6 +236,32 @@ def test_the_digamma_pole_at_minus_one_has_residue_minus_one(engine):
     )
 
 
+ZETA_PRIME_2 = complex(mp.zeta(2, 1, 1))  # mpmath's derivative of zeta at 2, -0.93754825431584...
+
+
+@pytest.mark.parametrize("action", ["integrate", "residue"])
+def test_a_residue_sympy_cannot_evaluate_falls_back_to_the_small_circle(engine, action):
+    """zeta(z)/(z-2)^2 at 2: SymPy's exact residue is Subs(Derivative(zeta)), which has no number.
+
+    It used to raise a TypeError (internal error). Now the small-circle value is used, labelled as such."""
+    extra = (
+        {"contour": {"kind": "circle", "center": "2", "radius": "0.5"}}
+        if action == "integrate"
+        else {"point": "2"}
+    )
+    r = engine.complex_plane(
+        ComplexPlaneInput(action=action, expression="zeta(z)/(z-2)^2", **extra)
+    )
+    assert r.status is Status.OK, (r.reason, r.message)
+    if action == "integrate":
+        value = complex(r.quadrature.value_re, r.quadrature.value_im)
+        assert value == pytest.approx(2j * math.pi * ZETA_PRIME_2, rel=1e-8)
+        assert value != pytest.approx(-2j * math.pi * ZETA_PRIME_2, rel=1e-3)  # wrong twin: sign
+    else:
+        assert "Subs" not in (r.residue_latex or "")
+        assert "small-circle" in r.model_dump_json()
+
+
 def test_lambert_w_contours_are_refused_as_multivalued(engine):
     r = engine.complex_plane(
         ComplexPlaneInput(

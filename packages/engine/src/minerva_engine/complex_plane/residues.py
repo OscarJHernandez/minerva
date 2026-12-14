@@ -163,8 +163,9 @@ def residue_at(
     )
     ok = False
     diff = gap
-    if exact_res is not None:
-        ok, diff = check_residue(fn, z, complex(sp.N(exact_res, 25)), r1)
+    exact_value = _number(exact_res)
+    if exact_value is not None:
+        ok, diff = check_residue(fn, z, exact_value, r1)
     use_exact = exact_res if ok else None
     terms: list[LaurentTerm] = []
     for k in range(-laurent, 0):
@@ -175,7 +176,8 @@ def residue_at(
         shown = abs(ck) > AGREE
         if shown:
             exact_ck = _exact_laurent(setup, exact, k)
-            if exact_ck is not None and agrees(complex(sp.N(exact_ck, 25)), ck)[0]:
+            exact_value_k = _number(exact_ck)
+            if exact_value_k is not None and agrees(exact_value_k, ck)[0]:
                 terms.append(LaurentTerm(power=k, coefficient_latex=to_latex(exact_ck)))
             else:
                 terms.append(LaurentTerm(power=k, coefficient_latex=_decimal(ck)))
@@ -192,6 +194,20 @@ def residue_at(
         ResidueCheck(agree=True, error=diff if use_exact is not None else gap, message=message),
         terms,
     )
+
+
+def _number(expr: sp.Expr | None) -> complex | None:
+    """An exact candidate as a number, or None when it cannot be evaluated.
+
+    SymPy can return a residue it cannot evaluate, such as `Subs(Derivative(zeta(xi), xi), xi, 2)`.
+    That candidate counts as not found, so the small-circle value is used. It is never an error."""
+    if expr is None or expr.has(sp.Subs, sp.Derivative, sp.Integral, sp.Limit):
+        return None
+    try:
+        value = complex(sp.N(expr, 25))
+    except (TypeError, ValueError, RecursionError, ArithmeticError):
+        return None
+    return value if math.isfinite(value.real) and math.isfinite(value.imag) else None
 
 
 NOISE = 1e-25  # a component below this times max(1, |value|) is round-off, shown as 0 (the raw value is kept)
