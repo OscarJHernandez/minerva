@@ -99,7 +99,8 @@ export interface ComplexPlaneArgs {
   resolution?: number;
   branch_cuts?: { log?: number | string; sqrt?: number | string; pow?: number | string };
   contour?: ContourSpec;
-  point?: Pt;
+  /** a pair of numbers, or the digits as written (`["0.5", "14.134725141734693790"]`) so none is lost */
+  point?: Pt | [string, string];
   laurent_order?: number;
 }
 

@@ -406,6 +406,8 @@ describe("readPoint", () => {
     expect(text.label).not.toMatch(/NaN/);
     expect(readPoint([2, -1]).label).toBe(formatComplex(2, -1, 15));
     expect(readPoint(3).at).toEqual([3, 0]);
-    expect(readPoint(["1/2", "14.1347"], [0.5, 14.1347]).label).toBe("1/2 + (14.1347)i");
+    expect(readPoint(["1/2", "14.1347"], [0.5, 14.1347]).label).toBe("1/2 + 14.1347i");
+    expect(readPoint(["0.5", "-14.134725141734693790"]).label).toBe("0.5 - 14.134725141734693790i");
+    expect(readPoint(["1", "pi/2"]).label).toBe("1 + (pi/2)i");
   });
 });

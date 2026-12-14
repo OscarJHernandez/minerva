@@ -27,10 +27,13 @@ from .build import (
     FUNCTIONS,
     FUNCTIONS_2,
     FUNCTIONS_N,
+    SPECIAL_FUNCTIONS,
+    SPECIAL_TEXT_ALIASES,
     TEXT_FUNCTION_ALIASES,
     Builder,
     JetBinding,
     NotationLog,
+    special_function_not_read_here,
 )
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
@@ -311,6 +314,8 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
         if b.reads_special(name):
             return b.special(name, args)
+        if SPECIAL_TEXT_ALIASES.get(name, name) in SPECIAL_FUNCTIONS:
+            raise special_function_not_read_here(name)
         if b.strict_calls and (
             canonical not in FUNCTIONS
             and canonical not in FUNCTIONS_2

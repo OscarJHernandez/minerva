@@ -132,6 +132,10 @@ class InputCode(StrEnum):
     # A comma inside parentheses that are not the arguments of a known or declared function (`B(a, b)`): a letter
     # before `(` is a product, so the argument list is refused, never guessed to be a function call.
     ARGUMENT_LIST_NOT_READ = "argument_list_not_read"
+    # A special function (`\\zeta(z)`, `zeta(s)`, `polylog(s, z)`, `\\operatorname{digamma}(z)` ...) outside
+    # `complex_plane`, the one operation that reads them (`Builder(special_functions=True)`): elsewhere `\\zeta(z)`
+    # would be the letter zeta times z, a verified answer about another expression, so it is refused.
+    SPECIAL_FUNCTION_NOT_READ_HERE = "special_function_not_read_here"
     # `finite_domains` of `check_identity` / `check_inequality` (`finite_enumeration.py`): a variable's value list
     # that is not a short list of distinct exact numbers, more assignments than the cap, a table reference
     # `E_{uv}(a, b)` whose arguments are not integers or listed variables, and symbols left over after the

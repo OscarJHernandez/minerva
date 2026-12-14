@@ -4,6 +4,8 @@ import {
   contourToText,
   evalComplex,
   evalReal,
+  literalPoint,
+  pointText,
   parseText,
   plan,
   requestToText,
@@ -60,7 +62,7 @@ describe("parseText: statements", () => {
     expect(m.contour?.spec).toEqual({ kind: "circle", center: [0, 1], radius: 1 });
     expect(m.integrate).toBe(true);
     expect(m.levels).toBe(true);
-    expect(m.residues).toEqual([{ line: 7, point: [0, 0], terms: 3 }]);
+    expect(m.residues).toEqual([{ line: 7, point: [0, 0], exact: ["0", "0"], terms: 3 }]);
   });
 
   it("reads a formula with a backslash as LaTeX", () => {
@@ -101,17 +103,46 @@ describe("parseText: statements", () => {
 });
 
 describe("value at", () => {
+  it("sends a typed point as its own digits, so none is lost to a 17-digit number", () => {
+    const m = parseText("f = zeta(z)\nvalue at 0.5+14.134725141734693790i\nresidue at 1");
+    const [value, residue] = [
+      plan(m).analyses.find((a) => a.kind === "value")!,
+      plan(m).analyses.find((a) => a.kind === "residue")!,
+    ];
+    expect(value.args.point).toEqual(["0.5", "14.134725141734693790"]);
+    expect(residue.args.point).toEqual(["1", "0"]);
+    expect(requestToText(value.args)).toContain("value at 0.5+14.134725141734693790i");
+  });
+
+  it("reads the plain literals and leaves expressions to the number reader", () => {
+    expect(literalPoint("3i")).toEqual(["0", "3"]);
+    expect(literalPoint("-i")).toEqual(["0", "-1"]);
+    expect(literalPoint("1 - 2*i")).toEqual(["1", "-2"]);
+    expect(literalPoint("+2.5e-3")).toEqual(["2.5e-3", "0"]);
+    expect(literalPoint("pi/2 + i")).toBeNull();
+    expect(literalPoint("2*3i")).toBeNull();
+    expect(pointText([0.5, 14.1], ["0.5", "14.134725141734693790"])).toBe(
+      "0.5+14.134725141734693790i",
+    );
+    expect(pointText(["0", "-1"])).toBe("-i");
+    // an expression still goes to the engine as a number pair
+    expect(plan(parseText("f = 1/z\nvalue at pi/2")).analyses[0]!.args.point).toEqual([
+      Math.PI / 2,
+      0,
+    ]);
+  });
+
   it("reads several value statements and plans one engine request for each", () => {
     const m = parseText("f = zeta(z)\nvalue at 2; value at 0.5+14.135i\nwindow -1..1, -1..1");
     expect(m.problems).toEqual([]);
     expect(m.values).toEqual([
-      { line: 2, point: [2, 0] },
-      { line: 2, point: [0.5, 14.135] },
+      { line: 2, point: [2, 0], exact: ["2", "0"] },
+      { line: 2, point: [0.5, 14.135], exact: ["0.5", "14.135"] },
     ]);
     const p = plan(m);
     const vals = p.analyses.filter((a) => a.kind === "value");
     expect(vals.map((a) => a.args.action)).toEqual(["value", "value"]);
-    expect(vals[1]!.args.point).toEqual([0.5, 14.135]);
+    expect(vals[1]!.args.point).toEqual(["0.5", "14.135"]);
   });
 
   it("names a point it cannot read and leaves a symbol called value alone", () => {
@@ -128,7 +159,7 @@ describe("value at", () => {
       variable: "z",
       format: "text",
       action: "value",
-      point: [0.5, -1],
+      point: ["0.5", "-1"],
     };
     const again = plan(parseText(requestToText(args))).analyses[0]!;
     expect(again.args).toEqual(args);
@@ -305,7 +336,7 @@ describe("round trips", () => {
     const residue: ComplexPlaneArgs = {
       ...base,
       action: "residue",
-      point: [0, 1],
+      point: ["0", "1"],
       laurent_order: 3,
     };
     expect(plan(parseText(requestToText(residue))).analyses.map((a) => a.args)).toEqual([residue]);

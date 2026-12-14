@@ -367,7 +367,23 @@ def _c(re: float, im: float) -> str:
     return f"{_g(re)}{'+' if im >= 0 else '-'}{_g(abs(im))}i"
 
 
-def _lines(result: ComplexPlaneResult) -> list[str]:
+_PAIR_TEXT = re.compile(r"^\((.+)\) \+ \((.+)\)\*I$")
+
+
+def written_point(point: str | None) -> str | None:
+    """The point as the call wrote it (`0.5+14.134725141734693790i`), so the model is never handed a rounded
+    label for a point the engine read to every digit; None when there is none."""
+    if not point:
+        return None
+    pair = _PAIR_TEXT.match(point.strip())
+    if pair:
+        re_, im = pair.group(1).strip(), pair.group(2).strip()
+        sign = "" if im.startswith("-") else "+"
+        return f"{re_}{sign}{im}i"
+    return re.sub(r"\bI\b", "i", re.sub(r"\s*\*\s*I\b", "i", point.strip()))
+
+
+def _lines(result: ComplexPlaneResult, point: str | None = None) -> list[str]:
     lines: list[str] = []
     if result.expression_latex:
         lines.append(f"f(z) as read: {result.expression_latex}")
@@ -426,7 +442,7 @@ def _lines(result: ComplexPlaneResult) -> list[str]:
     if result.action == "value" and result.status.value == "ok":
         at = result.value_at or (0.0, 0.0)
         lines.append(
-            f"f({_c(*at)}) evaluated numerically = {result.value_latex} "
+            f"f({point or _c(*at)}) evaluated numerically = {result.value_latex} "
             f"(|f| = {_g(result.value_modulus or 0.0)}, arg f = {_g(result.value_argument or 0.0)} rad); "
             + (result.check.message if result.check else "")
             + ". A number evaluated numerically, not a proof and not an exact value"
@@ -501,7 +517,7 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
     )
     if status == "ok":
         head = f"status=ok; action={result.action}"
-        lines = _lines(result)
+        lines = _lines(result, written_point(args.point))
         if result.action in ("picture", "contour"):
             lines.append(NOT_EVIDENCE + ". Describe only what the card and these lines report")
         if beside is not None:

@@ -119,6 +119,21 @@ SPECIAL_LATEX_WORDS: dict[str, str] = {
     "W": "lambertw",
 }
 
+
+def special_function_not_read_here(name: str) -> ParseError:
+    """`\\zeta(z)`, `zeta(s)`, `polylog(s, z)` ... in an operation that does not read special functions."""
+    return ParseError(
+        f"{name}(...) is a special function, and only the complex_plane tool reads special functions "
+        "(its value, residue and picture actions). Here it would not be that function (\\zeta(z) would be the "
+        "letter zeta times z), so it is refused. Use complex_plane for it; if zeta is a plain symbol here, write "
+        "the product out (\\zeta \\cdot (...))",
+        code=InputCode.SPECIAL_FUNCTION_NOT_READ_HERE,
+        symbols=[name],
+        suggestions=["complex_plane"],
+        recoverable=False,
+    )
+
+
 # Real part, imaginary part and complex conjugate: built unevaluated by `Builder.complex_part`, so that the tree is
 # what the user wrote, and evaluated (and checked) by `complex_parts.resolve` once the whole input is read. They are
 # call forms only (`re(z)` in text, `\operatorname{Re}(z)` / `\Re(z)` in LaTeX): `re` and `im` stay usable as

@@ -6,6 +6,7 @@ import math
 import mpmath as mp
 import numpy as np
 import pytest
+import sympy as sp
 from minerva_engine import ComplexPlaneInput, Engine, Status
 from minerva_engine.complex_plane import special
 from minerva_engine.testing import budget_limits
@@ -251,6 +252,49 @@ def test_lambert_w_picture_is_drawn_on_the_principal_branch(engine):
     r = picture(engine, "lambertw(z)", [-3, 3], [-3, 3])
     assert r.status is Status.OK
     assert any("branch" in n.lower() for n in r.notes)
+
+
+def test_a_point_sent_as_a_pair_of_digit_texts_keeps_every_digit(engine):
+    """The workbench sends a typed literal as `[re, im]` texts: the same value as the text form."""
+    digits = "14.134725141734693790"
+    pair = val(value_at(engine, "zeta(z)", ["0.5", digits]))
+    text = val(value_at(engine, "zeta(z)", f"0.5+{digits}*I"))
+    assert abs(pair - text) < 1e-30 and abs(pair) < 1e-18
+
+
+@pytest.mark.parametrize(
+    ("text", "latex"),
+    [
+        ("zeta(z)", False),
+        ("polylog(2, z)", False),
+        ("eta(z)", False),
+        ("\\zeta(z)", True),
+        ("\\zeta\\left(z\\right)", True),
+        ("\\operatorname{zeta}(z)", True),
+        ("\\operatorname{digamma}(z)", True),
+    ],
+)
+def test_a_special_function_outside_complex_plane_is_refused_never_a_product(text, latex):
+    """Live QA: `\\zeta(z)` sent to differentiate came back as the letter zeta times z (derivative "zeta")."""
+    from minerva_engine.errors import ParseError
+    from minerva_engine.latexparse import parse_latex
+    from minerva_engine.notation.models import InputCode
+    from minerva_engine.textparse import parse_text
+
+    with pytest.raises(ParseError) as caught:
+        (parse_latex if latex else parse_text)(text)
+    assert caught.value.code is InputCode.SPECIAL_FUNCTION_NOT_READ_HERE
+    assert "complex_plane" in str(caught.value)
+
+
+def test_zeta_as_a_plain_letter_keeps_its_meaning():
+    """A damping ratio: zeta used plainly somewhere in the formula, or never applied, is the symbol."""
+    from minerva_engine.latexparse import parse_latex
+
+    z = sp.Symbol("zeta")
+    x = sp.Symbol("x")
+    assert parse_latex("\\zeta(1-\\zeta^2)") == z * (1 - z**2)
+    assert parse_latex("2\\zeta x") == 2 * z * x
 
 
 def test_a_point_with_many_digits_keeps_every_digit(engine):

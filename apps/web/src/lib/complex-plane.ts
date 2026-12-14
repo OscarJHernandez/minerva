@@ -110,8 +110,14 @@ export function readPoint(
     return { at: [point, 0], label: formatNumber(point, 15) };
   if (finitePair(point)) return { at: point, label: formatComplex(point[0], point[1], 15) };
   if (Array.isArray(point) && point.length === 2) {
-    const [re, im] = point.map((v) => String(v).trim());
-    return { at: fromEngine, label: `${re} + (${im})i` };
+    const [re, im] = point.map((v) => String(v).trim()) as [string, string];
+    const plain = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/.test(im);
+    const label = !plain
+      ? `${re} + (${im})i`
+      : Number(im) === 0
+        ? re
+        : `${re}${im.startsWith("-") ? " - " : " + "}${im.replace(/^-/, "")}i`;
+    return { at: fromEngine, label };
   }
   if (typeof point === "string" && point.trim()) {
     const label = point

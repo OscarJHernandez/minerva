@@ -129,6 +129,27 @@ def test_a_value_is_evaluated_numerically_with_no_number_and_no_handle(ctx: Tool
     assert card_equations.result_formula("complex_plane", out.card.data) is None
 
 
+def test_the_model_is_told_the_point_with_every_digit_it_sent(ctx: ToolContext) -> None:
+    """Live QA: a 20-digit point came back to the model as `f(0.5+14.1347i)`."""
+    digits = "14.134725141734693790"
+    for point in (f"0.5+{digits}*I", ["0.5", digits]):
+        out = execute(
+            "complex_plane",
+            {"action": "value", "expression": "zeta(z)", "point": point},
+            with_messages(ctx, f"value at 0.5+{digits}i"),
+        )
+        assert out.status == "ok", out.for_model
+        assert f"f(0.5+{digits}i) evaluated numerically" in out.for_model
+
+
+def test_other_tools_refuse_zeta_instead_of_reading_a_product(ctx: ToolContext) -> None:
+    """Live QA: differentiate answered "zeta" for \\zeta(z) (the letter times z); now a refusal that names the tool."""
+    out = execute("differentiate", {"latex": "\\zeta(z)", "variables": [{"name": "z"}]}, ctx)
+    assert out.status != "ok"
+    assert "special_function_not_read_here" in out.for_model
+    assert "complex_plane" in out.for_model
+
+
 def test_a_value_at_a_pole_is_a_refusal_with_a_reason_never_a_number(ctx: ToolContext) -> None:
     out = execute("complex_plane", {"action": "value", "expression": "zeta(z)", "point": "1"}, ctx)
     assert out.status != "ok"

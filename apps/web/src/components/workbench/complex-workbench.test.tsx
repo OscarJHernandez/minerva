@@ -82,7 +82,7 @@ describe("ComplexWorkbench", () => {
     expect(line).toHaveTextContent(/30 and 60 digits agree/);
     expect(screen.getByTestId("picked-marker")).toBeInTheDocument();
     expect(complexPlane).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "value", point: [-1, 1] }),
+      expect.objectContaining({ action: "value", point: ["-1", "1"] }),
     );
     for (const role of ["button", "combobox", "checkbox", "switch", "radio"]) {
       expect(screen.queryAllByRole(role), role).toEqual([]);

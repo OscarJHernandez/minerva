@@ -34,6 +34,7 @@ from .build import (
     Builder,
     JetBinding,
     NotationLog,
+    special_function_not_read_here,
 )
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
@@ -542,6 +543,16 @@ class _Parser:
             # `\\zeta(s)` is the Riemann zeta function only where the formula never uses `\\zeta` as a plain letter
             # (the rule of `\\delta(` and `\\theta(`: an applied name that is also used plainly is a product).
             return self._apply_special("zeta")
+        if (
+            name == "zeta"
+            and greek
+            and not self.b.special_functions
+            and self.cur.kind == "op"
+            and self.cur.text == "("
+            and not self._zeta_is_plain()
+        ):
+            # Only applied, so it is meant as the function: here it would be zeta times its argument.
+            raise special_function_not_read_here("\\zeta")
         if self.accept_op("_"):
             if name in self._indexed_bases:
                 return self.b.indexed(name, self._index_script())
@@ -1277,6 +1288,8 @@ class _Parser:
             return self._bessel(cmd, word)
         if self.b.special_functions and word in SPECIAL_LATEX_WORDS:
             return self._apply_special(SPECIAL_LATEX_WORDS[word])
+        if word in SPECIAL_LATEX_WORDS and word not in {"W"}:
+            raise special_function_not_read_here(f"\\{cmd}{{{word}}}")
         if cmd == "operatorname" and word in {"B", "Beta"}:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:

@@ -15,7 +15,7 @@ import {
   withPolygonPoints,
   withMarkedPoint,
   withValuePoint,
-  fmtComplex,
+  pointText,
   type PlannedRequest,
 } from "@/lib/complex-plane-text";
 import type { ComplexPlaneResult, PlaneWindow } from "@/lib/complex-plane-types";
@@ -188,11 +188,17 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
     .filter((a) => a.kind === "residue")
     .flatMap((a) => {
       const result = answerOf(a);
-      return result && a.residue ? [{ label: `at ${fmtComplex(a.residue.point)}`, result }] : [];
+      return result && a.residue
+        ? [{ label: `at ${pointText(a.residue.point, a.residue.exact)}`, result }]
+        : [];
     });
   const values: ValueAnswer[] = wanted.analyses
     .filter((a) => a.kind === "value" && a.value)
-    .map((a) => ({ at: a.value!.point, result: answerOf(a) }));
+    .map((a) => ({
+      at: a.value!.point,
+      label: pointText(a.value!.point, a.value!.exact),
+      result: answerOf(a),
+    }));
   const waiting = [pictureKey, ...wanted.analyses.map((a) => a.key)].some(
     (k) => k && entries[k]?.state === "loading",
   );

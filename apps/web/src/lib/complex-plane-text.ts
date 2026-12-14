@@ -191,12 +191,16 @@ export interface ContourStatement {
 export interface ResidueStatement {
   line: number;
   point: Pt;
+  /** the digits as typed, when the point is a plain literal (sent to the engine instead of `point`) */
+  exact?: [string, string];
   terms?: number;
 }
 
 export interface ValueStatement {
   line: number;
   point: Pt;
+  /** the digits as typed, when the point is a plain literal (sent to the engine instead of `point`) */
+  exact?: [string, string];
 }
 
 export interface TextModel {
@@ -275,6 +279,38 @@ function complexOf(src: string, what: string): Parsed<Pt> {
   return v === null
     ? fail(`${what} “${src.trim()}” is not a complex number I can read`)
     : { ok: true, value: v };
+}
+
+const LITERAL = String.raw`(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?`;
+const PURE_IMAG = new RegExp(`^([-+]?)(${LITERAL})?\\*?[iI]$`);
+const FULL = new RegExp(`^([-+]?${LITERAL})([-+])(${LITERAL})?\\*?[iI]$`);
+const REAL = new RegExp(`^[-+]?${LITERAL}$`);
+
+/**
+ * The digits of a point written as a plain literal (`2`, `3i`, `0.5+14.134725141734693790i`, `1 - 2*i`), as
+ * the pair of texts the engine reads exactly. A JavaScript number keeps about 17 digits, so a typed point must
+ * not go through one. Null for anything else (`pi/2 + i`), which is evaluated here as before.
+ */
+export function literalPoint(src: string): [string, string] | null {
+  const s = src.replace(/\s+/g, "");
+  const plus = (t: string) => t.replace(/^\+/, "");
+  let m = PURE_IMAG.exec(s);
+  if (m) return ["0", `${m[1] === "-" ? "-" : ""}${m[2] ?? "1"}`];
+  m = FULL.exec(s);
+  if (m) return [plus(m[1]!), `${m[2] === "-" ? "-" : ""}${m[3] ?? "1"}`];
+  if (REAL.test(s)) return [plus(s), "0"];
+  return null;
+}
+
+/** A point for a line of text or a label: the digits as typed when there are any, else the number. */
+export function pointText(point: Pt | [string, string], exact?: [string, string]): string {
+  const p = exact ?? point;
+  if (typeof p[0] === "number") return fmtComplex(p as Pt);
+  const [re, im] = p as [string, string];
+  const imag = (v: string) => (v === "1" ? "i" : v === "-1" ? "-i" : `${v}i`);
+  if (Number(im) === 0) return re;
+  if (Number(re) === 0) return imag(im);
+  return `${re}${im.startsWith("-") ? "" : "+"}${imag(im)}`;
 }
 
 function rangeOf(src: string, what: string): Parsed<[number, number]> {
@@ -821,9 +857,11 @@ export function parseText(text: string): TextModel {
         }
         terms = n;
       }
+      const exactR = literalPoint(r[1]!);
       model.residues.push({
         line: s.line + 1,
         point: p.value,
+        ...(exactR ? { exact: exactR } : {}),
         ...(terms !== undefined ? { terms } : {}),
       });
     } else if ((m = /^value\s+at\s+(.+)$/.exec(t))) {
@@ -832,7 +870,8 @@ export function parseText(text: string): TextModel {
         problem(s, `value: ${p.message}`);
         continue;
       }
-      model.values.push({ line: s.line + 1, point: p.value });
+      const exactV = literalPoint(m[1]!);
+      model.values.push({ line: s.line + 1, point: p.value, ...(exactV ? { exact: exactV } : {}) });
     } else if ((m = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(t)) && !/^z\(t\)/.test(t)) {
       const value = m[2]!.trim();
       if (!NUMBER_TEXT.test(value))
@@ -977,7 +1016,7 @@ export function plan(model: TextModel): {
         {
           ...base,
           action: "residue",
-          point: r.point,
+          point: r.exact ?? r.point,
           ...(r.terms !== undefined ? { laurent_order: r.terms } : {}),
         },
         r,
@@ -985,7 +1024,9 @@ export function plan(model: TextModel): {
     );
   }
   for (const v of model.values) {
-    analyses.push(mk("value", { ...base, action: "value", point: v.point }, undefined, v));
+    analyses.push(
+      mk("value", { ...base, action: "value", point: v.exact ?? v.point }, undefined, v),
+    );
   }
   return { picture, analyses };
 }
@@ -1060,9 +1101,9 @@ export function requestToText(r: ComplexPlaneArgs): string {
   if (r.action === "contour") lines.push("winding");
   if (r.action === "residue" && r.point)
     lines.push(
-      `residue at ${fmtComplex(r.point)}${r.laurent_order !== undefined ? ` terms ${r.laurent_order}` : ""}`,
+      `residue at ${pointText(r.point)}${r.laurent_order !== undefined ? ` terms ${r.laurent_order}` : ""}`,
     );
-  if (r.action === "value" && r.point) lines.push(`value at ${fmtComplex(r.point)}`);
+  if (r.action === "value" && r.point) lines.push(`value at ${pointText(r.point)}`);
   return lines.join("\n");
 }
 
