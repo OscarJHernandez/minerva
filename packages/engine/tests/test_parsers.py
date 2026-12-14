@@ -212,7 +212,7 @@ def test_a_prime_is_said_to_be_derivative_notation_read_elsewhere() -> None:
 def test_an_evaluation_bar_and_an_integral_are_named() -> None:
     with pytest.raises(ParseError, match="evaluation bar"):
         parse_latex(r"\left. x^2 \right|_{x=1}")
-    with pytest.raises(ParseError, match=r"integral \(\\int\) is read only by"):
+    with pytest.raises(ParseError, match=r"integral sign \(\\int\) is not read inside a formula"):
         parse_latex(r"\int_0^1 x \, dx")
 
 
@@ -230,3 +230,75 @@ def test_the_derivative_message_does_not_send_the_user_back_to_the_failing_tool_
 def test_ell_is_an_ordinary_letter() -> None:
     ell = sp.Symbol("ell")
     assert parse_latex(r"\ell^2 + \ell") == ell**2 + ell
+
+
+# -- E and I are ordinary symbols in LaTeX (an energy, a current); the constants are commands ----------
+def test_bare_e_and_i_are_plain_symbols_in_latex() -> None:
+    from minerva_engine.latexprint import to_latex
+
+    E, I_ = sp.Symbol("E"), sp.Symbol("I")
+    assert parse_latex("E") == E and parse_latex("I") == I_
+    assert parse_latex(r"\frac12 E^2") == E**2 / 2
+    assert parse_latex("E_z") == sp.Symbol("E_z")
+    assert parse_latex(r"I^2 R") == I_**2 * sp.Symbol("R")
+    # the constants keep their commands and print so that they read back as themselves
+    assert parse_latex(r"\exponentialE") is sp.E and parse_latex(r"\mathrm{e}") is sp.E
+    assert parse_latex(r"\imaginaryI") is sp.I
+    for expr in (E, sp.E, E + sp.E, I_ * E**2, sp.I):
+        assert parse_latex(to_latex(expr)) == expr
+    assert to_latex(sp.E) == r"\mathrm{e}" and to_latex(E) == "E"
+
+
+def test_e_and_i_are_still_the_constants_in_text_syntax() -> None:
+    assert parse_text("E") is sp.E and parse_text("I") is sp.I
+    with pytest.raises(ParseError):
+        parse_text("E(x)")
+
+
+def test_an_applied_e_follows_the_rule_of_every_undeclared_name() -> None:
+    E, t = sp.symbols("E t")
+    assert parse_latex("E(t)") == E * t  # exactly as f(t) is f*t
+    with pytest.raises(ParseError, match="declare"):
+        parse_latex("E(t)", strict_calls=True)
+    with pytest.raises(ParseError, match="ambiguous"):
+        parse_latex("E(t)", reject_bare_symbol_calls=True)
+
+
+def test_a_subscript_that_is_an_expression_is_a_typed_refusal() -> None:
+    from minerva_engine.notation.models import InputCode
+
+    for source, spelled in (
+        (r"a_{n+1}", "a_{np1}"),
+        (r"a_{m+n}", "a_{mn}"),
+        (r"x_{n-1} + 1", "x_{nm1}"),
+    ):
+        with pytest.raises(ParseError) as caught:
+            parse_latex(source)
+        exc = caught.value
+        assert exc.code is InputCode.INDEX_EXPRESSION_SUBSCRIPT and exc.recoverable
+        assert spelled in exc.suggestions and "solve_recurrence" in str(exc)
+        assert list(exc.symbols) == [source.split(" ")[0]]
+    # a plain multi-letter or numeric subscript is still a name
+    assert parse_latex("a_{mn}") == sp.Symbol("a_mn") and parse_latex("a_{12}") == sp.Symbol("a_12")
+
+
+def test_an_undeclared_name_with_several_arguments_is_a_typed_refusal() -> None:
+    from minerva_engine.notation.models import InputCode
+
+    with pytest.raises(ParseError) as caught:
+        parse_latex(r"B(\alpha,\beta)")
+    exc = caught.value
+    assert (
+        exc.code is InputCode.ARGUMENT_LIST_NOT_READ
+        and exc.recoverable
+        and list(exc.symbols) == ["B"]
+    )
+    assert next(iter(exc.suggestions)) == r"\operatorname{B}(\alpha, \beta)"
+    assert "does not guess" in str(exc)
+    with pytest.raises(ParseError) as other:
+        parse_latex("f(x, y)")
+    assert other.value.code is InputCode.ARGUMENT_LIST_NOT_READ
+    assert r"\operatorname{B}(\alpha, \beta)" not in other.value.suggestions
+    # the named forms are unchanged, and a single argument group is not a call with several arguments
+    assert parse_latex(r"\operatorname{B}(a, b)") == sp.beta(*sp.symbols("a b"))
+    assert parse_latex(r"x (y + z)") == sp.Symbol("x") * (sp.Symbol("y") + sp.Symbol("z"))

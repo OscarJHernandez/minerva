@@ -145,6 +145,7 @@ from .vector_summary import (
     electric_divergence_summary,
     referenced_electric_field,
 )
+from .verification_claims import unbacked_claims
 
 
 @dataclass
@@ -2423,6 +2424,8 @@ async def _run_turn(
         scalar_names,
     )
     claims_ms = _ms(claims_started)
+    # Words that say "verified" or "cross-checked" with no verified result anywhere in the conversation: counted only.
+    debug.unbacked_verification_claims = unbacked_claims(_prose_of(blocks), trace, prior_evidence)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)
@@ -2504,6 +2507,7 @@ async def _run_turn(
         formulas_with_evidence=debug.formulas_with_evidence,
         evidence_pct=debug.evidence_pct,
         equation_labels_removed=len(debug.removed_labels),
+        unbacked_verification_claims=debug.unbacked_verification_claims,
         equations_reused=(equations.reused - reused_before) if equations is not None else 0,
         equation_aliases_resolved=equations.aliases_resolved if equations is not None else 0,
         stop_reason=stop,

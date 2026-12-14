@@ -376,3 +376,69 @@ def test_a_new_mistake_every_call_is_still_bounded_by_the_turn_limits(ctx: ToolC
     message = final(play(ReplayLLM([*replies, say("Done.")]), ctx))
     assert len(message["trace"]) <= 12
     assert message["stop_reason"] in ("step_limit", "tool_call_limit", "repeated_calls")
+
+
+# -- a recoverable refusal ends with one fixed instruction to rewrite and call again --------------------
+
+RETRY = "call the tool again; do not answer from your own reasoning"
+
+
+def test_a_recoverable_refusal_ends_with_the_retry_instruction(ctx: ToolContext) -> None:
+    # a subscript that is an expression: a typed recoverable diagnostic
+    out = execute("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"}, ctx)
+    assert out.status == "parse_error"
+    assert out.for_model.splitlines()[-1].startswith("next: rewrite the input")
+    assert RETRY in out.for_model and out.for_model.count("next: rewrite the input") == 1
+    # a typed recoverable diagnostic
+    typed = execute(
+        "analyze_lagrangian",
+        {"lagrangian": WEDGE.replace("*", r"\*"), "coordinates": ["X", "Y"], "format": "latex"},
+        ctx,
+    )
+    assert '"recoverable":true' in typed.for_model
+    assert typed.for_model.splitlines()[-1].startswith("next: rewrite the input")
+
+
+def test_no_retry_instruction_for_ok_or_unsupported(ctx: ToolContext) -> None:
+    assert "next: rewrite" not in execute("simplify", {"latex": "x+x"}, ctx).for_model
+    assert "next: rewrite" not in execute("simplify", {"latex": "x"}, ctx).for_model
+
+
+def test_the_instruction_is_only_for_recoverable_parse_errors() -> None:
+    from minerva_api.agent.mathinput import wants_retry
+    from minerva_engine.notation.models import InputCode, InputDiagnostic
+
+    base = {"field": "latex", "symbols": ["x"], "suggestions": ["x_{0}"]}
+    fixable = InputDiagnostic(code=InputCode.UNRECOGNIZED_DERIVATIVE, recoverable=True, **base)
+    fixed_no = InputDiagnostic(code=InputCode.UNRECOGNIZED_DERIVATIVE, recoverable=False, **base)
+    ask = InputDiagnostic(code=InputCode.AMBIGUOUS_DERIVATIVE, recoverable=True, **base)
+    assert wants_retry("parse_error", fixable, "")
+    assert not wants_retry("parse_error", fixed_no, "")
+    assert not wants_retry("unsupported", fixable, "")
+    assert not wants_retry("parse_error", ask, "")
+    assert not wants_retry("parse_error", None, "no hint here")
+
+
+def test_a_refusal_then_a_corrected_call_gives_the_result_and_the_note_is_seen(
+    ctx: ToolContext,
+) -> None:
+    llm = ReplayLLM(
+        [
+            call("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"}),
+            call("simplify", {"goal": "expand", "latex": "(a_{np1}+1)^2-a_{np1}^2"}),
+            say("Done."),
+        ]
+    )
+    message = final(play(llm, ctx))
+    assert [t["status"] for t in message["trace"]] == ["parse_error", "ok"]
+    tool_texts = [str(m["content"]) for m in llm.seen[1] if m["role"] == "tool"]
+    assert any("next: rewrite the input" in t for t in tool_texts)
+
+
+def test_a_model_that_ignores_the_note_is_still_bounded(ctx: ToolContext) -> None:
+    replies = [call("simplify", {"goal": "expand", "latex": "(a_{n+1}+1)^2-a_{n+1}^2"})] * 6 + [
+        say("Stop.")
+    ]
+    message = final(play(ReplayLLM(replies), ctx))
+    statuses = [t["status"] for t in message["trace"]]
+    assert "ok" not in statuses and message["stop_reason"] in {"completed", "repeated_calls"}

@@ -110,6 +110,10 @@ RESERVED_NAMES = (
     }
 )
 
+# The text-syntax constants that LaTeX reads as ordinary symbols (`E` for an energy, `I` for a current): in LaTeX
+# the constants come from commands (`\exponentialE`, `\imaginaryI`, `\mathrm{e}`).
+LATEX_PLAIN_SYMBOLS = frozenset({"E", "I"})
+
 # Greek letters that are also text-syntax function names: `\gamma` in LaTeX is the letter (the damping rate
 # of an oscillator), the Gamma function is `\Gamma`. In text syntax `gamma` stays the function.
 GREEK_OVER_FUNCTION = frozenset({"gamma"})
@@ -217,6 +221,10 @@ class Builder:
         # `check_units` only: also read a plain `E[X]` and `SD(X)` / `std(X)` (as the square root of the
         # variance) among the moments of the random variables.
         self.moment_notation = moment_notation
+        # In LaTeX a bare `E` and `I` are plain symbols (an energy, a current) and the constants are
+        # `\exponentialE` / `\imaginaryI`, so a variable named `E` handed to a tool is a symbol too. Only the
+        # text reader (`parse_text`) turns this off: there `E` and `I` stay Euler's number and the imaginary unit.
+        self.latex_plain_constants = True
         for name in self.random:
             if not _SYMBOL_RE.match(name) or name in RESERVED_NAMES or len(name) > SYMBOL_NAME_MAX:
                 raise ParseError(f"invalid random variable name {name!r}")
@@ -322,7 +330,8 @@ class Builder:
             raise ParseError(f"{name!r} is indexed data here; write {name}[…] for an element")
         if len(name) > SYMBOL_NAME_MAX or not _SYMBOL_RE.match(name) or "__" in name:
             raise ParseError(f"invalid symbol name {name!r}")
-        if name in RESERVED_NAMES and not function_like:
+        plain_in_latex = self.latex_plain_constants and name in LATEX_PLAIN_SYMBOLS
+        if name in RESERVED_NAMES and not function_like and not plain_in_latex:
             raise ParseError(f"{name!r} is a reserved function or constant name")
         if name in self.functions:
             args = ", ".join(self.functions[name])

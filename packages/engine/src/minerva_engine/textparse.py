@@ -72,6 +72,7 @@ def parse_text(
         allow_sums=allow_sums,
         random_variables=random_variables,
     )
+    builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
         builder.denominators = denominators
     source = read_braced_exponents(text.strip())[0].replace("^", "**")

@@ -366,13 +366,13 @@ _IMPLICATION = re.compile(
     r"\\(?:implies|Rightarrow|Longrightarrow|iff|Leftrightarrow|Longleftrightarrow)\b"
 )
 _IMPLICATION_DETAIL = "an implication between statements is not tested as an equation; each side may be checked on its own"
-# E and I are Euler's number and the imaginary unit in Minerva's input: `E = ...` as a definition of an
-# energy cannot be read, and is not a claim about the constant.
+# A lone `E` or `I` on a side is a quantity name (an energy, a current) or, in prose, Euler's number or the
+# imaginary unit: `E = ...` is neither tested as a claim nor sampled as a definition.
 _RESERVED_LONE = re.compile(r"(?:E|I)")
 _RESERVED_NAME = r"Q_{c}"
 _RESERVED_DETAIL = (
-    "a definition of a quantity named E or I; Minerva reads those letters as Euler's number and the "
-    "imaginary unit, so it is not tested (a name such as E_0 or W would be)"
+    "a definition of a quantity named E or I; those letters are also Euler's number and the imaginary "
+    "unit in prose, so a lone one is a label here and is not tested (a name such as E_0 or W would be)"
 )
 _SPACES = re.compile(r"\s+")
 # A component of a tensor or connection written by its label (`\Gamma^{r}{}_{t t} = ...`, `claim_evidence`): it is
@@ -903,7 +903,7 @@ class ClaimChecker:
         """`supported` if the claim is the same statement as a result a tool verified (never otherwise)."""
         if self.evidence is None or len(sides) != 2:
             return None
-        # `E = ...` names an energy, but E is Euler's number to the parser: the name is only a label here
+        # `E = ...` names an energy, but a lone E is also Euler's number in prose: the name is only a label here
         # (matching it needs the right side to equal a verified conserved quantity), so it is replaced.
         named = [
             _RESERVED_NAME if _RESERVED_LONE.fullmatch(side.strip()) else side for side in sides

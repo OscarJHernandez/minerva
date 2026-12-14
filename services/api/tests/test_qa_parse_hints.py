@@ -1,0 +1,118 @@
+"""What the model is told after the refusals the December tutor QA saw it give up on.
+
+Each call is the one the model sent (anonymised to its notation). The tool still refuses it; the text for the model
+now says what to send instead, and the refused input carries a closed code.
+"""
+
+import pytest
+from minerva_api.agent.tools import ToolContext, execute
+from minerva_engine import Engine, Limits
+from minerva_knowledge import KnowledgeBase
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(
+        engine=Engine(Limits(timeout_seconds=60, max_concurrency=2)), kb=KnowledgeBase.load()
+    )
+
+
+def test_an_integral_sent_to_integrate_names_its_arguments(ctx: ToolContext) -> None:
+    out = execute(
+        "integrate",
+        {
+            "latex": r"\frac{\rho_1 \rho_2}{3\epsilon_0} \int_0^R z\,\pi(R^2-z^2)\,dz",
+            "variable": "z",
+            "assumptions": {"R": ["positive"], "epsilon_0": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.reason_code == "integral_sign_not_read_here"
+    assert "integrand alone" in out.for_model
+
+
+def test_a_derivative_identity_points_to_differentiate(ctx: ToolContext) -> None:
+    out = execute(
+        "check_identity",
+        {
+            "latex": r"\frac{d}{da}\left(\frac{1}{1+\exp(-a)}\right) = "
+            r"\frac{1}{1+\exp(-a)}\left(1-\frac{1}{1+\exp(-a)}\right)",
+            "assumptions": {"a": ["real"]},
+        },
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert "call `differentiate` on the function itself" in out.for_model
+
+
+def test_an_equation_sent_to_differentiate_says_send_the_right_side(ctx: ToolContext) -> None:
+    out = execute(
+        "differentiate",
+        {
+            "latex": r"E = -\frac{e^2}{8\pi\epsilon_0 r}",
+            "variables": [{"name": "r", "order": 1}],
+            "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert "send only the right side" in out.for_model
+
+
+def test_the_right_side_alone_is_differentiated(ctx: ToolContext) -> None:
+    out = execute(
+        "differentiate",
+        {
+            "latex": r"-\frac{e^2}{8\pi\epsilon_0 r}",
+            "variables": [{"name": "r", "order": 1}],
+            "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "ok", out.for_model[:300]
+    assert "send only the right side" not in out.for_model
+
+
+def test_pi_as_the_variable_of_integration_is_explained(ctx: ToolContext) -> None:
+    out = execute(
+        "integrate",
+        {
+            "latex": r"\pi^{\alpha_1}(1-\pi)^{\alpha_2-1}",
+            "variable": r"\pi",
+            "lower": "0",
+            "upper": "1",
+            "assumptions": {"alpha_1": ["positive"], "alpha_2": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status != "ok"
+    assert "never a variable of integration" in out.for_model
+
+
+def test_a_beta_function_written_as_a_product_gets_the_spelling(ctx: ToolContext) -> None:
+    out = execute(
+        "integrate",
+        {
+            "latex": r"\frac{p^{\alpha_1}(1-p)^{\alpha_2-1}}{B(\alpha_1,\alpha_2)}",
+            "variable": "p",
+            "lower": "0",
+            "upper": "1",
+            "assumptions": {"alpha_1": ["positive"], "alpha_2": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.reason_code == "argument_list_not_read"
+    assert r"\operatorname{B}(a, b)" in out.for_model
+
+
+def test_a_sequence_identity_with_computed_indices_is_explained(ctx: ToolContext) -> None:
+    out = execute(
+        "check_identity",
+        {"latex": r"a_{m+n} + a_{m-n} = \tfrac{1}{2}(a_{2m} + a_{2n})"},
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.reason_code == "index_expression_subscript"
+    assert "solve_recurrence" in out.for_model

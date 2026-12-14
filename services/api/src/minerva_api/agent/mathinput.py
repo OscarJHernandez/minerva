@@ -300,6 +300,34 @@ def diagnostic_line(status: str, diagnostic: InputDiagnostic | None) -> str | No
     return "diagnostic: " + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
+# Codes that need a decision from the user or a declaration, not a respelling: no retry instruction for them.
+_NEEDS_DECISION = frozenset(
+    {
+        "ambiguous_derivative",
+        "mixed_derivative_spellings",
+        "undeclared_dependent",
+        "ambiguous_notation",
+        "acceleration_in_input",
+        "derivative_of_expression",
+        "total_derivative_requested",
+    }
+)
+RETRY_INSTRUCTION = (
+    "next: rewrite the input as the diagnostic suggests (rename the symbol or change the spelling, using "
+    "`suggestions` when given) and call the tool again; do not answer from your own reasoning as if the tool had run."
+)
+
+
+def wants_retry(status: str, diagnostic: InputDiagnostic | None, text: str) -> bool:
+    """True for a refusal the model can fix by respelling: a recoverable typed diagnostic that is not a question
+    for the user, or the reserved-name refusal (which carries a hint instead of a diagnostic)."""
+    if status != "parse_error":
+        return False
+    if diagnostic is not None:
+        return diagnostic.recoverable and diagnostic.code.value not in _NEEDS_DECISION
+    return "reserved" in text
+
+
 def input_lines(
     status: str, reading: InputReading | None, diagnostic: InputDiagnostic | None
 ) -> tuple[list[str], str | None]:

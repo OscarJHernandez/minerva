@@ -323,7 +323,9 @@ def test_consistent_equation() -> None:
 
 def test_missing_factor_is_reported() -> None:
     r = check_units(r"E = m c", [q("E", "J"), q("m", "kg"), q("c", "m/s")], L.model_copy())
-    assert r.status is Status.PARSE_ERROR  # E is a reserved name in the LaTeX parser
+    # E is an ordinary symbol (an energy) in LaTeX; the constant is \\exponentialE
+    assert r.status is Status.OK and r.consistent is False
+    assert r.missing_factor_text == "m s^-1"
     r = check_units(r"W = m c", [q("W", "J"), q("m", "kg"), q("c", "m/s")], L)
     assert r.consistent is False and r.missing_factor_text == "m s^-1"
     assert "factor of dimension m s^-1" in r.message

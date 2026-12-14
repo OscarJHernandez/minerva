@@ -14,6 +14,7 @@ declared `c2` (words up to length 2) or `smooth`; a result that would need a mer
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -45,12 +46,21 @@ ZERO = sp.Integer(0)
 class Undeclared(ParseError):
     """A symbol that is neither a coordinate, a declared field nor a declared constant."""
 
-    def __init__(self, names: list[str]) -> None:
+    def __init__(self, names: list[str], vectors: Iterable[str] = ()) -> None:
+        hints = []
+        for name in names:
+            stem, _, tail = name.partition("_")
+            if stem in set(vectors) and tail:
+                hints.append(
+                    f" {name} looks like a component of the declared vector {stem}, and the components of a "
+                    f"vector field are not names here: write \\mathbf{{{stem}}} with the operators, give "
+                    f"{stem} explicit `components`, or declare {name} as a scalar field or a constant."
+                )
         super().__init__(
             "undeclared symbol(s): "
             + ", ".join(names)
             + ". Declare a field (scalar or vector) or list it in `constants`; an undeclared "
-            "symbol is never silently treated as a constant."
+            "symbol is never silently treated as a constant." + "".join(hints)
         )
         self.names = names
 

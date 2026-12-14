@@ -169,6 +169,33 @@ _NAME_COMMANDS = frozenset(
 _STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
 
 
+# Operators that make a subscript compute an index (`a_{m+n}`, `x_{i-1}`, `a_{2*m}`, `a_{n/2}`).
+_INDEX_OPERATORS = frozenset({"+", "-", "*", "/"})
+
+
+def _index_expression_error() -> ParseError:
+    return ParseError(
+        "a subscript that computes an index (such as a_{m+n} or a_{n-1}) is a term of a sequence, not a symbol: "
+        "read as one name it would be unrelated to a_{m}, so it is not read. A linear recurrence in one index "
+        "is the job of `solve_recurrence`; an equation between terms of an unknown sequence at several computed "
+        "indices (a functional equation) cannot be checked by sampling numbers",
+        code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
+        suggestions=["solve_recurrence"],
+    )
+
+
+def _argument_list_error() -> ParseError:
+    return ParseError(
+        "a comma inside parentheses is not read: a letter before `(` is a product, not a function call, and "
+        "Minerva never guesses which function is meant. Write the Beta function as \\operatorname{B}(a, b) and "
+        "the binomial coefficient as \\binom{n}{k}; any other function of several arguments must be one the tool "
+        "lets you declare, or written out",
+        code=InputCode.ARGUMENT_LIST_NOT_READ,
+        suggestions=["\\operatorname{B}(a, b)", "\\binom{n}{k}"],
+        recoverable=True,
+    )
+
+
 def _density_form_error() -> ParseError:
     return ParseError(
         "a density applied to arguments is read only as the Gaussian N(x | \\mu, \\sigma^2) "
@@ -461,6 +488,8 @@ class _Parser:
             if tok.text == "(":
                 self.advance()
                 value = self.expr()
+                if self.cur.kind == "op" and self.cur.text == ",":
+                    raise _argument_list_error()
                 self.expect_op(")")
                 return value
             if tok.text == "{":
@@ -497,7 +526,7 @@ class _Parser:
         if self.accept_op("_"):
             if name in self._indexed_bases:
                 return self.b.indexed(name, self._index_script())
-            name = f"{name}_{self._subscript_text()}"
+            name = f"{name}_{self._subscript_text(name)}"
         if name in self.b.functions:
             return self._declared_call(name)
         jets = self.b.jets
@@ -536,12 +565,75 @@ class _Parser:
                 suggestions=[f"{name}\\cdot(…)", "write the function in the declared coordinates"],
                 recoverable=True,
             )
+        self._refuse_multi_argument_call(name)
         if self.b.strict_calls and self.cur.kind == "op" and self.cur.text == "(":
             raise ParseError(
                 f"{name}(…) is ambiguous: declare {name} as a function, "
                 f"or write {name}\\cdot(…) for a product"
             )
         return self.b.symbol(name, greek=greek)
+
+    def _group_source(self, start: int, stop: int) -> str:
+        """The tokens `start..stop` written back as LaTeX (for a suggestion, never parsed again)."""
+        parts: list[str] = []
+        for tok in self.t[start:stop]:
+            if tok.kind == "cmd":
+                parts.append("\\" + tok.text + (" " if tok.text.isalpha() else ""))
+            elif tok.kind == "op" and tok.text == ",":
+                parts.append(", ")
+            else:
+                parts.append(tok.text)
+        text = "".join(parts)
+        for old, new in (
+            ("  ", " "),
+            (" ,", ","),
+            (" )", ")"),
+            (" }", "}"),
+            (" _", "_"),
+            (" ^", "^"),
+        ):
+            text = text.replace(old, new)
+        return text.strip()
+
+    def _refuse_multi_argument_call(self, name: str) -> None:
+        """`name(a, b)` for an undeclared name: a typed refusal, never a guess that it is a named function."""
+        if not (self.cur.kind == "op" and self.cur.text == "("):
+            return
+        depth = 0
+        k = self.i
+        comma = False
+        while self.t[k].kind != "end":
+            tok = self.t[k]
+            if tok.kind == "op" and tok.text in "([{":
+                depth += 1
+            elif tok.kind == "op" and tok.text in ")]}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif tok.kind == "op" and tok.text == "," and depth == 1:
+                comma = True
+            k += 1
+        if not comma or self.t[k].kind == "end":
+            return
+        arguments = self._group_source(self.i, k + 1)
+        suggestions = []
+        if name == "B":
+            suggestions.append(f"\\operatorname{{B}}{arguments}")
+        for spelling in ("\\operatorname{B}(a, b)", "\\binom{n}{k}"):
+            if spelling not in suggestions:
+                suggestions.append(spelling)
+        raise ParseError(
+            f"{name}{arguments} is a name applied to several arguments, and Minerva does not guess what it "
+            "is: a function of two or more arguments is read only in its named forms, "
+            "\\operatorname{B}(a, b) for the Beta function, \\operatorname{polygamma}(k, x) and "
+            "\\operatorname{besselk}(\\nu, z) (also besselj, bessely, besseli), and \\min / \\max. "
+            "For a product write it with \\cdot; for another function, declare it or write its formula out"
+            + (f" (for the Beta function: \\operatorname{{B}}{arguments})" if name == "B" else ""),
+            code=InputCode.ARGUMENT_LIST_NOT_READ,
+            symbols=[name],
+            suggestions=suggestions,
+            recoverable=True,
+        )
 
     def _lone_argument_group(self) -> bool:
         """Is a bracket group next whose whole content is one letter with an optional subscript, as in `(x)`,
@@ -618,8 +710,57 @@ class _Parser:
             return f"{inner}_{_DECORATIONS[tok.text]}"
         return None
 
-    def _subscript_text(self) -> str:
+    def _subscript_expression_error(self, base: str, start: int) -> ParseError:
+        """A braced subscript that holds an operator (`a_{n+1}`): a sequence term, not a symbol name."""
+        depth = 1
+        k = start
+        while self.t[k].kind != "end":
+            tok = self.t[k]
+            if tok.kind == "op" and tok.text == "{":
+                depth += 1
+            elif tok.kind == "op" and tok.text == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        inner = self.t[start:k]
+        shown = self._group_source(start, k)
+        spelled: list[str] = []
+        joined: list[str] = []
+        for tok in inner:
+            if tok.kind == "op" and tok.text == "+":
+                spelled.append("p")
+            elif tok.kind == "op" and tok.text == "-":
+                spelled.append("m")
+            elif tok.kind in ("num", "letter"):
+                spelled.append(tok.text)
+                joined.append(tok.text)
+            elif tok.kind == "cmd" and tok.text in _GREEK:
+                name = _GREEK_NAME.get(tok.text, tok.text)
+                spelled.append(name)
+                joined.append(name)
+        suggestions = []
+        for text in ("".join(joined), "".join(spelled)):
+            candidate = f"{base.split('_')[0]}_{{{text}}}" if text else ""
+            if candidate and candidate not in suggestions:
+                suggestions.append(candidate)
+        names = list(suggestions)
+        suggestions.append("solve_recurrence (for a recurrence)")
+        stem = base.split("_")[0]
+        examples = (" (for example " + " or ".join(names[:2]) + ")") if names else ""
+        return ParseError(
+            f"a subscript that is an expression ({stem}_{{{shown}}}) is a sequence term, not a symbol name, "
+            "and is not read as an index here. For a recurrence use the `solve_recurrence` tool; otherwise "
+            f"name the symbol without an operator{examples}",
+            code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
+            symbols=[f"{stem}_{{{shown}}}"],
+            suggestions=suggestions,
+            recoverable=True,
+        )
+
+    def _subscript_text(self, base: str = "") -> str:
         if self.accept_op("{"):
+            opened = self.i
             parts: list[str] = []
             while not self.accept_op("}"):
                 named = self._named_subscript_word()
@@ -631,6 +772,10 @@ class _Parser:
                     parts.append(tok.text)
                 elif tok.kind == "cmd" and tok.text in _GREEK:
                     parts.append(_GREEK_NAME.get(tok.text, tok.text))
+                elif tok.kind == "op" and tok.text in _INDEX_OPERATORS:
+                    if base:
+                        raise self._subscript_expression_error(base, opened)
+                    raise _index_expression_error()
                 else:
                     raise ParseError("unsupported subscript")
             if not parts:
@@ -871,9 +1016,14 @@ class _Parser:
             return self._moment("E")
         if name == "int":
             raise ParseError(
-                "an integral (\\int) is read only by the tools that take an integral as their input "
-                "(`integrate` for an explicit integrand, `variation` for a functional of an unknown "
-                "function), not inside this operation"
+                "an integral sign (\\int) is not read inside a formula. To integrate, call `integrate` with the "
+                "integrand alone in `latex` (no \\int and no dx; a constant factor in front may stay in the "
+                "integrand) and the variable and the bounds as its `variable`, `lower` and `upper` arguments; a "
+                "functional of an unknown function is the job of `variation`",
+                code=InputCode.INTEGRAL_SIGN_NOT_READ_HERE,
+                symbols=["\\int"],
+                suggestions=["integrate(latex=<integrand>, variable, lower, upper)"],
+                recoverable=True,
             )
         if name in {"sum", "prod"}:
             raise ParseError(
