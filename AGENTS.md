@@ -655,6 +655,9 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   neither learned (not from the reply and not from the conversation's earlier messages) nor tested against; every other
   `symbol = value` is still a definition and still contradicts a wrong value. Without a series record (the call failed or
   fell out of the evidence window) `x = 0` is still a definition (A-012).
+  The same holds for the places a verified `complex_plane` call named (`point_evidence.py`, `PointEvidence` from
+  `ToolOutput.places`): a pole, zero, residue point (`z = 0`) or circular contour (`|z - c| = r`) restated in prose is a
+  parameter of that call, neither learned nor tested; any other `z = value` is still a definition.
   A false identity at generic points is `not_identity` (shown unchecked): Minerva cannot tell it from an equation to
   solve, a definition or an equation of motion, which are `unverified`. Do not map `not_identity` to contradicted.
   The one place a false identity is called false is `check_identity` (`identity_check.py`, tool and `Engine.check_identity`), and only
