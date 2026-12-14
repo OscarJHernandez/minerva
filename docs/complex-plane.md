@@ -254,7 +254,8 @@ Taken on 2026-12-14 from this branch (the text-only interface) running locally a
 the questions in prose or typing the grammar. Dark theme at 1440 px unless noted.
 
 - Chat, a message that is only the grammar (`f = 1/(z^2+1)`, `window`, `contour |z - i| = 1`, `integrate`): the
-  engine runs before the model replies; ∮ = π from two agreeing routes, no "assumed" label.
+  engine runs before the model replies; ∮ = π from two agreeing routes, no "assumed" label; the typed window is drawn
+  with the integral.
   ![Chat: grammar message and its card](images/complex-plane/chat-grammar-circle.png)
 - Chat, the grammar for a circle traversed twice, `z(t) = 2*exp(2*I*t) for t in 0..2*pi closed`: winding number 2
   about both poles of `z/(z^2-1)`, ∮ = 4πi.
@@ -272,7 +273,8 @@ the questions in prose or typing the grammar. Dark theme at 1440 px unless noted
   ![Chat card: residue, light theme, phone width](images/complex-plane/chat-residue-phone-light.png)
 - Workbench, the text box and the picture: a circle round `i` with `integrate`.
   ![Workbench: text box and circle](images/complex-plane/workbench-text-circle.png)
-- Workbench, `polygon` and five clicks on the picture (the corners are written into the line), then `closed`: π.
+- Workbench, `polygon` and five clicks on the picture (the corners are written into the line), then a click on the
+  first corner closes it: π.
   ![Workbench: corners clicked on the picture](images/complex-plane/workbench-hand-drawn.png)
 - Workbench, a keyhole with `cut pow 2*pi`: 2π.
   ![Workbench: keyhole](images/complex-plane/workbench-keyhole.png)
@@ -280,3 +282,19 @@ the questions in prose or typing the grammar. Dark theme at 1440 px unless noted
   ![Workbench: a missing number](images/complex-plane/workbench-missing-number.png)
 - Workbench in the light theme at phone width (390 px).
   ![Workbench: light theme, phone width](images/complex-plane/workbench-phone-light.png)
+
+- Chat, the grammar `f = zeta(z)` and `window -20..20, -5..30`: the pole at 1, the trivial zeros -2 to -20 and the
+  first three zeros on the critical line, located numerically; and the same card in the light theme at 390 px.
+  ![Chat card: the Riemann zeta function](images/complex-plane/chat-zeta-picture.png)
+  ![Chat card: zeta, light theme, phone width](images/complex-plane/chat-zeta-phone-light.png)
+- Chat, `f = zeta(z); residue at 1`: a simple pole with residue 1.
+  ![Chat card: residue of zeta at 1](images/complex-plane/chat-zeta-residue.png)
+- Chat, the grammar for an indented semicircle (`indent 0 eps 0.2`) on `exp(I*z)/z` with the typed window: 0.
+  ![Chat card: indented semicircle](images/complex-plane/chat-grammar-indented.png)
+- Workbench, a click on the picture writes `value at ...` into the text and the value appears below (30 and 60
+  digits agree).
+  ![Workbench: a click reads f at a point](images/complex-plane/workbench-click-value.png)
+- Workbench, zeta with `value at` (a clicked point near -4) and `residue at 1`; and at phone width in the light theme
+  with `value at 0.5+14.1347i`.
+  ![Workbench: zeta](images/complex-plane/workbench-zeta.png)
+  ![Workbench: zeta, light theme, phone width](images/complex-plane/workbench-zeta-phone-light.png)
