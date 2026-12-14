@@ -1,0 +1,88 @@
+"""A reply that says a result was verified, cross-checked or computed independently when no tool result in the
+conversation was: counted, never rewritten or blocked (`agent/verification_claims.py`)."""
+
+import pytest
+from minerva_api.agent.loop import AgentLimits
+from minerva_api.agent.replay import ReplayLLM, call, say
+from minerva_api.agent.tools import ToolContext
+from minerva_api.agent.verification_claims import count_claims
+from minerva_engine import Engine, Limits
+from minerva_knowledge import KnowledgeBase
+
+from .test_agent_reliability import final, play
+
+CLAIMS = [
+    "An independent second computation confirms the value.",
+    "The result was cross-checked against the closed form.",
+    "I double-checked it and it holds.",
+    "This is verified.",
+    "It was confirmed numerically.",
+    "The identity was checked symbolically.",
+    "It was independently verified.",
+]
+NEGATED = [
+    "This is not verified.",
+    "It could not be cross-checked.",
+    "I have not independently verified this.",
+    "The result is unverified.",
+    "Nothing here was double-checked.",
+    "This was not confirmed numerically by any tool.",
+    "No tool has checked it symbolically.",
+    "The tool did not verify the claim.",
+    "We remain unable to confirm it independently verified",
+]
+
+
+@pytest.mark.parametrize("text", CLAIMS)
+def test_claims_of_a_check_are_counted(text: str) -> None:
+    assert count_claims(text) == 1
+
+
+@pytest.mark.parametrize("text", NEGATED)
+def test_negated_or_unrelated_wording_is_not_counted(text: str) -> None:
+    assert count_claims(text) == 0
+
+
+def test_a_sentence_counts_once_and_prose_without_claims_is_zero() -> None:
+    assert count_claims("Verified and cross-checked. Also double-checked.") == 2
+    assert count_claims("The series starts $x - x^3/6$. Expand further if you like.") == 0
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(
+        engine=Engine(Limits(timeout_seconds=60, max_concurrency=2)), kb=KnowledgeBase.load()
+    )
+
+
+LIMITS = AgentLimits(max_steps=6)
+REPLY = "An independent second computation confirms this."
+
+
+def test_a_claim_with_no_verified_result_is_counted_and_the_reply_is_unchanged(
+    ctx: ToolContext,
+) -> None:
+    msg = final(play(ReplayLLM([say(REPLY)]), ctx, limits=LIMITS))
+    assert msg["debug"]["unbacked_verification_claims"] == 1
+    assert REPLY in msg["text"]
+    done = next(e for e in msg["debug"]["events"] if e["event"] == "agent.completed")
+    assert done["unbacked_verification_claims"] == 1
+
+
+def test_a_claim_after_a_verified_tool_result_is_not_counted(ctx: ToolContext) -> None:
+    llm = ReplayLLM([call("simplify", {"latex": r"\frac{x^2-1}{x-1}"}), say(REPLY)])
+    msg = final(play(llm, ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == 0
+
+
+def test_a_claim_after_only_a_failed_tool_call_is_counted(ctx: ToolContext) -> None:
+    llm = ReplayLLM([call("simplify", {"latex": r"\foo{a}"}), say(REPLY)])
+    msg = final(play(llm, ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] != "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == 1
+
+
+def test_a_negation_is_not_counted_through_the_loop(ctx: ToolContext) -> None:
+    msg = final(play(ReplayLLM([say("This is not verified by any tool.")]), ctx, limits=LIMITS))
+    assert msg["debug"]["unbacked_verification_claims"] == 0

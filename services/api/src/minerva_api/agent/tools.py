@@ -96,6 +96,7 @@ from .evidence import evidence_for
 from .mathinput import (
     FORMAT_DESCRIPTION,
     MATH_FIELDS,
+    RETRY_INSTRUCTION,
     SyntaxChoice,
     diagnostic_line,
     input_lines,
@@ -103,6 +104,7 @@ from .mathinput import (
     resolve_syntax,
     strip_assignment,
     transport_line,
+    wants_retry,
 )
 from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
@@ -5974,6 +5976,9 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         if line is not None:
             output.for_model = f"{output.for_model}\n{line}"
         output.card.data["input_cleaned"] = [n.model_dump(mode="json") for n in ctx.input_notes]
+    if wants_retry(output.status, diagnostic, output.for_model):
+        # last line, always the same: a refusal that can be fixed by respelling is not the end of the turn
+        output.for_model = f"{output.for_model}\n{RETRY_INSTRUCTION}"
     return output
 
 

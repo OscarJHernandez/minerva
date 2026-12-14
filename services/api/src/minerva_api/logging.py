@@ -162,6 +162,7 @@ ALLOWED_FIELDS = frozenset(
         "formulas_with_evidence",
         "equation_labels_removed",
         "equations_reused",
+        "unbacked_verification_claims",
         "equation_aliases_resolved",
         "evidence_pct",
         "stop_reason",

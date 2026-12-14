@@ -33,7 +33,7 @@ from .metrics import (
     score,
     summarize,
 )
-from .minerva import MinervaBackend
+from .minerva import MinervaBackend, prepare_backends
 from .problems import Problem
 from .report import render
 from .session import Session, counters, run_session
@@ -109,6 +109,7 @@ async def run_all(
         )
         return session, verdict
 
+    await prepare_backends(backends)  # labels settle before any parallel session starts
     results = await asyncio.gather(*(one(b, p) for b in backends for p in problems))
     for backend in backends:
         await backend.close()

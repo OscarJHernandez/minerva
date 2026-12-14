@@ -429,6 +429,7 @@ class AgentCompleted(TraceEvent, ErrorSite):
     # number they had, references to a number that is an alias of a lower one.
     equation_labels_removed: int = 0
     equations_reused: int = 0
+    unbacked_verification_claims: int = 0  # count only (see verification_claims.py)
     equation_aliases_resolved: int = 0
     stop_reason: StopReason = StopReason.COMPLETED
     error_category: ErrorCategory | None = None

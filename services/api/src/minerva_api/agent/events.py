@@ -307,6 +307,9 @@ class TurnDebug(BaseModel):
     # Equation labels the model wrote on its displayed formulas and the server removed (`equations.strip_label`):
     # conversation content like the arguments, stored with the message and shown in debug mode, never logged.
     removed_labels: list[str] = Field(default_factory=list)
+    # Sentences of the reply that say a result was verified, cross-checked or computed independently while no
+    # tool result in the conversation was (`verification_claims.py`). A count only; the reply is not changed.
+    unbacked_verification_claims: int = 0
     claim_check: str | None = (
         None  # ok | none | timeout | error: why claims were or were not checked
     )

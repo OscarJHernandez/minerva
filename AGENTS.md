@@ -331,7 +331,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
   only the `code` is logged (`reason_code`, vocabulary `tracing.REASON_CODES`). Symbols and suggestions are the user's
-  names: never in a log line. A new refusal gets a code in `notation/models.InputCode` and a test.
+  names: never in a log line. A new refusal gets a code in `notation/models.InputCode` and a test. A recoverable `parse_error` (not a question for the user, `mathinput.wants_retry`; the reserved-name refusal too) ends the tool message with one fixed line telling the model to rewrite the input as suggested and call again, never to answer as if the tool had run. The recovery budgets still bound it.
 - Recovery (`agent/recovery.py`): a failure is classified (`FailureClass`) and the loop does the one deterministic thing
   first. A parse error that says the text is of the other syntax (`text_syntax_in_latex`, `unrecognized_derivative`,
   `latex_in_text`) in a tool with a `format` is run once with the other strict parser (trace `policy: format_switch`; the
@@ -468,6 +468,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the reply is never rewritten or blocked and no matched text is kept.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):

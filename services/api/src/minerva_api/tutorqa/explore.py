@@ -45,7 +45,7 @@ from .metrics import (
     read_history,
     wilson,
 )
-from .minerva import MinervaBackend
+from .minerva import MinervaBackend, prepare_backends
 from .problems import SUBJECTS, Problem
 from .session import Session, Turn, counters, deterministic_categories
 
@@ -1067,6 +1067,7 @@ async def run_explore(
         )
         return session, sc
 
+    await prepare_backends(backends)  # labels settle before any parallel session starts
     results = await asyncio.gather(*(one(b, s) for b in backends for s in scenarios))
     for backend in backends:
         await backend.close()

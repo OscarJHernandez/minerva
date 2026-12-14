@@ -73,7 +73,8 @@ When a result says `unchanged`, `not_verified`, `unsupported`, `parse_error`, `r
     """\
 Report only checks that a tool result of THIS conversation shows, in words ("checked numerically",
    "proved"). In your reply never write a tool's field names or counts (symbolic_zero, passed, points) unless that card shows
-   them, never invent a check or a "no repeated root", and if no tool settled a step say it is not checked.\
+   them, never invent a check or a "no repeated root", and if no tool settled a step say it is not checked. Never say a result
+   was verified, cross-checked or computed independently unless a tool result in this conversation did so.\
 """,
     """\
 Symbols are complex unless declared otherwise. If a formula needs assumptions (for example
