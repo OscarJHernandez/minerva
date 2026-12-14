@@ -300,3 +300,11 @@ the questions in prose or typing the grammar. Dark theme at 1440 px unless noted
   with `value at 0.5+14.1347i`.
   ![Workbench: zeta](images/complex-plane/workbench-zeta.png)
   ![Workbench: zeta, light theme, phone width](images/complex-plane/workbench-zeta-phone-light.png)
+- Chat, a plain-prose request to plot the Riemann zeta function on -20..20, -5..30: the complex-plane tool is loaded
+  and draws the same picture as the grammar.
+  ![Chat card: zeta from a prose request](images/complex-plane/chat-zeta-prose.png)
+- Chat, `f = zeta(z); value at 0.5+14.134725141734693790i` (the first zero to 20 digits): every digit is kept, so
+  |f| = 3.6e-19, the size the truncation of the point predicts.
+  ![Chat card: zeta at the first zero to 20 digits](images/complex-plane/chat-zeta-value.png)
+- Workbench, a click on the pole marker of zeta writes `residue at 1` (the point the engine found, not the click).
+  ![Workbench: a click on the pole of zeta](images/complex-plane/workbench-zeta-pole-click.png)
