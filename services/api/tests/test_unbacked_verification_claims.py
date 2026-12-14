@@ -1,6 +1,8 @@
 """A reply that says a result was verified, cross-checked or computed independently when no tool result in the
 conversation was: counted, never rewritten or blocked (`agent/verification_claims.py`)."""
 
+from typing import Any
+
 import pytest
 from minerva_api.agent.loop import AgentLimits
 from minerva_api.agent.replay import ReplayLLM, call, say
@@ -9,7 +11,7 @@ from minerva_api.agent.verification_claims import count_affirmations, count_clai
 from minerva_engine import Engine, Limits
 from minerva_knowledge import KnowledgeBase
 
-from .test_agent_reliability import final, play
+from .test_agent_reliability import cards, final, play
 
 CLAIMS = [
     "An independent second computation confirms the value.",
@@ -126,10 +128,16 @@ def test_negated_or_unrelated_affirmations_are_not_counted(text: str) -> None:
     assert count_affirmations(text) == 0
 
 
+def _verdict(msg: dict[str, Any]) -> str | None:
+    """The comparison's verdict as the stored card shows it (the trace field is turn-only, never stored)."""
+    verdict: str | None = cards(msg)[0]["data"]["claim_verdict"]
+    return verdict
+
+
 def test_calling_an_uncompared_claim_true_is_counted(ctx: ToolContext) -> None:
     llm = ReplayLLM([call("integrate", {**BETA, "target": "B(a+1,b+1)"}), say(AFFIRM)])
     msg = final(play(llm, ctx, limits=LIMITS))
-    assert msg["trace"][0]["claim_verdict"] == "not_confirmed"
+    assert _verdict(msg) == "not_confirmed"
     assert r"\operatorname{B}" in msg["trace"][0]["for_model"]  # the tool says how to spell it
     assert msg["debug"]["unbacked_verification_claims"] == 1
 
@@ -137,7 +145,7 @@ def test_calling_an_uncompared_claim_true_is_counted(ctx: ToolContext) -> None:
 def test_a_wrong_claim_called_true_is_counted(ctx: ToolContext) -> None:
     llm = ReplayLLM([call("integrate", {**BETA, "target": r"\operatorname{B}(a, b)"}), say(AFFIRM)])
     msg = final(play(llm, ctx, limits=LIMITS))
-    assert msg["trace"][0]["claim_verdict"] == "differs"
+    assert _verdict(msg) == "differs"
     assert msg["debug"]["unbacked_verification_claims"] == 1
 
 
@@ -146,7 +154,7 @@ def test_a_confirmed_claim_called_true_is_not_counted(ctx: ToolContext) -> None:
         [call("integrate", {**BETA, "target": r"\operatorname{B}(a+1, b+1)"}), say(AFFIRM)]
     )
     msg = final(play(llm, ctx, limits=LIMITS))
-    assert msg["trace"][0]["claim_verdict"] == "confirmed"
+    assert _verdict(msg) == "confirmed"
     assert msg["debug"]["unbacked_verification_claims"] == 0
 
 
