@@ -619,6 +619,9 @@ class _Parser:
         suggestions = []
         if name == "B":
             suggestions.append(f"\\operatorname{{B}}{arguments}")
+        for spelling in ("\\operatorname{B}(a, b)", "\\binom{n}{k}"):
+            if spelling not in suggestions:
+                suggestions.append(spelling)
         raise ParseError(
             f"{name}{arguments} is a name applied to several arguments, and Minerva does not guess what it "
             "is: a function of two or more arguments is read only in its named forms, "
