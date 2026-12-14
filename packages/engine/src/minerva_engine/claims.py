@@ -445,6 +445,32 @@ _LOCATION_DETAIL = (
     "the expansion point or a place where the series tool measured its error: a parameter of that call, "
     "not a definition; not tested"
 )
+_LOCUS_DETAIL = (
+    "describes a set of points (a line or ray in the plane: Re, Im or arg of a variable), not one value; not "
+    "tested against a value stated for that variable"
+)
+
+# |z - c| = r stays tested against a stated value of z: a circle with a wrong radius about a stated point is a
+# wrong value (`test_point_evidence.py`, `test_series_claims.py` pin that).
+_LOCUS_HEADS = (sp.re, sp.im, sp.arg)
+
+
+def _is_locus(parsed: list[sp.Expr]) -> bool:
+    """`Re(z) = 1/2`, `Im(z) = 0`, `arg z = pi/4`: one side is Re, Im or arg of an expression in a variable and the
+    other side does not contain that variable. Such an equation names a line or a ray (the critical line), so an
+    earlier `z = 1` (a pole named in prose) is not a value it must agree with."""
+    if len(parsed) != 2:
+        return False
+    for side, other in ((parsed[0], parsed[1]), (parsed[1], parsed[0])):
+        if (
+            isinstance(side, _LOCUS_HEADS)
+            and side.args[0].free_symbols
+            and not (side.args[0].free_symbols & other.free_symbols)
+        ):
+            return True
+    return False
+
+
 _PLACE_DETAIL = (
     "a pole, zero, residue point or contour a verified complex-plane result named: a parameter of that call, "
     "not a definition; not tested"
@@ -788,6 +814,8 @@ class ClaimChecker:
             # Name the symbols that make it a relation, so a caller can substitute them (`r = 1 - p - q`)
             # and ask again: the names are the caller's own, returned to the caller only.
             kind = f"a relation between quantities ({lone} on one side only)"
+        if kind is not None and _is_locus(parsed):
+            return ClaimCheck(status="unverified", kind="relation", detail=_LOCUS_DETAIL)
         if kind is not None:
             return self._check_relation(parsed, kind, latex)
         # A claim that is false for complex symbols may be the usual real-variable statement whose

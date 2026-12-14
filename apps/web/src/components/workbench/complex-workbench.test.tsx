@@ -89,6 +89,22 @@ describe("ComplexWorkbench", () => {
     }
   });
 
+  it("a click on a pole marker asks for its residue at the marked point, not the value beside it", async () => {
+    render(<ComplexWorkbench />);
+    type(BASE);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const surface = screen.getByTestId("pick-surface");
+    // a couple of pixels off the pole at i
+    fireEvent.click(surface, clientOf(0.02, 1.01));
+    expect(box().value).toContain("residue at i");
+    expect(box().value).not.toMatch(/value at/);
+    // far from every marker: the value under the pointer, as before
+    fireEvent.click(surface, clientOf(1.5, -2));
+    expect(box().value).toContain("value at 1.5-2i");
+    expect(box().value).toContain("residue at i");
+  });
+
   it("asks for the function and the window in words and does not choose them", () => {
     render(<ComplexWorkbench />);
     expect(screen.getByTestId("empty-state")).toHaveTextContent(/does not pick one/);

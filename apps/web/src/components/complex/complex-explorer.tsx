@@ -13,8 +13,10 @@ import { ComplexPlaneFigure, type DrawingProps, type FigureWinding } from "./com
 import { ComplexResults, ValueLine } from "./complex-results";
 
 export interface ValueAnswer {
-  /** the point, as a complex number [re, im] */
-  at: [number, number];
+  /** the point, as a complex number [re, im] (null when it is known only as text) */
+  at: [number, number] | null;
+  /** the point as written, shown instead of a rounded number */
+  label?: string;
   /** the engine's answer, or null while it is not there */
   result: ComplexPlaneResult | null;
 }
@@ -60,7 +62,7 @@ export function ComplexExplorer({
   /** the values of f asked for at a point (text `value at ...`), answered or not */
   values?: ValueAnswer[];
   /** a plain click on the picture: the workbench writes a `value at` line */
-  onPick?: (re: number, im: number) => void;
+  onPick?: (re: number, im: number, marked?: ComplexPoint) => void;
 }) {
   const sampled = useMemo(() => (contour ? samplePreset(contour) : null), [contour]);
 
@@ -120,7 +122,7 @@ export function ComplexExplorer({
           onHandleMove={onHandleMove}
           drawing={drawing}
           onPick={onPick}
-          picked={values.map((v) => v.at)}
+          picked={values.flatMap((v) => (v.at ? [v.at] : []))}
           label={
             picture?.expression_latex
               ? `Domain colouring of ${picture.expression_latex}`
@@ -144,7 +146,7 @@ export function ComplexExplorer({
 
       {answer && <ComplexResults result={answer} points={points} hideNotes={pictureNotes} />}
       {values.map((v, k) => (
-        <ValueLine key={`v${k}`} at={v.at} result={v.result} />
+        <ValueLine key={`v${k}`} at={v.at} label={v.label} result={v.result} />
       ))}
       {residues.map((r, k) => (
         <div key={k} className="space-y-2" data-testid="residue-answer">

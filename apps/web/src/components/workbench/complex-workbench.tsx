@@ -13,6 +13,7 @@ import {
   withPolygonClosed,
   withPolygonPoint,
   withPolygonPoints,
+  withMarkedPoint,
   withValuePoint,
   fmtComplex,
   type PlannedRequest,
@@ -326,7 +327,13 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
                 answer={answer}
                 residues={residues}
                 values={values}
-                onPick={(re, im) => rewrite(withValuePoint(text, [round(re), round(im)]))}
+                onPick={(re, im, marked) =>
+                  rewrite(
+                    marked
+                      ? withMarkedPoint(text, [re, im], marked.kind)
+                      : withValuePoint(text, [round(re), round(im)]),
+                  )
+                }
                 pictureStale={stale}
                 levelLines={model.levels}
                 handles={handles}

@@ -294,6 +294,8 @@ class Builder:
         self.complex_parts = False
         # Denominators met while reading (SymPy may cancel them at once): see restrictions.py
         self.denominators: list[sp.Expr] = []
+        # The text-syntax source being read (set by textparse), so a decimal keeps every digit written
+        self.text_source: str | None = None
 
     def declares(self, name: str) -> bool:
         """The caller gave `name` assumptions, so it is a symbol it knows about."""

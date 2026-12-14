@@ -193,6 +193,8 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
   integrate | winding       ask the engine about the contour
   residue at i terms 3      residue at a point, optional Laurent terms 0 to 6
   value at 1+2i             f at a point, evaluated numerically (several allowed; a click on the picture writes one)
+                            a click within 7 px of a marker writes that point as the engine found it: `residue at`
+                            for a pole or essential singularity, `value at` for any other marker
   levels                    level lines of |f|
   ```
 

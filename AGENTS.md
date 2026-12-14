@@ -659,6 +659,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   The same holds for the places a verified `complex_plane` call named (`point_evidence.py`, `PointEvidence` from
   `ToolOutput.places`): a pole, zero, residue point (`z = 0`) or circular contour (`|z - c| = r`) restated in prose is a
   parameter of that call, neither learned nor tested; any other `z = value` is still a definition.
+  A locus `Re(z) = c`, `Im(z) = c` or `arg z = c` (the variable on one side only) names a line or a ray, so it is
+  `unverified` and never tested against an earlier `z = value` (`claims._is_locus`); `|z - c| = r` is still tested.
   A false identity at generic points is `not_identity` (shown unchecked): Minerva cannot tell it from an equation to
   solve, a definition or an equation of motion, which are `unverified`. Do not map `not_identity` to contradicted.
   The one place a false identity is called false is `check_identity` (`identity_check.py`, tool and `Engine.check_identity`), and only
@@ -1744,7 +1746,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.
-- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. Parsers are
+- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. A text-syntax decimal is read from the digits
+  as written (`ast.get_source_segment`), never through a binary float: `14.134725141734693790` keeps all 20 digits. Parsers are
   `latexparse.py` and `textparse.py`, building SymPy trees through `build.Builder`.
 - All computation runs in the sandbox (`sandbox.py`): child process, wall-clock timeout, rlimits,
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.

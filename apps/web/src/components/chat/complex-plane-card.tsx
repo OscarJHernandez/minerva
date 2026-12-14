@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { formatComplex, framingWindow, readRequest } from "@/lib/complex-plane";
+import { framingWindow, readPoint, readRequest } from "@/lib/complex-plane";
 import type { MvnProvenance } from "@/lib/chat-types";
 import type { ComplexPlaneArgs, ComplexPlaneResult, PlaneWindow } from "@/lib/complex-plane-types";
 import { ComplexExplorer } from "../complex/complex-explorer";
@@ -58,6 +58,8 @@ export function ComplexPlaneCard({
   const label = provenance && provenance.who !== "user" ? provenance.label : null;
 
   const shown = result;
+  const engineAt = analysis?.action === "value" ? analysis.value_at : null;
+  const point = request?.point != null ? readPoint(request.point, engineAt) : null;
   const pictureRefused =
     !picture && result.grid == null && result.action === "picture" && result.status !== "ok";
 
@@ -112,18 +114,13 @@ export function ComplexPlaneCard({
                 : null
             }
             values={
-              analysis?.action === "value" && request?.point
-                ? [{ at: request.point, result: analysis }]
+              analysis?.action === "value" && point
+                ? [{ at: point.at, label: point.label, result: analysis }]
                 : []
             }
             residues={
-              analysis?.action === "residue" && request?.point
-                ? [
-                    {
-                      label: `at ${formatComplex(request.point[0], request.point[1], 4)}`,
-                      result: analysis,
-                    },
-                  ]
+              analysis?.action === "residue" && point
+                ? [{ label: `at ${point.label}`, result: analysis }]
                 : []
             }
           />
@@ -145,8 +142,8 @@ export function ComplexPlaneCard({
 
       {!win && !pictureRefused && (
         <div className="mt-3">
-          {(analysis ?? result).action === "value" && request?.point ? (
-            <ValueLine at={request.point} result={analysis ?? result} />
+          {(analysis ?? result).action === "value" && point ? (
+            <ValueLine at={point.at} label={point.label} result={analysis ?? result} />
           ) : (
             <ComplexResults result={analysis ?? result} points={result.points ?? []} />
           )}

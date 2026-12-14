@@ -1093,11 +1093,30 @@ export function withContour(text: string, spec: ContourSpec): string {
  */
 export function withValuePoint(text: string, p: Pt): string {
   const at = fmtComplex([Math.round(p[0] * 1000) / 1000 + 0, Math.round(p[1] * 1000) / 1000 + 0]);
-  const stmt = `value at ${at}`;
+  return withPointStatement(text, "value", at);
+}
+
+/**
+ * A click on a marked point: the point as the engine located it (not rounded to the click). A pole or an
+ * essential singularity asks for its residue (f has no value there); any other marker asks for the value.
+ */
+export function withMarkedPoint(text: string, p: Pt, kind: string): string {
+  const exact = (v: number) => Number(v.toPrecision(12)) + 0;
+  const at = fmtComplex([exact(p[0]), exact(p[1])]);
+  return withPointStatement(
+    text,
+    kind === "pole" || kind === "essential" ? "residue" : "value",
+    at,
+  );
+}
+
+function withPointStatement(text: string, verb: "value" | "residue", at: string): string {
+  const stmt = `${verb} at ${at}`;
   const lines = text.replace(/\r/g, "").split("\n");
+  const own = new RegExp(`^\\s*${verb}\\s+at\\s`);
   for (let n = 0; n < lines.length; n++) {
     const { segs } = splitLine(lines[n]!);
-    const k = segs.findIndex((x) => /^\s*value\s+at\s/.test(x));
+    const k = segs.findIndex((x) => own.test(x));
     if (k >= 0) return replaceSegment(text, n, k, stmt);
   }
   const base = text.replace(/\s+$/, "");

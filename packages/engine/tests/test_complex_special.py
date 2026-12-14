@@ -251,3 +251,17 @@ def test_lambert_w_picture_is_drawn_on_the_principal_branch(engine):
     r = picture(engine, "lambertw(z)", [-3, 3], [-3, 3])
     assert r.status is Status.OK
     assert any("branch" in n.lower() for n in r.notes)
+
+
+def test_a_point_with_many_digits_keeps_every_digit(engine):
+    """Live QA: the first zeta zero typed to 20 digits gave 1e-16 (the decimal was read through a binary float)."""
+    digits = "14.134725141734693790"
+    r = value_at(engine, "zeta(z)", f"0.5+{digits}*I")
+    with mp.workdps(60):
+        reference = mp.zeta(mp.mpc("0.5", digits))
+    got = val(r)
+    assert abs(got - complex(reference)) < 1e-30
+    assert abs(got) < 1e-18  # the 17-digit reading gave |f| ~ 1e-15
+    # the same point as an exact fraction gives the same value
+    same = val(value_at(engine, "zeta(z)", "1/2+14134725141734693790/10**18*I"))
+    assert abs(same - got) < 1e-30

@@ -503,3 +503,43 @@ def test_the_keyhole_gap_and_the_indent_eps_are_described_for_the_model() -> Non
     text = str(ComplexPlaneArgs.model_json_schema())
     assert "distance of EACH straight segment from the cut" in text
     assert "no top-level eps" in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "plot the Riemann zeta function ζ(s) over the window \u221220 ≤ Re(s) ≤ 20, \u22125 ≤ Im(s) ≤ 30",
+        r"Draw $\zeta(s)$ near the critical line",
+        "where are the non-trivial zeros of the zeta function?",
+        "the polylog Li_2 on the unit disk",
+    ],
+)
+def test_zeta_words_load_the_complex_group(text: str) -> None:
+    """Live QA: a prose request for a zeta picture never loaded `complex_plane`, so the model said it could not plot."""
+    from minerva_api.agent.toolsets import groups_in_text
+
+    assert "complex" in groups_in_text(text)
+
+
+def test_a_damping_ratio_called_zeta_does_not_load_it() -> None:
+    from minerva_api.agent.toolsets import groups_in_text
+
+    assert "complex" not in groups_in_text("a damped oscillator with damping ratio zeta = 0.3")
+
+
+def test_a_bad_value_shows_the_user_the_field_not_the_schema(ctx: ToolContext) -> None:
+    """Live QA: `side: "upper"` showed the whole tool schema on the "Could not run" card."""
+    out = execute(
+        "complex_plane",
+        {
+            "expression": "1/z",
+            "action": "integrate",
+            "contour": {"kind": "semicircle", "center": "0", "radius": "1", "side": "upper"},
+        },
+        ctx,
+    )
+    assert out.arguments_valid is False
+    shown = out.card.data["message"]
+    assert "contour.side" in shown and "over" in shown
+    assert "It must be" not in shown and "orientation" not in shown and len(shown) < 300
+    assert "It must be" in out.for_model  # the model still gets the shape to fix its call

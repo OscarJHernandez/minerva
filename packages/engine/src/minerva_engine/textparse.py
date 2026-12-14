@@ -90,6 +90,9 @@ def parse_text(
                 recoverable=True,
             ) from exc
         raise _syntax_error(text, builder) from exc
+    builder.text_source = (
+        source  # literals are read from their own digits, never from a binary float
+    )
     try:
         expr = _convert(tree.body, builder, 0)
     except ParseError as exc:
@@ -220,8 +223,13 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         value: Any = node.value
         if isinstance(value, bool) or not isinstance(value, int | float):
             raise ParseError("only numbers are allowed as literals")
-        # Use the source text form so floats become exact rationals.
-        return b.integer(str(value)) if isinstance(value, int) else b.decimal(repr(value))
+        if isinstance(value, int):
+            return b.integer(str(value))
+        # The digits as written become an exact rational: repr(float) keeps only ~17 significant digits.
+        written = ast.get_source_segment(b.text_source, node) if b.text_source else None
+        if written is not None:
+            written = written.replace("_", "")
+        return b.decimal(written if written else repr(value))
 
     if isinstance(node, ast.Name):
         if node.id in CONSTANTS:

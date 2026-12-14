@@ -94,6 +94,40 @@ export function formatComplex(re0: number, im0: number, digits = 4): string {
   return `${formatNumber(re, digits)} ${sign} ${formatNumber(Math.abs(im), digits)}i`;
 }
 
+/**
+ * A point as a request stored it, for a label and a marker: a pair of numbers, one number, or the text the
+ * engine read (`"0.5+14.1347*I"`). The label is the text as written (`*I` shown as `i`), so nothing is
+ * rounded; the position is the pair when there is one, else the engine's own reading (`value_at`), else null.
+ */
+export function readPoint(
+  point: unknown,
+  engine?: readonly number[] | null,
+): { at: Pt | null; label: string } {
+  const finitePair = (p: unknown): p is Pt =>
+    Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === "number" && isFinite(v));
+  const fromEngine = finitePair(engine) ? ([engine[0], engine[1]] as Pt) : null;
+  if (typeof point === "number" && isFinite(point))
+    return { at: [point, 0], label: formatNumber(point, 15) };
+  if (finitePair(point)) return { at: point, label: formatComplex(point[0], point[1], 15) };
+  if (Array.isArray(point) && point.length === 2) {
+    const [re, im] = point.map((v) => String(v).trim());
+    return { at: fromEngine, label: `${re} + (${im})i` };
+  }
+  if (typeof point === "string" && point.trim()) {
+    const label = point
+      .trim()
+      .replace(/\s*\*\s*I\b/g, "i")
+      .replace(/\bI\b/g, "i")
+      .replace(/\s*([+-])\s*/g, " $1 ")
+      .replace(/^ ([+-]) /, "$1");
+    return { at: fromEngine, label };
+  }
+  return {
+    at: fromEngine,
+    label: fromEngine ? formatComplex(fromEngine[0], fromEngine[1], 15) : "the point",
+  };
+}
+
 /* --------------------------------------------------------------------- geometry */
 
 function dist(a: Pt, b: Pt): number {

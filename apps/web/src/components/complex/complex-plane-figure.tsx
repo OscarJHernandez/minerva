@@ -28,6 +28,9 @@ const PLOT_W = 600;
 /** The smallest size, in rendered pixels, that tick labels and axis titles are drawn at. */
 const MIN_FONT_PX = 10.5;
 
+/** A click this close (in plot pixels) to a marker reads the marked point, not the pixel beside it. */
+export const SNAP_PX = 7;
+
 export interface FigureWinding {
   point_index: number;
   n: number | null;
@@ -63,8 +66,11 @@ export interface ComplexPlaneFigureProps {
   handles?: Handle[];
   onHandleMove?: (id: string, re: number, im: number) => void;
   drawing?: DrawingProps;
-  /** a plain click on the picture (not drawing, not on a handle): the point of the plane under the pointer */
-  onPick?: (re: number, im: number) => void;
+  /**
+   * a plain click on the picture (not drawing, not on a handle): the point of the plane under the pointer, or,
+   * when the click lands within a few pixels of a marked point, that point as the engine located it
+   */
+  onPick?: (re: number, im: number, marked?: ComplexPoint) => void;
   /** points whose value was asked for with a click, drawn as small crosses */
   picked?: Pt[];
   /** makes the markers selectable (for "residue at this point") */
@@ -334,6 +340,20 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
     if (!props.onPick) return;
     const [x, y] = plotPx(e);
     if (x < 0 || y < 0 || x > PLOT_W || y > plotH) return;
+    let near: ComplexPoint | undefined;
+    let best = SNAP_PX;
+    for (const p of props.points ?? []) {
+      const [px, py] = toPx(view, p.re, p.im);
+      const d = Math.hypot(px - x, py - y);
+      if (d <= best) {
+        best = d;
+        near = p;
+      }
+    }
+    if (near) {
+      props.onPick(near.re, near.im, near);
+      return;
+    }
     const [re, im] = toPlane(view, x, y);
     props.onPick(re, im);
   }

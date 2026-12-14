@@ -19,6 +19,8 @@ import {
   toPlane,
   toPx,
   windingNumber,
+  formatComplex,
+  readPoint,
 } from "./complex-plane";
 
 const W: PlaneWindow = { re: [-3, 3], im: [-3, 3] };
@@ -388,5 +390,22 @@ describe("readRequest: points the model sent as one number", () => {
       contour: { kind: "circle", center: "2+i", radius: 1 },
     } as never);
     expect(text!.contour).toBeUndefined();
+  });
+});
+
+describe("readPoint", () => {
+  it("labels a point as written, never rounded, and draws it where a position is known", () => {
+    expect(readPoint("0.5+14.1347*I", [0.5, 14.1347])).toEqual({
+      at: [0.5, 14.1347],
+      label: "0.5 + 14.1347i",
+    });
+    // the live-QA card: a text point with no number beside it gave "0 + NaNi"
+    const text = readPoint("0.5+14.1347*I", null);
+    expect(text.at).toBeNull();
+    expect(text.label).toBe("0.5 + 14.1347i");
+    expect(text.label).not.toMatch(/NaN/);
+    expect(readPoint([2, -1]).label).toBe(formatComplex(2, -1, 15));
+    expect(readPoint(3).at).toEqual([3, 0]);
+    expect(readPoint(["1/2", "14.1347"], [0.5, 14.1347]).label).toBe("1/2 + (14.1347)i");
   });
 });

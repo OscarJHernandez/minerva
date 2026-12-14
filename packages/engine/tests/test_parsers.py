@@ -302,3 +302,19 @@ def test_an_undeclared_name_with_several_arguments_is_a_typed_refusal() -> None:
     # the named forms are unchanged, and a single argument group is not a call with several arguments
     assert parse_latex(r"\operatorname{B}(a, b)") == sp.beta(*sp.symbols("a b"))
     assert parse_latex(r"x (y + z)") == sp.Symbol("x") * (sp.Symbol("y") + sp.Symbol("z"))
+
+
+@pytest.mark.parametrize(
+    "text, exact",
+    [
+        ("14.134725141734693790", sp.Rational(1413472514173469379, 10**17)),
+        ("0.1", sp.Rational(1, 10)),
+        ("1.5e-3", sp.Rational(3, 2000)),
+        (".5", sp.Rational(1, 2)),
+        ("2.", sp.Integer(2)),
+        ("1_000.25", sp.Rational(4001, 4)),
+    ],
+)
+def test_text_decimals_are_read_from_their_own_digits(text, exact):
+    """A decimal keeps every digit written: Python's float keeps only about 17 (the 20-digit zeta zero lost three)."""
+    assert parse_text(text) == exact

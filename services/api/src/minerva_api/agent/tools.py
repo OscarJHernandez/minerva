@@ -5407,6 +5407,15 @@ def _validation_message(
     )
 
 
+CARD_MESSAGE_MAX = 300
+
+
+def _card_message(full: str) -> str:
+    """The user-facing part of a validation message: what was wrong, without the schema hints for the model."""
+    head = full.split(" It must be ", 1)[0]
+    return head if len(head) <= CARD_MESSAGE_MAX else head[: CARD_MESSAGE_MAX - 1] + "…"
+
+
 # A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
 _BARE_E_POWER = re.compile(
     r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
@@ -5932,12 +5941,11 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     try:
         args = tool.args_model(**_coerce_numbers(tool.args_model, arguments))
     except ValidationError as exc:
-        invalid = _error(
-            name,
-            _validation_message(exc, tool.args_model, arguments),
-            "invalid_arguments",
-            arguments_valid=False,
-        )
+        full = _validation_message(exc, tool.args_model, arguments)
+        invalid = _error(name, full, "invalid_arguments", arguments_valid=False)
+        # The model gets the shape the field must have (it can be a whole schema); the card shows the user
+        # only which argument was wrong, never the schema.
+        invalid.card.data["message"] = _card_message(full)
         invalid.reason_code, invalid.invalid_fields = _validation_fields(exc, tool.args_model)
         return invalid
     except TypeError:

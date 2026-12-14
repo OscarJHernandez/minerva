@@ -61,12 +61,21 @@ function describePoint(points: ComplexPoint[], index: number | null | undefined)
  */
 export function ValueLine({
   at,
+  label,
   result,
 }: {
-  at: [number, number];
+  at: [number, number] | null;
+  /** the point as the user or the request wrote it, shown instead of a rounded number */
+  label?: string;
   result: ComplexPlaneResult | null;
 }) {
-  const where = formatComplex(at[0], at[1], 4);
+  const where =
+    label ??
+    (at
+      ? formatComplex(at[0], at[1], 10)
+      : result?.value_at
+        ? formatComplex(result.value_at[0], result.value_at[1], 10)
+        : "the point");
   if (!result)
     return (
       <p className="text-sm text-muted" data-testid="value-line" role="status">

@@ -12,6 +12,7 @@ import {
   withContour,
   withPolygonClosed,
   withPolygonPoint,
+  withMarkedPoint,
   withValuePoint,
 } from "./complex-plane-text";
 
@@ -140,6 +141,21 @@ describe("value at", () => {
     expect(twice.match(/value at/g)).toHaveLength(1);
     expect(twice).toContain("value at 1");
     expect(parseText(twice).values).toHaveLength(1);
+  });
+});
+
+describe("withMarkedPoint", () => {
+  it("keeps the engine's point to 12 digits and asks a pole for its residue, a zero for its value", () => {
+    const base = "f = zeta(z)\nwindow -20..20, -5..30";
+    const pole = withMarkedPoint(base, [1, 0], "pole");
+    expect(pole).toContain("residue at 1");
+    expect(parseText(pole).residues).toHaveLength(1);
+    const zero = withMarkedPoint(base, [0.5, 14.134725141734694], "zero");
+    expect(zero).toContain("value at 0.5+14.1347251417i");
+    expect(zero).not.toContain("residue");
+    const again = withMarkedPoint(zero, [-2, 0], "zero");
+    expect(again.match(/value at/g)).toHaveLength(1);
+    expect(again).toContain("value at -2");
   });
 });
 

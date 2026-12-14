@@ -72,6 +72,30 @@ describe("ComplexPlaneCard", () => {
     expect(container.querySelectorAll("button, select, input, textarea, form")).toHaveLength(0);
   });
 
+  it("labels a point the request wrote as text, unrounded and never NaN", () => {
+    const value: ComplexPlaneResult = {
+      status: "ok",
+      action: "value",
+      value_at: [0.5, 14.1347],
+      value_re: 3.135364e-6,
+      value_im: -1.969336e-5,
+      value_latex: "3.135364e-6 - 1.969336e-5 i",
+      value_digits: [30, 60],
+      check: { agree: true, error: 1e-40 },
+    };
+    const stored: Card = {
+      ...card,
+      data: {
+        result: value,
+        request: { expression: "zeta(z)", action: "value", point: "0.5+14.1347*I" },
+      },
+    } as unknown as Card;
+    render(<CardView card={stored} />);
+    const line = screen.getByTestId("value-line");
+    expect(line).toHaveTextContent("f(0.5 + 14.1347i)");
+    expect(line).not.toHaveTextContent(/NaN/);
+  });
+
   it("has no controls with an answer and a contour either", () => {
     const stored: Card = {
       ...card,
