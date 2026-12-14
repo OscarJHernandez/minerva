@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..models import ALLOWED_ASSUMPTIONS, Status
+from ..notation.models import InputDiagnostic
 
 MAX_FIELDS = 8
 MAX_CONSTANTS = 16
@@ -585,6 +586,9 @@ class VectorIntermediate(BaseModel):
 class VectorResult(BaseModel):
     status: Status
     message: str = ""
+    # The typed reason a refused input carries (plain-text syntax in LaTeX: `cos(theta)`), so the chat shows it as a
+    # diagnostic line with its suggestions, as for every other formula tool. Never logged beyond its code.
+    diagnostic: InputDiagnostic | None = None
     action: Action = "evaluate"
     coordinates: str = "cartesian"
     to: str | None = None

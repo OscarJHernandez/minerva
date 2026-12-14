@@ -1980,10 +1980,17 @@ def _claim_text(result: IntegrateResult) -> str:
         "differs": "it DIFFERS from quadrature of the integrand",
         "not_confirmed": "it could NOT be compared; do not call it confirmed or wrong",
     }[result.claim_verdict]
-    return (
+    text = (
         f"the user's value: {result.claim_verdict}, {meaning} (the verified value is NOT shown and must not be "
         "stated or hinted at; say only whether theirs agrees, and that the check is numerical). "
     )
+    if result.claim_note:
+        text += (
+            f"Why it could not be compared: {result.claim_note}. If the value can be written in a form that is "
+            "read, call integrate again with the target rewritten so; until a call says confirmed, do not say "
+            "the claim holds. "
+        )
+    return text
 
 
 def _improper_text(result: IntegrateResult) -> str:

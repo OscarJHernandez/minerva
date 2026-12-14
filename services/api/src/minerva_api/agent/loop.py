@@ -145,7 +145,7 @@ from .vector_summary import (
     electric_divergence_summary,
     referenced_electric_field,
 )
-from .verification_claims import unbacked_claims
+from .verification_claims import unbacked_claims, uncompared_claims
 
 
 @dataclass
@@ -1972,6 +1972,7 @@ async def _run_turn(
                         result_id=result_id,
                         model_arguments=call.arguments if arguments != call.arguments else None,
                         routed=routed_now is not None and call.id == routed_now.call.id,
+                        claim_verdict=_claim_verdict(output.card.data),
                         formula_roles={
                             f: r for f, r in output.formula_roles.items() if f in output.known_latex
                         },
@@ -2425,7 +2426,10 @@ async def _run_turn(
     )
     claims_ms = _ms(claims_started)
     # Words that say "verified" or "cross-checked" with no verified result anywhere in the conversation: counted only.
-    debug.unbacked_verification_claims = unbacked_claims(_prose_of(blocks), trace, prior_evidence)
+    # A claim the user made that a tool could not compare (or found wrong) and the reply still calls true: counted too.
+    debug.unbacked_verification_claims = unbacked_claims(
+        _prose_of(blocks), trace, prior_evidence
+    ) + uncompared_claims(_prose_of(blocks), trace)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)
@@ -2608,6 +2612,12 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
             ):
                 names.add(decl["name"])
     return names
+
+
+def _claim_verdict(data: Mapping[str, Any]) -> str | None:
+    """The engine's verdict on a value the user claimed, from a card's own data (closed vocabulary only)."""
+    verdict = data.get("claim_verdict")
+    return verdict if verdict in ("confirmed", "differs", "not_confirmed") else None
 
 
 def _prose_of(blocks: list[Block]) -> list[str]:
