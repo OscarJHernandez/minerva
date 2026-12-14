@@ -194,12 +194,23 @@ def residue_at(
     )
 
 
+NOISE = 1e-25  # a component below this times max(1, |value|) is round-off, shown as 0 (the raw value is kept)
+
+
+def tidy(re: float, im: float) -> tuple[float, float]:
+    scale = max(1.0, math.hypot(re, im))
+    return (0.0 if abs(re) < NOISE * scale else re, 0.0 if abs(im) < NOISE * scale else im)
+
+
 def _decimal(z: Any) -> str:
     z = mp.mpc(z)
-    re, im = float(z.real), float(z.imag)
+    re, im = tidy(float(z.real), float(z.imag))
     if abs(im) < 1e-12 * max(1.0, abs(re)):
         return f"{re:.12g}"
-    return f"{re:.12g} {'+' if im >= 0 else '-'} {abs(im):.12g} i"
+    mag = "" if abs(abs(im) - 1) < 1e-12 else f"{abs(im):.12g} "
+    if re == 0:
+        return f"{'-' if im < 0 else ''}{mag}i"
+    return f"{re:.12g} {'+' if im >= 0 else '-'} {mag}i"
 
 
 def _exact_laurent(setup: Setup, exact: sp.Expr, k: int) -> sp.Expr | None:

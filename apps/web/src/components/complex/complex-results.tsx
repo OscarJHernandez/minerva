@@ -3,7 +3,7 @@
 import { Math as Tex } from "@minerva/ui/math";
 import { CopyMath } from "@/components/copyable-math";
 import { StatusPill } from "@/components/result-panel";
-import { formatComplex, formatNumber } from "@/lib/complex-plane";
+import { complexLatex, formatComplex, formatNumber } from "@/lib/complex-plane";
 import type { ComplexPlaneResult, ComplexPoint } from "@/lib/complex-plane-types";
 
 /** A refusal in plain words; an unknown reason falls back to the engine's own message. */
@@ -74,12 +74,23 @@ export function ComplexRefusal({ result }: { result: ComplexPlaneResult }) {
 export function ComplexResults({
   result,
   points,
+  hideNotes,
 }: {
   result: ComplexPlaneResult;
   points: ComplexPoint[];
+  /** notes the picture already shows under the figure: not repeated here */
+  hideNotes?: string[];
 }) {
   const q = result.quadrature;
   const rs = result.residue_sum;
+  const value = integralValue(result);
+  // the evidence box says what the "two routes agree" notes say
+  const notes = [...new Set(result.notes ?? [])].filter(
+    (n) =>
+      !(hideNotes ?? []).includes(n) &&
+      !n.startsWith("two routes agree:") &&
+      !n.startsWith("numerical estimate: two quadrature rules agree"),
+  );
   return (
     <div className="space-y-3" data-testid="complex-results">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,45 +109,10 @@ export function ComplexResults({
         </ul>
       )}
 
-      {q && (
-        <div data-testid="quadrature">
-          <h4 className="text-sm font-medium">Numerical integral along the contour</h4>
-          <p className="font-mono text-sm">
-            {formatComplex(q.value_re, q.value_im, 10)}{" "}
-            <span className="text-muted">± {formatNumber(q.error_estimate, 2)}</span>
-          </p>
-          <p className="text-xs text-muted">
-            Quadrature of f(z(t)) z′(t), piece by piece. The error is the integrator&apos;s own
-            estimate, a measurement and not a bound.
-          </p>
-        </div>
-      )}
-
-      {rs && (
-        <div data-testid="residue-sum">
-          <h4 className="text-sm font-medium">Residues inside the contour</h4>
-          {rs.terms.length === 0 ? (
-            <p className="text-sm text-muted">No listed point has a nonzero winding number.</p>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {rs.terms.map((t) => (
-                <li key={t.point_index} data-testid="residue-term">
-                  <Tex
-                    latex={`\\operatorname{Res}_{z=${pointLatex(points, t.point_index)}} f = ${t.residue_latex}`}
-                  />
-                  <span className="text-muted">
-                    {" "}
-                    ≈ {formatComplex(t.residue_re, t.residue_im, 6)}, winding {t.n}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-1 text-sm">
-            2πi · Σ n·Res ={" "}
-            <span className="font-mono">{formatComplex(rs.value_re, rs.value_im, 10)}</span>
-          </p>
-          {rs.latex && <CopyMath latex={rs.latex} display />}
+      {result.action === "integrate" && result.status === "ok" && value && (
+        <div data-testid="result-latex" className="space-y-1">
+          <h4 className="text-sm font-medium">Value</h4>
+          <CopyMath latex={`\\oint f\\,dz = ${value}`} display />
         </div>
       )}
 
@@ -145,16 +121,53 @@ export function ComplexResults({
           data-testid="agree"
           className={`rounded px-3 py-2 text-sm ${result.agree ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}
         >
-          {result.agree
-            ? "The quadrature and the residue sum agree. Two independent numerical routes gave the same value; this is a check, not a proof."
-            : "The quadrature and the residue sum do not agree, so no value is stated."}
-          {result.evidence ? ` Evidence: ${result.evidence.replace(/_/g, " ")}.` : ""}
+          {result.agree ? agreeText(result) : disagreeText(result)}
         </p>
       )}
 
-      {result.result_latex && (
-        <div data-testid="result-latex">
-          <CopyMath latex={result.result_latex} display />
+      {(q || rs) && (
+        <div data-testid="routes" className="space-y-2">
+          <h4 className="text-sm font-medium">How it was checked</h4>
+          {q && (
+            <div data-testid="quadrature">
+              <p className="text-sm">
+                {result.evidence === "numerical_estimate"
+                  ? "Quadrature along the contour: "
+                  : "Route 1, quadrature along the contour: "}
+                <span className="font-mono">{formatComplex(q.value_re, q.value_im, 10)}</span>{" "}
+                <span className="text-muted">± {formatNumber(q.error_estimate, 2)}</span>
+              </p>
+              <p className="text-xs text-muted">
+                Quadrature of f(z(t)) z′(t), piece by piece. The error is the integrator&apos;s own
+                estimate, a measurement and not a bound.
+              </p>
+            </div>
+          )}
+          {rs && (
+            <div data-testid="residue-sum">
+              <p className="text-sm">
+                Route 2, residues: 2πi · Σ n·Res ={" "}
+                <span className="font-mono">{formatComplex(rs.value_re, rs.value_im, 10)}</span>
+              </p>
+              {rs.terms.length === 0 ? (
+                <p className="text-sm text-muted">No listed point has a nonzero winding number.</p>
+              ) : (
+                <ul className="space-y-1 text-sm">
+                  {rs.terms.map((t) => (
+                    <li key={t.point_index} data-testid="residue-term">
+                      <Tex
+                        latex={`\\operatorname{Res}_{z=${pointLatex(points, t.point_index)}} f = ${t.residue_latex}`}
+                      />
+                      <span className="text-muted">
+                        {" "}
+                        ≈ {formatComplex(t.residue_re, t.residue_im, 6)}, winding {t.n}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -223,15 +236,38 @@ export function ComplexResults({
         </div>
       )}
 
-      {(result.notes ?? []).length > 0 && (
+      {notes.length > 0 && (
         <ul className="list-disc pl-5 text-xs text-muted" data-testid="notes">
-          {result.notes!.map((n, k) => (
+          {notes.map((n, k) => (
             <li key={k}>{n}</li>
           ))}
         </ul>
       )}
     </div>
   );
+}
+
+/** The one displayed value of an integral: SymPy's exact form when the routes agreed on one, else the checked number. */
+function integralValue(result: ComplexPlaneResult): string | null {
+  if (result.status !== "ok" || !result.agree) return null;
+  if (result.result_latex) return result.result_latex;
+  const rs = result.residue_sum;
+  if (rs) return complexLatex(rs.value_re, rs.value_im);
+  const q = result.quadrature;
+  return q ? complexLatex(q.value_re, q.value_im) : null;
+}
+
+/** What "agree" means depends on the evidence: never claim a residue route that was not run. */
+function agreeText(result: ComplexPlaneResult): string {
+  if (result.evidence === "numerical_estimate")
+    return "Numerical estimate: two quadrature rules (tanh-sinh and Gauss-Legendre) agree. No residue route applies to this contour and function, so there is no second, independent method; this is a measurement, not a proof.";
+  return "Two routes agree: the quadrature along the contour and the sum of residues gave the same value. This is a numerical check, not a proof.";
+}
+
+function disagreeText(result: ComplexPlaneResult): string {
+  return result.evidence === "numerical_estimate"
+    ? "The two quadrature rules do not agree, so no value is stated."
+    : "The quadrature and the residue sum do not agree, so no value is stated.";
 }
 
 function pointLatex(points: ComplexPoint[], index: number): string {
@@ -249,7 +285,11 @@ function statusLabel(result: ComplexPlaneResult): string {
     case "contour":
       return "Contour checked";
     case "integrate":
-      return result.agree ? "Two routes agree" : "Integral computed";
+      return result.agree
+        ? result.evidence === "numerical_estimate"
+          ? "Numerical estimate"
+          : "Two routes agree"
+        : "Integral computed";
     case "residue":
       return "Residue found";
     default:

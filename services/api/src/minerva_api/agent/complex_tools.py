@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from minerva_engine import ComplexPlaneInput, ComplexPlaneResult, ComplexWindow, ContourSpec
 from minerva_engine.claims import mentions_name
+from minerva_engine.complex_plane.residues import tidy
 from pydantic import BaseModel, Field, field_validator
 
 from .choice import delegation_active, numbers_in
@@ -212,6 +213,12 @@ def _g(x: float) -> str:
     return f"{x:.6g}"
 
 
+def _c(re: float, im: float) -> str:
+    """A complex value for the model: a component that is round-off (below 1e-25 of the value) is 0."""
+    re, im = tidy(re, im)
+    return f"{_g(re)}{'+' if im >= 0 else '-'}{_g(abs(im))}i"
+
+
 def _lines(result: ComplexPlaneResult) -> list[str]:
     lines: list[str] = []
     if result.expression_latex:
@@ -234,13 +241,11 @@ def _lines(result: ComplexPlaneResult) -> list[str]:
     if result.quadrature is not None:
         q = result.quadrature
         lines.append(
-            f"integral by quadrature: {_g(q.value_re)}{q.value_im:+.6g}i (error estimate {q.error_estimate:.2g})"
+            f"integral by quadrature: {_c(q.value_re, q.value_im)} (error estimate {q.error_estimate:.2g})"
         )
     if result.residue_sum is not None:
         s = result.residue_sum
-        lines.append(
-            f"2 pi i times the winding-weighted residues: {_g(s.value_re)}{s.value_im:+.6g}i"
-        )
+        lines.append(f"2 pi i times the winding-weighted residues: {_c(s.value_re, s.value_im)}")
     if result.action == "integrate" and result.status.value == "ok":
         lines.append(
             f"evidence: {result.evidence}; agree: {result.agree}"
@@ -256,7 +261,7 @@ def _lines(result: ComplexPlaneResult) -> list[str]:
         )
     if result.action == "residue" and result.status.value == "ok":
         lines.append(
-            f"order: {result.order}; residue {result.residue_latex or _g(result.residue_re or 0.0)}"
+            f"order: {result.order}; residue {result.residue_latex or _c(result.residue_re or 0.0, result.residue_im or 0.0)}"
             + (f"; {result.check.message}" if result.check else "")
         )
         lines.extend(f"- c_{t.power} = {t.coefficient_latex}" for t in result.laurent)

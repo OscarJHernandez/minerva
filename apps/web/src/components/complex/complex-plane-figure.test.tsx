@@ -4,9 +4,9 @@ import { GRID, INTEGRATE, PICTURE } from "./__fixtures__/complex-fixtures";
 import { ComplexPlaneFigure } from "./complex-plane-figure";
 
 const W = { re: [-3, 3] as [number, number], im: [-3, 3] as [number, number] };
-// the plot is 600 x 600 inside a margin of 44 left and 10 top (viewBox pixels; jsdom has no layout)
+// the plot is 600 x 600 inside a margin of 62 left and 10 top (viewBox pixels; jsdom has no layout)
 const clientOf = (re: number, im: number) => ({
-  clientX: 44 + ((re + 3) / 6) * 600,
+  clientX: 62 + ((re + 3) / 6) * 600,
   clientY: 10 + ((3 - im) / 6) * 600,
 });
 
@@ -56,7 +56,7 @@ describe("ComplexPlaneFigure", () => {
       />,
     );
     expect(screen.getByTestId("contour-path")).toBeInTheDocument();
-    expect(screen.getAllByTestId("contour-arrow")).toHaveLength(1);
+    expect(screen.getAllByTestId("contour-arrow")).toHaveLength(4);
     const badges = screen.getAllByTestId("winding-badge");
     expect(badges.map((b) => b.querySelector("text")?.textContent)).toEqual(["1", "0"]);
     expect(badges[0]).toHaveAttribute("data-preview", "false");
@@ -79,7 +79,7 @@ describe("ComplexPlaneFigure", () => {
     const svg = screen.getByRole("img");
     // window [-3,3] x [-2,2]: plot 600 x 400; cell (row 0, col 0) is the top-left corner
     const px = (re: number, im: number) => ({
-      clientX: 44 + ((re + 3) / 6) * 600,
+      clientX: 62 + ((re + 3) / 6) * 600,
       clientY: 10 + ((2 - im) / 4) * 400,
     });
     fireEvent.pointerMove(svg, px(-2.9, 1.9));

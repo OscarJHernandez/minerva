@@ -2,12 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import type { ComplexGrid } from "@/lib/complex-plane-types";
-import { decodeB64 } from "@/lib/complex-plane";
+import { decodeB64, magnitudeFromByte } from "@/lib/complex-plane";
 
-/** Lightness from the magnitude byte: dark at a zero, light at a pole, steepest in between. */
+/**
+ * Lightness from the magnitude byte, on a log scale of |f| so it uses the whole range: near black at a zero,
+ * 0.5 where |f| = 1, near white at a pole (|f| of about 50 is already 0.88).
+ */
 export function lightness(byte: number): number {
-  const m = byte / 255;
-  return 0.14 + 0.72 * ((1 - Math.exp(-3 * m)) / (1 - Math.exp(-3)));
+  if (byte >= 255) return 0.97;
+  const m = magnitudeFromByte(byte) ?? 1e6;
+  if (m <= 0) return 0.03;
+  return 0.5 + 0.47 * ((2 / Math.PI) * Math.atan(0.8 * Math.log(m)));
 }
 
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {

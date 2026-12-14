@@ -7,7 +7,7 @@ import { ComplexExplorer, type ExplorerRun } from "./complex-explorer";
 
 const WIN = { re: [-3, 3] as [number, number], im: [-3, 3] as [number, number] };
 const clientOf = (re: number, im: number) => ({
-  clientX: 44 + ((re + 3) / 6) * 600,
+  clientX: 62 + ((re + 3) / 6) * 600,
   clientY: 10 + ((3 - im) / 6) * 600,
 });
 
@@ -199,5 +199,55 @@ describe("ComplexExplorer", () => {
     const answer = await screen.findByTestId("residue-answer");
     expect(within(answer).getByTestId("residue-result")).toHaveTextContent(/pole of order 1/);
     expect(within(answer).getByTestId("residue-check")).toHaveTextContent(/agrees/);
+  });
+});
+
+describe("ComplexExplorer: the result", () => {
+  async function integrate(answer: ComplexPlaneResult) {
+    mount(vi.fn().mockResolvedValue(answer));
+    await chooseCircle();
+    await userEvent.click(screen.getByRole("button", { name: "Use this position" }));
+    await userEvent.click(screen.getByRole("button", { name: "Integrate ∮ f dz" }));
+    await screen.findByTestId("agree");
+  }
+
+  it("shows the verified value once, labelled, and tells the residue route from a numerical estimate", async () => {
+    await integrate(INTEGRATE);
+    expect(screen.getAllByTestId("result-latex")).toHaveLength(1);
+    expect(screen.getByTestId("result-latex")).toHaveTextContent(/oint f/);
+    expect(screen.getByTestId("agree")).toHaveTextContent(/sum of residues/);
+  });
+
+  it("does not claim a residue route for a numerical estimate, and writes round-off as 0", async () => {
+    await integrate({
+      ...INTEGRATE,
+      residue_sum: undefined,
+      result_latex: undefined,
+      evidence: "numerical_estimate",
+      quadrature: { value_re: 0, value_im: -1.57e-31, error_estimate: 1e-20, digits: 15 },
+      notes: ["orientation: ccw", "orientation: ccw"],
+    });
+    const agree = screen.getByTestId("agree");
+    expect(agree).toHaveTextContent(/two quadrature rules/i);
+    expect(agree).not.toHaveTextContent(/residue sum|sum of residues gave/);
+    expect(screen.getByTestId("quadrature")).not.toHaveTextContent(/e-31/);
+    expect(screen.getByTestId("result-latex")).not.toHaveTextContent(/10\^|e-31/);
+    expect(screen.getAllByText("orientation: ccw")).toHaveLength(1);
+  });
+
+  it("groups the actions in a contour row and a point row", () => {
+    mount(vi.fn());
+    const c = screen.getByTestId("contour-actions");
+    expect(within(c).getByRole("button", { name: "Integrate ∮ f dz" })).toBeInTheDocument();
+    const p = screen.getByTestId("point-actions");
+    expect(within(p).getByLabelText(/Laurent terms/)).toBeInTheDocument();
+    expect(within(p).getByRole("button", { name: "Residue at point" })).toBeInTheDocument();
+    expect(within(p).getByTestId("selected-point")).toBeInTheDocument();
+  });
+
+  it("dims a stale picture and says to redraw it", () => {
+    render(<ComplexExplorer window={WIN} picture={PICTURE} onRun={vi.fn()} pictureStale />);
+    expect(screen.getByTestId("picture-stale")).toHaveTextContent(/redraw the picture/);
+    expect(screen.getByTestId("figure-wrap")).toHaveAttribute("data-stale", "true");
   });
 });

@@ -166,3 +166,10 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
 - Workbench mode `complex` (`components/workbench/complex-workbench.tsx`) and the chat card
   (`components/chat/complex-plane-card.tsx`) both use the figure and the editor. Keyboard accessible, works
   at phone width (pointer events), light and dark.
+
+## Branched functions and the residue route
+
+For a closed contour and a function with branch cuts, the residue route also applies when every cut lies outside
+the contour: the branch point and points sampled along each cut ray all have winding number 0, so f is holomorphic
+inside apart from poles (the keyhole case). Otherwise the result is a numerical estimate from two quadrature rules,
+labelled as such, and the note names the cut that meets the inside.

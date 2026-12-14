@@ -34,6 +34,7 @@ from .core import (
     Setup,
     _arg_in,
     complex_number,
+    cut_rays,
     read_function,
     require_analytic,
     singular_points,
@@ -52,6 +53,7 @@ from .models import (
     Winding,
 )
 from .residues import Residue, local_scale, residue_at
+from .residues import _decimal as decimal
 
 THROUGH = 1e-9  # distance to a singular point, relative to the contour's size: on the path
 CLOSE = 1e-4  # ... too close for the quadrature to be trusted
@@ -210,6 +212,46 @@ def prepare(data: ComplexPlaneInput, limits: Limits, *, need_function: bool) -> 
     return ctx
 
 
+def _note(ctx: Context, text: str) -> None:
+    if text not in ctx.notes:
+        ctx.notes.append(text)
+
+
+def cuts_outside(ctx: Context) -> tuple[bool, str]:
+    """For a closed contour and a branched f: is f holomorphic on the closed region it encloses, apart from poles?
+    True when every cut is a ray of an affine argument, its branch point and sampled points along it (out beyond the
+    contour) all have winding number 0. Otherwise (False, which cut / why)."""
+    assert ctx.setup is not None  # noqa: S101
+    rays, other = cut_rays(ctx.setup)
+    if other:
+        return (
+            False,
+            "a cut of a non-linear argument is not a ray, so it is not checked against the contour",
+        )
+    if not rays:
+        return False, "no cut could be located"
+    reach = max((abs(complex(x, y)) for x, y in polyline(ctx.contour)[0]), default=1.0) + max(
+        ctx.scale, 1.0
+    )
+    for z0, d, key, _node in rays:
+        far = (reach + abs(z0)) / abs(d)
+        ts = [0.0, *(far * u for u in (0.002, 0.01, 0.05, 0.15, 0.3, 0.5, 0.75, 1.0, 1.5))]
+        for t in ts:
+            q = z0 + t * d
+            if distance_to(ctx.contour, q)[0] < THROUGH * ctx.scale:
+                return False, f"the cut of the {key} meets the contour"
+            n = winding_number(ctx.contour, q)
+            if n is None or n != 0:
+                where = (
+                    "its branch point" if t == 0.0 else f"a point {q.real:.4g}{q.imag:+.4g}i of it"
+                )
+                return (
+                    False,
+                    f"the cut of the {key} (from {z0.real:.4g}{z0.imag:+.4g}i) has winding number {n} at {where}: it passes through the inside of the contour",
+                )
+    return True, ""
+
+
 def _result(ctx: Context, action: str, **extra: Any) -> ComplexPlaneResult:
     path, pieces, arrows = polyline(ctx.contour)
     winding: list[Winding] = []
@@ -222,9 +264,10 @@ def _result(ctx: Context, action: str, **extra: Any) -> ComplexPlaneResult:
             if n is not None:
                 winding.append(Winding(point_index=idx, n=n))
     else:
-        ctx.notes.append("winding numbers are defined for a closed contour: this one is open")
-    ctx.notes.append(
-        f"orientation: {ctx.contour.orientation} (a closed contour counted positively goes round its inside anticlockwise)"
+        _note(ctx, "winding numbers are defined for a closed contour: this one is open")
+    _note(
+        ctx,
+        f"orientation: {ctx.contour.orientation} (a closed contour counted positively goes round its inside anticlockwise)",
     )
     return ComplexPlaneResult(
         action=action,
@@ -416,8 +459,15 @@ def integrate_action(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneRes
             value_re=float(q.real), value_im=float(q.imag), error_estimate=float(err), digits=DPS
         )
         use_residues = ctx.contour.closed and setup.meromorphic
+        cut_reason = ""
+        if ctx.contour.closed and not setup.meromorphic and setup.branched:
+            use_residues, cut_reason = cuts_outside(ctx)
+            if use_residues:
+                ctx.notes.append(
+                    "every branch cut lies outside the contour (winding number 0 at its branch point and along it): f is holomorphic inside apart from poles, so the sum of residues applies on the chosen branch"
+                )
         if not use_residues:
-            return _estimate(ctx, data, limits, q, err, quad)
+            return _estimate(ctx, data, limits, q, err, quad, cut_reason)
         if not ctx.complete:
             return _refuse(
                 ctx,
@@ -461,7 +511,7 @@ def integrate_action(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneRes
                     n=n,
                     residue_latex=to_latex(res.exact)
                     if res.exact is not None
-                    else f"{complex(res.value):.12g}",
+                    else decimal(res.value),
                     residue_re=float(mp.mpc(res.value).real),
                     residue_im=float(mp.mpc(res.value).imag),
                 )
@@ -481,8 +531,9 @@ def integrate_action(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneRes
             and not _relative(mp.mpc(complex(sp.N(exact_value, 25))), q) <= AGREE
         ):
             exact_value = None
-        ctx.notes.append(
-            "two routes agree: quadrature of f(z(t)) z'(t) along the path, and 2 pi i times the sum of winding number times residue"
+        _note(
+            ctx,
+            "two routes agree: quadrature of f(z(t)) z'(t) along the path, and 2 pi i times the sum of winding number times residue",
         )
         if any(f.point.kind == "essential" for f in ctx.found):
             ctx.notes.append(
@@ -507,7 +558,13 @@ def integrate_action(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneRes
 
 
 def _estimate(
-    ctx: Context, data: ComplexPlaneInput, limits: Limits, q: Any, err: Any, quad: Quadrature
+    ctx: Context,
+    data: ComplexPlaneInput,
+    limits: Limits,
+    q: Any,
+    err: Any,
+    quad: Quadrature,
+    cut_reason: str = "",
 ) -> ComplexPlaneResult:
     """No residue route (an open path, or a function that is not meromorphic): two different quadrature rules must
     agree, and the value is labelled a numerical estimate."""
@@ -533,7 +590,11 @@ def _estimate(
     why = (
         "the contour is open, so there is no sum of residues to compare with"
         if not ctx.contour.closed
-        else "the function has a branch point or is not meromorphic, so the sum of residues does not apply"
+        else (
+            f"a branch cut is inside or meets the contour ({cut_reason}), so the sum of residues does not apply"
+            if cut_reason
+            else "the function has a branch point or is not meromorphic, so the sum of residues does not apply"
+        )
     )
     ctx.notes.append(f"numerical estimate: two quadrature rules agree; {why}")
     truncation = _truncation(data, ctx, limits)

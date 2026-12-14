@@ -3,6 +3,7 @@ and the singular points (candidates proposed by SymPy, confirmed by sampling sma
 
 from __future__ import annotations
 
+import cmath
 import math
 import time
 from collections.abc import Callable
@@ -202,6 +203,33 @@ class Fn:
         except (NameError, TypeError, ValueError, AttributeError, OverflowError):
             return None
         return np.broadcast_to(out, z.shape).copy() if out.shape != z.shape else out
+
+
+def cut_rays(setup: Setup) -> tuple[list[tuple[complex, complex, str, sp.Basic]], bool]:
+    """The cuts of log, sqrt and non-integer powers of an affine argument a z + b, as (branch point, direction of the
+    ray, key, node), and whether some branched node has a non-affine argument (its cut is not a ray, so not listed)."""
+    rays: list[tuple[complex, complex, str, sp.Basic]] = []
+    seen: set[tuple[float, float, str]] = set()
+    other = False
+    for node in sp.preorder_traversal(setup.expr):
+        key = branch_key(node, setup.var)
+        if key is None:
+            continue
+        base = node.args[0] if isinstance(node, sp.log) else node.base
+        a = sp.diff(base, setup.var)
+        b = base.subs(setup.var, 0)
+        if a.free_symbols or b.free_symbols or a == 0 or sp.diff(a, setup.var) != 0:
+            other = True
+            continue
+        ac, bc = complex(sp.N(a)), complex(sp.N(b))
+        z0 = -bc / ac
+        tag = (round(z0.real, 9), round(z0.imag, 9), key)
+        if tag in seen:
+            continue
+        seen.add(tag)
+        top = float(setup.fn.tops[key])
+        rays.append((z0, cmath.exp(1j * top) / ac, key, node))
+    return rays, other
 
 
 def branch_key(node: sp.Basic, var: sp.Symbol) -> str | None:
@@ -566,6 +594,7 @@ def singular_points(
     numbers = [p[0] for p, _ in everything]
     span = max(box[1] - box[0], box[3] - box[2], 1e-9)
     notes: list[str] = []
+    unconfirmed: list[tuple[complex, str]] = []
     out: list[Found] = []
     complete = found.complete
     for (z, exact), origin in everything:
@@ -585,10 +614,18 @@ def singular_points(
             point = None
         if point is None:
             if origin == "pole":
-                notes.append(
-                    f"the denominator vanishes at {z.real:.4g}{z.imag:+.4g}i but f is not confirmed to blow up there, so it is not marked (a removable singularity looks like this)"
+                unconfirmed.append(
+                    (
+                        z,
+                        f"the denominator vanishes at {z.real:.4g}{z.imag:+.4g}i but f is not confirmed to blow up there, so it is not marked (a removable singularity looks like this)",
+                    )
                 )
             continue
         point.latex = to_latex(exact)
         out.append(Found(point, z, exact))
+    notes += [
+        text
+        for q, text in unconfirmed
+        if not any(abs(q - f.z) <= 1e-9 * max(1.0, abs(q)) for f in out)
+    ]
     return out, complete, notes

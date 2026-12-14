@@ -89,7 +89,51 @@ def test_keyhole_with_branch_cut_on_the_positive_axis(engine):
         branch_cuts={"pow": "2*pi"},
     )
     assert abs(value(r) - 2 * math.pi) < 1e-6
-    assert r.evidence == "numerical_estimate"  # a branch inside: two quadrature rules, not residues
+    # the cut lies outside the region the keyhole encloses: the residue route applies (Res at -1 = -i, 2 pi i (-i))
+    assert r.evidence in ("symbolic_residues", "checked_numerically")
+    assert (
+        r.residue_sum is not None
+        and abs(complex(r.residue_sum.value_re, r.residue_sum.value_im) - 2 * math.pi) < 1e-6
+    )
+
+
+KEY = {"kind": "keyhole", "radius": 2.5, "eps": 0.25, "gap": 0.05, "cut_angle": 0}
+
+
+def test_keyhole_other_branch_uses_residues_and_flips_sign(engine):
+    # arg z in (-2 pi, 0]: (-1)^(-1/2) = i, so the integral is 2 pi i * i = -2 pi
+    r = integrate(engine, "z**(-1/2)/(1+z)", KEY, branch_cuts={"pow": "0"})
+    assert abs(value(r) + 2 * math.pi) < 1e-6
+    assert r.residue_sum is not None and r.agree
+    assert abs(complex(r.residue_sum.value_re, r.residue_sum.value_im) + 2 * math.pi) < 1e-6
+    assert not any("blow up" in n for n in r.notes)
+
+
+def test_keyhole_cut_through_the_inside_is_not_the_residue_route(engine):
+    # wrong twin: the cut at angle pi (principal branch) runs through the inside of this keyhole's region
+    r = integrate(engine, "z**(-1/2)/(1+z)", KEY)
+    assert r.residue_sum is None
+    assert r.status != Status.OK or r.evidence == "numerical_estimate"
+
+
+def test_cut_inside_a_circle_is_never_the_residue_route(engine):
+    # wrong twin: a circle round the branch point of log z on the principal branch (the cut crosses it)
+    r = integrate(engine, "log(z)/(z-1)", circle("-1", 2.5))
+    assert r.residue_sum is None
+    assert r.status != Status.OK or r.evidence == "numerical_estimate"
+
+
+def test_semicircle_with_a_cut_along_the_negative_imaginary_axis_uses_residues(engine):
+    # log z with arg in (-pi/2, 3 pi/2]: the cut is the negative imaginary axis, outside the upper half-disc
+    r = integrate(
+        engine,
+        "log(z+2*I)/(z**2+1)",
+        {"kind": "semicircle", "center": "0", "radius": 3, "half": "upper"},
+        branch_cuts={"log": "3*pi/2"},
+    )
+    assert r.status == Status.OK
+    assert r.residue_sum is not None and r.agree
+    assert abs(value(r) - math.pi * complex(math.log(3), math.pi / 2)) < 1e-6
 
 
 def test_hankel_contour_gives_two_pi_i_for_exp_over_z(engine):
@@ -366,3 +410,21 @@ def test_cuts_and_branch_points_are_drawn(engine):
 def test_picture_needs_a_window(engine):
     r = engine.complex_plane(ComplexPlaneInput(action="picture", expression="z"))
     assert r.status is Status.PARSE_ERROR and r.reason == "window_missing"
+
+
+def test_round_off_components_are_shown_as_zero():
+    from minerva_engine.complex_plane.residues import _decimal, tidy
+
+    assert tidy(-3.37e-34, -0.5) == (0.0, -0.5)
+    assert tidy(0.0, -1.57e-31) == (0.0, 0.0)
+    assert tidy(1e-20, 1.0) == (1e-20, 1.0)  # a small but real component is kept
+    assert "e-34" not in _decimal(-3.37e-34 - 0.5j)
+
+
+def test_decimal_residue_text_is_tidy():
+    from minerva_engine.complex_plane.residues import _decimal
+
+    assert _decimal(1j) == "i"
+    assert _decimal(-0.5j) == "-0.5 i"
+    assert _decimal(2 - 1j) == "2 - i"
+    assert _decimal(1.5) == "1.5"

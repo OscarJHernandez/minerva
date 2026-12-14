@@ -4,14 +4,12 @@ branch cuts of the principal (or the user's) branches, clipped to the window."""
 from __future__ import annotations
 
 import base64
-import cmath
 import contextlib
 import math
 import time
 
 import mpmath as mp
 import numpy as np
-import sympy as sp
 
 from ..latexprint import to_latex
 from ..models import Limits, Status
@@ -19,7 +17,7 @@ from .core import (
     Box,
     Refusal,
     Setup,
-    branch_key,
+    cut_rays,
     read_function,
     real_number,
     singular_points,
@@ -120,26 +118,11 @@ def cuts_in_window(setup: Setup, box: Box) -> tuple[list[Cut], list[str]]:
     """Cuts of log, sqrt and non-integer powers of an affine argument a z + b, as rays clipped to the window."""
     cuts: list[Cut] = []
     notes: list[str] = []
-    seen: set[tuple[float, float, str]] = set()
-    other = False
-    for node in sp.preorder_traversal(setup.expr):
-        key = branch_key(node, setup.var)
-        if key is None:
+    rays, other = cut_rays(setup)
+    for z0, d, _key, node in rays:
+        piece = _clip_ray(z0, d, box)
+        if piece is None:
             continue
-        base = node.args[0] if isinstance(node, sp.log) else node.base
-        a = sp.diff(base, setup.var)
-        b = base.subs(setup.var, 0)
-        if a.free_symbols or b.free_symbols or a == 0 or sp.diff(a, setup.var) != 0:
-            other = True
-            continue
-        ac, bc = complex(sp.N(a)), complex(sp.N(b))
-        z0 = -bc / ac
-        top = float(setup.fn.tops[key])
-        piece = _clip_ray(z0, cmath.exp(1j * top) / ac, box)
-        tag = (round(z0.real, 9), round(z0.imag, 9), key)
-        if piece is None or tag in seen:
-            continue
-        seen.add(tag)
         cuts.append(
             Cut(
                 **{"from": (piece[0].real, piece[0].imag)},

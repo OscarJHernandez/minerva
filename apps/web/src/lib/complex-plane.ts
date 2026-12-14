@@ -58,7 +58,31 @@ export function formatNumber(v: number, digits = 4): string {
   return String(Number(v.toPrecision(digits)));
 }
 
-export function formatComplex(re: number, im: number, digits = 4): string {
+/** A component below 1e-25 of max(1, |value|) is round-off: it is shown as 0 (the data keep the raw value). */
+export const NOISE_FLOOR = 1e-25;
+
+export function tidyComplex(re: number, im: number): [number, number] {
+  const scale = Math.max(1, Math.hypot(re, im));
+  return [Math.abs(re) < NOISE_FLOOR * scale ? 0 : re, Math.abs(im) < NOISE_FLOOR * scale ? 0 : im];
+}
+
+/** A complex value as LaTeX with round-off components shown as 0, such as `0`, `-1.5708`, `2\,i` or `1.5 + 2\,i`. */
+export function complexLatex(re0: number, im0: number, digits = 10): string {
+  const [re, im] = tidyComplex(re0, im0);
+  const num = (v: number) => {
+    const t = formatNumber(v, digits);
+    return t.replace(
+      /e([+-]?)(\d+)$/,
+      (_m, sg: string, d: string) => `\\times 10^{${sg === "-" ? "-" : ""}${Number(d)}}`,
+    );
+  };
+  if (im === 0) return num(re);
+  if (re === 0) return `${im < 0 ? "-" : ""}${Math.abs(im) === 1 ? "" : num(Math.abs(im))}\\,i`;
+  return `${num(re)} ${im < 0 ? "-" : "+"} ${Math.abs(im) === 1 ? "" : num(Math.abs(im))}\\,i`;
+}
+
+export function formatComplex(re0: number, im0: number, digits = 4): string {
+  const [re, im] = tidyComplex(re0, im0);
   const sign = im < 0 || Object.is(im, -0) ? "−" : "+";
   return `${formatNumber(re, digits)} ${sign} ${formatNumber(Math.abs(im), digits)}i`;
 }
@@ -775,6 +799,31 @@ export function reversed(spec: ContourSpec): ContourSpec {
     return { ...spec, orientation: o === "cw" ? "ccw" : "cw" } as ContourSpec;
   }
   return spec;
+}
+
+/** `count` arrowheads evenly spaced by arc length along a sampled path, each pointing along it. */
+export function arrowsAlong(path: Pt[], count: number): { at: Pt; dir: Pt }[] {
+  if (path.length < 2 || count < 1) return [];
+  const cum: number[] = [0];
+  for (let i = 1; i < path.length; i++) cum.push(cum[i - 1]! + dist(path[i - 1]!, path[i]!));
+  const total = cum[cum.length - 1]!;
+  if (!(total > 0)) return [];
+  const out: { at: Pt; dir: Pt }[] = [];
+  let i = 0;
+  for (let k = 0; k < count; k++) {
+    const target = ((k + 0.5) / count) * total;
+    while (i < path.length - 2 && cum[i + 1]! < target) i++;
+    const a = path[i]!;
+    const b = path[i + 1]!;
+    const d = dist(a, b);
+    if (d === 0) continue;
+    const u = Math.max(0, Math.min(1, (target - cum[i]!) / d));
+    out.push({
+      at: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u],
+      dir: [(b[0] - a[0]) / d, (b[1] - a[1]) / d],
+    });
+  }
+  return out;
 }
 
 /** Arrows along a sampled path (about `count`, at midpoints of segments) for a live preview. */

@@ -98,4 +98,26 @@ describe("ComplexWorkbench", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/name=number/);
     expect(complexPlane).not.toHaveBeenCalled();
   });
+
+  it("marks the picture stale when an input changes after drawing, and sends the current cut fields", async () => {
+    render(<ComplexWorkbench />);
+    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/(z**2+1)");
+    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
+    await screen.findByTestId("contour-editor");
+    expect(screen.queryByTestId("picture-stale")).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("powers"), "0");
+    expect(screen.getByTestId("picture-stale")).toHaveTextContent(/Inputs changed/);
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Contour preset" }),
+      "circle",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Use this position" }));
+    complexPlane.mockResolvedValue(INTEGRATE);
+    await userEvent.click(screen.getByRole("button", { name: "Integrate ∮ f dz" }));
+    await waitFor(() => expect(complexPlane).toHaveBeenCalledTimes(2));
+    expect(complexPlane.mock.calls[1]![0].branch_cuts).toEqual({ pow: 0 });
+    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
+    await waitFor(() => expect(screen.queryByTestId("picture-stale")).not.toBeInTheDocument());
+  });
 });

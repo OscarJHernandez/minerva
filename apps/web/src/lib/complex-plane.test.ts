@@ -300,3 +300,30 @@ describe("magnitudeFromByte", () => {
     expect(magnitudeFromByte(255)).toBeNull();
   });
 });
+
+describe("round-off and arrows", () => {
+  it("shows a component below 1e-25 of the value as 0", async () => {
+    const { formatComplex, complexLatex, tidyComplex } = await import("./complex-plane");
+    expect(tidyComplex(-3.37e-34, -0.5)).toEqual([0, -0.5]);
+    expect(formatComplex(-3.37e-34, -0.5)).not.toMatch(/e-/);
+    expect(formatComplex(0, -1.57e-31)).toBe("0 + 0i");
+    expect(complexLatex(0, -1.57e-31)).toBe("0");
+    expect(formatComplex(1e-20, 1)).toMatch(/e-20/); // a small but real component stays
+  });
+
+  it("places arrowheads evenly by arc length", async () => {
+    const { arrowsAlong } = await import("./complex-plane");
+    const path: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ];
+    const heads = arrowsAlong(path, 4);
+    expect(heads).toHaveLength(4);
+    expect(heads[0]!.at[1]).toBeCloseTo(0);
+    expect(heads[0]!.dir).toEqual([1, 0]);
+    expect(heads[1]!.dir).toEqual([0, 1]);
+  });
+});

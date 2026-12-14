@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import {
   BLANK_COMPLEX_FORM,
@@ -38,6 +38,26 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
   const [error, setError] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // every input the picture was drawn from: when it differs from the form, the picture is out of date
+  const [drawnKey, setDrawnKey] = useState<string | null>(null);
+  const formKey = useMemo(
+    () =>
+      JSON.stringify([
+        form.expression.trim(),
+        form.variable.trim() || "z",
+        form.format,
+        form.parameters.trim(),
+        form.reLo.trim(),
+        form.reHi.trim(),
+        form.imLo.trim(),
+        form.imHi.trim(),
+        form.resolution.trim(),
+        form.cutLog.trim(),
+        form.cutSqrt.trim(),
+        form.cutPow.trim(),
+      ]),
+    [form],
+  );
 
   function set<K extends keyof ComplexForm>(key: K, value: ComplexForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -60,6 +80,7 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
     try {
       const result = await api.complexPlane(built.value);
       setPicture(result);
+      setDrawnKey(formKey);
       setShownWindow(result.status === "ok" ? built.value.window! : null);
     } catch (err) {
       fail(err, setError);
@@ -263,6 +284,7 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
             window={shownWindow}
             picture={picture}
             busy={busy}
+            pictureStale={drawnKey !== formKey}
             error={runError}
             onRun={run}
           />

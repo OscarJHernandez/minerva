@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   ComplexCut,
   ComplexGrid,
@@ -11,6 +11,7 @@ import type {
   Pt,
 } from "@/lib/complex-plane-types";
 import {
+  arrowsAlong,
   decodeB64,
   formatComplex,
   formatNumber,
@@ -24,7 +25,8 @@ import {
 import { DomainColouring } from "./domain-colouring";
 
 const PLOT_W = 600;
-const M = { l: 44, t: 10, r: 12, b: 28 };
+/** The smallest size, in rendered pixels, that tick labels and axis titles are drawn at. */
+const MIN_FONT_PX = 10.5;
 
 export interface FigureWinding {
   point_index: number;
@@ -118,12 +120,19 @@ function polyline(path: Pt[], view: View): string {
     .join("");
 }
 
-function Arrow({ view, a, color }: { view: View; a: ContourArrow; color: string }) {
+function Arrow({ view, a }: { view: View; a: ContourArrow }) {
   const [x, y] = toPx(view, a.at[0], a.at[1]);
   const ang = (Math.atan2(-a.dir[1], a.dir[0]) * 180) / Math.PI;
+  // white with a dark outline: readable on every hue and lightness of the colouring, in both themes
   return (
     <g transform={`translate(${x} ${y}) rotate(${ang})`} data-testid="contour-arrow">
-      <path d="M6 0L-5 -5L-5 5Z" fill={color} stroke="var(--paper)" strokeWidth={1.4} />
+      <path
+        d="M9 0L-6.5 -7L-6.5 7Z"
+        fill="#fff"
+        stroke="#111"
+        strokeWidth={1.7}
+        strokeLinejoin="round"
+      />
     </g>
   );
 }
@@ -154,6 +163,25 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
   const [hover, setHover] = useState<Readout | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
 
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [cw, setCw] = useState(0);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    setCw(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setCw(el.getBoundingClientRect().width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // text is sized in drawing units so that it renders at least MIN_FONT_PX: on a phone the figure is scaled down
+  let fk = 1;
+  for (let i = 0; i < 3 && cw > 0; i++) {
+    const rendered = cw / (PLOT_W + (60 + 12) * fk);
+    fk = Math.max(1, Math.min(2.4, MIN_FONT_PX / 11 / rendered));
+  }
+  const fs = 11 * fk;
+  const M = { l: 62 * fk, t: 10 * fk, r: 12 * fk, b: 40 * fk };
   const spanRe = win.re[1] - win.re[0];
   const spanIm = win.im[1] - win.im[0];
   const plotH = Math.min(900, Math.max(150, (PLOT_W * spanIm) / spanRe));
@@ -290,11 +318,20 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
   const ticksIm = niceTicks(win.im[0], win.im[1], Math.max(3, Math.round(plotH / 90)));
   const origin = toPx(view, 0, 0);
   const showPath = props.path && props.path.length > 1;
+  const pathHeads = useMemo(
+    () => (props.path ? arrowsAlong(props.path, props.closed === false ? 3 : 4) : []),
+    [props.path, props.closed],
+  );
+  const previewHeads = useMemo(
+    () => (props.previewPath ? arrowsAlong(props.previewPath, 4) : []),
+    [props.previewPath],
+  );
   const windingBy = new Map((props.winding ?? []).map((w) => [w.point_index, w]));
 
   return (
     <figure className="m-0" data-testid="complex-figure">
       <div
+        ref={wrapRef}
         className="relative mx-auto select-none"
         style={{
           aspectRatio: `${VW} / ${VH}`,
@@ -357,21 +394,37 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
                 <line y1={0} y2={plotH} x1={origin[0]} x2={origin[0]} data-testid="axis-im" />
               )}
             </g>
-            <g fill="currentColor" fontSize={11} className="text-muted">
+            <g fill="currentColor" fontSize={fs} className="text-muted">
               {ticksRe.map((v) => (
-                <text key={`tr${v}`} x={toPx(view, v, 0)[0]} y={plotH + 15} textAnchor="middle">
+                <text
+                  key={`tr${v}`}
+                  x={toPx(view, v, 0)[0]}
+                  y={plotH + 1.35 * fs}
+                  textAnchor="middle"
+                >
                   {formatNumber(v, 3)}
                 </text>
               ))}
               {ticksIm.map((v) => (
-                <text key={`ti${v}`} x={-6} y={toPx(view, 0, v)[1] + 4} textAnchor="end">
+                <text key={`ti${v}`} x={-6} y={toPx(view, 0, v)[1] + 0.35 * fs} textAnchor="end">
                   {formatNumber(v, 3)}
                 </text>
               ))}
-              <text x={PLOT_W} y={plotH + 26} textAnchor="end" fontStyle="italic">
+              <text
+                x={PLOT_W / 2}
+                y={plotH + 2.8 * fs}
+                textAnchor="middle"
+                fontStyle="italic"
+                data-testid="title-re"
+              >
                 Re
               </text>
-              <text x={-6} y={-1} textAnchor="end" fontStyle="italic">
+              <text
+                transform={`translate(${-M.l + fs} ${plotH / 2}) rotate(-90)`}
+                textAnchor="middle"
+                fontStyle="italic"
+                data-testid="title-im"
+              >
                 Im
               </text>
             </g>
@@ -421,8 +474,8 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
                     strokeWidth={2.2}
                     strokeDasharray="6 4"
                   />
-                  {(props.previewArrows ?? []).map((a, k) => (
-                    <Arrow key={k} view={view} a={a} color="var(--accent)" />
+                  {previewHeads.map((a, k) => (
+                    <Arrow key={k} view={view} a={a} />
                   ))}
                 </g>
               )}
@@ -444,8 +497,8 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
                     strokeWidth={2.4}
                     strokeLinejoin="round"
                   />
-                  {(props.arrows ?? []).map((a, k) => (
-                    <Arrow key={k} view={view} a={a} color="var(--ink)" />
+                  {pathHeads.map((a, k) => (
+                    <Arrow key={k} view={view} a={a} />
                   ))}
                 </g>
               )}
@@ -669,7 +722,9 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
           <span>✱ essential singularity</span>
           <span>◆ branch point</span>
           <span>dashed: branch cut</span>
-          <span>hue: phase of f; lightness: magnitude (dark zeros, light poles)</span>
+          <span>
+            hue: arg f; lightness: |f| (black at zeros, mid-tone at |f| = 1, white at poles)
+          </span>
         </p>
         <p data-testid="not-evidence">
           The picture shows samples on a grid; it is not a proof. Phase and magnitude are quantised
