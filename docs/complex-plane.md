@@ -315,3 +315,8 @@ the questions in prose or typing the grammar. Dark theme at 1440 px unless noted
 - Chat, "Differentiate ζ(z)": the differentiate tool refuses ζ and names the complex-plane tool, instead of reading
   ζ(z) as a symbol times z.
   ![Chat card: the derivative of zeta is refused](images/complex-plane/chat-zeta-derivative-refused.png)
+- Chat, the contour integral of ζ(z)/(z−2)² on |z − 2| = 0.5: a pole of order 2 at 2, and both routes give
+  −5.890789416i = 2πi·ζ′(2); the residue at 2 is ζ′(2) = −0.937548254316 (small-circle check, as SymPy's form of it
+  cannot be evaluated).
+  ![Chat card: the contour integral of zeta/(z-2)^2](images/complex-plane/chat-zeta-cauchy.png)
+  ![Chat card: the residue of zeta/(z-2)^2 at 2](images/complex-plane/chat-zeta-cauchy-residue.png)
