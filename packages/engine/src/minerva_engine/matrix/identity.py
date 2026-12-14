@@ -587,6 +587,14 @@ def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCa
             mx.shape_of(side.node, frame.ctx)  # type: ignore[arg-type]
     scalars = _check_names([left_node, right_node], frame)
     assumptions = frame.notes + _check_invertibility([left_node, right_node], frame)
+    # Every matrix of the equation has numeric entries and nothing else is free: there is one point,
+    # not a sample of matrices, and the result says so (QA after PR 313).
+    used = [n for n in frame.ctx.shapes if mx.contains(left_node, n) or mx.contains(right_node, n)]
+    fixed = (
+        bool(used)
+        and not scalars
+        and all(n in frame.explicit and not frame.explicit[n].free_symbols for n in used)
+    )
     shapes = [
         mx.shape_of(s.node, frame.ctx) if s.is_matrix else (1, 1)  # type: ignore[arg-type]
         for s in (left, right)
@@ -612,7 +620,7 @@ def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCa
                     skipped += 1
                     continue
                 usable += 1
-                return _disagreement(data, usable, confirm)
+                return _disagreement(data, usable, confirm, fixed)
         except (Singular, ZeroDivisionError, ValueError):
             skipped += 1
             continue
@@ -629,19 +637,27 @@ def _run(data: MatrixCalculusInput, limits: Limits, deadline: float) -> MatrixCa
                 "matrices whose inverses appear invertible, or split the equation."
             ),
         )
-    return _agreement(data, frame, left, right, assumptions, shapes, usable, skipped, worst)
+    return _agreement(
+        data, frame, left, right, assumptions, shapes, usable, skipped, worst, fixed=fixed
+    )
 
 
-def _disagreement(data: MatrixCalculusInput, points: int, gap: mp.mpf) -> MatrixCalculusResult:
+def _disagreement(
+    data: MatrixCalculusInput, points: int, gap: mp.mpf, fixed: bool = False
+) -> MatrixCalculusResult:
+    message = (
+        "The two sides differ for the given matrices (relative gap "
+        f"{mp.nstr(gap, 3)}, confirmed at {CONFIRM_DPS} digits): the equation does not hold for them."
+        if fixed
+        else "The two sides differ at random real matrices of the declared sizes (relative gap "
+        f"{mp.nstr(gap, 3)}, confirmed at {CONFIRM_DPS} digits): this is not an identity for "
+        "these declarations. It may still hold for special matrices that were not declared."
+    )
     return MatrixCalculusResult(
         status=Status.NOT_VERIFIED,
         action=data.action,
         reason="not_an_identity",
-        message=(
-            "The two sides differ at random real matrices of the declared sizes (relative gap "
-            f"{mp.nstr(gap, 3)}, confirmed at {CONFIRM_DPS} digits): this is not an identity for "
-            "these declarations. It may still hold for special matrices that were not declared."
-        ),
+        message=message,
         verification=MatrixVerification(
             method="random_real_matrices",
             points_checked=points,
@@ -663,6 +679,8 @@ def _agreement(
     usable: int,
     skipped: int,
     worst: mp.mpf,
+    *,
+    fixed: bool = False,
 ) -> MatrixCalculusResult:
     def tex(side: _Side) -> str:
         return mx.latex_m(side.node) if side.is_matrix else mx.latex_s(side.node)  # type: ignore[arg-type]
@@ -671,9 +689,14 @@ def _agreement(
     used = sorted({n for s in (left, right) for n in frame.ctx.shapes if mx.contains(s.node, n)})
     sizes = ", ".join(f"{n} {frame.ctx.shapes[n][0]}x{frame.ctx.shapes[n][1]}" for n in used)
     notes = [
-        "checked at random real matrices of the declared sizes"
-        + (f" ({sizes})" if sizes else "")
-        + f", {usable} points, {DPS} digits; a transpose is a transpose, not a conjugate transpose"
+        (
+            f"checked for the given entries ({sizes}) at {DPS} digits"
+            if fixed
+            else "checked at random real matrices of the declared sizes"
+            + (f" ({sizes})" if sizes else "")
+            + f", {usable} points, {DPS} digits"
+        )
+        + "; a transpose is a transpose, not a conjugate transpose"
     ]
     if used and all(frame.ctx.shapes[n] == (1, 1) for n in used):
         notes.append(
@@ -704,7 +727,9 @@ def _agreement(
         status=Status.OK,
         action=data.action,
         method="identity_check",
-        method_title="Identity at random matrices of the declared sizes",
+        method_title="Equation for the given matrices"
+        if fixed
+        else "Identity at random matrices of the declared sizes",
         result_kind="identity",
         equation_latex=f"{left_tex} = {right_tex}",
         evaluated=False,
@@ -729,7 +754,10 @@ def _agreement(
         ),
         notes=notes,
         message=(
-            "Numerically checked: both sides agree at random real matrices of the declared sizes. "
-            "This is evidence for these declarations, not a proof."
+            f"Numerically checked for the given matrices: both sides agree to {DPS} digits. "
+            "A numerical check, not a proof."
+            if fixed
+            else "Numerically checked: both sides agree at random real matrices of the declared "
+            "sizes. This is evidence for these declarations, not a proof."
         ),
     )

@@ -32,6 +32,14 @@ _SPACING = re.compile(
 _ALIASES = (
     (re.compile(r"\\exponentialE(?![A-Za-z])"), r"\\mathrm{e}"),
     (re.compile(r"\\imaginaryI(?![A-Za-z])"), r"\\mathrm{i}"),
+    # The trace and the determinant: `\\mathrm{tr}`, `\\text{Tr}`, `\\operatorname{Tr}` are `\\operatorname{tr}`, and
+    # `\\operatorname{det}`, `\\mathrm{det}` are `\\det`, the matrix tools' own spellings (QA after PR 313: a trace an
+    # identity check had just confirmed was shown unchecked).
+    (
+        re.compile(r"\\(?:operatorname|mathrm|text|rm)\s*\{\s*(?:tr|Tr|trace)\s*\}"),
+        r"\\operatorname{tr}",
+    ),
+    (re.compile(r"\\(?:operatorname|mathrm|text|rm)\s*\{\s*det\s*\}"), r"\\det"),
     # A bold or hatted single letter: `\\mathbf{r}` and `\\mathbf r` are one vector (the braces around a
     # single token are otherwise dropped below, which glued the command to its letter).
     (re.compile(r"(\\(?:mathbf|boldsymbol|bm|vec|hat|overrightarrow))\{([A-Za-z])\}"), r"\1 \2"),
@@ -46,7 +54,7 @@ _COMMAND_GAP = re.compile(r"(\\[A-Za-z]+)\s+(?=[A-Za-z])")
 # A function applied to one argument is written `\\sin x`, `\\sin(x)` or `\\sin{\\left(x \\right)}` (the
 # printer's form). All three become `\\sin(x)`: the same reading, so a correct answer is not shown as
 # unchecked for its spelling. `\\sin xy` stays `\\sin(x)y`, as in TeX, so it never equals `\\sin(xy)`.
-_FUNCTION = r"\\(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|exp|log|ln|arcsin|arccos|arctan)"
+_FUNCTION = r"\\(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|exp|log|ln|arcsin|arccos|arctan|det|operatorname\{tr\})"
 _PRINTED_CALL = re.compile(rf"({_FUNCTION}(?:\^\w)?)\{{\(([^(){{}}]*)\)\}}")
 _BARE_ARGUMENT = re.compile(rf"({_FUNCTION}(?:\^\w)?)\x01?([A-Za-z0-9])(?![A-Za-z0-9])")
 # `\sin x \, dx`: the argument is the one letter before the space (TeX reads it so; the spacing commands are
@@ -243,3 +251,36 @@ def split_segments(
     if position < len(text):
         segments.extend(_text_segments(text[position:], known, quoted))
     return segments
+
+
+def formula_spans(text: str) -> list[tuple[int, int]]:
+    """Where in `text` each formula of `split_segments(text, ...)` stands, delimiters included, in
+    the same order as its non-text segments (the same scan: delimited formulas, then the bare
+    equations in the text between them)."""
+    spans: list[tuple[int, int]] = []
+    position = 0
+    for match in MATH.finditer(text):
+        if match.start() > position:
+            spans.extend(
+                (position + a, position + b)
+                for a, b in _bare_equations(text[position : match.start()])
+            )
+        spans.append((match.start(), match.end()))
+        position = match.end()
+    if position < len(text):
+        spans.extend((position + a, position + b) for a, b in _bare_equations(text[position:]))
+    return spans
+
+
+def leave_out_formulas(text: str, indices: set[int], placeholder: str) -> str:
+    """`text` with the formulas at these positions of `formula_spans` replaced by `placeholder`;
+    every other character stays as written."""
+    out: list[str] = []
+    position = 0
+    for index, (start, end) in enumerate(formula_spans(text)):
+        if index in indices:
+            out.append(text[position:start])
+            out.append(placeholder)
+            position = end
+    out.append(text[position:])
+    return "".join(out)
