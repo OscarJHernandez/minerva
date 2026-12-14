@@ -90,6 +90,35 @@ TEXT_FUNCTION_ALIASES: dict[str, str] = {
     "Gamma": "gamma",
 }
 
+# Special functions read only where the caller opts in (`Builder(special_functions=True)`, today the `complex_plane`
+# operation): name -> (fewest arguments, most arguments, constructor). They are NOT in `RESERVED_NAMES`, so a symbol named
+# `zeta` or `polylog` keeps its meaning in every other operation; `\\zeta` in LaTeX stays the Greek letter there.
+SPECIAL_FUNCTIONS: dict[str, tuple[int, int, Callable[..., sp.Expr]]] = {
+    "zeta": (1, 2, sp.zeta),  # Riemann zeta, or Hurwitz zeta(s, a)
+    "dirichlet_eta": (1, 1, sp.dirichlet_eta),
+    "polylog": (2, 2, sp.polylog),
+    "digamma": (1, 1, sp.digamma),
+    "airyai": (1, 1, sp.airyai),
+    "airybi": (1, 1, sp.airybi),
+    "lambertw": (1, 1, sp.LambertW),
+}
+SPECIAL_TEXT_ALIASES: dict[str, str] = {"LambertW": "lambertw", "eta": "dirichlet_eta"}
+# What `\\operatorname{...}` / `\\mathrm{...}` may spell in LaTeX (only with `special_functions`): word -> name.
+SPECIAL_LATEX_WORDS: dict[str, str] = {
+    "zeta": "zeta",
+    "eta": "dirichlet_eta",
+    "dirichleteta": "dirichlet_eta",
+    "polylog": "polylog",
+    "digamma": "digamma",
+    "airyai": "airyai",
+    "airybi": "airybi",
+    "Ai": "airyai",
+    "Bi": "airybi",
+    "lambertw": "lambertw",
+    "LambertW": "lambertw",
+    "W": "lambertw",
+}
+
 # Real part, imaginary part and complex conjugate: built unevaluated by `Builder.complex_part`, so that the tree is
 # what the user wrote, and evaluated (and checked) by `complex_parts.resolve` once the whole input is read. They are
 # call forms only (`re(z)` in text, `\operatorname{Re}(z)` / `\Re(z)` in LaTeX): `re` and `im` stay usable as
@@ -209,8 +238,12 @@ class Builder:
         allow_sums: bool = False,
         random_variables: Iterable[str] = (),
         moment_notation: bool = False,
+        special_functions: bool = False,
     ) -> None:
         self.limits = limits or Limits()
+        # Riemann and Hurwitz zeta, Dirichlet eta, polylog, digamma, Airy and Lambert W (`SPECIAL_FUNCTIONS`): read
+        # only where the operation can check them (`complex_plane`); everywhere else they are refused as before.
+        self.special_functions = special_functions
         # Declared dependent functions and their derivatives (operation `variation` only).
         self.jets = jets
         # Finite sums, products and indexed variables exist only in the operations that check them
@@ -389,7 +422,27 @@ class Builder:
     def distribution_function(self, reading: str, argument: sp.Expr) -> sp.Expr:
         return self.function(_READING_FUNCTION[reading], [argument])
 
+    def special(self, name: str, args: Iterable[sp.Expr]) -> sp.Expr:
+        """`zeta(s)`, `zeta(s, a)`, `polylog(s, z)`, ...: only with `special_functions`."""
+        name = SPECIAL_TEXT_ALIASES.get(name, name)
+        low, high, build = SPECIAL_FUNCTIONS[name]
+        argv = list(args)
+        if not low <= len(argv) <= high:
+            count = f"{low}" if low == high else f"{low} or {high}"
+            raise ParseError(f"{name} takes {count} argument{'s' if high > 1 else ''}")
+        if any(a.is_Integer and abs(a) > 3000 for a in argv):
+            raise LimitError("argument too large")
+        try:
+            return build(*argv)
+        except (ValueError, TypeError) as exc:
+            raise ParseError(f"{name} needs numeric arguments") from exc
+
+    def reads_special(self, name: str) -> bool:
+        return self.special_functions and SPECIAL_TEXT_ALIASES.get(name, name) in SPECIAL_FUNCTIONS
+
     def function(self, name: str, args: Iterable[sp.Expr]) -> sp.Expr:
+        if self.reads_special(name):
+            return self.special(name, args)
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
         argv = list(args)
         if canonical in FUNCTIONS_2:

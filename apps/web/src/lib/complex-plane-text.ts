@@ -24,6 +24,7 @@ import type {
  *   contour <contour>                  see CONTOUR_FORMS
  *   integrate | winding                ask the engine about the contour
  *   residue at 0 terms 3               residue at a point, optionally with Laurent terms
+ *   value at 1+2i                      f at a point, evaluated numerically (several allowed)
  *   levels                             level lines of |f| on the picture
  */
 
@@ -193,6 +194,11 @@ export interface ResidueStatement {
   terms?: number;
 }
 
+export interface ValueStatement {
+  line: number;
+  point: Pt;
+}
+
 export interface TextModel {
   expression: string | null;
   format: "text" | "latex";
@@ -205,6 +211,7 @@ export interface TextModel {
   winding: boolean;
   levels: boolean;
   residues: ResidueStatement[];
+  values: ValueStatement[];
   problems: TextProblem[];
   /** the text holds at least one statement */
   hasStatements: boolean;
@@ -732,6 +739,7 @@ export function parseText(text: string): TextModel {
     winding: false,
     levels: false,
     residues: [],
+    values: [],
     problems: [],
     hasStatements: false,
   };
@@ -818,6 +826,13 @@ export function parseText(text: string): TextModel {
         point: p.value,
         ...(terms !== undefined ? { terms } : {}),
       });
+    } else if ((m = /^value\s+at\s+(.+)$/.exec(t))) {
+      const p = complexOf(m[1]!, "The point");
+      if (!p.ok) {
+        problem(s, `value: ${p.message}`);
+        continue;
+      }
+      model.values.push({ line: s.line + 1, point: p.value });
     } else if ((m = /^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(t)) && !/^z\(t\)/.test(t)) {
       const value = m[2]!.trim();
       if (!NUMBER_TEXT.test(value))
@@ -836,7 +851,7 @@ export function parseText(text: string): TextModel {
       if (read === null) {
         problem(
           s,
-          `“${t.length > 40 ? `${t.slice(0, 40)}…` : t}” is not a statement I read. Statements start with f, window, contour, integrate, winding, residue, cut, resolution, levels or a symbol name`,
+          `“${t.length > 40 ? `${t.slice(0, 40)}…` : t}” is not a statement I read. Statements start with f, window, contour, integrate, winding, residue, value, cut, resolution, levels or a symbol name`,
         );
         continue;
       }
@@ -899,10 +914,12 @@ export function sentencesOf(model: TextModel): string[] {
 
 export interface PlannedRequest {
   key: string;
-  kind: "contour" | "integrate" | "residue";
+  kind: "contour" | "integrate" | "residue" | "value";
   args: ComplexPlaneArgs;
   /** the residue statement this answers */
   residue?: ResidueStatement;
+  /** the value statement this answers */
+  value?: ValueStatement;
 }
 
 export const DEFAULT_RESOLUTION = 160;
@@ -929,11 +946,13 @@ export function plan(model: TextModel): {
     kind: PlannedRequest["kind"],
     args: ComplexPlaneArgs,
     residue?: ResidueStatement,
+    value?: ValueStatement,
   ): PlannedRequest => ({
     key: JSON.stringify(args),
     kind,
     args,
     ...(residue ? { residue } : {}),
+    ...(value ? { value } : {}),
   });
   const picture = model.window
     ? mk("contour", {
@@ -964,6 +983,9 @@ export function plan(model: TextModel): {
         r,
       ),
     );
+  }
+  for (const v of model.values) {
+    analyses.push(mk("value", { ...base, action: "value", point: v.point }, undefined, v));
   }
   return { picture, analyses };
 }
@@ -1040,6 +1062,7 @@ export function requestToText(r: ComplexPlaneArgs): string {
     lines.push(
       `residue at ${fmtComplex(r.point)}${r.laurent_order !== undefined ? ` terms ${r.laurent_order}` : ""}`,
     );
+  if (r.action === "value" && r.point) lines.push(`value at ${fmtComplex(r.point)}`);
   return lines.join("\n");
 }
 
@@ -1062,6 +1085,23 @@ export function withContour(text: string, spec: ContourSpec): string {
   if (c) return replaceSegment(text, c.line, c.seg, contourToText(spec, c.bare));
   const base = text.replace(/\s+$/, "");
   return `${base}${base === "" ? "" : "\n"}${contourToText(spec, spec.kind === "polygon")}\n`;
+}
+
+/**
+ * The text with exactly one `value at` line, at the clicked point rounded to three decimals: a click replaces
+ * the earlier one (the first `value at` line is rewritten, any others are left), or appends a line.
+ */
+export function withValuePoint(text: string, p: Pt): string {
+  const at = fmtComplex([Math.round(p[0] * 1000) / 1000 + 0, Math.round(p[1] * 1000) / 1000 + 0]);
+  const stmt = `value at ${at}`;
+  const lines = text.replace(/\r/g, "").split("\n");
+  for (let n = 0; n < lines.length; n++) {
+    const { segs } = splitLine(lines[n]!);
+    const k = segs.findIndex((x) => /^\s*value\s+at\s/.test(x));
+    if (k >= 0) return replaceSegment(text, n, k, stmt);
+  }
+  const base = text.replace(/\s+$/, "");
+  return `${base}${base === "" ? "" : "\n"}${stmt}\n`;
 }
 
 /** A polygon statement with one more corner; the line is started if there is no contour yet. */

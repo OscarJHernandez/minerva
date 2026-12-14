@@ -5,7 +5,7 @@ import { formatComplex, framingWindow, readRequest } from "@/lib/complex-plane";
 import type { MvnProvenance } from "@/lib/chat-types";
 import type { ComplexPlaneArgs, ComplexPlaneResult, PlaneWindow } from "@/lib/complex-plane-types";
 import { ComplexExplorer } from "../complex/complex-explorer";
-import { ComplexRefusal, ComplexResults } from "../complex/complex-results";
+import { ComplexRefusal, ComplexResults, ValueLine } from "../complex/complex-results";
 import { StatusPill } from "../result-panel";
 
 /**
@@ -106,7 +106,16 @@ export function ComplexPlaneCard({
             window={win}
             picture={picture}
             contour={request?.contour ?? null}
-            answer={analysis && analysis.action !== "residue" ? analysis : null}
+            answer={
+              analysis && analysis.action !== "residue" && analysis.action !== "value"
+                ? analysis
+                : null
+            }
+            values={
+              analysis?.action === "value" && request?.point
+                ? [{ at: request.point, result: analysis }]
+                : []
+            }
             residues={
               analysis?.action === "residue" && request?.point
                 ? [
@@ -136,7 +145,11 @@ export function ComplexPlaneCard({
 
       {!win && !pictureRefused && (
         <div className="mt-3">
-          <ComplexResults result={analysis ?? result} points={result.points ?? []} />
+          {(analysis ?? result).action === "value" && request?.point ? (
+            <ValueLine at={request.point} result={analysis ?? result} />
+          ) : (
+            <ComplexResults result={analysis ?? result} points={result.points ?? []} />
+          )}
           <p className="mt-2 text-xs text-muted">
             This answer has no window, so there is no picture. Ask for one with a region of your
             choice.

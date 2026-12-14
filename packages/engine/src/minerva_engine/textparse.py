@@ -56,6 +56,7 @@ def parse_text(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
+    special_functions: bool = False,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -71,6 +72,7 @@ def parse_text(
         jets=jets,
         allow_sums=allow_sums,
         random_variables=random_variables,
+        special_functions=special_functions,
     )
     builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
@@ -299,6 +301,8 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         if name == "log" and len(args) == 2:
             return b.log_base(args[0], args[1])
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
+        if b.reads_special(name):
+            return b.special(name, args)
         if b.strict_calls and (
             canonical not in FUNCTIONS
             and canonical not in FUNCTIONS_2

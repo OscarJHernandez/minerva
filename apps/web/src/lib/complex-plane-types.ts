@@ -86,7 +86,7 @@ export type ContourSpec =
 
 export type ContourKind = ContourSpec["kind"];
 
-export type ComplexAction = "picture" | "contour" | "integrate" | "residue";
+export type ComplexAction = "picture" | "contour" | "integrate" | "residue" | "value";
 
 /** The request of the operation and of the direct chat route. */
 export interface ComplexPlaneArgs {
@@ -222,6 +222,14 @@ export interface ComplexPlaneResult {
   residue_im?: number | null;
   laurent?: LaurentTerm[];
   check?: { agree?: boolean | null; error?: number | null; message?: string | null } | null;
+  // value: f at the user's point, evaluated numerically at two precisions (never numbered)
+  value_at?: Pt | null;
+  value_re?: number | null;
+  value_im?: number | null;
+  value_latex?: string | null;
+  value_modulus?: number | null;
+  value_argument?: number | null;
+  value_digits?: [number, number] | null;
 }
 
 /** A card of type complex_plane: the last result and the request that made it. */

@@ -2771,6 +2771,8 @@ def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -
             outputs.append({"label": "Integral", "latex": r.result_latex})
         elif r.residue_latex is not None:
             outputs.append({"label": f"Residue (order {r.order})", "latex": r.residue_latex})
+        elif r.value_latex is not None:
+            outputs.append({"label": "Value (evaluated numerically)", "latex": r.value_latex})
         if r.evidence:
             checks.append(f"evidence: {r.evidence.replace('_', ' ')}")
         if r.check is not None:

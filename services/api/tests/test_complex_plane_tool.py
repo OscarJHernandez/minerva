@@ -111,6 +111,30 @@ def test_an_estimate_is_not_a_result_a_number_may_name(ctx: ToolContext) -> None
     assert out.card.data["result_latex"] is None and out.known_latex == []
 
 
+def test_a_value_is_evaluated_numerically_with_no_number_and_no_handle(ctx: ToolContext) -> None:
+    out = execute(
+        "complex_plane",
+        {"action": "value", "expression": "zeta(z)", "point": "2"},
+        with_messages(ctx, "what is zeta at 2?"),
+    )
+    assert out.status == "ok", out.for_model
+    assert out.card.data["result"]["value_re"] == pytest.approx(1.6449340668482264, rel=1e-13)
+    assert "evaluated numerically" in out.for_model and "not a proof" in out.for_model
+    assert out.card.data["result_latex"] is None
+    assert out.known_latex == [] and out.quoted_latex == []
+    assert out.evidence is not None and out.evidence.check == "numeric"
+    # the number is never named: it has no equation row and no result id
+    from minerva_api.agent import card_equations
+
+    assert card_equations.result_formula("complex_plane", out.card.data) is None
+
+
+def test_a_value_at_a_pole_is_a_refusal_with_a_reason_never_a_number(ctx: ToolContext) -> None:
+    out = execute("complex_plane", {"action": "value", "expression": "zeta(z)", "point": "1"}, ctx)
+    assert out.status != "ok"
+    assert out.card.data["result"].get("value_re") is None
+
+
 def test_a_residue_has_an_order_and_laurent_terms(ctx: ToolContext) -> None:
     out = execute(
         "complex_plane",

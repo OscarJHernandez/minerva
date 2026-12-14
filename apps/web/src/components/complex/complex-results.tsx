@@ -29,6 +29,7 @@ export const COMPLEX_REASON_TEXT: Record<string, string> = {
     "This function is multivalued in a way the contour tools do not handle. Use log, sqrt or a power with a branch cut you choose.",
   point_missing: "Pick a point first.",
   point_invalid: "The point must be a finite complex number.",
+  value_undefined: "f has no value at this point (a pole, a branch point or a point on a cut).",
   branch_cut_invalid: "A branch cut direction must be a number of radians.",
   too_close: "The contour passes too close to a singular point for the integral to be reliable.",
   singularities_unresolved:
@@ -52,6 +53,50 @@ function describePoint(points: ComplexPoint[], index: number | null | undefined)
   if (index == null) return "";
   const p = points[index];
   return p ? ` (${p.kind.replace("_", " ")} at ${formatComplex(p.re, p.im, 3)})` : "";
+}
+
+/**
+ * The value of f at a point the user asked for (a click or a `value at` line), as one sentence. It is a number
+ * evaluated at two precisions: not a proof, not an equation, so it has no number and no handle.
+ */
+export function ValueLine({
+  at,
+  result,
+}: {
+  at: [number, number];
+  result: ComplexPlaneResult | null;
+}) {
+  const where = formatComplex(at[0], at[1], 4);
+  if (!result)
+    return (
+      <p className="text-sm text-muted" data-testid="value-line" role="status">
+        f({where}): asking the engine…
+      </p>
+    );
+  if (result.status !== "ok" || result.value_re == null || result.value_im == null)
+    return (
+      <p className="text-sm text-warn" data-testid="value-line">
+        f({where}) has no value shown.{" "}
+        {(result.reason ? COMPLEX_REASON_TEXT[result.reason] : null) ?? result.message ?? ""}
+      </p>
+    );
+  const [lo, hi] = result.value_digits ?? [30, 60];
+  return (
+    <p className="text-sm" data-testid="value-line">
+      <span className="font-mono">
+        f({where}) ≈ {result.value_latex ?? formatComplex(result.value_re, result.value_im, 12)}
+      </span>
+      <span className="text-muted">
+        {" "}
+        (evaluated numerically; {lo} and {hi} digits agree
+        {result.value_modulus != null ? `; |f| = ${formatNumber(result.value_modulus, 6)}` : ""}
+        {result.value_argument != null
+          ? `, arg f = ${(result.value_argument / Math.PI).toFixed(4)}π`
+          : ""}
+        )
+      </span>
+    </p>
+  );
 }
 
 export function ComplexRefusal({ result }: { result: ComplexPlaneResult }) {
@@ -314,6 +359,8 @@ function statusLabel(result: ComplexPlaneResult): string {
         : "Integral computed";
     case "residue":
       return "Residue found";
+    case "value":
+      return "Evaluated numerically";
     default:
       return "Done";
   }

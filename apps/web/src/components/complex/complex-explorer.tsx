@@ -10,7 +10,14 @@ import type {
 import { formatComplex, previewWinding, samplePreset, previewArrows } from "@/lib/complex-plane";
 import type { Handle } from "@/lib/complex-plane";
 import { ComplexPlaneFigure, type DrawingProps, type FigureWinding } from "./complex-plane-figure";
-import { ComplexResults } from "./complex-results";
+import { ComplexResults, ValueLine } from "./complex-results";
+
+export interface ValueAnswer {
+  /** the point, as a complex number [re, im] */
+  at: [number, number];
+  /** the engine's answer, or null while it is not there */
+  result: ComplexPlaneResult | null;
+}
 
 export interface ResidueAnswer {
   /** the statement, in words: "at 0 + 1i" */
@@ -35,6 +42,8 @@ export function ComplexExplorer({
   handles,
   onHandleMove,
   drawing,
+  values = [],
+  onPick,
 }: {
   window: PlaneWindow;
   picture: ComplexPlaneResult | null;
@@ -48,6 +57,10 @@ export function ComplexExplorer({
   handles?: Handle[];
   onHandleMove?: (id: string, re: number, im: number) => void;
   drawing?: DrawingProps;
+  /** the values of f asked for at a point (text `value at ...`), answered or not */
+  values?: ValueAnswer[];
+  /** a plain click on the picture: the workbench writes a `value at` line */
+  onPick?: (re: number, im: number) => void;
 }) {
   const sampled = useMemo(() => (contour ? samplePreset(contour) : null), [contour]);
 
@@ -106,6 +119,8 @@ export function ComplexExplorer({
           handles={handles ?? []}
           onHandleMove={onHandleMove}
           drawing={drawing}
+          onPick={onPick}
+          picked={values.map((v) => v.at)}
           label={
             picture?.expression_latex
               ? `Domain colouring of ${picture.expression_latex}`
@@ -128,6 +143,9 @@ export function ComplexExplorer({
       )}
 
       {answer && <ComplexResults result={answer} points={points} hideNotes={pictureNotes} />}
+      {values.map((v, k) => (
+        <ValueLine key={`v${k}`} at={v.at} result={v.result} />
+      ))}
       {residues.map((r, k) => (
         <div key={k} className="space-y-2" data-testid="residue-answer">
           <h4 className="text-sm font-medium">Residue {r.label}</h4>

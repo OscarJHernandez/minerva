@@ -6343,7 +6343,9 @@ TOOLS["complex_plane"] = Tool(
     "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
     "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
     "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
-    "agree); the residue of f at a point with its order and Laurent terms. A picture shows samples and is not "
+    "agree); the residue of f at a point with its order and Laurent terms; the value of f at a point "
+    "(evaluated numerically at two precisions). f may use zeta (Riemann and Hurwitz), polylog, digamma, "
+    "gamma, erf, Airy and Lambert W. A picture shows samples and is not "
     "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "
     "USER's: never invent one, ask. Refuses (with a reason) a contour through a pole or across a branch cut.",
     ComplexPlaneArgs,

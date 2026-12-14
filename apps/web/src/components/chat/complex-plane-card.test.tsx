@@ -44,6 +44,34 @@ describe("ComplexPlaneCard", () => {
     expect(container.querySelectorAll("button, select, input, textarea, form")).toHaveLength(0);
   });
 
+  it("shows a value as a sentence, with the picture drawn beside it and no controls", () => {
+    const value: ComplexPlaneResult = {
+      status: "ok",
+      action: "value",
+      value_re: 1.6449340668,
+      value_im: 0,
+      value_latex: "1.6449340668",
+      value_modulus: 1.6449340668,
+      value_argument: 0,
+      value_digits: [30, 60],
+      check: { agree: true, error: 1e-40 },
+    };
+    const stored: Card = {
+      ...card,
+      data: {
+        result: value,
+        picture: PICTURE,
+        request: { ...request, action: "value", point: [2, 0] },
+      },
+    } as Card;
+    const { container } = render(<CardView card={stored} />);
+    const line = screen.getByTestId("value-line");
+    expect(line).toHaveTextContent(/evaluated numerically/);
+    expect(line).not.toHaveTextContent(/proved/);
+    expect(screen.getByTestId("picked-marker")).toBeInTheDocument();
+    expect(container.querySelectorAll("button, select, input, textarea, form")).toHaveLength(0);
+  });
+
   it("has no controls with an answer and a contour either", () => {
     const stored: Card = {
       ...card,

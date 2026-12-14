@@ -9,6 +9,7 @@ from .integrate import contour_action, integrate_action
 from .models import ComplexPlaneInput, ComplexPlaneResult
 from .picture import picture
 from .residues import residue_action
+from .value import value_action
 
 
 def complex_plane(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneResult:
@@ -19,6 +20,8 @@ def complex_plane(data: ComplexPlaneInput, limits: Limits) -> ComplexPlaneResult
             return contour_action(data, limits)
         if data.action == "integrate":
             return integrate_action(data, limits)
+        if data.action == "value":
+            return value_action(data, limits)
         return residue_action(data, limits)
     except Refusal as exc:
         return ComplexPlaneResult(

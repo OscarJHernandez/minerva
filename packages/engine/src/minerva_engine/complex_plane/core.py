@@ -18,6 +18,7 @@ from ..errors import MinervaMathError
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
+from . import special
 from .models import ComplexPlaneInput, ComplexReason, Pt, SingularPoint
 
 DPS = 30
@@ -169,12 +170,15 @@ class Fn:
             "_clog": lambda w: clog_mp(w, t["log"]),
             "_csqrt": lambda w: mp.exp(clog_mp(w, t["sqrt"]) / 2),
             "_cpow": pow_mp,
+            **special.MP,
         }
         names_np = {
             "_clog": lambda w: clog_np(w, tf["log"]),
             "_csqrt": lambda w: np.exp(clog_np(w, tf["sqrt"]) / 2),
             "_cpow": lambda w, e: np.exp(e * clog_np(w, tf["pow"])),
+            **special.NP,
         }
+        tree = special.specialise(tree)
         self.mp_f = sp.lambdify(self.var, tree, modules=[names_mp, "mpmath"])
         try:
             self.np_f = sp.lambdify(self.var, tree, modules=[names_np, "numpy"])
@@ -200,7 +204,14 @@ class Fn:
         try:
             with np.errstate(all="ignore"):
                 out = np.asarray(self.np_f(z), dtype=complex)
-        except (NameError, TypeError, ValueError, AttributeError, OverflowError):
+        except (
+            NameError,
+            TypeError,
+            ValueError,
+            AttributeError,
+            OverflowError,
+            special.NoFastPath,
+        ):
             return None
         return np.broadcast_to(out, z.shape).copy() if out.shape != z.shape else out
 
@@ -261,6 +272,7 @@ def read_function(data: ComplexPlaneInput, limits: Limits) -> Setup:
         expr = parse_expression(
             ExpressionInput(input=data.expression, format=data.format, assumptions=assumptions),
             limits,
+            special_functions=True,
         )
     except MinervaMathError as exc:
         raise Refusal(Status.PARSE_ERROR, "parse_error", str(exc)) from exc
@@ -276,10 +288,16 @@ def read_function(data: ComplexPlaneInput, limits: Limits) -> Setup:
         s.name for s in expr.free_symbols if isinstance(s, sp.Symbol) and s.name != data.variable
     )
     if left:
+        hint = (
+            "; the Riemann zeta function is zeta(z) in text and \\operatorname{zeta}(z) in LaTeX (a bare \\zeta used "
+            "as a letter anywhere in the formula stays a letter)"
+            if "zeta" in left
+            else ""
+        )
         raise Refusal(
             Status.PARSE_ERROR,
             "not_numeric",
-            f"give a number for {', '.join(left)}: only {data.variable} may stay a symbol",
+            f"give a number for {', '.join(left)}: only {data.variable} may stay a symbol{hint}",
         )
     var = next(
         (s for s in expr.free_symbols if isinstance(s, sp.Symbol) and s.name == data.variable),
@@ -310,14 +328,15 @@ def read_function(data: ComplexPlaneInput, limits: Limits) -> Setup:
     nodes = list(sp.preorder_traversal(expr))
     inverse = [type(n).__name__ for n in nodes if isinstance(n, _INVERSE) and n.has(var)]
     nonanalytic = [type(n).__name__ for n in nodes if isinstance(n, _NONANALYTIC) and n.has(var)]
+    special_multi = special.multivalued_special(expr, var)
     branched = any(branch_key(n, var) for n in nodes)
     return Setup(
         expr=expr,
         var=var,
         fn=Fn(expr, var, tops, cut_notes=notes),
         latex=to_latex(expr),
-        meromorphic=not (inverse or nonanalytic or branched),
-        branched=branched or bool(inverse),
+        meromorphic=not (inverse or nonanalytic or branched or special_multi),
+        branched=branched or bool(inverse) or bool(special_multi),
         notes=[
             *notes,
             *(
@@ -327,6 +346,10 @@ def read_function(data: ComplexPlaneInput, limits: Limits) -> Setup:
             *(
                 f"{n}: only its principal branch is used; its cuts are not drawn"
                 for n in inverse[:1]
+            ),
+            *(
+                f"{n}: only its principal branch is used; its cuts are not drawn and not tracked"
+                for n in special_multi[:1]
             ),
         ],
     )
@@ -339,6 +362,12 @@ def require_analytic(setup: Setup, data: ComplexPlaneInput) -> None:
             Status.UNSUPPORTED,
             "not_analytic",
             "the function is not analytic in z (|z|, Re, Im, conjugate, sign...): contour integrals and residues are not computed",
+        )
+    if special.multivalued_special(setup.expr, setup.var):
+        raise Refusal(
+            Status.UNSUPPORTED,
+            "multivalued_function",
+            "Lambert W, a polylog in its argument and a Hurwitz zeta in its shift are multivalued: their branch cuts are not tracked, so no contour integral or residue is computed (a picture and a value on the principal branch are)",
         )
     if any(isinstance(n, _INVERSE) and n.has(setup.var) for n in nodes):
         raise Refusal(
@@ -433,6 +462,9 @@ def _solve_zero(target: sp.Expr, var: sp.Symbol, box: Box) -> tuple[list[Exact],
 class Candidates:
     poles: list[Exact] = field(default_factory=list)  # zeros of denominators
     zeros: list[Exact] = field(default_factory=list)
+    numeric_zeros: list[Exact] = field(
+        default_factory=list
+    )  # located by a root finder, not solved for
     branch: list[Exact] = field(default_factory=list)
     complete: bool = (
         True  # every pole and branch point set could be listed: the list is then all there is
@@ -446,6 +478,33 @@ def _dedupe(points: list[Exact], tol: float = 1e-9) -> list[Exact]:
         if all(abs(p[0] - q[0]) > tol * max(1.0, abs(p[0])) for q in out):
             out.append(p)
     return out
+
+
+def _zeta_zeros(node: sp.Basic, var: sp.Symbol, box: Box, found: Candidates) -> None:
+    """Zeros of zeta(a z + b) in the box: the trivial ones s = -2k (exact), and the non-trivial ones on the critical
+    line, located numerically (mpmath's root finder). Whether a point is a zero of f is still decided by `confirm`."""
+    aff = special.affine(node.args[0], var)
+    found.zeros_complete = False  # zeros off the critical line, if any, are not searched for
+    if aff is None:
+        return
+    a, b = aff
+    a_exact = sp.diff(node.args[0], var)
+    b_exact = node.args[0].subs(var, 0)
+    corners = [a * complex(x, y) + b for x in box[:2] for y in box[2:]]
+    min_re = min(c.real for c in corners)
+    max_im = max(abs(c.imag) for c in corners)
+    for k in range(1, special.TRIVIAL_ZEROS_CAP + 1):
+        if -2 * k < min_re - 1e-9:
+            break
+        z = (-2 * k - b) / a
+        if _in_box(z, box):
+            found.zeros.append((z, (sp.Integer(-2 * k) - b_exact) / a_exact))
+    for rho in special.zeta_critical_zeros(max_im + 1e-9):
+        z = (rho - b) / a
+        if _in_box(z, box):
+            found.numeric_zeros.append(
+                (z, sp.Float(f"{z.real:.15g}", 15) + sp.I * sp.Float(f"{z.imag:.15g}", 15))
+            )
 
 
 def candidates(setup: Setup, box: Box, *, zeros: bool = True) -> Candidates:
@@ -470,6 +529,14 @@ def candidates(setup: Setup, box: Box, *, zeros: bool = True) -> Candidates:
                 targets.append((d, found.poles))
         if isinstance(node, sp.gamma) and node.has(var):
             targets.extend((node.args[0] + k, found.poles) for k in range(40))
+        if isinstance(node, sp.polygamma) and node.args[1].has(var):
+            targets.extend((node.args[1] + k, found.poles) for k in range(40))
+        if isinstance(node, sp.zeta) and node.args[0].has(var):
+            targets.append((node.args[0] - 1, found.poles))  # the one pole of zeta, at s = 1
+            if zeros and len(node.args) == 1:
+                _zeta_zeros(node, var, box, found)
+            elif zeros:
+                found.zeros_complete = False
     for node in sp.preorder_traversal(expr):
         if branch_key(node, var) is not None:
             base = node.args[0] if isinstance(node, sp.log) else node.base
@@ -490,6 +557,7 @@ def candidates(setup: Setup, box: Box, *, zeros: bool = True) -> Candidates:
             found.complete = found.complete and complete
     found.poles = _dedupe(found.poles)
     found.zeros = _dedupe(found.zeros)
+    found.numeric_zeros = _dedupe(found.numeric_zeros)
     found.branch = _dedupe(found.branch)
     return found
 
@@ -590,6 +658,7 @@ def singular_points(
     found = candidates(setup, box, zeros=zeros)
     everything = [(p, "pole") for p in found.poles]
     everything += [(p, "zero") for p in found.zeros]
+    everything += [(p, "numeric_zero") for p in found.numeric_zeros]
     everything += [(p, "branch") for p in found.branch]
     numbers = [p[0] for p, _ in everything]
     span = max(box[1] - box[0], box[3] - box[2], 1e-9)
@@ -608,10 +677,16 @@ def singular_points(
         scale = min(0.02 * span, 0.05 * max(1.0, abs(z)))
         if others:
             scale = min(scale, 0.25 * min(others))
-        try:
-            point = confirm(setup.fn, z, scale, branch=origin == "branch")
-        except (ZeroDivisionError, ValueError, OverflowError):
-            point = None
+        point = None
+        # a function that varies on a scale shorter than the circles (zeta far from the real axis, a large gamma
+        # argument) needs smaller ones for the same test: the criterion is unchanged, only the radii shrink
+        for shrink in (1.0, 0.25, 0.0625):
+            try:
+                point = confirm(setup.fn, z, scale * shrink, branch=origin == "branch")
+            except (ZeroDivisionError, ValueError, OverflowError):
+                point = None
+            if point is not None or origin == "branch":
+                break
         if point is None:
             if origin == "pole":
                 unconfirmed.append(
@@ -622,6 +697,11 @@ def singular_points(
                 )
             continue
         point.latex = to_latex(exact)
+        if origin == "numeric_zero":
+            point.confirmed_by = (
+                "located numerically (a root of the function found by a root finder, "
+                "not an exact value), then " + point.confirmed_by
+            )
         out.append(Found(point, z, exact))
     notes += [
         text

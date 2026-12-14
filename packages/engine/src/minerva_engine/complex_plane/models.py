@@ -29,6 +29,7 @@ ComplexReason = Literal[
     "routes_disagree",
     "quadrature_unreliable",
     "residue_unverified",
+    "value_undefined",
     "verification_failed",
     "resource_limit",
 ]
@@ -107,7 +108,7 @@ class ContourSpec(BaseModel):
 
 
 class ComplexPlaneInput(BaseModel):
-    action: Literal["picture", "contour", "integrate", "residue"]
+    action: Literal["picture", "contour", "integrate", "residue", "value"]
     expression: str | None = Field(default=None, max_length=2_000)
     variable: str = Field(default="z", min_length=1, max_length=32)
     format: Literal["latex", "text"] = "text"
@@ -118,7 +119,7 @@ class ComplexPlaneInput(BaseModel):
     branch_cuts: dict[str, Num] = Field(default_factory=dict, max_length=3)
     contour: ContourSpec | None = None
     winding_points: list[Pt] = Field(default_factory=list, max_length=16)
-    point: Pt | None = None
+    point: Pt | None = None  # the point of `residue` and of `value`
     laurent_order: int = Field(default=0, ge=0, le=6)
 
 
@@ -251,4 +252,12 @@ class ComplexPlaneResult(BaseModel):
     residue_im: float | None = None
     laurent: list[LaurentTerm] = Field(default_factory=list)
     check: ResidueCheck | None = None
+    # action `value`: f at the user's point, evaluated numerically (never numbered, no result id)
+    value_at: tuple[float, float] | None = None
+    value_re: float | None = None
+    value_im: float | None = None
+    value_latex: str | None = None
+    value_modulus: float | None = None
+    value_argument: float | None = None
+    value_digits: tuple[int, int] | None = None
     duration_ms: float = 0.0

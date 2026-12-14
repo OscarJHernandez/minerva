@@ -12,6 +12,7 @@ import {
   withContour,
   withPolygonClosed,
   withPolygonPoint,
+  withValuePoint,
 } from "./complex-plane-text";
 
 const contourOf = (line: string) => parseText(line).contour;
@@ -95,6 +96,50 @@ describe("parseText: statements", () => {
     expect(parseText("contour |z| = 1\ncontour |z| = 2").problems[0]!.message).toMatch(
       /one contour/,
     );
+  });
+});
+
+describe("value at", () => {
+  it("reads several value statements and plans one engine request for each", () => {
+    const m = parseText("f = zeta(z)\nvalue at 2; value at 0.5+14.135i\nwindow -1..1, -1..1");
+    expect(m.problems).toEqual([]);
+    expect(m.values).toEqual([
+      { line: 2, point: [2, 0] },
+      { line: 2, point: [0.5, 14.135] },
+    ]);
+    const p = plan(m);
+    const vals = p.analyses.filter((a) => a.kind === "value");
+    expect(vals.map((a) => a.args.action)).toEqual(["value", "value"]);
+    expect(vals[1]!.args.point).toEqual([0.5, 14.135]);
+  });
+
+  it("names a point it cannot read and leaves a symbol called value alone", () => {
+    const m = parseText("f = 1/z\nvalue at two\nvalue = 3");
+    expect(m.problems).toHaveLength(1);
+    expect(m.problems[0]!.message).toMatch(/value: The point/);
+    expect(m.parameters).toEqual({ value: "3" });
+    expect(parseText("value 2").problems[0]!.message).toMatch(/not a statement I read/);
+  });
+
+  it("round trips through requestToText", () => {
+    const args: ComplexPlaneArgs = {
+      expression: "zeta(z)",
+      variable: "z",
+      format: "text",
+      action: "value",
+      point: [0.5, -1],
+    };
+    const again = plan(parseText(requestToText(args))).analyses[0]!;
+    expect(again.args).toEqual(args);
+  });
+
+  it("withValuePoint writes one line, rounded to three decimals, and a click replaces it", () => {
+    const once = withValuePoint("f = zeta(z)\nwindow -1..1, -1..1", [0.123456, -2.98765]);
+    expect(once).toContain("value at 0.123-2.988i");
+    const twice = withValuePoint(once, [1, 0]);
+    expect(twice.match(/value at/g)).toHaveLength(1);
+    expect(twice).toContain("value at 1");
+    expect(parseText(twice).values).toHaveLength(1);
   });
 });
 

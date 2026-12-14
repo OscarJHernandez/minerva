@@ -37,7 +37,9 @@ _ASK = {
     "contour_missing": "Ask the user which contour (a circle, a rectangle, a keyhole ...) and its numbers; "
     "do not choose one",
     "contour_invalid": "Tell the user which number of the contour is missing or invalid and ask; do not fill it in",
-    "point_missing": "Ask the user at which point the residue is wanted",
+    "point_missing": "Ask the user at which point the residue or the value is wanted",
+    "value_undefined": "Tell the user f has no value at that point (a pole, a branch point or a cut) and why; "
+    "do not move the point",
     "point_invalid": "Tell the user the point must be a number and ask again",
     "contour_through_pole": "Tell the user the contour passes through a singular point, so the integral is "
     "not defined, and ask for another contour; do not move it yourself",
@@ -66,11 +68,16 @@ def _text(value: Any) -> Any:
 class ComplexPlaneArgs(BaseModel):
     """Arguments of `complex_plane`. Everything the user did not give stays empty."""
 
-    action: Literal["picture", "contour", "integrate", "residue"] = Field(
+    action: Literal["picture", "contour", "integrate", "residue", "value"] = Field(
         description="`picture`: domain colouring of f on a window, with the zeros, poles, essential "
         "singularities, branch points and cuts the engine CONFIRMED. `contour`: build and draw a contour and "
         "report the winding number about points. `integrate`: the integral of f along a contour (a value only "
-        "when two routes agree). `residue`: the residue of f at a point, with its order and Laurent terms."
+        "when two routes agree). `residue`: the residue of f at a point, with its order and Laurent terms. "
+        "`value`: f at one point the USER gave, evaluated numerically at 30 and 60 digits (shown only when they "
+        "agree; a pole, a branch point or a point on a cut has no value). Besides rational and elementary "
+        "functions, f may use `zeta(z)` (Riemann), `zeta(s, a)` (Hurwitz), `dirichlet_eta`, `polylog(s, z)`, "
+        "`digamma`, `polygamma(k, z)`, `gamma`, `erf`, `airyai`, `airybi` and `lambertw` (LaTeX: "
+        "`\\operatorname{zeta}(z)`; a lone `\\zeta(z)` also, unless `\\zeta` is used as a letter in the same formula)."
     )
     expression: str | None = Field(
         default=None,
@@ -132,7 +139,7 @@ class ComplexPlaneArgs(BaseModel):
     point: str | None = Field(
         default=None,
         max_length=200,
-        description="The point of a `residue` (text, e.g. `I`, `pi/2`, `1+2*I`), as the user gave it.",
+        description="The point of a `residue` or a `value` (text, e.g. `I`, `pi/2`, `1+2*I`), as the user gave it.",
     )
     laurent_order: int = Field(
         default=0,
@@ -416,6 +423,14 @@ def _lines(result: ComplexPlaneResult) -> list[str]:
             + (f"; {result.check.message}" if result.check else "")
         )
         lines.extend(f"- c_{t.power} = {t.coefficient_latex}" for t in result.laurent)
+    if result.action == "value" and result.status.value == "ok":
+        at = result.value_at or (0.0, 0.0)
+        lines.append(
+            f"f({_c(*at)}) evaluated numerically = {result.value_latex} "
+            f"(|f| = {_g(result.value_modulus or 0.0)}, arg f = {_g(result.value_argument or 0.0)} rad); "
+            + (result.check.message if result.check else "")
+            + ". A number evaluated numerically, not a proof and not an exact value"
+        )
     lines.extend(f"note: {n}" for n in result.notes[:6])
     return lines
 

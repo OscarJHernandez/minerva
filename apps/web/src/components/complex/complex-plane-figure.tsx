@@ -63,6 +63,10 @@ export interface ComplexPlaneFigureProps {
   handles?: Handle[];
   onHandleMove?: (id: string, re: number, im: number) => void;
   drawing?: DrawingProps;
+  /** a plain click on the picture (not drawing, not on a handle): the point of the plane under the pointer */
+  onPick?: (re: number, im: number) => void;
+  /** points whose value was asked for with a click, drawn as small crosses */
+  picked?: Pt[];
   /** makes the markers selectable (for "residue at this point") */
   onPointSelect?: (index: number) => void;
   selectedPoint?: number | null;
@@ -325,6 +329,13 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
     s.px.push([x, y]);
     s.pts.push(toPlane(view, x, y));
     if (s.travel >= 5) setLiveStroke(s.pts.slice());
+  }
+  function pick(e: React.MouseEvent) {
+    if (!props.onPick) return;
+    const [x, y] = plotPx(e);
+    if (x < 0 || y < 0 || x > PLOT_W || y > plotH) return;
+    const [re, im] = toPlane(view, x, y);
+    props.onPick(re, im);
   }
   function endStroke(e: React.PointerEvent) {
     const s = stroke.current;
@@ -662,6 +673,33 @@ export function ComplexPlaneFigure(props: ComplexPlaneFigureProps) {
                 );
               })}
             </g>
+
+            {/* picked points: where the value of f was asked for */}
+            {(props.picked ?? []).map((p, k) => {
+              const [x, y] = toPx(view, p[0], p[1]);
+              const d = `M${x - 6} ${y}L${x + 6} ${y}M${x} ${y - 6}L${x} ${y + 6}`;
+              return (
+                <g key={`pick${k}`} data-testid="picked-marker">
+                  <path d={d} fill="none" stroke="var(--paper)" strokeWidth={4.6} />
+                  <path d={d} fill="none" stroke="var(--accent)" strokeWidth={2} />
+                  <title>{`value of f asked at ${formatComplex(p[0], p[1])}`}</title>
+                </g>
+              );
+            })}
+
+            {/* pick surface: a click reads f there (not while drawing; under the handles) */}
+            {props.onPick && !drawing?.active && (
+              <rect
+                data-testid="pick-surface"
+                x={0}
+                y={0}
+                width={PLOT_W}
+                height={plotH}
+                fill="transparent"
+                style={{ cursor: "crosshair" }}
+                onClick={pick}
+              />
+            )}
 
             {/* draw surface: under the handles, above everything else */}
             {drawing?.active && (

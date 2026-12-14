@@ -11,7 +11,7 @@ the user. A picture is samples, never evidence. A value is shown only when two i
 One operation in `ops.OPERATIONS`, called through `Engine`, run in the sandbox. Input `ComplexPlaneInput`:
 
 ```text
-action: "picture" | "contour" | "integrate" | "residue"
+action: "picture" | "contour" | "integrate" | "residue" | "value"
 expression: str            # f(z), LaTeX or text (`format`), parsed by the existing parsers (never sympify)
 variable: str = "z"
 format: "latex" | "text"
@@ -22,7 +22,7 @@ branch_cuts: {"log": angle, "sqrt": angle, "pow": angle}   # optional: direction
                                             # cut ray from the branch point; default is the principal branch
                                             # (angle = pi, the negative real axis) and the result says so
 contour: ContourSpec                        # contour and integrate
-point: [re, im]                             # residue
+point: [re, im]                             # residue and value
 laurent_order: int (0..6)                   # residue: how many negative-power Laurent coefficients
 ```
 
@@ -192,6 +192,7 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
                             dogbone, bromwich, hankel and z(t) = ... for t in lo..hi (see the page's list)
   integrate | winding       ask the engine about the contour
   residue at i terms 3      residue at a point, optional Laurent terms 0 to 6
+  value at 1+2i             f at a point, evaluated numerically (several allowed; a click on the picture writes one)
   levels                    level lines of |f|
   ```
 
@@ -207,11 +208,37 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
   engine before the model replies: the card appears first and the model explains it. The rule needs every statement to
   read with every number it needs (prose, a typo'd keyword, a circle without a radius or a window without `f` leave the
   message to the model) and a verb or the `window` line to ask for the operation. One call is made, integrate >
-  residue > winding > picture; the other statements stay in the message for the model. Every value is the user's own
+  residue > value > winding > picture; the other statements stay in the message for the model. Every value is the user's own
   text, so the card carries no "assumed by the assistant" label.
 - The chat card (`components/chat/complex-plane-card.tsx`) shows the picture, markers and sentences only: no
   controls, no form and no editing. The window, contour or numbers the assistant chose are labelled as such.
   Works at phone width, light and dark.
+
+## Special functions and the value of f at a point
+
+`zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog(s, z)`, `digamma`, `airyai`, `airybi` and `lambertw` are read
+only by this operation (`Builder(special_functions=True)`; every other tool still reads `zeta` as an ordinary symbol and
+refuses the call). In LaTeX write `\operatorname{zeta}(z)`; `\zeta(z)` is the function only when `\zeta` is not also used
+plainly in the formula (the rule for `\delta(` and `\theta(`), otherwise it stays the Greek letter and the error names the
+two spellings. `\zeta_1(z)` is never the function.
+
+Evaluation: a vectorised numpy/scipy path (`special.py`: Euler-Maclaurin for zeta and Hurwitz, the functional equation for
+Re s < 0.5, scipy for gamma, erf, Airy and Lambert W) is used for the picture grid inside its accurate domain (|Im s| at
+most 400, Re s from -150 to 200; digamma order 0 only). Outside it the grid falls back to mpmath cell by cell, capped at
+6000 cells; a picture that needs more is `resource_limit`, never a partial grid. Measured on one machine, resolution 160:
+zeta on -20..20 x -5..30 takes about 0.7 s, on -5..5 x -5..5 about 0.13 s.
+
+Structure comes from `candidates()` and is confirmed by the same small-circle test as every other point: the pole of zeta
+at 1, the trivial zeros -2k (exact) and the non-trivial zeros on the critical line, which are located by a root finder
+(`mpmath.zetazero`) and carry "located numerically ... not an exact value" in `confirmed_by`; no list of zeros is stored.
+The residue of zeta at 1 is 1 by the ordinary residue route. Lambert W, polylog with z in its argument and Hurwitz zeta with
+z in its shift are multivalued: they are drawn on the principal branch with a note, and a contour or residue is refused
+(`multivalued_function`).
+
+`value` evaluates f at the user's point with mpmath at 30 and at 60 digits and is `ok` only when the two agree to 1e-20
+relative. A pole, an undefined point, a branch point or a point on a cut is refused with a reason (`value_undefined`), never
+shown as a number. The result carries the real and imaginary parts, a decimal, |f| and arg f, is worded "evaluated
+numerically", and has no equation number and no `@rN` handle.
 
 ## Branched functions and the residue route
 

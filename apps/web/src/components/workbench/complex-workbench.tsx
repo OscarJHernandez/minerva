@@ -13,12 +13,13 @@ import {
   withPolygonClosed,
   withPolygonPoint,
   withPolygonPoints,
+  withValuePoint,
   fmtComplex,
   type PlannedRequest,
 } from "@/lib/complex-plane-text";
 import type { ComplexPlaneResult, PlaneWindow } from "@/lib/complex-plane-types";
-import { ComplexExplorer, type ResidueAnswer } from "../complex/complex-explorer";
-import { ComplexRefusal, ComplexResults } from "../complex/complex-results";
+import { ComplexExplorer, type ResidueAnswer, type ValueAnswer } from "../complex/complex-explorer";
+import { ComplexRefusal, ComplexResults, ValueLine } from "../complex/complex-results";
 
 /** Pause after typing before the text is read, and before the engine is asked. */
 export const READ_DELAY_MS = 450;
@@ -188,6 +189,9 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
       const result = answerOf(a);
       return result && a.residue ? [{ label: `at ${fmtComplex(a.residue.point)}`, result }] : [];
     });
+  const values: ValueAnswer[] = wanted.analyses
+    .filter((a) => a.kind === "value" && a.value)
+    .map((a) => ({ at: a.value!.point, result: answerOf(a) }));
   const waiting = [pictureKey, ...wanted.analyses.map((a) => a.key)].some(
     (k) => k && entries[k]?.state === "loading",
   );
@@ -269,6 +273,7 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
             <span className="font-mono">cut pow 2*pi</span>,{" "}
             <span className="font-mono">integrate</span>, <span className="font-mono">winding</span>
             , <span className="font-mono">residue at z0 terms 3</span>,{" "}
+            <span className="font-mono">value at z0</span> (or click the picture),{" "}
             <span className="font-mono">levels</span>.
           </p>
           <p className="text-xs text-muted" data-testid="complex-contours">
@@ -298,7 +303,7 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
               the plane to look at, and Minerva does not pick one for you.
             </p>
           )}
-          {!win && (answer || residues.length > 0) && (
+          {!win && (answer || residues.length > 0 || values.length > 0) && (
             <div className="mt-3 space-y-3" data-testid="complex-answers">
               {answer && <ComplexResults result={answer} points={[]} />}
               {residues.map((r, k) => (
@@ -306,6 +311,9 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
                   <h4 className="mb-1 text-sm font-medium">Residue {r.label}</h4>
                   <ComplexResults result={r.result} points={[]} />
                 </div>
+              ))}
+              {values.map((v, k) => (
+                <ValueLine key={k} at={v.at} result={v.result} />
               ))}
             </div>
           )}
@@ -317,6 +325,8 @@ export function ComplexWorkbench({ onUnauthorized }: { onUnauthorized?: () => vo
                 contour={model.contour?.ready || spec?.kind === "polygon" ? spec : null}
                 answer={answer}
                 residues={residues}
+                values={values}
+                onPick={(re, im) => rewrite(withValuePoint(text, [round(re), round(im)]))}
                 pictureStale={stale}
                 levelLines={model.levels}
                 handles={handles}

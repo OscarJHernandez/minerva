@@ -158,6 +158,14 @@ def test_the_verbs_pick_one_call_integrate_then_residue_then_winding_then_pictur
     assert _call("f = 1/z; residue at 0; window -1..1, -1..1")["action"] == "residue"
     assert _call("f = 1/z; contour |z| = 1; winding")["action"] == "contour"
     assert _call("f = 1/z; window -1..1, -1..1; levels")["action"] == "picture"
+    # a value outranks a winding count and a picture, and yields to a residue and an integral
+    v = _call("f = zeta(z); value at 2; window -3..3, -3..3")
+    assert v["action"] == "value" and v["point"] == "2" and v["window"]["re"] == ["-3", "3"]
+    assert _call("f = 1/z; value at 1+2i; contour |z| = 1; winding")["action"] == "value"
+    assert _call("f = 1/z; value at 1; residue at 0")["action"] == "residue"
+    assert _call("f = 1/z; value at 1; contour |z| = 1; integrate")["action"] == "integrate"
+    # a symbol called value is still a parameter
+    assert _call("f = 1/(z+value); value = 2; window -1..1, -1..1")["action"] == "picture"
     both = _call("f = 1/z; contour |z| = 1; integrate; winding; residue at 0")
     assert both["action"] == "integrate"
 
@@ -174,6 +182,7 @@ def test_numbers_are_the_users_text_and_only_the_unit_is_respelt() -> None:
     assert call["contour"] == {"kind": "circle", "center": "2*I", "radius": "3*pi"}
     assert _call("f = 1/z; residue at 1+2i")["point"] == "1+2*I"
     assert _call("f = 1/z; residue at pi/2 terms 2")["laurent_order"] == 2
+    assert _call("f = 1/z; value at 1+2i")["point"] == "1+2*I"
 
 
 # ------------------------------------------------------------------------- wrong twins: the model plans
@@ -197,6 +206,9 @@ def test_numbers_are_the_users_text_and_only_the_unit_is_respelt() -> None:
         "f = 1/z; contour rectangle -2..2; integrate",
         "f = 1/z; contour polygon 0; integrate",
         "f = 1/z; residue at; levels",
+        "f = 1/z; value at; levels",
+        "f = 1/z; value 2; levels",
+        "f = 1/z; value at two",
         "f = 1/z; contour semicircle center 0 radius 2; integrate",  # upper or lower not said
         # a window without f, a verb without f or without a contour
         "window -3..3, -3..3",

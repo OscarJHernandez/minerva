@@ -64,6 +64,7 @@ def parse_expression(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
+    special_functions: bool = False,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -83,6 +84,7 @@ def parse_expression(
             allow_sums=allow_sums,
             random_variables=random_variables,
             normalizations=normalizations,
+            special_functions=special_functions,
         )
     else:
         expr = parse_text(
@@ -98,6 +100,7 @@ def parse_expression(
             allow_sums=allow_sums,
             random_variables=random_variables,
             normalizations=normalizations,
+            special_functions=special_functions,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces

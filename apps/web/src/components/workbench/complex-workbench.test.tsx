@@ -48,6 +48,47 @@ describe("ComplexWorkbench", () => {
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
   });
 
+  it("writes one `value at` line when the picture is clicked, and shows the value in words", async () => {
+    complexPlane.mockImplementation(async (r) =>
+      r.action === "value"
+        ? {
+            status: "ok",
+            action: "value",
+            value_re: 0.5,
+            value_im: 0.25,
+            value_latex: "0.5 + 0.25 i",
+            value_modulus: 0.559,
+            value_argument: 0.4636,
+            value_digits: [30, 60],
+            check: { agree: true, error: 1e-40 },
+          }
+        : PICTURE,
+    );
+    render(<ComplexWorkbench />);
+    type(BASE);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const surface = screen.getByTestId("pick-surface");
+    fireEvent.click(surface, clientOf(1.5, -2));
+    expect(box().value).toContain("value at 1.5-2i");
+    fireEvent.click(surface, clientOf(-1, 1));
+    expect(box().value.match(/value at/g)).toHaveLength(1);
+    expect(box().value).toContain("value at -1+i");
+    await waitFor(
+      () => expect(screen.getByTestId("value-line")).toHaveTextContent(/evaluated numerically/),
+      { timeout: 4000 },
+    );
+    const line = screen.getByTestId("value-line");
+    expect(line).toHaveTextContent(/30 and 60 digits agree/);
+    expect(screen.getByTestId("picked-marker")).toBeInTheDocument();
+    expect(complexPlane).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "value", point: [-1, 1] }),
+    );
+    for (const role of ["button", "combobox", "checkbox", "switch", "radio"]) {
+      expect(screen.queryAllByRole(role), role).toEqual([]);
+    }
+  });
+
   it("asks for the function and the window in words and does not choose them", () => {
     render(<ComplexWorkbench />);
     expect(screen.getByTestId("empty-state")).toHaveTextContent(/does not pick one/);

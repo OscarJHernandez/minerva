@@ -12,13 +12,14 @@ after a `;`, `#` starts a comment):
                                        dogbone, bromwich, hankel, or z(t) = ... for t in lo..hi
     integrate | winding                ask the engine about the contour
     residue at 0 terms 3               residue at a point, optionally with Laurent terms
+    value at 0.5+14.135i               f at a point, evaluated numerically (several lines allowed; the first is sent)
     levels                             level lines of |f| (a drawing option of the workbench; nothing to send)
 
 `read_complex_text` is a pure reader: it returns None unless EVERY statement of the message is a statement of this
 grammar with every number it needs, so prose, a typo'd keyword, a circle without a radius or a window without `f`
 are all left to the model. No number is ever filled in: every value is the user's own text (kept as written, so the
 provenance check reads it by value), and an `i` is spelt `I` only because that is how the engine reads the unit.
-`main_call` then picks the one call a route can make (integrate > residue > winding > picture); a verb it leaves
+`main_call` then picks the one call a route can make (integrate > residue > value > winding > picture); a verb it leaves
 out is still in the user's message for the model, which plans after the card.
 """
 
@@ -395,6 +396,7 @@ class ComplexText:
     winding: bool = False
     levels: bool = False
     residues: list[tuple[str, int | None]] = field(default_factory=list)
+    values: list[str] = field(default_factory=list)
 
 
 def _statements(text: str) -> list[str]:
@@ -467,6 +469,8 @@ def _read(statements: list[str]) -> ComplexText:
                     raise _Unreadable
                 terms = int(r.group(2))
             model.residues.append((_point(r.group(1)), terms))
+        elif m := re.fullmatch(r"value\s+at\s+(.+)", t):
+            model.values.append(_point(m.group(1)))
         elif (m := re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)", t)) and not t.startswith(
             "z(t)"
         ):
@@ -490,7 +494,7 @@ def _read(statements: list[str]) -> ComplexText:
 
 
 def main_call(model: ComplexText) -> dict[str, Any] | None:
-    """The one `complex_plane` call the text asks for (integrate > residue > winding > picture), or None when
+    """The one `complex_plane` call the text asks for (integrate > residue > value > winding > picture), or None when
     it asks for none: a function alone, a contour with no verb and no window, a verb with no contour."""
     if model.expression is None:
         return None
@@ -505,15 +509,18 @@ def main_call(model: ComplexText) -> dict[str, Any] | None:
         base["window"] = model.window
         if model.resolution is not None:
             base["resolution"] = model.resolution
-    if model.integrate or model.winding:
-        if model.contour is None:
-            return None
-        action = "integrate" if model.integrate else "contour"
-        return {**base, "action": action, "contour": model.contour}
+    if (model.integrate or model.winding) and model.contour is None:
+        return None
+    if model.integrate:
+        return {**base, "action": "integrate", "contour": model.contour}
     if model.residues:
         point, terms = model.residues[0]
         extra = {"laurent_order": terms} if terms is not None else {}
         return {**base, "action": "residue", "point": point, **extra}
+    if model.values:
+        return {**base, "action": "value", "point": model.values[0]}
+    if model.winding:
+        return {**base, "action": "contour", "contour": model.contour}
     if model.window is not None:
         return {**base, "action": "picture"}
     return None

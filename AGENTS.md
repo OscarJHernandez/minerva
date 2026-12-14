@@ -235,7 +235,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the operation. Rules: `lagrangian_equations`, `followup_reuse` ("differentiate that result", "integrate it from
   0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice),
   `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
-  `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > winding > picture, every value the user's own text, else None), and
+  `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > value > winding > picture (`value at <point>` is f at a point, evaluated numerically at 30 and 60 digits, no number and no handle), every value the user's own text, else None), and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
   "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
@@ -916,6 +916,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
+- Special functions in `complex_plane` (`complex_plane/special.py`, `Builder(special_functions=True)`, off everywhere else): `zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog`, `digamma`, `airyai`, `airybi`, `lambertw`. In LaTeX `\operatorname{zeta}(z)` is the function and `\zeta(z)` only when `\zeta` is not also used plainly in the formula (as for `\delta(`); otherwise it is the Greek letter. The picture grid uses numpy/scipy inside a stated domain and otherwise mpmath, capped; a grid that cannot finish is `resource_limit`, never partial. Non-trivial zeta zeros are located by a root finder and labelled "located numerically", never listed from a table; multivalued specials are drawn on the principal branch and refused for contours and residues. Action `value` is `ok` only when mpmath at 30 and 60 digits agree, refuses poles, branch points and cuts, and is never numbered. Tests: `test_complex_special.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
