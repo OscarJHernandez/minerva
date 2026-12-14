@@ -144,6 +144,21 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
   single result, `SINGLE_RESULT`) only for an integral whose evidence is `symbolic_residues`; a picture, a contour
   alone, a residue and every estimate have none. `provenance` labels window, contour and parameter values that no
   user message wrote as assumed by the assistant (a label, never a refusal).
+- The card's `request` keeps the window, the contour's numbers and the branch angles as JSON numbers
+  (`complex_tools.numeric_request`); the user's `parameters` and any value that is not a plain number (`"pi/2"`,
+  `z_of_t`) stay text. The web card also reads numeric strings (`readRequest`), because conversations were stored
+  with the engine's text numbers. A `contour` or `integrate` call with no window is drawn in a frame around the
+  contour and its marked points (`framingWindow`; display only, no picture of f, labelled as not the user's window),
+  and its winding numbers are always listed as text in the result panel.
+- `provenance` compares VALUES, not spellings (`agent/complex_values.py`): `2+2i`, `2 + 2*I` and `(2)+(2)*j` are one
+  number, and `|z - a| = r` gives the centre `a` (and `|z| = r` the centre 0). A number no message of the user wrote is
+  still labelled "assumed by the assistant", and the card shows that label with the values.
+- A verified residue (`\frac{1}{2}`, never a bare integer) and each Laurent coefficient as `c_{-k} = value` are in
+  `known_latex` only for a `residue` whose small-circle check agreed. The poles, zeros, residue point and circular
+  contours of a verified call travel as `places` (`PointEvidence`): an equation that only restates one (`z = 0`,
+  `|z| = 1`) is a parameter of that call, neither learned as a definition nor tested (`point_evidence.py`); `z = 5`
+  with no result naming 5 is a definition as before.
+- The tool's text says plainly that the value of a contour integral already contains `2 pi i` (`VALUE:` line).
 - Evidence in the chat: a `picture` or `contour` call is *sampled* (never accepted, check `none`); `integrate` and
   `residue` are `numeric` checks.
 - `complex_plane` is a picture tool for the equation numbering (nothing but an exact integral is numbered) and has no

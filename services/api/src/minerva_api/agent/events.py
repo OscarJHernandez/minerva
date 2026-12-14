@@ -192,13 +192,16 @@ class TraceStep(BaseModel):
     # with respect to which variable, with which result. Kept so that a later turn links the model's
     # `\frac{d}{dx}(E) = R` or `\int E\,dx = F` to it (`operation_evidence.py`).
     operation: dict[str, Any] | None = None
+    # The places a verified complex-plane call named (`minerva_engine.PointEvidence`): read as parameters of that call,
+    # never as definitions (`point_evidence.py`).
+    places: dict[str, Any] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_absent_records(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         """Only a series or operation step stores its key: every other stored trace keeps exactly the shape it had
         (the recorded pins of the chat route, `fixtures/turn_context_pin*.json`, compare stored rows)."""
         data: dict[str, Any] = handler(self)
-        for key in ("series", "operation"):
+        for key in ("series", "operation", "places"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data

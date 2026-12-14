@@ -105,4 +105,110 @@ describe("ComplexPlaneCard", () => {
     // no grid on the stored result and no window on the request's integrate action beyond what it kept
     expect(screen.getByTestId("quadrature")).toBeInTheDocument();
   });
+
+  describe("a card stored with text numbers, and a card with no window", () => {
+    const stringRequest = {
+      action: "picture",
+      expression: "1/(z**2+1)",
+      format: "text",
+      window: { re: ["-3", "3"], im: ["-3", "3"] },
+    } as unknown as ComplexPlaneArgs;
+
+    it("draws the ticks of a window that arrived as text, and lets the contour be checked", async () => {
+      const post = vi
+        .fn<(r: ComplexPlaneArgs) => Promise<ComplexPlaneResult | null>>()
+        .mockResolvedValue(INTEGRATE);
+      render(
+        <MotionRunnerProvider value={{ run: vi.fn(), complexPlane: post }}>
+          <CardView card={{ ...card, data: { result: PICTURE, request: stringRequest } } as Card} />
+        </MotionRunnerProvider>,
+      );
+      const fig = screen.getByTestId("complex-figure");
+      const ticks = Array.from(fig.querySelectorAll("text")).map((t) => t.textContent);
+      expect(ticks).toContain("-2");
+      expect(ticks).toContain("2");
+      await userEvent.selectOptions(
+        screen.getByRole("combobox", { name: "Contour preset" }),
+        "circle",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Use this position" }));
+      expect(screen.getByRole("button", { name: "Integrate ∮ f dz" })).toBeEnabled();
+    });
+
+    it("draws a hand-written contour whose numbers arrived as text", () => {
+      const stored = {
+        ...stringRequest,
+        action: "integrate",
+        contour: { kind: "circle", center: ["0", "1"], radius: "1" },
+      } as unknown as ComplexPlaneArgs;
+      render(<CardView card={{ ...card, data: { result: INTEGRATE, request: stored } } as Card} />);
+      expect(screen.getByTestId("quadrature")).toBeInTheDocument();
+      expect(screen.getAllByTestId("contour-path").length).toBeGreaterThan(0);
+    });
+
+    it("frames the contour and lists the winding numbers as text when no window was given", () => {
+      const noWindow = {
+        action: "integrate",
+        expression: "1/(z**2+1)",
+        format: "text",
+        contour: { kind: "circle", center: ["0", "1"], radius: "1" },
+      } as unknown as ComplexPlaneArgs;
+      const result: ComplexPlaneResult = {
+        ...INTEGRATE,
+        points: [
+          { kind: "pole", re: 0, im: 1, order: 1 },
+          { kind: "pole", re: 0, im: -1, order: 1 },
+        ],
+      };
+      render(<CardView card={{ ...card, data: { result, request: noWindow } } as Card} />);
+      expect(screen.getByTestId("complex-figure")).toBeInTheDocument();
+      expect(screen.getAllByTestId("point-marker")).toHaveLength(2);
+      expect(screen.getByTestId("framed-note")).toHaveTextContent(/not a window you chose/);
+      const list = screen.getByTestId("winding-list");
+      expect(list).toHaveTextContent(/About the pole 0 \+ 1i: 1/);
+      expect(list).toHaveTextContent(/About the pole 0 − 1i: 0/);
+    });
+
+    it("says which values the assistant chose, from the card's provenance", () => {
+      render(
+        <CardView
+          card={
+            {
+              ...card,
+              data: {
+                result: PICTURE,
+                request,
+                provenance: {
+                  who: "assistant",
+                  values: ["-3", "3"],
+                  label: "window, contour or numbers assumed by the assistant",
+                },
+              },
+            } as Card
+          }
+        />,
+      );
+      const note = screen.getByTestId("assumed-note");
+      expect(note).toHaveTextContent(/assumed by the assistant/);
+      expect(note).toHaveTextContent("Not written by you: -3, 3");
+    });
+
+    it("shows no label for values the user wrote", () => {
+      render(
+        <CardView
+          card={
+            {
+              ...card,
+              data: {
+                result: PICTURE,
+                request,
+                provenance: { who: "user", values: [], label: null },
+              },
+            } as Card
+          }
+        />,
+      );
+      expect(screen.queryByTestId("assumed-note")).toBeNull();
+    });
+  });
 });

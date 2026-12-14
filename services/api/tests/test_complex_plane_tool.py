@@ -207,6 +207,141 @@ def test_numbers_the_user_wrote_are_theirs(ctx: ToolContext) -> None:
     assert out.card.data["provenance"]["who"] == "user", out.card.data["provenance"]
 
 
+def _circle(center: str, radius: str) -> dict[str, Any]:
+    return {"action": "contour", "contour": {"kind": "circle", "center": center, "radius": radius}}
+
+
+def _assumed(out: Any) -> list[str]:
+    return list(out.card.data["provenance"]["values"])
+
+
+@pytest.mark.parametrize(
+    ("said", "center"),
+    [
+        ("Draw a circle centred at 2+2i with radius 1.", "2+2*I"),
+        ("Draw a circle centred at 2 + 2*I with radius 1.", "2+2i"),
+        ("Draw a circle centred at $2+2i$ with radius 1.", "(2)+(2)*I"),
+        ("Draw a circle centred at -i with radius 1.", "-I"),
+        ("Draw a circle centred at -I with radius 1.", "-i"),
+    ],
+)
+def test_a_number_written_in_another_spelling_is_still_the_users(
+    ctx: ToolContext, said: str, center: str
+) -> None:
+    out = execute("complex_plane", _circle(center, "1"), with_messages(ctx, said))
+    assert out.card.data["provenance"]["who"] == "user", _assumed(out)
+    assert ASSUMED_LABEL not in out.for_model
+
+
+@pytest.mark.parametrize(
+    ("said", "center"),
+    [("the contour |z-i|=1", "I"), ("the contour $|z|=1$", "0"), ("|z + 2i| < 1", "-2*I")],
+)
+def test_the_centre_and_radius_of_a_modulus_equation_are_the_users(
+    ctx: ToolContext, said: str, center: str
+) -> None:
+    out = execute("complex_plane", _circle(center, "1"), with_messages(ctx, said))
+    assert out.card.data["provenance"]["who"] == "user", _assumed(out)
+
+
+def test_a_number_the_user_never_gave_is_still_labelled_as_assumed(ctx: ToolContext) -> None:
+    said = "Draw a circle centred at 2+2i with radius 1."
+    out = execute("complex_plane", _circle("3+3*I", "1"), with_messages(ctx, said))
+    assert out.card.data["provenance"]["who"] == "assistant"
+    assert _assumed(out) == ["3+3*I"] and ASSUMED_LABEL in out.for_model
+    out = execute("complex_plane", _circle("I", "2"), with_messages(ctx, "the contour |z-i|=1"))
+    assert _assumed(out) == ["2"]
+    out = execute("complex_plane", _circle("-I", "1"), with_messages(ctx, "the contour |z-i|=1"))
+    assert _assumed(out) == ["-I"]  # the sign matters: |z+i| is another circle
+    # a pronoun is not the unit
+    out = execute(
+        "complex_plane", _circle("I", "1"), with_messages(ctx, "I want a circle of radius 1")
+    )
+    assert _assumed(out) == ["I"]
+
+
+# ---------------------------------------------------------------------------------- what the card keeps
+
+
+def test_the_stored_request_holds_numbers_not_text(ctx: ToolContext) -> None:
+    out = execute("complex_plane", PICTURE, ctx)
+    request = out.card.data["request"]
+    assert request["window"] == {"re": [-3, 3], "im": [-3, 3]}
+    out = execute(
+        "complex_plane",
+        {**INTEGRAL, "contour": {"kind": "circle", "center": ["0", "1"], "radius": "1.5"}},
+        ctx,
+    )
+    assert out.card.data["request"]["contour"]["radius"] == 1.5
+    assert out.card.data["request"]["contour"]["center"] == [0, 1]
+    # a value that is not a plain number stays the user's text
+    out = execute("complex_plane", {**PICTURE, "parameters": {"a": "2"}}, ctx)
+    assert out.card.data["request"]["parameters"] == {"a": "2"}
+
+
+# ---------------------------------------------------------------------------------- verified values and the model's text
+
+
+def test_a_verified_residue_and_its_laurent_coefficients_are_trusted(ctx: ToolContext) -> None:
+    out = execute(
+        "complex_plane",
+        {"action": "residue", "expression": "exp(z)/z**3", "point": "0", "laurent_order": 3},
+        ctx,
+    )
+    assert out.status == "ok"
+    assert r"\frac{1}{2}" in out.known_latex
+    assert "c_{-3} = 1" in out.known_latex and r"c_{-1} = \frac{1}{2}" in out.known_latex
+    assert "1" not in out.known_latex  # a bare integer would mark every `$1$` as verified
+    assert out.places == {"variable": "z", "points": [[0.0, 0.0]], "circles": []}
+
+
+def test_a_refused_or_estimated_call_trusts_nothing_and_names_no_place(ctx: ToolContext) -> None:
+    bad = execute(
+        "complex_plane",
+        {**INTEGRAL, "contour": {"kind": "circle", "center": "0", "radius": "1"}},
+        ctx,
+    )
+    assert bad.status != "ok" and bad.known_latex == [] and bad.places is None
+
+
+def test_the_value_of_a_contour_integral_already_has_its_two_pi_i(ctx: ToolContext) -> None:
+    args = {
+        "action": "integrate",
+        "expression": "z**(-1/2)/(1+z)",
+        "branch_cuts": {"pow": "2*pi"},
+        "contour": {
+            "kind": "keyhole",
+            "radius": "3",
+            "eps": "0.1",
+            "cut_angle": "0",
+            "gap": "0.01",
+        },
+    }
+    out = execute("complex_plane", args, ctx)
+    assert out.status == "ok", out.for_model
+    line = next(ln for ln in out.for_model.splitlines() if ln.startswith("VALUE:"))
+    assert r"IS 2 \pi." in line and "already included" in line
+    assert "do not multiply it by 2 pi i" in line
+
+
+def test_the_places_of_a_verified_call_reach_the_claim_check(ctx: ToolContext) -> None:
+    from minerva_api.agent.loop import place_evidence
+
+    out = execute(
+        "complex_plane",
+        {"action": "contour", "contour": {"kind": "circle", "center": "0", "radius": "1"}},
+        ctx,
+    )
+    assert out.places is not None and out.places["circles"] == [[0.0, 0.0, 1.0]]
+    # a stored row carries it to the next turn; a failed or absent record contributes nothing
+    prior = [{"places": out.places, "status": "ok", "result_id": "r1"}, {"status": "ok"}]
+    found = place_evidence([], prior)
+    assert [p.source for p in found] == ["r1"]
+    assert place_evidence([], [{"places": out.places, "status": "not_verified"}]) == []
+    checks = ctx.engine.check_claims([r"\left|z\right| = 1"], relations=["z = 0"], places=found)
+    assert [c.status for c in checks] == ["unverified"]
+
+
 # ---------------------------------------------------------------------------------- routes
 
 ROUTE = "/v1/compute/complex-plane"

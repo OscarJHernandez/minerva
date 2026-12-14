@@ -1,4 +1,11 @@
-import type { ContourKind, ContourSpec, Orientation, PlaneWindow, Pt } from "./complex-plane-types";
+import type {
+  ComplexPlaneArgs,
+  ContourKind,
+  ContourSpec,
+  Orientation,
+  PlaneWindow,
+  Pt,
+} from "./complex-plane-types";
 
 const TAU = 2 * Math.PI;
 
@@ -886,4 +893,80 @@ export function previewWinding(
     n: windingNumber(path, [p.re, p.im], closed, 1e-9),
     preview: true as const,
   }));
+}
+
+/* ------------------------------------------------------------------ a stored request, and a window to frame a contour */
+
+const PLAIN_NUMBER = /^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?\s*$/;
+
+/** `"-3"` is -3; anything that is not a plain number (`"pi/2"`, a name) is left as it was. */
+function plainNumber<T>(value: T): T | number {
+  return typeof value === "string" && PLAIN_NUMBER.test(value) ? Number(value) : value;
+}
+
+function numbersIn(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(numbersIn);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        k === "z_of_t" ? v : numbersIn(v),
+      ]),
+    );
+  }
+  return plainNumber(value);
+}
+
+/**
+ * A request as a card stored it: the engine keeps every number as text, so a conversation stored before the
+ * server wrote numbers has `{"re": ["-3", "3"]}`. The window, the contour's numbers and the branch angles
+ * become numbers; the expression and the user's values (`parameters`) stay text. A window that is not two
+ * pairs of finite numbers is dropped (the card then frames the contour itself).
+ */
+export function readRequest(request: ComplexPlaneArgs | undefined): ComplexPlaneArgs | undefined {
+  if (!request) return request;
+  const out: Record<string, unknown> = { ...request };
+  if (out.window) {
+    const w = numbersIn(out.window) as { re?: unknown; im?: unknown };
+    const ok = (p: unknown): p is [number, number] =>
+      Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === "number" && isFinite(v));
+    if (ok(w.re) && ok(w.im) && w.re[0] < w.re[1] && w.im[0] < w.im[1]) out.window = w;
+    else delete out.window;
+  }
+  if (out.contour) out.contour = numbersIn(out.contour);
+  if (out.branch_cuts) out.branch_cuts = numbersIn(out.branch_cuts);
+  return out as unknown as ComplexPlaneArgs;
+}
+
+/**
+ * A window that frames a contour and the marked points, for a card whose user gave none. Display only: no
+ * picture is computed for it, and it is never sent to the engine as the user's window.
+ */
+export function framingWindow(
+  path: Pt[] | null | undefined,
+  points: { re: number; im: number }[],
+): PlaneWindow | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [re, im] of path ?? []) {
+    if (isFinite(re) && isFinite(im)) {
+      xs.push(re);
+      ys.push(im);
+    }
+  }
+  if (xs.length === 0) return null;
+  for (const p of points) {
+    if (isFinite(p.re) && isFinite(p.im)) {
+      xs.push(p.re);
+      ys.push(p.im);
+    }
+  }
+  const lo = [Math.min(...xs), Math.min(...ys)] as const;
+  const hi = [Math.max(...xs), Math.max(...ys)] as const;
+  const span = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1e-6);
+  const pad = (a: number, b: number): [number, number] => {
+    const half = Math.max((b - a) / 2 + 0.2 * span, 0.25 * span);
+    return [(a + b) / 2 - half, (a + b) / 2 + half];
+  };
+  return { re: pad(lo[0], hi[0]), im: pad(lo[1], hi[1]) };
 }

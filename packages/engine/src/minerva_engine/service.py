@@ -69,6 +69,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotInput, PlotResult
+from .point_evidence import PointEvidence
 from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
@@ -1045,6 +1046,7 @@ class Engine:
         evidence: list[ClaimEvidence] | None = None,
         series: list[SeriesEvidence] | None = None,
         operations: list[OperationEvidence] | None = None,
+        places: list[PointEvidence] | None = None,
     ) -> list[ClaimCheck]:
         """Numerically test equations written by the model. Failures leave claims unchecked.
 
@@ -1068,6 +1070,7 @@ class Engine:
                 "evidence": [e.model_dump() for e in evidence or []],
                 "series": [s.model_dump() for s in series or []],
                 "operations": [o.model_dump() for o in operations or []],
+                "places": [p.model_dump() for p in places or []],
             },
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:

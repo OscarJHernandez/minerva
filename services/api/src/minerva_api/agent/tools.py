@@ -205,6 +205,10 @@ class ToolOutput:
     # respect to which variable, with which result. Built from the engine's own result; the claim check links the
     # model's `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` to it (`operation_evidence.py`), nothing else reads it.
     operation: dict[str, Any] | None = None
+    # The places a verified `complex_plane` call named (poles, zeros, its residue point, circular contours) as a typed
+    # record (`PointEvidence.model_dump()`): the claim check reads them as parameters of the call, not definitions
+    # (`point_evidence.py`). Built from the engine's own result; never linked to a claim and never a verification.
+    places: dict[str, Any] | None = None
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------

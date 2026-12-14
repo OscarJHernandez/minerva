@@ -109,6 +109,21 @@ export function ComplexResults({
         </ul>
       )}
 
+      {result.status === "ok" && (result.winding ?? []).length > 0 && (
+        <div data-testid="winding-list" className="space-y-1">
+          <h4 className="text-sm font-medium">Winding numbers</h4>
+          <ul className="space-y-0.5 text-sm">
+            {result.winding!.map((w) => (
+              <li key={w.point_index}>
+                About{" "}
+                {windingPointText(result.points?.length ? result.points : points, w.point_index)}:{" "}
+                <span className="font-mono">{w.n}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {result.action === "integrate" && result.status === "ok" && value && (
         <div data-testid="result-latex" className="space-y-1">
           <h4 className="text-sm font-medium">Value</h4>
@@ -268,6 +283,14 @@ function disagreeText(result: ComplexPlaneResult): string {
   return result.evidence === "numerical_estimate"
     ? "The two quadrature rules do not agree, so no value is stated."
     : "The quadrature and the residue sum do not agree, so no value is stated.";
+}
+
+/** The point a winding number is about, in words: its kind and where it is. */
+function windingPointText(points: ComplexPoint[], index: number): string {
+  const p = points[index];
+  if (!p) return `point ${index + 1}`;
+  const kind = p.kind === "given" ? "the point" : `the ${p.kind.replace("_", " ")}`;
+  return `${kind} ${formatComplex(p.re, p.im, 4)}`;
 }
 
 function pointLatex(points: ComplexPoint[], index: number): string {

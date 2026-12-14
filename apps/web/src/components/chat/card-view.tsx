@@ -174,6 +174,7 @@ function CardContent({ card }: { card: Card }) {
         <ComplexPlaneCard
           result={card.data.result}
           request={card.data.request}
+          provenance={card.data.provenance}
           headingId={`complex-${card.id}`}
         />
       );

@@ -1133,7 +1133,11 @@ type CardBody =
       tool: string;
       type: "complex_plane";
       title: string;
-      data: { result: ComplexPlaneResult; request: ComplexPlaneArgs };
+      data: {
+        result: ComplexPlaneResult;
+        request: ComplexPlaneArgs;
+        provenance?: MvnProvenance;
+      };
     }
   | {
       id: string;

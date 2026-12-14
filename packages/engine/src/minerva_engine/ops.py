@@ -41,6 +41,7 @@ from .models import (
 )
 from .notation.models import InputReading, Normalization
 from .operation_evidence import OperationEvidence
+from .point_evidence import PointEvidence
 from .restrictions import domain_restrictions
 from .tensor import canonicalize
 from .textparse import parse_text
@@ -695,8 +696,18 @@ def op_check_claims(payload: dict[str, Any]) -> dict[str, Any]:
     evidence = [ClaimEvidence(**e) for e in payload.get("evidence", [])]
     series = [SeriesEvidence(**s) for s in payload.get("series", [])]
     operations = [OperationEvidence(**o) for o in payload.get("operations", [])]
+    places = [PointEvidence(**p) for p in payload.get("places", [])]
     results = check_claims(
-        formulas, assumptions, relations, limits, matrices, vectors, evidence, series, operations
+        formulas,
+        assumptions,
+        relations,
+        limits,
+        matrices,
+        vectors,
+        evidence,
+        series,
+        operations,
+        places,
     )
     return {"results": [r.model_dump() for r in results]}
 

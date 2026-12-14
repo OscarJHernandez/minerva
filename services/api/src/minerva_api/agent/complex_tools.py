@@ -22,6 +22,7 @@ from minerva_engine.complex_plane.residues import tidy
 from pydantic import BaseModel, Field, field_validator
 
 from .choice import delegation_active, numbers_in
+from .complex_values import parse_complex, same_value, values_in
 from .events import Card
 from .tools import ToolContext, ToolOutput, _error
 
@@ -198,12 +199,100 @@ def provenance(args: ComplexPlaneArgs, ctx: ToolContext) -> tuple[str, list[str]
     segments = _segments(messages)
     numbers = [n for m in messages for n in numbers_in(m)]
     spaced = [re.sub(r"[${}\\]", " ", m) for m in messages]
-    mine = [
-        e
-        for e in dict.fromkeys(e for e in entries if isinstance(e, str))
-        if not _written(e, segments, numbers) and not _in_words(e, spaced)
-    ]
+    given = values_in(messages)
+
+    def written(entry: str) -> bool:
+        # by value first (`2+2*I` is `2+2i`, the centre of `|z-i|=1` is `i`), then by spelling
+        value = parse_complex(entry)
+        if value is not None:
+            return any(same_value(value, v) for v in given)
+        return _written(entry, segments, numbers) or _in_words(entry, spaced)
+
+    mine = [e for e in dict.fromkeys(e for e in entries if isinstance(e, str)) if not written(e)]
     return ("assistant" if mine else "user"), list(dict.fromkeys(mine))
+
+
+# ---------------------------------------------------------------------------------- what the card keeps
+
+
+_NUMERIC_TEXT = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+
+
+def _as_number(value: Any) -> Any:
+    """`"-3"` is -3 and `"3"` is 3 (a stored engine request keeps every number as text); `"pi/2"` and names stay text."""
+    if isinstance(value, str) and _NUMERIC_TEXT.fullmatch(value.strip()):
+        number = float(value)
+        return (
+            int(number)
+            if number.is_integer() and "." not in value and "e" not in value.lower()
+            else number
+        )
+    if isinstance(value, list):
+        return [_as_number(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _as_number(v) for k, v in value.items()}
+    return value
+
+
+def numeric_request(request: dict[str, Any]) -> dict[str, Any]:
+    """The request as the card draws it: the window, the contour's numbers and the branch angles as numbers.
+    Parameters, the expression, `z_of_t` and anything that is not a plain number stay as the user's text."""
+    out = dict(request)
+    for key in ("window", "branch_cuts"):
+        if key in out:
+            out[key] = _as_number(out[key])
+    contour = out.get("contour")
+    if isinstance(contour, dict):
+        out["contour"] = {
+            k: (
+                v
+                if k in ("z_of_t", "kind", "orientation", "half", "side", "close")
+                else _as_number(v)
+            )
+            for k, v in contour.items()
+        }
+    return out
+
+
+def _complex_of(value: Any) -> complex | None:
+    if isinstance(value, list) and len(value) == 2:
+        re_, im = _complex_of(value[0]), _complex_of(value[1])
+        return None if re_ is None or im is None else complex(re_.real, im.real)
+    return parse_complex(str(value)) if isinstance(value, str | int | float) else None
+
+
+def named_places(args: ComplexPlaneArgs, result: ComplexPlaneResult) -> dict[str, Any] | None:
+    """The places this verified call named (`PointEvidence`): the points the engine confirmed or the user listed,
+    the point of a residue and the centre and radius of a circle. They are parameters of the call: the claim check
+    must not learn `z = 0` from the prose about them as a definition of `z`."""
+    points = [[p.re, p.im] for p in result.points]
+    if args.point:
+        at = _complex_of(args.point)
+        if at is not None:
+            points.append([at.real, at.imag])
+    circles: list[list[float]] = []
+    if args.contour is not None:
+        c = args.contour
+        centre = _complex_of(c.center) if c.center is not None else None
+        radius = _complex_of(c.radius) if c.radius is not None else None
+        if centre is not None and radius is not None and c.kind in ("circle", "arc"):
+            circles.append([centre.real, centre.imag, radius.real])
+    if not points and not circles:
+        return None
+    return {"variable": args.variable, "points": points[:64], "circles": circles}
+
+
+def _known_latex(result: ComplexPlaneResult, exact: str | None) -> list[str]:
+    """What a reply may call verified: an integral both routes proved with exact residues, and an exact residue with
+    its Laurent coefficients (each passed the small-circle check). Plain values and `c_{-k} = value`, never `Res`."""
+    out: list[str] = [exact] if exact else []
+    if result.status.value != "ok":
+        return out
+    if result.action == "residue" and result.check is not None and result.check.agree:
+        out.append(result.residue_latex or "")
+        out.extend(f"c_{{{t.power}}} = {t.coefficient_latex}" for t in result.laurent)
+    # a bare integer (`1`) would mark every `$1$` of the reply as verified: only values with some form, and equations
+    return list(dict.fromkeys(e for e in out if e and not re.fullmatch(r"-?\s*\d+", e)))
 
 
 # ---------------------------------------------------------------------------------- the tool
@@ -245,7 +334,17 @@ def _lines(result: ComplexPlaneResult) -> list[str]:
         )
     if result.residue_sum is not None:
         s = result.residue_sum
-        lines.append(f"2 pi i times the winding-weighted residues: {_c(s.value_re, s.value_im)}")
+        lines.append(
+            f"2 pi i times the winding-weighted residues: {_c(s.value_re, s.value_im)} "
+            "(the factor 2 pi i is already in this number)"
+        )
+    if result.action == "integrate" and result.status.value == "ok" and result.agree:
+        v = result.residue_sum or result.quadrature
+        shown = result.result_latex or (_c(v.value_re, v.value_im) if v is not None else "")
+        lines.append(
+            f"VALUE: the contour integral \\oint f dz IS {shown}. 2 pi i is already included in it: "
+            "report this value as the integral and do not multiply it by 2 pi i (or divide by it) again"
+        )
     if result.action == "integrate" and result.status.value == "ok":
         lines.append(
             f"evidence: {result.evidence}; agree: {result.agree}"
@@ -304,7 +403,7 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
         title="Complex plane",
         data={
             "result": result.model_dump(mode="json", by_alias=True),
-            "request": args.model_dump(mode="json", exclude_none=True),
+            "request": numeric_request(args.model_dump(mode="json", exclude_none=True)),
             "provenance": {"who": who, "values": values, "label": label},
             # a number may name only an integral both routes proved with exact residues
             "result_latex": exact,
@@ -330,5 +429,10 @@ def run_complex_plane(args: ComplexPlaneArgs, ctx: ToolContext) -> ToolOutput:
             "and ask them to confirm or change them."
         )
     return ToolOutput(
-        card, "\n".join([head, *lines]), [exact] if exact else [], status, quoted_latex=[]
+        card,
+        "\n".join([head, *lines]),
+        _known_latex(result, exact),
+        status,
+        quoted_latex=[],
+        places=named_places(args, result) if status == "ok" else None,
     )

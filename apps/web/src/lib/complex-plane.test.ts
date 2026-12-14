@@ -3,6 +3,8 @@ import type { ContourKind, ContourSpec, PlaneWindow } from "./complex-plane-type
 import {
   CONTOUR_KINDS,
   fieldsOf,
+  framingWindow,
+  readRequest,
   magnitudeFromByte,
   handlesOf,
   hitTest,
@@ -325,5 +327,48 @@ describe("round-off and arrows", () => {
     expect(heads[0]!.at[1]).toBeCloseTo(0);
     expect(heads[0]!.dir).toEqual([1, 0]);
     expect(heads[1]!.dir).toEqual([0, 1]);
+  });
+});
+
+describe("readRequest and framingWindow", () => {
+  it("reads the numbers of a stored request as numbers and keeps the user's text", () => {
+    const stored = {
+      action: "integrate",
+      expression: "1/(z**2+a)",
+      parameters: { a: "2" },
+      window: { re: ["-3", "3"], im: ["-3", "3"] },
+      contour: { kind: "circle", center: ["0", "1"], radius: "1.5" },
+      branch_cuts: { pow: "2*pi" },
+    } as unknown as Parameters<typeof readRequest>[0];
+    const r = readRequest(stored)!;
+    expect(r.window).toEqual({ re: [-3, 3], im: [-3, 3] });
+    expect(r.contour).toMatchObject({ center: [0, 1], radius: 1.5 });
+    expect(r.parameters).toEqual({ a: "2" });
+    expect(r.branch_cuts).toEqual({ pow: "2*pi" });
+  });
+
+  it("drops a window that is not two ordered pairs of numbers", () => {
+    const bad = { action: "picture", expression: "z", window: { re: ["a", "3"], im: [0, 1] } };
+    expect(
+      readRequest(bad as unknown as Parameters<typeof readRequest>[0])!.window,
+    ).toBeUndefined();
+  });
+
+  it("frames a contour and its points with room around them", () => {
+    const w = framingWindow(
+      [
+        [-1, 0],
+        [1, 0],
+        [1, 2],
+      ],
+      [{ re: 0, im: -1 }],
+    )!;
+    expect(w.re[0]).toBeLessThan(-1);
+    expect(w.re[1]).toBeGreaterThan(1);
+    expect(w.im[0]).toBeLessThan(-1);
+    expect(w.im[1]).toBeGreaterThan(2);
+    expect(framingWindow([], [])).toBeNull();
+    const dot = framingWindow([[1, 1]], [])!;
+    expect(dot.re[1] - dot.re[0]).toBeGreaterThan(0);
   });
 });

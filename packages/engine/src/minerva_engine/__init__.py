@@ -114,6 +114,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotContourIn, PlotCurveIn, PlotInput, PlotResult, PlotWindow
+from .point_evidence import PointEvidence
 from .series import SeriesResult, SeriesTerm, SeriesVerification
 from .service import Engine
 from .solve import SolveReport
@@ -236,6 +237,7 @@ __all__ = [
     "PlotResult",
     "PlotWindow",
     "PmfVerification",
+    "PointEvidence",
     "PoissonCountsInput",
     "PoissonTerm",
     "QuadratureVerification",
