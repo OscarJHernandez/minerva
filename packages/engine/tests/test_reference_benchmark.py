@@ -166,6 +166,18 @@ def _corrupt(result: Any) -> Any:
                 ]
             }
         )
+    # complex plane: the quadrature value and a residue are scaled by 1.001
+    quadrature = getattr(result, "quadrature", None)
+    if quadrature is not None and hasattr(quadrature, "value_re"):
+        updates["quadrature"] = quadrature.model_copy(
+            update={
+                "value_re": quadrature.value_re * 1.001,
+                "value_im": quadrature.value_im * 1.001,
+            }
+        )
+    if getattr(result, "residue_re", None) is not None:
+        updates["residue_re"] = result.residue_re * 1.001
+        updates["residue_im"] = (result.residue_im or 0.0) * 1.001
     em = getattr(result, "em", None)
     if em is not None and em.items:
         updates["em"] = em.model_copy(
