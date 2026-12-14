@@ -63,9 +63,7 @@ _GREEK_LIST = (
     "Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega"
 )
 _GREEK = rf"\\(?:{_GREEK_LIST})(?![A-Za-z])"
-_FOLLOWED_BY_FACTOR = (
-    rf"(?=$|[^A-Za-z\\^_0-9]|{_FUNCTION}(?![A-Za-z])|\\(?:dot|ddot|frac|cdot|times)(?![A-Za-z]))"
-)
+_FOLLOWED_BY_FACTOR = rf"(?=$|[^A-Za-z\\^_0-9]|{_FUNCTION}(?![A-Za-z])|\\(?:dot|ddot|frac|cdot|times|hat)(?![A-Za-z]))"
 _GREEK_ARGUMENT = re.compile(
     rf"({_FUNCTION}(?:\^\w)?)(?:\{{({_GREEK})\}}|({_GREEK}){_FOLLOWED_BY_FACTOR})"
 )

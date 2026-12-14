@@ -95,7 +95,13 @@ def _vector_latex(system: System, comps: list[sp.Expr], low: Lowering) -> str:
         if isinstance(c, sp.Add):
             text = rf"\left({text}\right)"
         terms.append(rf"{text}\,{system.unit_latex(i)}")
-    return " + ".join(terms) if terms else r"\mathbf{0}"
+    if not terms:
+        return r"\mathbf{0}"
+    # `a - b`, never `a + - b`: a reply that restates the result writes the minus, and the claim marker matches text
+    out = terms[0]
+    for term in terms[1:]:
+        out += f" - {term[1:].lstrip()}" if term.startswith("-") else f" + {term}"
+    return out
 
 
 def _stage(stages: list[VectorStage], name: str, started: float) -> None:

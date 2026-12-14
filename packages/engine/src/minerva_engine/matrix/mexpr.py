@@ -613,16 +613,54 @@ def _inverse(m: MNode, ctx: Context) -> MNode:
     return Inv(m)
 
 
+_SUPPORTED_CALLS = (
+    "the functions read here are tr(A), det(A), logdet(A), transpose(A), inv(A), eye(n) and, of a scalar, "
+    "log, exp and sqrt, each with one argument"
+)
+
+
+def _call_error(node: ast.Call) -> MatrixExprError:
+    """Which call could not be read and how to write it: never a bare "unsupported function call"."""
+    func = node.func
+    if isinstance(func, ast.Attribute):
+        # `A.trace()` or `np.trace(A)`: the matrix is the argument when there is one, else the owner
+        target = ast.unparse(node.args[0]) if node.args else ast.unparse(func.value)
+        call = f"{ast.unparse(func.value)}.{func.attr}(...)"
+        if func.attr in {"dot", "matmul", "__matmul__"}:
+            hint = "write the product with *, and transpose(x)*y for an inner product"
+        elif func.attr in {"trace", "det", "inv", "transpose", "T"}:
+            word = {"trace": "tr", "T": "transpose"}.get(func.attr, func.attr)
+            hint = f"write {word}({target})"
+        else:
+            hint = _SUPPORTED_CALLS
+        return MatrixExprError(f"a method call {call} is not read: {hint}")
+    name = func.id if isinstance(func, ast.Name) else ast.unparse(func)
+    if node.keywords:
+        return MatrixExprError(
+            f"{name}(...) with a keyword argument is not read: {_SUPPORTED_CALLS}"
+        )
+    if isinstance(func, ast.Name) and name in FUNCTIONS | set(SCALAR_FUNCTIONS):
+        inside = (
+            f"; for a product inside it write {name}(A*B)" if name in FUNCTIONS - {"eye"} else ""
+        )
+        return MatrixExprError(
+            f"{name} takes exactly one argument, {len(node.args)} were given{inside}"
+        )
+    return MatrixExprError(
+        f"{name}(...) with {len(node.args)} arguments is not read: {_SUPPORTED_CALLS}"
+    )
+
+
 def _call(node: ast.Call, ctx: Context) -> MNode | SNode:
     if not isinstance(node.func, ast.Name) or node.keywords or len(node.args) != 1:
-        raise MatrixExprError("unsupported function call")
+        raise _call_error(node)
     name = node.func.id
     if name in SCALAR_FUNCTIONS:
         return _scalar_function(SCALAR_FUNCTIONS[name], name, _convert(node.args[0], ctx), ctx)
     if name not in FUNCTIONS:
         if name == "sum" or name.startswith(("sum_", "prod_")):
             raise index_notation_error()
-        raise MatrixExprError(f"unsupported function {name!r}")
+        raise MatrixExprError(f"unsupported function {name!r}: {_SUPPORTED_CALLS}")
     if name == "eye":
         size = node.args[0]
         if not (

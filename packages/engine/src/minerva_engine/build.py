@@ -425,6 +425,21 @@ class Builder:
         except (ValueError, TypeError) as exc:  # e.g. DiracDelta(I): not a real argument
             raise ParseError(f"{name} needs a real argument") from exc
 
+    def hypergeometric(
+        self, upper: list[sp.Expr], lower: list[sp.Expr], argument: sp.Expr
+    ) -> sp.Expr:
+        """The generalised hypergeometric function pFq (SymPy's `hyper`), at most four parameters in each row:
+        what `integrate` and `sums` print, so a result can be passed back to another tool."""
+        if len(upper) > 4 or len(lower) > 4:
+            raise ParseError(
+                "a hypergeometric function takes at most four upper and four lower parameters"
+            )
+        if not all(e.is_commutative for e in (*upper, *lower, argument)):
+            raise UnsupportedInput(
+                "hypergeometric functions of matrices or noncommuting symbols are not supported"
+            )
+        return sp.hyper(upper, lower, argument)
+
     def complex_part(self, name: str, argument: sp.Expr) -> sp.Expr:
         """`re`, `im` or `conjugate` of `argument`, unevaluated (see `COMPLEX_PARTS`)."""
         if not argument.is_commutative:

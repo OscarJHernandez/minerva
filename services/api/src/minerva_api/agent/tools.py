@@ -2317,6 +2317,10 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
                 head += f"evaluated expression=${result.input_latex}$; "
             head += f"result=${result.result_latex}$; "
             known.append(result.result_latex)
+            if (
+                result.action == "evaluate" and result.input_latex
+            ):  # a reply restating `\nabla(...) = result`
+                known.append(f"{result.input_latex} = {result.result_latex}")
             for intermediate in result.intermediates:
                 lines.append(
                     f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "

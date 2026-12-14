@@ -174,6 +174,11 @@ class AgentLimits:
     # A turn cut at the time limit gets one last call without tools or thinking, bounded by this many extra
     # seconds, to answer from what it has (it used to end with no answer, or with the server's fixed summary).
     wrap_up_grace_seconds: float = 45.0
+    # A new model call is not started with less than this left (and only in a turn of at least four times as
+    # long): it could not finish, so the turn goes straight to the closing call with the time that is left plus
+    # the grace above. In the QA after PR 311 (2026-12-14) five turns ran into the limit in a model call and ended
+    # with the fixed summary; a student's request for a hint went unanswered.
+    wrap_up_reserve_seconds: float = 60.0
 
 
 @dataclass
@@ -274,6 +279,14 @@ WRAP_UP_NOTICE = (
     + "Stop calling tools. Answer the user's question now using the tool results above. Say once which "
     "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
     "without supplying a new computed result."
+)
+# Added after WRAP_UP_NOTICE when the time limit ended the turn: there the closing is held back whole if it
+# shows an equation no tool checked, so a hint the user asked for must come in words (QA after PR 311: a
+# student's request for a hint ended with the fixed summary).
+TIME_LIMIT_WRAP_UP_NOTE = (
+    " The time for this answer is up. Write in words: show no equation that a tool above did not check, "
+    "because such an equation hides your whole answer from the user. If the user asked for a hint or the "
+    "next step, give it in words."
 )
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
@@ -1255,7 +1268,7 @@ async def _run_turn(
                 if needed:
                     causes.setdefault(needed, "route")
         while not restated and step < limits.max_steps:
-            if remaining() <= 0:
+            if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits)):
                 stop = StopReason.TIME_LIMIT
                 break
             step += 1
@@ -2241,7 +2254,10 @@ async def _run_turn(
             and remaining() + grace > MIN_WRAP_UP_SECONDS
         ):
             # One last call without tools, so the user gets what was and was not established.
-            messages.append({"role": "user", "content": WRAP_UP_NOTICE})
+            notice = WRAP_UP_NOTICE
+            if stop is StopReason.TIME_LIMIT:
+                notice += TIME_LIMIT_WRAP_UP_NOTE
+            messages.append({"role": "user", "content": notice})
             step += 1
             tracer.emit(
                 LLMRequest,
@@ -2612,6 +2628,12 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
             ):
                 names.add(decl["name"])
     return names
+
+
+def _reserve(limits: AgentLimits) -> float:
+    """Seconds below which no new model call starts (`AgentLimits.wrap_up_reserve_seconds`): none in a short turn."""
+    reserve = limits.wrap_up_reserve_seconds
+    return reserve if limits.max_seconds >= 4 * reserve else 0.0
 
 
 def _claim_verdict(data: Mapping[str, Any]) -> str | None:

@@ -159,3 +159,42 @@ def test_plain_text_functions_in_a_vector_expression_get_the_latex_spelling(
     assert out.reason_code == "text_syntax_in_latex"
     assert r"\cos(" in out.for_model
     assert "undeclared" not in out.for_model
+
+
+@pytest.mark.parametrize(
+    "restated",
+    [
+        r"2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta}",  # the result alone
+        r"\nabla(r^2\cos\theta) = 2r\cos\theta\,\hat{r} - r\sin\theta\,\hat{\theta}",  # the whole evaluation
+    ],
+)
+def test_a_reply_restating_the_spherical_gradient_is_marked_as_the_tools_result(
+    ctx: ToolContext, restated: str
+) -> None:
+    """QA after PR 311: the card printed `+ - r\\sin`, so the model's `- r\\sin\\theta` was shown as not checked."""
+    from minerva_api.agent.segments import normalize, split_segments
+
+    out = execute(
+        "vector_calculus",
+        {"expression": r"\nabla (r^2 \cos(\theta))", "coordinates": "spherical"},
+        ctx,
+    )
+    assert out.status == "ok"
+    known = {normalize(k) for k in out.known_latex}
+    marks = [s.status for s in split_segments(f"So ${restated}$.", known) if s.type != "text"]
+    assert marks == ["from_tool"]
+
+
+def test_a_different_gradient_is_not_marked_as_the_tools_result(ctx: ToolContext) -> None:
+    """Wrong twin: a flipped sign stays unchecked."""
+    from minerva_api.agent.segments import normalize, split_segments
+
+    out = execute(
+        "vector_calculus",
+        {"expression": r"\nabla (r^2 \cos(\theta))", "coordinates": "spherical"},
+        ctx,
+    )
+    known = {normalize(k) for k in out.known_latex}
+    wrong = r"2r\cos\theta\,\hat{r} + r\sin\theta\,\hat{\theta}"
+    marks = [s.status for s in split_segments(f"So ${wrong}$.", known) if s.type != "text"]
+    assert marks == ["unchecked"]
