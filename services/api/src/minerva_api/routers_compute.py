@@ -10,6 +10,8 @@ from minerva_engine import (
     Applicability,
     ApproximationInput,
     ApproximationReport,
+    ComplexPlaneInput,
+    ComplexPlaneResult,
     CurveMotionInput,
     CurveMotionResult,
     DifferentiateResult,
@@ -1236,6 +1238,29 @@ def multivariate_normal(
     _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
     result = engine.multivariate_normal(body)
     _log("multivariate_normal", result, user)
+    return result
+
+
+@router.post("/complex-plane", response_model=ComplexPlaneResult, response_model_by_alias=True)
+def complex_plane(
+    body: ComplexPlaneInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> ComplexPlaneResult:
+    """A complex-plane picture, a contour, a contour integral or a residue (issue #306). Nothing is stored: a
+    picture is samples and a value is shown only when two independent routes agree."""
+    texts = [
+        body.expression or "",
+        *body.parameters.values(),
+        *body.winding_points,
+        body.point if isinstance(body.point, str) else "",
+        body.contour.z_of_t or "" if body.contour else "",
+    ]
+    _guard(user, limiter, settings, max((len(t) for t in texts), default=0))
+    result = engine.complex_plane(body)
+    _log("complex_plane", result, user)
     return result
 
 

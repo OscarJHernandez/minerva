@@ -5749,6 +5749,7 @@ MATRIX_SAFE: dict[str, str] = {
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
+    "complex_plane": "every symbol other than the variable must have a number (the engine refuses others as `not_numeric`) and `run_complex_plane` refuses a declared matrix or vector by name, so a matrix is never sampled as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
@@ -6316,6 +6317,8 @@ TOOLS["classic_problem"] = Tool(
 )
 
 
+from .complex_tools import ComplexPlaneArgs as ComplexPlaneArgs  # noqa: E402
+from .complex_tools import run_complex_plane  # noqa: E402
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -6328,6 +6331,19 @@ TOOLS["plot"] = Tool(
     "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
     PlotArgs,
     run_plot,
+)
+
+
+TOOLS["complex_plane"] = Tool(
+    "complex_plane",
+    "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
+    "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
+    "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
+    "agree); the residue of f at a point with its order and Laurent terms. A picture shows samples and is not "
+    "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "
+    "USER's: never invent one, ask. Refuses (with a reason) a contour through a pole or across a branch cut.",
+    ComplexPlaneArgs,
+    run_complex_plane,
 )
 
 

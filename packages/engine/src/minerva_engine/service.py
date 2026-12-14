@@ -11,6 +11,7 @@ from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
+from .complex_plane.models import ComplexPlaneInput, ComplexPlaneResult
 from .creative_telescoping.models import TelescopingInput, TelescopingResult
 from .curve_motion import CurveMotionInput, CurveMotionResult
 from .differentiate import DifferentiateResult, DiffVariable
@@ -453,6 +454,23 @@ class Engine:
                 duration_ms=ms,
             )
         result = PlotResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def complex_plane(self, request: ComplexPlaneInput) -> ComplexPlaneResult:
+        """A picture of a function of a complex variable, a contour, a contour integral or a residue. A value is
+        shown only when two independent routes agree; a picture shows samples and is not a proof."""
+        outcome, ms = self._run("complex_plane", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return ComplexPlaneResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = ComplexPlaneResult(**outcome.value)
         result.duration_ms = ms
         return result
 

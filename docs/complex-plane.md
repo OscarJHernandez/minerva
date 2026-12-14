@@ -1,0 +1,168 @@
+# Complex plane: pictures, contours, contour integrals and residues (issue #306)
+
+Status: the engine, the compute route and the chat tool are built (this page is also the contract between the engine/API side and the web side).
+
+Minerva helps a researcher *see* a function of a complex variable, lay a contour on it (a standard one or one
+they draw), and check a contour integral. It never picks the region, the contour, the branch or a parameter for
+the user. A picture is samples, never evidence. A value is shown only when two independent routes agree.
+
+## Engine operation `complex_plane` (`packages/engine/src/minerva_engine/complex_plane/`)
+
+One operation in `ops.OPERATIONS`, called through `Engine`, run in the sandbox. Input `ComplexPlaneInput`:
+
+```text
+action: "picture" | "contour" | "integrate" | "residue"
+expression: str            # f(z), LaTeX or text (`format`), parsed by the existing parsers (never sympify)
+variable: str = "z"
+format: "latex" | "text"
+assumptions / parameters: numeric values for every other symbol (a picture needs numbers; none invented)
+window: {re: [lo, hi], im: [lo, hi]}       # picture only; required, never defaulted (reason window_missing)
+resolution: int (32..320, default 160)      # picture grid cells per side (longest side)
+branch_cuts: {"log": angle, "sqrt": angle, "pow": angle}   # optional: direction (radians) of the principal
+                                            # cut ray from the branch point; default is the principal branch
+                                            # (angle = pi, the negative real axis) and the result says so
+contour: ContourSpec                        # contour and integrate
+point: [re, im]                             # residue
+laurent_order: int (0..6)                   # residue: how many negative-power Laurent coefficients
+```
+
+`ContourSpec` is a tagged union (`kind`). Every number is a decimal string or number the user gave
+(or a handle the user dragged in the web app: those are the user's numbers too). `orientation` is
+`"ccw" | "cw"` where it applies (default ccw, stated in the result).
+
+| kind | fields | notes |
+|---|---|---|
+| `circle` | center, radius | |
+| `arc` | center, radius, theta_start, theta_end | open path |
+| `rectangle` | re_lo, re_hi, im_lo, im_hi | |
+| `polygon` | points[], closed | segment chain; also what a hand-drawn path is sent as |
+| `semicircle` | center_re, radius, half: upper/lower | diameter on the real axis plus the arc |
+| `indented_semicircle` | radius, half, indents: [{at, eps}] | small semicircular bumps around points on the real axis, skipping over them on the side away from the interior... the bump side is the user's (`side`: "over"/"under"), never chosen |
+| `keyhole` | radius, eps, cut_angle, gap | big circle, small circle around 0, two lines along the cut at +-gap |
+| `wedge` | radius, angle | sector 0..angle: [0,R], arc, ray back to 0 |
+| `dogbone` | a, b, eps, gap | around a cut on the real segment [a, b] |
+| `bromwich` | c, height, close: none/left/right, radius? | Re z = c from c-i*height to c+i*height; closing arc optional |
+| `hankel` | eps, length, cut_angle | in along one side of the cut, round 0, out along the other |
+| `parametric` | z_of_t (expression in t), t_lo, t_hi, closed? | |
+
+Result `ComplexPlaneResult` (pydantic, `status` from the shared `Status`, `reason` a closed Literal):
+
+- `picture`: `grid` = `{width, height, re: [lo, hi], im: [lo, hi], phase_b64, magnitude_b64, undefined_b64}`:
+  uint8 per cell, row 0 at the TOP (largest Im). phase 0..255 maps -pi..pi; magnitude 0..255 is
+  `log(1+|f|)` mapped by a fixed rule documented in the model (so 0 = zero, 255 = huge or pole); undefined
+  is 0/1 (pole, overflow, non-finite). `points`: confirmed singular points and zeros
+  `{kind: "pole"|"zero"|"essential"|"branch_point", re, im, order?, latex, confirmed_by}`: a candidate from
+  SymPy is listed only if the numeric check confirms it (|f| grows like r^-m / shrinks like r^m at two radii);
+  an essential singularity is labelled, never called a pole. `cuts`: segments/rays `{from: [re, im], to:
+  [re, im], function_latex}` clipped to the window. `notes`: plain sentences (e.g. "principal branch").
+- `contour`: `path` = sampled polyline `[[re, im], ...]` (dense enough to draw, <= 2000 points), `pieces`
+  (named parts: "arc", "segment", "indent"...) with their own point ranges, `arrows` = `[{at: [re,im],
+  dir: [dx,dy]}]`, `closed`, `winding` = `[{point_index, n}]` about every listed point (computed from the
+  path by the argument-principle sum, exact integer), `flags` = `passes_through_pole`, `crosses_cut`,
+  `too_close` (distance below a relative threshold), each naming the point/cut, and `truncation` for
+  Bromwich/Hankel (`radius`, `measured_tail` at growing radii: a measurement, never a bound).
+- `integrate`: everything `contour` gives, plus `quadrature` `{value_re, value_im, error_estimate, digits}`
+  (mpmath, piece by piece, high precision, of f(z(t)) z'(t) with z' exact for presets), `residue_sum`
+  `{value_re, value_im, latex?, terms: [{point_index, n, residue_latex, residue_re, residue_im}]}`, `agree`
+  bool, `evidence` "checked_numerically" (or "symbolic_residues" when every residue is exact SymPy and the
+  numeric small-circle check passed: still never "proved"). Refusals: `contour_through_pole`,
+  `crosses_branch_cut`, `not_closed` (residue route needs a closed contour; quadrature alone is then a
+  measurement labelled as such), `essential_singularity_inside` (residue route via Laurent only if verified),
+  `routes_disagree`, `quadrature_unreliable`. `result_latex` is set only when `agree` and the value is
+  exact (2*pi*i*sum of exact residues), so it may be numbered as a single result; otherwise None.
+- `residue`: `order` (pole order, or "essential"/"regular"), `residue_latex`, numeric value, `laurent`
+  `[{power, coefficient_latex}]`, `check` = small-circle integral divided by 2*pi*i agreeing to 1e-12 relative.
+
+### Exact JSON shape (authoritative; written by the engine side, matches `apps/web/src/lib/complex-plane-types.ts`)
+
+`ComplexPlaneResult` (`packages/engine/src/minerva_engine/complex_plane/models.py`) is flat. Every key is always
+present (null / [] when it does not apply):
+
+```text
+status, reason, message, action, expression_latex, duration_ms
+grid:    {width, height, re: [lo, hi], im: [lo, hi], phase_b64, magnitude_b64, undefined_b64, magnitude_rule}
+points:  [{kind: pole|zero|essential|branch_point, re, im, order?, latex, confirmed_by}]   # picture; for contour and
+                                   # integrate: the points the winding numbers refer to (confirmed singular points of
+                                   # f, plus any `winding_points` the user gave, kind "given")
+cuts:    [{from: [re, im], to: [re, im], function_latex}]
+notes:   [str]
+path:    [[re, im], ...]  pieces: [{name, start, end}] (indices into path)  arrows: [{at, dir}]  closed: bool
+winding: [{point_index, n}]   flags: [{kind: passes_through_pole|too_close|crosses_cut, point_index?, cut_index?, message}]
+truncation: {radius, measured_tail: [{radius, value}]} | null   # a measurement, never a bound
+quadrature:  {value_re, value_im, error_estimate, digits}
+residue_sum: {value_re, value_im, latex?, terms: [{point_index, n, residue_latex, residue_re, residue_im}]}
+agree: bool|null, evidence: "checked_numerically"|"symbolic_residues"|"numerical_estimate"|null
+result_latex: str|null     # only a verified exact 2*pi*i*sum of exact residues
+order: int|"essential"|"regular"|null, residue_latex, residue_re, residue_im, laurent: [{power, coefficient_latex}],
+check: {agree, error, message}|null
+```
+
+`grid` cells: row 0 is the TOP row (largest Im), column 0 the left; cell (i, j) holds f at the centre of its cell;
+each `*_b64` is the base64 of `width * height` bytes in row-major order. `phase` byte = round((arg f + pi) / (2 pi)
+* 255); `magnitude` byte = round(255 * (2/pi) * atan(log1p(|f|) / 2)) (0: f is 0; 255: infinite or huge);
+`undefined` byte is 1 where f is not finite (then phase = 0, magnitude = 255).
+
+Contour spec: numbers are JSON numbers or strings (`"pi/2"`), angles in radians, a point is `[re, im]` or a complex
+string. Deviations from the table above: `indented_semicircle` has ONE `side` (`over`/`under`, required: the bump side
+is the user's) for all its `indents: [{at, eps}]`; `hankel` takes an optional `gap` (legs at +-gap from the cut,
+default `eps/10`, stated in `notes`); `bromwich` with a `radius` closes on the circle |z| = radius about the origin
+(its height is then derived), otherwise on the circle of radius `height` about c; the input also takes optional
+`winding_points` (extra points to report winding numbers for), `assumptions`.
+
+Branch cuts. `branch_cuts` maps `log`, `sqrt`, `pow` to an angle A (a number or `"2*pi"`): the argument of the cut
+function's argument is taken in (A - 2 pi, A], so the cut is the ray of direction A (mod 2 pi) from the branch point
+and the default A = pi is the principal branch. `A = 2*pi` puts the cut on the positive real axis with arg in
+(0, 2 pi], the textbook keyhole branch. Cuts are drawn (and listed in `cuts`) for functions of an affine argument
+`a z + b` only; for other arguments the cut is visible as a colour discontinuity and a note says so. Other multivalued
+functions (arcsin, arctan, ...) are drawn on their principal branch for pictures and refused for integrals.
+
+Wrong twins in tests: residue off by sign, a missing 2*pi*i, cw vs ccw, a pole exactly on the path, 1e-6 error
+in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance values: `oint_{|z|=2} 1/(z^2+1) = 0`,
+`oint_{|z-i|=1} 1/(z^2+1) = pi`, `oint_{|z|=1} e^z/z^3 = pi i`, clockwise negates.
+
+## API
+
+- `POST /v1/compute/complex-plane` (Access/session like the other compute routes, `_log` with counters only).
+- Chat tool `complex_plane` (its own group `complex`, keywords: complex plane, contour integral, residue,
+  keyhole, Bromwich, Hankel, branch cut, winding number, domain colouring). The window, contour and every
+  number are the user's: the model asks. Card type `complex_plane`. Plot-like results carry no number and
+  no `@rN`; a verified exact integral value is a SINGLE_RESULT (a name). Direct route
+  `POST /v1/chat/conversations/{id}/tools/complex_plane` so the card can recompute with a contour the user
+  edited or drew (values typed or dragged on the card are the user's).
+
+### Deviations from the first draft of this contract (as built)
+
+- The chat tool's arguments are the engine input's fields (`ComplexPlaneArgs`): `action` is the only required one;
+  `expression` is optional (not needed for `contour`); numbers may be sent as JSON numbers or text. The same body is
+  accepted by the direct route, so the card posts what the engine takes.
+- The direct route and the tool take `point` as text (`"I"`, `"pi/2"`); a two-element list `[re, im]` is read as
+  `re + im*I`.
+- `orientation` applies to the shapes the engine builds (circle, rectangle, semicircle, indented semicircle, keyhole,
+  wedge, dogbone, Bromwich, Hankel); for `arc`, `polygon` and `parametric` the direction is the order the user gave
+  (the angles, the points, the parameter range), so `orientation` is ignored there.
+- A card has `data = {result, request, provenance, result_latex}`. `result_latex` is set (and the card numbered as a
+  single result, `SINGLE_RESULT`) only for an integral whose evidence is `symbolic_residues`; a picture, a contour
+  alone, a residue and every estimate have none. `provenance` labels window, contour and parameter values that no
+  user message wrote as assumed by the assistant (a label, never a refusal).
+- Evidence in the chat: a `picture` or `contour` call is *sampled* (never accepted, check `none`); `integrate` and
+  `residue` are `numeric` checks.
+- `complex_plane` is a picture tool for the equation numbering (nothing but an exact integral is numbered) and has no
+  `@rN` handle (not in `REFERENCEABLE_TOOLS`: a number would drop the contour).
+- Residues of an essential singularity are the small-circle value (exact only if SymPy's residue passes the check);
+  the circle radii used there are larger than for poles because e^(1/r) overflows tiny circles.
+- Branch points are confirmed by the monodromy of each branched part (log, sqrt, powers) round a small circle, not by
+  a jump of the whole function, so `sqrt(z) + log(z - 1)` has branch points at 0 and 1.
+
+## Web
+
+- `apps/web/src/components/complex/` : `domain-colouring.tsx` (draws the uint8 grid to a `<canvas>`, hue =
+  phase, lightness from magnitude, undefined cells transparent; colours by HSL formula, no hard-coded theme
+  colours for chrome), `complex-plane-figure.tsx` (canvas + SVG overlay: axes, ticks, points with markers by
+  kind, cuts dashed, contour path with arrows, winding numbers next to points), `contour-editor.tsx`
+  (preset picker with drag handles: centre, radius, indent eps, wedge angle, keyhole eps/gap; "Draw" mode:
+  click to add vertices, or press and drag to sketch freehand, simplified (Ramer-Douglas-Peucker) and sent
+  as a `polygon`; close the path; undo last point; clear). Live winding numbers in the browser from the
+  polyline (shown as "preview"); the engine's answer replaces them when it comes back.
+- Workbench mode `complex` (`components/workbench/complex-workbench.tsx`) and the chat card
+  (`components/chat/complex-plane-card.tsx`) both use the figure and the editor. Keyboard accessible, works
+  at phone width (pointer events), light and dark.

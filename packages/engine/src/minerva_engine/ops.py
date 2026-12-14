@@ -468,6 +468,13 @@ def op_plot(payload: dict[str, Any]) -> dict[str, Any]:
     return result.model_dump(mode="json")
 
 
+def op_complex_plane(payload: dict[str, Any]) -> dict[str, Any]:
+    from .complex_plane import ComplexPlaneInput, complex_plane
+
+    result = complex_plane(ComplexPlaneInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json", by_alias=True)
+
+
 def op_numeric(payload: dict[str, Any]) -> dict[str, Any]:
     from .numeric import NumericInput, numeric
 
@@ -1161,6 +1168,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "logistic_regression": op_logistic_regression,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
+    "complex_plane": op_complex_plane,
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
     "statmech": op_statmech,

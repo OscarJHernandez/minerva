@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import type { ApproximationToolArgs } from "@/lib/approximation-types";
 import type { MotionRequest, PerturbationRequest } from "@/lib/chat-types";
+import type { ComplexPlaneArgs, ComplexPlaneResult } from "@/lib/complex-plane-types";
 import type { PlotToolArgs } from "@/lib/plot-types";
 import type { OdeAnalyzeInput, OdeInput, OdeNumericInput, OdeSolveInput } from "@/lib/ode-types";
 import type { StatAnswers, StatToolArgs } from "@/lib/statmech-types";
@@ -25,6 +26,11 @@ export interface MotionRunner {
   approximation?: (request: ApproximationToolArgs) => Promise<void>;
   /** Draws curves on the window the user typed, or a statistics card's density (no model involved). */
   plot?: (request: PlotToolArgs) => Promise<void>;
+  /**
+   * Asks about a contour the user dragged or drew, or a point they picked, on a complex-plane card. The
+   * answer is added to the conversation and also returned, so the card can replace its own result.
+   */
+  complexPlane?: (request: ComplexPlaneArgs) => Promise<ComplexPlaneResult | null>;
   /** Runs a delta card again with the user's answer to "is that a Dirac delta?". */
   distribution?: (request: DistributionAnswer) => Promise<void>;
   /** Starts a closed-form or numerical solution from an analysis card, with the user's own numbers. */

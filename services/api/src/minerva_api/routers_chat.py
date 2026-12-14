@@ -49,6 +49,7 @@ from .agent.segments import normalize, split_segments
 from .agent.statmech_tools import StatMechArgs
 from .agent.tools import (
     ApproximationArgs,
+    ComplexPlaneArgs,
     DistributionArgs,
     GeometryArgs,
     OdeAnalyzeArgs,
@@ -1081,6 +1082,36 @@ def statmech_directly(
         limiter,
         settings,
         answers=answers,
+    )
+
+
+@router.post(
+    "/conversations/{conversation_id}/tools/complex_plane",
+    response_model=MessageOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def complex_plane_directly(
+    conversation_id: uuid.UUID,
+    body: ComplexPlaneArgs,
+    user: UserDep,
+    db: DbDep,
+    engine: EngineDep,
+    kb: KbDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> MessageOut:
+    """Ask about a contour the user drew or dragged, or a point they picked, on a complex-plane card: the model
+    is not involved, the result is a complex-plane card in this conversation."""
+    return _run_tool_directly(
+        "complex_plane",
+        body.model_dump(mode="json"),
+        conversation_id,
+        user,
+        db,
+        engine,
+        kb,
+        limiter,
+        settings,
     )
 
 

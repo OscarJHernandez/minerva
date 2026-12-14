@@ -42,6 +42,7 @@ import type {
   SumsResult,
   User,
 } from "./types";
+import type { ComplexPlaneArgs, ComplexPlaneResult } from "./complex-plane-types";
 import type { PlotResult, PlotToolArgs } from "./plot-types";
 import type { VariationReport, VariationRequest } from "./variation-types";
 
@@ -220,6 +221,11 @@ export const api = {
     }),
   plot: (req: PlotToolArgs) =>
     request<PlotResult>("/v1/compute/plot", {
+      method: "POST",
+      body: JSON.stringify(req),
+    }),
+  complexPlane: (req: ComplexPlaneArgs) =>
+    request<ComplexPlaneResult>("/v1/compute/complex-plane", {
       method: "POST",
       body: JSON.stringify(req),
     }),

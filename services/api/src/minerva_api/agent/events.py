@@ -50,6 +50,7 @@ class Card(BaseModel):
         "statistics",
         "multivariate_normal",
         "plot",
+        "complex_plane",
         "numeric",
         "algebraic",
         "limit",

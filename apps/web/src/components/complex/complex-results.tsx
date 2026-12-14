@@ -1,0 +1,258 @@
+"use client";
+
+import { Math as Tex } from "@minerva/ui/math";
+import { CopyMath } from "@/components/copyable-math";
+import { StatusPill } from "@/components/result-panel";
+import { formatComplex, formatNumber } from "@/lib/complex-plane";
+import type { ComplexPlaneResult, ComplexPoint } from "@/lib/complex-plane-types";
+
+/** A refusal in plain words; an unknown reason falls back to the engine's own message. */
+export const COMPLEX_REASON_TEXT: Record<string, string> = {
+  window_missing:
+    "A picture needs the region to draw. Give the real and imaginary ends of the window; Minerva does not choose it.",
+  window_invalid: "The window must be two finite intervals with the lower end below the upper end.",
+  not_numeric: "A picture needs numbers: every symbol other than z must have a value. Give them.",
+  parse_error: "The expression could not be read, or the input is incomplete.",
+  contour_through_pole:
+    "The contour passes through a pole of f, so the integral does not exist along this path. Move the contour.",
+  crosses_branch_cut:
+    "The contour crosses a branch cut, so f is not continuous along it. Choose a contour that avoids the cut, or a keyhole or Hankel contour around it.",
+  not_closed:
+    "The residue route needs a closed contour. The quadrature along the open path is a measurement of that path only.",
+  essential_singularity_inside:
+    "An essential singularity lies inside the contour; the residue route needs a verified Laurent series there.",
+  routes_disagree:
+    "The quadrature and the residue sum disagree, so no value is shown. This usually means a pole is missing from the list or lies on the path.",
+  quadrature_unreliable: "The numerical integral did not converge reliably, so no value is shown.",
+  not_analytic:
+    "f is not analytic (it uses conjugates, absolute values or parts), so there are no residues or contour integrals to find.",
+  multivalued_function:
+    "This function is multivalued in a way the contour tools do not handle. Use log, sqrt or a power with a branch cut you choose.",
+  point_missing: "Pick a point first.",
+  point_invalid: "The point must be a finite complex number.",
+  branch_cut_invalid: "A branch cut direction must be a number of radians.",
+  too_close: "The contour passes too close to a singular point for the integral to be reliable.",
+  singularities_unresolved:
+    "Some singular points inside could not be located, so the residue route is not available.",
+  residue_unverified: "A residue could not be checked independently, so it is not shown.",
+  verification_failed: "The result did not pass its independent checks, so none is shown.",
+  contour_missing: "Choose a contour first.",
+  contour_invalid:
+    "The numbers of this contour do not describe a path (a radius or ordering is off).",
+  unsupported: "Minerva does not support this case.",
+  resource_limit: "The computation reached a resource limit.",
+};
+
+const FLAG_TEXT: Record<string, string> = {
+  passes_through_pole: "passes through a pole",
+  crosses_cut: "crosses a branch cut",
+  too_close: "passes very close to a singular point",
+};
+
+function describePoint(points: ComplexPoint[], index: number | null | undefined): string {
+  if (index == null) return "";
+  const p = points[index];
+  return p ? ` (${p.kind.replace("_", " ")} at ${formatComplex(p.re, p.im, 3)})` : "";
+}
+
+export function ComplexRefusal({ result }: { result: ComplexPlaneResult }) {
+  const text = result.reason ? COMPLEX_REASON_TEXT[result.reason] : null;
+  return (
+    <div className="rounded bg-warn-soft p-3 text-sm text-warn" data-testid="refusal">
+      {text && <p>{text}</p>}
+      {result.message && <p className={text ? "mt-1 text-xs" : ""}>{result.message}</p>}
+      {!text && !result.message && <p>No result.</p>}
+    </div>
+  );
+}
+
+/**
+ * What the engine said about a contour or a point, in words: the quadrature, the residue sum with each
+ * residue, whether the two routes agree, flags, the measured tails of an infinite contour and notes.
+ * Nothing here is a proof: "agree" means two independent numerical routes gave the same number.
+ */
+export function ComplexResults({
+  result,
+  points,
+}: {
+  result: ComplexPlaneResult;
+  points: ComplexPoint[];
+}) {
+  const q = result.quadrature;
+  const rs = result.residue_sum;
+  return (
+    <div className="space-y-3" data-testid="complex-results">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <StatusPill status={result.status} okLabel={statusLabel(result)} />
+      </div>
+      {result.status !== "ok" && <ComplexRefusal result={result} />}
+
+      {(result.flags ?? []).length > 0 && (
+        <ul className="space-y-1 text-sm text-warn" data-testid="flags">
+          {result.flags!.map((f, k) => (
+            <li key={k}>
+              The contour {FLAG_TEXT[f.kind] ?? f.kind}
+              {describePoint(points, f.point_index)}.{f.message ? ` ${f.message}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {q && (
+        <div data-testid="quadrature">
+          <h4 className="text-sm font-medium">Numerical integral along the contour</h4>
+          <p className="font-mono text-sm">
+            {formatComplex(q.value_re, q.value_im, 10)}{" "}
+            <span className="text-muted">± {formatNumber(q.error_estimate, 2)}</span>
+          </p>
+          <p className="text-xs text-muted">
+            Quadrature of f(z(t)) z′(t), piece by piece. The error is the integrator&apos;s own
+            estimate, a measurement and not a bound.
+          </p>
+        </div>
+      )}
+
+      {rs && (
+        <div data-testid="residue-sum">
+          <h4 className="text-sm font-medium">Residues inside the contour</h4>
+          {rs.terms.length === 0 ? (
+            <p className="text-sm text-muted">No listed point has a nonzero winding number.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {rs.terms.map((t) => (
+                <li key={t.point_index} data-testid="residue-term">
+                  <Tex
+                    latex={`\\operatorname{Res}_{z=${pointLatex(points, t.point_index)}} f = ${t.residue_latex}`}
+                  />
+                  <span className="text-muted">
+                    {" "}
+                    ≈ {formatComplex(t.residue_re, t.residue_im, 6)}, winding {t.n}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-1 text-sm">
+            2πi · Σ n·Res ={" "}
+            <span className="font-mono">{formatComplex(rs.value_re, rs.value_im, 10)}</span>
+          </p>
+          {rs.latex && <CopyMath latex={rs.latex} display />}
+        </div>
+      )}
+
+      {result.agree != null && (
+        <p
+          data-testid="agree"
+          className={`rounded px-3 py-2 text-sm ${result.agree ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}
+        >
+          {result.agree
+            ? "The quadrature and the residue sum agree. Two independent numerical routes gave the same value; this is a check, not a proof."
+            : "The quadrature and the residue sum do not agree, so no value is stated."}
+          {result.evidence ? ` Evidence: ${result.evidence.replace(/_/g, " ")}.` : ""}
+        </p>
+      )}
+
+      {result.result_latex && (
+        <div data-testid="result-latex">
+          <CopyMath latex={result.result_latex} display />
+        </div>
+      )}
+
+      {result.status === "ok" && result.order != null && (
+        <div data-testid="residue-result" className="space-y-1 text-sm">
+          <p>
+            {result.order === "essential"
+              ? "An essential singularity: there is no pole order."
+              : result.order === "regular"
+                ? "f is regular here: the residue is 0."
+                : `A pole of order ${result.order}.`}
+          </p>
+          {result.residue_latex && (
+            <CopyMath latex={`\\operatorname{Res} f = ${result.residue_latex}`} display />
+          )}
+          {result.residue_re != null && result.residue_im != null && (
+            <p className="font-mono">{formatComplex(result.residue_re, result.residue_im, 10)}</p>
+          )}
+          {(result.laurent ?? []).length > 0 && (
+            <ul data-testid="laurent" className="text-muted">
+              {result.laurent!.map((t) => (
+                <li key={t.power}>
+                  <Tex latex={`c_{${t.power}} = ${t.coefficient_latex}`} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {result.check && (
+            <p className="text-xs text-muted" data-testid="residue-check">
+              Small-circle check:{" "}
+              {result.check.agree
+                ? "the integral over a small circle divided by 2πi agrees with this residue"
+                : "the small-circle integral does not agree"}
+              {result.check.error != null
+                ? ` (difference ${formatNumber(result.check.error, 2)})`
+                : ""}
+              .
+            </p>
+          )}
+        </div>
+      )}
+
+      {result.truncation && result.truncation.measured_tail.length > 0 && (
+        <div data-testid="truncation">
+          <h4 className="text-sm font-medium">Truncation of the infinite contour</h4>
+          <p className="text-xs text-muted">
+            Measured at growing radii: how much the part beyond each radius contributes. A
+            measurement, not a bound.
+          </p>
+          <table className="mt-1 text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="pr-4 font-normal">Radius</th>
+                <th className="font-normal">Measured tail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.truncation.measured_tail.map((t, k) => (
+                <tr key={k}>
+                  <td className="pr-4 font-mono">{formatNumber(t.radius, 4)}</td>
+                  <td className="font-mono">{formatNumber(t.value, 3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {(result.notes ?? []).length > 0 && (
+        <ul className="list-disc pl-5 text-xs text-muted" data-testid="notes">
+          {result.notes!.map((n, k) => (
+            <li key={k}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function pointLatex(points: ComplexPoint[], index: number): string {
+  const p = points[index];
+  if (!p) return `p_{${index + 1}}`;
+  return p.latex && p.latex.trim() !== ""
+    ? p.latex
+    : `${formatNumber(p.re, 4)}${p.im < 0 ? "-" : "+"}${formatNumber(Math.abs(p.im), 4)}i`;
+}
+
+function statusLabel(result: ComplexPlaneResult): string {
+  switch (result.action) {
+    case "picture":
+      return "Drawn from samples";
+    case "contour":
+      return "Contour checked";
+    case "integrate":
+      return result.agree ? "Two routes agree" : "Integral computed";
+    case "residue":
+      return "Residue found";
+    default:
+      return "Done";
+  }
+}

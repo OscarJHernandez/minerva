@@ -574,6 +574,22 @@ Whether a stated equation is true. `check_identity` judges ONE equation the user
    the user asked to see it.\
 """,
     ),
+    "complex": (
+        """\
+The complex plane. `complex_plane` draws f(z) by domain colouring, builds a contour, integrates f along it and
+   finds a residue; it never computes by itself and a picture is samples, not a proof. The window, the contour
+   and every number of it (a circle's centre and radius, a keyhole's gap, the angle of a cut), the point of a
+   residue and the branch of log, sqrt and powers are the user's: ask for what is missing, never pick a
+   contour, a window or a branch. Describe the contour as a typed shape (circle, rectangle, polygon,
+   semicircle, keyhole, Bromwich, Hankel ...), never as a list of points you made up. Report only what the
+   card and the tool text say: the poles, zeros, essential singularities and branch points it CONFIRMED (an
+   unconfirmed point is not marked: say so), the winding numbers it measured, and the integral only if the tool
+   returned one (two routes agreed; `numerical_estimate` is an estimate, not an exact value). A contour that
+   passes through a pole or crosses a branch cut is refused: relay the refusal and ask for another contour,
+   never move it yourself. An essential singularity is not a pole. Truncation of an infinite contour is a
+   measurement, never a bound. Write no value of an integral or residue that a tool did not return.\
+""",
+    ),
     "plot": (
         """\
 Plots. `plot` draws samples of an expression of one variable or of a probability density; it never computes
@@ -752,6 +768,7 @@ GROUP_ROUTER: dict[str, str] = {
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
     "identity": "`check_identity`/`check_inequality`/`check_equation_step`: is A = B (or A < B, or an equation step) true?",
+    "complex": "the complex plane: a picture of f(z), a contour, a contour integral, a residue: `complex_plane`.",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
@@ -779,6 +796,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "identity": "is an equation an identity",
     "units": "units and dimensions: dimensional consistency and dimensionless groups",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums",
+    "complex": "complex-plane pictures, contours, contour integrals and residues",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
@@ -827,6 +845,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial",),
+    "complex": ("complex_plane",),
     "plot": ("plot",),
     "relativity": ("spacetime_kinematics",),
     "numeric": ("evaluate_numeric",),
@@ -853,6 +872,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
     "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
+    "complex": "complex plane|\\bcontour (?:integra|of integration)|\\bclosed contour|\\bresidues?\\b|residue theorem|keyhole|bromwich|hankel contour|branch cuts?|winding numbers?|domain colou?ring|cauchy'?s? (?:residue|integral)|\\bessential singularit|\\bpoles? (?:and|or) zeros",
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
