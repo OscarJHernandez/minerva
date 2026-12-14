@@ -142,6 +142,26 @@ def test_the_model_is_told_the_point_with_every_digit_it_sent(ctx: ToolContext) 
         assert f"f(0.5+{digits}i) evaluated numerically" in out.for_model
 
 
+def test_the_model_is_told_an_integral_to_twelve_digits(ctx: ToolContext) -> None:
+    """Live QA: the model was told -5.89079i and derived zeta'(2) = -0.93754835 (true -0.93754825...)."""
+    out = execute(
+        "complex_plane",
+        {
+            "action": "integrate",
+            "expression": "zeta(z)/(z-2)^2",
+            "contour": {"kind": "circle", "center": "2", "radius": "0.5"},
+        },
+        with_messages(ctx, "integrate zeta(z)/(z-2)^2 around |z-2| = 0.5"),
+    )
+    assert out.status == "ok", out.for_model
+    told = re.search(r"integral by quadrature: 0-(\d\.\d+)i", out.for_model)
+    assert told is not None, out.for_model
+    assert len(told.group(1).replace(".", "")) == 12
+    zeta_prime_2 = -0.93754825431584375
+    assert -float(told.group(1)) / (2 * 3.141592653589793) == pytest.approx(zeta_prime_2, rel=1e-11)
+    assert "5.89079i" not in out.for_model  # wrong twin: the old 6-digit text
+
+
 def test_other_tools_refuse_zeta_instead_of_reading_a_product(ctx: ToolContext) -> None:
     """Live QA: differentiate answered "zeta" for \\zeta(z) (the letter times z); now a refusal that names the tool."""
     out = execute("differentiate", {"latex": "\\zeta(z)", "variables": [{"name": "z"}]}, ctx)

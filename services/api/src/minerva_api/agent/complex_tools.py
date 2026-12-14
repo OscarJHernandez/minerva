@@ -362,9 +362,11 @@ def _g(x: float) -> str:
 
 
 def _c(re: float, im: float) -> str:
-    """A complex value for the model: a component that is round-off (below 1e-25 of the value) is 0."""
+    """A complex value for the model, to 12 significant digits (as the card's residue decimals), so a number
+    derived from it (zeta'(2) = integral / 2 pi i) is not limited to 6; a component that is round-off (below
+    1e-25 of the value) is 0."""
     re, im = tidy(re, im)
-    return f"{_g(re)}{'+' if im >= 0 else '-'}{_g(abs(im))}i"
+    return f"{re:.12g}{'+' if im >= 0 else '-'}{abs(im):.12g}i"
 
 
 _PAIR_TEXT = re.compile(r"^\((.+)\) \+ \((.+)\)\*I$")
