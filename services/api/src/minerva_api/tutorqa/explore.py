@@ -524,6 +524,9 @@ async def run_scenario(
     except Exception as exc:
         session.end_reason, session.note = "minerva_error", f"could not start: {type(exc).__name__}"
         return session
+    # The label can name the deployed model only once the backend has signed in (`HttpMinerva._sign_in`); read
+    # before `start`, sessions run in parallel were split between "deployed" and "deployed:<model>".
+    session.backend = minerva.label
     for index in range(len(scenario.script)):
         try:
             said = await student.next_message(scenario, index, session.dialogue())

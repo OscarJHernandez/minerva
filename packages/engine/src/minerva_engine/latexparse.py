@@ -169,6 +169,33 @@ _NAME_COMMANDS = frozenset(
 _STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
 
 
+# Operators that make a subscript compute an index (`a_{m+n}`, `x_{i-1}`, `a_{2*m}`, `a_{n/2}`).
+_INDEX_OPERATORS = frozenset({"+", "-", "*", "/"})
+
+
+def _index_expression_error() -> ParseError:
+    return ParseError(
+        "a subscript that computes an index (such as a_{m+n} or a_{n-1}) is a term of a sequence, not a symbol: "
+        "read as one name it would be unrelated to a_{m}, so it is not read. A linear recurrence in one index "
+        "is the job of `solve_recurrence`; an equation between terms of an unknown sequence at several computed "
+        "indices (a functional equation) cannot be checked by sampling numbers",
+        code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
+        suggestions=["solve_recurrence"],
+    )
+
+
+def _argument_list_error() -> ParseError:
+    return ParseError(
+        "a comma inside parentheses is not read: a letter before `(` is a product, not a function call, and "
+        "Minerva never guesses which function is meant. Write the Beta function as \\operatorname{B}(a, b) and "
+        "the binomial coefficient as \\binom{n}{k}; any other function of several arguments must be one the tool "
+        "lets you declare, or written out",
+        code=InputCode.ARGUMENT_LIST_NOT_READ,
+        suggestions=["\\operatorname{B}(a, b)", "\\binom{n}{k}"],
+        recoverable=True,
+    )
+
+
 def _density_form_error() -> ParseError:
     return ParseError(
         "a density applied to arguments is read only as the Gaussian N(x | \\mu, \\sigma^2) "
@@ -461,6 +488,8 @@ class _Parser:
             if tok.text == "(":
                 self.advance()
                 value = self.expr()
+                if self.cur.kind == "op" and self.cur.text == ",":
+                    raise _argument_list_error()
                 self.expect_op(")")
                 return value
             if tok.text == "{":
@@ -631,6 +660,8 @@ class _Parser:
                     parts.append(tok.text)
                 elif tok.kind == "cmd" and tok.text in _GREEK:
                     parts.append(_GREEK_NAME.get(tok.text, tok.text))
+                elif tok.kind == "op" and tok.text in _INDEX_OPERATORS:
+                    raise _index_expression_error()
                 else:
                     raise ParseError("unsupported subscript")
             if not parts:
@@ -871,9 +902,14 @@ class _Parser:
             return self._moment("E")
         if name == "int":
             raise ParseError(
-                "an integral (\\int) is read only by the tools that take an integral as their input "
-                "(`integrate` for an explicit integrand, `variation` for a functional of an unknown "
-                "function), not inside this operation"
+                "an integral sign (\\int) is not read inside a formula. To integrate, call `integrate` with the "
+                "integrand alone in `latex` (no \\int and no dx; a constant factor in front may stay in the "
+                "integrand) and the variable and the bounds as its `variable`, `lower` and `upper` arguments; a "
+                "functional of an unknown function is the job of `variation`",
+                code=InputCode.INTEGRAL_SIGN_NOT_READ_HERE,
+                symbols=["\\int"],
+                suggestions=["integrate(latex=<integrand>, variable, lower, upper)"],
+                recoverable=True,
             )
         if name in {"sum", "prod"}:
             raise ParseError(

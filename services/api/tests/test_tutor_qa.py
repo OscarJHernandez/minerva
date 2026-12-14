@@ -829,6 +829,29 @@ def test_run_session_max_turns_and_last_flag() -> None:
     assert student.lasts == [False, False, True]
 
 
+def test_sessions_started_together_carry_the_label_known_after_sign_in() -> None:
+    """Regression: with --parallel the first sessions read the label before the backend had signed in and were
+    reported as "deployed", the later ones as "deployed:<model>": one model split over two rows of the report."""
+
+    class SigningIn(FakeBackend):
+        label = "deployed"
+
+        async def start(self) -> str:
+            await asyncio.sleep(0)
+            self.label = "deployed:m1"
+            return "c1"
+
+    async def go() -> list[str]:
+        backend = SigningIn()
+        runs = [
+            session.run_session(text_problem(f"file:t-{i}"), EndlessStudent(), backend, max_turns=1)
+            for i in range(3)
+        ]
+        return [s.backend for s in await asyncio.gather(*runs)]
+
+    assert asyncio.run(go()) == ["deployed:m1"] * 3
+
+
 def test_run_session_gave_up() -> None:
     class Quitter(EndlessStudent):
         async def next_message(self, problem: Problem, dialogue: Any, last: bool) -> StudentTurn:

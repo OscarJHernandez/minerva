@@ -212,7 +212,7 @@ def test_a_prime_is_said_to_be_derivative_notation_read_elsewhere() -> None:
 def test_an_evaluation_bar_and_an_integral_are_named() -> None:
     with pytest.raises(ParseError, match="evaluation bar"):
         parse_latex(r"\left. x^2 \right|_{x=1}")
-    with pytest.raises(ParseError, match=r"integral \(\\int\) is read only by"):
+    with pytest.raises(ParseError, match=r"integral sign \(\\int\) is not read inside a formula"):
         parse_latex(r"\int_0^1 x \, dx")
 
 

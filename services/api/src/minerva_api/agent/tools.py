@@ -5468,6 +5468,16 @@ def _inequality_followup(arguments: dict[str, Any]) -> dict[str, Any] | None:
     return {"tool": "check_inequality", "arguments": suggested}
 
 
+# `\\frac{d}{dx}`, `\\frac{d f}{d x}`, `\\frac{\\partial}{\\partial x}`: an equation with a derivative operator in it.
+_LEIBNIZ_OPERATOR = re.compile(
+    r"\\[dt]?frac\s*\{\s*(?:\\mathrm\{d\}|\\partial|d)[^{}]*\}\s*\{\s*(?:\\mathrm\{d\}|\\partial|d)"
+)
+# Tools whose `latex` is one expression: an equation `E = ...` sent there is the model's slip, never rewritten.
+_EXPRESSION_ONLY_TOOLS = frozenset({"differentiate", "integrate", "series", "simplify"})
+# A bare name on the left of `=`: a letter or a Greek command, with an optional simple subscript.
+_BARE_NAME = re.compile(r"(?:[A-Za-z]|\\[A-Za-z]+)(?:_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9]))?")
+
+
 def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> list[str]:
     """What to send instead when a tool that reads one expression was given an equation, or a notation it does not
     read. Text for the model only; nothing is reinterpreted and nothing is run."""
@@ -5527,6 +5537,20 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
                 "hint: `\\mid` (a conditional probability, a divisibility sign) is not read by check_identity; "
                 "Minerva has no probability-of-events notation."
             )
+        if output.status == "unsupported" and _LEIBNIZ_OPERATOR.search(latex):
+            hints.append(
+                "hint: to check a claimed derivative, call `differentiate` on the function itself (its result is "
+                "verified); then, if a comparison is still needed, call check_identity on `<that result> = <the "
+                "claimed derivative>` with no derivative notation. Do not state the derivative as checked before "
+                "a tool result shows it."
+            )
+    if name in _EXPRESSION_ONLY_TOOLS and output.status == "parse_error" and isinstance(latex, str):
+        parts = split_equation(latex)
+        if parts is not None and _BARE_NAME.fullmatch(parts[0].strip()):
+            hints.append(
+                f"hint: {name} takes ONE expression, not an equation `name = ...`: send only the right side "
+                "(the name on the left, a reserved one such as E included, is then not part of the input)."
+            )
     return hints
 
 
@@ -5559,6 +5583,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
             "bounds and `parameter` (Leibniz rule); an integral over an unknown function is a "
             "functional, and `variation` gives its Euler-Lagrange equation. Do not carry out the "
             "differentiation yourself."
+        )
+    if name == "integrate" and str(arguments.get("variable", "")).strip() in ("\\pi", "pi", "\\Pi"):
+        hints.append(
+            "hint: `\\pi` is the constant 3.14159..., never a variable of integration. Name the variable "
+            "with another letter (for a probability, `p`) in `variable` and in the integrand, and say so to the user."
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(
