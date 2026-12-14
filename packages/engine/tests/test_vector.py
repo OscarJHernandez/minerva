@@ -621,3 +621,21 @@ def test_plain_text_functions_in_latex_get_the_latex_spelling() -> None:
     assert result.undeclared in (None, [])
     ok = run(r"\nabla (r^2 \cos(\theta))", "spherical")
     assert ok.status is Status.OK
+
+
+def test_a_negative_component_is_printed_with_a_minus_not_plus_minus() -> None:
+    """QA after PR 311: the spherical gradient printed `+ - r \\sin(\\theta)`, so a reply restating it as
+    `- r \\sin\\theta` was not matched to the tool's result."""
+    engine = Engine(budget_limits())
+    result = engine.vector_calculus(
+        VectorInput(
+            action="evaluate",
+            coordinates="spherical",
+            expression=r"\nabla (r^2 \cos(\theta))",
+            format="latex",
+        )
+    )
+    assert result.status.value == "ok"
+    assert result.result_latex is not None
+    assert "+ -" not in result.result_latex
+    assert r"\,\hat{r} - r \sin" in result.result_latex
