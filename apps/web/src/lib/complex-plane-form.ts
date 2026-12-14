@@ -76,9 +76,14 @@ export function buildBase(f: ComplexForm): Built<Omit<ComplexPlaneArgs, "action"
   ] as const) {
     if (text.trim() === "") continue;
     const v = Number(text);
-    if (!Number.isFinite(v))
-      return { ok: false, error: `The ${key} cut angle must be a number of radians.` };
-    cuts[key] = v;
+    // a plain number goes as one; an exact angle such as 2*pi or -pi/2 goes as text for the engine to read
+    if (Number.isFinite(v)) cuts[key] = v;
+    else if (/^[-+*/().\s0-9a-z]+$/i.test(text.trim())) cuts[key] = text.trim();
+    else
+      return {
+        ok: false,
+        error: `The ${key} cut angle must be a number of radians, such as 3.14 or 2*pi.`,
+      };
   }
   return {
     ok: true,

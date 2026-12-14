@@ -120,7 +120,7 @@ def _need(spec: ContourSpec, *names: str) -> None:
         raise Refusal(
             Status.PARSE_ERROR,
             "contour_invalid",
-            f"a {spec.kind} contour needs {', '.join(missing)} (the numbers are yours to give)",
+            f"{'an' if spec.kind[0] in 'aeiou' else 'a'} {spec.kind} contour needs {', '.join(missing)} (the numbers are yours to give)",
         )
 
 

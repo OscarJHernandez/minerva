@@ -73,15 +73,22 @@ export function ComplexExplorer({
   const fresh = contourAnswer !== null && contourAnswer.key === currentKey;
   const answer = fresh ? contourAnswer!.result : null;
 
-  const points: ComplexPoint[] = useMemo(
-    () => (answer?.points && answer.points.length > 0 ? answer.points : (picture?.points ?? [])),
-    [answer, picture],
-  );
+  // The answer's own points first (its winding numbers index them), then the picture's other marked points, so a
+  // marker the integral did not need (a pole outside the contour) does not vanish from the figure.
+  const points: ComplexPoint[] = useMemo(() => {
+    const own = answer?.points ?? [];
+    const drawn = picture?.points ?? [];
+    if (own.length === 0) return drawn;
+    const near = (a: ComplexPoint, b: ComplexPoint) =>
+      Math.hypot(a.re - b.re, a.im - b.im) <= 1e-9 * Math.max(1, Math.hypot(a.re, a.im));
+    return [...own, ...drawn.filter((p) => !own.some((q) => near(p, q)))];
+  }, [answer, picture]);
 
   const winding: FigureWinding[] = useMemo(() => {
     if (answer?.winding && answer.winding.length > 0) {
       const byIndex = new Map(answer.winding.map((w) => [w.point_index, w.n]));
-      return points.map((_, k) => ({ point_index: k, n: byIndex.get(k) ?? 0 }));
+      const own = answer.points?.length || points.length;
+      return points.slice(0, own).map((_, k) => ({ point_index: k, n: byIndex.get(k) ?? 0 }));
     }
     const pv = editor.figure.previewPath;
     return pv && editor.spec && points.length > 0

@@ -97,7 +97,7 @@ export interface ComplexPlaneArgs {
   parameters?: Record<string, string>;
   window?: PlaneWindow;
   resolution?: number;
-  branch_cuts?: { log?: number; sqrt?: number; pow?: number };
+  branch_cuts?: { log?: number | string; sqrt?: number | string; pow?: number | string };
   contour?: ContourSpec;
   point?: Pt;
   laurent_order?: number;

@@ -218,6 +218,11 @@ describe("ComplexExplorer: the result", () => {
     expect(screen.getByTestId("agree")).toHaveTextContent(/sum of residues/);
   });
 
+  it("keeps the picture's other markers when the integral names only the pole it needed", async () => {
+    await integrate({ ...INTEGRATE, points: [PICTURE.points![0]!] });
+    expect(screen.getAllByTestId("point-marker")).toHaveLength(2);
+  });
+
   it("does not claim a residue route for a numerical estimate, and writes round-off as 0", async () => {
     await integrate({
       ...INTEGRATE,
