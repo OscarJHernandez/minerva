@@ -107,6 +107,11 @@ class InputCode(StrEnum):
     PRIME_NOTATION = "prime_notation"
     DERIVATIVE_NOTATION_NOT_READ = "derivative_notation_not_read"
     BOUND_INDEX_DECLARED = "bound_index_declared"
+    # A subscript that is an expression (`a_{n+1}`: a sequence term, not a symbol name) and an undeclared name
+    # applied to several comma-separated arguments (`B(\\alpha, \\beta)`): neither is read as a symbol or guessed to
+    # be a named function; the diagnostic names the tool or the spelling that is read.
+    SUBSCRIPT_EXPRESSION = "subscript_expression"
+    MULTI_ARGUMENT_CALL = "multi_argument_call"
     # Finite sums read with explicit instances (`indexed/`): a sum with no first and last index, a named density
     # (`N(x|mu, s^2)`) written in a form that is not the Gaussian density, and a sample mean `\\bar{x}` that was
     # declared but has no single sum range to be the mean over. Nothing is guessed in any of them.

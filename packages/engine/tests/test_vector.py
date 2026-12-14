@@ -587,3 +587,26 @@ def test_component_names_still_clash_with_coordinates_and_other_fields() -> None
     # without explicit components a component name that is a constant is still a clash
     clash = run("1", "cartesian", [FieldDecl(name="k", kind="vector")], constants=["k_x"])
     assert clash.status is Status.PARSE_ERROR
+
+
+def test_a_component_name_of_an_abstract_vector_is_refused_with_the_way_out() -> None:
+    """`E_z` is not a name for a declared vector `E`: the refusal says what to write instead (never a guess)."""
+    e = FieldDecl(name="E", kind="vector")
+    refused = run(r"\nabla\cdot\mathbf{E} + E_z", "cartesian", [e])
+    assert refused.status is Status.PARSE_ERROR
+    assert (
+        "component of the declared vector E" in refused.message and "components" in refused.message
+    )
+    # declaring the same name beside E is refused too: E_z is already the z component name of E
+    clash = run(r"\nabla\cdot\mathbf{E} + E_z", "cartesian", [e, scalar("E_z", "z")])
+    assert clash.status is Status.PARSE_ERROR
+    other = run(r"\nabla E_z", "cartesian", [scalar("E_z", "z")])
+    assert other.status is Status.OK
+    # explicit components named like constants work (the documented way)
+    named = run(
+        r"\nabla\cdot\mathbf{E}",
+        "cartesian",
+        [vector("E", "E_x", "E_y", "E_z")],
+        constants=["E_x", "E_y", "E_z"],
+    )
+    assert named.status is Status.OK

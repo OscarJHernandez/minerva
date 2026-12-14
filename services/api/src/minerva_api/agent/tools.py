@@ -1254,7 +1254,7 @@ class UnitsCheckArgs(BaseModel):
     equation: str = Field(
         max_length=MAX_INPUT,
         description="An equation in LaTeX, e.g. F = m a. Symbol names must match `quantities` "
-        "(Greek letters by name: \\theta is `theta`). E is reserved: rename it (W, E_n).",
+        "(Greek letters by name: \\theta is `theta`). A bare E is an ordinary symbol here (an energy).",
     )
     quantities: list[QuantitySpec] = Field(
         min_length=1,
@@ -5547,10 +5547,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: E, I, pi and oo are reserved names. If a name denotes a user-defined quantity, "
-            "use a distinct name consistently in the expression and declarations. In LaTeX use "
-            "`E_{n}` or `I_{k}` with assumption keys `E_n` or `I_k`; plain `En` or `Ik` in "
-            "LaTeX is a product of letters. In text syntax, `En` and `Ik` are single names."
+            "hint: in text syntax E, I, pi and oo are reserved names. If a name denotes a user-defined "
+            "quantity, use a distinct name consistently in the expression and declarations: `En` or "
+            "`Ik` are single names in text syntax. (In LaTeX a bare E or I is an ordinary symbol and "
+            "plain `En` or `Ik` is a product of letters; use `E_{n}` or `I_{k}` with assumption keys "
+            "`E_n` or `I_k`.)"
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
