@@ -202,6 +202,13 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
   once for the same text. Dragging a handle on the picture rewrites the contour line (numbers rounded to four
   decimals); `polygon` alone starts a polygon, each click on the picture appends a corner to that line, a click
   on the first corner (or a freehand stroke that returns to it) appends `closed`.
+- The same text works in the main chat (`agent/complex_text.py` reads the grammar in Python, rule `complex_plane_text` in
+  `agent/routing.py`). A message that is entirely statements of the grammar (multi-line or `;`-separated) runs the
+  engine before the model replies: the card appears first and the model explains it. The rule needs every statement to
+  read with every number it needs (prose, a typo'd keyword, a circle without a radius or a window without `f` leave the
+  message to the model) and a verb or the `window` line to ask for the operation. One call is made, integrate >
+  residue > winding > picture; the other statements stay in the message for the model. Every value is the user's own
+  text, so the card carries no "assumed by the assistant" label.
 - The chat card (`components/chat/complex-plane-card.tsx`) shows the picture, markers and sentences only: no
   controls, no form and no editing. The window, contour or numbers the assistant chose are labelled as such.
   Works at phone width, light and dark.

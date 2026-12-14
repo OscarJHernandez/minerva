@@ -185,7 +185,8 @@ def values_in(messages: Sequence[str]) -> list[complex]:
     as one, and the centres of `|z - a| = r`. A lone `I` that is a pronoun ("I want") is not the unit."""
     found: list[complex] = []
     for message in messages:
-        text = normalise(message)
+        # a range `-3..3.5` is two numbers: without the spaces `..3.5` would read as `.3` and `.5`
+        text = normalise(message).replace("..", " .. ")
         for m in _NOT_A_UNIT.finditer(text):
             text = (
                 text[: m.start()] + "w" + text[m.start() + 1 :]
