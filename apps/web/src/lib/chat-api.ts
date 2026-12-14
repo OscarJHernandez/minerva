@@ -3,7 +3,6 @@ import type { ApproximationToolArgs } from "./approximation-types";
 import type { OdeAnalyzeInput, OdeInput, OdeNumericInput, OdeSolveInput } from "./ode-types";
 import type { StatAnswers, StatToolArgs } from "./statmech-types";
 import type { DistributionAnswer, GeometryRequest } from "./types";
-import type { ComplexPlaneArgs } from "./complex-plane-types";
 import type { PlotToolArgs } from "./plot-types";
 import type { VariationRequest } from "./variation-types";
 import type {
@@ -89,12 +88,6 @@ export const chatApi = {
   /** Draws curves with the window and numbers the user typed (or a statistics card's family); no model. */
   plotDirectly: (id: string, request: PlotToolArgs) =>
     json<StoredMessage>(`/v1/chat/conversations/${id}/tools/plot`, {
-      method: "POST",
-      body: JSON.stringify(request),
-    }),
-  /** Asks about a contour the user drew or dragged, or a point they picked, on a complex-plane card (no model). */
-  complexPlaneDirectly: (id: string, request: ComplexPlaneArgs) =>
-    json<StoredMessage>(`/v1/chat/conversations/${id}/tools/complex_plane`, {
       method: "POST",
       body: JSON.stringify(request),
     }),

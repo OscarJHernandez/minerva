@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import type { ApproximationToolArgs } from "@/lib/approximation-types";
-import type { ComplexPlaneArgs, ComplexPlaneResult } from "@/lib/complex-plane-types";
 import type { PlotToolArgs } from "@/lib/plot-types";
 import { chatApi, sendMessage } from "@/lib/chat-api";
 import { buildDebugReport, buildTurnReport, type LastError } from "@/lib/debug-report";
@@ -713,28 +712,6 @@ export function ChatApp({
     [activeId, refreshList, router],
   );
 
-  /** The complex-plane card's contour and point checks: no model; the answer is shown and returned. */
-  const runComplexPlane = useCallback(
-    async (request: ComplexPlaneArgs): Promise<ComplexPlaneResult | null> => {
-      if (!activeId) throw new ApiError(400, "Open a conversation first.");
-      const generation = viewGeneration.current;
-      try {
-        const message = await chatApi.complexPlaneDirectly(activeId, request);
-        if (generation === viewGeneration.current && activeIdRef.current === activeId)
-          setMessages((m) => [...m, message]);
-        await refreshList();
-        for (const block of message.content.blocks ?? []) {
-          if (block.card?.type === "complex_plane") return block.card.data.result;
-        }
-        return null;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) router.push("/login");
-        throw e;
-      }
-    },
-    [activeId, refreshList, router],
-  );
-
   const busy = pending !== null;
   const lastUserIndex = messages.map((m) => m.role).lastIndexOf("user");
 
@@ -836,7 +813,6 @@ export function ChatApp({
           variation: runVariation,
           approximation: runApproximation,
           plot: runPlot,
-          complexPlane: runComplexPlane,
           statmech: runStatMech,
         }}
       >

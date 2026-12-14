@@ -1,15 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ApiError } from "@/lib/api";
-import { framingWindow, readRequest } from "@/lib/complex-plane";
-import { baseOf } from "@/lib/complex-plane-form";
+import { useMemo } from "react";
+import { formatComplex, framingWindow, readRequest } from "@/lib/complex-plane";
 import type { MvnProvenance } from "@/lib/chat-types";
 import type { ComplexPlaneArgs, ComplexPlaneResult, PlaneWindow } from "@/lib/complex-plane-types";
-import { ComplexExplorer, type ExplorerRun } from "../complex/complex-explorer";
+import { ComplexExplorer } from "../complex/complex-explorer";
 import { ComplexRefusal, ComplexResults } from "../complex/complex-results";
 import { StatusPill } from "../result-panel";
-import { useMotionRunner } from "./motion-runner";
 
 /**
  * The window of a card: the one the user gave, else the one the engine's grid covers, else (a contour or an
@@ -30,9 +27,9 @@ function windowOf(
 
 /**
  * A complex-plane picture in a conversation: the domain colouring the engine sampled, the singular points
- * and zeros it confirmed, and a contour to drag, draw and check. What the user drags or draws is theirs:
- * each check goes to the engine without the model, and its answer replaces the one on the card. The picture
- * is samples, never a proof.
+ * and zeros it confirmed, and the contour's answer written as sentences. The card has no controls: to change
+ * anything, say so in the conversation, or write the same statements in the workbench. The picture is
+ * samples, never a proof.
  */
 export function ComplexPlaneCard({
   result,
@@ -47,35 +44,14 @@ export function ComplexPlaneCard({
   headingId?: string;
 }) {
   const request = useMemo(() => readRequest(stored), [stored]);
-  const run = useMotionRunner()?.complexPlane;
-  const [picture, setPicture] = useState<ComplexPlaneResult | null>(result.grid ? result : null);
-  const initialAnalysis = result.grid || (result.status !== "ok" && !result.action) ? null : result;
-  const [analysis, setAnalysis] = useState<ComplexPlaneResult | null>(initialAnalysis);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const picture = result.grid ? result : null;
+  const analysis = result.grid || (result.status !== "ok" && !result.action) ? null : result;
   const chosen = useMemo(() => windowOf(request, picture ?? result), [request, picture, result]);
   const win = chosen?.window ?? null;
   const framed = chosen?.framed ?? false;
   const label = provenance && provenance.who !== "user" ? provenance.label : null;
 
-  async function onRun(r: ExplorerRun): Promise<ComplexPlaneResult | null> {
-    if (!run || !request) return null;
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await run({ ...baseOf(request), ...r });
-      if (next?.grid) setPicture(next);
-      else if (next) setAnalysis(next);
-      return next;
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "The request could not be run.");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const shown = picture ?? result;
+  const shown = result;
   const pictureRefused =
     !picture && result.grid == null && result.action === "picture" && result.status !== "ok";
 
@@ -101,9 +77,7 @@ export function ComplexPlaneCard({
           {provenance && provenance.values.length > 0 && (
             <p className="mt-1 text-muted">Not written by you: {provenance.values.join(", ")}</p>
           )}
-          <p className="mt-1 text-muted">
-            The result holds for these values. Confirm or change them.
-          </p>
+          <p className="mt-1 text-muted">The result holds for these values only.</p>
         </div>
       )}
       {request?.expression && (
@@ -122,12 +96,18 @@ export function ComplexPlaneCard({
           <ComplexExplorer
             window={win}
             picture={picture}
-            initialAnalysis={initialAnalysis}
-            initialContour={request?.contour ?? null}
-            busy={busy}
-            error={error}
-            canRun={Boolean(run && request)}
-            onRun={onRun}
+            contour={request?.contour ?? null}
+            answer={analysis && analysis.action !== "residue" ? analysis : null}
+            residues={
+              analysis?.action === "residue" && request?.point
+                ? [
+                    {
+                      label: `at ${formatComplex(request.point[0], request.point[1], 4)}`,
+                      result: analysis,
+                    },
+                  ]
+                : []
+            }
           />
           {framed && (
             <p className="mt-1 text-xs text-muted" data-testid="framed-note">
@@ -140,10 +120,7 @@ export function ComplexPlaneCard({
 
       {!win && !pictureRefused && (
         <div className="mt-3">
-          <ComplexResults
-            result={analysis ?? result}
-            points={picture?.points ?? result.points ?? []}
-          />
+          <ComplexResults result={analysis ?? result} points={result.points ?? []} />
           <p className="mt-2 text-xs text-muted">
             This answer has no window, so there is no picture. Ask for one with a region of your
             choice.

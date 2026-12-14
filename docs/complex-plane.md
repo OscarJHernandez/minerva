@@ -173,14 +173,38 @@ in a residue, a branch-cut crossing for `sqrt(z)` and `log(z)`. Acceptance value
 - `apps/web/src/components/complex/` : `domain-colouring.tsx` (draws the uint8 grid to a `<canvas>`, hue =
   phase, lightness from magnitude, undefined cells transparent; colours by HSL formula, no hard-coded theme
   colours for chrome), `complex-plane-figure.tsx` (canvas + SVG overlay: axes, ticks, points with markers by
-  kind, cuts dashed, contour path with arrows, winding numbers next to points), `contour-editor.tsx`
-  (preset picker with drag handles: centre, radius, indent eps, wedge angle, keyhole eps/gap; "Draw" mode:
-  click to add vertices, or press and drag to sketch freehand, simplified (Ramer-Douglas-Peucker) and sent
-  as a `polygon`; close the path; undo last point; clear). Live winding numbers in the browser from the
-  polyline (shown as "preview"); the engine's answer replaces them when it comes back.
-- Workbench mode `complex` (`components/workbench/complex-workbench.tsx`) and the chat card
-  (`components/chat/complex-plane-card.tsx`) both use the figure and the editor. Keyboard accessible, works
-  at phone width (pointer events), light and dark.
+  kind, cuts dashed, contour path with arrows, winding numbers next to points; the handles and the drawing
+  surface are the figure's own pointer interaction), `complex-explorer.tsx` (the figure and the engine's
+  answers as sentences; no controls). Live winding numbers in the browser from the polyline (shown as
+  "preview"); the engine's answer replaces them when it comes back.
+- Workbench mode `complex` (`components/workbench/complex-workbench.tsx`) is one text box and the picture: no
+  buttons, selects or checkboxes. The text is the single source of truth (`lib/complex-plane-text.ts` reads it,
+  plans the requests and writes contour lines back). One statement per line, or separated by `;`, `#` starts a
+  comment:
+
+  ```
+  f = 1/(z^2+1)             the function (text syntax; a backslash makes it LaTeX)
+  a = 2                     the value of another symbol
+  window -3..3, -3..3       real range, imaginary range (the user's; never defaulted)
+  resolution 160            optional, 32 to 320 (160 when not written)
+  cut pow 2*pi              branch cut direction in radians, for log, sqrt or pow
+  contour |z - i| = 1       circle; also arc, rectangle, polygon, semicircle, indented, keyhole, wedge,
+                            dogbone, bromwich, hankel and z(t) = ... for t in lo..hi (see the page's list)
+  integrate | winding       ask the engine about the contour
+  residue at i terms 3      residue at a point, optional Laurent terms 0 to 6
+  levels                    level lines of |f|
+  ```
+
+  Numbers are numbers, `pi`, `i` and `+ - * /` (`2*pi`, `1+2i`). A statement with a number missing is reported in
+  a sentence that names it ("contour circle needs a radius: write |z - c| = r"), an unreadable line in a sentence
+  naming the line. The text is read after a pause and the engine is asked after another (about half a second
+  each); Ctrl or Cmd + Enter does both at once and asks again for a request that failed. A request is sent only
+  once for the same text. Dragging a handle on the picture rewrites the contour line (numbers rounded to four
+  decimals); `polygon` alone starts a polygon, each click on the picture appends a corner to that line, a click
+  on the first corner (or a freehand stroke that returns to it) appends `closed`.
+- The chat card (`components/chat/complex-plane-card.tsx`) shows the picture, markers and sentences only: no
+  controls, no form and no editing. The window, contour or numbers the assistant chose are labelled as such.
+  Works at phone width, light and dark.
 
 ## Branched functions and the residue route
 
@@ -190,6 +214,9 @@ inside apart from poles (the keyhole case). Otherwise the result is a numerical 
 labelled as such, and the note names the cut that meets the inside.
 
 ## Screenshots (live model)
+
+The images below were taken before the interface became a text box and a picture; they show the earlier
+controls (preset picker, buttons). The engine answers they show are unchanged.
 
 Taken on 2026-12-14 from this branch (retaken after the round-2 fixes) running locally against the deployed chat model (`qwen4:35b-a3b`, thinking
 on, the production context and reply budget), with simulated graduate students asking the questions. Dark theme at

@@ -1,7 +1,6 @@
 "use client";
 
 import { Math as Tex } from "@minerva/ui/math";
-import { CopyMath } from "@/components/copyable-math";
 import { StatusPill } from "@/components/result-panel";
 import { complexLatex, formatComplex, formatNumber } from "@/lib/complex-plane";
 import type { ComplexPlaneResult, ComplexPoint } from "@/lib/complex-plane-types";
@@ -127,7 +126,7 @@ export function ComplexResults({
       {result.action === "integrate" && result.status === "ok" && value && (
         <div data-testid="result-latex" className="space-y-1">
           <h4 className="text-sm font-medium">Value</h4>
-          <CopyMath latex={`\\oint f\\,dz = ${value}`} display />
+          <Tex latex={`\\oint f\\,dz = ${value}`} display />
         </div>
       )}
 
@@ -196,7 +195,7 @@ export function ComplexResults({
                 : `A pole of order ${result.order}.`}
           </p>
           {result.residue_latex && (
-            <CopyMath latex={`\\operatorname{Res} f = ${result.residue_latex}`} display />
+            <Tex latex={`\\operatorname{Res} f = ${result.residue_latex}`} display />
           )}
           {result.residue_re != null && result.residue_im != null && (
             <p className="font-mono">{formatComplex(result.residue_re, result.residue_im, 10)}</p>

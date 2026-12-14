@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComplexPlaneArgs, ComplexPlaneResult } from "@/lib/complex-plane-types";
-import { INTEGRATE, PICTURE } from "../complex/__fixtures__/complex-fixtures";
-import { ComplexWorkbench } from "./complex-workbench";
+import { INTEGRATE, PICTURE, RESIDUE } from "../complex/__fixtures__/complex-fixtures";
+import { ApiError } from "@/lib/api";
+import { ASK_DELAY_MS, ComplexWorkbench, READ_DELAY_MS } from "./complex-workbench";
 
 const complexPlane = vi.fn<(r: ComplexPlaneArgs) => Promise<ComplexPlaneResult>>();
 vi.mock("@/lib/api", async () => {
@@ -11,68 +11,113 @@ vi.mock("@/lib/api", async () => {
   return { ...actual, api: { complexPlane: (r: ComplexPlaneArgs) => complexPlane(r) } };
 });
 
-beforeEach(() => {
-  complexPlane.mockReset();
-  complexPlane.mockResolvedValue(PICTURE);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+const clientOf = (re: number, im: number) => ({
+  clientX: 62 + ((re + 3) / 6) * 600,
+  clientY: 10 + ((3 - im) / 6) * 600,
 });
 
+beforeEach(() => {
+  complexPlane.mockReset();
+  complexPlane.mockImplementation(async (r) =>
+    r.action === "integrate" ? INTEGRATE : r.action === "residue" ? RESIDUE : PICTURE,
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
+afterEach(() => vi.useRealTimers());
+
+const box = () => screen.getByLabelText("Complex plane statements") as HTMLTextAreaElement;
+const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
+const runNow = () => fireEvent.keyDown(box(), { key: "Enter", ctrlKey: true });
+const BASE = "f = 1/(z^2+1)\nwindow -3..3, -3..3";
+
 describe("ComplexWorkbench", () => {
-  it("asks for the region and does not choose a window; the suggestion is one the user presses", async () => {
+  it("is one text box and the picture: no button, select, checkbox, switch or radio", async () => {
+    render(<ComplexWorkbench />);
+    const check = () => {
+      for (const role of ["button", "combobox", "checkbox", "switch", "radio"]) {
+        expect(screen.queryAllByRole(role), role).toEqual([]);
+      }
+      expect(document.querySelectorAll("button, select, input")).toHaveLength(0);
+    };
+    check();
+    type(`${BASE}\ncontour |z - i| = 1\nintegrate\nresidue at i terms 3`);
+    runNow();
+    await screen.findByTestId("quadrature");
+    await screen.findByTestId("residue-answer");
+    check();
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  });
+
+  it("asks for the function and the window in words and does not choose them", () => {
     render(<ComplexWorkbench />);
     expect(screen.getByTestId("empty-state")).toHaveTextContent(/does not pick one/);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/(z**2+1)");
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
-    expect(complexPlane).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/does not choose/);
-    expect(screen.getByLabelText("Re from")).toHaveValue("");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    expect(screen.getByLabelText("Re from")).toHaveValue("-3");
+    type("f = 1/z");
+    runNow();
+    expect(screen.getByTestId("complex-problems")).toHaveTextContent(/you choose the region/);
     expect(complexPlane).not.toHaveBeenCalled();
   });
 
-  it("posts the expression, window and resolution the user gave, then draws the picture and the editor", async () => {
+  it("posts the picture request the text describes, and draws the picture", async () => {
     render(<ComplexWorkbench />);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/(z**2+1)");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
+    type(`${BASE}\na = 2\nresolution 96`);
+    runNow();
     await waitFor(() => expect(complexPlane).toHaveBeenCalledOnce());
     expect(complexPlane.mock.calls[0]![0]).toEqual({
       action: "picture",
-      expression: "1/(z**2+1)",
+      expression: "1/(z^2+1)",
       variable: "z",
       format: "text",
+      parameters: { a: "2" },
       window: { re: [-3, 3], im: [-3, 3] },
-      resolution: 160,
+      resolution: 96,
     });
     expect(await screen.findByTestId("complex-figure")).toBeInTheDocument();
     expect(screen.getAllByTestId("point-marker")).toHaveLength(2);
-    expect(screen.getByTestId("contour-editor")).toBeInTheDocument();
   });
 
-  it("sends a contour and a residue request with the user's numbers and shows the answers", async () => {
+  it("reads after a pause and asks the engine after another, and not twice for the same text", async () => {
+    vi.useFakeTimers();
     render(<ComplexWorkbench />);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/(z**2+1)");
-    await userEvent.type(screen.getByLabelText("Values of other symbols (a=2, b=0.5)"), "a=2");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
-    await screen.findByTestId("contour-editor");
-    complexPlane.mockResolvedValue(INTEGRATE);
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Contour preset" }),
-      "circle",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Use this position" }));
-    await userEvent.click(screen.getByRole("button", { name: "Integrate ∮ f dz" }));
+    type(BASE);
+    expect(screen.getByTestId("empty-state")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(READ_DELAY_MS + 5);
+    });
+    expect(complexPlane).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ASK_DELAY_MS + 5);
+    });
+    expect(complexPlane).toHaveBeenCalledOnce();
+    runNow();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(complexPlane).toHaveBeenCalledOnce();
+  });
+
+  it("sends an integral with the contour's numbers and shows the answer as sentences", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\ncontour |z - i| = 1\nintegrate`);
+    runNow();
     await screen.findByTestId("quadrature");
-    const sent = complexPlane.mock.calls[1]![0];
+    const sent = complexPlane.mock.calls.map((c) => c[0]).find((a) => a.action === "integrate")!;
     expect(sent).toMatchObject({
-      action: "integrate",
-      expression: "1/(z**2+1)",
-      parameters: { a: "2" },
-      contour: { kind: "circle" },
+      expression: "1/(z^2+1)",
+      contour: { kind: "circle", center: [0, 1], radius: 1 },
     });
     expect(sent.window).toBeUndefined();
+    expect(screen.getByTestId("agree")).toHaveTextContent(/not a proof/);
+  });
+
+  it("names a missing radius and sends nothing about the contour", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\ncontour circle\nintegrate`);
+    runNow();
+    expect(screen.getByTestId("complex-problems")).toHaveTextContent(
+      "Line 3: contour circle needs a radius: write |z - c| = r",
+    );
+    await waitFor(() => expect(complexPlane).toHaveBeenCalledOnce());
+    expect(complexPlane.mock.calls[0]![0].action).toBe("picture");
   });
 
   it("shows a refusal with its reason and no picture", async () => {
@@ -82,42 +127,93 @@ describe("ComplexWorkbench", () => {
       reason: "window_missing",
     });
     render(<ComplexWorkbench />);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/z");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
+    type(BASE);
+    runNow();
     expect(await screen.findByTestId("refusal")).toHaveTextContent(/needs the region/);
     expect(screen.queryByTestId("complex-figure")).not.toBeInTheDocument();
   });
 
-  it("rejects parameters it cannot read and a resolution out of range", async () => {
+  it("shows a failed request in words and asks again on Ctrl+Enter", async () => {
+    complexPlane.mockRejectedValueOnce(new ApiError(502, "The engine is busy."));
     render(<ComplexWorkbench />);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "a/z");
-    await userEvent.type(screen.getByLabelText("Values of other symbols (a=2, b=0.5)"), "a is two");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/name=number/);
-    expect(complexPlane).not.toHaveBeenCalled();
+    type(BASE);
+    runNow();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The engine is busy.");
+    runNow();
+    expect(await screen.findByTestId("complex-figure")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("marks the picture stale when an input changes after drawing, and sends the current cut fields", async () => {
+  it("rewrites the contour line when a handle is dragged", async () => {
     render(<ComplexWorkbench />);
-    await userEvent.type(screen.getByLabelText("Function f(z)"), "1/(z**2+1)");
-    await userEvent.click(screen.getByRole("button", { name: /Use \[-3, 3\]/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
-    await screen.findByTestId("contour-editor");
-    expect(screen.queryByTestId("picture-stale")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("powers"), "0");
-    expect(screen.getByTestId("picture-stale")).toHaveTextContent(/Inputs changed/);
-    await userEvent.selectOptions(
-      screen.getByRole("combobox", { name: "Contour preset" }),
-      "circle",
+    type(`${BASE}\ncontour |z - i| = 1\nintegrate`);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const h = screen.getByRole("slider", { name: "Radius" });
+    fireEvent.pointerDown(h, { ...clientOf(1, 1), pointerId: 1 });
+    fireEvent.pointerMove(h, { ...clientOf(2, 1), pointerId: 1 });
+    fireEvent.pointerUp(h, { pointerId: 1 });
+    const lines = box().value.split("\n");
+    expect(lines[0]).toBe("f = 1/(z^2+1)");
+    expect(lines[3]).toBe("integrate");
+    const m = /^contour \|z - i\| = ([\d.]+)$/.exec(lines[2]!);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBeCloseTo(1.99, 1);
+  });
+
+  it("rewrites the centre when the centre handle is dragged", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\ncontour |z| = 1`);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const h = screen.getByRole("slider", { name: "Centre" });
+    fireEvent.pointerDown(h, { ...clientOf(0, 0), pointerId: 1 });
+    fireEvent.pointerMove(h, { ...clientOf(1, 1), pointerId: 1 });
+    fireEvent.pointerUp(h, { pointerId: 1 });
+    expect(box().value.split("\n")[2]).toMatch(
+      /^contour \|z - \(1\.0\d*\+1\.0\d*i\)\| = 1$|^contour \|z - \(1\+i\)\| = 1$/,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Use this position" }));
-    complexPlane.mockResolvedValue(INTEGRATE);
-    await userEvent.click(screen.getByRole("button", { name: "Integrate ∮ f dz" }));
+  });
+
+  it("draws a polygon by clicking: each click appends a corner to the polygon line, the first corner closes it", async () => {
+    render(<ComplexWorkbench />);
+    type(`${BASE}\npolygon`);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    const surface = screen.getByTestId("draw-surface");
+    const tap = (re: number, im: number) => {
+      fireEvent.pointerDown(surface, { ...clientOf(re, im), pointerId: 1 });
+      fireEvent.pointerUp(surface, { ...clientOf(re, im), pointerId: 1 });
+    };
+    tap(-1, -1);
+    tap(1, -1);
+    tap(0, 1.5);
+    const poly = box().value.split("\n")[2]!;
+    expect(poly).toMatch(/^polygon -1\.0\d*-1\.0\d*i, 1\.0\d*-1\.0\d*i, 1\.\d+i$|^polygon /);
+    expect(parseCorners(poly)).toBe(3);
+    tap(-1, -1); // back on the first corner
+    expect(box().value.split("\n")[2]).toMatch(/ closed$/);
+    expect(screen.queryByTestId("draw-surface")).not.toBeInTheDocument();
+  });
+
+  it("marks the picture stale while the text changes and a new one is drawn", async () => {
+    render(<ComplexWorkbench />);
+    type(BASE);
+    runNow();
+    await screen.findByTestId("complex-figure");
+    expect(screen.getByTestId("figure-wrap")).toHaveAttribute("data-stale", "false");
+    type("f = 1/(z^2+4)\nwindow -3..3, -3..3");
+    fireEvent.keyDown(box(), { key: "Enter", metaKey: true });
     await waitFor(() => expect(complexPlane).toHaveBeenCalledTimes(2));
-    expect(complexPlane.mock.calls[1]![0].branch_cuts).toEqual({ pow: 0 });
-    await userEvent.click(screen.getByRole("button", { name: "Draw picture" }));
-    await waitFor(() => expect(screen.queryByTestId("picture-stale")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByTestId("figure-wrap")).toHaveAttribute("data-stale", "false"),
+    );
   });
 });
+
+function parseCorners(line: string): number {
+  return line
+    .replace(/^polygon\s*/, "")
+    .replace(/\s*closed$/, "")
+    .split(",").length;
+}

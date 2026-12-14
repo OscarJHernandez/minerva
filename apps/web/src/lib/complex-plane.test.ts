@@ -373,18 +373,6 @@ describe("readRequest and framingWindow", () => {
   });
 });
 
-describe("branch cut angles in the form", () => {
-  it("sends a plain number as a number and an exact angle such as 2*pi as text", async () => {
-    const { buildBase, BLANK_COMPLEX_FORM } = await import("./complex-plane-form");
-    const form = { ...BLANK_COMPLEX_FORM, expression: "log(z)", cutLog: "2*pi", cutSqrt: "3.14" };
-    const built = buildBase(form);
-    expect(built.ok).toBe(true);
-    if (built.ok) expect(built.value.branch_cuts).toEqual({ log: "2*pi", sqrt: 3.14 });
-    const bad = buildBase({ ...form, cutLog: "2π;" });
-    expect(bad.ok).toBe(false);
-  });
-});
-
 describe("readRequest: points the model sent as one number", () => {
   it("reads a centre of 0 as the pair [0, 0] and drops a contour whose point is text", async () => {
     const { readRequest } = await import("./complex-plane");
