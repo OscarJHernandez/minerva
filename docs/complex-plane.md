@@ -173,3 +173,25 @@ For a closed contour and a function with branch cuts, the residue route also app
 the contour: the branch point and points sampled along each cut ray all have winding number 0, so f is holomorphic
 inside apart from poles (the keyhole case). Otherwise the result is a numerical estimate from two quadrature rules,
 labelled as such, and the note names the cut that meets the inside.
+
+## Screenshots (live model)
+
+Taken on 2026-12-14 from this branch running locally against the deployed chat model (`qwen4:35b-a3b`, thinking
+on, the production context and reply budget), with simulated graduate students asking the questions. Dark theme at
+1440 px unless noted.
+
+- Chat, the integral of `1/(z^2+1)` round `|z - i| = 1`: the value π from two agreeing routes, and the residue
+  `-i/2` with its small-circle check.
+  ![Chat card: contour integral round |z-i|=1](images/complex-plane/chat-circle-integral.png)
+- Chat, a keyhole contour for `z^(-1/2)/(1+z)` with the cut on the positive real axis (the student's branch): the
+  first call is refused (a branch named by the variable instead of `pow`), the retry gives 2π, with the note that
+  the cut lies outside the contour so the residue route applies.
+  ![Chat card: keyhole contour integral](images/complex-plane/chat-keyhole.png)
+- Chat, the residue of `e^z/z^3` at 0: a pole of order 3, residue 1/2 and the Laurent coefficients c₋₃, c₋₂, c₋₁.
+  ![Chat card: residue and Laurent coefficients](images/complex-plane/chat-residue.png)
+- The same card in the light theme at phone width (390 px).
+  ![Chat card: residue, light theme, phone width](images/complex-plane/chat-residue-phone-light.png)
+- Workbench, a contour drawn by hand round the pole at `i` of `1/(z^2+1)` (five clicks, closed), integrated: π.
+  ![Workbench: hand-drawn contour](images/complex-plane/workbench-hand-drawn.png)
+- Workbench, the keyhole preset with typed numbers on `z^(-1/2)/(1+z)` with the `pow` cut at angle 2π: 2π.
+  ![Workbench: keyhole preset](images/complex-plane/workbench-keyhole.png)
