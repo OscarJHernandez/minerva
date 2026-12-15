@@ -1605,6 +1605,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.logistic_regression(LogisticRegressionInput(**request))
     elif spec["op"] == "random_variable_transform":
         report = engine.random_variable_transform(TransformInput(**request))
+    elif spec["op"] == "green_function":
+        from minerva_engine import GreenFunctionInput
+
+        report = engine.green_function(GreenFunctionInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -2901,6 +2905,7 @@ def run_integral_transform(
             lower=spec.get("lower"),
             second=spec.get("second"),
             kind=spec.get("kind"),
+            convention=spec.get("convention"),
             assumptions=spec.get("assumptions", {}),
             candidate=spec.get("candidate"),
         )
@@ -2983,6 +2988,7 @@ RUNNERS = {
     "poisson_counts": run_poisson_counts,
     "random_variable_transform": run_field_tool,
     "lda_collapsed": run_lda,
+    "green_function": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,

@@ -238,3 +238,169 @@ def test_through_the_sandboxed_engine() -> None:
         IntegralTransformInput(action="fractional_integral", expression="1", order="1/2", lower="0")
     )
     assert r.status is Status.OK and r.result_latex == r"\frac{2 \sqrt{x}}{\sqrt{\pi}}"
+
+
+# --- Fourier transforms: the convention is the user's; closed forms written by hand --------------------------
+GAUSS = r"\exp(-x^2)"
+ODD = r"x\exp(-x^2)"
+F_UNITARY = r"\frac{1}{\sqrt{2}}\exp(-k^2/4)"
+F_NON_UNITARY = r"\sqrt{\pi}\exp(-k^2/4)"
+F_ORDINARY = r"\sqrt{\pi}\exp(-\pi^2 k^2)"
+
+
+def test_fourier_needs_a_convention_and_never_defaults_one() -> None:
+    for action in ("fourier", "inverse_fourier", "fourier_sine", "fourier_cosine"):
+        r = run(action=action, expression=GAUSS)
+        assert r.status is Status.CONDITIONS_NOT_SATISFIED and r.reason == "convention_missing"
+        assert r.result_latex is None and "no default" in r.message
+
+
+@pytest.mark.parametrize(
+    ("convention", "expected"),
+    [
+        ("unitary_angular", F_UNITARY),
+        ("non_unitary_angular", F_NON_UNITARY),
+        ("ordinary_frequency", F_ORDINARY),
+    ],
+)
+def test_the_gaussian_in_each_convention(convention: str, expected: str) -> None:
+    # the textbook values of the transform of exp(-x^2) in the three conventions
+    r = run(action="fourier", expression=GAUSS, convention=convention)
+    assert r.status is Status.OK and r.verification and r.verification.passed
+    assert r.verification.parseval_checked is True and r.verification.symbolic_zero is None
+    agrees = run(action="fourier", expression=GAUSS, convention=convention, candidate=expected)
+    assert agrees.status is Status.OK and agrees.verdict == "agrees" and agrees.result_latex is None
+
+
+def test_the_lorentzian_and_the_two_sided_exponential() -> None:
+    r = run(action="fourier", expression=r"\frac{1}{1+x^2}", convention="non_unitary_angular")
+    assert r.status is Status.OK  # pi e^{-|k|}
+    assert (
+        run(
+            action="fourier",
+            expression=r"\frac{1}{1+x^2}",
+            convention="non_unitary_angular",
+            candidate=r"\pi\exp(-|k|)",
+        ).verdict
+        == "agrees"
+    )
+    a = run(
+        action="fourier",
+        expression=r"\exp(-a|x|)",
+        convention="non_unitary_angular",
+        assumptions={"a": ["positive"]},
+    )
+    assert a.status is Status.OK and a.result_latex == r"\frac{2 a}{a^{2} + k^{2}}"
+
+
+def test_inverse_fourier_returns_the_gaussian() -> None:
+    r = run(action="inverse_fourier", expression=F_NON_UNITARY, convention="non_unitary_angular")
+    assert r.status is Status.OK and r.result_latex == r"\mathrm{e}^{- x^{2}}"
+    # the same function of k read in the unitary convention is another function of x
+    u = run(action="inverse_fourier", expression=F_UNITARY, convention="unitary_angular")
+    assert u.status is Status.OK and u.result_latex == r"\mathrm{e}^{- x^{2}}"
+
+
+def test_one_sided_sine_and_cosine_transforms() -> None:
+    c = run(action="fourier_cosine", expression=r"\exp(-x)", convention="unitary_angular")
+    assert c.status is Status.OK  # sqrt(2/pi)/(1+k^2)
+    s = run(
+        action="fourier_sine",
+        expression=r"\exp(-x)",
+        convention="non_unitary_angular",
+        candidate=r"\frac{2k}{1+k^2}",
+    )
+    assert s.verdict == "agrees"
+    o = run(
+        action="fourier_cosine",
+        expression=r"\exp(-x)",
+        convention="ordinary_frequency",
+        candidate=r"\frac{2}{1+4\pi^2 k^2}",
+    )
+    assert o.verdict == "agrees"
+
+
+@pytest.mark.parametrize(
+    "bad_candidate",
+    [
+        F_NON_UNITARY + r"*(1+10^{-6})",  # 1e-6 relative error
+        r"\exp(-k^2/4)",  # a dropped sqrt(pi)
+        r"\sqrt{\pi}\exp(-k^2/2)",  # a wrong width
+        F_UNITARY,  # the unitary result under the non-unitary convention
+    ],
+)
+def test_wrong_twins_of_the_gaussian_are_rejected(bad_candidate: str) -> None:
+    r = run(
+        action="fourier",
+        expression=GAUSS,
+        convention="non_unitary_angular",
+        candidate=bad_candidate,
+    )
+    assert r.status is Status.NOT_VERIFIED and r.verdict == "disagrees" and r.result_latex is None
+
+
+def test_the_conjugate_transform_is_rejected_for_an_odd_function() -> None:
+    # F{x e^{-x^2}} = -i (sqrt(pi)/2) k e^{-k^2/4}; the opposite sign of the exponent gives its conjugate
+    right = r"-\mathrm{i}\frac{\sqrt{\pi}}{2}k\exp(-k^2/4)"
+    wrong = r"\mathrm{i}\frac{\sqrt{\pi}}{2}k\exp(-k^2/4)"
+    assert (
+        run(
+            action="fourier", expression=ODD, convention="non_unitary_angular", candidate=right
+        ).verdict
+        == "agrees"
+    )
+    r = run(action="fourier", expression=ODD, convention="non_unitary_angular", candidate=wrong)
+    assert r.verdict == "disagrees"
+
+
+def test_a_shift_error_is_rejected() -> None:
+    # F{e^{-(x-1)^2}} = sqrt(pi) e^{-k^2/4} e^{-ik}
+    f = r"\exp(-(x-1)^2)"
+    good = F_NON_UNITARY + r"\exp(-\mathrm{i}k)"
+    bad = F_NON_UNITARY + r"\exp(\mathrm{i}k)"
+    assert (
+        run(
+            action="fourier", expression=f, convention="non_unitary_angular", candidate=good
+        ).verdict
+        == "agrees"
+    )
+    assert (
+        run(action="fourier", expression=f, convention="non_unitary_angular", candidate=bad).verdict
+        == "disagrees"
+    )
+
+
+def test_distributions_and_non_decaying_inputs_are_refused_not_transformed() -> None:
+    for expr in ("1", r"\sin(x)", r"\cos(3x)", r"\exp(x)", r"\operatorname{DiracDelta}(x)"):
+        r = run(action="fourier", expression=expr, convention="unitary_angular")
+        assert r.status is Status.UNSUPPORTED and r.result_latex is None, expr
+        assert r.reason in {
+            "distribution_input",
+            "not_absolutely_integrable",
+            "unsupported_form",
+        }, expr
+        assert "istribution" in r.message or "absolutely integrable" in r.message, expr
+
+
+def test_a_parameter_without_a_declared_sign_is_not_integrable() -> None:
+    r = run(action="fourier", expression=r"\exp(-a x^2)", convention="non_unitary_angular")
+    assert r.status is not Status.OK and r.result_latex is None
+    ok = run(
+        action="fourier",
+        expression=r"\exp(-a x^2)",
+        convention="non_unitary_angular",
+        assumptions={"a": ["positive"]},
+    )
+    assert ok.status is Status.OK
+
+
+def test_plancherel_alone_catches_a_wrong_prefactor_of_a_matching_shape() -> None:
+    # the unitary and non-unitary results differ by sqrt(2 pi): both sides of Plancherel's identity say so
+    r = run(
+        action="fourier",
+        expression=GAUSS,
+        convention="unitary_angular",
+        candidate=F_NON_UNITARY,
+    )
+    assert r.verdict == "disagrees"
+    assert any(d.point == "Plancherel identity" for d in r.disagreements)

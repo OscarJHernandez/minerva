@@ -435,6 +435,13 @@ def op_markov_chain(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_green_function(payload: dict[str, Any]) -> dict[str, Any]:
+    from .ode.green import GreenFunctionInput, green_function
+
+    result = green_function(GreenFunctionInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.poisson_counts import PoissonCountsInput, poisson_counts
 
@@ -1200,6 +1207,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "expectation": op_expectation,
     "statistical_model": op_statistical_model,
     "lda_collapsed": op_lda_collapsed,
+    "green_function": op_green_function,
     "poisson_counts": op_poisson_counts,
     "random_variable_transform": op_random_variable_transform,
     "markov_chain": op_markov_chain,

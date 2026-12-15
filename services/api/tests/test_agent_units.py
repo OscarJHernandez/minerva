@@ -270,6 +270,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "ode_analyze",
             "ode_solve_symbolic",
             "ode_solve_numerical",
+            "green_function",
             "variation",
             "creative_telescoping",
             "approximation",
