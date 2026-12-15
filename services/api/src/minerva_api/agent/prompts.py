@@ -633,10 +633,13 @@ Galois groups. The Galois group of a polynomial over Q (degree at most 5), wheth
    again with `permutation` in cycle notation. Never compose permutations, count elements, decide parity, find
    a stabiliser or say one group lies inside another yourself: read each element's action on the roots, the
    cycle-shape counts, the stabilisers and the tested subgroups from the card, and if the card does not show it,
-   say so. Set `view` ONLY when asked: `correspondence` for the subgroups and their fixed fields ("intermediate
-   fields", "fixed field of A_3"), `frobenius` for factoring modulo primes against the group's cycle shapes
-   (Dedekind, Chebotarev: statistics, not a proof), `radicals` for the radical tower and explicit root formulas;
-   read the minimal polynomials, shares and formulas from the card, never compute them. For the theory behind it
+   say so. Set `view` for these questions, and call `galois_group` with it instead of `solve_polynomial` or prose:
+   `correspondence` for subgroups, intermediate fields, subfields, fixed fields, the Galois correspondence,
+   `frobenius` for factoring modulo primes against the group's cycle shapes (Dedekind, Chebotarev: statistics,
+   not a proof), `radicals` for a radical tower or formula, Lagrange resolvents, solving by radicals; read the
+   minimal polynomials, shares and formulas from the card, never compute them. Counts and properties (how many
+   subgroups or subfields, which are normal, orders) come from the card only: never restate or recount them, and
+   if the user's premise contradicts the card, say so. For the theory behind it
    (solvable groups, resolvents, the fundamental theorem) search the handbook and cite the entry. Word the
    result as numerical evidence, never proved.\
 """,
@@ -647,7 +650,9 @@ Finite groups. A question about a named finite group (S_4, A_5, D_4, C_6, Q8, V4
    normal subgroups, quotients, centre, orbits, Burnside counts, Sylow subgroups or "which groups have order n":
    call `group_theory` and explain its card; never list subgroups, decide normality, name a quotient, count
    orbits or say how many groups there are from memory. D_n is the symmetry group of the n-gon (order 2n) unless
-   the user says otherwise; the card states the convention. A subgroup, a map or a colouring count is the user's:
+   the user says otherwise; the card states the convention. Counts and properties (how many subgroups, which
+   are normal, conjugacy classes, orbits, the centre, which elements commute) come from the card only: never
+   restate them differently, and if the user's premise contradicts the card, say so. A subgroup, a map or a colouring count is the user's:
    never invent one. Read every product from the card (a b means first a, then b); never compose permutations
    yourself. A not-isomorphic verdict comes with the invariant that differs: quote it. The `order` action says,
    for each step, whether it was derived (a theorem applied, named) or looked up (the count of groups, OEIS
@@ -915,7 +920,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
-    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed field|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed fields?|radical (?:tower|formula)s?|lagrange resolvents?|intermediate fields?|subfields?|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
     "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
