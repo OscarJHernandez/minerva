@@ -97,3 +97,9 @@
 
 - {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
 - {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}
+
+# Markov chains.
+- {id: markov_stationary_distribution, query: "stationary distribution of a Markov chain", expect: prob.markov_stationary_distribution, max_rank: 1}
+- {id: markov_invariant_uniqueness, query: "unique invariant distribution closed class transition matrix", expect: prob.markov_stationary_distribution, max_rank: 1}
+- {id: markov_fundamental_matrix, query: "fundamental matrix absorbing Markov chain", expect: prob.markov_fundamental_matrix, max_rank: 1}
+- {id: markov_expected_absorption_time, query: "expected time to absorption transient states", expect: prob.markov_fundamental_matrix, max_rank: 1}

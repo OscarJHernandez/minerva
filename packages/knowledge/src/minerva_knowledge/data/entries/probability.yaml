@@ -75,3 +75,26 @@
   statement_latex: 'I(X;Y) = \sum_{x,y} p(x,y)\,\log\frac{p(x,y)}{p(x)\,p(y)} = H(X) + H(Y) - H(X,Y) = H(X) - H(X \mid Y)'
   validity: "Definition for discrete random variables X and Y with joint distribution p(x,y) and marginals p(x), p(y); terms with p(x,y) = 0 count as zero. Entropies: H(X) = -sum p(x) log p(x), H(X,Y) = -sum p(x,y) log p(x,y), conditional entropy H(X|Y) = H(X,Y) - H(Y). It is the Kullback-Leibler divergence of p(x,y) from p(x) p(y): symmetric in X and Y, nonnegative, and zero exactly when X and Y are independent. Logarithm base 2 gives bits, the natural logarithm nats. For continuous variables the sums become integrals over densities."
   keywords: [mutual information, entropy, joint entropy, conditional entropy, kullback leibler divergence, information theory, shannon, independence, definition]
+
+- id: prob.markov_stationary_distribution
+  title: Stationary distribution of a finite Markov chain
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\pi P = \pi,\qquad \sum_{i}\pi_i = 1,\qquad \pi_i \ge 0 \quad (\text{continuous: } \pi Q = 0)'
+  validity: "A homogeneous Markov chain on finitely many states with transition matrix P (rows sum to 1) or generator Q (rows sum to 0, off-diagonal entries nonnegative); pi is a row vector. A stationary distribution always exists. If the chain has exactly one closed communicating class it is unique and is zero on the transient states; with several closed classes there is one extreme solution per class and the stationary distributions are exactly their convex combinations. Stationarity does not imply convergence of the n-step law: that needs the closed class to be aperiodic (a continuous chain always is). For a periodic class the Cesaro averages of the n-step law converge to pi."
+  keywords: [stationary distribution, invariant distribution, invariant measure, equilibrium distribution, markov chain, transition matrix, generator matrix, closed class, irreducible, periodic, steady state, balance equations]
+  notes: "Unique stationary law of an irreducible chain: pi_i is proportional to the expected number of visits to i between returns to a reference state, and pi_i = 1 / (expected return time to i)."
+  reference: {source: "Norris, Markov Chains", locator: "Section 1.7 (invariant distributions) and Section 3.5 (continuous chains)"}
+
+- id: prob.markov_fundamental_matrix
+  title: Fundamental matrix, absorption probabilities and expected number of steps to absorption of a Markov chain
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'N=(I-Q)^{-1}=\sum_{k\ge 0}Q^{k},\qquad t=N\mathbf 1,\qquad B=NR'
+  validity: "Absorbing or reducible finite chain with the transient states listed first, so that P has blocks Q (transient to transient) and R (transient to each closed class). Then I - Q is invertible, N_ij is the expected number of visits to transient state j starting from i, the vector t is the expected number of steps until the chain enters a closed class, and B_ij is the probability of ending in closed class j. Each row of B sums to 1. These solve the first-step relations B = R + Q B and t = 1 + Q t. For continuous chains apply the same formulas to the embedded jump chain for B, and the expected duration solves -Q_TT t = 1."
+  keywords: [fundamental matrix, absorbing markov chain, absorption probability, expected duration to absorption, transient states, first step analysis, hitting time, gambler's ruin]
+  reference: {source: "Kemeny and Snell, Finite Markov Chains", locator: "Section 3.2 (the fundamental matrix)"}
