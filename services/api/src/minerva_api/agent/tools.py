@@ -5776,6 +5776,9 @@ def _declared_text_names(
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
     "markov_chain": "typed state names and a finite grid of exact numbers or declared-parameter formulas read by the engine; a declared matrix name cannot enter it",
+    "convert_units": "a unit conversion of plain numbers; a conversation's matrix names are not read",
+    "four_vectors": "components are exact numbers or declared mass symbols of the tool's own grammar; no conversation matrix is read",
+    "check_formula": "the formula is a scalar relation whose symbols the call gives units to; a declared matrix would be refused by its dimensional check",
     "quantum_operators": "operators are atoms of the tool's own closed notation (a conversation's matrix named x or a is not read as one) and scalars are declared by the call as positive symbols; nothing is sampled as a commuting number",
     "lda_collapsed": "finite token ID rows and rational concentration vectors are typed counts and priors, without scalar expressions or matrix algebra",
     "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",

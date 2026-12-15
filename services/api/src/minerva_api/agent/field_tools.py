@@ -6,12 +6,15 @@ import uuid
 
 from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
+from minerva_engine.formula_check import FormulaCheckInput
+from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stochastic_process import StochasticProcessInput
+from minerva_engine.unit_conversion import ConvertUnitsInput
 
 from .events import Card
 from .tools import Tool, ToolContext, ToolOutput
@@ -92,7 +95,98 @@ def run_quantum_operators(args: QuantumOperatorsInput, ctx: ToolContext) -> Tool
     return output
 
 
+def run_convert_units(args: ConvertUnitsInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("convert_units", "Unit conversion", ctx.engine.convert_units(args))
+    if output.status == "ok":
+        output.card.data["verification"] = {"symbolic_zero": False}
+    return output
+
+
+def run_four_vectors(args: FourVectorsInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("four_vectors", "Four-vectors", ctx.engine.four_vectors(args))
+    if output.status == "ok":
+        output.card.data["verification"] = {"symbolic_zero": True}
+    return output
+
+
+def run_check_formula(args: FormulaCheckInput, ctx: ToolContext) -> ToolOutput:
+    """The units the model supplied are labelled as assumed unless the user stated them (as `check_units` does)."""
+    output = _output("check_formula", "Formula check", ctx.engine.check_formula(args))
+    if ctx.user_messages is not None:
+        from minerva_engine.dimensions import dim_text
+        from minerva_engine.pi_groups import _read_unit_extended
+
+        from .unit_statements import assumed_quantities
+
+        pairs = []
+        for q in args.quantities:
+            if q.unit:
+                try:
+                    pairs.append((q.name, dim_text(_read_unit_extended(q.unit))))
+                except Exception:  # noqa: S112 - an unreadable unit was already refused by the engine
+                    continue
+        assumed = assumed_quantities(pairs, list(ctx.user_messages))
+        if assumed:
+            output.card.data["assumed_units"] = assumed
+            output = ToolOutput(
+                output.card,
+                output.for_model
+                + "\nunits not stated by the user (assumed by the assistant): "
+                + ", ".join(assumed)
+                + ". Tell the user these were assumed, that the result holds given them, and ask them to confirm.",
+                output.known_latex,
+                output.status,
+            )
+    return output
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
+    Tool(
+        "convert_units",
+        "Convert a number between units with exact factors from a closed table: SI prefixes, g, cm, eV (keV MeV "
+        "GeV), erg, dyne, gauss, statcoulomb (Gaussian CGS), angstrom, fermi, barn, atm, bar, torr, calorie "
+        "(thermochemical, 4.184 J), minute, hour, day, Julian year, light-year, parsec, au, degree. The value, "
+        "from_unit and to_unit are the user's; never invent a unit or a value. Units of like dimension convert "
+        "directly. Natural units (hbar = c = 1, optionally k_B = 1; Gaussian or Heaviside-Lorentz for "
+        "electromagnetism) are the USER's convention: pass `natural_constants` only if the user named them, "
+        "otherwise ask; there is no default. degC and degF need `temperature_kind` (absolute or difference), "
+        "ask if not stated. An unknown unit is refused with close names, never guessed. Each result is shown "
+        "only if a second route (the units' definitions) gives the same number at 60 digits. A conversion "
+        "that uses epsilon_0 is a measured constant and is labelled so.",
+        ConvertUnitsInput,
+        run_convert_units,
+    ),
+    Tool(
+        "check_formula",
+        "Check a physics formula (an equation `lhs = rhs`, or an expression) against the units the user gave and "
+        "limiting cases the user (or a textbook) states. `quantities` give each symbol's unit or kind (units "
+        "from the convert_units table are accepted); a unit the user did not state is labelled as assumed. "
+        "`limit_cases` each say: as `symbol` tends to `point` the formula should reduce to `expected` "
+        "(a number, or an expression such as `m c^2 + p^2/(2 m)`). The tool runs the dimensional check and each "
+        "limit through verified numerics and reports pass or fail per case, naming the failing one. It never "
+        "says a formula is correct, only that it is consistent with the stated units and limits. Call it "
+        "before stating a final physics formula derived in prose. Never invent a limiting case to make a "
+        "formula pass: use the ones the physics demands (small angle, p -> 0, large distance) and say so.",
+        FormulaCheckInput,
+        run_check_formula,
+    ),
+    Tool(
+        "four_vectors",
+        "Special relativity in three space dimensions, c = 1. action=boost: the general boost matrix for a "
+        "3-velocity (fractions of c) applied to an optional four-vector; compose: two non-collinear boosts, "
+        "resulting velocity and the Wigner-Thomas rotation angle; product: Minkowski product; invariant_mass "
+        "of several four-momenta; mandelstam: s, t, u of a 2 -> 2 process (p1, p2, p3, p4 with exact "
+        "conservation); decay: two-body decay momenta and energies in the parent rest frame; threshold: "
+        "fixed-target threshold energy. The metric signature (+--- or -+++) is the USER's choice with no "
+        "default for boost, compose, product, invariant_mass and mandelstam: ask. Velocities, momenta and "
+        "masses are the user's; masses may be positive symbols declared in `scalars` (decay, threshold only). "
+        "Each result is shown only after Lambda^T eta Lambda = eta, frame-independence of the invariants and "
+        "an independent route (a root solve for decays) agree. Collinear velocity addition is NOT used for "
+        "non-collinear boosts; use compose. For collinear 1+1 events with named worldlines use "
+        "spacetime_kinematics.",
+        FourVectorsInput,
+        run_four_vectors,
+    ),
     Tool(
         "markov_chain",
         "Finite Markov chain with at most 12 states. The USER supplies the state names, whether time is "

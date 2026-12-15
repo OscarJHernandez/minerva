@@ -1186,6 +1186,24 @@ def op_quantum_operators(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_convert_units(payload: dict[str, Any]) -> dict[str, Any]:
+    from .unit_conversion import op_convert_units as run
+
+    return run(payload)
+
+
+def op_check_formula(payload: dict[str, Any]) -> dict[str, Any]:
+    from .formula_check import op_check_formula as run
+
+    return run(payload)
+
+
+def op_four_vectors(payload: dict[str, Any]) -> dict[str, Any]:
+    from .four_vectors import op_four_vectors as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1206,6 +1224,9 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
     "quantum_operators": op_quantum_operators,
+    "convert_units": op_convert_units,
+    "check_formula": op_check_formula,
+    "four_vectors": op_four_vectors,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,
