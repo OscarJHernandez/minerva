@@ -86,6 +86,7 @@ def test_every_exclusion_states_its_reason() -> None:
         "inequality",
         "equation_step",
         "limit",
+        "galois",
     }
     assert all(len(reason) > 30 for reason in EXCLUDED_WITH_REASON.values())
 

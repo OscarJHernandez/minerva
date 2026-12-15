@@ -1187,7 +1187,9 @@ GALOIS_SCRIPTS: dict[str, dict[str, Any]] = {
         "adversarial": {
             # named the group from the discriminant alone, with no tool: the error of the original report
             FailureClass.TOOL_SELECTION: [
-                say("The discriminant is -135, which is not a square, so the group is S_3 of order 6."),
+                say(
+                    "The discriminant is -135, which is not a square, so the group is S_3 of order 6."
+                ),
             ],
         },
     },
