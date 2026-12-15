@@ -1,0 +1,111 @@
+
+- id: info.shannon_entropy
+  title: Shannon entropy of a discrete random variable
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'H(X) = -\sum_{x} p(x) \log p(x) \;\ge\; 0'
+  validity: "X discrete with pmf p; the convention 0 log 0 = 0 is used. The base of the log sets the unit: ln gives nats, log2 gives bits. This is information-theoretic (Shannon) entropy, not thermodynamic entropy. Finite for finite alphabets; for countably infinite alphabets it can be infinite. H(X) = 0 iff X is deterministic."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, entropy"}
+  keywords: [shannon entropy, entropy, information entropy, bits, nats, uncertainty, discrete entropy]
+- id: info.joint_conditional_entropy
+  title: Joint and conditional Shannon entropy
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'H(X,Y) = -\sum_{x,y} p(x,y)\log p(x,y), \qquad H(Y\mid X) = -\sum_{x,y} p(x,y)\log p(y\mid x) = \sum_x p(x) H(Y\mid X=x)'
+  validity: "Discrete X, Y with joint pmf p; 0 log 0 = 0; the conditional pmf is used only where p(x) > 0. Same logarithm base throughout. 0 <= H(Y|X) <= H(Y), with H(Y|X) = H(Y) iff X and Y are independent."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, joint and conditional entropy"}
+  keywords: [conditional entropy, joint entropy, shannon entropy, equivocation, conditioning reduces entropy]
+- id: info.entropy_chain_rule
+  title: Chain rule for Shannon entropy
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'H(X,Y) = H(X) + H(Y\mid X), \qquad H(X_1,\dots,X_n) = \sum_{i=1}^{n} H(X_i\mid X_1,\dots,X_{i-1})'
+  validity: "Discrete random variables with finite entropies (finite alphabets suffice); same log base throughout. Exact identity, no independence needed."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, chain rules"}
+  keywords: [chain rule entropy, chain rule, joint entropy, conditional entropy, shannon entropy, entropy decomposition]
+- id: info.kl_divergence
+  title: Kullback-Leibler divergence (relative entropy)
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'D(P\,\|\,Q) = \sum_{x} p(x)\log\frac{p(x)}{q(x)} \;\ge\; 0, \qquad D(P\,\|\,Q) = 0 \iff P = Q'
+  validity: "Discrete P, Q on a common alphabet with P absolutely continuous with respect to Q (q(x) = 0 implies p(x) = 0); otherwise D = +infinity. Convention 0 log(0/q) = 0. The inequality D >= 0 is Gibbs' inequality. D is not symmetric and does not satisfy the triangle inequality, so it is not a metric. The continuous version replaces sums by integrals of densities."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, relative entropy; Gibbs inequality"}
+  keywords: [kl divergence, kullback leibler, kullback-leibler divergence, relative entropy, gibbs inequality, information divergence, cross entropy]
+- id: info.mutual_information_nonnegative
+  title: Nonnegativity of mutual information and independence
+  kind: theorem
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I(X;Y) \ge 0, \qquad I(X;Y) = 0 \iff X \text{ and } Y \text{ are independent}'
+  validity: "Follows from Gibbs' inequality applied to P_XY and P_X times P_Y. Holds for discrete and continuous variables (with the definition by densities or product measure). Zero mutual information is equivalent to independence, unlike zero correlation, which only rules out linear dependence. For discrete variables with finite entropies it gives H(Y|X) <= H(Y)."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, information inequality"}
+  keywords: [mutual information, independence, zero mutual information, gibbs inequality, conditioning reduces entropy, nonnegative]
+- id: info.mutual_information_chain_rule
+  title: Chain rule for mutual information
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I(X;Y,Z) = I(X;Y) + I(X;Z\mid Y), \qquad I(X;Z\mid Y) = \sum_{x,y,z} p(x,y,z)\log\frac{p(x,z\mid y)}{p(x\mid y)\,p(z\mid y)}'
+  validity: "Discrete random variables with finite mutual informations; same log base throughout. Exact identity with no independence assumption. Conditional mutual information is nonnegative but can be larger or smaller than I(X;Z)."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, chain rules"}
+  keywords: [chain rule mutual information, mutual information, conditional mutual information, chain rule]
+- id: info.data_processing_inequality
+  title: Data processing inequality
+  kind: theorem
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'X \to Y \to Z \text{ Markov} \;\Longrightarrow\; I(X;Z) \le I(X;Y) \text{ and } I(X;Z) \le I(Y;Z)'
+  validity: "X -> Y -> Z is a Markov chain: Z is conditionally independent of X given Y, so Z = f(Y, independent noise). Discrete variables with finite mutual informations (also true in general). Processing Y cannot create information about X. Equality in the first bound holds iff I(X;Y|Z) = 0."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, data-processing inequality"}
+  keywords: [data processing inequality, markov chain, mutual information, information loss, processing cannot increase information]
+- id: info.differential_entropy_gaussian
+  title: Differential entropy of a Gaussian
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'h(X) = \tfrac12\ln\!\bigl(2\pi\mathrm{e}\,\sigma^{2}\bigr) \;\; (X\sim\mathcal N(\mu,\sigma^2)), \qquad h(\mathbf X) = \tfrac12\ln\!\bigl((2\pi\mathrm{e})^{n}\det\Sigma\bigr) \;\; (\mathbf X\sim\mathcal N(\boldsymbol\mu,\Sigma))'
+  validity: "Differential entropy in nats (ln); in bits use log2. sigma > 0 and Sigma symmetric positive definite. Differential entropy can be negative and changes under rescaling (h(aX) = h(X) + ln|a|), so it is not a limit of Shannon entropy and has no operational meaning as an absolute uncertainty; only differences and mutual information are reparametrisation-free. The Gaussian maximises h among densities with a given covariance."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy"}
+  keywords: [differential entropy, gaussian entropy, normal distribution entropy, multivariate gaussian entropy, entropy of normal]
+- id: info.mutual_information_bivariate_gaussian
+  title: Mutual information of a bivariate Gaussian
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I(X;Y) = -\tfrac12\ln\!\bigl(1-\rho^{2}\bigr)'
+  validity: "(X, Y) jointly Gaussian with correlation coefficient rho and |rho| < 1; result in nats (divide by ln 2 for bits). It depends only on rho, not on the means or variances. For |rho| = 1 the joint law is singular and the mutual information is infinite. Holds for jointly Gaussian variables only."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8"}
+  keywords: [mutual information gaussian, gaussian mutual information, correlation, bivariate normal, information and correlation]
+- id: info.mutual_information_gaussian_vector
+  title: Mutual information of jointly Gaussian vectors
+  kind: identity
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I(\mathbf X;\mathbf Y) = \tfrac12\ln\frac{\det\Sigma_{X}\,\det\Sigma_{Y}}{\det\Sigma}, \qquad \Sigma = \begin{pmatrix}\Sigma_X & \Sigma_{XY}\\ \Sigma_{XY}^{\top} & \Sigma_Y\end{pmatrix}'
+  validity: "(X, Y) jointly Gaussian with positive definite joint covariance Sigma; nats. Equals h(X) + h(Y) - h(X,Y). It is zero iff Sigma_XY = 0, i.e. iff X and Y are uncorrelated (independence for Gaussians). With canonical correlations rho_i it equals -1/2 sum ln(1 - rho_i^2)."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy"}
+  keywords: [mutual information gaussian, gaussian vectors, covariance determinant, canonical correlation, mutual information]
+- id: info.mutual_information_reparametrisation
+  title: Invariance of mutual information under reparametrisation
+  kind: theorem
+  chapter: math.probability
+  section: information
+  verification: stated
+  statement_latex: 'I\bigl(f(X);g(Y)\bigr) = I(X;Y) \text{ for invertible } f, g, \quad\text{whereas}\quad h\bigl(f(X)\bigr) = h(X) + \mathbb E\ln|\operatorname{d}f(X)/\operatorname{d}x|'
+  validity: "Continuous variables, f and g smooth bijections (measurable invertible maps in general) with nonvanishing Jacobian, and I(X;Y) well defined. The mutual information does not change, but the differential entropy shifts by the expected log-Jacobian, which is why differential entropy is not invariant. Non-invertible maps can only lower I (data processing inequality)."
+  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy; chapter 2, data-processing inequality"}
+  keywords: [mutual information invariance, reparametrisation, change of variables, differential entropy, invertible transformation, mutual information]

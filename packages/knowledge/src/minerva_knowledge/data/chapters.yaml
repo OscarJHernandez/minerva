@@ -16,6 +16,7 @@
     - {id: matrix, title: Matrix exponentials and noncommuting products}
     - {id: inversion, title: Matrix inversion identities and rank-one updates}
     - {id: ode, title: Linear differential operators and Green's functions}
+    - {id: implicit, title: Implicit functions}
 - id: math.exp_log
   book: mathematics
   title: Exponentials and logarithms
@@ -113,10 +114,11 @@
 - id: math.probability
   book: mathematics
   title: Probability and statistics
-  summary: Inequalities for probabilities of events, multiple testing and information measures, recorded as stated.
+  summary: Inequalities for probabilities of events, multiple and sequential testing and information measures, recorded as stated.
   sections:
     - {id: inequalities, title: Probability inequalities}
     - {id: testing, title: Multiple testing}
+    - {id: sequential, title: Sequential testing}
     - {id: hypothesis_tests, title: Derivations of statistical tests}
     - {id: information, title: Information theory}
     - {id: basics, title: Basic rules and graphical models}
