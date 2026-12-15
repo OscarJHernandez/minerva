@@ -1230,6 +1230,106 @@ capabilities:
           j2: "1/2"
           total_j: "1/2"
 
+  - id: unit-conversion
+    title: Convert units with exact factors, in ordinary or natural units
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Convert a value between units of a closed table (SI prefixes, eV and its multiples, erg, dyne, gauss, statcoulomb,
+      angstrom, fermi, barn, atm, bar, torr, calorie, light-year, parsec, astronomical unit, degree, time units). Natural
+      units (hbar = c = 1, optionally k_B = 1; Gaussian or Heaviside-Lorentz electromagnetism) are the user's convention and
+      are applied only when named. Two routes must agree: the stored factors and a rebuild from each unit's definition.
+    limits:
+      - Natural units, the electromagnetic convention and whether a Celsius or Fahrenheit value is a temperature or a difference are the user's. None has a default.
+      - An unknown unit is refused with the closest names; imperial units and logarithmic units are not in the table.
+      - A conversion through the vacuum permittivity uses the measured CODATA value and says so.
+    examples:
+      - id: unit-gev-to-erg
+        title: One GeV in erg
+        op: convert_units
+        request: { value: "1", from_unit: GeV, to_unit: erg }
+      - id: unit-natural-gev-inverse
+        title: One inverse GeV as a length (hbar = c = 1)
+        op: convert_units
+        request: { value: "1", from_unit: "GeV^-1", to_unit: m, natural_constants: [hbar, c] }
+      - id: unit-celsius-absolute
+        title: A temperature on the Celsius scale
+        op: convert_units
+        request: { value: "20", from_unit: degC, to_unit: K, temperature_kind: absolute }
+
+  - id: formula-limits
+    title: Check a formula against its units and limiting cases
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Give a formula, the units of its symbols and limiting cases (as p tends to 0 the energy should become the
+      rest energy plus the Newtonian kinetic term). The tool runs the dimensional check and verifies each limit, names the
+      failing case, and says only that the formula is consistent with the stated units and limits, never that it is correct.
+    limits:
+      - The limiting cases are the user's (or the physics the user names); the tool never invents one.
+      - A limit the verified limit machinery cannot decide is reported as not decided, never as a pass.
+      - Scalar formulas only: matrices, vectors, derivatives and integrals are not read.
+    examples:
+      - id: formula-relativistic-energy
+        title: Relativistic energy at small momentum
+        op: check_formula
+        request:
+          formula: 'E = \sqrt{p^2 c^2 + m^2 c^4}'
+          quantities:
+            - { name: E, unit: J }
+            - { name: p, unit: "kg m/s" }
+            - { name: m, unit: kg }
+            - { name: c, unit: "m/s" }
+          limit_cases:
+            - { symbol: p, point: "0", direction: "+", expected: 'm c^2 + \frac{p^2}{2 m}' }
+          assumptions: { p: [positive], m: [positive], c: [positive] }
+      - id: formula-thin-film-factor-two
+        title: A thin-film thickness that is dimensionally fine but a factor 2 off
+        op: check_formula
+        request:
+          formula: 'd = \frac{(m + \frac{1}{2}) \lambda}{n}'
+          quantities:
+            - { name: d, unit: m }
+            - { name: m, unit: "1" }
+            - { name: lambda, unit: m }
+            - { name: n, unit: "1" }
+          limit_cases:
+            - { symbol: m, point: "0", expected: '\frac{\lambda}{4 n}' }
+          assumptions: { m: [nonnegative], lambda: [positive], n: [positive] }
+
+  - id: four-vectors
+    title: Special relativity in three dimensions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Boost a four-vector with an arbitrary 3-velocity, compose two non-collinear boosts and read the Thomas-Wigner
+      rotation, take Minkowski products and invariant masses, check the Mandelstam variables of a 2 to 2 process,
+      and compute two-body decay momenta and fixed-target thresholds, each against a second route.
+    limits:
+      - The metric signature is the user's choice and has no default. Units are c = 1.
+      - Velocities and four-momenta are exact numbers; only masses may be declared positive symbols (decay and threshold).
+      - No spin, cross sections or matrix elements, no decays to more than two bodies, and no accelerated frames.
+    examples:
+      - id: four-vectors-compose-perpendicular
+        title: Two perpendicular boosts leave a Wigner rotation
+        op: four_vectors
+        request:
+          action: compose
+          signature: "+---"
+          velocity: ["3/5", "0", "0"]
+          second_velocity: ["0", "4/5", "0"]
+      - id: four-vectors-antiproton-threshold
+        title: Threshold energy of p p to p p p pbar
+        op: four_vectors
+        request: { action: threshold, beam_mass: "1", target_mass: "1", final_masses: ["1", "1", "1", "1"] }
+      - id: four-vectors-decay
+        title: Two-body decay momenta
+        op: four_vectors
+        request: { action: decay, parent_mass: "3", daughter_masses: ["1", "1/2"] }
+
   - id: two-body-decay
     title: Two-body decay in flight
     group: physics

@@ -573,7 +573,13 @@ Units and dimensions. To find the unit of a quantity (\"what are the units of C_
    the equation that defines it and its name in `unknown`; never work a unit out in prose. Every other symbol
    needs a unit or kind (`x_dot` and `x_ddot` are read from `x`); one you were not told is an assumption: say
    it was assumed (the card says so) and that the result holds given it. If the tool says the dimension is
-   not determined, say which names stay free and ask for a unit; if it is inconsistent, say so.\
+   not determined, say which names stay free and ask for a unit; if it is inconsistent, say so.
+   To convert a value between units call `convert_units`; never multiply factors in prose. Natural units
+   (hbar = c = 1, k_B = 1, Gaussian or Heaviside-Lorentz) are the user's convention: ask which, never default.
+   degC and degF need to be said to be a temperature or a difference. Before stating a final physics formula
+   you derived in prose, call `check_formula` with the units of its symbols and at least one limiting case the
+   physics demands (small angle, p -> 0, large distance); report which cases passed and which failed, and say
+   only that the formula is consistent with those units and limits, never that it is correct.\
 """,
     ),
     "identity": (
@@ -719,7 +725,12 @@ For Lorentz coordinates, ordering clock events or distance in a moving frame, ca
    Simultaneity and common rest are distinct. A change of motion changes the intersections of the worldlines
    with a fixed slice; the measuring frame still defines that slice. Keep the inertial transformation distinct
    from any change in the objects' motion. Quote the verified event order,
-   slice frame, and distance, or say which part the tool could not check.\
+   slice frame, and distance, or say which part the tool could not check.
+   In three space dimensions (any non-collinear velocity, a boost of a four-vector, a Wigner or Thomas rotation,
+   invariant mass, Mandelstam s, t, u, a two-body decay or a threshold energy) call `four_vectors`. The metric
+   signature (+--- or -+++) is the user's convention: ask, never default. Never add non-collinear velocities
+   with the collinear formula; two non-collinear boosts leave a rotation, which `compose` reports. Masses
+   and momenta are the user's; quote the card's conventions (c = 1, component order, boost direction).\
 """,
     ),
     "numeric": (
@@ -800,13 +811,13 @@ GROUP_ROUTER: dict[str, str] = {
     "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; density of Y = g(X), sums, differences and order statistics of the user's own densities: `random_variable_transform`.; finite Markov chains (transition matrix, stationary distribution, absorption, hitting time): `markov_chain`.",
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
-    "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
+    "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`; unit conversion: `convert_units`; a formula against units and limiting cases: `check_formula`.",
     "identity": "`check_identity`/`check_inequality`/`check_equation_step`: is A = B (or A < B, or an equation step) true?",
     "complex": "the complex plane: a picture of f(z), a contour, a contour integral, a residue: `complex_plane`.",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "relativity": "Lorentz boosts, inertial clocks and simultaneous distances: `spacetime_kinematics`.",
+    "relativity": "Lorentz boosts, inertial clocks and simultaneous distances: `spacetime_kinematics`; boosts in three dimensions, Wigner rotation, invariants, decays and thresholds: `four_vectors`.",
     "quantum": "commutators, ladder operators, angular momentum, spin, Pauli matrices, Clebsch-Gordan coefficients: `quantum_operators`.",
     "numeric": "arithmetic and two-body decay kinematics on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
@@ -829,13 +840,13 @@ GROUP_SUMMARY: dict[str, str] = {
     "statistics": "finite sums and products, expectation/variance/covariance, likelihood, estimators, posteriors",
     "distributions": "Dirac delta and Heaviside functions",
     "identity": "is an equation an identity",
-    "units": "units and dimensions: dimensional consistency and dimensionless groups",
+    "units": "units and dimensions: dimensional consistency, dimensionless groups, unit conversion and limiting-case checks",
     "approximation": "approximations: Pade, Chebyshev, Fourier, Laurent, asymptotic and perturbation expansions, large sums",
     "complex": "complex-plane pictures, contours, contour integrals and residues",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
-    "relativity": "collinear Lorentz boosts and equal-time distances",
+    "relativity": "collinear Lorentz boosts, equal-time distances and three-dimensional four-vector kinematics",
     "quantum": "quantum mechanics: operator commutators, ladder operators, angular momentum, spin, Clebsch-Gordan coefficients",
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers",
@@ -878,7 +889,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "random_variable_transform",
     ),
     "distributions": ("distribution",),
-    "units": ("check_units", "dimensional_analysis"),
+    "units": ("check_units", "dimensional_analysis", "convert_units", "check_formula"),
     "approximation": ("approximation",),
     "identity": ("check_identity", "check_inequality", "check_equation_step"),
     "reduction": ("routh_reduce", "effective_potential"),
@@ -886,7 +897,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "algebraic": ("minimal_polynomial",),
     "complex": ("complex_plane",),
     "plot": ("plot",),
-    "relativity": ("spacetime_kinematics",),
+    "relativity": ("spacetime_kinematics", "four_vectors"),
     "quantum": ("quantum_operators",),
     "numeric": ("evaluate_numeric",),
     "limit": ("limit",),
@@ -911,12 +922,12 @@ GROUP_KEYWORDS: dict[str, str] = {
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
-    "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
+    "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|convert (?:\\d|a |the )|\\bin (?:gev|mev|ev|ergs?|cgs)\\b|natural units|limiting (?:case|behaviou?r)|check (?:this|the|my) formula|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
     "complex": "complex plane|\\bcontour (?:integra|of integration)|\\bclosed contour|\\bresidues?\\b|residue theorem|keyhole|bromwich|hankel contour|branch cuts?|winding numbers?|domain colou?ring|cauchy'?s? (?:residue|integral)|\\bessential singularit|\\bpoles? (?:and|or) zeros|riemann zeta|zeta[- ]function|hurwitz zeta|\\bζ\\s*\\(|\\\\zeta\\s*\\(|\\\\zeta\\s*\\\\left\\(|dirichlet eta|polylog|lambert w|critical (?:line|strip)|non-?trivial zeros|analytic continuation|complex (?:function|plane)",
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation",
+    "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|two-body decay",
     "quantum": r"commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)",
     "numeric": r"\btwo[- ]body decay\b|"
     "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",

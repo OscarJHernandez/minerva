@@ -347,7 +347,7 @@ def test_function_argument_must_be_dimensionless() -> None:
 def test_equation_check_errors() -> None:
     assert check_units("x", [q("x", "m")], L).status is Status.PARSE_ERROR  # no equals sign
     assert check_units("x = y", [q("x", "m")], L).status is Status.PARSE_ERROR  # no unit for y
-    assert check_units("x = 1", [q("x", "cm")], L).status is Status.PARSE_ERROR
+    assert check_units("x = 1", [q("x", "furlong")], L).status is Status.PARSE_ERROR
 
 
 def test_chained_equation_compares_every_part() -> None:

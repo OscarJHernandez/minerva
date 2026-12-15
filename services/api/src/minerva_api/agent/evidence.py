@@ -35,6 +35,9 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "hamiltonian_mechanics": "numeric",  # a second numerical route per action; canonical maps and conservation also report an exact bracket / symbolic zero (see run_hamiltonian_mechanics)
     "quantum_operators": "numeric",  # a second route per action; exact ones also report a symbolic zero (see run_quantum_operators)
+    "convert_units": "numeric",  # two routes agree at 60 digits; the factors are exact
+    "check_formula": "numeric",  # a dimensional check plus verified numerical limits; never a proof
+    "four_vectors": "symbolic_zero",  # exact algebra; the decay root solve is the numeric second route
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero

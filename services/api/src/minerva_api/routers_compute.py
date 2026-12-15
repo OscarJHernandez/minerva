@@ -76,6 +76,8 @@ from minerva_engine import (
 from minerva_engine.equation_step import EquationStepResult
 from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
+from minerva_engine.formula_check import FormulaCheckInput
+from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
@@ -87,6 +89,7 @@ from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stochastic_process import StochasticProcessInput
+from minerva_engine.unit_conversion import ConvertUnitsInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
     EntrySummary,
@@ -785,6 +788,45 @@ def quantum_operators(
     """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, each checked."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("quantum_operators", engine.quantum_operators(body), user)
+
+
+@router.post("/convert-units", response_model=FieldToolReport)
+def convert_units(
+    body: ConvertUnitsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Unit conversion with exact factors; natural units only with a convention the caller chose."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("convert_units", engine.convert_units(body), user)
+
+
+@router.post("/check-formula", response_model=FieldToolReport)
+def check_formula(
+    body: FormulaCheckInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """A formula against its stated units and limiting cases: consistent, or which check failed."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("check_formula", engine.check_formula(body), user)
+
+
+@router.post("/four-vectors", response_model=FieldToolReport)
+def four_vectors(
+    body: FourVectorsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Boosts, Wigner-Thomas rotation, invariants, Mandelstam variables, decays and thresholds, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("four_vectors", engine.four_vectors(body), user)
 
 
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)

@@ -131,3 +131,10 @@
 - {id: fourier_unitary_angular, query: "unitary Fourier transform angular frequency", expect: method.integral.fourier_conventions, max_rank: 1}
 - {id: green_function_dirichlet_string, query: "Green's function point source on a string fixed at both ends", expect: method.ode.green_function_dirichlet_1d, max_rank: 1}
 - {id: green_function_dirichlet_interval, query: "Green function minus second derivative Dirichlet interval", expect: method.ode.green_function_dirichlet_1d, max_rank: 1}
+# --- relativity kinematics and natural units ---
+- {id: general_lorentz_boost_arbitrary_velocity, query: "general Lorentz boost with an arbitrary velocity direction", expect: rel.general_boost, max_rank: 2}
+- {id: wigner_rotation_two_boosts, query: "Thomas-Wigner rotation from two non-collinear boosts", expect: rel.thomas_wigner_rotation, max_rank: 1}
+- {id: mandelstam_s_t_u, query: "Mandelstam variables s t u sum of masses squared", expect: rel.mandelstam_variables, max_rank: 1}
+- {id: two_body_decay_momentum, query: "momentum of daughters in a two-body decay at rest", expect: rel.two_body_decay, max_rank: 1}
+- {id: antiproton_threshold_fixed_target, query: "threshold energy for a fixed target reaction", expect: rel.fixed_target_threshold, max_rank: 1}
+- {id: natural_units_gev_inverse, query: "natural units hbar equals c equals 1 convert GeV inverse to metres", expect: units.natural_units, max_rank: 1}

@@ -21,6 +21,8 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .formula_check import FormulaCheckInput
+from .four_vectors import FourVectorsInput
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .hamiltonian import HamiltonianInput
 from .hypothesis.common import HypothesisInput, HypothesisResult
@@ -88,6 +90,7 @@ from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, S
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
 from .stats.transform import TransformInput
+from .unit_conversion import ConvertUnitsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
 
@@ -557,6 +560,29 @@ class Engine:
     def hamiltonian_mechanics(self, request: HamiltonianInput) -> FieldToolReport:
         """Hamilton's equations, Legendre transforms, Poisson brackets, canonical maps, action-angle."""
         return self._field_report("hamiltonian_mechanics", request)
+
+    def convert_units(self, request: ConvertUnitsInput) -> FieldToolReport:
+        """Convert a value between units (exact factors, natural units on request), checked by a second route."""
+        return self._field_report("convert_units", request)
+
+    def four_vectors(self, request: FourVectorsInput) -> FieldToolReport:
+        """Three-dimensional special relativity: boosts, Wigner rotation, invariants, decays and thresholds."""
+        return self._field_report("four_vectors", request)
+
+    def check_formula(self, request: FormulaCheckInput) -> FieldToolReport:
+        """Is a formula consistent with the stated units and limiting cases? Never says it is correct."""
+        timeout = self.limits.timeout_seconds * (1 + len(request.limit_cases))
+        outcome, ms = self._run(
+            "check_formula",
+            {"input": request.model_dump(mode="json", exclude_unset=True)},
+            timeout=timeout,
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
 
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""
