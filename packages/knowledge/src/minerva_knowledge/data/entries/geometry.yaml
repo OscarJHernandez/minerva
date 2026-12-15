@@ -9,8 +9,8 @@
   section: connection
   verification: stated
   statement_latex: '\Gamma^{\rho}{}_{\mu\nu}=\tfrac12\,g^{\rho\sigma}\left(\partial_\mu g_{\sigma\nu}+\partial_\nu g_{\sigma\mu}-\partial_\sigma g_{\mu\nu}\right)'
-  validity: "A symmetric, non-degenerate metric g_{\\mu\\nu} that is differentiable in the coordinates. Nothing is assumed about its signature."
-  notes: "The connection is fixed uniquely by two requirements: compatibility with the metric (the covariant derivative of g vanishes) and symmetry in the lower indices (no torsion). Here g^{\\rho\\sigma} is the inverse metric and \\partial_\\mu the partial derivative with respect to coordinate x^\\mu."
+  validity: "Symmetric, non-degenerate metric g_μν, differentiable in the coordinates. No assumption on its signature."
+  notes: "The connection is fixed uniquely by two requirements: it is compatible with the metric (the covariant derivative of g vanishes) and symmetric in the lower indices (no torsion). g^{ρσ} is the inverse metric and ∂_μ the partial derivative with respect to the coordinate x^μ."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.1 (derivative operators and parallel transport; Theorem 3.1.1)"}
   keywords: [christoffel, levi-civita, connection, metric, coordinates]
 - id: geometry.compatibility
@@ -20,9 +20,10 @@
   section: connection
   verification: stated
   statement_latex: '\nabla_\sigma g_{\mu\nu}=\partial_\sigma g_{\mu\nu}-\Gamma^{\lambda}{}_{\sigma\mu}g_{\lambda\nu}-\Gamma^{\lambda}{}_{\sigma\nu}g_{\mu\lambda}=0,\qquad \Gamma^{\rho}{}_{\mu\nu}=\Gamma^{\rho}{}_{\nu\mu}'
-  validity: "Exactly one connection has both properties (the fundamental theorem of Riemannian geometry), for any non-degenerate metric."
+  validity: "Any non-degenerate metric."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.1 (derivative operators and parallel transport; Theorem 3.1.1)"}
   keywords: [metric compatibility, torsion, levi-civita, connection]
+  notes: "Exactly one connection has both properties (the fundamental theorem of Riemannian geometry)."
 - id: geometry.covariant_derivative
   title: Covariant derivative of a vector and of a covector
   kind: equation
@@ -30,18 +31,19 @@
   section: connection
   verification: stated
   statement_latex: '\nabla_\mu V^{\nu}=\partial_\mu V^{\nu}+\Gamma^{\nu}{}_{\mu\rho}V^{\rho},\qquad \nabla_\mu \omega_{\nu}=\partial_\mu \omega_{\nu}-\Gamma^{\rho}{}_{\mu\nu}\omega_{\rho}'
-  validity: "The derivative index is written first: (\\nabla T)[\\mu, ...] = \\nabla_\\mu T^{...}. Each upper index adds a term with +\\Gamma, each lower index a term with -\\Gamma."
+  validity: "The derivative index is written first: (∇T)[μ, …] = ∇_μ T^…."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.1 (derivative operators and parallel transport; Theorem 3.1.1)"}
   keywords: [covariant derivative, vector, covector, tensor, connection]
+  notes: "Each upper index adds a term with +Γ, and each lower index a term with −Γ."
 - id: geometry.riemann
-  title: Riemann curvature tensor (Minerva's convention)
+  title: "Riemann curvature tensor (sign convention)"
   kind: equation
   chapter: math.differential_geometry
   section: curvature
   verification: stated
   statement_latex: 'R^{\rho}{}_{\sigma\mu\nu}=\partial_\mu\Gamma^{\rho}{}_{\nu\sigma}-\partial_\nu\Gamma^{\rho}{}_{\mu\sigma}+\Gamma^{\rho}{}_{\mu\lambda}\Gamma^{\lambda}{}_{\nu\sigma}-\Gamma^{\rho}{}_{\nu\lambda}\Gamma^{\lambda}{}_{\mu\sigma}'
-  validity: "This sign and index order is fixed: a sphere of radius a has positive scalar curvature 2/a^2. Texts that define the Riemann tensor with the opposite sign or another index order give differently signed components."
-  notes: "The Riemann tensor R^\\rho{}_{\\sigma\\mu\\nu} measures how a vector changes when transported around an infinitesimal loop in the (\\mu, \\nu) plane. It obeys the symmetries listed in geometry.curvature_symmetries."
+  validity: "This sign and index order is fixed: a sphere of radius a has positive scalar curvature 2/a². Texts that use the opposite sign or another index order give components with different signs."
+  notes: "R^ρ_{σμν} measures how a vector changes when transported around an infinitesimal loop in the (μ, ν) plane. Its symmetries are listed in geometry.curvature_symmetries."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, convention, sign, christoffel]
 - id: geometry.curvature_symmetries
@@ -50,9 +52,9 @@
   chapter: math.differential_geometry
   section: curvature
   verification: stated
-  statement_latex: 'R_{\rho\sigma\mu\nu}=-R_{\sigma\rho\mu\nu}=-R_{\rho\sigma\nu\mu}=R_{\mu\nu\rho\sigma},\qquad R_{\rho[\sigma\mu\nu]}=0,\qquad \nabla_{[\lambda}R_{|\rho\sigma|\mu\nu]}=0'
-  validity: "The Levi-Civita connection of a smooth metric."
-  notes: "The first line gives the antisymmetry in each index pair and the symmetry under exchange of the two pairs; the second is the first Bianchi identity (cyclic sum over the last three indices, written with brackets for antisymmetrisation); the third is the second Bianchi identity. Square brackets denote antisymmetrisation over the enclosed indices, which are not summed."
+  statement_latex: 'R_{\rho\sigma\mu\nu} = -R_{\sigma\rho\mu\nu} = -R_{\rho\sigma\nu\mu} = R_{\mu\nu\rho\sigma},\qquad R_{\rho[\sigma\mu\nu]} = 0,\qquad \nabla_{[\lambda}R_{|\rho\sigma|\mu\nu]} = 0'
+  validity: "Levi-Civita connection of a smooth metric."
+  notes: "The first line gives the antisymmetry in each index pair and the symmetry under exchange of the two pairs. The second is the first Bianchi identity, a cyclic sum over the last three indices. The third is the second Bianchi identity. Square brackets denote antisymmetrisation over the enclosed indices, which are not summed."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, symmetries, bianchi, cyclic identity, curvature]
 - id: geometry.ricci_einstein
@@ -62,9 +64,10 @@
   section: curvature
   verification: stated
   statement_latex: 'R_{\mu\nu}=R^{\rho}{}_{\mu\rho\nu},\qquad R=g^{\mu\nu}R_{\mu\nu},\qquad G_{\mu\nu}=R_{\mu\nu}-\tfrac12 g_{\mu\nu}R'
-  validity: "Contraction of the first and third index of R^{\\rho}{}_{\\sigma\\mu\\nu}. In n dimensions g^{\\mu\\nu}G_{\\mu\\nu}=(1-n/2)R, and in two dimensions G vanishes identically."
+  validity: "Ricci tensor: contraction of the first and third index of R^ρ_{σμν}."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [ricci, einstein tensor, scalar curvature, contraction]
+  notes: "In n dimensions g^{μν}G_{μν} = (1 − n/2)R, and in two dimensions G vanishes identically."
 - id: geometry.contracted_bianchi
   title: Contracted Bianchi identity
   kind: theorem
@@ -72,19 +75,21 @@
   section: curvature
   verification: stated
   statement_latex: '\nabla^{\mu}G_{\mu\nu}=0'
-  validity: "The Levi-Civita connection. A tensor with the wrong trace term (for example G_{\\mu\\nu} with the factor of 1/2 missing) is not divergence-free, so this identity fixes the Einstein tensor."
+  validity: "Levi-Civita connection."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature; the Bianchi identity and its contraction)"}
   keywords: [bianchi, einstein tensor, divergence, conservation]
+  notes: "A tensor with the wrong trace term, for example G_μν without the factor 1/2, is not divergence-free. So this identity fixes the Einstein tensor."
 - id: geometry.geodesic
   title: Geodesic equation
   kind: equation
   chapter: math.differential_geometry
   section: geodesics
   verification: stated
-  statement_latex: '\frac{d^2x^{\mu}}{d\lambda^2}+\Gamma^{\mu}{}_{\alpha\beta}\frac{dx^{\alpha}}{d\lambda}\frac{dx^{\beta}}{d\lambda}=0'
-  validity: "An affine parameter. The same equations are the Euler-Lagrange equations of L = (1/2) g_{\\mu\\nu} \\dot x^\\mu \\dot x^\\nu, and g_{\\mu\\nu}\\dot x^\\mu\\dot x^\\nu is then constant along the curve."
+  statement_latex: '\frac{\mathrm{d}^{2}x^{\mu}}{\mathrm{d}\lambda^{2}} + \Gamma^{\mu}{}_{\alpha\beta}\frac{\mathrm{d}x^{\alpha}}{\mathrm{d}\lambda}\frac{\mathrm{d}x^{\beta}}{\mathrm{d}\lambda} = 0'
+  validity: "λ is an affine parameter."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.3 (geodesics)"}
   keywords: [geodesic, euler-lagrange, affine parameter, christoffel]
+  notes: "The same equations are the Euler–Lagrange equations of L = ½ g_μν ẋ^μ ẋ^ν, and g_μν ẋ^μ ẋ^ν is then constant along the curve."
 - id: geometry.sphere_curvature
   title: Curvature of the round n-sphere
   kind: equation
@@ -92,6 +97,6 @@
   section: curvature
   verification: stated
   statement_latex: 'R_{\mu\nu}=\frac{n-1}{a^2}\,g_{\mu\nu},\qquad R=\frac{n(n-1)}{a^2},\qquad R_{\rho\sigma\mu\nu}R^{\rho\sigma\mu\nu}=\frac{2n(n-1)}{a^4}'
-  validity: "The sphere of radius a in n dimensions, with the sign convention of geometry.riemann (positive scalar curvature for a sphere)."
+  validity: "Sphere of radius a in n dimensions, with the sign convention of geometry.riemann (positive scalar curvature for a sphere)."
   reference: {source: "Weinberg, Gravitation and Cosmology (Wiley, 1972)", locator: "Chapter 13 (maximally symmetric spaces)"}
   keywords: [sphere, constant curvature, ricci scalar, kretschmann]

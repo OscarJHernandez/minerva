@@ -5,9 +5,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "All of R^n (n = 1, 2, 3), source point xi, r = |x - xi|, convention Delta_x G = delta(x - xi). With the opposite convention -Delta G = delta every form changes sign. G is fixed only up to a harmonic function; the forms below add none."
-  statement_latex: '\Delta_{x}G=\delta(x-\xi):\quad G_{1}=\tfrac{1}{2}\lvert x-\xi\rvert,\qquad G_{2}=\tfrac{1}{2\pi}\ln r,\qquad G_{3}=-\tfrac{1}{4\pi r},\qquad r=\lvert x-\xi\rvert'
-  notes: "The normalisation follows from the flux of grad G through a small sphere around the source, which must equal 1: 2 pi r G_2'(r) = 1 in the plane and 4 pi r^2 G_3'(r) = 1 in space; in one dimension G_1' jumps by 1. A Poisson equation Delta u = f on all of space is solved by u = int G f d xi when f decays fast enough. Evans writes Phi = -G (his convention is -Delta Phi = delta)."
+  validity: "All of Rⁿ, n = 1, 2, 3, with source point ξ and convention Δ_x G = δ(x − ξ). With the opposite convention −ΔG = δ every form changes sign."
+  statement_latex: '\Delta_x G = \delta(x-\xi):\qquad G_1 = \tfrac{1}{2}|x-\xi|,\qquad G_2 = \tfrac{1}{2\pi}\ln r,\qquad G_3 = -\tfrac{1}{4\pi r},\qquad r = |x-\xi|'
+  notes: "G is fixed only up to a harmonic function; the forms above add none. The normalisation follows from the flux of ∇G through a small sphere around the source, which must equal 1: 2πr G₂′(r) = 1 in the plane and 4πr² G₃′(r) = 1 in space. In one dimension G₁′ jumps by 1. A Poisson equation Δu = f on all of space is solved by u = ∫ G f dξ when f decays fast enough. Evans writes Φ = −G, since his convention is −ΔΦ = δ."
   reference: {source: "Evans, Partial Differential Equations, 2nd ed. (AMS, 2010)", locator: "§2.2.1"}
   keywords: [fundamental solution, laplace equation, laplace's equation, poisson equation, poisson's equation, green's function of the laplacian, newtonian potential, logarithmic potential, 1/(4 pi r), ln r/(2 pi), point source, free space green function]
 - id: method.pde.method_of_images
@@ -17,9 +17,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "Half-space x_n > 0 with the reflected source xi* = (xi_1, ..., xi_{n-1}, -xi_n); G_0 is the free-space Green's function of the same operator (Laplace or heat) and the same convention. Dirichlet: G = 0 on x_n = 0. Neumann: the normal derivative of G vanishes on x_n = 0."
-  statement_latex: 'G_{\mathrm{D}}(x,\xi)=G_{0}(x-\xi)-G_{0}(x-\xi^{*}),\qquad G_{\mathrm{N}}(x,\xi)=G_{0}(x-\xi)+G_{0}(x-\xi^{*}),\qquad \xi^{*}=(\xi_{1},\dots,\xi_{n-1},-\xi_{n})'
-  notes: "The image source lies outside the domain, so it changes nothing inside, and by symmetry the two terms cancel on the boundary (Dirichlet, opposite signs) or their normal derivatives cancel (Neumann, the same sign). The same construction applies to the heat kernel on a half-line. Mixing up the sign of the image gives the other boundary condition, not a small error."
+  validity: "Half-space xₙ > 0 with reflected source ξ*. G₀ is the free-space Green's function of the same operator (Laplace or heat) in the same convention. Dirichlet: G = 0 on xₙ = 0. Neumann: the normal derivative of G vanishes on xₙ = 0."
+  statement_latex: 'G_{\mathrm{D}}(x,\xi) = G_0(x-\xi) - G_0(x-\xi^{*}),\qquad G_{\mathrm{N}}(x,\xi) = G_0(x-\xi) + G_0(x-\xi^{*}),\qquad \xi^{*} = (\xi_1,\dots,\xi_{n-1},-\xi_n)'
+  notes: "The image source lies outside the domain, so it changes nothing inside. By symmetry the two terms cancel on the boundary (Dirichlet, opposite signs), or their normal derivatives cancel (Neumann, same sign). The same construction applies to the heat kernel on a half-line. A wrong sign of the image gives the other boundary condition, not a small error."
   reference: {source: "Evans, Partial Differential Equations, 2nd ed. (AMS, 2010)", locator: "§2.2.4(b)"}
   keywords: [method of images, image charge, image source, half-space, half-plane, half-line, grounded plane, reflecting boundary, absorbing boundary, dirichlet, neumann, green's function of a half-space]
 - id: method.pde.kelvin_image_ball
@@ -29,9 +29,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "Disc or ball |x| < R, source xi with 0 < |xi| < R, image point xi* = R^2 xi / |xi|^2, convention Delta_x G = delta(x - xi), G = 0 on |x| = R. The interior Neumann problem has no ordinary Green's function (the constants solve it)."
-  statement_latex: 'G_{2}=\frac{1}{2\pi}\Bigl(\ln\lvert x-\xi\rvert-\ln\frac{\lvert\xi\rvert\,\lvert x-\xi^{*}\rvert}{R}\Bigr),\qquad G_{3}=-\frac{1}{4\pi}\Bigl(\frac{1}{\lvert x-\xi\rvert}-\frac{R}{\lvert\xi\rvert\,\lvert x-\xi^{*}\rvert}\Bigr),\qquad \xi^{*}=\frac{R^{2}\xi}{\lvert\xi\rvert^{2}}'
-  notes: "On the sphere |x| = R one has |xi| |x - xi*| = R |x - xi|, which makes both forms vanish there. The image has strength R/|xi| in three dimensions; a unit image strength does not satisfy the boundary condition. A source at the centre is the limit xi -> 0 (in 3D, G = -(1/|x| - 1/R)/(4 pi))."
+  validity: "Disc or ball |x| < R, source ξ with 0 < |ξ| < R, image point ξ*. Convention Δ_x G = δ(x − ξ), with G = 0 on |x| = R."
+  statement_latex: 'G_2 = \frac{1}{2\pi}\Bigl(\ln|x-\xi| - \ln\frac{|\xi|\,|x-\xi^{*}|}{R}\Bigr),\qquad G_3 = -\frac{1}{4\pi}\Bigl(\frac{1}{|x-\xi|} - \frac{R}{|\xi|\,|x-\xi^{*}|}\Bigr),\qquad \xi^{*} = \frac{R^{2}\xi}{|\xi|^{2}}'
+  notes: "On |x| = R one has |ξ||x − ξ*| = R|x − ξ|, which makes both forms vanish. The image has strength R/|ξ| in three dimensions; unit strength does not satisfy the boundary condition. A source at the centre is the limit ξ → 0 (in 3D, G = −(1/|x| − 1/R)/(4π)). The interior Neumann problem has no ordinary Green's function, because constants solve it."
   reference: {source: "Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§2.2 and §2.6"}
   keywords: [kelvin image, inversion in a sphere, green's function of a ball, green's function of a disc, grounded sphere, image charge sphere, dirichlet ball, poisson kernel, method of images sphere]
 - id: method.pde.heat_kernel
@@ -41,9 +41,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "All of R^n (n = 1, 2, 3), constant diffusivity D > 0, convention (d/dt - D Delta_x) G = delta(x - xi) delta(t - tau) and G = 0 for t < tau."
-  statement_latex: 'G(x,t;\xi,\tau)=\frac{\theta(t-\tau)}{\bigl(4\pi D(t-\tau)\bigr)^{n/2}}\,\mathrm{e}^{-\lvert x-\xi\rvert^{2}/(4D(t-\tau))}'
-  notes: "For t > tau the kernel solves the heat equation, has total integral 1 over space for every t > tau, and tends to delta(x - xi) as t -> tau+. The solution of u_t = D Delta u with u(x, 0) = f is u = int G(x, t; xi, 0) f(xi) d xi. Evans states the case D = 1; replace t by D t. On a half-line the method of images applies; on an interval the kernel is an image sum or, equivalently, an eigenfunction series."
+  validity: "All of Rⁿ, n = 1, 2, 3, constant diffusivity D > 0. Convention (∂_t − DΔ_x)G = δ(x − ξ)δ(t − τ), with G = 0 for t < τ."
+  statement_latex: 'G(x,t;\xi,\tau) = \frac{\theta(t-\tau)}{\bigl(4\pi D(t-\tau)\bigr)^{n/2}}\,\mathrm{e}^{-|x-\xi|^{2}/(4D(t-\tau))}'
+  notes: "θ is the Heaviside step function. For t > τ the kernel solves the heat equation and has total integral 1 over space; as t → τ⁺ it tends to δ(x − ξ). The solution of u_t = DΔu with u(x, 0) = f is u = ∫ G(x, t; ξ, 0) f(ξ) dξ. Evans states the case D = 1; replace t by Dt. On a half-line the method of images applies. On an interval the kernel is an image sum or, equivalently, an eigenfunction series."
   reference: {source: "Evans, Partial Differential Equations, 2nd ed. (AMS, 2010)", locator: "§2.3.1"}
   keywords: [heat kernel, heat equation, diffusion equation, fundamental solution of the heat equation, gaussian kernel, causal green function, diffusion kernel, heat propagator]
 - id: method.pde.wave_retarded_green
@@ -53,9 +53,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "All of R^n (n = 1, 2, 3), constant speed c > 0, s = t - tau, r = |x - xi|, convention (d^2/dt^2 - c^2 Delta_x) G = delta(x - xi) delta(t - tau) and G = 0 for t < tau. For the operator c^{-2} d^2/dt^2 - Delta every form is multiplied by c^2."
-  statement_latex: 'G_{1}=\frac{\theta(cs-r)}{2c},\qquad G_{2}=\frac{\theta(cs-r)}{2\pi c\sqrt{c^{2}s^{2}-r^{2}}},\qquad G_{3}=\frac{\delta(s-r/c)}{4\pi c^{2}r}'
-  notes: "In three dimensions the signal is carried on the light cone only (Huygens' principle holds); in two dimensions it fills the inside of the cone and decays as 1/sqrt(c^2 s^2 - r^2); in one dimension it is a constant inside the cone. These are the kernels of d'Alembert's, Poisson's and Kirchhoff's formulas. Jackson's 3D form delta(t' - t + R/c)/R carries a factor 4 pi c^2 from his normalisation of the source term."
+  validity: "All of Rⁿ, n = 1, 2, 3, constant speed c > 0. Here s = t − τ and r = |x − ξ|. Convention (∂_t² − c²Δ_x)G = δ(x − ξ)δ(t − τ), with G = 0 for t < τ. For the operator c⁻²∂_t² − Δ every form is multiplied by c²."
+  statement_latex: 'G_1 = \frac{\theta(cs-r)}{2c},\qquad G_2 = \frac{\theta(cs-r)}{2\pi c\sqrt{c^{2}s^{2}-r^{2}}},\qquad G_3 = \frac{\delta(s-r/c)}{4\pi c^{2}r}'
+  notes: "In three dimensions the signal travels on the light cone only (Huygens' principle). In two dimensions it fills the inside of the cone and decays as 1/√(c²s² − r²). In one dimension it is constant inside the cone. These are the kernels of d'Alembert's, Poisson's and Kirchhoff's formulas. Jackson's 3D form δ(t′ − t + R/c)/R carries a factor 4πc² from his normalisation of the source term."
   reference: {source: "Evans, Partial Differential Equations, 2nd ed. (AMS, 2010)", locator: "§2.4.1; Jackson, Classical Electrodynamics, 3rd ed., §6.4"}
   keywords: [retarded green function, wave equation, d'alembert, kirchhoff formula, huygens principle, light cone, retarded propagator, causal green function wave, green's function of the wave equation]
 - id: method.pde.eigenfunction_expansion_green
@@ -65,9 +65,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "Dirichlet conditions on 0 < x < L (eigenfunctions sin(n pi x / L)) or on the rectangle [0, a] x [0, b] (products of sines). Conventions Delta G = delta(x - xi) and (d/dt - D Delta) G = delta delta with G = 0 for t < tau. The series converge but are truncated in practice; a truncation error is measured, not bounded."
-  statement_latex: '\Delta G=\delta:\ G=-\sum_{m,n\ge 1}\frac{4\sin\frac{m\pi x}{a}\sin\frac{m\pi\xi}{a}\sin\frac{n\pi y}{b}\sin\frac{n\pi\eta}{b}}{ab\bigl(\frac{m^{2}\pi^{2}}{a^{2}}+\frac{n^{2}\pi^{2}}{b^{2}}\bigr)},\qquad G_{\mathrm{heat}}=\theta(t-\tau)\frac{2}{L}\sum_{n\ge 1}\mathrm{e}^{-D n^{2}\pi^{2}(t-\tau)/L^{2}}\sin\frac{n\pi x}{L}\sin\frac{n\pi\xi}{L}'
-  notes: "For a self-adjoint operator with orthonormal eigenfunctions phi_k and eigenvalues -lambda_k (Delta phi_k = -lambda_k phi_k), G = -sum phi_k(x) phi_k(xi) / lambda_k. A zero eigenvalue (Neumann conditions, where the constants are eigenfunctions) leaves no ordinary Green's function of the Laplacian. On the interval the Laplace series sums to min(x, xi)(max(x, xi) - L)/L. The heat series converges fast for large t - tau; the image sum converges fast for small t - tau."
+  validity: "Dirichlet conditions on 0 < x < L (eigenfunctions sin(nπx/L)) or on the rectangle [0, a] × [0, b] (products of sines). Conventions ΔG = δ(x − ξ), and (∂_t − DΔ)G = δδ with G = 0 for t < τ."
+  statement_latex: '\Delta G = \delta:\quad G = -\sum_{m,n\ge1}\frac{4\sin\frac{m\pi x}{a}\sin\frac{m\pi\xi}{a}\sin\frac{n\pi y}{b}\sin\frac{n\pi\eta}{b}}{ab\bigl(\frac{m^{2}\pi^{2}}{a^{2}}+\frac{n^{2}\pi^{2}}{b^{2}}\bigr)},\qquad G_{\mathrm{heat}} = \theta(t-\tau)\,\frac{2}{L}\sum_{n\ge1}\mathrm{e}^{-Dn^{2}\pi^{2}(t-\tau)/L^{2}}\sin\frac{n\pi x}{L}\sin\frac{n\pi\xi}{L}'
+  notes: "The series converge but are truncated in practice; the truncation error is measured, not bounded. For a self-adjoint operator with orthonormal eigenfunctions φ_k and Δφ_k = −λ_kφ_k, G = −Σ φ_k(x)φ_k(ξ)/λ_k. A zero eigenvalue (Neumann conditions, where constants are eigenfunctions) leaves no ordinary Green's function of the Laplacian. On the interval the Laplace series sums to min(x, ξ)(max(x, ξ) − L)/L. The heat series converges fast for large t − τ, and the image sum for small t − τ."
   reference: {source: "Haberman, Applied Partial Differential Equations, 5th ed. (Pearson, 2013)", locator: "§9.5 (Green's functions for Poisson's equation)"}
   keywords: [eigenfunction expansion, green's function series, bilinear expansion, green's function of a rectangle, green's function of an interval, fourier sine series, poisson equation rectangle, heat equation interval, truncated series]
 - id: method.pde.separation_of_variables
@@ -77,9 +77,9 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "u_t = D u_xx or u_tt = c^2 u_xx on 0 < x < L with u(0, t) = u(L, t) = 0 and initial data f (and g = u_t(x, 0) for the wave equation); Laplace u_xx + u_yy = 0 on [0, a] x [0, b] with u = 0 on three sides and u(x, b) = f(x). Neumann ends use cos(n pi x / L) and keep the constant mode (the mean of f)."
-  statement_latex: '\begin{aligned}\text{heat: }&u=\sum_{n\ge 1}b_{n}\mathrm{e}^{-D k_{n}^{2}t}\sin k_{n}x,\qquad \text{wave: }u=\sum_{n\ge 1}\Bigl(b_{n}\cos ck_{n}t+\frac{d_{n}}{ck_{n}}\sin ck_{n}t\Bigr)\sin k_{n}x,\\ &\text{Laplace: }u=\sum_{n\ge 1}b_{n}\frac{\sinh k_{n}y}{\sinh k_{n}b}\sin k_{n}x,\qquad b_{n}=\frac{2}{L}\int_{0}^{L}f\sin k_{n}x\,dx,\ d_{n}=\frac{2}{L}\int_{0}^{L}g\sin k_{n}x\,dx,\ k_{n}=\frac{n\pi}{L}\end{aligned}'
-  notes: "Writing u = X(x) T(t) turns the PDE into an eigenvalue problem for X with the boundary conditions and an ODE for T. For Laplace on the rectangle replace L by a and t by y. A Dirichlet end at 0 and a Neumann end at L give sin((2n - 1) pi x / (2L)). Near a jump of the data, or where the data break a boundary condition, the truncated series overshoots (Gibbs) and converges slowly."
+  validity: "u_t = Du_xx or u_tt = c²u_xx on 0 < x < L, with u(0, t) = u(L, t) = 0 and initial data f (and g = u_t(x, 0) for the wave equation). Laplace: u_xx + u_yy = 0 on [0, a] × [0, b], with u = 0 on three sides and u(x, b) = f(x)."
+  statement_latex: '\begin{aligned}\text{heat: }&u = \sum_{n\ge1}b_n\mathrm{e}^{-Dk_n^{2}t}\sin k_nx,\qquad \text{wave: }u = \sum_{n\ge1}\Bigl(b_n\cos ck_nt + \frac{d_n}{ck_n}\sin ck_nt\Bigr)\sin k_nx,\\ &\text{Laplace: }u = \sum_{n\ge1}b_n\frac{\sinh k_ny}{\sinh k_nb}\sin k_nx,\\ &b_n = \frac{2}{L}\int_0^L f\sin k_nx\,\mathrm{d}x,\quad d_n = \frac{2}{L}\int_0^L g\sin k_nx\,\mathrm{d}x,\quad k_n = \frac{n\pi}{L}\end{aligned}'
+  notes: "Writing u = X(x)T(t) turns the PDE into an eigenvalue problem for X and an ODE for T. For Laplace on the rectangle, replace L by a and t by y. Neumann ends use cos(nπx/L) and keep the constant mode, the mean of f. A Dirichlet end at 0 and a Neumann end at L give sin((2n − 1)πx/(2L)). Near a jump of the data, or where the data break a boundary condition, the truncated series overshoots (Gibbs) and converges slowly."
   reference: {source: "Haberman, Applied Partial Differential Equations, 5th ed. (Pearson, 2013)", locator: "§2.3, §2.5.1 and §4.4"}
   keywords: [separation of variables, fourier series solution, heat equation on an interval, vibrating string, wave equation fixed ends, laplace equation rectangle, sine series, cosine series, eigenfunctions, product solution]
 - id: method.pde.characteristics_linear_first_order
@@ -89,8 +89,8 @@
   section: pde
   verification: stated
   applies_to: ["pde"]
-  validity: "u_t + a(x, t) u_x = b(x, t) u + h(x, t) on the whole line with u(x, 0) = f(x), a, b and h smooth, characteristics that do not cross (each point (x, t) lies on exactly one curve from t = 0)."
-  statement_latex: '\frac{dX}{dt}=a(X,t),\ X(0)=\xi,\qquad \frac{d}{dt}u\bigl(X(t),t\bigr)=b\,u+h\ \Rightarrow\ u=\mathrm{e}^{B(t)}\Bigl(f(\xi)+\int_{0}^{t}\mathrm{e}^{-B(\tau)}h\bigl(X(\tau),\tau\bigr)d\tau\Bigr),\ B(t)=\int_{0}^{t}b\bigl(X(\sigma),\sigma\bigr)d\sigma'
-  notes: "Along each characteristic curve the PDE is an ODE for u; inverting x = X(t; xi) for the foot xi gives u(x, t). For constant a, u = f(x - a t) is transport at speed a. Nonlinear equations such as u_t + u u_x = 0 have characteristics that may cross, forming shocks; this formula does not apply to them."
+  validity: "u_t + a(x, t)u_x = b(x, t)u + h(x, t) on the whole line, with u(x, 0) = f(x). The functions a, b, h are smooth, and characteristics do not cross: each point (x, t) lies on exactly one curve from t = 0."
+  statement_latex: '\frac{\mathrm{d}X}{\mathrm{d}t} = a(X,t),\ X(0) = \xi,\qquad \frac{\mathrm{d}}{\mathrm{d}t}u\bigl(X(t),t\bigr) = b\,u + h\ \Longrightarrow\ u = \mathrm{e}^{B(t)}\Bigl(f(\xi) + \int_0^t \mathrm{e}^{-B(\tau)}h\bigl(X(\tau),\tau\bigr)\,\mathrm{d}\tau\Bigr),\quad B(t) = \int_0^t b\bigl(X(\sigma),\sigma\bigr)\,\mathrm{d}\sigma'
+  notes: "Along each characteristic the PDE is an ODE for u. Inverting x = X(t; ξ) for the foot ξ gives u(x, t). For constant a, u = f(x − at) is transport at speed a. Nonlinear equations such as u_t + uu_x = 0 can have crossing characteristics and shocks; this formula does not apply to them."
   reference: {source: "Evans, Partial Differential Equations, 2nd ed. (AMS, 2010)", locator: "§2.1 and §3.2"}
   keywords: [method of characteristics, characteristic curves, transport equation, first-order pde, advection equation, linear first order partial differential equation, foot of the characteristic]

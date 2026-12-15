@@ -7,7 +7,7 @@
   section: flows
   verification: dimensional
   statement_latex: "P_{1}+\\tfrac12\\rho v_{1}^{2}+\\rho g h_{1}=P_{2}+\\tfrac12\\rho v_{2}^{2}+\\rho g h_{2}"
-  validity: "Steady, incompressible, inviscid flow along a streamline (or everywhere for irrotational flow), constant gravity; P is the static pressure, v the speed and h the height above a reference level. Viscous losses, compressibility, unsteady flow and pumps or turbines between the two points break it. The speed of the flow and the height of the points must both be measured in the same frame."
+  validity: "Steady, incompressible, inviscid flow along a streamline (or everywhere, for irrotational flow), in constant gravity."
   check:
     kind: equation
     lhs: "P1 + rho*v1**2/2 + rho*g*h1"
@@ -24,15 +24,15 @@
     - {name: h2, meaning: height of point 2, unit: "m"}
   reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§5 (Bernoulli's equation)"}
   keywords: [bernoulli equation, bernoulli principle, streamline pressure, venturi effect, pitot tube, dynamic pressure, energy conservation in a flowing fluid]
-  notes: "Minerva checks that every term is a pressure."
+  notes: "P is the static pressure, ρ the density, v the speed and h the height above a reference level. Viscous losses, compressibility, unsteady flow and pumps or turbines between the two points break the equation. Speeds and heights must be measured in the same frame."
 - id: fluids.poiseuille
   title: "Poiseuille flow in a circular pipe"
   kind: equation
   chapter: physics.fluids
   section: flows
   verification: dimensional
-  statement_latex: "Q=\\frac{\\pi R^{4}\\,\\Delta P}{8\\,\\mu\\,L}"
-  validity: "Steady, laminar, fully developed flow of an incompressible Newtonian fluid of viscosity mu in a straight circular pipe of radius R and length L, with no slip at the wall and a pressure drop delta P over the length; Q is the volume flow rate. The velocity profile is a parabola, the mean speed is half the centreline speed, and Q grows as the fourth power of the radius. It fails for turbulent flow (high Reynolds number) and near the pipe entrance."
+  statement_latex: 'Q = \frac{\pi R^{4}\,\Delta P}{8\,\mu L}'
+  validity: "Steady, laminar, fully developed flow of an incompressible Newtonian fluid of viscosity μ in a straight circular pipe of radius R and length L. No slip at the wall."
   check:
     kind: equation
     lhs: "Q"
@@ -46,7 +46,7 @@
     - {name: L, meaning: pipe length, unit: "m"}
   reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§17 (flow in a pipe)"}
   keywords: [poiseuille flow, hagen poiseuille, pipe flow rate, laminar flow in a tube, viscous flow in a pipe, blood flow resistance, fourth power of radius]
-  notes: "Minerva checks the units only."
+  notes: "ΔP is the pressure drop over the length L and Q the volume flow rate. The velocity profile is a parabola, the mean speed is half the centreline speed, and Q grows as R⁴. The formula fails for turbulent flow (high Reynolds number) and near the pipe entrance."
 - id: fluids.reynolds_number
   title: "Reynolds number"
   kind: equation
@@ -54,8 +54,8 @@
   chapter: physics.fluids
   section: flows
   verification: dimensional
-  statement_latex: "\\mathrm{Re}=\\frac{\\rho v L}{\\mu}=\\frac{vL}{\\nu}"
-  validity: "Ratio of inertial to viscous effects for a flow with characteristic speed v and length L in a fluid of density rho, dynamic viscosity mu and kinematic viscosity nu = mu / rho. The characteristic length is chosen by the geometry (diameter for a pipe), and so are the thresholds: pipe flow is laminar below about 2000 and turbulent above about 4000, while a sphere at Re below 1 is in the Stokes regime. Two flows with the same geometry and Reynolds number are dynamically similar."
+  statement_latex: '\mathrm{Re} = \frac{\rho vL}{\mu} = \frac{vL}{\nu}'
+  validity: "Flow with characteristic speed v and length L in a fluid of density ρ, dynamic viscosity μ and kinematic viscosity ν = μ/ρ."
   check:
     kind: equation
     lhs: "Re"
@@ -68,15 +68,15 @@
     - {name: L, meaning: characteristic length, unit: "m"}
     - {name: mu, meaning: dynamic viscosity, unit: "kg/(m*s)"}
   keywords: [reynolds number, laminar turbulent transition, dynamic similarity, inertial to viscous ratio, kinematic viscosity, onset of turbulence]
-  notes: "Minerva checks that the number is dimensionless."
+  notes: "Re is the ratio of inertial to viscous effects. The characteristic length depends on the geometry (the diameter for a pipe), and so do the thresholds: pipe flow is laminar below about 2000 and turbulent above about 4000, and a sphere at Re below 1 is in the Stokes regime. Two flows with the same geometry and Reynolds number are dynamically similar."
 - id: fluids.stokes_drag
   title: "Stokes drag on a sphere and terminal velocity"
   kind: equation
   chapter: physics.fluids
   section: flows
   verification: dimensional
-  statement_latex: "F=6\\pi\\mu R v,\\qquad v_{t}=\\frac{2\\,(\\rho_{s}-\\rho_{f})\\,g\\,R^{2}}{9\\,\\mu}"
-  validity: "Rigid sphere of radius R moving at speed v through a fluid of dynamic viscosity mu, creeping flow with Reynolds number based on the diameter well below 1, unbounded fluid, no slip. The terminal speed v_t balances the drag with the weight minus the buoyancy of a sphere of density rho_s in a fluid of density rho_f; the same force acts on a sphere held still in a flow. At higher Reynolds numbers the drag grows faster than linearly with speed."
+  statement_latex: 'F = 6\pi\mu R v,\qquad v_t = \frac{2\,(\rho_s-\rho_f)\,g\,R^{2}}{9\mu}'
+  validity: "Rigid sphere of radius R moving at speed v through an unbounded fluid of dynamic viscosity μ, in creeping flow (Reynolds number, based on the diameter, well below 1). No slip."
   check:
     kind: equation
     lhs: "F"
@@ -89,4 +89,4 @@
     - {name: v, meaning: speed relative to the fluid, unit: "m/s"}
   reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§20 (flow with small Reynolds numbers)"}
   keywords: [stokes drag, stokes law, terminal velocity, settling velocity, creeping flow, viscous drag on a sphere, falling sphere in a viscous fluid]
-  notes: "Minerva checks the units of the drag force only."
+  notes: "The terminal speed v_t balances the drag against the weight minus the buoyancy of a sphere of density ρ_s in a fluid of density ρ_f. The same force acts on a sphere held still in a flow. At higher Reynolds numbers the drag grows faster than linearly with speed."
