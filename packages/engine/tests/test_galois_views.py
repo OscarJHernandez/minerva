@@ -223,3 +223,33 @@ def test_radical_names() -> None:
         "11th root",
         "13th root",
     ]
+
+
+@pytest.mark.parametrize("poly", ["x^3-2", "x^3-3", "x^3+3x+1", "x^3-x-1"])
+def test_cube_root_step_states_the_branch_that_reproduces_the_root(poly: str) -> None:
+    """`l = omega^m * (principal cube root of l^3)`: the stated m must reproduce the numbered resolvent."""
+    rad = run(poly, "radicals").radicals
+    assert rad is not None and rad.status == "ok"
+    steps = [s for s in rad.steps if s.kind == "cuberoot"]
+    assert steps
+    with mpmath.workdps(40):
+        om = (-1 + mpmath.sqrt(-3)) / 2
+        for st in steps:
+            assert st.branch_power in (0, 1, 2)
+            cube = _num(st.power_value)
+            principal = mpmath.root(cube, 3)  # principal branch
+            assert abs(om**st.branch_power * principal - _num(st.resolvent_value)) < 1e-12
+            if st.branch_power:
+                assert "\\omega" in st.adjoin_latex and "^m" not in st.adjoin_latex
+            assert "omega^m" not in st.adjoin_latex.replace("{", "").replace("}", "")
+
+
+def test_wrong_branch_power_is_not_the_root() -> None:
+    rad = run("x^3-2", "radicals").radicals
+    assert rad is not None
+    (st,) = [s for s in rad.steps if s.kind == "cuberoot"]
+    with mpmath.workdps(40):
+        om = (-1 + mpmath.sqrt(-3)) / 2
+        value, principal = _num(st.resolvent_value), mpmath.root(_num(st.power_value), 3)
+        other = (st.branch_power + 1) % 3  # type: ignore[operator]
+        assert abs(om**other * principal - value) > 0.1

@@ -220,6 +220,7 @@ function RadicalsView({ r }: { r: GaloisRadicals }) {
           {r.steps.map((st, i) => (
             <li key={i} className="min-w-0 overflow-x-auto">
               <Math latex={st.adjoin_latex} />
+              {st.branch_power != null && <> (m = {st.branch_power})</>}
               {st.resolvent_latex && (
                 <>
                   , from <Math latex={st.resolvent_latex} />
