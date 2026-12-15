@@ -115,3 +115,8 @@
 - {id: j_plus_matrix_element, query: "J plus matrix element sqrt j(j+1) - m(m+1)", expect: qm.ops.angular_momentum_matrix_elements, max_rank: 1}
 - {id: pauli_matrix_products, query: "product of two Pauli matrices", expect: qm.ops.pauli_product, max_rank: 1}
 - {id: clebsch_gordan_orthogonality_query, query: "Clebsch-Gordan coefficients orthogonality coupling two angular momenta", expect: qm.ops.clebsch_gordan_orthogonality, max_rank: 1}
+- {id: second_order_energy_shift, query: "second order energy correction sum over states", expect: qm.pert.nondegenerate_second_order, max_rank: 2}
+- {id: first_order_energy_shift, query: "first order energy correction expectation value of the perturbation", expect: qm.pert.nondegenerate_first_order, max_rank: 2}
+- {id: degenerate_perturbation_splitting, query: "degenerate perturbation theory level splitting good basis", expect: qm.pert.degenerate, max_rank: 1}
+- {id: golden_rule_rate, query: "Fermi golden rule transition rate density of states", expect: qm.pert.fermi_golden_rule, max_rank: 1}
+- {id: first_order_transition_amplitude, query: "transition probability time-dependent perturbation first order amplitude", expect: qm.pert.time_dependent_amplitude, max_rank: 2}

@@ -33,9 +33,32 @@ singlet/triplet spin results. The boson commutator, the ladder action and the ro
 
 ## Not covered
 
-- Perturbation theory and WKB are separate tools in the same group.
+- Perturbation theory is the `quantum_perturbation` tool (below). WKB is a separate tool.
 - j above 4 is `resource_limit`; so are total degrees above 8, more than 3 indices and more than 3000 terms.
 - Non-polynomial functions of an operator (`exp(a)`, `sqrt(N)`) are `non_polynomial`; an operator outside the chosen relation is refused.
 - Mixed angular-momentum families in one commutator (`J` with `S`) are refused (`mixed_angular_momenta`): their commutator is the user's to state.
 - The angular-momentum check runs on spins up to 2, so it is faithful for a polynomial of degree below 2j + 1 = 5 in the generators; the degree cap of 8 is bounded by the other relations.
 - A coupling that breaks the triangle rule, a non-unit axis (`conditions_not_satisfied`) and a missing argument are refused with a reason.
+
+## Perturbation theory (`quantum_perturbation`)
+
+The user gives H0 and V and chooses the level. Nothing is defaulted. H0 and V are finite matrices (up to 12 by 12, H0
+diagonal) or an operator on a standard basis: the harmonic oscillator number states (V a polynomial in x, or in a and
+a-dagger, with the user's mass and frequency) or the infinite square well (V a polynomial in x, degree at most 8, with the
+user's mass and width). Results are formal series in the coupling; convergence is not claimed.
+
+| Action | Result | Independent check |
+|---|---|---|
+| `nondegenerate` | E^(1) = V_nn, E^(2) = sum |V_mn|^2 / (E_n - E_m), first order state (intermediate normalisation) | exact eigenvalues of H0 + lambda V at small lambda: a polynomial fit must give both coefficients and the residual must fall like lambda^3 |
+| `degenerate` | first order splitting and the good basis, from V diagonalised inside the degenerate subspace (at most 4 states, matrices only) | exact split slopes of the branches (Richardson in lambda), residual falling at the next order, good states unit eigenvectors of V |
+| `time_dependent` | first order amplitude c_f(T) = (1/(i hbar)) integral of V_fi(t) exp(i omega_fi t) dt, omega_fi = (E_f - E_i)/hbar, and P = |c_f|^2 | numerical Schroedinger integration (DOP853) at two couplings: the relative error of P must fall as the coupling squared |
+
+Conventions and limits:
+
+- The nondegenerate action refuses a degenerate level (`degenerate_level`); the degenerate action refuses a nondegenerate one (`not_degenerate`).
+- Scalars are positive symbols, `hbar` is positive, `t` and `x` are real; `I` is the imaginary unit. Scalar names may not be reserved names (`x`, `p`, `a`, `L`, `J`, `S`, `sigma`, `i`, `pi`), so call a width `W`, not `L`.
+- `time_dependent` needs `values` (including `hbar`) for every symbol, since the check integrates numerically. If the closed form of the time integral is singular (resonance), the integral is recomputed at the stated values.
+- Square well: E^(1) is exact. E^(2) is a numerical sum of 4000 terms whose partial sums at 500, 1000, 2000 and 4000 terms must show shrinking differences, checked against a 150-state sine basis diagonalisation. No closed form is claimed, and every scalar needs a value.
+- Evidence is `numerically checked`, never proved.
+
+Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, higher orders than the second, and time-dependent perturbation theory on the oscillator or well bases (`time_dependent_basis`).

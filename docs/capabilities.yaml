@@ -1131,7 +1131,7 @@ capabilities:
       - The commutation relations, the spin, the axis, the angle, the mass and the frequency are the user's. None has a default.
       - Operators outside x, p, a, a-dagger, J, S, L and sigma, non-polynomial functions of operators and spins above 4 are refused.
       - Polynomials have total degree at most 8 in a commutator. A commutator under the angular-momentum relation is checked on spins 1/2 to 2, which is faithful for degree below 2j + 1.
-      - Perturbation theory and the WKB approximation are separate tools.
+      - Perturbation theory is the separate quantum-perturbation entry. The WKB approximation is a separate tool.
     examples:
       - id: quantum-commutator-xp
         title: Commutator of an oscillator Hamiltonian with x p
@@ -1180,6 +1180,62 @@ capabilities:
           j1: "1"
           j2: "1/2"
           total_j: "1/2"
+
+  - id: quantum-perturbation
+    title: Perturbation theory for energies, degenerate levels and transitions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      First and second order Rayleigh-Schrodinger energies and the first order state of a nondegenerate level,
+      the first order splitting of a degenerate level with its good basis, and the first order transition amplitude
+      and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to
+      12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each
+      result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at
+      small lambda with the residual falling at the next order, exact split slopes, or numerical integration of
+      the Schrodinger equation with the error falling as the coupling squared.
+    limits:
+      - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
+      - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
+      - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
+      - The square well takes a polynomial potential. Its second order energy is a numerical sum, not a closed form.
+      - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
+      - Results are formal series in the coupling. They say nothing about convergence.
+    examples:
+      - id: quantum-anharmonic-ground-state
+        title: Quartic anharmonic oscillator, ground state to second order
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: oscillator
+          scalars: [m, omega, g]
+          level: 0
+          mass: m
+          omega: omega
+          potential: "g x^4"
+      - id: quantum-degenerate-splitting
+        title: Splitting of a doubly degenerate level
+        op: quantum_perturbation
+        request:
+          action: degenerate
+          basis: matrix
+          scalars: [g]
+          level: 1
+          h0: [["1", "0", "0"], ["0", "1", "0"], ["0", "0", "3"]]
+          v: [["0", "g", "1"], ["g", "0", "0"], ["1", "0", "0"]]
+      - id: quantum-two-level-transition
+        title: Transition probability of a two-level system under a constant coupling
+        op: quantum_perturbation
+        request:
+          action: time_dependent
+          basis: matrix
+          scalars: [g, w, T]
+          values: {hbar: "1", g: "1/20", w: "2", T: "3"}
+          initial: 1
+          final: 2
+          duration: T
+          h0: [["0", "0"], ["0", "w"]]
+          v: [["0", "g"], ["g", "0"]]
 
   - id: two-body-decay
     title: Two-body decay in flight
