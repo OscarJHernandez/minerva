@@ -294,8 +294,8 @@
               "em.continuity",
               "em.static.poisson",
               "fluids.bernoulli",
-              "em.static.laplace",
               "method.mech.noether",
+              "em.static.laplace",
               "em.poynting_theorem"
             ],
             "searched": true,
@@ -374,14 +374,15 @@
               "method.mech.natural_boundary_conditions"
             ],
             "result_sizes": [
-              5
+              6
             ],
             "retrieved": [
               "method.mech.natural_boundary_conditions",
               "method.mech.first_variation_boundary_form",
               "em.boundary.normal_d",
               "em.boundary.tangential_h",
-              "method.ode.green_function_dirichlet_1d"
+              "method.ode.green_function_dirichlet_1d",
+              "method.pde.separation_of_variables"
             ],
             "searched": true,
             "searches": 1,
@@ -816,14 +817,15 @@
               "int.laplace_sin"
             ],
             "result_sizes": [
-              5
+              6
             ],
             "retrieved": [
               "int.laplace_sin",
               "int.laplace_cos",
               "statmech.partition_function_continuous",
+              "method.pde.separation_of_variables",
               "method.integral.fourier_conventions",
-              "tf.sinusoidal_relative_shift"
+              "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,
             "searches": 1,
@@ -1513,7 +1515,7 @@
               "distributions.delta_times_function",
               "distributions.heaviside_derivative",
               "vector.epsilon_delta",
-              "cls.lda_discriminant"
+              "method.pde.laplace_fundamental_solution"
             ],
             "searched": true,
             "searches": 1,
@@ -1640,8 +1642,8 @@
               "method.mech.first_variation_boundary_form",
               "em.boundary.tangential_h",
               "em.boundary.normal_d",
-              "method.ode.green_function_dirichlet_1d",
-              "em.boundary.tangential_e"
+              "method.pde.method_of_images",
+              "method.ode.green_function_dirichlet_1d"
             ],
             "searched": true,
             "searches": 1,
@@ -2104,8 +2106,8 @@
               "int.laplace_cos",
               "statmech.partition_function_continuous",
               "method.integral.fourier_conventions",
-              "tf.sinusoidal_relative_shift",
-              "mech.canonical.generating"
+              "method.pde.separation_of_variables",
+              "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,
             "searches": 1,
@@ -2337,8 +2339,8 @@
               "tree.entropy_impurity",
               "rank.elo_update",
               "cls.fisher_criterion",
+              "method.pde.eigenfunction_expansion_green",
               "la.eckart_young_mirsky",
-              "method.poly.trigonometric_cubic",
               "ml.wishart_expected_log_det"
             ],
             "searched": true,
@@ -2487,11 +2489,11 @@
             ],
             "retrieved": [
               "geometry.curvature_symmetries",
+              "method.pde.characteristics_linear_first_order",
               "mech.cycloid_arc_length",
               "causal.e_value",
               "opt.gd_quadratic_iterate",
-              "bc.em_elbo_decomposition",
-              "method.poly.abel_ruffini"
+              "bc.em_elbo_decomposition"
             ],
             "searched": true,
             "searches": 1,
