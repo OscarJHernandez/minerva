@@ -4657,6 +4657,7 @@ capabilities:
           second_support: ["0", "1"]
           second_density: "1"
           independent: true
+          outputs: [s]
       - id: uniform-order-statistic
         title: Second smallest of five iid uniforms
         op: random_variable_transform
