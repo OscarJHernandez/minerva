@@ -5776,9 +5776,9 @@ def _declared_text_names(
 
 # Every other tool, and why a declared matrix cannot make it show a wrong result as verified. A new tool must be in exactly one
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
-    "quantum_perturbation": "matrices are typed text entries of the tool's own grammar with declared positive scalars, never a conversation's matrix names; every result is compared with a numerical solution of the full problem",
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
+    "quantum_perturbation": "matrices are typed text entries of the tool's own grammar with declared positive scalars, never a conversation's matrix names; every result is compared with a numerical solution of the full problem",
     "hamiltonian_mechanics": "coordinates, momenta and parameters are declared scalar symbols of one Hamiltonian system, differentiated and sampled as commuting numbers by design; a conversation's declared matrix named like a coordinate is not read as one",
     "markov_chain": "typed state names and a finite grid of exact numbers or declared-parameter formulas read by the engine; a declared matrix name cannot enter it",
     "convert_units": "a unit conversion of plain numbers; a conversation's matrix names are not read",

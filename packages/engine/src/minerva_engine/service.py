@@ -71,12 +71,12 @@ from .pi_groups import (
     DimensionalReport,
     QuantitySpec,
     UnitsCheckReport,
-from .quantum.wkb import WkbInput
 )
 from .plot.models import PlotInput, PlotResult
 from .point_evidence import PointEvidence
 from .quantum.operators import QuantumOperatorsInput
 from .quantum.perturbation import QuantumPerturbationInput
+from .quantum.wkb import WkbInput
 from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
