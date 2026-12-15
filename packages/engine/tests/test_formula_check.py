@@ -130,3 +130,28 @@ def test_unit_the_tool_cannot_read_is_refused():
     bad = {**REL, "quantities": [{"name": "E", "unit": "furlong"}, *REL["quantities"][1:]]}
     r = run(formula=r"E = p c", limit_cases=[{"symbol": "p", "point": "0", "expected": "0"}], **bad)
     assert r.status != Status.OK
+
+
+def test_a_stated_limit_of_zero_is_not_judged_by_units():
+    # kinetic energy p^2/(2m) -> 0 as p -> 0: zero has the dimension of energy (and every other)
+    r = run(
+        formula=r"E = \frac{p^2}{2 m}",
+        limit_cases=[{"symbol": "p", "point": "0", "expected": "0", "direction": "+"}],
+        **REL,
+    )
+    assert r.status == Status.OK
+    assert failed(r) == []
+    assert r.message.startswith("Consistent with the stated units and limits")
+
+
+def test_a_stated_zero_limit_that_is_false_still_fails_by_the_limit():
+    # the rest energy does not vanish as p -> 0: the case fails, and for the limit, not for a dimension
+    r = run(
+        formula=r"E = \sqrt{p^2 c^2 + m^2 c^4}",
+        limit_cases=[{"symbol": "p", "point": "0", "expected": "0", "direction": "+"}],
+        **REL,
+    )
+    assert r.status == Status.OK
+    assert len(failed(r)) == 1
+    cond = next(x.condition for x in r.rows if x.condition and "FAILED" in x.condition)
+    assert "dimension" not in cond and "verified limit" in cond

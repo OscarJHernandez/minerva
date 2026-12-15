@@ -813,32 +813,55 @@ def passarino_veltman(args: Any) -> Outcome:
     b11s = sp.simplify(b11)
     out = Outcome(exact=False)
 
+    # Print with the user's own names: the slots are not named m_0, m_1 (those would collide with a user's
+    # m1, m2), and the momentum-squared symbol prints unambiguously.
+    ml0, ml1 = to_latex(m0), to_latex(m1)
+    pname = p2u.name if isinstance(p2u, sp.Symbol) else None
+    pshown = ""
+    if pname is not None:
+        mm = re.fullmatch(r"([A-Za-z]+)2", pname)
+        others = {
+            m0.name if isinstance(m0, sp.Symbol) else "",
+            m1.name if isinstance(m1, sp.Symbol) else "",
+        }
+        if mm and mm.group(1) not in others:
+            pshown = f"{mm.group(1)}^{{2}}"
+        else:
+            pshown = rf"\mathrm{{{pname}}}"
+        shown = sp.Symbol("zzpsq", positive=True)
+        s1, s00, s11 = (e.subs(p2u, shown) for e in (b1, b00s, b11s))
+    else:
+        s1, s00, s11 = b1, b00s, b11s
+
     def L(e: sp.Expr) -> str:
         t = to_latex(e)
-        return (
-            t.replace("A_{0 m0}", "A_0(m_0)")
-            .replace("A_{0 m1}", "A_0(m_1)")
+        t = (
+            t.replace("A_{0 m0}", f"A_0({ml0})")
+            .replace("A_{0 m1}", f"A_0({ml1})")
             .replace("B_{0}", "B_0")
         )
+        if not pshown:
+            return t
+        return t.replace("zzpsq^", rf"\left({pshown}\right)^").replace("zzpsq", pshown)
 
     out.rows.append(
         _row(
             "Definitions",
-            r"\frac{16\pi^2}{i}\mu^{4-d}\!\int\!\frac{d^dl}{(2\pi)^d}\frac{\{1,\ l^\mu,\ l^\mu l^\nu\}}{(l^2-m_0^2)((l+p)^2-m_1^2)} = \{B_0,\ p^\mu B_1,\ g^{\mu\nu}B_{00}+p^\mu p^\nu B_{11}\}",
-            "physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00",
+            r"\frac{16\pi^2}{i}\mu^{4-d}\!\int\!\frac{d^dl}{(2\pi)^d}\frac{\{1,\ l^\mu,\ l^\mu l^\nu\}}{(l^2-m_a^2)((l+p)^2-m_b^2)} = \{B_0,\ p^\mu B_1,\ g^{\mu\nu}B_{00}+p^\mu p^\nu B_{11}\}",
+            f"physical signature g_phys^{{mu nu}}; with the user's metric the g^{{mu nu}} coefficient is sigma B_00; m_a = {ml0} is your first mass and m_b = {ml1} your second (a, b are slots, not your names); a momentum-squared name such as p2 prints as p^2 only when no mass has that base name",
         )
     )
     out.rows.append(
-        _row("B_1", rf"B_1 = {L(b1)}", "p^2 here is the physical p^2 = sigma * your p^2")
+        _row("B_1", rf"B_1 = {L(s1)}", "p^2 here is the physical p^2 = sigma * your p^2")
     )
     out.rows.append(
         _row(
             "B_00",
-            rf"B_{{00}} = {L(b00s)}",
+            rf"B_{{00}} = {L(s00)}",
             f"d = dimension; in the user's signature the coefficient of g^(mu nu) is {'' if sigma == 1 else '-'}B_00",
         )
     )
-    out.rows.append(_row("B_11", rf"B_{{11}} = {L(b11s)}"))
+    out.rows.append(_row("B_11", rf"B_{{11}} = {L(s11)}"))
     # exact consistency: contractions
     gm = sp.simplify(d * b00 + p2 * b11 - (a0m1 + m0**2 * b0))
     pp = sp.simplify(b00 + p2 * b11 - (sp.Rational(1, 2) * (a0m0 * 0)))  # not used

@@ -243,7 +243,7 @@ def run_multivariate_normal(args: MvnArgs, ctx: ToolContext) -> ToolOutput:
         id=uuid.uuid4().hex[:8],
         tool="multivariate_normal",
         type="multivariate_normal",
-        title="Bivariate Normal",
+        title="Bivariate Normal" if len(request.mean) == 2 else "Multivariate Normal",
         data={
             "result": result.model_dump(mode="json"),
             "request": request.model_dump(mode="json"),

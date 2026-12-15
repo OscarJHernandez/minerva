@@ -349,3 +349,29 @@ def test_loop_refusals() -> None:
         loop_dimension="d",
     )
     assert r.status == Status.PARSE_ERROR
+
+
+def test_passarino_veltman_rows_use_the_users_own_names() -> None:
+    rep = run(
+        action="passarino_veltman",
+        masses=["m1", "m2"],
+        momentum_squared="p2",
+        scalars=["m1", "m2", "p2"],
+    )
+    assert ok(rep), rep.message
+    text = " ".join(r.latex for r in rep.rows)
+    # the slots are not called m_0 / m_1 any more, so m_1 can only mean the user's m1
+    assert "A_0(m_{0})" not in text and "A_0(m_0)" not in text
+    assert "A_0(m_{1})" in text and "A_0(m_{2})" in text
+    assert "m_0" not in text and "m_{0}" not in text
+    # p2 is the user's p-squared, printed as p^{2} and never as the subscripted p_{2}
+    assert "p_{2}" not in text and "p^{2}" in text
+    # a mass with the same base name as the momentum falls back to the verbatim name
+    rep2 = run(
+        action="passarino_veltman",
+        masses=["p", "m2"],
+        momentum_squared="p2",
+        scalars=["p", "m2", "p2"],
+    )
+    assert ok(rep2), rep2.message
+    assert r"\mathrm{p2}" in " ".join(r.latex for r in rep2.rows)

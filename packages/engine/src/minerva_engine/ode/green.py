@@ -154,13 +154,23 @@ def _u_of(
         def u_causal(x: Any) -> Any:
             if x == a:
                 return mpmath.mpf(0)
-            return mpmath.quad(lambda s: br.above(x, s, *args) * f(s), [a, x])
+            return mpmath.quad(
+                lambda s: br.above(x, s, *args) * f(s), [a, x], method="gauss-legendre"
+            )
 
         return u_causal
 
     def u(x: Any) -> Any:
-        left = mpmath.quad(lambda s: br.above(x, s, *args) * f(s), [a, x]) if x != a else 0
-        right = mpmath.quad(lambda s: br.below(x, s, *args) * f(s), [x, b]) if x != b else 0
+        left = (
+            mpmath.quad(lambda s: br.above(x, s, *args) * f(s), [a, x], method="gauss-legendre")
+            if x != a
+            else 0
+        )
+        right = (
+            mpmath.quad(lambda s: br.below(x, s, *args) * f(s), [x, b], method="gauss-legendre")
+            if x != b
+            else 0
+        )
         return left + right
 
     return u

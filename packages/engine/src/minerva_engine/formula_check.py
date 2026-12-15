@@ -183,7 +183,12 @@ def check_formula(request: FormulaCheckInput, limits: Limits) -> FieldToolReport
         name = f"limit {index}: {case.symbol} -> {case.point}"
         # the expected expression must have the formula's dimension, else the case is meaningless
         dim_ok = True
-        if sides is not None:
+        # zero has every dimension: a stated limit of 0 is judged by the limit alone, never by units
+        try:
+            expected_is_zero = _read_latex(case.expected, request.assumptions, limits) == 0
+        except MinervaMathError:
+            expected_is_zero = False
+        if sides is not None and not expected_is_zero:
             expected_equation = f"{sides[0]} = {case.expected}"
             other = check_units(expected_equation, request.quantities, limits)
             dim_ok = other.status is Status.OK and bool(other.consistent)

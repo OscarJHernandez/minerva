@@ -274,3 +274,59 @@ def test_amplitude_closed_form() -> None:
         sp.simplify(amp - expected.rewrite(sp.exp)) == 0
         or abs(complex(sp.N((amp - expected).subs({G: 0.3, W: 1.3, T: 2.1, HBAR: 0.9})))) < 1e-12
     )
+
+
+def _oscillator_series_exact(power: int) -> tuple[sp.Rational, sp.Rational]:
+    """E1, E2 of the ground state for V = x^power at m = omega = hbar = 1, by an exact sum over states."""
+    size = 40
+    a = sp.zeros(size, size)
+    for k in range(1, size):
+        a[k - 1, k] = sp.sqrt(k)
+    x = (a + a.T) / sp.sqrt(2)
+    v = x**power
+    e1 = v[0, 0]
+    e2 = sum(
+        (
+            v[m, 0] ** 2 / (sp.Rational(1, 2) - (m + sp.Rational(1, 2)))
+            for m in range(1, size - power)
+        ),
+        sp.S.Zero,
+    )
+    return sp.nsimplify(e1), sp.nsimplify(e2)
+
+
+def test_user_named_lambda_is_not_the_bookkeeping_parameter() -> None:
+    r = run(
+        action="nondegenerate",
+        basis="oscillator",
+        scalars=["m", "omega", "lambda"],
+        level=0,
+        mass="m",
+        omega="omega",
+        potential="lambda*x^4",
+    )
+    assert r.status == Status.OK
+    out = rows(r)
+    e1, e2 = _oscillator_series_exact(4)
+    assert (e1, e2) == (sp.Rational(3, 4), sp.Rational(-21, 8))
+    assert out["E_{0}^{(1)}"] == r"\frac{3 \hbar^{2} \lambda}{4 m^{2} \omega^{2}}"
+    assert out["E_{0}^{(2)}"] == r"- \frac{21 \hbar^{3} \lambda^{2}}{8 m^{4} \omega^{5}}"
+    total = out["E_{0}"]
+    # the bookkeeping parameter is its own symbol: lambda appears to the true power (2 in E2), never 4
+    assert r"\varepsilon" in total and r"\lambda^{4}" not in total
+    assert (
+        r"\varepsilon^{2}\left(- \frac{21 \hbar^{3} \lambda^{2}}{8 m^{4} \omega^{5}}\right)"
+        in total
+    )
+    assert any("varepsilon" in c for c in r.conditions)
+    # a user symbol called varepsilon never collides either
+    r2 = run(
+        action="nondegenerate",
+        basis="oscillator",
+        scalars=["m", "omega", "varepsilon"],
+        level=0,
+        mass="m",
+        omega="omega",
+        potential="varepsilon*x^4",
+    )
+    assert r"\eta" in rows(r2)["E_{0}"]

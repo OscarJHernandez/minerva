@@ -120,10 +120,16 @@ def _number(text: str) -> sp.Expr:
 
 
 def _end(text: str) -> sp.Expr:
-    t = text.strip().lower()
-    if t in ("oo", "inf", "infinity", "+oo"):
+    t = text.strip().lower().replace("$", "").replace(" ", "").replace("\\", "")
+    t = (
+        t.replace("∞", "infty")
+        .replace("infinity", "infty")
+        .replace("inf", "infty")
+        .replace("inftyty", "infty")
+    )
+    if t in ("oo", "infty", "+oo", "+infty"):
         return sp.oo
-    if t in ("-oo", "-inf", "-infinity"):
+    if t in ("-oo", "-infty"):
         return -sp.oo
     return _number(text)
 

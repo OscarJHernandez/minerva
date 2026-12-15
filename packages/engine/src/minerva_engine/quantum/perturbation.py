@@ -49,6 +49,27 @@ XSYM = sp.Symbol("x", real=True)
 LAM = sp.Symbol("lambda", positive=True)
 
 
+_BOOKKEEPING = (
+    ("\\varepsilon", "varepsilon"),
+    ("\\eta", "eta"),
+    ("\\kappa", "kappa"),
+    ("\\xi", "xi"),
+)
+
+
+def _bk(args: Any) -> tuple[str, str]:
+    """The printed bookkeeping parameter of the expansion: a name no user scalar can be mistaken for.
+
+    The user may call their own coupling ``lambda``; the expansion parameter is therefore never printed
+    as lambda (``lambda^2 (... lambda^2 ...)`` would read as lambda^4).
+    """
+    names = set(getattr(args, "scalars", []) or [])
+    for latex, word in _BOOKKEEPING:
+        if word not in names and word.removeprefix("var") not in names:
+            return latex, word
+    raise AssertionError("unreachable: at most a few scalars")  # pragma: no cover
+
+
 class QuantumPerturbationInput(BaseModel):
     """Arguments of ``quantum_perturbation``. The unperturbed system, the perturbation and the level are the user's."""
 
@@ -731,34 +752,35 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
         )
     )
     del wrong_second
+    bk, bw = _bk(args)
     out.rows += [
         _row(f"E_{{{n}}}^{{(0)}}", to_latex(_simp(e0)), "the unperturbed energy"),
         _row(
             f"E_{{{n}}}^{{(1)}}",
             to_latex(e1),
-            "coefficient of lambda: <n|V|n>",
+            f"coefficient of {bw}: <n|V|n>",
         ),
         _row(
             f"E_{{{n}}}^{{(2)}}",
             to_latex(e2),
-            "coefficient of lambda^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)"
+            f"coefficient of {bw}^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)"
             + ("" if e2 != 0 else " (every term vanishes)"),
         ),
         _row(
             f"E_{{{n}}}",
             to_latex(_simp(e0))
-            + " + \\lambda\\left("
+            + f" + {bk}\\left("
             + to_latex(e1)
             + "\\right)"
-            + " + \\lambda^{2}\\left("
+            + f" + {bk}^{{2}}\\left("
             + to_latex(e2)
-            + "\\right) + O(\\lambda^{3})",
+            + f"\\right) + O({bk}^{{3}})",
             "through second order",
         ),
         _row(
             f"\\left|{n}^{{(1)}}\\right\\rangle",
             _state_latex(state1),
-            "coefficient of lambda, with <n|n^(1)> = 0 (intermediate normalisation)",
+            f"coefficient of {bw}, with <n|n^(1)> = 0 (intermediate normalisation)",
         ),
     ]
     symbols = model.symbols | _free(e0, e1, e2)
@@ -803,7 +825,7 @@ def _point_text(vals: dict[sp.Symbol, sp.Expr]) -> str:
 
 def _common_conditions(args: QuantumPerturbationInput) -> list[str]:
     return [
-        "H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.",
+        f"H = H0 + {_bk(args)[1]} V with H0 diagonal in the stated basis, where {_bk(args)[1]} is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.",
         "The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.",
     ]
 
@@ -856,16 +878,18 @@ def _nondegenerate_well(
     out.rows += [
         _row(f"E_{{{n}}}^{{(0)}}", to_latex(_simp(e0)), "the unperturbed energy"),
         _row(
-            f"E_{{{n}}}^{{(1)}}", to_latex(e1), "coefficient of lambda: <n|V|n>, an exact integral"
+            f"E_{{{n}}}^{{(1)}}",
+            to_latex(e1),
+            f"coefficient of {_bk(args)[1]}: <n|V|n>, an exact integral",
         ),
         _row(
             f"E_{{{n}}}^{{(2)}}",
             to_latex(sp.Float(e2, 12)),
-            f"coefficient of lambda^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {small_error(tail)}",
+            f"coefficient of {_bk(args)[1]}^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {small_error(tail)}",
         ),
         _row(
             f"E_{{{n}}}",
-            f"{to_latex(sp.Float(e0n, 12))} + \\lambda\\left({to_latex(sp.Float(e1n, 12))}\\right) + \\lambda^{{2}}\\left({to_latex(sp.Float(e2, 12))}\\right) + O(\\lambda^{{3}})",
+            f"{to_latex(sp.Float(e0n, 12))} + {_bk(args)[0]}\\left({to_latex(sp.Float(e1n, 12))}\\right) + {_bk(args)[0]}^{{2}}\\left({to_latex(sp.Float(e2, 12))}\\right) + O({_bk(args)[0]}^{{3}})",
             "through second order, at the stated values",
         ),
     ]
@@ -968,7 +992,9 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
         comps = [(vec[k], group[k]) for k in range(len(group)) if vec[k] != 0]
         out.rows.append(
             _row(
-                f"E^{{(1)}}_{{{i}}}", to_latex(w), "first-order correction (coefficient of lambda)"
+                f"E^{{(1)}}_{{{i}}}",
+                to_latex(w),
+                f"first-order correction (coefficient of {_bk(args)[1]})",
             )
         )
         out.rows.append(

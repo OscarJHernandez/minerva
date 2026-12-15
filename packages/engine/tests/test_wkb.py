@@ -364,3 +364,67 @@ def test_twin_wrong_wavefunction_residual_is_not_zero():
     res, claim = W.residual_symbolic(V, m, E, hb, True)
     assert sp.simplify(res - claim) == 0
     assert sp.simplify(res - 2 * claim) != 0
+
+
+@pytest.mark.parametrize(
+    ("domain", "hard"),
+    [
+        (["-oo", "oo"], 0),
+        (["-\\infty", "\\infty"], 0),
+        (["-\\infty", "+\\infty"], 0),
+        (["-inf", "inf"], 0),
+        (["-∞", "∞"], 0),
+    ],
+)
+def test_infinite_domain_ends_in_every_spelling_read_the_same(domain, hard) -> None:
+    r = run(
+        action="quantization",
+        potential="x^2/2",
+        mass="1",
+        hbar="1",
+        hard_walls=hard,
+        domain=domain,
+        levels=[0, 1, 2],
+    )
+    assert r.status == Status.OK and passed(r)
+    flat = " ".join(rows(r).values())
+    assert "1}{2}" in flat or "0.5" in flat  # E_0 = hbar omega / 2 for the unit oscillator
+
+
+def test_latex_infinity_with_a_hard_wall_bouncing_ball() -> None:
+    r = run(
+        action="quantization",
+        potential="F*x",
+        symbols=["F", "m"],
+        mass="m",
+        hbar="hbar",
+        hard_walls=1,
+        domain=["0", "\\infty"],
+        levels=[0, 1],
+    )
+    assert r.status == Status.OK and passed(r)
+
+
+def test_infinite_end_that_does_not_confine_stays_a_typed_refusal() -> None:
+    r = run(
+        action="quantization",
+        potential="0",
+        mass="1",
+        hbar="1",
+        hard_walls=0,
+        domain=["-\\infty", "\\infty"],
+        levels=[0],
+    )
+    assert r.status != Status.OK
+    # a symbol or a word is still not an end
+    with pytest.raises(Refusal):
+        W.read_problem(
+            WkbInput(
+                action="quantization",
+                potential="x^2",
+                mass="1",
+                hbar="1",
+                hard_walls=0,
+                domain=["0", "banana"],
+            )
+        )

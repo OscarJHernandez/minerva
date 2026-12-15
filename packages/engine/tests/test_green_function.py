@@ -265,3 +265,62 @@ def test_the_causal_checks_and_their_wrong_twins() -> None:
         "cos(omega*(x-s))",  # the derivative: G(s, s) is not 0
     ):
         assert not causal(bad).passed, bad
+
+
+def test_helmholtz_operator_with_symbolic_k_and_L_finishes_and_names_its_restriction() -> None:
+    # L = d^2/dx^2 + k^2 on [0, L], Dirichlet ends, L G = delta: G = -sin(k x_<) sin(k (L - x_>)) / (k sin(k L))
+    r = run(
+        kind="boundary_value",
+        a2="1",
+        a1="0",
+        a0="k^2",
+        lower="0",
+        upper="L",
+        left=DIR,
+        right=DIR,
+        assumptions=POS,
+    )
+    assert r.status is Status.OK
+    assert any("\\sin{\\left(L k \\right)} \\neq 0" in c for c in r.conditions)
+    # the hand-written closed form (sign per the convention L G = delta) passes the same independent checks
+    br = _branches(
+        "-sin(omega*x)*sin(omega*(2-s))/(omega*sin(2*omega))",
+        "-sin(omega*s)*sin(omega*(2-x))/(omega*sin(2*omega))",
+        "1",
+        "0",
+        "omega**2",
+        w=1.3,
+    )
+    assert _check(br, 0, 2, DD, True, {"omega": mpmath.mpf("1.3")}).passed
+    assert r.below_latex is not None and "\\sin{\\left(k x \\right)}" in r.below_latex
+    assert r.below_latex.lstrip().startswith("- ")
+
+
+def test_the_negative_operator_has_the_opposite_sign() -> None:
+    r = run(
+        kind="boundary_value",
+        a2="-1",
+        a1="0",
+        a0="-k^2",
+        lower="0",
+        upper="L",
+        left=DIR,
+        right=DIR,
+        assumptions=POS,
+    )
+    assert r.status is Status.OK
+    assert r.below_latex is not None and not r.below_latex.lstrip().startswith("-")
+
+
+def test_wrong_twin_of_the_helmholtz_green_function_is_rejected() -> None:
+    # sign flipped: +sin sin / (k sin kL) does not have the jump 1/a2 = 1
+    br = _branches(
+        "sin(omega*x)*sin(omega*(2-s))/(omega*sin(2*omega))",
+        "sin(omega*s)*sin(omega*(2-x))/(omega*sin(2*omega))",
+        "1",
+        "0",
+        "omega**2",
+        w=1.3,
+    )
+    out = _check(br, 0, 2, DD, True, {"omega": mpmath.mpf("1.3")})
+    assert not out.passed
