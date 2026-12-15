@@ -255,8 +255,29 @@ _GROUP_NOTATION = re.compile(
     rf"|{_GROUP_NAME}\s*\\times\s*{_GROUP_NAME}"
     rf"|{_GROUP_NAME}\s*\\times\s*\\mathbb"
 )
+# Permutation (cycle) notation: `(3\,4)`, `(1\;2\;3)`, `(1\,2)(3\,4)`, `g (3\,4) g^{-1}`, `(r_1\,r_2)`. The permissive
+# parser reads `(3 4)` as 3*4 = 12. Two or more integers (or root labels `r_i`) inside one pair of brackets, separated by
+# spacing, are a cycle; a comma-separated one (`(1,2,3)`) is also a point or an argument list, so it counts only when it
+# touches another such group, carries an inverse, or is assigned to a permutation name.
+_CYCLE_INT = r"\d{1,2}"
+_CYCLE_ROOT = r"r_(?:\{\d{1,2}\}|\d)"
+_CYCLE_SPACE = r"(?:\\[,;:! ]|~)"
+_CYCLE_SPACED = (
+    rf"\(\s*(?:{_CYCLE_INT}(?:(?:{_CYCLE_SPACE}|\s)\s*{_CYCLE_INT})+"
+    rf"|{_CYCLE_ROOT}(?:{_CYCLE_SPACE}\s*{_CYCLE_ROOT})+)\s*\)"
+)
+_CYCLE_COMMA = (
+    rf"\(\s*(?:{_CYCLE_INT}(?:\s*,\s*{_CYCLE_INT})+|{_CYCLE_ROOT}(?:\s*,\s*{_CYCLE_ROOT})+)\s*\)"
+)
+_CYCLE_ANY = rf"(?:{_CYCLE_SPACED}|{_CYCLE_COMMA})"
+_CYCLE_NOTATION = re.compile(
+    rf"{_CYCLE_SPACED}"
+    rf"|{_CYCLE_COMMA}\s*(?:{_CYCLE_ANY}|\^\s*\{{\s*-\s*1\s*\}}|\^\s*-\s*1)"
+    rf"|{_CYCLE_ANY}\s*{_CYCLE_COMMA}"
+    rf"|\\(?:sigma|tau|rho|pi|alpha|beta|gamma)(?:_(?:\{{[^{{}}]*\}}|\w))?\s*=\s*{_CYCLE_COMMA}"
+)
 _GROUP_DETAIL = (
-    "this uses group-theory notation (a quotient of groups, a product of groups, an isomorphism); Minerva would "
+    "this uses group-theory notation (a quotient of groups, a product of groups, an isomorphism, a permutation in cycle notation); Minerva would "
     "read the quotient as division of numbers, so it is not tested unless a group_theory or galois_group "
     "card produced it"
 )
@@ -264,7 +285,7 @@ _GROUP_DETAIL = (
 
 def group_notation(latex: str) -> bool:
     """True if `latex` is written with group structure (a quotient `G/N`, `C_2 \\times C_2`, `\\cong`, `\\mathrm{Gal}`)."""
-    return bool(_GROUP_NOTATION.search(latex))
+    return bool(_GROUP_NOTATION.search(latex) or _CYCLE_NOTATION.search(latex))
 
 
 def _norm(name: str) -> str:

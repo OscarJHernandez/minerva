@@ -761,6 +761,7 @@ export interface GaloisRadicalStep {
   power_latex: string | null;
   resolvent_value: string;
   power_value: string;
+  branch_power?: number | null;
 }
 
 export interface GaloisTowerStep {

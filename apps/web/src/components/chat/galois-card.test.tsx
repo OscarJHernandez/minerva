@@ -131,7 +131,15 @@ describe("GaloisCard", () => {
     const view = container.querySelector('[data-view="frobenius"]');
     expect(view?.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(screen.getByText(/a measurement, not a bound/)).toBeInTheDocument();
-    expect(screen.getByText(/Primes skipped because they divide/)).toBeInTheDocument();
+    expect(screen.getByText(/Skipped, because they divide the discriminant/)).toBeInTheDocument();
+    // the first primes are one wrapping list of cycle shapes, with the rest counted in words
+    const chips = view?.querySelectorAll('[data-part="first-primes"] li') ?? [];
+    expect(chips).toHaveLength(report.frobenius?.first_primes.length ?? -1);
+    expect(chips[0]?.textContent).toBe("p=2: 3");
+    expect(view?.textContent).toMatch(
+      /and 294 more primes, counted in the table above; every shape/,
+    );
+    expect(view?.textContent).not.toMatch(/x\^3/);
   });
 
   it("shows verified radical formulas for a cubic", () => {
@@ -140,6 +148,10 @@ describe("GaloisCard", () => {
     const view = container.querySelector('[data-view="radicals"]');
     expect(view).not.toBeNull();
     expect(screen.getAllByText(/checked numerically, not proved/).length).toBeGreaterThan(0);
+    // the Lagrange resolvent powers are typeset, not plain text
+    const lag = view?.querySelectorAll("[data-lagrange] .katex") ?? [];
+    expect(lag.length).toBeGreaterThan(0);
+    expect(view?.textContent).not.toMatch(/ℓ1\^2/);
     // long formulas scroll inside their own box rather than clipping the card
     expect(view?.querySelectorAll(".overflow-x-auto").length).toBeGreaterThan(0);
   });

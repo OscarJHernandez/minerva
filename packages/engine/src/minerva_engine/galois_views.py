@@ -662,6 +662,11 @@ def _pick(target: mpmath.mpc, options: list[sp.Expr], stages: list[Stage], dps: 
     return min(range(len(options)), key=lambda i: abs(_eval(options[i], stages, dps) - target))
 
 
+def _omega_power(m: int) -> str:
+    """`\\omega^{m}` as written in a resolvent step (nothing for m = 0, `\\omega` for m = 1)."""
+    return "" if m == 0 else "\\omega " if m == 1 else f"\\omega^{{{m}}} "
+
+
 def _sub(base: str, tag: str) -> str:
     return f"{base}_{{{tag}}}" if tag else base
 
@@ -770,7 +775,8 @@ def _cubic(
     radicand, ell_value = (a1, l1) if first else (a2, l2)
     cube = sp.Pow(radicand, sp.Rational(1, 3))
     options = [cube, om * cube, om**2 * cube]
-    chosen = options[_pick(ell_value, options, build.stages, hi)]
+    branch = _pick(ell_value, options, build.stages, hi)  # m: the exponent of omega
+    chosen = options[branch]
     ell_name = _sub("\\ell", tag)
     ell = build.add(ell_name, chosen)
     ellp = build.add(_sub("\\ell'", tag) if tag else "\\ell'", sp.Integer(e1 * e1 - 3 * e2) / ell)
@@ -784,7 +790,8 @@ def _cubic(
             kind="cuberoot",
             prime=3,
             factor="C_3",
-            adjoin_latex=f"{ell_name} = \\omega^m \\sqrt[3]{{{to_latex(radicand)}}}",
+            adjoin_latex=f"{ell_name} = {_omega_power(branch)}\\sqrt[3]{{{to_latex(radicand)}}}",
+            branch_power=branch,
             resolvent_latex=f"{ell_name} = {resolvent}",
             power_latex=f"{ell_name}^3 = {to_latex(radicand)}",
             resolvent_value=_fmt_exactish(ell_value, 20),

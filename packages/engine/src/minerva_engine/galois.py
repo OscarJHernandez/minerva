@@ -251,6 +251,9 @@ class RadicalStep(BaseModel):
     )
     resolvent_value: str = ""
     power_value: str = ""
+    # cube-root steps: the m (0, 1 or 2) in l = omega^m * (principal cube root of the radicand) that matches the
+    # numbered root numerically; None for other kinds
+    branch_power: int | None = None
 
 
 class TowerLagrange(BaseModel):

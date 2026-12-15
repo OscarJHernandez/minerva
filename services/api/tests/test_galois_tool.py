@@ -152,3 +152,42 @@ def test_the_default_view_is_unchanged(ctx: ToolContext) -> None:
     out = execute("galois_group", {"latex": "x^3+3x+1"}, ctx)
     assert out.card.data["view"] == "group" and out.card.data["correspondence"] is None
     assert "Galois correspondence" not in out.for_model
+
+
+@pytest.mark.parametrize("poly", ["x^4-x-1", "x^4-2", "x^3+3x+1", "x^4+1", "x^4+x^3+x^2+x+1"])
+def test_derived_facts_agree_with_an_independent_count(ctx: ToolContext, poly: str) -> None:
+    """Class sizes sum to |G| and match SymPy's conjugacy classes; stabiliser index equals orbit size."""
+    from minerva_api.agent.galois_tools import derived_facts
+    from sympy.combinatorics import Permutation, PermutationGroup
+
+    out = execute("galois_group", {"latex": poly}, ctx)
+    assert out.status == "ok", out.for_model
+    report = ctx.engine.galois(poly, None, None, "group")
+    n, order = report.degree or 0, report.order or 0
+    pg = PermutationGroup(
+        [Permutation([j - 1 for j in e.mapping], size=n) for e in report.elements]
+    )
+    expected = sorted(len(c) for c in pg.conjugacy_classes())
+    lines = derived_facts(report)
+    cls_line = next(line for line in lines if line.startswith("conjugacy classes"))
+    assert f"sizes sum to {order} = |G|" in cls_line
+    assert f"({len(expected)} classes" in cls_line
+    import re
+
+    sizes = sorted(int(m) for m in re.findall(r"(\d+) x ", cls_line))
+    assert sizes == expected and sum(sizes) == order
+    stab_line = next(line for line in lines if line.startswith("point stabilisers"))
+    distinct = {frozenset(pg.stabilizer(i).generate()) for i in range(n)}
+    assert f"{len(distinct)} distinct subgroup(s)" in stab_line
+    for i in range(n):
+        assert len(pg.orbit(i)) * pg.stabilizer(i).order() == order
+    assert cls_line in out.for_model and stab_line in out.for_model
+
+
+def test_d4_quartic_says_two_stabilisers_and_s4_says_four(ctx: ToolContext) -> None:
+    d4 = execute("galois_group", {"latex": "x^4-2"}, ctx).for_model
+    assert "2 distinct subgroup(s) among the 4 roots" in d4
+    assert "the roots r_1, r_2 share one stabiliser" in d4
+    s4 = execute("galois_group", {"latex": "x^4-x-1"}, ctx).for_model
+    assert "4 distinct subgroup(s) among the 4 roots" in s4
+    assert "6 x 2-cycle" in s4 and "3 x two 2-cycles" in s4 and "6 x 4-cycle" in s4
