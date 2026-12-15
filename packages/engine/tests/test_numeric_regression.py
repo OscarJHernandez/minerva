@@ -232,3 +232,138 @@ def test_wrong_twin_row_value_is_rejected(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(compute, "_exact_value", wrong_second_row)
     r = run(action="evaluate_rows", expression="x^2", columns={"x": ["1", "2", "3"]}, show=["sum"])
     assert (r.status, r.reason) == (Status.NOT_VERIFIED, "routes_disagree") and r.values == []
+
+
+# ------------------------------------------------------------------------------------- inference
+# SMALL: s^2 = 1/10, (X^T X)^-1 = [[3/2, -1/2], [-1/2, 1/5]] (see above). By hand:
+#   Var(b0) = 3/20, SE = sqrt(15)/10; Var(b1) = 1/50, SE = sqrt(2)/10; t1 = (7/5)/(sqrt(2)/10) = 7 sqrt(2);
+#   t1^2 = 98 = F (one slope); with 2 d.f. P(|T| > t) = 1 - t / sqrt(2 + t^2) = 1 - 7 sqrt(2) / 10;
+#   the 95% t quantile with 2 d.f. is 4.302652729749464 (mpmath root of the incomplete-beta tail at 30 digits).
+
+
+def inferred(**kwargs):
+    return regress(
+        columns=SMALL, response="y", predictors=["x"], show=["inference"], level="0.95", **kwargs
+    )
+
+
+def test_inference_matches_the_hand_worked_line() -> None:
+    r = inferred()
+    assert r.status is Status.OK, r.message
+    v = by_key(r)
+    assert v["se:x"].exact_latex == r"\frac{\sqrt{2}}{10}"
+    assert v["se:intercept"].exact_latex == r"\frac{\sqrt{15}}{10}"
+    assert v["t:x"].exact_latex == r"7 \sqrt{2}"
+    assert v["f"].exact_latex == "98"
+    p_hand = 1 - 7 * 2**0.5 / 10
+    assert float(v["p:x"].decimal) == pytest.approx(p_hand, rel=1e-10)
+    assert float(v["f_p"].decimal) == pytest.approx(p_hand, rel=1e-10)  # F = t^2 for one slope
+    assert float(v["tcrit"].decimal) == pytest.approx(4.302652729749464, rel=1e-11)
+    half = 4.302652729749464 * 2**0.5 / 10
+    assert float(v["ci_low:x"].decimal) == pytest.approx(1.4 - half, rel=1e-10)
+    assert float(v["ci_high:x"].decimal) == pytest.approx(1.4 + half, rel=1e-10)
+    assert r.check is not None and r.check.passed
+    assert any("incomplete beta" in n for n in r.notes)
+
+
+def test_inference_agrees_with_an_outside_computation() -> None:
+    from scipy import stats
+
+    xs = np.array([0, 1, 2, 3, 4, 5, 6, 7], dtype=float)
+    ys = np.array([1.1, 2.3, 2.8, 4.4, 4.9, 6.3, 6.8, 8.4])
+    r = regress(
+        columns={"x": [str(v) for v in xs], "y": [str(v) for v in ys]},
+        response="y",
+        predictors=["x"],
+        show=["inference"],
+        level="0.9",
+    )
+    assert r.status is Status.OK
+    v = by_key(r)
+    design = np.column_stack([np.ones_like(xs), xs])
+    coef = np.linalg.solve(design.T @ design, design.T @ ys)
+    resid = ys - design @ coef
+    s2 = float(resid @ resid) / (len(ys) - 2)
+    se = np.sqrt(s2 * np.diag(np.linalg.inv(design.T @ design)))
+    t = coef / se
+    assert float(v["se:x"].decimal) == pytest.approx(se[1], rel=1e-10)
+    assert float(v["p:x"].decimal) == pytest.approx(2 * stats.t.sf(abs(t[1]), 6), rel=1e-9)
+    q = stats.t.ppf(0.95, 6)
+    assert float(v["ci_low:intercept"].decimal) == pytest.approx(coef[0] - q * se[0], rel=1e-9)
+    ss = float(np.sum((ys - ys.mean()) ** 2))
+    f = ((ss - float(resid @ resid)) / 1) / s2
+    assert float(v["f"].decimal) == pytest.approx(f, rel=1e-10)
+
+
+def test_inference_needs_the_level_and_it_has_no_default() -> None:
+    r = regress(columns=SMALL, response="y", predictors=["x"], show=["inference"])
+    assert (r.status, r.reason) == (Status.PARSE_ERROR, "nothing_to_compute") and r.values == []
+    for bad in ("1", "0", "95", "-0.5"):
+        r = regress(columns=SMALL, response="y", predictors=["x"], show=["inference"], level=bad)
+        assert r.status is Status.PARSE_ERROR and r.reason == "invalid_number"
+    r = regress(columns=SMALL, response="y", predictors=["x"])
+    assert "se:x" not in by_key(r) and "f" not in by_key(r)  # inference only when asked
+
+
+def test_inference_of_an_exact_fit_has_no_t_statistic() -> None:
+    r = regress(
+        columns={"x": ["1", "2", "3", "4"], "y": ["3", "5", "7", "9"]},
+        response="y",
+        predictors=["x"],
+        show=["inference"],
+        level="0.95",
+    )
+    assert r.status is Status.OK
+    v = by_key(r)
+    assert v["se:x"].decimal == "0" and v["t:x"].undefined and v["f"].undefined
+    assert float(v["ci_low:x"].decimal) == 2.0 == float(v["ci_high:x"].decimal)
+
+
+def test_inference_without_an_intercept_uses_the_uncentred_f() -> None:
+    r = regress(
+        columns={"x": ["1", "2", "3", "4"], "y": ["2", "5", "6", "9"]},
+        response="y",
+        predictors=["x"],
+        intercept=False,
+        show=["inference"],
+        level="0.95",
+    )
+    assert r.status is Status.OK
+    v = by_key(r)
+    # b = Sxy / Sxx = 70 / 30 = 7/3; RSS = 146 - 70^2/30 = 146 - 490/3 = -52/3?? computed below by hand
+    syy, sxy, sxx = 4 + 25 + 36 + 81, 2 + 10 + 18 + 36, 30
+    rss = Fraction(syy) - Fraction(sxy * sxy, sxx)
+    s2 = rss / 3
+    assert Fraction(v["f"].exact_text) == (Fraction(sxy * sxy, sxx) / 1) / s2
+
+
+def test_wrong_twin_sigma2_with_n_instead_of_n_minus_p_is_rejected(monkeypatch) -> None:
+    monkeypatch.setattr(reg, "_exact_sigma2", lambda rss, n, p: rss / n)
+    r = inferred()
+    assert (r.status, r.reason) == (Status.NOT_VERIFIED, "routes_disagree") and r.values == []
+
+
+def test_wrong_twin_diagonal_of_xtx_instead_of_its_inverse_is_rejected(monkeypatch) -> None:
+    def diag_xtx(x, inverse, sigma2):
+        p = len(inverse)
+        return [sigma2 * sum((row[i] ** 2 for row in x), Fraction(0)) for i in range(p)]
+
+    monkeypatch.setattr(reg, "_coef_variances", diag_xtx)
+    r = inferred()
+    assert (r.status, r.reason) == (Status.NOT_VERIFIED, "routes_disagree") and r.values == []
+
+
+def test_wrong_twin_one_sided_p_value_and_wrong_quantile_are_rejected(monkeypatch) -> None:
+    from scipy import stats
+
+    real_sf = stats.t.sf
+    monkeypatch.setattr(stats.t, "sf", lambda x, df: real_sf(x, df) / 2)  # one-sided as two-sided
+    assert inferred().status is Status.NOT_VERIFIED
+    monkeypatch.undo()
+    real_isf = stats.t.isf
+    monkeypatch.setattr(stats.t, "isf", lambda q, df: real_isf(q, df + 1))  # d.f. off by one
+    assert inferred().status is Status.NOT_VERIFIED
+    monkeypatch.undo()
+    real_fsf = stats.f.sf
+    monkeypatch.setattr(stats.f, "sf", lambda x, a, b: real_fsf(x, a + 1, b))
+    assert inferred().status is Status.NOT_VERIFIED

@@ -20,6 +20,7 @@ from fractions import Fraction
 
 import mpmath as mp
 import sympy as sp
+from scipy import stats
 
 from ..errors import MinervaMathError
 from ..latexprint import to_latex
@@ -121,6 +122,195 @@ class _Independent:
             self.tss = mp.fsum((b[i] - mean) ** 2 for i in range(n))
 
 
+# ------------------------------------------------------------------------------------------- inference
+
+TAIL_TOL = 1e-10  # relative agreement of SciPy's tail probabilities and quantiles with mpmath's
+SHOWN_DIGITS = 12  # significant digits of a number that comes from SciPy (float64)
+
+
+def _exact_sigma2(rss: Fraction, n: int, p: int) -> Fraction:
+    """s^2 = RSS / (N - p)."""
+    return rss / (n - p)
+
+
+def _coef_variances(x: Matrix, inverse: Matrix, sigma2: Fraction) -> list[Fraction]:
+    """Var(b_i) = s^2 [(X^T X)^-1]_ii."""
+    return [sigma2 * inverse[i][i] for i in range(len(inverse))]
+
+
+def _mp_two_sided_t(t2: mp.mpf, df: int) -> mp.mpf:
+    """P(|T| > t) for T ~ t_df, from the regularised incomplete beta function I_{df/(df+t^2)}(df/2, 1/2)."""
+    return mp.betainc(mp.mpf(df) / 2, mp.mpf(1) / 2, 0, df / (df + t2), regularized=True)
+
+
+def _mp_upper_f(f: mp.mpf, d1: int, d2: int) -> mp.mpf:
+    """P(F > f) for F ~ F(d1, d2): I_{d2/(d2+d1 f)}(d2/2, d1/2)."""
+    return mp.betainc(mp.mpf(d2) / 2, mp.mpf(d1) / 2, 0, d2 / (d2 + d1 * f), regularized=True)
+
+
+def _shown(x: float | mp.mpf) -> str:
+    return str(mp.nstr(mp.mpf(x), SHOWN_DIGITS, min_fixed=-6, max_fixed=SHOWN_DIGITS))
+
+
+def _approx(key: str, label: str, x: float | mp.mpf) -> NumericValue:
+    return NumericValue(key=key, label=label, decimal=_shown(x), rational=False)
+
+
+def _read_level(data: NumericInput) -> Fraction:
+    if data.level is None:
+        raise _refuse(
+            Status.PARSE_ERROR,
+            "nothing_to_compute",
+            "inference needs the confidence level of the intervals (for example 0.95): it is the "
+            "user's choice and has no default; ask for it",
+        )
+    level = compute.read_number(data.level, "the confidence level")
+    if not 0 < level < 1:
+        raise _refuse(
+            Status.PARSE_ERROR, "invalid_number", "the confidence level must be between 0 and 1"
+        )
+    return level
+
+
+def _inference(
+    data: NumericInput,
+    *,
+    level: Fraction,
+    labels: list[str],
+    x: Matrix,
+    y: Sequence[Fraction],
+    beta: Sequence[Fraction],
+    inverse: Matrix,
+    rss: Fraction,
+    sigma2: Fraction,
+    tss: Fraction,
+    ind: _Independent,
+    comparison: compute._Comparison,
+    values: list[NumericValue],
+) -> list[str]:
+    """Standard errors, t statistics, two-sided p-values, confidence intervals and the overall F test."""
+    n, p = len(y), len(beta)
+    df = n - p
+    d = data.digits
+    rational = compute._rational
+    notes: list[str] = []
+    shown_level = (data.level or str(level)).strip()
+    alpha = 1 - level
+    variances = _coef_variances(x, inverse, sigma2)
+    # the quantile of the t distribution, checked by the tail probability it leaves, in mpmath
+    q = float(stats.t.isf(float(alpha) / 2, df))
+    with mp.workdps(compute.DPS):
+        tail = _mp_two_sided_t(mp.mpf(q) ** 2, df)
+        comparison.same(abs(tail - compute._mpf(alpha)) <= TAIL_TOL * compute._mpf(alpha))
+    values.append(
+        _approx("tcrit", f"t quantile for a two-sided {shown_level} interval ({df} d.f.)", q)
+    )
+    exact_fit = rss == 0
+    for i, label in enumerate(labels):
+        who = "intercept" if data.intercept and i == 0 else label
+        var = variances[i]
+        se = sp.sqrt(rational(var))
+        with mp.workdps(compute.DPS):
+            ind_var = ind.rss / df * ind.inverse[i, i]
+            ind_se = mp.sqrt(ind_var)
+        values.append(compute._value(f"se:{label}", f"standard error of {who}", se, d))
+        comparison.mp(se, ind_se)
+        if exact_fit:
+            values.append(
+                NumericValue(
+                    key=f"t:{label}",
+                    label=f"t statistic of {who}",
+                    undefined="the fit is exact (RSS = 0), so the standard error is 0",
+                )
+            )
+            values.append(
+                NumericValue(
+                    key=f"p:{label}",
+                    label=f"two-sided p-value of {who}",
+                    undefined="the fit is exact (RSS = 0)",
+                )
+            )
+        else:
+            t_exact = rational(beta[i]) / se
+            values.append(
+                compute._value(f"t:{label}", f"t statistic of {who} (b / SE)", t_exact, d)
+            )
+            with mp.workdps(compute.DPS):
+                ind_t = ind.beta[i] / ind_se
+                comparison.mp(t_exact, ind_t)
+                p_scipy = 2.0 * float(stats.t.sf(abs(float(t_exact)), df))
+                p_mp = _mp_two_sided_t(ind_t**2, df)
+                comparison.same(abs(p_mp - p_scipy) <= TAIL_TOL * max(abs(p_mp), mp.mpf("1e-300")))
+                values.append(
+                    _approx(
+                        f"p:{label}", f"two-sided p-value of {who} (H0: coefficient = 0)", p_scipy
+                    )
+                )
+        half = rational(Fraction(q)) * se
+        with mp.workdps(compute.DPS):
+            half_mp = mp.mpf(q) * ind_se
+            lo, hi = ind.beta[i] - half_mp, ind.beta[i] + half_mp
+        values.append(
+            _approx(f"ci_low:{label}", f"{shown_level} confidence interval of {who}: lower", lo)
+        )
+        values.append(
+            _approx(f"ci_high:{label}", f"{shown_level} confidence interval of {who}: upper", hi)
+        )
+        comparison.mp(rational(beta[i]) - half, lo, allow_absolute_floor=True)
+        comparison.mp(rational(beta[i]) + half, hi, allow_absolute_floor=True)
+        # numerically invert the test: the endpoint is the value of H0 that the test just rejects at 1 - level
+        if not exact_fit:
+            with mp.workdps(compute.DPS):
+                for end in (lo, hi):
+                    t_end = (ind.beta[i] - end) / ind_se
+                    tail_end = _mp_two_sided_t(t_end**2, df)
+                    comparison.same(
+                        abs(tail_end - compute._mpf(alpha)) <= TAIL_TOL * compute._mpf(alpha)
+                    )
+    # the overall F test: all slopes zero (with an intercept) or all coefficients zero (without)
+    d1 = p - 1 if data.intercept else p
+    base = tss if data.intercept else sum((v * v for v in y), Fraction(0))
+    if exact_fit or d1 == 0:
+        values.append(
+            NumericValue(
+                key="f",
+                label="overall F statistic",
+                undefined="the fit is exact (RSS = 0)" if exact_fit else "no slope to test",
+            )
+        )
+    else:
+        f_exact = ((base - rss) / d1) / sigma2
+        values.append(
+            compute._value(
+                "f",
+                f"overall F statistic = ((SS - RSS) / {d1}) / s^2 with {d1} and {df} d.f.",
+                rational(f_exact),
+                d,
+            )
+        )
+        with mp.workdps(compute.DPS):
+            ind_base = ind.tss if data.intercept else mp.fsum(compute._mpf(v) ** 2 for v in y)
+            ind_f = ((ind_base - ind.rss) / d1) / (ind.rss / df)
+            comparison.mp(rational(f_exact), ind_f)
+            p_scipy = float(stats.f.sf(float(f_exact), d1, df))
+            p_mp = _mp_upper_f(ind_f, d1, df)
+            comparison.same(abs(p_mp - p_scipy) <= TAIL_TOL * max(abs(p_mp), mp.mpf("1e-300")))
+        values.append(_approx("f_p", "p-value of the overall F test", p_scipy))
+    kind = (
+        "SS = total sum of squares about the mean; tests that every slope is zero"
+        if data.intercept
+        else "SS = sum of y^2 (no intercept); tests that every coefficient is zero"
+    )
+    notes.append(
+        f"inference at the user's level {shown_level}: s^2 = RSS / (N - p); SE_i = sqrt(s^2 [(X^T X)^-1]_ii); "
+        f"t = b_i / SE_i with {df} d.f.; p-values and the t quantile from SciPy, each checked against "
+        f"mpmath's regularised incomplete beta function at {compute.DPS} digits (an independent route), and "
+        f"each interval end checked by inverting the test; F: {kind}. The usual normal-error assumptions "
+        "are the user's; they are not checked"
+    )
+    return notes
+
+
 # ------------------------------------------------------------------------------------------- regression
 
 
@@ -171,6 +361,7 @@ def regression(data: NumericInput) -> NumericResult:
             "too_few_data",
             f"{n} rows cannot give sigma^2 for {p} fitted parameters: need more than {p} rows (N - p > 0)",
         )
+    level = _read_level(data) if "inference" in data.show else None
     x: Matrix = [
         ([Fraction(1)] if data.intercept else []) + [col[i] for col in predictors] for i in range(n)
     ]
@@ -188,7 +379,7 @@ def regression(data: NumericInput) -> NumericResult:
     beta, inverse = fit
     rss, fitted, residuals = _exact_rss(x, y, beta)
     df = n - p
-    sigma2 = rss / df
+    sigma2 = _exact_sigma2(rss, n, p)
     tss = _exact_tss(y)
     r2 = None if (not data.intercept or tss == 0) else 1 - rss / tss
 
@@ -226,6 +417,23 @@ def regression(data: NumericInput) -> NumericResult:
         values.append(_value("r2", "R^2 = 1 - RSS / TSS", r2, d))
         with mp.workdps(compute.DPS):
             comparison.mp(rational(r2), 1 - ind.rss / ind.tss)
+    inference_notes: list[str] = []
+    if level is not None:
+        inference_notes = _inference(
+            data,
+            level=level,
+            labels=labels,
+            x=x,
+            y=y,
+            beta=beta,
+            inverse=inverse,
+            rss=rss,
+            sigma2=sigma2,
+            tss=tss,
+            ind=ind,
+            comparison=comparison,
+            values=values,
+        )
     if "fitted" in data.show:
         for i in range(n):
             values.append(_value(f"fitted:{i + 1}", f"fitted value {i + 1}", fitted[i], d))
@@ -249,7 +457,7 @@ def regression(data: NumericInput) -> NumericResult:
         f"ordinary least squares {kind}; design columns: {', '.join(labels)}; p = {p} fitted "
         f"parameters, N = {n} rows, sigma^2 divides by N - p = {df}"
     ]
-    return compute._finish("regression", values, comparison, d, notes)
+    return compute._finish("regression", values, comparison, d, [*notes, *inference_notes])
 
 
 # ------------------------------------------------------------------------------------------- evaluate_rows

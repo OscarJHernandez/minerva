@@ -141,3 +141,26 @@ def test_numbers_in_columns_are_checked_against_the_users_messages(ctx: ToolCont
     invented = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=["fit a line to x = 1, 2"])
     outside = execute("evaluate_numeric", args, invented).card.data["provenance"]["not_from_user"]
     assert "5" in outside and "6" in outside
+
+
+def test_inference_needs_the_level_and_lists_it(ctx: ToolContext) -> None:
+    args = {
+        "action": "regression",
+        "columns": SMALL,
+        "response": "y",
+        "predictors": ["x"],
+        "show": ["inference"],
+    }
+    asked = execute("evaluate_numeric", args, ctx)
+    assert asked.status == "parse_error" and "confidence level" in asked.for_model
+    out = execute("evaluate_numeric", {**args, "level": "0.95"}, ctx)
+    assert out.status == "ok"
+    for expected in (
+        "standard error of x",
+        "two-sided p-value of x",
+        "overall F statistic",
+        "0.95",
+    ):
+        assert expected in out.for_model
+    assert "$None$" not in out.for_model and "normal-error assumptions" in out.for_model
+    assert "level" in TOOLS["evaluate_numeric"].schema()["function"]["parameters"]["properties"]
