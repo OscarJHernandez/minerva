@@ -30,6 +30,7 @@ from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
+from ..notation.refusals import BARE_E_MESSAGE, exception_diagnostic
 from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import HBAR, Outcome, Poly, Refusal, degree, read_operator, refuse, scalar_symbols
@@ -151,6 +152,8 @@ class _Reader:
                 Status.PARSE_ERROR,
             ) from None
         extra = {s.name for s in expr.free_symbols} - self.allowed
+        if "e" in extra:
+            raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR)
         if extra:
             raise refuse(
                 "undeclared_symbol",
@@ -1246,11 +1249,13 @@ def quantum_perturbation(
     try:
         outcome = ACTIONS[request.action](request)
     except Refusal as exc:
-        return FieldToolReport(status=exc.status, message=exc.message)
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
         return FieldToolReport(status=Status.RESOURCE_LIMIT, message=str(exc))
     except MinervaMathError as exc:
-        return FieldToolReport(status=Status.PARSE_ERROR, message=str(exc))
+        return FieldToolReport(
+            status=Status.PARSE_ERROR, message=str(exc), diagnostic=exception_diagnostic(exc)
+        )
     except np.linalg.LinAlgError:
         return FieldToolReport(
             status=Status.NOT_VERIFIED, message="The numerical check could not be completed."

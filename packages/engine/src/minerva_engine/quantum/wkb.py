@@ -10,6 +10,7 @@ the energy, the hard walls and every number are the user's (``docs/quantum.md``)
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field, replace
 from typing import Annotated, Any, Literal
 
@@ -18,17 +19,19 @@ import sympy as sp
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sympy.core.function import AppliedUndef
 
-from ..errors import LimitError, MinervaMathError
+from ..errors import LimitError, MinervaMathError, ParseError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexparse import parse_latex
 from ..latexprint import to_latex
 from ..models import Limits, Status
+from ..notation.models import InputCode
+from ..notation.refusals import BARE_E_MESSAGE, exception_diagnostic, without_format_hint
 from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import Outcome, Refusal, refuse
 
 Text = Annotated[str, Field(min_length=1, max_length=300)]
-Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
+Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,15}$")]
 
 X = sp.Symbol("x", real=True)
 RESERVED = frozenset({"x", "E", "I", "pi", "oo", "hbar", "e", "i"})
@@ -102,18 +105,55 @@ class Problem:
     hbar_sym: sp.Symbol = field(default_factory=lambda: sp.Symbol("hbar", positive=True))
 
 
-def _parse(text: str, fmt: str, assumptions: dict[str, list[str]]) -> sp.Expr:
+def _parse(
+    text: str, fmt: str, assumptions: dict[str, list[str]], field: str = "potential"
+) -> sp.Expr:
     use_latex = fmt == "latex" or (fmt == "auto" and "\\" in text)
     try:
         if use_latex:
             return parse_latex(text, assumptions, Limits())
         return parse_text(text, assumptions, Limits())
     except MinervaMathError as exc:
-        raise refuse("parse_error", f"could not read `{text}`: {exc}", Status.PARSE_ERROR) from exc
+        # only the potential has a `format`: every other field is text syntax and must not be told to set one
+        shown = (
+            without_format_hint(exc)
+            if isinstance(exc, ParseError) and field != "potential"
+            else exc
+        )
+        raise refuse(
+            "parse_error",
+            f"could not read `{text}`: {shown}",
+            Status.PARSE_ERROR,
+            field=field,
+            parse_error=shown if isinstance(shown, ParseError) else None,
+        ) from exc
 
 
-def _number(text: str) -> sp.Expr:
-    expr = _parse(text, "text", {})
+def _juxtaposed_names(names: list[str], potential: str) -> None:
+    """In LaTeX letters side by side are a product: a declared name of several letters (`mpi`) written in the
+    potential would be read as m p i, not as the symbol the call declared. Refused, never read as a product."""
+    bare = re.sub(r"\\[A-Za-z]+", " ", potential)
+    for name in names:
+        if len(name) >= 2 and name.isalpha() and f"\\{name}" not in potential and name in bare:
+            suggestion = f"{name[0]}_{name[1:]}"
+            raise refuse(
+                "juxtaposed_name",
+                f"in LaTeX `{name}` is the product of the letters {' '.join(name)}, not the declared symbol; declare "
+                f"`{suggestion}` (written `{name[0]}_{{\\{name[1:]}}}` or `{suggestion}`) or use a Greek command",
+                Status.PARSE_ERROR,
+                field="potential",
+                parse_error=ParseError(
+                    "juxtaposed name",
+                    code=InputCode.AMBIGUOUS_NOTATION,
+                    symbols=[name],
+                    suggestions=[suggestion],
+                    recoverable=True,
+                ),
+            )
+
+
+def _number(text: str, field: str = "values") -> sp.Expr:
+    expr = _parse(text, "text", {}, field)
     if expr.free_symbols or expr.is_real is not True:
         raise refuse("number_expected", f"`{text}` is not a real number", Status.PARSE_ERROR)
     return sp.nsimplify(expr, rational=True) if expr.is_Float else expr
@@ -131,7 +171,7 @@ def _end(text: str) -> sp.Expr:
         return sp.oo
     if t in ("-oo", "-infty"):
         return -sp.oo
-    return _number(text)
+    return _number(text, "domain")
 
 
 def read_problem(args: WkbInput) -> Problem:
@@ -145,15 +185,20 @@ def read_problem(args: WkbInput) -> Problem:
             )
     assumptions = {name: ["positive"] for name in names}
     assumptions["hbar"] = ["positive"]
+    if args.format == "latex" or (args.format == "auto" and "\\" in args.potential):
+        _juxtaposed_names(names, args.potential)
     V = _parse(args.potential, args.format, assumptions)
     V = V.xreplace({s: X for s in V.free_symbols if s.name == "x"})
     syms: dict[str, sp.Symbol] = {}
     for s in sp.ordered(V.free_symbols - {X}):
         if s.name not in names and s.name != "hbar":
+            if s.name == "e":
+                raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR, field="potential")
             raise refuse(
                 "undeclared_symbol",
                 f"`{s.name}` is in the potential but is not listed in `symbols`",
                 Status.PARSE_ERROR,
+                field="potential",
             )
     if V.atoms(AppliedUndef):
         raise refuse(
@@ -174,8 +219,8 @@ def read_problem(args: WkbInput) -> Problem:
             "supply `hbar`: the word hbar for the symbol, or a number",
             Status.PARSE_ERROR,
         )
-    m = _parse(args.mass, "text", assumptions)
-    hbar = _parse(args.hbar, "text", assumptions)
+    m = _parse(args.mass, "text", assumptions, "mass")
+    hbar = _parse(args.hbar, "text", assumptions, "hbar")
     if m.free_symbols - {sp.Symbol(n, positive=True) for n in names}:
         raise refuse(
             "undeclared_symbol", "the mass uses a name not listed in `symbols`", Status.PARSE_ERROR
@@ -184,7 +229,7 @@ def read_problem(args: WkbInput) -> Problem:
         raise refuse("hbar_form", "hbar is the word hbar or a number", Status.PARSE_ERROR)
     energy = None
     if args.energy is not None:
-        energy = _parse(args.energy, "text", assumptions)
+        energy = _parse(args.energy, "text", assumptions, "energy")
         if energy.free_symbols - {sp.Symbol(n, positive=True) for n in names}:
             raise refuse(
                 "undeclared_symbol",
@@ -1352,11 +1397,13 @@ def wkb(request: WkbInput, limits: Limits | None = None) -> FieldToolReport:
         problem = read_problem(request)
         outcome = ACTIONS[request.action](problem, request)
     except Refusal as exc:
-        return FieldToolReport(status=exc.status, message=exc.message)
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
         return FieldToolReport(status=Status.RESOURCE_LIMIT, message=str(exc))
     except MinervaMathError as exc:
-        return FieldToolReport(status=Status.PARSE_ERROR, message=str(exc))
+        return FieldToolReport(
+            status=Status.PARSE_ERROR, message=str(exc), diagnostic=exception_diagnostic(exc)
+        )
     failed = [c for c in outcome.checks if not c.passed]
     if failed:
         return FieldToolReport(

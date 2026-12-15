@@ -171,6 +171,15 @@ class InputCode(StrEnum):
     PV_NOT_DEFINED_HIGHER_ORDER_POLE = "pv_not_defined_higher_order_pole"
     PV_NOT_SIMPLE_POLE = "pv_not_simple_pole"
     PV_AT_INFINITY_UNSUPPORTED = "pv_at_infinity_unsupported"
+    # The typed tools of physics and probability (`wkb`, `quantum_operators`, `quantum_perturbation`,
+    # `random_variable_transform`, `statistical_model`, `four_vectors`, `markov_chain`): a refusal of the input
+    # carries a code, the field and the user's names, so two different mistakes are never one repeated failure
+    # (`notation/refusals.py`). A name used but not declared, an argument the call must supply, a bare `e` (a
+    # symbol in LaTeX, never Euler's number), and every other refusal of a value, named by its closed reason.
+    UNDECLARED_SYMBOL = "undeclared_symbol"
+    MISSING_ARGUMENT = "missing_argument"
+    BARE_E_SYMBOL = "bare_e_symbol"
+    INPUT_NOT_ACCEPTED = "input_not_accepted"
 
 
 class NormalizationKind(StrEnum):

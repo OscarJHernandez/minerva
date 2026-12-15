@@ -22,9 +22,16 @@ import sympy as sp
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from scipy import integrate, optimize
 
-from ..errors import MinervaMathError
+from ..errors import MinervaMathError, ParseError
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits
+from ..notation.models import InputCode, InputDiagnostic
+from ..notation.refusals import (
+    BARE_E_MESSAGE,
+    exception_diagnostic,
+    message_diagnostic,
+    without_format_hint,
+)
 from ..ops import parse_expression
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,11}")
@@ -91,6 +98,7 @@ class TransformInput(BaseModel):
 class _Refusal(Exception):
     status: str
     message: str
+    diagnostic: InputDiagnostic | None = None
 
 
 def _result(
@@ -128,7 +136,12 @@ def _read(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.Expr:
             limits,
         )
     except MinervaMathError as exc:
-        raise _Refusal("parse_error", f"Could not read an expression: {exc}") from None
+        shown = without_format_hint(exc) if isinstance(exc, ParseError) else exc
+        raise _Refusal(
+            "parse_error",
+            f"Could not read an expression: {shown}",
+            exception_diagnostic(shown, field="density"),
+        ) from None
     by_name = {s.name: s for s in symbols}
     expr = expr.xreplace({s: by_name[s.name] for s in expr.free_symbols if s.name in by_name})
     return sp.sympify(expr)
@@ -137,6 +150,19 @@ def _read(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.Expr:
 def _read_fixed(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.Expr:
     expr = _read(text, symbols, limits)
     stray = expr.free_symbols - set(symbols)
+    if any(sym.name == "e" for sym in stray):
+        raise _Refusal(
+            "parse_error",
+            BARE_E_MESSAGE.replace("`\\mathrm{e}` or `\\exp(...)` in LaTeX and ", "")
+            + " (this field is text syntax)",
+            InputDiagnostic(
+                code=InputCode.BARE_E_SYMBOL,
+                field="density",
+                symbols=["e"],
+                suggestions=["exp(...)", "E"],
+                recoverable=True,
+            ),
+        )
     if stray:
         raise _Refusal(
             "unsupported",
@@ -1198,9 +1224,11 @@ def op_random_variable_transform(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         inp = TransformInput.model_validate(payload.get("input", payload))
     except ValidationError:
-        return _result(
+        out = _result(
             "parse_error", "Provide an action, a density, its variable name and support interval."
         )
+        out["diagnostic"] = message_diagnostic(str(out["message"])).model_dump(mode="json")
+        return out
     limits = Limits(**payload["limits"]) if "limits" in payload else Limits()
     try:
         if inp.action == "change_of_variables":
@@ -1211,7 +1239,12 @@ def op_random_variable_transform(payload: dict[str, Any]) -> dict[str, Any]:
             return _sum(inp, limits)
         return _order(inp, limits)
     except _Refusal as refusal:
-        return _result(refusal.status, refusal.message)
+        out = _result(refusal.status, refusal.message)
+        if refusal.status == "parse_error":
+            out["diagnostic"] = (
+                refusal.diagnostic or message_diagnostic(refusal.message)
+            ).model_dump(mode="json")
+        return out
     except (sp.SympifyError, ArithmeticError, ValueError, TypeError, NotImplementedError):
         return _result(
             "unsupported",

@@ -17,6 +17,7 @@ from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
+from ..notation.refusals import exception_diagnostic
 from . import angular, cg, commutators, ladder, spin
 from .common import (
     ANGULAR_LETTERS,
@@ -567,11 +568,13 @@ def quantum_operators(
     try:
         outcome = ACTIONS[request.action](request)
     except Refusal as exc:
-        return FieldToolReport(status=exc.status, message=exc.message)
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
         return FieldToolReport(status=Status.RESOURCE_LIMIT, message=str(exc))
     except MinervaMathError as exc:
-        return FieldToolReport(status=Status.PARSE_ERROR, message=str(exc))
+        return FieldToolReport(
+            status=Status.PARSE_ERROR, message=str(exc), diagnostic=exception_diagnostic(exc)
+        )
     failed = [c for c in outcome.checks if not c.passed]
     if failed:
         return FieldToolReport(

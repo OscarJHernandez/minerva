@@ -34,10 +34,12 @@ import mpmath
 import sympy as sp
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from .errors import MinervaMathError
+from .errors import MinervaMathError, ParseError
 from .field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from .latexprint import to_latex
 from .models import Limits, Status
+from .notation.models import InputDiagnostic
+from .notation.refusals import exception_diagnostic, refusal_diagnostic, without_format_hint
 from .textparse import parse_text
 
 Scalar = Annotated[str, Field(min_length=1, max_length=100)]
@@ -92,20 +94,41 @@ class FourVectorsInput(BaseModel):
 
 
 class Refusal(Exception):
-    def __init__(self, status: Status, message: str) -> None:
+    def __init__(
+        self, status: Status, message: str, diagnostic: InputDiagnostic | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.diagnostic = diagnostic
 
 
-def _refuse(message: str, status: Status = Status.UNSUPPORTED) -> Refusal:
-    return Refusal(status, message)
+def _refuse(
+    message: str,
+    status: Status = Status.UNSUPPORTED,
+    *,
+    reason: str = "invalid_input",
+    field: str = "",
+    symbols: list[str] | None = None,
+) -> Refusal:
+    """A refusal; a refused input carries a typed diagnostic (code, field, the names in the message)."""
+    diagnostic = (
+        refusal_diagnostic(reason, message, field=field, symbols=symbols)
+        if status is Status.PARSE_ERROR
+        else None
+    )
+    return Refusal(status, message, diagnostic)
 
 
 # ------------------------------------------------------------------------------------------ exact helpers
 def _read(text: str, limits: Limits, positive: list[str] | None = None) -> sp.Expr:
     assumptions = {n: ["positive"] for n in (positive or [])}
-    expr = parse_text(text, assumptions, limits)
+    try:
+        expr = parse_text(text, assumptions, limits)
+    except ParseError as exc:
+        raise without_format_hint(
+            exc
+        ) from exc  # these fields are text syntax: there is no `format` to set
     if positive is None and expr.free_symbols:
         raise _refuse(
             f"{text!r} has symbols; this action needs explicit exact numbers", Status.UNSUPPORTED
@@ -201,7 +224,13 @@ CONVENTIONS = (
 def _need(request: FourVectorsInput, *names: str) -> None:
     missing = [n for n in names if getattr(request, n) in (None, [])]
     if missing:
-        raise _refuse(f"{request.action} needs {', '.join(missing)}", Status.PARSE_ERROR)
+        raise _refuse(
+            f"{request.action} needs {', '.join(missing)}",
+            Status.PARSE_ERROR,
+            reason="missing_argument",
+            field=missing[0],
+            symbols=missing,
+        )
 
 
 def _signature(request: FourVectorsInput) -> sp.Matrix:
@@ -210,6 +239,9 @@ def _signature(request: FourVectorsInput) -> sp.Matrix:
             "The metric signature is your convention and has no default: choose +--- or -+++ "
             "(it decides the sign of every Minkowski product).",
             Status.PARSE_ERROR,
+            reason="missing_argument",
+            field="signature",
+            symbols=["signature"],
         )
     return _eta(request.signature)
 
@@ -385,6 +417,8 @@ def _momenta(request: FourVectorsInput, limits: Limits, count: tuple[int, ...]) 
         raise _refuse(
             f"{request.action} needs {' or '.join(map(str, count))} four-momenta, got {len(ps)}",
             Status.PARSE_ERROR,
+            reason="wrong_count",
+            field="momenta",
         )
     for p in ps:
         _check_real(p)
@@ -630,9 +664,11 @@ def four_vectors(request: FourVectorsInput, limits: Limits | None = None) -> Fie
     try:
         out = ACTIONS[request.action](request, limits)
     except Refusal as exc:
-        return FieldToolReport(status=exc.status, message=exc.message)
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except MinervaMathError as exc:
-        return FieldToolReport(status=Status.PARSE_ERROR, message=str(exc))
+        return FieldToolReport(
+            status=Status.PARSE_ERROR, message=str(exc), diagnostic=exception_diagnostic(exc)
+        )
     if not all(c.passed for c in out.checks):
         return FieldToolReport(
             status=Status.NOT_VERIFIED,

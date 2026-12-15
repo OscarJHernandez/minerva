@@ -785,6 +785,8 @@ class _Parser:
                     parts.append(tok.text)
                 elif tok.kind == "cmd" and tok.text in _GREEK:
                     parts.append(_GREEK_NAME.get(tok.text, tok.text))
+                elif tok.kind == "cmd" and tok.text == "pi":
+                    parts.append("pi")  # `m_{\pi}` is the one symbol m_pi, as `m_{\mu}` is m_mu
                 elif tok.kind == "op" and tok.text in _INDEX_OPERATORS:
                     if base:
                         raise self._subscript_expression_error(base, opened)
@@ -802,6 +804,8 @@ class _Parser:
             return tok.text
         if tok.kind == "cmd" and tok.text in _GREEK:
             return _GREEK_NAME.get(tok.text, tok.text)
+        if tok.kind == "cmd" and tok.text == "pi":
+            return "pi"
         raise ParseError("unsupported subscript")
 
     # -- Leibniz derivative notation ----------------------------------------------------
