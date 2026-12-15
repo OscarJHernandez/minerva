@@ -29,6 +29,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "random_variable_transform": "numeric",  # candidate density compared with quadrature of the input density
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
+    "green_function": "numeric",  # quadrature of u = int G f ds against L u = f, jump and symmetry checks
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to

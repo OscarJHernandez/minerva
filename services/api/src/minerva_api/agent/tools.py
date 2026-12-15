@@ -5686,6 +5686,8 @@ SCALAR_TOOLS = frozenset(
         "limit",
         # the defining integral of the function, evaluated numerically: a declared matrix would be read as a number
         "integral_transform",
+        # coefficients sampled as commuting numbers; a declared matrix would be read as a number
+        "green_function",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
     }
@@ -5695,6 +5697,7 @@ _EXPRESSION_FIELDS = MATH_FIELDS
 # Additional strict text fields in the field tools. They get matrix checking but do not use
 # the general LaTeX transport/hint pipeline.
 _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "green_function": (("a2", "a1", "a0", "lower", "upper"), ()),
     "stochastic_process": (
         ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
         ("sample_times", "source_weights"),
@@ -6323,6 +6326,24 @@ TOOLS["integral_transform"] = Tool(
     run_integral_transform,
 )
 
+
+from .green_tools import GreenFunctionArgs, run_green_function  # noqa: E402
+
+TOOLS["green_function"] = Tool(
+    "green_function",
+    "The Green's function G(x, s) of a linear second-order operator L y = a2 y'' + a1 y' + a0 y, with the "
+    "convention L_x G = delta(x - s) (so u = integral of G f ds solves L u = f and dG/dx jumps by 1/a2(s)). "
+    "kind=boundary_value: on [lower, upper] with a homogeneous Dirichlet, Neumann or Robin condition "
+    "(alpha y + beta y' = 0) at each end; kind=initial_value: the causal function from `lower`. Built from two "
+    "exact homogeneous solutions and the Wronskian, and shown only if independent numerical checks pass "
+    "(quadrature of u = integral of G f ds satisfies L u = f and the boundary conditions, the jump of dG/dx, "
+    "symmetry for a self-adjoint operator): word it 'checked numerically', never 'proved'. Every coefficient "
+    "(write 0 for a missing one), end, boundary condition and starting point is the USER's: never invent or "
+    "default one, ask. A homogeneous problem with a nontrivial solution (a zero mode) has no Green's function "
+    "and is refused with that solution.",
+    GreenFunctionArgs,
+    run_green_function,
+)
 
 from .curve_tools import CurveMotionArgs, run_curve_motion  # noqa: E402
 

@@ -2865,14 +2865,16 @@ capabilities:
         point: "0"
 
   - id: integral-transforms
-    title: Abel equations, fractional calculus, Laplace transforms and convolution
+    title: Abel equations, fractional calculus, Laplace and Fourier transforms and convolution
     status: available
     group: math
     where: [chat, api]
     summary: >-
       The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives,
-      Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal
-      and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default.
+      Caputo derivatives, the Laplace transform and its inverse, the Fourier transform (full line, inverse, sine and
+      cosine) of an absolutely integrable function, and convolution. The order, the lower terminal, (for a
+      non-integer derivative) the kind, Riemann-Liouville or Caputo, and (for a Fourier transform) the convention
+      (`unitary_angular`, `non_unitary_angular`, `ordinary_frequency`) are the user's and have no default.
       SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees
       at sampled points. Given a candidate, the operation only checks the user's own result against the
       defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
@@ -2881,7 +2883,19 @@ capabilities:
       - Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.
       - Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.
       - Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused.
+      - A Fourier transform is checked against its defining integral at sampled real points and against Plancherel's identity; a delta, a step, a constant or a function that does not decay (sin x) has a distribution as its transform and is refused, not transformed.
     examples:
+      - id: integral-transform-fourier-gaussian
+        title: The Fourier transform of a Gaussian in the unitary angular convention
+        op: integral_transform
+        action: fourier
+        input: "\\exp(-x^2)"
+        convention: unitary_angular
+      - id: integral-transform-fourier-convention-missing
+        title: A Fourier transform needs its convention stated
+        op: integral_transform
+        action: fourier
+        input: "\\exp(-x^2)"
       - id: integral-transform-abel-check
         title: Checking a candidate Abel inversion without being given the answer
         op: integral_transform
@@ -2905,6 +2919,48 @@ capabilities:
         input: "t"
         order: "1/2"
         lower: "0"
+
+  - id: green-function
+    title: Green's functions of a linear second-order operator
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      The Green's function G(x, s) of L y = a2 y'' + a1 y' + a0 y with two separated homogeneous boundary conditions
+      (Dirichlet, Neumann or Robin) on an interval, or the causal one from a starting point, with the convention
+      L G = delta(x - s). It is built from two exact homogeneous solutions and the Wronskian and shown only if
+      independent numerical checks pass: the quadrature of G f solves L u = f and the boundary conditions, the
+      derivative jumps by 1/a2(s) at x = s, and G is symmetric for a self-adjoint operator. The coefficients, the
+      ends and every boundary condition are the user's and have no default.
+    limits:
+      - The checks are numerical evidence ("checked numerically"), never a proof.
+      - A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.
+      - Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.
+      - No pair of homogeneous solutions found says only that this method found none.
+    examples:
+      - id: green-function-dirichlet-laplacian
+        title: Green's function of -y'' on [0, L] with Dirichlet ends
+        op: green_function
+        request:
+          kind: boundary_value
+          a2: "-1"
+          a1: "0"
+          a0: "0"
+          lower: "0"
+          upper: "L"
+          left: {kind: dirichlet}
+          right: {kind: dirichlet}
+          assumptions: {L: [positive]}
+      - id: green-function-causal-oscillator
+        title: The causal Green's function of y'' + w^2 y
+        op: green_function
+        request:
+          kind: initial_value
+          a2: "1"
+          a1: "0"
+          a0: "\\omega^2"
+          lower: "0"
+          assumptions: {omega: [positive]}
 
   - id: curve-motion
     title: Motion from rest along a proposed curve

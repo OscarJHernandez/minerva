@@ -103,6 +103,7 @@ from .ode import (
     OdeSolution,
     OdeSolveInput,
 )
+from .ode.green import BoundaryCondition, GreenFunctionInput, GreenFunctionResult
 from .operation_evidence import OperationEvidence
 from .ops import apply_rule, parse_expression, verify_rule
 from .perturbation import CompareRequest, PerturbationReport
@@ -144,6 +145,7 @@ __all__ = [
     "ApproximationReport",
     "Blocked",
     "BlockedMove",
+    "BoundaryCondition",
     "ClaimCheck",
     "ClaimEvidence",
     "CompareRequest",
@@ -182,6 +184,8 @@ __all__ = [
     "FormulaReading",
     "GeometryInput",
     "GeometryResult",
+    "GreenFunctionInput",
+    "GreenFunctionResult",
     "HypothesisInput",
     "HypothesisResult",
     "IdentitiesResult",

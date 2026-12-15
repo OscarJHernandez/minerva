@@ -59,6 +59,7 @@ from .ode import (
     OdeSolveInput,
     OdeStage,
 )
+from .ode.green import GreenFunctionInput, GreenFunctionResult
 from .ode.models import OdeNumericInput, OdeNumericReport
 from .operation_evidence import OperationEvidence
 from .perturbation import CompareRequest, PerturbationReport
@@ -1134,6 +1135,24 @@ class Engine:
                 duration_ms=ms,
             )
         result = IntegralTransformResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def green_function(self, request: GreenFunctionInput) -> GreenFunctionResult:
+        """The Green's function of a linear second-order operator with separated boundary conditions, or the
+        causal one, built from verified homogeneous solutions and shown only if independent numerical checks
+        (L u = f for quadratures, boundary conditions, the jump of dG/dx, symmetry) pass; sandboxed."""
+        outcome, ms = self._run("green_function", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return GreenFunctionResult(
+                status=status,
+                kind=request.kind,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = GreenFunctionResult(**outcome.value)
         result.duration_ms = ms
         return result
 

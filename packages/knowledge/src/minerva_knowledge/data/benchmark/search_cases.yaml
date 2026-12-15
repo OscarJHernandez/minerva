@@ -115,3 +115,10 @@
 - {id: j_plus_matrix_element, query: "J plus matrix element sqrt j(j+1) - m(m+1)", expect: qm.ops.angular_momentum_matrix_elements, max_rank: 1}
 - {id: pauli_matrix_products, query: "product of two Pauli matrices", expect: qm.ops.pauli_product, max_rank: 1}
 - {id: clebsch_gordan_orthogonality_query, query: "Clebsch-Gordan coefficients orthogonality coupling two angular momenta", expect: qm.ops.clebsch_gordan_orthogonality, max_rank: 1}
+
+# Fourier conventions and the Green's function of the simplest boundary-value problem.
+- {id: fourier_convention_factor, query: "which factor of 2 pi in the Fourier transform and its inverse", expect: method.integral.fourier_conventions, max_rank: 1}
+- {id: fourier_plancherel, query: "Plancherel theorem Fourier transform norm", expect: method.integral.fourier_conventions, max_rank: 1}
+- {id: fourier_unitary_angular, query: "unitary Fourier transform angular frequency", expect: method.integral.fourier_conventions, max_rank: 1}
+- {id: green_function_dirichlet_string, query: "Green's function point source on a string fixed at both ends", expect: method.ode.green_function_dirichlet_1d, max_rank: 1}
+- {id: green_function_dirichlet_interval, query: "Green function minus second derivative Dirichlet interval", expect: method.ode.green_function_dirichlet_1d, max_rank: 1}

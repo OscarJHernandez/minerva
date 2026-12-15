@@ -23,6 +23,8 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     GeometryResult,
+    GreenFunctionInput,
+    GreenFunctionResult,
     HypothesisInput,
     HypothesisResult,
     IntegralTransformInput,
@@ -1174,6 +1176,20 @@ def lda_collapsed(
     _guard(user, limiter, settings, len(body.model_dump_json()))
     result = engine.lda_collapsed(body)
     _log("lda_collapsed", result, user)
+    return result
+
+
+@router.post("/green-function", response_model=GreenFunctionResult)
+def green_function(
+    body: GreenFunctionInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> GreenFunctionResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.green_function(body)
+    _log("green_function", result, user)
     return result
 
 

@@ -77,6 +77,38 @@ numbers.
 | Phase plane | two states, a window the user chooses | direction field on a 15x15 grid; trajectories are verified numerical runs | Autonomous only |
 | Cross-method comparison | a verified closed form and a numerical run | the closed form is evaluated on the numerical grid | The difference is a measurement, not a bound |
 
+## Green's functions of a linear second-order operator
+
+`green_function` (engine `ode/green.py`, tool in the `ode` group, `POST /v1/compute/green-function`) builds the
+Green's function of `L y = a2(x) y'' + a1(x) y' + a0(x) y`. The convention is fixed and returned with the result:
+`L_x G(x, s) = delta(x - s)`, so `u(x) = int G(x, s) f(s) ds` solves `L u = f` and `dG/dx` jumps by `1 / a2(s)`
+across `x = s` (with `L = -d^2/dx^2` the jump is `-1`).
+
+Everything is the user's and has no default: the three coefficients (write `0` for one that vanishes), the ends
+`[a, b]`, and for each end a homogeneous Dirichlet, Neumann or Robin condition (`alpha y + beta y' = 0`); or, for
+`kind=initial_value`, the starting point `a` of the causal function (`G = 0` for `x < s`, `u(a) = u'(a) = 0`).
+
+How it is built and checked:
+
+* `dsolve` proposes two homogeneous solutions; each is accepted only if `L y` is an exact symbolic zero.
+* `u1` satisfies the left condition, `u2` the right one, `G = u1(x_<) u2(x_>) / (a2 W)` with `W = u1 u2' - u1' u2`
+  (causal: `[u1(s) u2(x) - u1(x) u2(s)] / (a2(s) W(s))`).
+* If `u1` also satisfies the right condition the homogeneous problem has a nontrivial solution and there is **no
+  Green's function**: it is refused as `zero_mode` and the solution is named (also when a declared parameter value
+  makes it so; a parameter that can make it so is listed as a condition, e.g. `sin(k L) != 0`).
+* Shown only if checks that share no code with the construction pass, at parameter values sampled from the
+  declared assumptions (mpmath, 30 digits): (i) the quadrature `u(x) = int G f ds` for `f = 1, s, s^2` satisfies
+  `L u = f` (finite differences of the quadrature) and the boundary conditions (or `u(a) = u'(a) = 0`); (ii) the
+  derivative of each printed branch jumps by `1 / a2(s)` and `G` is continuous (zero, for the causal one); (iii) for
+  a formally self-adjoint operator (`a1 = a2'`) with real data, `G(x, s) = G(s, x)`. These are numerical evidence;
+  nothing is called proved.
+
+Refusals carry a reason: missing end or boundary condition, a leading coefficient that vanishes or changes sign
+on the interval, no pair of homogeneous solutions found (which does not say none exists), a zero mode, an interval
+that is not ordered. Not covered: inhomogeneous or non-separated (periodic) boundary conditions, singular
+Sturm-Liouville endpoints, distributions as sources, higher order and systems. Wrong twins (a missing `1/W`, swapped
+branches, a wrong jump sign, a 1e-6 error) are in `packages/engine/tests/test_green_function.py`.
+
 ## What is never done
 
 - No initial condition, parameter value, interval or small parameter is invented. The model must ask, and the
