@@ -22,6 +22,10 @@ class Param:
     name: str
     constraint: str  # see domain.decide
     default: str | None = None  # a value used when the parameter is not given (standard form)
+    # (low, high) in quarters: the range the checks sample this parameter from, when the generic range
+    # (1/2 to 4) makes quadrature unreliable (a lognormal sigma has heavy tails; a shape below 1 makes the
+    # density singular at 0). None: the generic range.
+    sample_quarters: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,8 @@ class Family:
     observation: dict[str, bool] = field(default_factory=lambda: {"real": True})
     # the observations are in [0, 1]: n - sum(x) is a sum of nonnegative terms (used in second-order proofs)
     unit_interval_data: bool = False
+    # the density is simplest in u = log x (lognormal): moments are integrated in u, with x = exp(u)
+    log_scale: bool = False
 
     def params(self, parametrization: str | None) -> tuple[Param, ...]:
         key = parametrization or next(iter(self.parametrization))
@@ -180,6 +186,129 @@ _register(
         density=lambda s, t: 1 / s["theta"],
         regular=False,
         symbols=_symbols(("theta", _POS)),
+    )
+)
+
+# ---- further families. Sources (locators only): Casella & Berger, Statistical Inference 2e, Table of
+# common distributions (appendix); Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions.
+_register(
+    Family(
+        id="exponential",
+        title="Exponential (rate)",
+        parametrization={"default": (Param("lam", "positive"),)},
+        discrete=False,
+        support=lambda s: (sp.Integer(0), sp.oo),
+        support_open=(True, True),
+        density=lambda s, t: s["lam"] * sp.exp(-s["lam"] * t),
+        symbols=_symbols(("lam", _POS)),
+        observation={"positive": True},
+    )
+)
+_register(
+    Family(
+        id="geometric",
+        title="Geometric (number of trials up to and including the first success, on 1, 2, ...)",
+        parametrization={"default": (Param("p", "unit_open"),)},
+        discrete=True,
+        support=lambda s: (sp.Integer(1), sp.oo),
+        density=lambda s, t: (1 - s["p"]) ** (t - 1) * s["p"],
+        symbols=_symbols(("p", _POS)),
+        observation={"integer": True, "positive": True},
+    )
+)
+_register(
+    Family(
+        id="negative_binomial",
+        title="Negative binomial (number of failures before the r-th success, on 0, 1, ...)",
+        parametrization={"default": (Param("r", "positive_integer"), Param("p", "unit_open"))},
+        discrete=True,
+        support=lambda s: (sp.Integer(0), sp.oo),
+        density=lambda s, t: sp.binomial(t + s["r"] - 1, t) * s["p"] ** s["r"] * (1 - s["p"]) ** t,
+        symbols=_symbols(("r", _POSINT), ("p", _POS)),
+        observation={"integer": True, "nonnegative": True},
+    )
+)
+_register(
+    Family(
+        id="lognormal",
+        title="Lognormal (log X is Normal with mean mu and standard deviation sigma)",
+        parametrization={
+            "default": (Param("mu", "real"), Param("sigma", "positive", sample_quarters=(2, 4)))
+        },
+        discrete=False,
+        support=lambda s: (sp.Integer(0), sp.oo),
+        support_open=(True, True),
+        density=lambda s, t: (
+            sp.exp(-((sp.log(t) - s["mu"]) ** 2) / (2 * s["sigma"] ** 2))
+            / (t * s["sigma"] * sp.sqrt(2 * sp.pi))
+        ),
+        symbols=_symbols(("mu", _REAL), ("sigma", _POS)),
+        observation={"positive": True},
+        log_scale=True,
+    )
+)
+_register(
+    Family(
+        id="student_t",
+        title="Student t (degrees of freedom nu, optional location and scale)",
+        parametrization={
+            "default": (
+                Param("nu", "positive"),
+                Param("loc", "real", default="0"),
+                Param("scale", "positive", default="1"),
+            )
+        },
+        discrete=False,
+        support=lambda s: (-sp.oo, sp.oo),
+        density=lambda s, t: (
+            sp.gamma((s["nu"] + 1) / 2)
+            / (sp.gamma(s["nu"] / 2) * sp.sqrt(sp.pi * s["nu"]) * s["scale"])
+            * (1 + ((t - s["loc"]) / s["scale"]) ** 2 / s["nu"]) ** (-(s["nu"] + 1) / 2)
+        ),
+        symbols=_symbols(("nu", _POS), ("loc", _REAL), ("scale", _POS)),
+    )
+)
+_register(
+    Family(
+        id="chi_squared",
+        title="Chi-squared (k degrees of freedom)",
+        parametrization={"default": (Param("k", "positive", sample_quarters=(4, 16)),)},
+        discrete=False,
+        support=lambda s: (sp.Integer(0), sp.oo),
+        support_open=(True, True),
+        density=lambda s, t: (
+            t ** (s["k"] / 2 - 1) * sp.exp(-t / 2) / (2 ** (s["k"] / 2) * sp.gamma(s["k"] / 2))
+        ),
+        symbols=_symbols(("k", _POS)),
+        observation={"positive": True},
+    )
+)
+_register(
+    Family(
+        id="weibull",
+        title="Weibull (shape k, scale lam)",
+        parametrization={
+            "default": (Param("k", "positive", sample_quarters=(4, 16)), Param("lam", "positive"))
+        },
+        discrete=False,
+        support=lambda s: (sp.Integer(0), sp.oo),
+        support_open=(True, True),
+        density=lambda s, t: (
+            s["k"] / s["lam"] * (t / s["lam"]) ** (s["k"] - 1) * sp.exp(-((t / s["lam"]) ** s["k"]))
+        ),
+        symbols=_symbols(("k", _POS), ("lam", _POS)),
+        observation={"positive": True},
+    )
+)
+_register(
+    Family(
+        id="laplace",
+        title="Laplace (location mu, scale b)",
+        parametrization={"default": (Param("mu", "real"), Param("b", "positive"))},
+        discrete=False,
+        support=lambda s: (-sp.oo, sp.oo),
+        density=lambda s, t: sp.exp(-sp.Abs(t - s["mu"]) / s["b"]) / (2 * s["b"]),
+        symbols=_symbols(("mu", _REAL), ("b", _POS)),
     )
 )
 

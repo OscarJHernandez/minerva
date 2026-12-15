@@ -169,7 +169,7 @@ def test_undecidable_constraints_are_premises_not_refusals(engine) -> None:
         ("poisson", {"lam": "-2"}, Status.CONDITIONS_NOT_SATISFIED, "parameter_invalid"),
         ("poisson", {}, Status.CONDITIONS_NOT_SATISFIED, "parameter_missing"),
         ("normal", {"mu": "mu", "sigma": "sigma", "tau": "1"}, Status.PARSE_ERROR, "parse_error"),
-        ("weibull", {"k": "k"}, Status.UNSUPPORTED, "unsupported_family"),
+        ("gumbel", {"mu": "mu"}, Status.UNSUPPORTED, "unsupported_family"),
         ("cauchy", {}, Status.CONDITIONS_NOT_SATISFIED, "convergence_not_established"),
     ],
 )

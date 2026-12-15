@@ -85,7 +85,16 @@ class ExpectationResult(BaseModel):
 # ---------------------------------------------------------------------------------- statistical models
 
 StatAction = Literal[
-    "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
+    "moments",
+    "mgf",
+    "log_likelihood",
+    "score",
+    "mle",
+    "fisher_information",
+    "posterior",
+    "cramer_rao",
+    "exponential_family",
+    "delta_method",
 ]
 StatReason = Literal[
     "unsupported_family",
@@ -103,6 +112,7 @@ StatReason = Literal[
     "system_not_triangular",
     "candidate_inadmissible",
     "kernel_not_recognised",
+    "not_exponential_family",
     "verification_failed",
     "parse_error",
     "unsupported_form",
@@ -136,6 +146,9 @@ class StatModelInput(BaseModel):
     # check an answer instead of deriving one, keyed like the benchmark outputs
     candidate: dict[str, str] | None = Field(default=None, max_length=16)
     assumptions: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
+    # cramer_rao and delta_method: the USER's function g of the one estimated parameter (g(theta) = theta
+    # when absent for cramer_rao; required for delta_method), as a text expression in that parameter's name
+    function: str | None = Field(default=None, max_length=200)
 
 
 class StatCheck(BaseModel):
@@ -149,6 +162,10 @@ class StatCheck(BaseModel):
         "information",
         "posterior",
         "coefficient",
+        "derivative",
+        "density_representation",
+        "log_partition",
+        "bound",
     ]
     method: str
     points_checked: int = 0

@@ -18,7 +18,7 @@ from ..errors import LimitError, MinervaMathError, ParseError, RangeNotProvable,
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
 from ..ops import parse_expression
-from . import fisher, generating, mle, posterior
+from . import asymptotics, fisher, generating, mle, posterior
 from . import moments as mom
 from .domain import DESCRIPTIONS, decide
 from .families import FAMILIES
@@ -156,6 +156,12 @@ def stat_model(data: StatModelInput, limits: Limits) -> StatModelResult:
             result = posterior.run_posterior(data, reading, limits, deadline)
         elif data.action == "mle":
             result = mle.run_mle(data, reading, limits, deadline)
+        elif data.action == "cramer_rao":
+            result = asymptotics.run_cramer_rao(data, reading, limits, deadline)
+        elif data.action == "delta_method":
+            result = asymptotics.run_delta_method(data, reading, limits, deadline)
+        elif data.action == "exponential_family":
+            result = asymptotics.run_exponential_family(data, reading, limits, deadline)
         else:
             raise UnsupportedInput(f"the action {data.action!r} is not available yet")
     except Refusal as exc:

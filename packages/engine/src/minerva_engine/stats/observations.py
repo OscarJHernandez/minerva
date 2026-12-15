@@ -76,7 +76,12 @@ def read_count(data: StatModelInput, reading: Reading, limits: Limits) -> Count:
                 "parameter",
             )
     if data.data is None:
-        if data.action != "fisher_information" and n is not None and not symbolic:
+        if (
+            data.action
+            not in ("fisher_information", "cramer_rao", "delta_method", "exponential_family")
+            and n is not None
+            and not symbolic
+        ):
             raise Refusal(
                 Status.PARSE_ERROR,
                 "sample_size_invalid",

@@ -21,9 +21,13 @@ TAIL_R1 = mp.mpf(10) ** 3
 TAIL_R2 = mp.mpf(10) ** 5
 
 
-def sample_symbol(symbol: sp.Symbol, rng: random.Random, unit: bool = False) -> sp.Rational:
+def sample_symbol(
+    symbol: sp.Symbol, rng: random.Random, unit: bool = False, cap: tuple[int, int] | None = None
+) -> sp.Rational:
     if unit:
         return sp.Rational(rng.randint(1, 9), 10)
+    if cap is not None and symbol.is_positive:
+        return sp.Rational(rng.randint(cap[0], cap[1]), 4)
     if symbol.is_integer:
         if symbol.is_positive:
             return sp.Integer(rng.randint(1, 6))
@@ -50,12 +54,17 @@ def sample_parameters(
         for p in params
         if p.constraint == "unit_open" and isinstance((e := exprs[p.name]), sp.Symbol)
     }
+    caps = {
+        e: p.sample_quarters
+        for p in params
+        if p.sample_quarters is not None and isinstance((e := exprs[p.name]), sp.Symbol)
+    }
     symbols = sorted({s for e in exprs.values() for s in e.free_symbols}, key=lambda s: s.name)
     out: list[tuple[dict[sp.Symbol, sp.Rational], dict[str, sp.Expr]]] = []
     for _ in range(attempts):
         if len(out) >= count:
             break
-        point = {s: sample_symbol(s, rng, unit=s in unit) for s in symbols}
+        point = {s: sample_symbol(s, rng, unit=s in unit, cap=caps.get(s)) for s in symbols}
         values = {name: sp.nsimplify(e.subs(point)) for name, e in exprs.items()}
         if all(decide(p.constraint, values[p.name]) is not False for p in params):
             out.append((point, values))
@@ -94,16 +103,30 @@ class Numeric:
         self._f = sp.lambdify([x, *dummies.values()], density, "mpmath")
         self.args = [_mp(values[n]) for n in names]
         self.lo, self.hi = _lo_hi(family, self.symbols, values)
+        # an absolute value in the density has a kink the quadrature must be told about
+        self.kinks: list[mp.mpf] = []
+        raw = family.density(self.symbols, x)
+        for a in raw.atoms(sp.Abs):
+            root = sp.solve(a.args[0], x)
+            if len(root) == 1:
+                self.kinks.append(
+                    _mp(root[0].subs({self.symbols[n]: v for n, v in values.items()}))
+                )
 
     def pdf(self, t: mp.mpf) -> mp.mpf:
         return self._f(t, *self.args)
 
     def _breaks(self) -> list[mp.mpf]:
         lo, hi = self.lo, self.hi
+        if self.kinks:
+            k = self.kinks[0]
+            if lo == -mp.inf and hi == mp.inf:
+                return [lo, k - 10, k, k + 10, hi]
         if lo == -mp.inf and hi == mp.inf:
             return [lo, mp.mpf(-10), mp.mpf(0), mp.mpf(10), hi]
         if hi == mp.inf:
-            return [lo, lo + 1, lo + 10, hi]
+            # points near the lower end: a density such as x^(-3/4) (chi-squared with k = 1/2) is singular there
+            return [lo, lo + mp.mpf(10) ** -6, lo + mp.mpf(10) ** -3, lo + 1, lo + 10, hi]
         return [lo, hi]
 
     def expectation(self, g: Callable[[mp.mpf], mp.mpf]) -> tuple[mp.mpf, mp.mpf]:
