@@ -80,6 +80,7 @@ from .ode import (
 from .ode.green import GreenFunctionInput, GreenFunctionResult
 from .ode.models import OdeNumericInput, OdeNumericReport
 from .operation_evidence import OperationEvidence
+from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
     ConstantCandidate,
@@ -1289,6 +1290,23 @@ class Engine:
                 duration_ms=ms,
             )
         result = GreenFunctionResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def pde(self, request: PdeInput) -> PdeResult:
+        """A linear PDE: a Green's function (heat, wave, Laplace) with its convention, a separated series or a
+        solution by characteristics, shown only if independent numerical checks pass; sandboxed."""
+        outcome, ms = self._run("pde", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return PdeResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = PdeResult(**outcome.value)
         result.duration_ms = ms
         return result
 
