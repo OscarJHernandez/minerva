@@ -829,7 +829,10 @@ For quantum field theory algebra call `dirac_algebra`: traces and contractions o
    dimensions the tool refuses and names the scheme problem (do not choose a scheme). Say that the
    numerical route is explicit matrices and amplitudes at random points (evidence), that d-dimensional
    results are tested at d = 2, 4, 6, 8 or non-integer d, that the Wick rotation is a premise, and that the
-   loop normalisation is (16 pi^2 / i) mu^(4-d) times the integral.\
+   loop normalisation is (16 pi^2 / i) mu^(4-d) times the integral. C_0, D_0 (three_point, four_point),
+   triangle_reduction and qed_vertex take the user's masses and invariants (Denner's order); a massless
+   propagator, a point above threshold or a photon mass are the user's to decide: report the refusal, never
+   pick a regulator or continue past a threshold.\
 """,
     ),
     "relativity": (
@@ -1078,7 +1081,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "hamiltonian": "poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform|\\bhamiltonian mechanics|phase[- ]space flow",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral",
+    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|threshold (?:beam )?(?:energy|momentum)|beam energy|fixed[- ]target|cent(?:er|re)[- ]of[- ]mass energy|two-body decay",
     "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b",
     "numeric": r"\btwo[- ]body decay\b|"

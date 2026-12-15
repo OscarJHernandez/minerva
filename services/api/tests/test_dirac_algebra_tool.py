@@ -24,6 +24,8 @@ def test_group_is_discoverable_and_outside_the_core() -> None:
         "the Dirac trace tr(gamma5 ...)",
         "spin-averaged |M|^2 for Compton scattering",
         "Passarino-Veltman reduction of a bubble",
+        "the QED vertex correction and the anomalous magnetic moment",
+        "a scalar triangle integral C0",
     ):
         assert re.search(GROUP_KEYWORDS["qft"], text, re.IGNORECASE), text
     assert not re.search(GROUP_KEYWORDS["qft"], "roll two dice", re.IGNORECASE)
@@ -92,3 +94,38 @@ def test_tree_level_needs_a_declared_spin_average(ctx: ToolContext) -> None:
     out = execute("dirac_algebra", {**args, "spin_average": "initial_states"}, ctx)
     assert out.status == "ok"
     assert out.evidence is not None and out.evidence.accepted
+
+
+def test_qed_vertex_through_the_tool(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "qed_vertex",
+            **CONV,
+            "loop_dimension": "4-2eps",
+            "scalars": ["m"],
+            "masses": ["m"],
+            "invariants": ["0"],
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert out.evidence is not None and out.evidence.accepted
+    assert out.evidence.check == "numeric"
+    assert "F_2(0) = \\frac{1}{2 \\pi}" in out.for_model
+
+
+def test_three_point_above_threshold_is_refused(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "three_point",
+            **CONV,
+            "loop_dimension": "4-2eps",
+            "masses": ["1", "1", "1"],
+            "invariants": ["5", "0", "0"],
+        },
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert out.evidence is None or not out.evidence.accepted
