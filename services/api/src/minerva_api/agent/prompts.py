@@ -441,7 +441,8 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    estimates and distinguish linearity in the responses from the algorithm used to compute an estimate. Distinguish assumptions from
    conclusions; a handbook lookup is stated, not a proof verification. Do not replace a proof request with
    a numerical test. For a named statistical test that is not asking for proof, explain the null, assumptions,
-   statistic and reference law. For supplied data use `hypothesis_test`.
+   statistic and reference law. For supplied data use `hypothesis_test`; it also adjusts p-values (Holm,
+   Benjamini-Hochberg), gives power and sample size and confidence intervals, from levels the user gave.
    Identify exact, asymptotic or statistic-only outcomes from the result. A tail probability is conditional
    on the null. Do not select a significance threshold or infer sampling premises.
    For binary logistic regression with numeric design rows and outcomes, use `logistic_regression` for the

@@ -111,6 +111,23 @@ def _number_latex(value: float) -> str:
 
 
 def hypothesis_test(q: HypothesisInput) -> HypothesisResult:
+    if q.action != "test" or q.test is None:
+        if q.assumptions_confirmed is not True:
+            return HypothesisResult(
+                action=q.action,
+                status="conditions_not_satisfied",
+                reason="assumptions_missing",
+                message="Confirm the sampling premises of this procedure (the user's own statement) "
+                "before using it.",
+                diagnostic=InputDiagnostic(
+                    code=InputCode.HYPOTHESIS_PREMISES,
+                    field="assumptions_confirmed",
+                    recoverable=True,
+                ),
+            )
+        from . import procedures
+
+        return procedures.run(q)
     conditions = [CONDITIONS[q.test]]
     if q.assumptions_confirmed is not True:
         return HypothesisResult(
@@ -123,7 +140,7 @@ def hypothesis_test(q: HypothesisInput) -> HypothesisResult:
                 code=InputCode.HYPOTHESIS_PREMISES, field="assumptions_confirmed", recoverable=True
             ),
         )
-    allowed = _EXTRA.get(q.test, set()) | {"test", "assumptions_confirmed"}
+    allowed = _EXTRA.get(q.test, set()) | {"test", "action", "assumptions_confirmed"}
     if q.test not in _NO_SAMPLES:
         allowed = allowed | {"samples"}
     try:

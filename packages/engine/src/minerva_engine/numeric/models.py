@@ -48,7 +48,9 @@ DecayOutput = Literal[
     "transverse_max",
 ]
 DECAY_VALUES = ("parent_mass", "daughter_mass", "other_mass", "parent_momentum")
-NumericShow = Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]
+NumericShow = Literal[
+    "fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares", "inference"
+]
 VarianceKind = Literal["population", "sample", "both"]
 
 NumericReason = Literal[
@@ -106,12 +108,19 @@ class NumericInput(BaseModel):
     response: str | None = Field(default=None, max_length=32)
     predictors: list[str] = Field(default_factory=list, max_length=MAX_PREDICTORS)
     intercept: bool = True  # least squares with a constant term unless the user says otherwise
-    show: list[NumericShow] = Field(default_factory=list, max_length=6)
+    show: list[NumericShow] = Field(default_factory=list, max_length=7)
+    # regression with show=inference: the confidence level of the intervals, the USER's (no default)
+    level: str | None = Field(default=None, max_length=40)
     # root: the unknown and the bracket [lower, upper] to search it in, all the user's (a number or a constant such as 2\pi)
     variable: str | None = Field(default=None, max_length=32)
     lower: str | None = Field(default=None, max_length=100)
     upper: str | None = Field(default=None, max_length=100)
     decay_outputs: list[DecayOutput] = Field(default_factory=list, max_length=6)
+
+    @field_validator("level")
+    @classmethod
+    def _level(cls, value: str | None) -> str | None:
+        return None if value is None else _short(value)
 
     @field_validator("columns")
     @classmethod

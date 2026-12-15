@@ -1,9 +1,9 @@
-# The bivariate Normal distribution
+# The multivariate Normal distribution (two to four components)
 
 Operation `multivariate_normal` (engine `stats/mvn.py`, models `stats/mvn_models.py`, endpoint
 `POST /v1/compute/mvn`, chat tool `multivariate_normal` in the `statistics` group; issue #229).
 
-A model is a mean vector and a covariance matrix of **two** components, in plain-text syntax, plus the names of
+A model is a mean vector and a covariance matrix of **two to four** components, in plain-text syntax, plus the names of
 the components. One action is asked of it:
 
 | Action | Result | Formula |
@@ -59,13 +59,39 @@ Statistical Analysis*, Theorems 2.4.3, 2.4.4 and 2.5.1.
 
 Results are worded "numerically checked", never "proved".
 
-## Why only two components
+## Three and four components
 
-The independent leg is a nested quadrature. Measured with mpmath (with its error estimate), one integral took
-about 1 s in two dimensions and 144 to 600 s in three, far over the time a chat tool has. SciPy's `dblquad` takes
-about 40 ms per integral in two dimensions. A model of one component is the Normal family of `statistical_model`;
-three or more components are `dimension_unsupported`. `statistical_model(family="multivariate_normal")` refuses
-and names this operation.
+The quadrature check does not scale (see below), so a model of three or four components (`stats/mvn_nd.py`) is
+checked by a different route that shares no code with the exact algebra and takes about a second. The algebra is
+the same (precision matrix by the adjugate, the Schur complement, `A Sigma A^T`, rank of `A` by `det A` or
+`det A A^T`) and so are the refusals (`not_symmetric`, `not_positive_definite` and `singular_covariance` by the
+leading principal minors, `map_singular`, premises for undecided signs). Symbolic entries are sampled at
+admissible values as for two components. The printed result is read back, then:
+
+* `density`: its value at the mean equals `(2 pi)^(-d/2) det(Sigma)^(-1/2)` (NumPy's log-determinant), and it
+  equals `scipy.stats.multivariate_normal.pdf` of the numeric mean and covariance at six sample points
+  `mu + L z`;
+* `marginal` (`keep` names one or several components, comma-separated) and `conditional` (`given` fixes one to
+  `d - 1` components): the joint density factorises, `f(x) = f_a(x_a) f_{b|a}(x_b | x_a)`, with the printed result
+  as one factor and the other built numerically (NumPy solve), against SciPy's joint density;
+* `affine` (`A` of one to `d` rows): the printed mean and covariance equal NumPy's `A mu + b` and
+  `A Sigma A^T`, and the characteristic function `exp(i s.m - s^T C s / 2)` of the printed result equals
+  `exp(i s.b)` times the original's at `A^T s`, at sample frequency vectors;
+* `moments`: the printed correlation matrix equals `D^(-1/2) Sigma D^(-1/2)` from NumPy.
+
+Agreement is a relative difference below 1e-9. Two components keep the quadrature check unchanged. The pair
+likelihood (`iid_likelihood`) stays two-component only (`dimension_unsupported` above). Wrong twins for three
+components (a precision matrix without its off-diagonals, a 1e-6 error, a conditional covariance without the
+Schur complement, a conditional mean that forgets to centre, `A Sigma A` for `A Sigma A^T`, a correlation that is
+the covariance) are in `test_mvn.py`; each gives `not_verified`.
+
+## Why the two-component check is a quadrature, and why not above four
+
+The independent leg for two components is a nested quadrature. Measured with mpmath (with its error estimate),
+one integral took about 1 s in two dimensions and 144 to 600 s in three, far over the time a chat tool has.
+SciPy's `dblquad` takes about 40 ms per integral in two dimensions. A model of one component is the Normal family
+of `statistical_model`; five or more components are `dimension_unsupported`.
+`statistical_model(family="multivariate_normal")` refuses and names this operation.
 
 ## Correlation inference from two pairs
 

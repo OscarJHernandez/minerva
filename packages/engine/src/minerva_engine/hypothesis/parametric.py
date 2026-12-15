@@ -499,6 +499,6 @@ def run(q: HypothesisInput) -> Calculation:
     if q.null_value is not None and q.test in {"anova", "ancova", "levene", "bartlett"}:
         raise InvalidCase("This omnibus test has an equality null and takes no scalar null value.")
     try:
-        return _TESTS[q.test](q)
+        return _TESTS[q.test or ""](q)
     except (OverflowError, FloatingPointError, ZeroDivisionError) as exc:
         raise InvalidCase("The statistic cannot be represented for data at this scale.") from exc

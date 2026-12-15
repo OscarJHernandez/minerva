@@ -28,7 +28,7 @@ MvnReason = Literal[
 
 
 class MvnInput(BaseModel):
-    """A Normal distribution of two components, given by its mean and covariance, and one operation.
+    """A Normal distribution of two to four components, given by its mean and covariance, and one operation.
 
     Nothing has a default: the mean, the covariance, the names of the components, the component kept,
     the value conditioned on and the affine map all come from the user.
@@ -36,15 +36,17 @@ class MvnInput(BaseModel):
 
     mean: list[str] = Field(min_length=1, max_length=8)
     covariance: list[list[str]] = Field(min_length=1, max_length=8)
-    # names of the two components (x, y): needed for a density, a marginal and a conditional
+    # names of the components (x, y, ...): needed for a density, a marginal and a conditional
     variables: list[str] | None = Field(default=None, max_length=8)
     action: MvnAction
     iid: bool | None = None
     sample_size: str | None = Field(default=None, max_length=32)
-    keep: str | None = Field(default=None, max_length=32)  # marginal: the component kept
+    keep: str | None = Field(
+        default=None, max_length=64
+    )  # marginal: the component(s) kept, comma-separated
     # conditional: {name of the component fixed: its value}
     given: dict[str, str] | None = Field(default=None, max_length=4)
-    matrix: list[list[str]] | None = Field(default=None, max_length=4)  # affine: A (1 or 2 rows)
+    matrix: list[list[str]] | None = Field(default=None, max_length=4)  # affine: A (1 to d rows)
     offset: list[str] | None = Field(default=None, max_length=4)  # affine: b
     assumptions: dict[str, list[str]] = Field(default_factory=dict, max_length=32)
 
@@ -52,7 +54,17 @@ class MvnInput(BaseModel):
 class MvnCheck(BaseModel):
     """One independent numerical check a result had to pass."""
 
-    kind: Literal["normalisation", "moments", "marginal", "conditional", "affine", "iid_likelihood"]
+    kind: Literal[
+        "normalisation",
+        "moments",
+        "marginal",
+        "conditional",
+        "affine",
+        "iid_likelihood",
+        "density_pdf",
+        "factorisation",
+        "characteristic_function",
+    ]
     method: str
     points_checked: int = 0
     points_agreed: int = 0
