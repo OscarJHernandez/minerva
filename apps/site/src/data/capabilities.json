@@ -15247,7 +15247,7 @@
           "outputs": [
             {
               "label": "Statement",
-              "latex": "\\ln(ab) = \\ln a + \\ln b"
+              "latex": "\\log{\\left(a b \\right)} = \\log{\\left(a \\right)} + \\log{\\left(b \\right)}"
             }
           ],
           "checks": [

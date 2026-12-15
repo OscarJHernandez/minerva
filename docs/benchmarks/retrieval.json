@@ -2855,16 +2855,16 @@
       "latency": {
         "cold": {
           "calls": 862,
-          "p50_ms": 0.614,
-          "p95_ms": 0.7,
-          "p99_ms": 0.77
+          "p50_ms": 0.713,
+          "p95_ms": 0.96,
+          "p99_ms": 1.217
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2586,
-          "p50_ms": 0.714,
-          "p95_ms": 0.984,
-          "p99_ms": 1.147
+          "p50_ms": 0.689,
+          "p95_ms": 0.773,
+          "p99_ms": 0.857
         }
       },
       "per_query": {
@@ -6161,16 +6161,16 @@
       "latency": {
         "cold": {
           "calls": 862,
-          "p50_ms": 0.511,
-          "p95_ms": 1.313,
-          "p99_ms": 1.712
+          "p50_ms": 0.458,
+          "p95_ms": 1.124,
+          "p99_ms": 1.332
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2586,
-          "p50_ms": 0.462,
-          "p95_ms": 1.132,
-          "p99_ms": 1.371
+          "p50_ms": 0.465,
+          "p95_ms": 1.133,
+          "p99_ms": 1.361
         }
       },
       "per_query": {
@@ -7829,16 +7829,16 @@
       "latency": {
         "cold": {
           "calls": 862,
-          "p50_ms": 1.541,
-          "p95_ms": 2.412,
-          "p99_ms": 2.916
+          "p50_ms": 1.453,
+          "p95_ms": 2.171,
+          "p99_ms": 2.396
         },
         "note": "measured on the machine that ran the benchmark, nothing memoised; not compared by --check",
         "warm": {
           "calls": 2586,
-          "p50_ms": 1.64,
-          "p95_ms": 2.731,
-          "p99_ms": 3.252
+          "p50_ms": 1.501,
+          "p95_ms": 2.286,
+          "p99_ms": 2.7
         }
       },
       "per_query": {

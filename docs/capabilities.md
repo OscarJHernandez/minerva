@@ -5386,7 +5386,7 @@ Handbook entries state identities, integrals, series, special functions and phys
 
 - **Entry:** log.product: Logarithm of a product
 - **Status:** `verified`
-- **Statement:** $\ln(ab) = \ln a + \ln b$
+- **Statement:** $\log{\left(a b \right)} = \log{\left(a \right)} + \log{\left(b \right)}$
 - **Check:** verification level: symbolic
 - Validity: Both factors positive.
 - Source: DLMF §4.8
