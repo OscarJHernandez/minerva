@@ -74,7 +74,7 @@
   verification: stated
   statement_latex: 'I(X;Y) = \sum_{x,y} p(x,y)\,\log\frac{p(x,y)}{p(x)\,p(y)} = H(X) + H(Y) - H(X,Y) = H(X) - H(X \mid Y)'
   validity: "Definition for discrete random variables X and Y with joint distribution p(x,y) and marginals p(x), p(y); terms with p(x,y) = 0 count as zero. Entropies: H(X) = -sum p(x) log p(x), H(X,Y) = -sum p(x,y) log p(x,y), conditional entropy H(X|Y) = H(X,Y) - H(Y). It is the Kullback-Leibler divergence of p(x,y) from p(x) p(y): symmetric in X and Y, nonnegative, and zero exactly when X and Y are independent. Logarithm base 2 gives bits, the natural logarithm nats. For continuous variables the sums become integrals over densities."
-  keywords: [mutual information, entropy, joint entropy, conditional entropy, kullback leibler divergence, information theory, shannon, independence, definition]
+  keywords: [mutual information, entropy, joint entropy, conditional entropy, kullback leibler divergence, information theory, shannon, independence, definition, mutual information formula, mutual information of two random variables, mutual information I(X;Y), mutual information in bits and nats, mutual information is symmetric and nonnegative]
 
 - id: prob.markov_stationary_distribution
   title: Stationary distribution of a finite Markov chain

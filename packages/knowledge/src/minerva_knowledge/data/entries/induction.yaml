@@ -6,9 +6,9 @@
   section: induction
   verification: stated
   statement_latex: '\mathcal{E} = \oint \left(\mathbf{v}\times\mathbf{B}\right)\cdot d\mathbf{l}'
-  validity: "Static magnetic field (no induced electric field); v is the velocity of each element dl of the conductor; non-relativistic. The loop integral is taken along the conductor and the emf is the work per unit charge done by the magnetic part of the Lorentz force."
+  validity: "Static magnetic field (no induced electric field); v is the velocity of each element dl of the conductor; non-relativistic. The loop integral is taken along the conductor and the emf is the work per unit charge done along the loop."
   reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
-  keywords: [motional emf, v cross b, lorentz force emf, moving conductor, line integral emf, emf in a moving wire]
+  keywords: [motional emf, v cross b, moving conductor, line integral emf, emf in a moving wire]
 - id: em.induction.flux_rule
   title: Flux rule for the emf of a moving or changing circuit
   kind: equation
@@ -16,7 +16,7 @@
   section: induction
   verification: stated
   statement_latex: '\mathcal{E} = -\frac{d\Phi}{dt},\qquad \Phi = \int_{S}\mathbf{B}\cdot d\mathbf{a}'
-  validity: "Thin-wire loop whose identifiable material elements move with the circuit, so that the surface S follows the loop. The orientation of the loop and of da are tied by the right-hand rule. It can fail or mislead when the current path changes by sliding contacts or switching (for example the Faraday disk, where the flux through the circuit does not change but there is an emf); then compute the emf from the Lorentz force on the charges, with v the velocity of the material."
+  validity: "Thin-wire loop whose identifiable material elements move with the circuit, so that the surface S follows the loop. The orientation of the loop and of da are tied by the right-hand rule. It can fail or mislead when the current path changes by sliding contacts or switching (for example a homopolar generator, where the flux through the circuit does not change but there is an emf); then compute the emf from the Lorentz force on the charges, with v the velocity of the material."
   reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
   keywords: [flux rule, faraday's law, magnetic flux, induction, emf equals minus rate of change of flux, universal flux rule]
 - id: em.induction.rotating_coil
@@ -42,7 +42,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
   keywords: [rotating coil emf, ac generator, alternator, sinusoidal emf, rotating loop, generator emf]
 - id: em.induction.rod_retarding_force
-  title: Magnetic braking force on a sliding rod in a resistive circuit
+  title: Braking of a sliding rod in a resistive circuit
   kind: equation
   chapter: physics.electromagnetism
   section: induction

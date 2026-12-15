@@ -148,3 +148,24 @@
 - {id: two_body_decay_momentum, query: "momentum of daughters in a two-body decay at rest", expect: rel.two_body_decay, max_rank: 1}
 - {id: antiproton_threshold_fixed_target, query: "threshold energy for a fixed target reaction", expect: rel.fixed_target_threshold, max_rank: 1}
 - {id: natural_units_gev_inverse, query: "natural units hbar equals c equals 1 convert GeV inverse to metres", expect: units.natural_units, max_rank: 1}
+
+# --- physics breadth: questions in words, written independently of the entries' keywords ---
+- {id: larmor_radiated_power, query: "power radiated by an accelerating point charge", expect: em.radiation.larmor_power, max_rank: 2}
+- {id: oscillating_dipole_power, query: "average power emitted by an oscillating electric dipole", expect: em.radiation.dipole_power, max_rank: 2}
+- {id: conductor_penetration, query: "how deep does an electromagnetic wave penetrate a good conductor", expect: em.waves.skin_depth, max_rank: 2}
+- {id: charge_near_grounded_sphere, query: "image charge for a point charge outside a grounded conducting sphere", expect: em.images.grounded_sphere, max_rank: 1}
+- {id: soap_film_colours, query: "bright fringes in reflected light from a thin soap film", expect: optics.thin_film.reflection_conditions, max_rank: 2}
+- {id: no_p_reflection_angle, query: "angle at which p polarised light is not reflected", expect: optics.brewster_angle, max_rank: 2}
+- {id: slit_dark_fringes, query: "positions of the dark fringes for light through a narrow slit", expect: optics.diffraction.single_slit, max_rank: 2}
+- {id: partial_derivative_symmetry, query: "equality of mixed second derivatives of thermodynamic potentials entropy pressure temperature volume", expect: thermo.maxwell_relations, max_rank: 2}
+- {id: vapour_pressure_slope, query: "slope of the vapour pressure curve with latent heat", expect: thermo.clausius_clapeyron, max_rank: 2}
+- {id: engine_upper_limit, query: "maximum efficiency of an engine between a hot and a cold reservoir", expect: thermo.carnot_efficiency, max_rank: 2}
+- {id: blackbody_peak_wavelength, query: "peak wavelength of black body radiation versus temperature", expect: thermo.wien_displacement, max_rank: 2}
+- {id: phonon_low_temperature_heat_capacity, query: "low temperature heat capacity of a crystal from phonons", expect: thermo.debye_low_temperature, max_rank: 2}
+- {id: hydrogen_binding_energy, query: "energy of the nth level of hydrogen", expect: qm.hydrogen.bohr_levels, max_rank: 2}
+- {id: confined_particle_levels, query: "allowed energies of a particle confined between two walls", expect: qm.box.spectrum, max_rank: 2}
+- {id: commutator_bound_on_spreads, query: "lower bound on the product of standard deviations of two observables", expect: qm.uncertainty.robertson, max_rank: 2}
+- {id: spin_in_field_frequency, query: "frequency at which a spin precesses in a magnetic field", expect: qm.spin.larmor_precession, max_rank: 2}
+- {id: driven_two_level_probability, query: "probability of the excited state of a driven two level atom with detuning", expect: qm.two_level.rabi_formula, max_rank: 2}
+- {id: pipe_flow_rate, query: "flow rate of a viscous liquid through a narrow tube", expect: fluids.poiseuille, max_rank: 2}
+- {id: falling_sphere_speed, query: "terminal speed of a small sphere falling in a viscous liquid", expect: fluids.stokes_drag, max_rank: 2}

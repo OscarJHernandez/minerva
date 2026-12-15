@@ -13,7 +13,7 @@
     Write a=x_1-x_2, b=y_1-y_2, and s=sign(a b). Require both differences nonzero.
     The density is zero outside (-1,1). A tie in either coordinate makes the corresponding scale integral
     diverge under this prior. A different joint prior requires its own calculation.
-  keywords: [two pairs, unknown means, correlation posterior, integrate out both unknown means, paired Gaussian observations, sample differences, log-uniform scales]
+  keywords: [two pairs, unknown means, correlation posterior, integrate out both unknown means, paired Gaussian observations, sample differences, log-uniform scales, two paired Gaussian observations, integrate out unknown means before the correlation posterior]
   notes: >-
     Start with the product of two bivariate normal densities with covariance Sigma. Completing the square
     about the sample midpoint and integrating the flat mean vector leaves the density of the difference

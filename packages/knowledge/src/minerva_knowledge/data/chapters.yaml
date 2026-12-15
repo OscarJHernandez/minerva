@@ -164,6 +164,11 @@
     - {id: statics, title: Electrostatics}
     - {id: boundary, title: Boundary conditions}
     - {id: induction, title: Induction and motional emf}
+    - {id: radiation, title: Radiation from accelerated charges}
+    - {id: optics_interference, title: Interference and thin films}
+    - {id: optics_reflection, title: Reflection and refraction}
+    - {id: optics_diffraction, title: Diffraction}
+    - {id: images, title: Method of images}
 - id: physics.thermodynamics
   book: physics
   title: Thermodynamics and statistical mechanics
@@ -174,11 +179,15 @@
     - {id: lattice, title: Chains and lattices}
     - {id: quantum-statistics, title: Quantum occupation statistics}
     - {id: approximations, title: Approximations and limits}
+    - {id: relations, title: Thermodynamic relations and heat engines}
+    - {id: radiation, title: Black-body radiation}
+    - {id: solids, title: Heat capacity of solids}
 - id: physics.fluids
   book: physics
   title: Fluids and surfaces
   sections:
     - {id: capillarity, title: Surface tension and capillarity}
+    - {id: flows, title: Flows and drag}
 - id: physics.quantum
   book: physics
   title: Quantum mechanics
@@ -186,6 +195,10 @@
     - {id: basics, title: Fundamental relations}
     - {id: perturbation, title: Perturbation theory}
     - {id: semiclassical, title: Semiclassical (WKB) approximation}
+    - {id: atoms, title: The hydrogen atom}
+    - {id: solvable, title: Solvable one-dimensional systems}
+    - {id: formalism, title: Uncertainty and equations of motion}
+    - {id: two_level, title: Spin in a field and two-level systems}
 - id: physics.relativity
   book: physics
   title: Special and general relativity

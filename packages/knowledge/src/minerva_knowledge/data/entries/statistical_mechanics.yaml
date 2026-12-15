@@ -258,7 +258,7 @@
   verification: stated
   statement_latex: 'H(\boldsymbol{\sigma}) = -J\sum_{\langle ij\rangle} \delta_{\sigma_i \sigma_j},\quad \sigma_i \in \{1, \dots, q\}'
   validity: "q-state Potts model on a graph G = (V, E): each vertex takes one of q states and every edge <ij> whose two ends are in the same state lowers the energy by J (Kronecker delta of the two states). For q = 2, writing s_i = +1 or -1, the delta equals (1 + s_i s_j)/2, so the two-state Potts model is the Ising model with coupling J/2 and no field, shifted by the constant -J |E|/2. An external field adds -h sum over i of the delta of sigma_i and one chosen state."
-  keywords: [potts model, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
+  keywords: [potts model, potts model energy on a graph, ising and potts model energy on a graph, potts energy, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
 
 - id: statmech.adiabatic_demagnetization_cycle
   title: Adiabatic demagnetization and limits of a paramagnetic refrigerant

@@ -1,0 +1,151 @@
+# Thermodynamic relations, black-body radiation constants and the Debye law. Dimensional entries check units only; the two integrals are checked by quadrature.
+
+- id: thermo.maxwell_relations
+  title: "Maxwell relations"
+  kind: theorem
+  chapter: physics.thermodynamics
+  section: relations
+  verification: stated
+  statement_latex: "\\left(\\frac{\\partial T}{\\partial V}\\right)_{S}=-\\left(\\frac{\\partial P}{\\partial S}\\right)_{V},\\quad \\left(\\frac{\\partial T}{\\partial P}\\right)_{S}=\\left(\\frac{\\partial V}{\\partial S}\\right)_{P},\\quad \\left(\\frac{\\partial S}{\\partial V}\\right)_{T}=\\left(\\frac{\\partial P}{\\partial T}\\right)_{V},\\quad \\left(\\frac{\\partial S}{\\partial P}\\right)_{T}=-\\left(\\frac{\\partial V}{\\partial T}\\right)_{P}"
+  validity: "Closed system in equilibrium with a fixed amount of substance, describable by the pair of variables in each derivative; they follow from the equality of the mixed second derivatives of U(S,V), H(S,P), F(T,V) and G(T,P), which requires those potentials to be twice continuously differentiable. The subscript names the variable held fixed. Sign conventions follow dU = T dS - P dV."
+  keywords: [maxwell relations, thermodynamic potentials, mixed partial derivatives, entropy derivative, legendre transform, helmholtz free energy, gibbs free energy]
+- id: thermo.clausius_clapeyron
+  title: "Clapeyron equation and the Clausius-Clapeyron approximation"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: relations
+  verification: dimensional
+  statement_latex: "\\frac{dP}{dT}=\\frac{L}{T\\,\\Delta v}\\ \\text{(exact)},\\qquad \\frac{d\\ln P}{dT}\\approx\\frac{L}{RT^{2}}\\ \\text{(vapour as ideal gas, liquid volume neglected)}"
+  validity: "Coexistence line of two phases of a pure substance; L is the latent heat per mole and delta v the difference of the molar volumes, so the first form is exact on the coexistence curve. The second form assumes the vapour is an ideal gas, delta v = RT/P, and the liquid or solid volume is negligible, and that L is constant over the range it is integrated; the integrated form ln(P2/P1) = (L/R)(1/T1 - 1/T2) is then good over narrow ranges of temperature only."
+  check:
+    kind: equation
+    lhs: "dPdT"
+    rhs: "P*L/(R*T**2)"
+    units: {dPdT: "kg/(m*s**2*K)", P: "kg/(m*s**2)", L: "kg*m**2/(s**2*mol)", R: "kg*m**2/(s**2*mol*K)", T: "K"}
+  symbols:
+    - {name: dPdT, meaning: slope of the coexistence curve, unit: "kg/(m*s**2*K)"}
+    - {name: P, meaning: vapour pressure, unit: "kg/(m*s**2)"}
+    - {name: L, meaning: molar latent heat, unit: "kg*m**2/(s**2*mol)"}
+    - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
+    - {name: T, meaning: temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 10 (Phase transformations)"}
+  keywords: [clausius clapeyron, clapeyron equation, vapour pressure curve, latent heat, phase boundary slope, boiling point pressure, coexistence curve]
+  notes: "Minerva checks the units of the approximate form only; dP/dT is treated as one symbol."
+- id: thermo.carnot_efficiency
+  title: "Carnot efficiency"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: relations
+  verification: dimensional
+  statement_latex: "\\eta=\\frac{W}{Q_{h}}=1-\\frac{T_{c}}{T_{h}}"
+  validity: "Reversible heat engine running between two reservoirs at absolute (kelvin) temperatures T_h and T_c, with T_h greater than T_c; W is the net work per cycle and Q_h the heat taken from the hot reservoir. No engine between the same two reservoirs is more efficient, and all reversible ones have this efficiency. The temperatures must be absolute."
+  check:
+    kind: equation
+    lhs: "eta"
+    rhs: "1 - Tc/Th"
+    units: {eta: "1", Tc: "K", Th: "K"}
+  symbols:
+    - {name: eta, meaning: efficiency, unit: "1"}
+    - {name: Tc, meaning: cold reservoir temperature, unit: "K"}
+    - {name: Th, meaning: hot reservoir temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 8 (Heat and work)"}
+  keywords: [carnot efficiency, carnot engine, heat engine, reversible engine, maximum efficiency, second law efficiency]
+  notes: "Minerva checks that both sides are dimensionless (a ratio of temperatures)."
+- id: thermo.planck_integral
+  title: "Integral behind the Stefan-Boltzmann law"
+  kind: integral
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: numeric
+  statement_latex: "\\int_{0}^{\\infty}\\frac{x^{3}}{\\mathrm{e}^{x}-1}\\,dx=\\frac{\\pi^{4}}{15}"
+  validity: "Convergent integral. With x = h nu / (k_B T) it turns the integral of the Planck spectrum over frequency into a constant times T^4, which gives the Stefan-Boltzmann law with sigma = 2 pi^5 k_B^4 / (15 h^3 c^2). Equals Gamma(4) zeta(4)."
+  check:
+    kind: "integral"
+    integrand: "x**3/(exp(x) - 1)"
+    variable: "x"
+    lower: "0"
+    upper: "oo"
+    result: "pi**4/15"
+    params: {}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [planck integral, blackbody integral, stefan boltzmann derivation, zeta of four, bose integral, radiation energy density]
+- id: thermo.stefan_boltzmann_constant
+  title: "Stefan-Boltzmann constant in terms of fundamental constants"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: dimensional
+  statement_latex: "\\sigma=\\frac{\\pi^{2}k_{B}^{4}}{60\\,\\hbar^{3}c^{2}}=\\frac{2\\pi^{5}k_{B}^{4}}{15\\,h^{3}c^{2}}\\approx 5.670\\times10^{-8}\\ \\mathrm{W\\,m^{-2}\\,K^{-4}}"
+  validity: "Black-body radiation in thermal equilibrium; sigma multiplies T^4 in the power per unit area radiated by an ideal black body. The two forms are the same since h = 2 pi hbar. Evaluate with the SI values of the constants."
+  check:
+    kind: equation
+    lhs: "sigma"
+    rhs: "pi**2*kB**4/(60*hbar**3*c**2)"
+    units: {sigma: "kg/(s**3*K**4)", kB: "kg*m**2/(s**2*K)", hbar: "kg*m**2/s", c: "m/s"}
+  symbols:
+    - {name: sigma, meaning: Stefan-Boltzmann constant, unit: "kg/(s**3*K**4)"}
+    - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [stefan boltzmann constant, sigma value, black body constant, radiation constant, stefan's law]
+  notes: "Minerva checks the units only; the numerical value is stated."
+- id: thermo.wien_displacement
+  title: "Wien displacement law"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: dimensional
+  statement_latex: "\\lambda_{\\max}T=b=\\frac{hc}{x\\,k_{B}}\\approx2.898\\times10^{-3}\\ \\mathrm{m\\,K},\\qquad x=5\\left(1-\\mathrm{e}^{-x}\\right),\\ x\\approx4.965"
+  validity: "Black-body spectrum per unit wavelength; lambda_max is the wavelength of the maximum of the Planck spectrum and x is the positive root of x = 5 (1 - e^{-x}). The peak of the spectrum per unit frequency is a different law (h nu_max = 2.82 k_B T) and so is that of other spectral variables, since the peak depends on the variable plotted."
+  check:
+    kind: equation
+    lhs: "lam_max*T"
+    rhs: "b"
+    units: {lam_max: "m", T: "K", b: "m*K"}
+  symbols:
+    - {name: lam_max, meaning: wavelength of the spectral maximum, unit: "m"}
+    - {name: T, meaning: temperature, unit: "K"}
+    - {name: b, meaning: Wien displacement constant, unit: "m*K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [wien displacement law, wien's law, peak wavelength, black body peak, colour temperature, wien constant]
+  notes: "Minerva checks the units of lambda_max T = b only; the root and the value of b are stated."
+- id: thermo.debye_low_temperature
+  title: "Debye T-cubed law for the lattice heat capacity"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: solids
+  verification: dimensional
+  statement_latex: "C_{V}=\\frac{12\\pi^{4}}{5}\\,N k_{B}\\left(\\frac{T}{\\theta_{D}}\\right)^{3}\\qquad (T\\ll\\theta_{D})"
+  validity: "Insulating crystal of N atoms in the Debye model with Debye temperature theta_D, at temperatures well below theta_D, where only long-wavelength acoustic phonons are excited. At high temperature the same model gives the Dulong-Petit value 3 N k_B. C_V is the total heat capacity at constant volume."
+  check:
+    kind: equation
+    lhs: "C"
+    rhs: "12*pi**4*N*kB*(T/theta)**3/5"
+    units: {C: "kg*m**2/(s**2*K)", N: "1", kB: "kg*m**2/(s**2*K)", T: "K", theta: "K"}
+  symbols:
+    - {name: C, meaning: heat capacity at constant volume, unit: "kg*m**2/(s**2*K)"}
+    - {name: N, meaning: number of atoms, unit: "1"}
+    - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
+    - {name: T, meaning: temperature, unit: "K"}
+    - {name: theta, meaning: Debye temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [debye model, debye t cubed, phonon heat capacity, low temperature specific heat, debye temperature, lattice heat capacity, solid heat capacity]
+  notes: "Minerva checks the units only. See thermo.debye_integral for the constant."
+- id: thermo.debye_integral
+  title: "Integral behind the Debye T-cubed law"
+  kind: integral
+  chapter: physics.thermodynamics
+  section: solids
+  verification: numeric
+  statement_latex: "\\int_{0}^{\\infty}\\frac{x^{4}\\,\\mathrm{e}^{x}}{\\left(\\mathrm{e}^{x}-1\\right)^{2}}\\,dx=\\frac{4\\pi^{4}}{15}"
+  validity: "Convergent integral. In the Debye model C_V = 9 N k_B (T/theta_D)^3 times the integral from 0 to theta_D/T; for T much smaller than theta_D the upper limit is replaced by infinity, and 9 times 4 pi^4 / 15 equals 12 pi^4 / 5. Equals 4 Gamma(4) zeta(4) after one integration by parts of the Planck integral."
+  check:
+    kind: "integral"
+    integrand: "x**4*exp(x)/(exp(x) - 1)**2"
+    variable: "x"
+    lower: "0"
+    upper: "oo"
+    result: "4*pi**4/15"
+    params: {}
+  keywords: [debye integral, debye function, low temperature limit, phonon integral, heat capacity integral]

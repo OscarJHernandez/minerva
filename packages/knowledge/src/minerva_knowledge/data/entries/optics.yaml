@@ -1,0 +1,87 @@
+# Optics and wave interference. Dimensional entries check units only.
+
+- id: optics.thin_film.reflection_conditions
+  title: "Thin-film interference in reflected light"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: optics_interference
+  verification: dimensional
+  statement_latex: "2\\,n_{f}\\,t\\cos\\theta_{f}=\\left(m+\\tfrac12\\right)\\lambda_{0}\\ \\text{(bright, one phase flip)},\\qquad 2\\,n_{f}\\,t\\cos\\theta_{f}=m\\,\\lambda_{0}\\ \\text{(bright, none or two flips)}"
+  validity: "Film of uniform thickness t and index n_f between two media, light of vacuum wavelength lambda_0 reflected at angle theta_f inside the film; only the two first reflections are counted. A phase flip of half a wavelength happens at a reflection off a medium of higher index. One flip: the film index is above both neighbours or below both (a soap film in air, an oil film on water, an air gap between glass plates). Two flips: the index rises through the stack, as for a coating whose index lies between that of air and that of the glass. No flip: the index falls through the stack. The dark fringes are the same conditions with the two cases swapped. m is an integer, from 0 in the half-integer case and from 1 in the integer case."
+  check:
+    kind: equation
+    lhs: "d"
+    rhs: "(m + 1/2)*lam"
+    units: {d: "m", m: "1", lam: "m"}
+  symbols:
+    - {name: d, meaning: optical path difference 2 n_f t cos(theta_f), unit: "m"}
+    - {name: m, meaning: interference order, unit: "1"}
+    - {name: lam, meaning: vacuum wavelength, unit: "m"}
+  reference: {source: "E. Hecht, Optics", locator: "Ch. 9 (Interference)"}
+  keywords: [thin film interference, soap film colours, anti-reflection coating, reflected light fringes, film thickness, phase change on reflection, oil slick]
+  notes: "Minerva checks that the two sides of the bright-fringe condition are lengths; the choice between the two cases is the phase-flip rule stated in the validity text."
+- id: optics.fresnel.normal_incidence
+  title: "Fresnel reflectance and transmittance at normal incidence"
+  kind: identity
+  chapter: physics.electromagnetism
+  section: optics_reflection
+  verification: symbolic
+  statement_latex: "r=\\frac{n_{1}-n_{2}}{n_{1}+n_{2}},\\quad t=\\frac{2n_{1}}{n_{1}+n_{2}},\\qquad R=r^{2},\\quad T=\\frac{4n_{1}n_{2}}{(n_{1}+n_{2})^{2}},\\qquad R+T=1"
+  validity: "Plane wave from medium 1 of index n_1 onto the flat boundary of medium 2 of index n_2, both non-magnetic, lossless, real positive indices. r and t are the amplitude ratios of the electric field; a negative r means a phase flip. R and T are the fractions of the incident power reflected and transmitted. Minerva checks the energy balance R + T = 1 as an exact identity; the formulas for r and t come from the boundary conditions."
+  rule:
+    id: optics.fresnel.normal_incidence
+    lhs: "((n1 - n2)/(n1 + n2))**2 + 4*n1*n2/(n1 + n2)**2"
+    rhs: "1"
+    variables: [n1, n2]
+    conditions: [{variable: n1, assumption: positive}, {variable: n2, assumption: positive}]
+  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 9.3.2"}
+  keywords: [fresnel equations, reflection coefficient, transmission coefficient, reflectance, normal incidence, glass surface reflection, index mismatch]
+  notes: "The check is R + T = 1 with R and T as written; it does not derive r and t."
+- id: optics.brewster_angle
+  title: "Brewster angle"
+  kind: method
+  chapter: physics.electromagnetism
+  section: optics_reflection
+  verification: numeric
+  statement_latex: "\\tan\\theta_{B}=\\frac{n_{2}}{n_{1}},\\qquad \\theta_{B}+\\theta_{t}=90^{\\circ}"
+  validity: "Light incident from medium 1 onto medium 2, both non-magnetic and lossless, with n_1 not equal to n_2. At the angle theta_B the p-polarised (in the plane of incidence) component is not reflected, so the reflected light is purely s-polarised. Snell's law gives sin(theta_t) = (n_1/n_2) sin(theta_B). It exists for both directions of crossing, and for absorbing media there is only a minimum of reflectance."
+  check:
+    kind: root_formula
+    polynomial: "(n1**4 - n2**4)*s**2 - n2**2*(n1**2 - n2**2)"
+    variable: s
+    roots: ["n2/sqrt(n1**2 + n2**2)", "-n2/sqrt(n1**2 + n2**2)"]
+    params: {n1: {min: 1.0, max: 1.5}, n2: {min: 1.7, max: 2.6}}
+  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 9.3.3"}
+  keywords: [brewster angle, polarising angle, brewster's angle, p-polarised light, reflection polarization, no reflection of p light]
+  notes: "Minerva checks, at sampled indices, that sin(theta_B) = n2 / sqrt(n1^2 + n2^2), the same angle as tan(theta_B) = n2 / n1, solves the squared condition n2 cos(theta_B) = n1 cos(theta_t) after Snell's law; the quartic in the check was derived by hand from that condition. The unsquared sign condition and the amplitude formula for p-polarisation are not checked."
+- id: optics.diffraction.single_slit
+  title: "Single-slit Fraunhofer diffraction pattern"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: optics_diffraction
+  verification: stated
+  statement_latex: "I(\\theta)=I_{0}\\left(\\frac{\\sin\\beta}{\\beta}\\right)^{2},\\quad \\beta=\\frac{\\pi a\\sin\\theta}{\\lambda};\\qquad \\text{minima: } a\\sin\\theta=m\\lambda,\\ m=\\pm1,\\pm2,\\dots"
+  validity: "Far-field (Fraunhofer) diffraction of light, a plane monochromatic wave of wavelength lambda, through one narrow slit of width a, uniformly illuminated, observed at the angle theta from the forward direction; scalar theory, small obliquity. The dark fringes are the minima. The central maximum is twice as wide as the others (between the first minima), and the secondary maxima are not exactly midway between minima. m = 0 is the central maximum, not a minimum."
+  reference: {source: "E. Hecht, Optics", locator: "Ch. 10 (Diffraction)"}
+  keywords: [single slit diffraction, fraunhofer diffraction, sinc squared, diffraction minima, slit width, central maximum width, dark fringes, narrow slit]
+- id: optics.diffraction.grating_equation
+  title: "Diffraction grating equation"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: optics_diffraction
+  verification: dimensional
+  statement_latex: "d\\,(\\sin\\theta_{m}-\\sin\\theta_{i})=m\\lambda,\\qquad m=0,\\pm1,\\pm2,\\dots"
+  validity: "Plane transmission or reflection grating of period d (slit spacing), light of wavelength lambda at angle of incidence theta_i, principal maxima at the angle theta_m on the same side convention; at normal incidence d sin(theta_m) = m lambda. Orders with |sin theta_m| greater than 1 do not exist. Maxima get narrower with the number of illuminated lines; the width of each is set by the whole grating, not by d."
+  check:
+    kind: equation
+    lhs: "d*sin(theta)"
+    rhs: "m*lam"
+    units: {d: "m", theta: "1", m: "1", lam: "m"}
+  symbols:
+    - {name: d, meaning: grating period, unit: "m"}
+    - {name: theta, meaning: angle of the diffracted order (normal incidence), unit: "1"}
+    - {name: m, meaning: diffraction order, unit: "1"}
+    - {name: lam, meaning: wavelength, unit: "m"}
+  reference: {source: "E. Hecht, Optics", locator: "Ch. 10 (Diffraction)"}
+  keywords: [diffraction grating, grating equation, grating maxima, diffraction orders, grating spacing, spectrometer]
+  notes: "Minerva checks the normal-incidence form d sin(theta) = m lambda for units only."

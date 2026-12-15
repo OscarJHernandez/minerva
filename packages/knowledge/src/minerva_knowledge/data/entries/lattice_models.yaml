@@ -26,9 +26,9 @@
   section: lattice
   verification: stated
   statement_latex: 'Z_{\mathrm{Ising}}(\beta,J) = \mathrm{e}^{-\beta J |E|}\, Z_{\mathrm{Potts}}(q=2,\beta,2J),\quad s_i s_j = 2\delta_{\sigma_i\sigma_j} - 1'
-  validity: "Exact for any finite graph with uniform coupling J and zero field (h = 0), identifying s_i = +1 with sigma_i = 1 and s_i = -1 with sigma_i = 2. The Potts coupling is 2J, and the factor e^{-beta J |E|} is a constant shift of the energy."
+  validity: "Exact for any finite graph with uniform coupling J and zero field (h = 0), identifying s_i = +1 with sigma_i = 1 and s_i = -1 with sigma_i = 2. The coupling of the two-state model is 2J, and the factor e^{-beta J |E|} is a constant shift of the energy."
   reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics"}
-  keywords: [ising potts q=2, two state potts, ising equals potts, potts coupling 2J, spin mapping]
+  keywords: [two state potts, q=2 equivalence, coupling 2J, spin mapping]
 - id: statmech.lattice.ising_high_temperature_expansion
   title: Ising high-temperature (loop) expansion on a graph
   kind: identity
