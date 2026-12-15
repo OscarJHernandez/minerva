@@ -70,6 +70,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "expression_only",
         "the function is parsed as an expression; an `=` is a parse error",
     ),
+    ("galois_group", "latex"): (
+        "unclassified",
+        "reads a polynomial or an equation `p = q` (as p - q): both kinds are accepted, so nothing is refused",
+    ),
     ("minimal_polynomial", "latex"): (
         "expression_only",
         "the number is parsed as an expression; an `=` is a parse error",

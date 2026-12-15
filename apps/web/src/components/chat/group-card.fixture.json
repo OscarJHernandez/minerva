@@ -1,0 +1,2294 @@
+{
+  "badmap": {
+    "action": "homomorphism",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": true,
+      "convention": "the integers mod 6 under addition: the label k is the rotation by k steps (written as a permutation of 1..n); ab means a + b",
+      "cyclic": true,
+      "degree": 6,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "0",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2 3 4 5 6)",
+          "index": 1,
+          "label": "1",
+          "order": 6
+        },
+        {
+          "cycles": "(1 3 5)(2 4 6)",
+          "index": 2,
+          "label": "2",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4)(2 5)(3 6)",
+          "index": 3,
+          "label": "3",
+          "order": 2
+        },
+        {
+          "cycles": "(1 5 3)(2 6 4)",
+          "index": 4,
+          "label": "4",
+          "order": 3
+        },
+        {
+          "cycles": "(1 6 5 4 3 2)",
+          "index": 5,
+          "label": "5",
+          "order": 6
+        }
+      ],
+      "exponent": 6,
+      "generators": ["1"],
+      "identified_as": null,
+      "name": "C_6",
+      "name_latex": "C_{6}",
+      "order": 6
+    },
+    "hom": {
+      "differing_invariant": null,
+      "failing_detail": "not a homomorphism: for a = 1, b = 5 the value f(ab) differs from f(a) f(b) (4 does not divide 6, so reducing mod 4 is not compatible with adding mod 6)",
+      "failing_pair": ["1", "5", "f(ab) = f(0) = 0", "f(a) f(b) = 1 * 1 = 2"],
+      "first_iso_note": "",
+      "first_iso_ok": null,
+      "generator_images": [],
+      "image": null,
+      "image_name": "",
+      "injective": null,
+      "invariants": [],
+      "isomorphic": null,
+      "kernel": null,
+      "kernel_cosets": [],
+      "kind": "map",
+      "mapping": [],
+      "quotient_name": "",
+      "surjective": null,
+      "well_defined": false
+    },
+    "message": "This is not a homomorphism: not a homomorphism: for a = 1, b = 5 the value f(ab) differs from f(a) f(b) (4 does not divide 6, so reducing mod 4 is not compatible with adding mod 6)",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "burnside": {
+    "action": "action",
+    "action_section": {
+      "average_fixed": "24/24 = 1",
+      "burnside": {
+        "brute_force": 10,
+        "brute_force_note": "all 64 colourings were listed and grouped into orbits by applying every element",
+        "colours": 2,
+        "count": 10,
+        "sum_of_fixed": 240
+      },
+      "description": "the 24 rotations of the cube acting on its 6 faces",
+      "fixed_by_class": [
+        {
+          "class_size": 1,
+          "colourings": 64,
+          "cycle_type": "1^6",
+          "fixed_points": 6,
+          "representative": "e"
+        },
+        {
+          "class_size": 3,
+          "colourings": 16,
+          "cycle_type": "2^2 1^2",
+          "fixed_points": 2,
+          "representative": "(1 7)(2 8)(3 5)(4 6)"
+        },
+        {
+          "class_size": 6,
+          "colourings": 8,
+          "cycle_type": "2^3",
+          "fixed_points": 0,
+          "representative": "(1 8)(2 6)(3 7)(4 5)"
+        },
+        {
+          "class_size": 6,
+          "colourings": 8,
+          "cycle_type": "4 1^2",
+          "fixed_points": 2,
+          "representative": "(1 3 4 2)(5 7 8 6)"
+        },
+        {
+          "class_size": 8,
+          "colourings": 4,
+          "cycle_type": "3^2",
+          "fixed_points": 0,
+          "representative": "(2 5 3)(4 6 7)"
+        }
+      ],
+      "group_order": 24,
+      "kind": "cube",
+      "note": "",
+      "orbit_count": 1,
+      "orbits": [
+        {
+          "points": ["-x", "+x", "-y", "+y", "-z", "+z"],
+          "product": 24,
+          "representative": "-x",
+          "size": 6,
+          "stabiliser_elements": [
+            "e",
+            "(1 4)(2 3)(5 8)(6 7)",
+            "(1 3 4 2)(5 7 8 6)",
+            "(1 2 4 3)(5 6 8 7)"
+          ],
+          "stabiliser_generators": ["(1 3 4 2)(5 7 8 6)"],
+          "stabiliser_order": 4
+        }
+      ],
+      "point_labels": ["-x", "+x", "-y", "+y", "-z", "+z"]
+    },
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "the permutation of ab is the permutation of a followed by that of b",
+        "name": "a group action",
+        "passed": true
+      },
+      {
+        "detail": "for the representative of each orbit, |orbit| * |stabiliser| = |G|",
+        "name": "orbit-stabiliser",
+        "passed": true
+      },
+      {
+        "detail": "the average number of fixed points, 24/24, equals the number of orbits 1",
+        "name": "Burnside on the points",
+        "passed": true
+      },
+      {
+        "detail": "Burnside gives 10; listing all 64 colourings and their orbits gives 10",
+        "name": "brute-force orbit count",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "the 24 rotations of the cube, acting on its 8 vertices (1..8); ab means first a, then b",
+      "cyclic": false,
+      "degree": 8,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 7)(2 8)(3 5)(4 6)",
+          "index": 1,
+          "label": "(1 7)(2 8)(3 5)(4 6)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 6)(2 5)(3 8)(4 7)",
+          "index": 2,
+          "label": "(1 6)(2 5)(3 8)(4 7)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)(2 3)(5 8)(6 7)",
+          "index": 3,
+          "label": "(1 4)(2 3)(5 8)(6 7)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 8)(2 6)(3 7)(4 5)",
+          "index": 4,
+          "label": "(1 8)(2 6)(3 7)(4 5)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 5)(2 7)(3 6)(4 8)",
+          "index": 5,
+          "label": "(1 5)(2 7)(3 6)(4 8)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 4 2)(5 7 8 6)",
+          "index": 6,
+          "label": "(1 3 4 2)(5 7 8 6)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 2 4 3)(5 6 8 7)",
+          "index": 7,
+          "label": "(1 2 4 3)(5 6 8 7)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 8)(2 7)(3 4)(5 6)",
+          "index": 8,
+          "label": "(1 8)(2 7)(3 4)(5 6)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2)(3 6)(4 5)(7 8)",
+          "index": 9,
+          "label": "(1 2)(3 6)(4 5)(7 8)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 5 7 3)(2 6 8 4)",
+          "index": 10,
+          "label": "(1 5 7 3)(2 6 8 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3 7 5)(2 4 8 6)",
+          "index": 11,
+          "label": "(1 3 7 5)(2 4 8 6)",
+          "order": 4
+        },
+        {
+          "cycles": "(2 5 3)(4 6 7)",
+          "index": 12,
+          "label": "(2 5 3)(4 6 7)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 6 4)(3 5 8)",
+          "index": 13,
+          "label": "(1 6 4)(3 5 8)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4 7)(2 8 5)",
+          "index": 14,
+          "label": "(1 4 7)(2 8 5)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 7 6)(2 3 8)",
+          "index": 15,
+          "label": "(1 7 6)(2 3 8)",
+          "order": 3
+        },
+        {
+          "cycles": "(2 3 5)(4 7 6)",
+          "index": 16,
+          "label": "(2 3 5)(4 7 6)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4 6)(3 8 5)",
+          "index": 17,
+          "label": "(1 4 6)(3 8 5)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 6 7)(2 8 3)",
+          "index": 18,
+          "label": "(1 6 7)(2 8 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 7 4)(2 5 8)",
+          "index": 19,
+          "label": "(1 7 4)(2 5 8)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 8)(2 4)(3 6)(5 7)",
+          "index": 20,
+          "label": "(1 8)(2 4)(3 6)(5 7)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 5 6 2)(3 7 8 4)",
+          "index": 21,
+          "label": "(1 5 6 2)(3 7 8 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3)(2 7)(4 5)(6 8)",
+          "index": 22,
+          "label": "(1 3)(2 7)(4 5)(6 8)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 6 5)(3 4 8 7)",
+          "index": 23,
+          "label": "(1 2 6 5)(3 4 8 7)",
+          "order": 4
+        }
+      ],
+      "exponent": 12,
+      "generators": [
+        "(1 7)(2 8)(3 5)(4 6)",
+        "(1 6)(2 5)(3 8)(4 7)",
+        "(1 4)(2 3)(5 8)(6 7)",
+        "(1 8)(2 6)(3 7)(4 5)",
+        "(1 5)(2 7)(3 6)(4 8)",
+        "(1 3 4 2)(5 7 8 6)",
+        "(1 2 4 3)(5 6 8 7)",
+        "(1 8)(2 7)(3 4)(5 6)"
+      ],
+      "identified_as": null,
+      "name": "Rot(cube)",
+      "name_latex": "\\mathrm{Rot}(\\text{cube})",
+      "order": 24
+    },
+    "hom": null,
+    "message": "the 24 rotations of the cube acting on its 6 faces: 1 orbit(s); 10 distinct colourings with 2 colours (Burnside), confirmed by listing all of them (10)",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "describe": {
+    "action": "describe",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "identity, inverses, each row and column a permutation, associativity (every triple)",
+        "name": "group axioms",
+        "passed": true
+      },
+      {
+        "detail": "|G| = 1 + 1 + 2 + 2 + 2; each class size divides |G|; 2 singleton classes = |Z(G)|",
+        "name": "class equation",
+        "passed": true
+      },
+      {
+        "detail": "5 classes by direct conjugation; SymPy finds 5",
+        "name": "conjugacy classes",
+        "passed": true
+      },
+      {
+        "detail": "order 2 by testing every element; SymPy's centre has order 2",
+        "name": "centre",
+        "passed": true
+      },
+      {
+        "detail": "order 2 from all commutators; SymPy's has order 2",
+        "name": "derived subgroup",
+        "passed": true
+      },
+      {
+        "detail": "all 10 subgroups contain every product of two of their elements, and their orders divide |G| (Lagrange)",
+        "name": "subgroups closed",
+        "passed": true
+      },
+      {
+        "detail": "for each d, the cyclic subgroups of order d number (elements of order d) / phi(d)",
+        "name": "cyclic subgroup count",
+        "passed": true
+      },
+      {
+        "detail": "the subgroup generated by every pair of elements is in the list",
+        "name": "subgroup list complete",
+        "passed": true
+      },
+      {
+        "detail": "6 found as joins of conjugacy classes; each is a union of classes, and (when all subgroups were enumerated) they are exactly the subgroups kept by every conjugation",
+        "name": "normal subgroups",
+        "passed": true
+      },
+      {
+        "detail": "the derived series reaches the trivial group exactly when SymPy's solvability test says so",
+        "name": "solvable",
+        "passed": true
+      },
+      {
+        "detail": "each step is a largest proper normal subgroup of the one above; each factor group has only the trivial and the whole group as normal subgroups",
+        "name": "composition series",
+        "passed": true
+      },
+      {
+        "detail": "the orders of the composition factors multiply to |G|",
+        "name": "Jordan-Holder orders",
+        "passed": true
+      }
+    ],
+    "describe": {
+      "center": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["e", "r^2"],
+        "generators": ["r^2"],
+        "id": "Z",
+        "index": 4,
+        "name": "C_2",
+        "normal": true,
+        "order": 2
+      },
+      "classes": [
+        {
+          "members": ["e"],
+          "order": 1,
+          "representative": "e",
+          "size": 1
+        },
+        {
+          "members": ["r^2"],
+          "order": 2,
+          "representative": "r^2",
+          "size": 1
+        },
+        {
+          "members": ["s", "s r^2"],
+          "order": 2,
+          "representative": "s",
+          "size": 2
+        },
+        {
+          "members": ["s r^3", "s r"],
+          "order": 2,
+          "representative": "s r^3",
+          "size": 2
+        },
+        {
+          "members": ["r", "r^3"],
+          "order": 4,
+          "representative": "r",
+          "size": 2
+        }
+      ],
+      "composition_factors": ["C_2", "C_2", "C_2"],
+      "composition_series": [
+        {
+          "factor": "C_2",
+          "generators": ["r", "s"],
+          "name": "D_4",
+          "order": 8
+        },
+        {
+          "factor": "C_2",
+          "generators": ["r"],
+          "name": "C_4",
+          "order": 4
+        },
+        {
+          "factor": "C_2",
+          "generators": ["r^2"],
+          "name": "C_2",
+          "order": 2
+        },
+        {
+          "factor": "",
+          "generators": [],
+          "name": "trivial",
+          "order": 1
+        }
+      ],
+      "derived": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["e", "r^2"],
+        "generators": ["r^2"],
+        "id": "G'",
+        "index": 4,
+        "name": "C_2",
+        "normal": true,
+        "order": 2
+      },
+      "derived_series": ["D_4 (order 8)", "C_2 (order 2)", "trivial (order 1)"],
+      "normal_subgroups": [
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e"],
+          "generators": [],
+          "id": "N1",
+          "index": 8,
+          "name": "trivial",
+          "normal": true,
+          "order": 1
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e", "r^2"],
+          "generators": ["r^2"],
+          "id": "N2",
+          "index": 4,
+          "name": "C_2",
+          "normal": true,
+          "order": 2
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e", "r", "r^2", "r^3"],
+          "generators": ["r"],
+          "id": "N3",
+          "index": 2,
+          "name": "C_4",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "s", "r^2", "s r^2"],
+          "generators": ["s", "r^2"],
+          "id": "N4",
+          "index": 2,
+          "name": "C_2 x C_2",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "r^2", "s r^3", "s r"],
+          "generators": ["r^2", "s r^3"],
+          "id": "N5",
+          "index": 2,
+          "name": "C_2 x C_2",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": false,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "r", "s", "r^2", "s r^3", "s r", "r^3", "s r^2"],
+          "generators": ["r", "s"],
+          "id": "N6",
+          "index": 1,
+          "name": "D_4",
+          "normal": true,
+          "order": 8
+        }
+      ],
+      "order_counts": [
+        {
+          "count": 1,
+          "order": 1
+        },
+        {
+          "count": 5,
+          "order": 2
+        },
+        {
+          "count": 2,
+          "order": 4
+        }
+      ],
+      "quotients": [
+        {
+          "abelian": false,
+          "normal_id": "N1",
+          "normal_name": "trivial",
+          "normal_order": 1,
+          "quotient_name": "D_4",
+          "quotient_order": 8
+        },
+        {
+          "abelian": true,
+          "normal_id": "N2",
+          "normal_name": "C_2",
+          "normal_order": 2,
+          "quotient_name": "C_2 x C_2",
+          "quotient_order": 4
+        },
+        {
+          "abelian": true,
+          "normal_id": "N3",
+          "normal_name": "C_4",
+          "normal_order": 4,
+          "quotient_name": "C_2",
+          "quotient_order": 2
+        },
+        {
+          "abelian": true,
+          "normal_id": "N4",
+          "normal_name": "C_2 x C_2",
+          "normal_order": 4,
+          "quotient_name": "C_2",
+          "quotient_order": 2
+        },
+        {
+          "abelian": true,
+          "normal_id": "N5",
+          "normal_name": "C_2 x C_2",
+          "normal_order": 4,
+          "quotient_name": "C_2",
+          "quotient_order": 2
+        },
+        {
+          "abelian": true,
+          "normal_id": "N6",
+          "normal_name": "D_4",
+          "normal_order": 8,
+          "quotient_name": "trivial",
+          "quotient_order": 1
+        }
+      ],
+      "simple": false,
+      "solvable": true,
+      "subgroup_class_total": 8,
+      "subgroup_classes": [
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e"],
+          "generators": [],
+          "id": "H1",
+          "index": 8,
+          "name": "trivial",
+          "normal": true,
+          "order": 1
+        },
+        {
+          "abelian": true,
+          "conjugates": 2,
+          "cyclic": true,
+          "elements": ["e", "s"],
+          "generators": ["s"],
+          "id": "H2",
+          "index": 4,
+          "name": "C_2",
+          "normal": false,
+          "order": 2
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e", "r^2"],
+          "generators": ["r^2"],
+          "id": "H3",
+          "index": 4,
+          "name": "C_2",
+          "normal": true,
+          "order": 2
+        },
+        {
+          "abelian": true,
+          "conjugates": 2,
+          "cyclic": true,
+          "elements": ["e", "s r^3"],
+          "generators": ["s r^3"],
+          "id": "H4",
+          "index": 4,
+          "name": "C_2",
+          "normal": false,
+          "order": 2
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": true,
+          "elements": ["e", "r", "r^2", "r^3"],
+          "generators": ["r"],
+          "id": "H5",
+          "index": 2,
+          "name": "C_4",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "s", "r^2", "s r^2"],
+          "generators": ["s r^2", "s"],
+          "id": "H6",
+          "index": 2,
+          "name": "C_2 x C_2",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": true,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "r^2", "s r^3", "s r"],
+          "generators": ["s r", "r^2"],
+          "id": "H7",
+          "index": 2,
+          "name": "C_2 x C_2",
+          "normal": true,
+          "order": 4
+        },
+        {
+          "abelian": false,
+          "conjugates": 1,
+          "cyclic": false,
+          "elements": ["e", "r", "s", "r^2", "s r^3", "s r", "r^3", "s r^2"],
+          "generators": ["s r^2", "r"],
+          "id": "H8",
+          "index": 1,
+          "name": "D_4",
+          "normal": true,
+          "order": 8
+        }
+      ],
+      "subgroup_counts_by_order": [
+        {
+          "count": 1,
+          "order": 1
+        },
+        {
+          "count": 5,
+          "order": 2
+        },
+        {
+          "count": 3,
+          "order": 4
+        },
+        {
+          "count": 1,
+          "order": 8
+        }
+      ],
+      "subgroup_total": 10,
+      "subgroups_note": ""
+    },
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "D_4 has order 8: the symmetries of a regular 4-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k",
+      "cyclic": false,
+      "degree": 4,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2 3 4)",
+          "index": 1,
+          "label": "r",
+          "order": 4
+        },
+        {
+          "cycles": "(2 4)",
+          "index": 2,
+          "label": "s",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3)(2 4)",
+          "index": 3,
+          "label": "r^2",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)(2 3)",
+          "index": 4,
+          "label": "s r^3",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2)(3 4)",
+          "index": 5,
+          "label": "s r",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4 3 2)",
+          "index": 6,
+          "label": "r^3",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 7,
+          "label": "s r^2",
+          "order": 2
+        }
+      ],
+      "exponent": 4,
+      "generators": ["r", "s"],
+      "identified_as": null,
+      "name": "D_4",
+      "name_latex": "D_{4}",
+      "order": 8
+    },
+    "hom": null,
+    "message": "D_4: order 8, non-abelian, solvable; every claim was computed over all elements and cross-checked",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "graph": {
+    "action": "cayley_graph",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "each edge x -> x s is the permutation x followed by s; the generators generate G",
+        "name": "edges",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": {
+      "convention": "an edge goes from x to x s for each generator s (first x, then s); a generator of order 2 gives a plain edge, any other an arrow",
+      "edges": [
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 0,
+          "target": 1
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 1,
+          "target": 3
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 2,
+          "target": 5
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 3,
+          "target": 6
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 4,
+          "target": 2
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 5,
+          "target": 7
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 6,
+          "target": 0
+        },
+        {
+          "directed": true,
+          "generator": 0,
+          "source": 7,
+          "target": 4
+        },
+        {
+          "directed": false,
+          "generator": 1,
+          "source": 0,
+          "target": 2
+        },
+        {
+          "directed": false,
+          "generator": 1,
+          "source": 1,
+          "target": 4
+        },
+        {
+          "directed": false,
+          "generator": 1,
+          "source": 3,
+          "target": 7
+        },
+        {
+          "directed": false,
+          "generator": 1,
+          "source": 5,
+          "target": 6
+        }
+      ],
+      "generators": ["r", "s"],
+      "nodes": [
+        {
+          "coset": 0,
+          "label": "e",
+          "x": 0.155172,
+          "y": 0.0
+        },
+        {
+          "coset": 0,
+          "label": "r",
+          "x": 0.310345,
+          "y": 0.155172
+        },
+        {
+          "coset": 0,
+          "label": "s",
+          "x": 0.155172,
+          "y": 1.0
+        },
+        {
+          "coset": 0,
+          "label": "r^2",
+          "x": 0.155172,
+          "y": 0.310345
+        },
+        {
+          "coset": 0,
+          "label": "s r^3",
+          "x": 0.310345,
+          "y": 0.844828
+        },
+        {
+          "coset": 0,
+          "label": "s r",
+          "x": 0.0,
+          "y": 0.844828
+        },
+        {
+          "coset": 0,
+          "label": "r^3",
+          "x": 0.0,
+          "y": 0.155172
+        },
+        {
+          "coset": 0,
+          "label": "s r^2",
+          "x": 0.155172,
+          "y": 0.689655
+        }
+      ],
+      "note": "layout computed here: the orbits of right multiplication by r are the rings",
+      "subgroup": null
+    },
+    "group": {
+      "abelian": false,
+      "convention": "D_4 has order 8: the symmetries of a regular 4-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k",
+      "cyclic": false,
+      "degree": 4,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2 3 4)",
+          "index": 1,
+          "label": "r",
+          "order": 4
+        },
+        {
+          "cycles": "(2 4)",
+          "index": 2,
+          "label": "s",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3)(2 4)",
+          "index": 3,
+          "label": "r^2",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)(2 3)",
+          "index": 4,
+          "label": "s r^3",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2)(3 4)",
+          "index": 5,
+          "label": "s r",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4 3 2)",
+          "index": 6,
+          "label": "r^3",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 7,
+          "label": "s r^2",
+          "order": 2
+        }
+      ],
+      "exponent": 4,
+      "generators": ["r", "s"],
+      "identified_as": null,
+      "name": "D_4",
+      "name_latex": "D_{4}",
+      "order": 8
+    },
+    "hom": null,
+    "message": "The Cayley graph of D_4 for the generators r, s",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "iso": {
+    "action": "homomorphism",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "D_4 has order 8: the symmetries of a regular 4-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k",
+      "cyclic": false,
+      "degree": 4,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2 3 4)",
+          "index": 1,
+          "label": "r",
+          "order": 4
+        },
+        {
+          "cycles": "(2 4)",
+          "index": 2,
+          "label": "s",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3)(2 4)",
+          "index": 3,
+          "label": "r^2",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)(2 3)",
+          "index": 4,
+          "label": "s r^3",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2)(3 4)",
+          "index": 5,
+          "label": "s r",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4 3 2)",
+          "index": 6,
+          "label": "r^3",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 7,
+          "label": "s r^2",
+          "order": 2
+        }
+      ],
+      "exponent": 4,
+      "generators": ["r", "s"],
+      "identified_as": null,
+      "name": "D_4",
+      "name_latex": "D_{4}",
+      "order": 8
+    },
+    "hom": {
+      "differing_invariant": "element orders: D_4 has 1 of order 1, 5 of order 2, 2 of order 4, Q_8 has 1 of order 1, 1 of order 2, 6 of order 4; an isomorphism preserves it, so they are not isomorphic",
+      "failing_detail": "",
+      "failing_pair": [],
+      "first_iso_note": "",
+      "first_iso_ok": null,
+      "generator_images": [],
+      "image": null,
+      "image_name": "",
+      "injective": null,
+      "invariants": [
+        {
+          "group": "8",
+          "name": "order",
+          "target": "8"
+        },
+        {
+          "group": "False",
+          "name": "abelian",
+          "target": "False"
+        },
+        {
+          "group": "4",
+          "name": "exponent",
+          "target": "4"
+        },
+        {
+          "group": "1 of order 1, 5 of order 2, 2 of order 4",
+          "name": "element orders",
+          "target": "1 of order 1, 1 of order 2, 6 of order 4"
+        },
+        {
+          "group": "2",
+          "name": "centre order",
+          "target": "2"
+        },
+        {
+          "group": "2",
+          "name": "derived subgroup order",
+          "target": "2"
+        },
+        {
+          "group": "1, 1, 2, 2, 2",
+          "name": "class sizes",
+          "target": "1, 1, 2, 2, 2"
+        }
+      ],
+      "isomorphic": false,
+      "kernel": null,
+      "kernel_cosets": [],
+      "kind": "isomorphism",
+      "mapping": [],
+      "quotient_name": "",
+      "surjective": null,
+      "well_defined": null
+    },
+    "message": "D_4 and Q_8 are not isomorphic: element orders: D_4 has 1 of order 1, 5 of order 2, 2 of order 4, Q_8 has 1 of order 1, 1 of order 2, 6 of order 4; an isomorphism preserves it, so they are not isomorphic",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": {
+      "abelian": false,
+      "convention": "the quaternion group {1, -1, i, -i, j, -j, k, -k} with i^2 = j^2 = k^2 = -1 and ij = k; the elements are written as permutations through right multiplication",
+      "cyclic": false,
+      "degree": 8,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "1",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)(3 4)(5 6)(7 8)",
+          "index": 1,
+          "label": "-1",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 2 4)(5 8 6 7)",
+          "index": 2,
+          "label": "i",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 2 3)(5 7 6 8)",
+          "index": 3,
+          "label": "-i",
+          "order": 4
+        },
+        {
+          "cycles": "(1 5 2 6)(3 7 4 8)",
+          "index": 4,
+          "label": "j",
+          "order": 4
+        },
+        {
+          "cycles": "(1 6 2 5)(3 8 4 7)",
+          "index": 5,
+          "label": "-j",
+          "order": 4
+        },
+        {
+          "cycles": "(1 7 2 8)(3 6 4 5)",
+          "index": 6,
+          "label": "k",
+          "order": 4
+        },
+        {
+          "cycles": "(1 8 2 7)(3 5 4 6)",
+          "index": 7,
+          "label": "-k",
+          "order": 4
+        }
+      ],
+      "exponent": 4,
+      "generators": ["i", "j"],
+      "identified_as": null,
+      "name": "Q_8",
+      "name_latex": "Q_{8}",
+      "order": 8
+    }
+  },
+  "map": {
+    "action": "homomorphism",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "f(ab) = f(a) f(b) was tested for all 576 pairs of elements",
+        "name": "homomorphism",
+        "passed": true
+      },
+      {
+        "detail": "the kernel is normal, f is constant on its cosets, the coset-to-image map is a bijection and respects products: G/ker f and im f are isomorphic by it",
+        "name": "first isomorphism theorem",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "elements are permutations of 1..n in cycle notation; ab means first a, then b",
+      "cyclic": false,
+      "degree": 4,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)",
+          "index": 1,
+          "label": "(1 2)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3 4)",
+          "index": 2,
+          "label": "(1 2 3 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3 4)",
+          "index": 3,
+          "label": "(1 3 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(2 3 4)",
+          "index": 4,
+          "label": "(2 3 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3)(2 4)",
+          "index": 5,
+          "label": "(1 3)(2 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 4 2)",
+          "index": 6,
+          "label": "(1 3 4 2)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 2 3)",
+          "index": 7,
+          "label": "(1 4 2 3)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 2 4 3)",
+          "index": 8,
+          "label": "(1 2 4 3)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3 2 4)",
+          "index": 9,
+          "label": "(1 3 2 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 3 2)",
+          "index": 10,
+          "label": "(1 4 3 2)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 3)",
+          "index": 11,
+          "label": "(1 4 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4)(2 3)",
+          "index": 12,
+          "label": "(1 4)(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 4 3)",
+          "index": 13,
+          "label": "(2 4 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3 2)",
+          "index": 14,
+          "label": "(1 3 2)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4 2)",
+          "index": 15,
+          "label": "(1 4 2)",
+          "order": 3
+        },
+        {
+          "cycles": "(2 3)",
+          "index": 16,
+          "label": "(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 4)",
+          "index": 17,
+          "label": "(2 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 18,
+          "label": "(1 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)",
+          "index": 19,
+          "label": "(1 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(3 4)",
+          "index": 20,
+          "label": "(3 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3)",
+          "index": 21,
+          "label": "(1 2 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 2 4)",
+          "index": 22,
+          "label": "(1 2 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 2)(3 4)",
+          "index": 23,
+          "label": "(1 2)(3 4)",
+          "order": 2
+        }
+      ],
+      "exponent": 12,
+      "generators": ["(1 2)", "(1 2 3 4)"],
+      "identified_as": null,
+      "name": "S_4",
+      "name_latex": "S_{4}",
+      "order": 24
+    },
+    "hom": {
+      "differing_invariant": null,
+      "failing_detail": "",
+      "failing_pair": [],
+      "first_iso_note": "|G| = |ker f| |im f| = 12 * 2; f is constant on each coset of the kernel and different cosets go to different elements, and the induced map G/ker f -> im f respects the product",
+      "first_iso_ok": true,
+      "generator_images": [
+        {
+          "source": "(1 2 3 4)",
+          "target": "1"
+        },
+        {
+          "source": "(1 3 4 2)",
+          "target": "1"
+        }
+      ],
+      "image": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["0", "1"],
+        "generators": ["1"],
+        "id": "im f",
+        "index": 1,
+        "name": "C_2",
+        "normal": true,
+        "order": 2
+      },
+      "image_name": "C_2",
+      "injective": false,
+      "invariants": [],
+      "isomorphic": null,
+      "kernel": {
+        "abelian": false,
+        "conjugates": 1,
+        "cyclic": false,
+        "elements": [
+          "e",
+          "(1 3 4)",
+          "(2 3 4)",
+          "(1 3)(2 4)",
+          "(1 4 3)",
+          "(1 4)(2 3)",
+          "(2 4 3)",
+          "(1 3 2)",
+          "(1 4 2)",
+          "(1 2 3)",
+          "(1 2 4)",
+          "(1 2)(3 4)"
+        ],
+        "generators": ["(1 3 4)", "(2 3 4)"],
+        "id": "ker f",
+        "index": 2,
+        "name": "A_4",
+        "normal": true,
+        "order": 12
+      },
+      "kernel_cosets": [
+        {
+          "coset": [
+            "e",
+            "(1 3 4)",
+            "(2 3 4)",
+            "(1 3)(2 4)",
+            "(1 4 3)",
+            "(1 4)(2 3)",
+            "(2 4 3)",
+            "(1 3 2)",
+            "(1 4 2)",
+            "(1 2 3)",
+            "(1 2 4)",
+            "(1 2)(3 4)"
+          ],
+          "image": "0"
+        },
+        {
+          "coset": [
+            "(1 2)",
+            "(1 2 3 4)",
+            "(1 3 4 2)",
+            "(1 4 2 3)",
+            "(1 2 4 3)",
+            "(1 3 2 4)",
+            "(1 4 3 2)",
+            "(2 3)",
+            "(2 4)",
+            "(1 3)",
+            "(1 4)",
+            "(3 4)"
+          ],
+          "image": "1"
+        }
+      ],
+      "kind": "map",
+      "mapping": [
+        {
+          "source": "e",
+          "target": "0"
+        },
+        {
+          "source": "(1 2)",
+          "target": "1"
+        },
+        {
+          "source": "(1 2 3 4)",
+          "target": "1"
+        },
+        {
+          "source": "(1 3 4)",
+          "target": "0"
+        },
+        {
+          "source": "(2 3 4)",
+          "target": "0"
+        },
+        {
+          "source": "(1 3)(2 4)",
+          "target": "0"
+        },
+        {
+          "source": "(1 3 4 2)",
+          "target": "1"
+        },
+        {
+          "source": "(1 4 2 3)",
+          "target": "1"
+        },
+        {
+          "source": "(1 2 4 3)",
+          "target": "1"
+        },
+        {
+          "source": "(1 3 2 4)",
+          "target": "1"
+        },
+        {
+          "source": "(1 4 3 2)",
+          "target": "1"
+        },
+        {
+          "source": "(1 4 3)",
+          "target": "0"
+        },
+        {
+          "source": "(1 4)(2 3)",
+          "target": "0"
+        },
+        {
+          "source": "(2 4 3)",
+          "target": "0"
+        },
+        {
+          "source": "(1 3 2)",
+          "target": "0"
+        },
+        {
+          "source": "(1 4 2)",
+          "target": "0"
+        },
+        {
+          "source": "(2 3)",
+          "target": "1"
+        },
+        {
+          "source": "(2 4)",
+          "target": "1"
+        },
+        {
+          "source": "(1 3)",
+          "target": "1"
+        },
+        {
+          "source": "(1 4)",
+          "target": "1"
+        },
+        {
+          "source": "(3 4)",
+          "target": "1"
+        },
+        {
+          "source": "(1 2 3)",
+          "target": "0"
+        },
+        {
+          "source": "(1 2 4)",
+          "target": "0"
+        },
+        {
+          "source": "(1 2)(3 4)",
+          "target": "0"
+        }
+      ],
+      "quotient_name": "C_2",
+      "surjective": true,
+      "well_defined": true
+    },
+    "message": "A homomorphism: kernel of order 12 (A_4), image of order 2 (C_2); G/ker = C_2 is isomorphic to the image",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": {
+      "abelian": true,
+      "convention": "the integers mod 2 under addition: the label k is the rotation by k steps (written as a permutation of 1..n); ab means a + b",
+      "cyclic": true,
+      "degree": 2,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "0",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)",
+          "index": 1,
+          "label": "1",
+          "order": 2
+        }
+      ],
+      "exponent": 2,
+      "generators": ["1"],
+      "identified_as": null,
+      "name": "C_2",
+      "name_latex": "C_{2}",
+      "order": 2
+    }
+  },
+  "order": {
+    "action": "order",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "the derivation gives 1 groups, as the table does",
+        "name": "count agrees with the table",
+        "passed": true
+      },
+      {
+        "detail": "1 abelian groups of order 15 (partitions of each prime exponent), at most the 1 groups in the table",
+        "name": "abelian groups",
+        "passed": true
+      },
+      {
+        "detail": "each abelian group listed was built as a concrete group of order n and read back by its element orders",
+        "name": "abelian groups built",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": null,
+    "hom": null,
+    "message": "Groups of order 15: Every group of order 15 is cyclic, C_15.",
+    "notes": [],
+    "order_section": {
+      "abelian_count": 1,
+      "conclusion": "Every group of order 15 is cyclic, C_15.",
+      "conclusion_kind": "derived",
+      "factorisation": "3 * 5",
+      "groups": ["C_15"],
+      "n": 15,
+      "number_of_groups": 1,
+      "number_source": "OEIS A000001 (looked up in a table, not derived here)",
+      "primes": [
+        {
+          "allowed": [1],
+          "count": 0,
+          "exponent": 1,
+          "generators": [],
+          "lines": [],
+          "m": 5,
+          "normal": false,
+          "p": 3,
+          "p_part": 3
+        },
+        {
+          "allowed": [1],
+          "count": 0,
+          "exponent": 1,
+          "generators": [],
+          "lines": [],
+          "m": 3,
+          "normal": false,
+          "p": 5,
+          "p_part": 5
+        }
+      ],
+      "steps": [
+        {
+          "kind": "derived",
+          "source": "factorisation",
+          "text": "|G| = 15 = 3 * 5"
+        },
+        {
+          "kind": "derived",
+          "source": "Lagrange's theorem",
+          "text": "the order of every subgroup and of every element divides |G|"
+        },
+        {
+          "kind": "derived",
+          "source": "Sylow's theorems",
+          "text": "n_3 divides 5 and n_3 = 1 mod 3, so n_3 is one of [1]"
+        },
+        {
+          "kind": "derived",
+          "source": "Sylow's theorems",
+          "text": "n_5 divides 3 and n_5 = 1 mod 5, so n_5 is one of [1]"
+        },
+        {
+          "kind": "derived",
+          "source": "Sylow's theorems",
+          "text": "n_3 = 1: the Sylow 3-subgroup of order 3 is unique, hence normal"
+        },
+        {
+          "kind": "derived",
+          "source": "Sylow's theorems",
+          "text": "n_5 = 1: the Sylow 5-subgroup of order 5 is unique, hence normal"
+        },
+        {
+          "kind": "derived",
+          "source": "internal direct product",
+          "text": "normal subgroups of coprime orders meet in the identity and their product has order 15, so G is the direct product of its Sylow subgroups"
+        },
+        {
+          "kind": "derived",
+          "source": "Chinese remainder theorem",
+          "text": "cyclic groups of coprime orders multiply to a cyclic group (Chinese remainder theorem): G is isomorphic to C_15"
+        }
+      ]
+    },
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "subgroup": {
+    "action": "subgroup",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "conjugating the generators by every element, being a union of conjugacy classes, and SymPy's is_normal give the same answer",
+        "name": "normality",
+        "passed": true
+      },
+      {
+        "detail": "every coset has |H| elements, there are |G|/|H| of each kind, and the left cosets equal the right cosets exactly when H is normal",
+        "name": "cosets",
+        "passed": true
+      },
+      {
+        "detail": "order 2 by testing every element; SymPy's centraliser has the same order",
+        "name": "centraliser",
+        "passed": true
+      },
+      {
+        "detail": "H lies in its normaliser, which is all of G exactly when H is normal",
+        "name": "normaliser",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "elements are permutations of 1..n in cycle notation; ab means first a, then b",
+      "cyclic": false,
+      "degree": 3,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)",
+          "index": 1,
+          "label": "(1 2)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3)",
+          "index": 2,
+          "label": "(1 2 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 3,
+          "label": "(1 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 3)",
+          "index": 4,
+          "label": "(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 2)",
+          "index": 5,
+          "label": "(1 3 2)",
+          "order": 3
+        }
+      ],
+      "exponent": 6,
+      "generators": ["(1 2)", "(1 2 3)"],
+      "identified_as": null,
+      "name": "S_3",
+      "name_latex": "S_{3}",
+      "order": 6
+    },
+    "hom": null,
+    "message": "H = <(1 2)> has order 2 and index 3 in S_3; it is not normal",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": {
+      "centraliser": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["e", "(1 2)"],
+        "generators": ["(1 2)"],
+        "id": "C_G(H)",
+        "index": 3,
+        "name": "C_2",
+        "normal": false,
+        "order": 2
+      },
+      "conjugation_note": "",
+      "cosets_shown": 3,
+      "left_cosets": [
+        ["e", "(1 2)"],
+        ["(1 2 3)", "(2 3)"],
+        ["(1 3)", "(1 3 2)"]
+      ],
+      "normal": false,
+      "normaliser": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["e", "(1 2)"],
+        "generators": ["(1 2)"],
+        "id": "N_G(H)",
+        "index": 3,
+        "name": "C_2",
+        "normal": false,
+        "order": 2
+      },
+      "quotient": null,
+      "right_cosets": [
+        ["e", "(1 2)"],
+        ["(1 2 3)", "(1 3)"],
+        ["(2 3)", "(1 3 2)"]
+      ],
+      "subgroup": {
+        "abelian": true,
+        "conjugates": 1,
+        "cyclic": true,
+        "elements": ["e", "(1 2)"],
+        "generators": ["(1 2)"],
+        "id": "H",
+        "index": 3,
+        "name": "C_2",
+        "normal": false,
+        "order": 2
+      },
+      "witness": {
+        "conjugate": "(1 3)",
+        "g": "(1 2 3)",
+        "h": "(1 2)"
+      }
+    },
+    "sylow": null,
+    "table": null,
+    "target": null
+  },
+  "sylow": {
+    "action": "sylow",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "n_2 = 3 is one of the values [1, 3] the Sylow theorems allow; the subgroup found has order 8 and SymPy finds one of the same order; the full subgroup list has the same number of subgroups of order 8",
+        "name": "Sylow 2-subgroups",
+        "passed": true
+      },
+      {
+        "detail": "n_3 = 4 is one of the values [1, 4] the Sylow theorems allow; the subgroup found has order 3 and SymPy finds one of the same order; the full subgroup list has the same number of subgroups of order 3",
+        "name": "Sylow 3-subgroups",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "elements are permutations of 1..n in cycle notation; ab means first a, then b",
+      "cyclic": false,
+      "degree": 4,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)",
+          "index": 1,
+          "label": "(1 2)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3 4)",
+          "index": 2,
+          "label": "(1 2 3 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3 4)",
+          "index": 3,
+          "label": "(1 3 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(2 3 4)",
+          "index": 4,
+          "label": "(2 3 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3)(2 4)",
+          "index": 5,
+          "label": "(1 3)(2 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 4 2)",
+          "index": 6,
+          "label": "(1 3 4 2)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 2 3)",
+          "index": 7,
+          "label": "(1 4 2 3)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 2 4 3)",
+          "index": 8,
+          "label": "(1 2 4 3)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 3 2 4)",
+          "index": 9,
+          "label": "(1 3 2 4)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 3 2)",
+          "index": 10,
+          "label": "(1 4 3 2)",
+          "order": 4
+        },
+        {
+          "cycles": "(1 4 3)",
+          "index": 11,
+          "label": "(1 4 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4)(2 3)",
+          "index": 12,
+          "label": "(1 4)(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 4 3)",
+          "index": 13,
+          "label": "(2 4 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3 2)",
+          "index": 14,
+          "label": "(1 3 2)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 4 2)",
+          "index": 15,
+          "label": "(1 4 2)",
+          "order": 3
+        },
+        {
+          "cycles": "(2 3)",
+          "index": 16,
+          "label": "(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 4)",
+          "index": 17,
+          "label": "(2 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 18,
+          "label": "(1 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 4)",
+          "index": 19,
+          "label": "(1 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(3 4)",
+          "index": 20,
+          "label": "(3 4)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3)",
+          "index": 21,
+          "label": "(1 2 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 2 4)",
+          "index": 22,
+          "label": "(1 2 4)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 2)(3 4)",
+          "index": 23,
+          "label": "(1 2)(3 4)",
+          "order": 2
+        }
+      ],
+      "exponent": 12,
+      "generators": ["(1 2)", "(1 2 3 4)"],
+      "identified_as": null,
+      "name": "S_4",
+      "name_latex": "S_{4}",
+      "order": 24
+    },
+    "hom": null,
+    "message": "Sylow subgroups of S_4: n_2 = 3; n_3 = 4",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": {
+      "order": 24,
+      "primes": [
+        {
+          "allowed": [1, 3],
+          "count": 3,
+          "exponent": 3,
+          "generators": ["(1 4 2 3)", "(1 2)"],
+          "lines": [
+            "|G| = 24 = 8 * 3",
+            "Sylow: n_2 divides 3 and n_2 = 1 mod 2, so n_2 is one of [1, 3]",
+            "computed: n_2 = 3 (the Sylow 2-subgroup of order 8 has 3 conjugates, found by conjugating it by every element)",
+            "it is not normal (n_2 > 1)"
+          ],
+          "m": 3,
+          "normal": false,
+          "p": 2,
+          "p_part": 8
+        },
+        {
+          "allowed": [1, 4],
+          "count": 4,
+          "exponent": 1,
+          "generators": ["(1 3 4)"],
+          "lines": [
+            "|G| = 24 = 3 * 8",
+            "Sylow: n_3 divides 8 and n_3 = 1 mod 3, so n_3 is one of [1, 4]",
+            "computed: n_3 = 4 (the Sylow 3-subgroup of order 3 has 4 conjugates, found by conjugating it by every element)",
+            "it is not normal (n_3 > 1)"
+          ],
+          "m": 8,
+          "normal": false,
+          "p": 3,
+          "p_part": 3
+        }
+      ]
+    },
+    "table": null,
+    "target": null
+  },
+  "table": {
+    "action": "cayley_table",
+    "action_section": null,
+    "checks": [
+      {
+        "detail": "composition of the permutations (every pair) agrees with SymPy's product, first a then b",
+        "name": "multiplication table",
+        "passed": true
+      },
+      {
+        "detail": "identity, inverses, each row and column a permutation, associativity (every triple)",
+        "name": "group axioms",
+        "passed": true
+      },
+      {
+        "detail": "each entry equals the index of the composed permutation (first the row element, then the column element)",
+        "name": "table by direct composition",
+        "passed": true
+      },
+      {
+        "detail": "every block (row coset, column coset) of the table lies inside one coset",
+        "name": "block structure",
+        "passed": true
+      }
+    ],
+    "describe": null,
+    "duration_ms": 0,
+    "features": [],
+    "graph": null,
+    "group": {
+      "abelian": false,
+      "convention": "elements are permutations of 1..n in cycle notation; ab means first a, then b",
+      "cyclic": false,
+      "degree": 3,
+      "elements": [
+        {
+          "cycles": "e",
+          "index": 0,
+          "label": "e",
+          "order": 1
+        },
+        {
+          "cycles": "(1 2)",
+          "index": 1,
+          "label": "(1 2)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 2 3)",
+          "index": 2,
+          "label": "(1 2 3)",
+          "order": 3
+        },
+        {
+          "cycles": "(1 3)",
+          "index": 3,
+          "label": "(1 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(2 3)",
+          "index": 4,
+          "label": "(2 3)",
+          "order": 2
+        },
+        {
+          "cycles": "(1 3 2)",
+          "index": 5,
+          "label": "(1 3 2)",
+          "order": 3
+        }
+      ],
+      "exponent": 6,
+      "generators": ["(1 2)", "(1 2 3)"],
+      "identified_as": null,
+      "name": "S_3",
+      "name_latex": "S_{3}",
+      "order": 6
+    },
+    "hom": null,
+    "message": "The multiplication table of S_3 (6 x 6)",
+    "notes": [],
+    "order_section": null,
+    "status": "ok",
+    "subgroup": null,
+    "sylow": null,
+    "table": {
+      "convention": "the entry in row a and column b is the product ab: first a, then b",
+      "labels": ["e", "(1 2 3)", "(1 3 2)", "(1 2)", "(1 3)", "(2 3)"],
+      "note": "rows and columns are ordered by the left cosets of H and the shading is the coset of each element; H is normal, so each block of the table lies in one coset: the table of G/H.",
+      "rows": [
+        [0, 1, 2, 3, 4, 5],
+        [1, 2, 0, 5, 3, 4],
+        [2, 0, 1, 4, 5, 3],
+        [3, 4, 5, 0, 1, 2],
+        [4, 5, 3, 2, 0, 1],
+        [5, 3, 4, 1, 2, 0]
+      ],
+      "shade": [0, 0, 0, 1, 1, 1],
+      "subgroup": "(1 2 3)"
+    },
+    "target": null
+  }
+}

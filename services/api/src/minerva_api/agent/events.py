@@ -53,6 +53,8 @@ class Card(BaseModel):
         "complex_plane",
         "numeric",
         "algebraic",
+        "galois",
+        "group",
         "limit",
         "problem",
         "integral_transform",

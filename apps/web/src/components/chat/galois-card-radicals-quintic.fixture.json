@@ -1,0 +1,1041 @@
+{
+  "status": "ok",
+  "variable": "x",
+  "polynomial_latex": "x^{5} - 5 x + 12",
+  "degree": 5,
+  "irreducible": true,
+  "factors": [],
+  "scaled_latex": null,
+  "scale": 1,
+  "discriminant": "64000000",
+  "discriminant_square": true,
+  "discriminant_root_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{1} - r_{4}) (r_{1} - r_{5}) (r_{2} - r_{3}) (r_{2} - r_{4}) (r_{2} - r_{5}) (r_{3} - r_{4}) (r_{3} - r_{5}) (r_{4} - r_{5})",
+  "cubic_resolvent_latex": null,
+  "cubic_resolvent_factors_latex": null,
+  "roots": [
+    {
+      "label": "r_1",
+      "value": "-1.8420859661902543827111880602",
+      "real": true
+    },
+    {
+      "label": "r_2",
+      "value": "-0.351854240827371999558677190461 + 1.70956104337032888201408195324 i",
+      "real": false
+    },
+    {
+      "label": "r_3",
+      "value": "-0.351854240827371999558677190461 - 1.70956104337032888201408195324 i",
+      "real": false
+    },
+    {
+      "label": "r_4",
+      "value": "1.27289722392249919091427122056 + 0.719798681483861386681022374004 i",
+      "real": false
+    },
+    {
+      "label": "r_5",
+      "value": "1.27289722392249919091427122056 - 0.719798681483861386681022374004 i",
+      "real": false
+    }
+  ],
+  "group_name": "D5",
+  "group_name_latex": "D_5",
+  "order": 10,
+  "abelian": false,
+  "cyclic": false,
+  "solvable": true,
+  "transitive": true,
+  "splitting_field_degree": 10,
+  "generators": [
+    {
+      "cycles": "(1 2 5 4 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{5}\\,r_{4}\\,r_{3})",
+      "mapping": [2, 5, 1, 3, 4],
+      "order": 5,
+      "even": true
+    },
+    {
+      "cycles": "(1 2)(3 5)",
+      "cycles_latex": "(r_{1}\\,r_{2})(r_{3}\\,r_{5})",
+      "mapping": [2, 1, 5, 4, 3],
+      "order": 2,
+      "even": true
+    }
+  ],
+  "elements": [
+    {
+      "cycles": "e",
+      "cycles_latex": "e",
+      "mapping": [1, 2, 3, 4, 5],
+      "order": 1,
+      "even": true
+    },
+    {
+      "cycles": "(1 2)(3 5)",
+      "cycles_latex": "(r_{1}\\,r_{2})(r_{3}\\,r_{5})",
+      "mapping": [2, 1, 5, 4, 3],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 3)(2 4)",
+      "cycles_latex": "(r_{1}\\,r_{3})(r_{2}\\,r_{4})",
+      "mapping": [3, 4, 1, 2, 5],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 4)(2 5)",
+      "cycles_latex": "(r_{1}\\,r_{4})(r_{2}\\,r_{5})",
+      "mapping": [4, 5, 3, 1, 2],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 5)(3 4)",
+      "cycles_latex": "(r_{1}\\,r_{5})(r_{3}\\,r_{4})",
+      "mapping": [5, 2, 4, 3, 1],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(2 3)(4 5)",
+      "cycles_latex": "(r_{2}\\,r_{3})(r_{4}\\,r_{5})",
+      "mapping": [1, 3, 2, 5, 4],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 2 5 4 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{5}\\,r_{4}\\,r_{3})",
+      "mapping": [2, 5, 1, 3, 4],
+      "order": 5,
+      "even": true
+    },
+    {
+      "cycles": "(1 3 4 5 2)",
+      "cycles_latex": "(r_{1}\\,r_{3}\\,r_{4}\\,r_{5}\\,r_{2})",
+      "mapping": [3, 1, 4, 5, 2],
+      "order": 5,
+      "even": true
+    },
+    {
+      "cycles": "(1 4 2 3 5)",
+      "cycles_latex": "(r_{1}\\,r_{4}\\,r_{2}\\,r_{3}\\,r_{5})",
+      "mapping": [4, 3, 5, 2, 1],
+      "order": 5,
+      "even": true
+    },
+    {
+      "cycles": "(1 5 3 2 4)",
+      "cycles_latex": "(r_{1}\\,r_{5}\\,r_{3}\\,r_{2}\\,r_{4})",
+      "mapping": [5, 4, 2, 1, 3],
+      "order": 5,
+      "even": true
+    }
+  ],
+  "stabilizer_of_r1": {
+    "name": "C2",
+    "name_latex": "C_2",
+    "order": 2,
+    "generators": ["(2 3)(4 5)"],
+    "elements": ["e", "(2 3)(4 5)"],
+    "inside_alternating": true
+  },
+  "stabilizers": [
+    {
+      "root": "r_1",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(2 3)(4 5)"],
+        "elements": ["e", "(2 3)(4 5)"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_2",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 5)(3 4)"],
+        "elements": ["e", "(1 5)(3 4)"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_3",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 4)(2 5)"],
+        "elements": ["e", "(1 4)(2 5)"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_4",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 2)(3 5)"],
+        "elements": ["e", "(1 2)(3 5)"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_5",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 3)(2 4)"],
+        "elements": ["e", "(1 3)(2 4)"],
+        "inside_alternating": true
+      }
+    }
+  ],
+  "cycle_types": [
+    {
+      "shape": "identity",
+      "count": 1,
+      "order": 1,
+      "even": true,
+      "examples": ["e"]
+    },
+    {
+      "shape": "two 2-cycles",
+      "count": 5,
+      "order": 2,
+      "even": true,
+      "examples": ["(1 2)(3 5)", "(1 3)(2 4)", "(1 4)(2 5)", "(1 5)(3 4)"]
+    },
+    {
+      "shape": "5-cycle",
+      "count": 4,
+      "order": 5,
+      "even": true,
+      "examples": ["(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"]
+    }
+  ],
+  "even_elements": 10,
+  "odd_elements": 0,
+  "complex_conjugation": {
+    "cycles": "(2 3)(4 5)",
+    "cycles_latex": "(r_{2}\\,r_{3})(r_{4}\\,r_{5})",
+    "mapping": [1, 3, 2, 5, 4],
+    "order": 2,
+    "even": true
+  },
+  "composition_series": [
+    {
+      "name": "D5",
+      "name_latex": "D_5",
+      "order": 10,
+      "generators": ["(1 2 5 4 3)", "(1 2)(3 5)"],
+      "elements": [
+        "e",
+        "(1 2)(3 5)",
+        "(1 3)(2 4)",
+        "(1 4)(2 5)",
+        "(1 5)(3 4)",
+        "(2 3)(4 5)",
+        "(1 2 5 4 3)",
+        "(1 3 4 5 2)",
+        "(1 4 2 3 5)",
+        "(1 5 3 2 4)"
+      ],
+      "inside_alternating": true
+    },
+    {
+      "name": "C5",
+      "name_latex": "C_5",
+      "order": 5,
+      "generators": ["(1 2 5 4 3)"],
+      "elements": ["e", "(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "composition_factors": ["C_2", "C_5"],
+  "derived_series": [
+    {
+      "name": "D5",
+      "name_latex": "D_5",
+      "order": 10,
+      "generators": ["(1 2 5 4 3)", "(1 2)(3 5)"],
+      "elements": [
+        "e",
+        "(1 2)(3 5)",
+        "(1 3)(2 4)",
+        "(1 4)(2 5)",
+        "(1 5)(3 4)",
+        "(2 3)(4 5)",
+        "(1 2 5 4 3)",
+        "(1 3 4 5 2)",
+        "(1 4 2 3 5)",
+        "(1 5 3 2 4)"
+      ],
+      "inside_alternating": true
+    },
+    {
+      "name": "C5",
+      "name_latex": "C_5",
+      "order": 5,
+      "generators": ["(1 2 5 4 3)"],
+      "elements": ["e", "(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "containments": [
+    {
+      "subgroup": {
+        "name": "S5",
+        "name_latex": "S_5",
+        "order": 120,
+        "generators": ["(1 2 3)(4 5)", "(1 2 4)(3 5)"],
+        "elements": [],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} + r_{2} + r_{3} + r_{4} + r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 1,
+      "resolvent_latex": null,
+      "value": "-3.87259191484931827281803063329e-121",
+      "exact_value_latex": "0",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "A5",
+        "name_latex": "A_5",
+        "order": 60,
+        "generators": ["(1 2 3 4 5)", "(1 2 3 5 4)"],
+        "elements": [],
+        "inside_alternating": true
+      },
+      "invariant_latex": null,
+      "invariant_terms": 60,
+      "resolvent_degree": 2,
+      "resolvent_latex": "y^{2} + 720 y - 15870400",
+      "value": "-4360.0",
+      "exact_value_latex": "-4360",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 4 5 3)", "(1 2 3 5)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(2 5)",
+          "(1 4)(3 5)",
+          "(1 5)(2 4)",
+          "(2 3)(4 5)",
+          "(1 2 3 5)",
+          "(1 2 5 4)",
+          "(1 3 2 4)",
+          "(1 3 4 5)",
+          "(1 4 2 3)",
+          "(1 4 5 2)",
+          "(1 5 3 2)",
+          "(1 5 4 3)",
+          "(2 4 3 5)",
+          "(2 5 3 4)",
+          "(1 2 4 5 3)",
+          "(1 3 5 4 2)",
+          "(1 4 3 2 5)",
+          "(1 5 2 3 4)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{4} + r_{1}^{2} r_{2} r_{5} + r_{1}^{2} r_{3} r_{4} + r_{1}^{2} r_{3} r_{5} + r_{1} r_{2}^{2} r_{3} + r_{1} r_{2}^{2} r_{5} + r_{1} r_{2} r_{3}^{2} + r_{1} r_{2} r_{4}^{2} + r_{1} r_{3}^{2} r_{4} + r_{1} r_{3} r_{5}^{2} + r_{1} r_{4}^{2} r_{5} + r_{1} r_{4} r_{5}^{2} + r_{2}^{2} r_{3} r_{4} + r_{2}^{2} r_{4} r_{5} + r_{2} r_{3}^{2} r_{5} + r_{2} r_{3} r_{4}^{2} + r_{2} r_{3} r_{5}^{2} + r_{2} r_{4} r_{5}^{2} + r_{3}^{2} r_{4} r_{5} + r_{3} r_{4}^{2} r_{5}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "4.99394080047344580224821368766",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 5 4 3)", "(1 2 3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 5)",
+          "(1 3)(2 4)",
+          "(1 4)(2 5)",
+          "(1 5)(3 4)",
+          "(2 3)(4 5)",
+          "(1 2 3 4)",
+          "(1 2 4 5)",
+          "(1 3 2 5)",
+          "(1 3 5 4)",
+          "(1 4 3 2)",
+          "(1 4 5 3)",
+          "(1 5 2 3)",
+          "(1 5 4 2)",
+          "(2 4 3 5)",
+          "(2 5 3 4)",
+          "(1 2 5 4 3)",
+          "(1 3 4 5 2)",
+          "(1 4 2 3 5)",
+          "(1 5 3 2 4)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{4} + r_{1}^{2} r_{2} r_{5} + r_{1}^{2} r_{3} r_{4} + r_{1}^{2} r_{3} r_{5} + r_{1} r_{2}^{2} r_{3} + r_{1} r_{2}^{2} r_{4} + r_{1} r_{2} r_{3}^{2} + r_{1} r_{2} r_{5}^{2} + r_{1} r_{3}^{2} r_{5} + r_{1} r_{3} r_{4}^{2} + r_{1} r_{4}^{2} r_{5} + r_{1} r_{4} r_{5}^{2} + r_{2}^{2} r_{3} r_{5} + r_{2}^{2} r_{4} r_{5} + r_{2} r_{3}^{2} r_{4} + r_{2} r_{3} r_{4}^{2} + r_{2} r_{3} r_{5}^{2} + r_{2} r_{4}^{2} r_{5} + r_{3}^{2} r_{4} r_{5} + r_{3} r_{4} r_{5}^{2}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "-20.0",
+      "exact_value_latex": "-20",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 5 3 4)", "(1 2 3 5)"],
+        "elements": [
+          "e",
+          "(1 2)(4 5)",
+          "(1 3)(2 5)",
+          "(1 4)(2 3)",
+          "(1 5)(3 4)",
+          "(2 4)(3 5)",
+          "(1 2 3 5)",
+          "(1 2 4 3)",
+          "(1 3 4 2)",
+          "(1 3 5 4)",
+          "(1 4 2 5)",
+          "(1 4 5 3)",
+          "(1 5 2 4)",
+          "(1 5 3 2)",
+          "(2 3 4 5)",
+          "(2 5 4 3)",
+          "(1 2 5 3 4)",
+          "(1 3 2 4 5)",
+          "(1 4 3 5 2)",
+          "(1 5 4 2 3)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{3} + r_{1}^{2} r_{2} r_{5} + r_{1}^{2} r_{3} r_{4} + r_{1}^{2} r_{4} r_{5} + r_{1} r_{2}^{2} r_{3} + r_{1} r_{2}^{2} r_{4} + r_{1} r_{2} r_{4}^{2} + r_{1} r_{2} r_{5}^{2} + r_{1} r_{3}^{2} r_{4} + r_{1} r_{3}^{2} r_{5} + r_{1} r_{3} r_{5}^{2} + r_{1} r_{4}^{2} r_{5} + r_{2}^{2} r_{3} r_{5} + r_{2}^{2} r_{4} r_{5} + r_{2} r_{3}^{2} r_{4} + r_{2} r_{3}^{2} r_{5} + r_{2} r_{3} r_{4}^{2} + r_{2} r_{4} r_{5}^{2} + r_{3} r_{4}^{2} r_{5} + r_{3} r_{4} r_{5}^{2}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "42.6582909568529669817728776159 - 23.1569341153013746504950933204 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 3 5 4)", "(1 2 4 5)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(4 5)",
+          "(1 4)(2 5)",
+          "(1 5)(2 3)",
+          "(2 4)(3 5)",
+          "(1 2 4 5)",
+          "(1 2 5 3)",
+          "(1 3 2 4)",
+          "(1 3 5 2)",
+          "(1 4 2 3)",
+          "(1 4 3 5)",
+          "(1 5 3 4)",
+          "(1 5 4 2)",
+          "(2 3 4 5)",
+          "(2 5 4 3)",
+          "(1 2 3 5 4)",
+          "(1 3 4 2 5)",
+          "(1 4 5 3 2)",
+          "(1 5 2 4 3)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{3} + r_{1}^{2} r_{2} r_{5} + r_{1}^{2} r_{3} r_{4} + r_{1}^{2} r_{4} r_{5} + r_{1} r_{2}^{2} r_{4} + r_{1} r_{2}^{2} r_{5} + r_{1} r_{2} r_{3}^{2} + r_{1} r_{2} r_{4}^{2} + r_{1} r_{3}^{2} r_{5} + r_{1} r_{3} r_{4}^{2} + r_{1} r_{3} r_{5}^{2} + r_{1} r_{4} r_{5}^{2} + r_{2}^{2} r_{3} r_{4} + r_{2}^{2} r_{3} r_{5} + r_{2} r_{3}^{2} r_{4} + r_{2} r_{3} r_{5}^{2} + r_{2} r_{4}^{2} r_{5} + r_{2} r_{4} r_{5}^{2} + r_{3}^{2} r_{4} r_{5} + r_{3} r_{4}^{2} r_{5}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "42.6582909568529669817728776159 + 23.1569341153013746504950933204 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 4 3 5)", "(1 2 3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(4 5)",
+          "(1 3)(2 4)",
+          "(1 4)(3 5)",
+          "(1 5)(2 3)",
+          "(2 5)(3 4)",
+          "(1 2 3 4)",
+          "(1 2 5 3)",
+          "(1 3 4 5)",
+          "(1 3 5 2)",
+          "(1 4 2 5)",
+          "(1 4 3 2)",
+          "(1 5 2 4)",
+          "(1 5 4 3)",
+          "(2 3 5 4)",
+          "(2 4 5 3)",
+          "(1 2 4 3 5)",
+          "(1 3 2 5 4)",
+          "(1 4 5 2 3)",
+          "(1 5 3 4 2)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{3} + r_{1}^{2} r_{2} r_{4} + r_{1}^{2} r_{3} r_{5} + r_{1}^{2} r_{4} r_{5} + r_{1} r_{2}^{2} r_{3} + r_{1} r_{2}^{2} r_{5} + r_{1} r_{2} r_{4}^{2} + r_{1} r_{2} r_{5}^{2} + r_{1} r_{3}^{2} r_{4} + r_{1} r_{3}^{2} r_{5} + r_{1} r_{3} r_{4}^{2} + r_{1} r_{4} r_{5}^{2} + r_{2}^{2} r_{3} r_{4} + r_{2}^{2} r_{4} r_{5} + r_{2} r_{3}^{2} r_{4} + r_{2} r_{3}^{2} r_{5} + r_{2} r_{3} r_{5}^{2} + r_{2} r_{4}^{2} r_{5} + r_{3} r_{4}^{2} r_{5} + r_{3} r_{4} r_{5}^{2}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "4.84473864291031011710301554029 - 36.3239233098042436099918820722 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "F20",
+        "name_latex": "F_{20}",
+        "order": 20,
+        "generators": ["(1 2 3 4 5)", "(1 2 4 3)"],
+        "elements": [
+          "e",
+          "(1 2)(3 5)",
+          "(1 3)(4 5)",
+          "(1 4)(2 3)",
+          "(1 5)(2 4)",
+          "(2 5)(3 4)",
+          "(1 2 4 3)",
+          "(1 2 5 4)",
+          "(1 3 2 5)",
+          "(1 3 4 2)",
+          "(1 4 3 5)",
+          "(1 4 5 2)",
+          "(1 5 2 3)",
+          "(1 5 3 4)",
+          "(2 3 5 4)",
+          "(2 4 5 3)",
+          "(1 2 3 4 5)",
+          "(1 3 5 2 4)",
+          "(1 4 2 5 3)",
+          "(1 5 4 3 2)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{2} r_{3} + r_{1}^{2} r_{2} r_{4} + r_{1}^{2} r_{3} r_{5} + r_{1}^{2} r_{4} r_{5} + r_{1} r_{2}^{2} r_{4} + r_{1} r_{2}^{2} r_{5} + r_{1} r_{2} r_{3}^{2} + r_{1} r_{2} r_{5}^{2} + r_{1} r_{3}^{2} r_{4} + r_{1} r_{3} r_{4}^{2} + r_{1} r_{3} r_{5}^{2} + r_{1} r_{4}^{2} r_{5} + r_{2}^{2} r_{3} r_{4} + r_{2}^{2} r_{3} r_{5} + r_{2} r_{3}^{2} r_{5} + r_{2} r_{3} r_{4}^{2} + r_{2} r_{4}^{2} r_{5} + r_{2} r_{4} r_{5}^{2} + r_{3}^{2} r_{4} r_{5} + r_{3} r_{4} r_{5}^{2}",
+      "invariant_terms": 20,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 80 y^{5} + 3000 y^{4} - 60000 y^{3} + 650000 y^{2} + 61200000 y - 316000000",
+      "value": "4.84473864291031011710301554029 + 36.3239233098042436099918820722 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 4 5 3)", "(1 2)(3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(2 5)",
+          "(1 4)(3 5)",
+          "(1 5)(2 4)",
+          "(2 3)(4 5)",
+          "(1 2 4 5 3)",
+          "(1 3 5 4 2)",
+          "(1 4 3 2 5)",
+          "(1 5 2 3 4)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{3} + r_{2} r_{4} + r_{3} r_{5} + r_{4} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "0.0778408602634515965161456889778",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 5 4 3)", "(1 2)(3 5)"],
+        "elements": [
+          "e",
+          "(1 2)(3 5)",
+          "(1 3)(2 4)",
+          "(1 4)(2 5)",
+          "(1 5)(3 4)",
+          "(2 3)(4 5)",
+          "(1 2 5 4 3)",
+          "(1 3 4 5 2)",
+          "(1 4 2 3 5)",
+          "(1 5 3 2 4)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{3} + r_{2} r_{5} + r_{3} r_{4} + r_{4} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "5.0",
+      "exact_value_latex": "5",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 5 3 4)", "(1 2)(4 5)"],
+        "elements": [
+          "e",
+          "(1 2)(4 5)",
+          "(1 3)(2 5)",
+          "(1 4)(2 3)",
+          "(1 5)(3 4)",
+          "(2 4)(3 5)",
+          "(1 2 5 3 4)",
+          "(1 3 2 4 5)",
+          "(1 4 3 5 2)",
+          "(1 5 4 2 3)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{4} + r_{2} r_{5} + r_{3} r_{4} + r_{3} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "-1.80972342760696528483701702499 - 6.39792074359181710407768270802 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 3 5 4)", "(1 2)(3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(4 5)",
+          "(1 4)(2 5)",
+          "(1 5)(2 3)",
+          "(2 4)(3 5)",
+          "(1 2 3 5 4)",
+          "(1 3 4 2 5)",
+          "(1 4 5 3 2)",
+          "(1 5 2 4 3)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{4} + r_{2} r_{3} + r_{3} r_{5} + r_{4} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "1.80972342760696528483701702499 - 6.39792074359181710407768270802 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 4 3 5)", "(1 2)(4 5)"],
+        "elements": [
+          "e",
+          "(1 2)(4 5)",
+          "(1 3)(2 4)",
+          "(1 4)(3 5)",
+          "(1 5)(2 3)",
+          "(2 5)(3 4)",
+          "(1 2 4 3 5)",
+          "(1 3 2 5 4)",
+          "(1 4 5 2 3)",
+          "(1 5 3 4 2)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{5} + r_{2} r_{4} + r_{3} r_{4} + r_{3} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "-4.2708029974752394865789441805 - 4.25258708154857195435478127569 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D5",
+        "name_latex": "D_5",
+        "order": 10,
+        "generators": ["(1 2 3 4 5)", "(1 2)(3 5)"],
+        "elements": [
+          "e",
+          "(1 2)(3 5)",
+          "(1 3)(4 5)",
+          "(1 4)(2 3)",
+          "(1 5)(2 4)",
+          "(2 5)(3 4)",
+          "(1 2 3 4 5)",
+          "(1 3 5 2 4)",
+          "(1 4 2 5 3)",
+          "(1 5 4 3 2)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{5} + r_{2} r_{3} + r_{3} r_{4} + r_{4} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 12,
+      "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+      "value": "4.2708029974752394865789441805 - 4.25258708154857195435478127569 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 3 4 5)"],
+        "elements": ["e", "(1 2 3 4 5)", "(1 3 5 2 4)", "(1 4 2 5 3)", "(1 5 4 3 2)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{5} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2} + r_{3} r_{4}^{2} + r_{4} r_{5}^{2}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "13.8698718308311642535816772906 - 9.50256183901934559069816450146 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "26.3917449306606193384819152439 - 85.0275397649491551379057316624 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 3 5 4)"],
+        "elements": ["e", "(1 2 3 5 4)", "(1 3 4 2 5)", "(1 4 5 3 2)", "(1 5 2 4 3)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{4} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2} + r_{3} r_{5}^{2} + r_{4}^{2} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "7.60446912615575501522374445269 - 0.249684010671816357680727711221 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "14.1099457474482746496039850739 + 65.693766145761346955810556209 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 4 5 3)"],
+        "elements": ["e", "(1 2 4 5 3)", "(1 3 5 4 2)", "(1 4 3 2 5)", "(1 5 2 3 4)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{4}^{2} + r_{3}^{2} r_{5} + r_{4} r_{5}^{2}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "0.46647986266810444996293849809 - 0.338778292441082392462107198541 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "64.0107422592750126995992620661 - 92.9313178282399709518731229946 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 4 3 5)"],
+        "elements": ["e", "(1 2 4 3 5)", "(1 3 2 5 4)", "(1 4 5 2 3)", "(1 5 3 4 2)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{5} + r_{1} r_{2}^{2} + r_{2} r_{4}^{2} + r_{3}^{2} r_{4} + r_{3} r_{5}^{2}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "-1.99459970720016975177898865742 - 0.709623422712466979216852649889 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "28.7556768336099847140095402479 + 21.168757517536521810808142995 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 5 4 3)"],
+        "elements": ["e", "(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{5}^{2} + r_{3}^{2} r_{4} + r_{4}^{2} r_{5}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "5.0",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "60.0 + 94.868329805051379959966806333 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C5",
+        "name_latex": "C_5",
+        "order": 5,
+        "generators": ["(1 2 5 3 4)"],
+        "elements": ["e", "(1 2 5 3 4)", "(1 3 2 4 5)", "(1 4 3 5 2)", "(1 5 4 2 3)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{4} + r_{1} r_{2}^{2} + r_{2} r_{5}^{2} + r_{3}^{2} r_{5} + r_{3} r_{4}^{2}",
+      "invariant_terms": 5,
+      "resolvent_degree": 24,
+      "resolvent_latex": null,
+      "value": "12.2680882694941624132577483544 + 8.20447611319397986133847694181 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "69.611816642522031480242592824 - 15.9095842050443270073154984612 i",
+      "contains_group": false
+    }
+  ],
+  "witness": {
+    "subgroup": {
+      "name": "D5",
+      "name_latex": "D_5",
+      "order": 10,
+      "generators": ["(1 2 5 4 3)", "(1 2)(3 5)"],
+      "elements": [
+        "e",
+        "(1 2)(3 5)",
+        "(1 3)(2 4)",
+        "(1 4)(2 5)",
+        "(1 5)(3 4)",
+        "(2 3)(4 5)",
+        "(1 2 5 4 3)",
+        "(1 3 4 5 2)",
+        "(1 4 2 3 5)",
+        "(1 5 3 2 4)"
+      ],
+      "inside_alternating": true
+    },
+    "invariant_latex": "r_{1} r_{2} + r_{1} r_{3} + r_{2} r_{5} + r_{3} r_{4} + r_{4} r_{5}",
+    "invariant_terms": 5,
+    "resolvent_degree": 12,
+    "resolvent_latex": "y^{12} + 50 y^{10} + 1375 y^{8} + 17500 y^{6} + 109375 y^{4} - 64468750 y^{2} + 390625",
+    "value": "5.0",
+    "exact_value_latex": "5",
+    "tschirnhaus": null,
+    "tested_value": null,
+    "contains_group": true
+  },
+  "permutation_check": null,
+  "view": "radicals",
+  "correspondence": null,
+  "frobenius": null,
+  "radicals": {
+    "status": "ok",
+    "solvable": true,
+    "tower": [
+      {
+        "factor": "C_2",
+        "prime": 2,
+        "group_before": {
+          "name": "D5",
+          "name_latex": "D_5",
+          "order": 10,
+          "generators": ["(1 2 5 4 3)", "(1 2)(3 5)"],
+          "elements": [
+            "e",
+            "(1 2)(3 5)",
+            "(1 3)(2 4)",
+            "(1 4)(2 5)",
+            "(1 5)(3 4)",
+            "(2 3)(4 5)",
+            "(1 2 5 4 3)",
+            "(1 3 4 5 2)",
+            "(1 4 2 3 5)",
+            "(1 5 3 2 4)"
+          ],
+          "inside_alternating": true
+        },
+        "group_after": {
+          "name": "C5",
+          "name_latex": "C_5",
+          "order": 5,
+          "generators": ["(1 2 5 4 3)"],
+          "elements": ["e", "(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"],
+          "inside_alternating": true
+        },
+        "field_degree_before": 1,
+        "field_degree_after": 2,
+        "field_polynomial_latex": "X^{2} + 10 X + 275",
+        "primitive_latex": "r_{1}^{2} r_{2} + r_{1} r_{3}^{2} + r_{2}^{2} r_{5} + r_{3} r_{4}^{2} + r_{4} r_{5}^{2}",
+        "generator": "(2 3)(4 5)",
+        "lagrange": [
+          {
+            "k": 1,
+            "value": "0.0",
+            "power": "-1.54903676593972730912721225331e-120"
+          }
+        ],
+        "needs_root_of_unity": false
+      },
+      {
+        "factor": "C_5",
+        "prime": 5,
+        "group_before": {
+          "name": "C5",
+          "name_latex": "C_5",
+          "order": 5,
+          "generators": ["(1 2 5 4 3)"],
+          "elements": ["e", "(1 2 5 4 3)", "(1 3 4 5 2)", "(1 4 2 3 5)", "(1 5 3 2 4)"],
+          "inside_alternating": true
+        },
+        "group_after": {
+          "name": "1",
+          "name_latex": "1",
+          "order": 1,
+          "generators": [],
+          "elements": ["e"],
+          "inside_alternating": true
+        },
+        "field_degree_before": 2,
+        "field_degree_after": 10,
+        "field_polynomial_latex": "X^{10} - 10 X^{9} + 35 X^{8} - 60 X^{7} - 245 X^{6} + 8006 X^{5} - 46855 X^{4} + 47880 X^{3} + 562320 X^{2} - 2280960 X + 2985984",
+        "primitive_latex": "r_{5}",
+        "generator": "(1 2 5 4 3)",
+        "lagrange": [
+          {
+            "k": 1,
+            "value": "5.27862478341106015510128651419 + 3.83514539453122221339621042005 i",
+            "power": "-11825.3972636570215109266744877"
+          },
+          {
+            "k": 2,
+            "value": "-1.19432846127285450415859633829 - 3.67576504323931649906981725565 i",
+            "power": "-862.396705298350279268993489393"
+          },
+          {
+            "k": 3,
+            "value": "0.893914440148468587353107537772 - 2.75118575608817515430104096082 i",
+            "power": "202.566649047824520291927661221"
+          },
+          {
+            "k": 4,
+            "value": "1.38627535732582171627555838913 - 1.0071880026230374934304640736 i",
+            "power": "-14.7726800924527300962596840905"
+          }
+        ],
+        "needs_root_of_unity": true
+      }
+    ],
+    "steps": [],
+    "definitions": [],
+    "formulas": [],
+    "scale_note": null,
+    "explicit": false,
+    "explicit_reason": "the explicit formula is not shown: recovering each Lagrange resolvent's fifth power exactly in the field built so far needs the fifth roots of unity and an exact search that is not run here; only the tower and the numerical resolvents are given",
+    "explanation": null,
+    "branch_note": "Square roots and cube roots are principal values (a cube root of a complex number has argument in (-pi/3, pi/3]); omega = (-1 + sqrt(-3)) / 2.",
+    "message": "The group is solvable: the tower is shown with the numerical Lagrange resolvents."
+  },
+  "check": {
+    "precisions": [60, 198],
+    "max_rounding_error": "1.58e-54",
+    "roots_agree": true,
+    "resolvents_agree": true,
+    "group_is_tested_subgroup": true,
+    "discriminant_criterion": true,
+    "second_algorithm": "agrees",
+    "second_algorithm_name": "D_5",
+    "symbolic_zero": null,
+    "passed": true
+  },
+  "notes": [],
+  "features": ["galois", "galois:degree:5", "galois:group:D5"],
+  "message": "The Galois group is D5 (order 10), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. The group is solvable: the tower is shown with the numerical Lagrange resolvents.",
+  "duration_ms": 0
+}
