@@ -5790,6 +5790,17 @@ MATRIX_SAFE: dict[str, str] = {
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
+    "optimisation": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "information_theory": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "bayesian_computation": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "time_series": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "causal_inference": "graph nodes and table labels are names, not matrix symbols; every entry is an exact number",
+    "ranking": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "classifier": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "tree_ensemble": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "neural_network": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "transformer": "explicit exact numbers and named conventions only; a symbol where a number is expected is refused as a parse error",
+    "linear_algebra": "explicit matrices of exact numbers; a name is refused as a parse error, so a declared matrix is never sampled",
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
@@ -6208,10 +6219,120 @@ TOOLS["hypothesis_test"] = Tool(
     run_hypothesis_test,
 )
 
-from minerva_engine import LinearGaussianInput, LogisticRegressionInput  # noqa: E402
+from minerva_engine import (  # noqa: E402  # noqa: E402
+    BayesianComputationInput,
+    CausalInferenceInput,
+    ClassifierInput,
+    InformationInput,
+    LinearAlgebraInput,
+    LinearGaussianInput,
+    LogisticRegressionInput,
+    NeuralNetworkInput,
+    OptimisationInput,
+    RankingInput,
+    TimeSeriesInput,
+    TransformerInput,
+    TreeEnsembleInput,
+)
 
 from .linear_gaussian_tools import run_linear_gaussian  # noqa: E402
 from .logistic_regression_tools import run_logistic_regression  # noqa: E402
+from .ml_tools import (  # noqa: E402
+    run_bayesian_computation,
+    run_causal_inference,
+    run_classifier,
+    run_information_theory,
+    run_linear_algebra,
+    run_neural_network,
+    run_optimisation,
+    run_ranking,
+    run_time_series,
+    run_transformer,
+    run_tree_ensemble,
+)
+
+TOOLS["optimisation"] = Tool(
+    "optimisation",
+    "Optimisation on the user's explicit function and numbers. Actions: convexity (Hessian definiteness at a point or on a box), stationary (stationary points and their type), lagrange / kkt (equality / inequality constraints, written h(x) = 0 and g(x) <= 0: multipliers, LICQ, second-order verdict), dual (strictly convex quadratic program: primal, dual, duality gap), gradient_descent and newton (exact iterates, at most 50 steps). Step size, step count, start point, box, Q, c, A, b and min/max are the user's: ask for any that is missing.",
+    OptimisationInput,
+    run_optimisation,
+)
+
+TOOLS["information_theory"] = Tool(
+    "information_theory",
+    "Exact information theory on the user's probabilities. Actions: entropy, cross_entropy, kl, js, mutual_information (from a joint table), relations (chain rule, cross-entropy = entropy + KL, I = H(X)+H(Y)-H(X,Y)). Probabilities must be exact and sum to exactly 1; the log base (2, e or 10) is the user's: ask. Infinite KL (q = 0 where p > 0) is refused. p is the first (weighting) distribution.",
+    InformationInput,
+    run_information_theory,
+)
+
+TOOLS["bayesian_computation"] = Tool(
+    "bayesian_computation",
+    "Bayesian computation on the user's model and numbers. em_gmm1d: EM steps for a 1-D Gaussian mixture (data, initial weights, means, variances, steps). elbo: ELBO, log evidence and KL for a finite latent variable (prior, likelihood, q). cavi_gaussian: mean-field CAVI for a normal sample with a Normal-Gamma prior. metropolis_finite: exact Metropolis-Hastings kernel, detailed balance and stationary law on <= 6 states. gibbs_bivariate_normal: Gibbs kernel and AR(1) coefficient. hmc_step: leapfrog trajectory for a Gaussian target. Data, starting values, step size, steps and seed are the user's: ask if missing. A simulation is labelled one.",
+    BayesianComputationInput,
+    run_bayesian_computation,
+)
+
+TOOLS["time_series"] = Tool(
+    "time_series",
+    "Exact time-series computations on the user's series or model. acf: sample autocovariance and autocorrelation (divisor n or n-k: the user's). arma: causality, invertibility, psi-weights and autocovariances of AR(p)/MA(q)/ARMA(p,q), p,q <= 2, phi(z)=1-phi1 z-..., theta(z)=1+theta1 z+.... spectral_density: ARMA spectral density at given frequencies. yule_walker: AR(p) from autocovariances. kalman, rts: Kalman filter and RTS smoother (state and observation dimension <= 2, <= 8 steps). Ask for any missing series, coefficient, variance or matrix.",
+    TimeSeriesInput,
+    run_time_series,
+)
+
+TOOLS["causal_inference"] = Tool(
+    "causal_inference",
+    "Causal-inference checks on the user's graph or finite table. d_separation, backdoor (criterion and minimal adjustment sets), frontdoor: DAG as [parent, child] edges (<= 10 nodes). adjustment: P(y|do(x)) from a joint table. ate_table, ipw, aipw: potential-outcomes table of <= 8 units. iv_wald: binary instrument. did: 2x2 means. Put in `premises` only assumptions the user states (ignorability, positivity, consistency, exclusion_restriction, instrument_independence, monotonicity, parallel_trends); if one is missing, ask. Results hold given those premises.",
+    CausalInferenceInput,
+    run_causal_inference,
+)
+
+TOOLS["ranking"] = Tool(
+    "ranking",
+    "Ranking and recommender maths on the user's numbers. action: metrics (DCG, nDCG, ERR, AP, MRR), auc, bradley_terry (MM iterations, MLE existence), feature_bt (logistic on feature differences, L2 to a prior), online_step (decaying-rate SGD), elo, plackett_luce, linucb, ucb1, thompson_beta, off_policy (IPS, SNIPS, clipped, doubly robust), click_model (position-based, cascade), pagerank, matrix_factorisation (ALS), bpr, top_k_group_cap. Every convention (gain, k, identifiability, learning rate, ridge, damping, Elo scale and K, priors, propensities, clip) is the user's: ask.",
+    RankingInput,
+    run_ranking,
+)
+
+TOOLS["classifier"] = Tool(
+    "classifier",
+    "Exact classifier arithmetic on the user's numbers. Actions: bayes_decision (posterior, Bayes rule and risk), naive_bayes (Laplace alpha), discriminant (lda, qda, fisher), svm_dual (hard/soft margin with C, or a kernel decision from alphas), perceptron (updates, Novikoff bound), knn (k, metric, tie rule), evaluate (confusion counts, ROC/AUC, Brier, calibration bins). Never pick a loss, alpha, margin type, C, k, metric, tie rule or bins: ask.",
+    ClassifierInput,
+    run_classifier,
+)
+
+TOOLS["tree_ensemble"] = Tool(
+    "tree_ensemble",
+    "Exact tree and ensemble arithmetic on explicit data. Actions: split (gini, entropy with log_base, misclassification, variance; every threshold and the best one), bagging (out-of-bag sets, (1-1/n)^n, OOB error), adaboost (alpha, weights, normalisers, training-error bound), gradient_boosting (squared or logistic loss: gradients, Hessians, leaf values, XGBoost weights, objective and split gain with reg_lambda and gamma_penalty). Criterion, log base, loss, lambda and gamma are the user's: ask.",
+    TreeEnsembleInput,
+    run_tree_ensemble,
+)
+
+TOOLS["neural_network"] = Tool(
+    "neural_network",
+    "Exact neural-network arithmetic on explicit numbers. Actions: forward_backward (up to 3 layers, one example; mse needs mse_scale, cross_entropy needs a softmax or sigmoid output, a ReLU at 0 needs relu_at_zero), optimiser_steps (sgd, momentum, nesterov, rmsprop, adam), init_variance (Xavier, He), batchnorm and layernorm (epsilon required, with backward pass), softmax_ce. Never choose weights, learning rates or epsilon: ask.",
+    NeuralNetworkInput,
+    run_neural_network,
+)
+
+TOOLS["transformer"] = Tool(
+    "transformer",
+    "Transformer maths on the user's explicit numbers. Actions: attention (1-2 heads, causal mask, gradients), positional (sinusoidal), rope, counts (parameters, FLOPs, KV cache, GQA, 6ND), layer_norm_residual (pre/post-LN), sampling (temperature, top-k, top-p), sft_loss (masked cross-entropy, perplexity), dpo, ppo_clip (with GAE, KL), lora, kv_cache_decode, ablation (zero, mean, directional, weight orthogonalisation, difference of means). Every convention (scale, base, pairing, tie rule, tying, epsilon, KL estimator) is the user's: ask.",
+    TransformerInput,
+    run_transformer,
+)
+
+
+TOOLS["linear_algebra"] = Tool(
+    "linear_algebra",
+    "Exact linear algebra of a matrix the user gives (rows of integers, decimals or fractions, up to 6 x 6): "
+    "eigenvalues and eigenvectors (Jordan form if defective), the spectral decomposition and definiteness of a "
+    "symmetric matrix, SVD with rank, pseudoinverse and best rank-k approximation, Gram-Schmidt QR, LU, Cholesky, "
+    "the projector and four fundamental subspaces, least squares (optionally ridge), PCA of data rows (up to 8), "
+    "the Woodbury inverse of A + U C V^T, and norms. Every result is reconstructed exactly and cross-checked by "
+    "mpmath. Use only the user's numbers; for pca ask whether the covariance divides by n or n-1.",
+    LinearAlgebraInput,
+    run_linear_algebra,
+)
 
 TOOLS["logistic_regression"] = Tool(
     "logistic_regression",

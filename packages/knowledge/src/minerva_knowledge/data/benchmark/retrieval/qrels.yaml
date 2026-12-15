@@ -717,3 +717,57 @@
 - {"query": "q816", "grades": {"method.matrix.liouville": 3}}
 - {"query": "q817", "grades": {"method.phys.dimensional_homogeneity": 3}}
 - {"query": "q818", "grades": {"method.phys.buckingham_pi": 3}}
+- {"query": "q819", "grades": {"la.svd_existence": 3}}
+- {"query": "q820", "grades": {"la.eckart_young_mirsky": 3}}
+- {"query": "q821", "grades": {"la.spectral_theorem_symmetric": 3}}
+- {"query": "q822", "grades": {"la.cholesky": 3}}
+- {"query": "q823", "grades": {"opt.kkt_conditions": 3}}
+- {"query": "q824", "grades": {"opt.slater": 3}}
+- {"query": "q825", "grades": {"opt.convex_first_order": 3}}
+- {"query": "q826", "grades": {"opt.gd_strongly_convex": 3}}
+- {"query": "q827", "grades": {"info.gibbs_inequality": 3}}
+- {"query": "q828", "grades": {"info.cross_entropy_decomposition": 3}}
+- {"query": "q829", "grades": {"info.data_processing": 3}}
+- {"query": "q830", "grades": {"info.js_divergence": 3}}
+- {"query": "q831", "grades": {"bc.mh_acceptance": 3}}
+- {"query": "q832", "grades": {"bc.em_monotonicity": 3}}
+- {"query": "q833", "grades": {"bc.hmc_leapfrog": 3}}
+- {"query": "q834", "grades": {"bc.gmm_responsibilities": 3}}
+- {"query": "q835", "grades": {"ts.yule_walker": 3}}
+- {"query": "q836", "grades": {"ts.kalman_recursions": 3}}
+- {"query": "q837", "grades": {"ts.weak_stationarity": 3}}
+- {"query": "q838", "grades": {"ts.spectral_density_arma": 3}}
+- {"query": "q839", "grades": {"causal.backdoor_criterion": 3}}
+- {"query": "q840", "grades": {"causal.iv_wald": 3}}
+- {"query": "q841", "grades": {"causal.aipw_double_robustness": 3}}
+- {"query": "q842", "grades": {"causal.did": 3}}
+- {"query": "q843", "grades": {"rank.ndcg": 3}}
+- {"query": "q844", "grades": {"rank.bt_mle_existence": 3}}
+- {"query": "q845", "grades": {"rank.elo_update": 3}}
+- {"query": "q846", "grades": {"rank.ips_unbiased": 3}}
+- {"query": "q847", "grades": {"cls.svm_dual": 3}}
+- {"query": "q848", "grades": {"cls.lda_discriminant": 3}}
+- {"query": "q849", "grades": {"cls.perceptron_novikoff": 3}}
+- {"query": "q850", "grades": {"cls.matthews_correlation": 3}}
+- {"query": "q851", "grades": {"tree.gini_impurity": 3}}
+- {"query": "q852", "grades": {"tree.xgboost_leaf_weight": 3}}
+- {"query": "q853", "grades": {"tree.adaboost_alpha": 3}}
+- {"query": "q854", "grades": {"tree.bagging_oob_fraction": 3}}
+- {"query": "q855", "grades": {"nn.adam_bias_correction": 3}}
+- {"query": "q856", "grades": {"nn.he_init": 3}}
+- {"query": "q857", "grades": {"nn.batch_norm_backward": 3}}
+- {"query": "q858", "grades": {"nn.backprop_chain_rule": 3}}
+- {"query": "q859", "grades": {"tf.scaled_dot_product_attention": 3}}
+- {"query": "q860", "grades": {"tf.rope": 3}}
+- {"query": "q861", "grades": {"tf.dpo_derivation": 3}}
+- {"query": "q862", "grades": {"tf.kv_cache_size": 3}}
+- {"query": "q670", "grades": {"opt.lagrange_equality": 3, "opt.kkt_conditions": 2}}
+- {"query": "q676", "grades": {"tf.scaled_dot_product_attention": 3}}
+- {"query": "q677", "grades": {"nn.adam": 3, "nn.adam_bias_correction": 2}}
+- {"query": "q694", "grades": {"la.svd_existence": 3}}
+- {"query": "q695", "grades": {"la.qr_gram_schmidt": 3}}
+- {"query": "q697", "grades": {"tree.gini_impurity": 3, "tree.cart_greedy_split": 2}}
+- {"query": "q713", "grades": {"la.pca_covariance_eigen": 3, "la.pca_via_svd": 2}}
+- {"query": "q715", "grades": {"nn.batch_norm": 3}}
+- {"query": "q720", "grades": {"la.lu_partial_pivoting": 2}}
+- {"query": "q766", "grades": {"la.spectral_theorem_symmetric": 3}}

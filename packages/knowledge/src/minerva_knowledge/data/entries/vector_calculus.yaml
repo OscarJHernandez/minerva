@@ -272,7 +272,7 @@
     }
   applies_to:
     ["vector:grad", "vector:dot", "vector:adv", "vector:cross", "vector:curl"]
-  keywords: [gradient, advective derivative, fluid]
+  keywords: [gradient, advective derivative, fluid, velocity field, square of a vector field]
 
 - id: vector.laplacian_product
   title: Laplacian of a product

@@ -63,6 +63,17 @@ from .lagrangian import LagrangianReport
 from .latexparse import parse_latex
 from .limit import LimitCheck, LimitInput, LimitResult, LimitVerification, SideResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDecl
+from .mlmath.bayes_computation import BayesianComputationInput, BayesianComputationResult
+from .mlmath.causal import CausalInferenceInput, CausalInferenceResult
+from .mlmath.classifiers import ClassifierInput, ClassifierResult
+from .mlmath.information import InformationInput, InformationResult
+from .mlmath.linear_algebra import LinearAlgebraInput, LinearAlgebraResult
+from .mlmath.neural import NeuralNetworkInput, NeuralNetworkResult
+from .mlmath.optimisation import OptimisationInput, OptimisationResult
+from .mlmath.ranking import RankingInput, RankingResult
+from .mlmath.time_series import TimeSeriesInput, TimeSeriesResult
+from .mlmath.transformer import TransformerInput, TransformerResult
+from .mlmath.trees import TreeEnsembleInput, TreeEnsembleResult
 from .models import (
     Applicability,
     BlockedMove,
@@ -142,10 +153,16 @@ __all__ = [
     "Applicability",
     "ApproximationInput",
     "ApproximationReport",
+    "BayesianComputationInput",
+    "BayesianComputationResult",
     "Blocked",
     "BlockedMove",
+    "CausalInferenceInput",
+    "CausalInferenceResult",
     "ClaimCheck",
     "ClaimEvidence",
+    "ClassifierInput",
+    "ClassifierResult",
     "CompareRequest",
     "ComplexPlaneInput",
     "ComplexPlaneResult",
@@ -189,6 +206,8 @@ __all__ = [
     "IdentitiesResult",
     "Indent",
     "IndependenceReport",
+    "InformationInput",
+    "InformationResult",
     "InstanceVerification",
     "IntegralTransformInput",
     "IntegralTransformResult",
@@ -205,6 +224,8 @@ __all__ = [
     "LimitResult",
     "LimitVerification",
     "Limits",
+    "LinearAlgebraInput",
+    "LinearAlgebraResult",
     "LinearGaussianInput",
     "LinearGaussianResult",
     "LogisticRegressionInput",
@@ -219,6 +240,8 @@ __all__ = [
     "MvnCheck",
     "MvnInput",
     "MvnResult",
+    "NeuralNetworkInput",
+    "NeuralNetworkResult",
     "NumericCounts",
     "NumericInput",
     "NumericResult",
@@ -232,6 +255,8 @@ __all__ = [
     "OdeSolution",
     "OdeSolveInput",
     "OperationEvidence",
+    "OptimisationInput",
+    "OptimisationResult",
     "ParseError",
     "PerturbationReport",
     "Pins",
@@ -246,6 +271,8 @@ __all__ = [
     "PoissonTerm",
     "QuadratureVerification",
     "QuantitySpec",
+    "RankingInput",
+    "RankingResult",
     "Reason",
     "Relation",
     "Rule",
@@ -281,10 +308,16 @@ __all__ = [
     "TensorResult",
     "TensorSpec",
     "TimeEntry",
+    "TimeSeriesInput",
+    "TimeSeriesResult",
     "TransformChain",
     "TransformResult",
     "TransformStep",
     "TransformVerification",
+    "TransformerInput",
+    "TransformerResult",
+    "TreeEnsembleInput",
+    "TreeEnsembleResult",
     "UnitsCheckReport",
     "UnsupportedInput",
     "VariationInput",

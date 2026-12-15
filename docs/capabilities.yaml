@@ -125,6 +125,9 @@ groups:
   - id: statistics
     title: Statistics
     summary: Sums, expectations, probability models, estimators, information and Bayesian updates, derived and checked rather than looked up.
+  - id: machine-learning
+    title: Machine-learning mathematics
+    summary: Linear algebra, optimisation, information theory, Bayesian computation, time series, causal inference, ranking, classifiers, trees, neural networks and Transformers, worked on your own numbers and checked by a second route.
   - id: interfaces
     title: Using Minerva
     summary: How to reach the tools, through the chat, photos of equations and the workbench.
@@ -4839,6 +4842,211 @@ capabilities:
           - { name: U, rows: 3, cols: 3, structure: orthogonal }
           - { name: L, entries: [["l_1", "0", "0"], ["0", "l_2", "0"], ["0", "0", "l_3"]] }
         action: identity
+
+  - id: ml-linear-algebra
+    title: Eigen, spectral and singular value decompositions, factorisations and projections
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
+    limits:
+      - "Matrices up to 6 by 6 with exact entries. The PCA divisor and the ridge penalty are the user's choice and are never defaulted."
+    examples:
+      - id: ml-la-svd
+        title: SVD of a 2 by 2 matrix, checked by reconstruction
+        op: linear_algebra
+        request: { "action": "svd", "matrix": [["3", "0"], ["4", "5"]] }
+
+  - id: ml-optimisation
+    title: Convexity, Lagrange multipliers, KKT, duality and descent methods
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Gradient and Hessian, convexity tests, stationary points, Lagrange and KKT conditions, the dual of a quadratic program, and the user's number of gradient-descent or Newton steps.
+    limits:
+      - "Polynomial objectives in a few variables. Start points, step sizes and step counts are the user's."
+    examples:
+      - id: ml-opt-kkt
+        title: KKT point of a quadratic with one inequality
+        op: optimisation
+        request:
+          {
+            "action": "kkt",
+            "objective": "x**2 + y**2",
+            "variables": ["x", "y"],
+            "sense": "min",
+            "inequalities": ["1 - x - y"],
+          }
+
+  - id: ml-information
+    title: Entropy, cross-entropy, KL and mutual information
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Exact entropies, cross-entropy, Kullback-Leibler and Jensen-Shannon divergences, mutual information from a joint table, and the chain-rule relations between them.
+    limits:
+      - "Probabilities must be exact and sum to one. The logarithm base is the user's."
+    examples:
+      - id: ml-info-kl
+        title: KL divergence in bits
+        op: information_theory
+        request:
+          { "action": "kl", "base": "2", "p": ["1/2", "1/4", "1/4"], "q": ["1/3", "1/3", "1/3"] }
+
+  - id: ml-bayes-computation
+    title: EM, variational inference and MCMC steps
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: One or more EM steps for a one-dimensional Gaussian mixture, coordinate-ascent variational updates, Metropolis-Hastings, Gibbs and HMC leapfrog steps, with the monotonicity, detailed-balance and reversibility checks on the given numbers.
+    limits:
+      - "Data, initial values, priors, proposals, step sizes and seeds are the user's. A simulation is labelled as one."
+    examples:
+      - id: ml-bc-em
+        title: One EM step for a two-component mixture
+        op: bayesian_computation
+        request:
+          {
+            "action": "em_gmm1d",
+            "data": ["0", "2"],
+            "weights": ["1/2", "1/2"],
+            "means": ["0", "2"],
+            "variances": ["1", "1"],
+            "steps": 1,
+          }
+
+  - id: ml-time-series
+    title: Autocorrelation, ARMA models, spectral density and the Kalman filter
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Sample autocovariances, causality, invertibility, psi-weights and autocovariances of low-order ARMA models, spectral densities, Yule-Walker, and the Kalman filter with the RTS smoother.
+    limits:
+      - "ARMA orders up to 2; state-space dimensions up to 2 and up to 8 steps. Coefficients, noise variances and the autocovariance divisor are the user's."
+    examples:
+      - id: ml-ts-arma
+        title: ARMA(1,1) autocovariances
+        op: time_series
+        request: { "action": "arma", "ar": ["1/2"], "ma": ["1/3"], "sigma2": "1", "nlags": 3 }
+
+  - id: ml-causal
+    title: Causal graphs, adjustment and treatment-effect estimators
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: d-separation, back-door and front-door criteria, the adjustment formula, ATE, ATT and ATC from potential outcomes, IPW, AIPW, instrumental variables and difference in differences.
+    limits:
+      - "The graph and every identifying assumption are the user's premises; a result holds given them."
+    examples:
+      - id: ml-causal-backdoor
+        title: Back-door check for one confounder
+        op: causal_inference
+        request:
+          {
+            "action": "backdoor",
+            "edges": [["Z", "X"], ["Z", "Y"], ["X", "Y"]],
+            "x": ["X"],
+            "y": ["Y"],
+            "z": ["Z"],
+          }
+
+  - id: ml-ranking
+    title: Ranking metrics, pairwise models, bandits and recommenders
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: DCG and NDCG, AUC as Mann-Whitney, Bradley-Terry by MM updates, Elo, Plackett-Luce, online SGD on pairwise data, LinUCB widths, UCB1, Thompson sampling, off-policy estimators, click models, PageRank, matrix factorisation and greedy top-k with a group cap.
+    limits:
+      - "Every convention (gain, cutoff, identifiability, learning rate, prior, damping, propensities) is the user's."
+    examples:
+      - id: ml-rank-bt
+        title: Bradley-Terry strengths from a win matrix
+        op: ranking
+        request:
+          {
+            "action": "bradley_terry",
+            "wins": [[0, 3, 1], [1, 0, 2], [2, 1, 0]],
+            "identifiability": "reference",
+            "reference_item": 0,
+            "strengths": [1, 1, 1],
+            "steps": 5,
+          }
+
+  - id: ml-classifiers
+    title: Classifiers, trees and neural networks
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Bayes classifier, naive Bayes, LDA and QDA, SVM duals, perceptron, kNN, classification metrics; tree splits, bagging, AdaBoost and gradient boosting with XGBoost gain; forward and backward passes, optimiser steps, initialisation and normalisation.
+    limits:
+      - "Loss matrices, smoothing, margins, k, impurity criteria, regularisation, learning rates and epsilons are the user's."
+    examples:
+      - id: ml-svm-dual
+        title: Hard-margin SVM on four points
+        op: classifier
+        request:
+          {
+            "action": "svm_dual",
+            "margin": "hard",
+            "data": [["1", "1"], ["2", "2"], ["0", "0"], ["-1", "0"]],
+            "labels": ["1", "1", "-1", "-1"],
+          }
+      - id: ml-xgboost-gain
+        title: XGBoost leaf weights and split gain
+        op: tree_ensemble
+        request:
+          {
+            "action": "gradient_boosting",
+            "loss": "squared",
+            "targets": ["3", "5", "8", "10"],
+            "scores": ["4", "4", "4", "4"],
+            "leaves": ["0", "0", "1", "1"],
+            "reg_lambda": "1",
+            "gamma_penalty": "1/2",
+            "split_pair": ["0", "1"],
+          }
+      - id: ml-backprop
+        title: Backpropagation through a two-layer network
+        op: neural_network
+        request:
+          {
+            "action": "forward_backward",
+            "layers":
+              [
+                {
+                  "weights": [["1", "-1"], ["2", "1"]],
+                  "biases": ["0", "1/2"],
+                  "activation": "relu",
+                },
+                { "weights": [["1", "2"]], "biases": ["-1"], "activation": "identity" },
+              ],
+            "x": ["1", "2"],
+            "y": ["1"],
+            "loss": "mse",
+            "mse_scale": "half_sum",
+          }
+
+  - id: ml-transformers
+    title: Transformer attention, counts, training losses and ablation
+    status: available
+    group: machine-learning
+    where: [chat, api]
+    summary: Scaled dot-product attention with masks, positional encodings and RoPE, parameter, FLOP and KV-cache counts, sampling filters, SFT, reward-model, PPO and DPO losses, LoRA, and directional ablation and weight orthogonalisation on supplied vectors.
+    limits:
+      - "Only the user's numbers. Counts are estimates under stated conventions, not measurements."
+    examples:
+      - id: ml-attention
+        title: Causal attention on two tokens
+        op: transformer
+        request:
+          {
+            "action": "attention",
+            "q": [["1", "0"], ["0", "1"]],
+            "k": [["1", "0"], ["0", "1"]],
+            "v": [["1", "2"], ["3", "4"]],
+            "scale_rule": "none",
+            "causal": true,
+          }
 
   - id: cadabra
     title: Cadabra integration

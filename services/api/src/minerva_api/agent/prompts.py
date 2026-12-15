@@ -615,6 +615,60 @@ Recurrences (difference equations) such as P_{m} = p P_{m+1} + q P_{m-1}: call `
    the formula holds; if no closed form is found, say only that, never offer a guessed one.\
 """,
     ),
+    "ml": (
+        """\
+Machine-learning mathematics on the user's own numbers (`linear_algebra`, `optimisation`, `information_theory`):
+   call the tool, then explain from its rows and checks. Never fill in a matrix, data, a function, a start point, a
+   step size, a log base or a convention (PCA divisor, ridge penalty, rank k) the user did not give: ask. Exact
+   reconstructions are proved; mpmath or central-difference agreement is "checked numerically". Iterations stop at
+   the steps the user asked for: never say "converged" beyond them. A refusal is an answer: give its reason.\
+""",
+    ),
+    "bayes_time": (
+        """\
+Bayesian computation and time series (`bayesian_computation`, `time_series`): data, initial values, priors,
+   proposals, step sizes, step counts, seeds, divisors, ARMA coefficients and state-space matrices are the user's;
+   ask for any that is missing. EM monotonicity, detailed balance and leapfrog reversibility are checked on these
+   numbers, not proved in general; a Metropolis or Gibbs simulation is a labelled simulation with its seed. Name the
+   sign convention phi(z) = 1 - phi_1 z - ..., theta(z) = 1 + theta_1 z + ...; report a non-stationary model, never repair it.\
+""",
+    ),
+    "causal": (
+        """\
+Causal inference (`causal_inference`): the graph and every identifying assumption (ignorability, positivity,
+   consistency, exclusion restriction, instrument independence, monotonicity, parallel trends) are the user's premises:
+   pass in `premises` only those the user stated, never add one; a refusal naming a missing premise is a question for
+   the user. Results hold "given" those premises. d-separation is not dependence (that needs faithfulness); a Wald
+   ratio is the complier effect. A violated positivity or a graph with no back-door set is a finding, not an error.\
+""",
+    ),
+    "ranking": (
+        """\
+Ranking and recommenders (`ranking`): every convention (gain and cutoff, identifiability, learning rate and
+   decay, ridge and prior, damping and teleport, Elo scale and K, Beta prior, propensities, clip, click model) is the
+   user's: on convention_missing ask for exactly what it names. Iterative actions run the user's step count; say how
+   many. If the comparison graph is not strongly connected the Bradley-Terry MLE does not exist: say so, give no
+   number. IPS is unbiased only with the true propensities and support; never call a policy better from one estimate.\
+""",
+    ),
+    "ml_models": (
+        """\
+Classifiers, trees and neural networks (`classifier`, `tree_ensemble`, `neural_network`): the loss matrix, Laplace
+   alpha, SVM margin and C, k, metric, tie rules, bins, impurity criterion, log base, boosting loss, lambda, gamma,
+   weights, learning rates, betas, epsilon, mse scale and the ReLU value at 0 are the user's: ask, never default.
+   Naive Bayes independence is the model's premise. A best split is greedy; a training-error bound is not a test
+   error. Gradients are "checked numerically" (central differences).\
+""",
+    ),
+    "transformer": (
+        """\
+Transformers (`transformer`): only the user's numbers; never invent the attention scale rule, RoPE base or
+   pairing, temperature, tie rule, epsilon, KL estimator, tied embeddings, biases, norm, FFN or position encoding:
+   ask. Parameter, FLOP and KV-cache counts are sums of tensor sizes under the stated conventions, estimates of cost
+   and not measurements; scaling-law constants are empirical fits. Ablation and orthogonalisation are linear algebra
+   on the supplied vectors (Arditi et al. 2024); do not describe what they would do to a real model's behaviour.\
+""",
+    ),
     "algebraic": (
         """\
 Algebraic numbers. "The polynomial with integer coefficients whose roots are ...", the degree of a number
@@ -815,6 +869,12 @@ GROUP_ROUTER: dict[str, str] = {
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
     "groups": "finite groups of order <= 720: subgroups, quotients, homomorphisms, orbits and Burnside counts, Sylow subgroups, groups of order n: `group_theory`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`; Galois group of a polynomial (degree <= 5), solvability by radicals, permutations of its roots: `galois_group`.",
+    "ml": "linear algebra, optimisation and information theory on the user's numbers (eigen, SVD, QR, PCA, least squares, KKT, gradient descent, entropy, KL): `linear_algebra`, `optimisation`, `information_theory`.",
+    "bayes_time": "EM, ELBO, CAVI, Metropolis-Hastings, Gibbs, HMC: `bayesian_computation`; ACF, ARMA, spectral density, Kalman filter and RTS smoother: `time_series`.",
+    "causal": "causal graphs (d-separation, back-door, front-door), adjustment, ATE, IPW/AIPW, instruments, difference in differences: `causal_inference`.",
+    "ranking": "ranking metrics, Bradley-Terry, Elo, Plackett-Luce, online SGD, LinUCB, bandits, off-policy, click models, PageRank, matrix factorisation: `ranking`.",
+    "ml_models": "Bayes classifier, naive Bayes, LDA/QDA, SVM, perceptron, kNN, metrics: `classifier`; splits, bagging, AdaBoost, gradient boosting/XGBoost: `tree_ensemble`; backprop, optimisers, initialisation, normalisation: `neural_network`.",
+    "transformer": "attention, positional encodings and RoPE, parameter/FLOP counts, sampling, SFT/DPO/PPO losses, LoRA, KV cache, ablation: `transformer`.",
     "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
 }
 
@@ -840,6 +900,12 @@ GROUP_SUMMARY: dict[str, str] = {
     "relativity": "collinear Lorentz boosts and equal-time distances",
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers, Galois groups of polynomials",
+    "ml": "linear algebra, optimisation, information theory on explicit numbers",
+    "bayes_time": "EM, variational inference, MCMC, time series and Kalman filtering",
+    "causal": "causal graphs, adjustment and treatment-effect estimators",
+    "ranking": "ranking metrics, pairwise models, bandits, off-policy, recommenders",
+    "ml_models": "classifiers, decision trees and ensembles, neural networks",
+    "transformer": "Transformer attention, counts, training losses, decoding, ablation",
     "limit": "limits, Riemann sums",
     "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
     "curves": "descent time, arc length, isochrony on a proposed curve",
@@ -883,6 +949,12 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial", "galois_group"),
     "groups": ("group_theory",),
+    "ml": ("linear_algebra", "optimisation", "information_theory"),
+    "bayes_time": ("bayesian_computation", "time_series"),
+    "causal": ("causal_inference",),
+    "ranking": ("ranking",),
+    "ml_models": ("classifier", "tree_ensemble", "neural_network"),
+    "transformer": ("transformer",),
     "complex": ("complex_plane",),
     "plot": ("plot",),
     "relativity": ("spacetime_kinematics",),
@@ -922,6 +994,12 @@ GROUP_KEYWORDS: dict[str, str] = {
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed fields?|radical (?:tower|formula)s?|lagrange resolvents?|intermediate fields?|subfields?|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
     "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b",
+    "ml": "eigen(?:value|vector|decomposition)s?|\\bsvd\\b|singular values?|\\bqr (?:decomposition|factori[sz]ation)|cholesky|\\blu decomposition|\\bpca\\b|principal components?|pseudo-?inverse|woodbury|sherman[- ]morrison|projection matrix|column space|null ?space|spectral decomposition|positive (?:semi-?)?definite|eckart|\\bhessian\\b|stationary points?|lagrange multipliers?|\\bkkt\\b|karush|\\bslater\\b|dual(?:ity| problem)|gradient descent|newton'?s? (?:method|step|iteration)|quadratic program|cross[- ]entropy|\\bkl\\b|kullback|relative entropy|jensen[- ]shannon|mutual information|\\bconvex(?:ity)?\\b",
+    "bayes_time": "\\bem (?:algorithm|step|update)s?\\b|expectation[- ]maximi[sz]ation|gaussian mixture|\\bgmm\\b|\\belbo\\b|evidence lower bound|variational (?:inference|bayes)|mean[- ]field|\\bcavi\\b|metropolis|detailed balance|gibbs sampl|\\bmcmc\\b|hamiltonian monte carlo|\\bhmc\\b|leapfrog|autocorrelation|autocovariance|\\bacf\\b|\\barma\\b|\\barima\\b|\\bar\\(\\d\\)|\\bma\\(\\d\\)|autoregressive|yule[- ]walker|spectral density|kalman|rauch[- ]tung|\\brts smoother|state[- ]space model|time series",
+    "causal": "causal (?:effect|graph|inference|diagram|dag)|d-?separat|back-?door|front-?door|\\bdo\\(|do-?calculus|confound|collider|average treatment effect|\\b(?:ate|att|atc)\\b|propensity|inverse[- ]probability weight|\\bipw\\b|\\baipw\\b|doubly robust|instrumental variable|\\blate\\b|complier|difference[- ]in[- ]differences?|parallel trends|potential outcomes?|ignorability|unconfoundedness|adjustment (?:set|formula)|g-formula|simpson'?s paradox",
+    "ranking": "\\bn?dcg\\b|discounted cumulative gain|expected reciprocal rank|mean average precision|reciprocal rank|mann[- ]whitney|bradley[- ]terry|paired comparisons?|pairwise preference|zermelo|\\belo\\b|plackett[- ]luce|listwise|lin ?ucb|\\bucb1?\\b|upper confidence bound|thompson sampling|bandits?|off[- ]policy|\\bips\\b|\\bsnips\\b|click models?|position[- ]based model|cascade model|pagerank|matrix factori[sz]ation|alternating least squares|\\bbpr\\b|personali[sz]ed ranking|ranknet|lambdarank|learning to rank|recommender|project-rank",
+    "ml_models": "naive bayes|laplace smoothing|\\b(?:lda|qda)\\b|discriminant analysis|fisher'?s? (?:linear )?discriminant|\\bsvm\\b|support vector|hinge loss|perceptron|novikoff|nearest neighbou?rs?|\\bk-?nn\\b|confusion matrix|f1 score|\\broc\\b|brier|calibration curve|decision tree|\\bcart\\b|\\bgini\\b|information gain|bagging|out[- ]of[- ]bag|random forest|adaboost|gradient boosting|xgboost|backprop|neural net|xavier|glorot|kaiming|he init|\\badam\\b|rmsprop|nesterov|batch ?norm|layer ?norm",
+    "transformer": "transformers?\\b|self-?attention|attention (?:weights|scores|heads?)|multi-?head|causal mask|positional (?:encoding|embedding)|\\brope\\b|rotary|kv[- ]cache|rmsnorm|pre-?ln|post-?ln|top-?[kp] sampling|nucleus sampling|perplexity|\\bdpo\\b|preference optimi[sz]ation|\\bppo\\b|\\bgae\\b|\\blora\\b|low-?rank adapt|abliterat|directional ablation|activation patching|weight orthogonali[sz]ation|\\bsft\\b|\\brlhf\\b",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 

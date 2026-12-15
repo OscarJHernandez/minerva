@@ -5818,6 +5818,308 @@ Whether a stated equation between matrix expressions holds, such as the Woodbury
 - Assumes: L is symmetric (from the entries).
 - Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof.
 
+## Machine-learning mathematics
+
+Linear algebra, optimisation, information theory, Bayesian computation, time series, causal inference, ranking, classifiers, trees, neural networks and Transformers, worked on your own numbers and checked by a second route.
+
+### Eigen, spectral and singular value decompositions, factorisations and projections
+
+*Available in:* chat, HTTP API.
+
+Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.
+
+**Limits**
+
+- Matrices up to 6 by 6 with exact entries. The PCA divisor and the ridge penalty are the user's choice and are never defaulted.
+
+#### SVD of a 2 by 2 matrix, checked by reconstruction
+
+- **Tool arguments:** `{"action": "svd", "matrix": [["3", "0"], ["4", "5"]]}`
+- **Status:** `ok`
+- **Singular values (descending):** $\left[\begin{matrix}3 \sqrt{5} & \sqrt{5}\end{matrix}\right]$
+- **U (left singular vectors, thin):** $\left[\begin{matrix}\frac{\sqrt{10}}{10} & - \frac{3 \sqrt{10}}{10}\\\frac{3 \sqrt{10}}{10} & \frac{\sqrt{10}}{10}\end{matrix}\right]$
+- **V (right singular vectors, thin):** $\left[\begin{matrix}\frac{\sqrt{2}}{2} & - \frac{\sqrt{2}}{2}\\\frac{\sqrt{2}}{2} & \frac{\sqrt{2}}{2}\end{matrix}\right]$
+- **Rank:** $2$
+- **Pseudoinverse A^+ = V Sigma^{-1} U^T:** $\left[\begin{matrix}\frac{1}{3} & 0\\- \frac{4}{15} & \frac{1}{5}\end{matrix}\right]$
+- **Condition number sigma_max / sigma_min (2-norm):** $3$
+- **Check:** U Sigma V^T = A exactly
+- **Check:** U^T U = I and V^T V = I exactly
+- **Check:** Singular values agree with an independent mpmath SVD at 60 digits
+- **Check:** Moore-Penrose conditions A A^+ A = A and A^+ A A^+ = A^+, symmetric A A^+ and A^+ A
+
+### Convexity, Lagrange multipliers, KKT, duality and descent methods
+
+*Available in:* chat, HTTP API.
+
+Gradient and Hessian, convexity tests, stationary points, Lagrange and KKT conditions, the dual of a quadratic program, and the user's number of gradient-descent or Newton steps.
+
+**Limits**
+
+- Polynomial objectives in a few variables. Start points, step sizes and step counts are the user's.
+
+#### KKT point of a quadratic with one inequality
+
+- **Tool arguments:** `{"action": "kkt", "inequalities": ["1 - x - y"], "objective": "x**2 + y**2", "sense": "min", "variables": ["x", "y"]}`
+- **Status:** `ok`
+- **Candidate 1: x:** $\left[\begin{matrix}\frac{1}{2}\\\frac{1}{2}\end{matrix}\right]$
+- **Candidate 1: mu (inequality multipliers) (active set g_1):** $\left[\begin{matrix}1\end{matrix}\right]$
+- **Candidate 1: f(x):** $\frac{1}{2}$
+- **Candidate 1: g(x) (each <= 0):** $\left[\begin{matrix}0\end{matrix}\right]$
+- **Check:** Each candidate satisfies stationarity, primal feasibility, dual feasibility and complementary slackness exactly
+- **Check:** Independent recomputation at 100 digits: the Lagrangian's central-difference gradient vanishes and every constraint is satisfied (checked numerically)
+- Convention: f is minimised; stationarity is grad f + sum lambda_i grad h_i + sum mu_j grad g_j = 0 with h_i = 0, g_j <= 0, mu_j >= 0, mu_j g_j = 0.
+- Candidate 1: LICQ holds (the gradients of the active constraints are independent). Second-order sufficient condition holds: the Lagrangian Hessian is positive definite on the tangent space, a strict local minimum of f.
+- 2 active set(s) were tried; 1 candidate(s) are feasible with nonnegative multipliers, 1 solution(s) of the active-set equations were rejected for a wrong sign or an undefined value.
+- The problem is convex (constant positive semidefinite Hessians, affine equalities), so every candidate listed is a global minimiser of the function minimised, and all of them have the same f.
+
+### Entropy, cross-entropy, KL and mutual information
+
+*Available in:* chat, HTTP API.
+
+Exact entropies, cross-entropy, Kullback-Leibler and Jensen-Shannon divergences, mutual information from a joint table, and the chain-rule relations between them.
+
+**Limits**
+
+- Probabilities must be exact and sum to one. The logarithm base is the user's.
+
+#### KL divergence in bits
+
+- **Tool arguments:** `{"action": "kl", "base": "2", "p": ["1/2", "1/4", "1/4"], "q": ["1/3", "1/3", "1/3"]}`
+- **Status:** `ok`
+- **KL(p || q) in base 2:** $- \frac{3}{2} + \frac{\log{\left(3 \right)}}{\log{\left(2 \right)}}$
+- **KL as a decimal:** $0.0849625007211561814537389439478$
+- **KL(q || p), the other direction:** $- \frac{\log{\left(3 \right)}}{\log{\left(2 \right)}} + \frac{5}{3}$
+- **Check:** Independent mpmath summation of sum p log(p/q) at 60 digits agrees
+- **Check:** Gibbs' inequality KL >= 0, with equality exactly when p = q (checked numerically)
+- **Check:** Pinsker's inequality KL (in nats) >= half of the squared L1 distance holds (checked numerically)
+- **Check:** KL(p || q) = H(p, q) - H(p) (exactly)
+- **Check:** The reverse divergence KL(q || p) agrees with an independent mpmath sum at 60 digits
+- KL is not symmetric and is not a distance.
+
+### EM, variational inference and MCMC steps
+
+*Available in:* chat, HTTP API.
+
+One or more EM steps for a one-dimensional Gaussian mixture, coordinate-ascent variational updates, Metropolis-Hastings, Gibbs and HMC leapfrog steps, with the monotonicity, detailed-balance and reversibility checks on the given numbers.
+
+**Limits**
+
+- Data, initial values, priors, proposals, step sizes and seeds are the user's. A simulation is labelled as one.
+
+#### One EM step for a two-component mixture
+
+- **Tool arguments:** `{"action": "em_gmm1d", "data": ["0", "2"], "means": ["0", "2"], "steps": 1, "variances": ["1", "1"], "weights": ["1/2", "1/2"]}`
+- **Status:** `ok`
+- **Start: weights:** $\left(0.5,\ 0.5\right)$
+- **Start: means:** $\left(0.0,\ 2.0\right)$
+- **Start: variances:** $\left(1.0,\ 1.0\right)$
+- **Start: log-likelihood:** $-2.97031540544329110950767010301$
+- **Step 1: responsibilities r_ik (rows: points, columns: components):** $\begin{bmatrix} 0.880797077977882444059729141302 & 0.119202922022117555940270858698 \\ 0.119202922022117555940270858698 & 0.880797077977882444059729141302 \end{bmatrix}$
+- **Step 1: weights:** $\left(0.5,\ 0.5\right)$
+- **Step 1: means:** $\left(0.238405844044235111880541717395,\ 1.7615941559557648881194582826\right)$
+- **Step 1: variances:** $\left(0.419974341614026069394496739042,\ 0.419974341614026069394496739042\right)$
+- **Step 1: log-likelihood:** $-2.43944115451009747708721177798$
+- **Check:** The log-likelihood does not decrease at any step (EM monotonicity)
+- **Check:** Each M-step is a stationary point of the expected complete-data log-likelihood (central differences at 60 digits)
+- **Check:** The expected complete-data log-likelihood increases at every M-step
+- **Check:** After each E-step, Q + entropy of the responsibilities equals the log-likelihood (the ELBO is tight)
+- **Check:** An independent float64 iteration with scipy (log-sum-exp) agrees at every step
+- Gaussian mixture p(x) = sum_k w_k N(x; mu_k, v_k) with v_k the variance; EM finds a stationary point of the likelihood from the given start, not necessarily the global maximum.
+- Values are computed at 60 digits and shown to 30.
+
+### Autocorrelation, ARMA models, spectral density and the Kalman filter
+
+*Available in:* chat, HTTP API.
+
+Sample autocovariances, causality, invertibility, psi-weights and autocovariances of low-order ARMA models, spectral densities, Yule-Walker, and the Kalman filter with the RTS smoother.
+
+**Limits**
+
+- ARMA orders up to 2; state-space dimensions up to 2 and up to 8 steps. Coefficients, noise variances and the autocovariance divisor are the user's.
+
+#### ARMA(1,1) autocovariances
+
+- **Tool arguments:** `{"action": "arma", "ar": ["1/2"], "ma": ["1/3"], "nlags": 3, "sigma2": "1"}`
+- **Status:** `ok`
+- **phi(z):** $1 - \frac{z}{2}$
+- **theta(z):** $\frac{z}{3} + 1$
+- **psi-weights psi_0, psi_1, ...:** $\left[\begin{matrix}1 & \frac{5}{6} & \frac{5}{12} & \frac{5}{24} & \frac{5}{48} & \frac{5}{96} & \frac{5}{192}\end{matrix}\right]$
+- **Autocovariances gamma(0..h):** $\left[\begin{matrix}\frac{52}{27} & \frac{35}{27} & \frac{35}{54} & \frac{35}{108}\end{matrix}\right]$
+- **Autocorrelations rho(0..h):** $\left[\begin{matrix}1 & \frac{35}{52} & \frac{35}{104} & \frac{35}{208}\end{matrix}\right]$
+- **Smallest AR root modulus (60-digit numerical value):** $2.0$
+- **Check:** Autocovariances equal sigma^2 sum psi_j psi_(j+h), summed at 60 digits (mpmath)
+- **Check:** Exact stationarity (Jury conditions) agrees with the numerical AR roots at 60 digits
+- **Check:** Exact invertibility agrees with the numerical MA roots at 60 digits
+- **Check:** gamma(0) = sigma^2 (1 + psi_1^2 + ...) is positive and |gamma(h)| <= gamma(0)
+- **Check:** The Toeplitz matrix of gamma(0..h) is positive definite (leading minors)
+- Convention: phi(B) X_t = theta(B) Z_t with phi(z) = 1 - phi_1 z - phi_2 z^2 and theta(z) = 1 + theta_1 z + theta_2 z^2; Z_t is white noise with variance sigma^2.
+- Causal (stationary): every root of phi(z) is outside the unit circle.
+- Invertible: every root of theta(z) is outside the unit circle.
+
+### Causal graphs, adjustment and treatment-effect estimators
+
+*Available in:* chat, HTTP API.
+
+d-separation, back-door and front-door criteria, the adjustment formula, ATE, ATT and ATC from potential outcomes, IPW, AIPW, instrumental variables and difference in differences.
+
+**Limits**
+
+- The graph and every identifying assumption are the user's premises; a result holds given them.
+
+#### Back-door check for one confounder
+
+- **Tool arguments:** `{"action": "backdoor", "edges": [["Z", "X"], ["Z", "Y"], ["X", "Y"]], "x": ["X"], "y": ["Y"], "z": ["Z"]}`
+- **Status:** `ok`
+- **Back-door paths from X to Y:** $1$
+- **Your set satisfies the back-door criterion (holds given the graph is the causal graph):** $Z = \{\mathrm{Z}\}$
+- **Minimal adjustment set:** $\{\mathrm{Z}\}$
+- **Valid adjustment sets in all (among observed non-descendants of X):** $1$
+- **Check:** Path-based criterion agrees with d-separation after deleting X's outgoing edges, for every candidate set (2 sets)
+- **Check:** The user's set gets the same verdict from the graph-surgery test
+- **Check:** Every listed minimal set is valid and no proper subset of it is valid
+- holds given the graph is the causal graph and the distribution factorises over it (your premise; Minerva does not check it)
+- Adjusting for a valid set identifies P(y | do(x)) only given positivity of every stratum of the set.
+
+### Ranking metrics, pairwise models, bandits and recommenders
+
+*Available in:* chat, HTTP API.
+
+DCG and NDCG, AUC as Mann-Whitney, Bradley-Terry by MM updates, Elo, Plackett-Luce, online SGD on pairwise data, LinUCB widths, UCB1, Thompson sampling, off-policy estimators, click models, PageRank, matrix factorisation and greedy top-k with a group cap.
+
+**Limits**
+
+- Every convention (gain, cutoff, identifiability, learning rate, prior, damping, propensities) is the user's.
+
+#### Bradley-Terry strengths from a win matrix
+
+- **Tool arguments:** `{"action": "bradley_terry", "identifiability": "reference", "reference_item": 0, "steps": 5, "strengths": [1, 1, 1], "wins": [[0, 3, 1], [1, 0, 2], [2, 1, 0]]}`
+- **Status:** `ok`
+- **Log-likelihood at the starting strengths:** $- 10 \log{\left(2 \right)}$
+- **Log-likelihood at the starting strengths (decimal):** $-6.93147180559945309417232121458$
+- **Gradient d loglik / d ln p_i at the start:** $\left[\begin{matrix}\frac{1}{2}\\- \frac{1}{2}\\0\end{matrix}\right]$
+- **MM step 1: strengths (decimal):** $\left[\begin{matrix}1.0\\0.75\\0.875\end{matrix}\right]$
+- **MM step 1: log-likelihood (decimal):** $-6.84445297258282623347853973178$
+- **MM step 2: strengths (decimal):** $\left[\begin{matrix}1.0\\0.705319148936170212765957446809\\0.845663265306122448979591836735\end{matrix}\right]$
+- **MM step 2: log-likelihood (decimal):** $-6.84040761133856922999304340548$
+- **MM step 3: strengths (decimal):** $\left[\begin{matrix}1.0\\0.695881526469722079078526490209\\0.836667119988095452924427874899\end{matrix}\right]$
+- **MM step 3: log-likelihood (decimal):** $-6.84017940183624155173821418357$
+- **MM step 4: strengths (decimal):** $\left[\begin{matrix}1.0\\0.693677597868428439797676016858\\0.833780514218537823962990793436\end{matrix}\right]$
+- **MM step 4: log-likelihood (decimal):** $-6.8401622712220144437872918767$
+- **MM step 5: strengths (decimal):** $\left[\begin{matrix}1.0\\0.693117195459283116005622817777\\0.832849154989006342805272470036\end{matrix}\right]$
+- **MM step 5: log-likelihood (decimal):** $-6.84016071843071271698689092423$
+- **MLE strengths by Newton's method (decimal):** $\left[\begin{matrix}1.0\\0.692900519191144827884930064405\\0.832406462727882013579994192015\end{matrix}\right]$
+- **Log-likelihood at the MLE (decimal):** $-6.84016054820026244581617384685$
+- **Check:** Strong connectivity agrees with Ford's partition condition checked over every split
+- **Check:** The gradient agrees with central differences of the log-likelihood
+- **Check:** The log-likelihood agrees with an mpmath recomputation
+- **Check:** The log-likelihood never decreases along the MM iterations
+- **Check:** The first MM steps agree with exact rational arithmetic
+- **Check:** The gradient at the MLE is zero by central differences of the log-likelihood
+- **Check:** The gradient formula is zero at the MLE
+- **Check:** The MLE is a fixed point of the MM update (the two algorithms agree)
+- Bradley-Terry: P(i beats j) = p_i / (p_i + p_j). The scale of p is not identified, so every strength below is normalised by your convention.
+- Ford's condition holds (the win graph is strongly connected), so the MLE exists and is unique up to scale.
+
+### Classifiers, trees and neural networks
+
+*Available in:* chat, HTTP API.
+
+Bayes classifier, naive Bayes, LDA and QDA, SVM duals, perceptron, kNN, classification metrics; tree splits, bagging, AdaBoost and gradient boosting with XGBoost gain; forward and backward passes, optimiser steps, initialisation and normalisation.
+
+**Limits**
+
+- Loss matrices, smoothing, margins, k, impurity criteria, regularisation, learning rates and epsilons are the user's.
+
+#### Hard-margin SVM on four points
+
+- **Tool arguments:** `{"action": "svm_dual", "data": [["1", "1"], ["2", "2"], ["0", "0"], ["-1", "0"]], "labels": ["1", "1", "-1", "-1"], "margin": "hard"}`
+- **Status:** `ok`
+- **Dual coefficients alpha:** $\left[\begin{matrix}1\\0\\1\\0\end{matrix}\right]$
+- **Weight vector w = sum alpha_i y_i x_i:** $\left[\begin{matrix}1\\1\end{matrix}\right]$
+- **Bias b:** $-1$
+- **Geometric margin 1 / ||w|| (distance from the boundary to the margin; full width is twice this):** $\frac{\sqrt{2}}{2}$
+- **Support vectors (row indices with alpha > 0):** $\{0, 2\}$
+- **Slack xi_i = max(0, 1 - y_i f(x_i)):** $\left[\begin{matrix}0\\0\\0\\0\end{matrix}\right]$
+- **Dual objective sum alpha - (1/2) alpha^T Q alpha:** $1$
+- **Primal objective ||w||^2 / 2:** $1$
+- **Check:** Every KKT condition holds exactly (feasibility, stationarity of b, complementary slackness)
+- **Check:** Primal objective equals dual objective exactly (zero duality gap)
+- **Check:** The primal margin constraints y_i (w.x_i + b) >= 1 - xi_i hold
+- **Check:** An independent SLSQP solve of the primal agrees with w, b and the objective to 1e-6 (objective 1e-8)
+- Given the stated points and labels; hard margin needs the classes to be linearly separable.
+
+#### XGBoost leaf weights and split gain
+
+- **Tool arguments:** `{"action": "gradient_boosting", "gamma_penalty": "1/2", "leaves": ["0", "0", "1", "1"], "loss": "squared", "reg_lambda": "1", "scores": ["4", "4", "4", "4"], "split_pair": ["0", "1"], "targets": ["3", "5", "8", "10"]}`
+- **Status:** `ok`
+- **Gradient g_i = dL/dF at the current scores:** $\left[\begin{matrix}1\\-1\\-4\\-6\end{matrix}\right]$
+- **Hessian h_i = d^2 L / dF^2:** $\left[\begin{matrix}1\\1\\1\\1\end{matrix}\right]$
+- **Pseudo-residuals r_i = -g_i:** $\left[\begin{matrix}-1\\1\\4\\6\end{matrix}\right]$
+- **Leaf 0: G = sum g, H = sum h:** $0,\ 2$
+- **Leaf 0: value -G / H (a Newton step; the mean residual for squared loss):** $0$
+- **Leaf 1: G = sum g, H = sum h:** $-10,\ 2$
+- **Leaf 1: value -G / H (a Newton step; the mean residual for squared loss):** $5$
+- **Leaf 0: XGBoost weight w* = -G / (H + lambda):** $0$
+- **Leaf 1: XGBoost weight w* = -G / (H + lambda):** $\frac{10}{3}$
+- **Second-order objective value of this tree (with gamma per leaf):** $- \frac{47}{3}$
+- **Gain of splitting into leaves 0 and 1: (1/2)[G_L^2/(H_L+lambda) + G_R^2/(H_R+lambda) - (G_L+G_R)^2/(H_L+H_R+lambda)] - gamma:** $\frac{37}{6}$
+- **Check:** Leaf 0: the true loss has zero derivative at the leaf value (exact)
+- **Check:** Leaf 1: the true loss has zero derivative at the leaf value (exact)
+- **Check:** Every gradient equals a central difference of the loss at 60 digits
+- **Check:** Every Hessian equals a second difference of the loss at 60 digits
+- **Check:** Leaf 0: the second-order objective G w + (H + lambda) w^2 / 2 has zero derivative at w* (exact)
+- **Check:** Leaf 0: w* is a strict minimum (objective larger at w* +/- 1e-6)
+- **Check:** Leaf 1: the second-order objective G w + (H + lambda) w^2 / 2 has zero derivative at w* (exact)
+- **Check:** Leaf 1: w* is a strict minimum (objective larger at w* +/- 1e-6)
+- **Check:** Gain equals the objective before minus after, each minimised directly (exact)
+- Loss is 1/2 (y - F)^2 for squared (so h = 1).
+- Objective sum_j [-G_j^2 / (2 (H_j + lambda))] + gamma T for the leaves shown.
+- Gain > 0 means the split lowers the regularised objective; the user's gamma is the price of the extra leaf.
+
+#### Backpropagation through a two-layer network
+
+- **Tool arguments:** `{"action": "forward_backward", "layers": [{"activation": "relu", "biases": ["0", "1/2"], "weights": [["1", "-1"], ["2", "1"]]}, {"activation": "identity", "biases": ["-1"], "weights": [["1", "2"]]}], "loss": "mse", "mse_scale": "half_sum", "x": ["1", "2"], "y": ["1"]}`
+- **Status:** `ok`
+- **Layer 1: pre-activation z:** $\left[\begin{matrix}-1\\\frac{9}{2}\end{matrix}\right]$
+- **Layer 1: output a = relu(z):** $\left[\begin{matrix}0\\\frac{9}{2}\end{matrix}\right]$
+- **Layer 2: pre-activation z:** $\left[\begin{matrix}8\end{matrix}\right]$
+- **Layer 2: output a = identity(z):** $\left[\begin{matrix}8\end{matrix}\right]$
+- **Loss:** $\frac{49}{2}$
+- **dL/dW1:** $\left[\begin{matrix}0 & 0\\14 & 28\end{matrix}\right]$
+- **dL/db1:** $\left[\begin{matrix}0\\14\end{matrix}\right]$
+- **dL/dW2:** $\left[\begin{matrix}0 & \frac{63}{2}\end{matrix}\right]$
+- **dL/db2:** $\left[\begin{matrix}7\end{matrix}\right]$
+- **Check:** The loss recomputed by an mpmath forward pass at 60 digits agrees
+- **Check:** Every gradient equals a central difference of the loss at 60 digits
+- **Check:** Every gradient has the shape of its parameter
+- One example; the loss is 1/2 sum (a - y)^2.
+
+### Transformer attention, counts, training losses and ablation
+
+*Available in:* chat, HTTP API.
+
+Scaled dot-product attention with masks, positional encodings and RoPE, parameter, FLOP and KV-cache counts, sampling filters, SFT, reward-model, PPO and DPO losses, LoRA, and directional ablation and weight orthogonalisation on supplied vectors.
+
+**Limits**
+
+- Only the user's numbers. Counts are estimates under stated conventions, not measurements.
+
+#### Causal attention on two tokens
+
+- **Tool arguments:** `{"action": "attention", "causal": true, "k": [["1", "0"], ["0", "1"]], "q": [["1", "0"], ["0", "1"]], "scale_rule": "none", "v": [["1", "2"], ["3", "4"]]}`
+- **Status:** `ok`
+- **Scale applied to q . k:** $1$
+- **Scaled scores (masked entries are -infinity):** $\left[\begin{matrix}1 & -\infty\\0 & 1\end{matrix}\right]$
+- **Softmax weights (exact):** $\left[\begin{matrix}1 & 0\\\frac{1}{1 + \mathrm{e}} & \frac{\mathrm{e}}{1 + \mathrm{e}}\end{matrix}\right]$
+- **Softmax weights (30 digits):** $\left[\begin{matrix}1.0 & 0\\0.268941421369995120748840758178 & 0.731058578630004879251159241822\end{matrix}\right]$
+- **Output = weights V (exact):** $\left[\begin{matrix}1 & 2\\\frac{1}{1 + \mathrm{e}} + \frac{3 \mathrm{e}}{1 + \mathrm{e}} & \frac{2}{1 + \mathrm{e}} + \frac{4 \mathrm{e}}{1 + \mathrm{e}}\end{matrix}\right]$
+- **Output (30 digits):** $\left[\begin{matrix}1.0 & 2.0\\2.46211715726000975850231848364 & 3.46211715726000975850231848364\end{matrix}\right]$
+- **Check:** Every weight row sums to 1 exactly
+- **Check:** Masked entries are exactly 0
+- **Check:** Weights and output agree with an independent mpmath recomputation at 60 digits
+- Rows are positions (queries), columns are the positions attended to; softmax is taken along each row.
+- A causal mask is applied.
+
 ## Using Minerva
 
 How to reach the tools, through the chat, photos of equations and the workbench.
