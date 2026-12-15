@@ -1,0 +1,120 @@
+- id: groups.lagrange
+  title: "Lagrange's theorem: the order of a subgroup divides the order of the group"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G and a subgroup H."
+  statement_latex: '\lvert G\rvert=[G:H]\,\lvert H\rvert,\qquad \text{so } \lvert H\rvert \text{ divides } \lvert G\rvert \text{ and the order of every element divides } \lvert G\rvert'
+  notes: "The left cosets of H partition G into [G:H] blocks of size |H|. It gives no converse: A_4 has order 12 and no subgroup of order 6."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§3.2, Theorem 8 and Corollary 9"}
+  keywords: [lagrange, subgroup order, index, coset, divides the order, order of an element, finite group, A4 no subgroup of order 6]
+- id: groups.orbit_stabiliser
+  title: "Orbit-stabiliser theorem"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G acting on a set A; a in A."
+  statement_latex: '\lvert G\cdot a\rvert=[G:G_a],\qquad \lvert G\rvert=\lvert G\cdot a\rvert\,\lvert G_a\rvert'
+  notes: "The orbit of a is in bijection with the left cosets of its stabiliser G_a. Every orbit size divides the group order."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.1 (orbits and stabilisers of an action)"}
+  keywords: [orbit stabiliser, orbit size, stabilizer, group action, transitive, index of the stabiliser, conjugation action]
+- id: groups.burnside
+  title: "Burnside's lemma: the number of orbits is the average number of fixed points"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G acting on a finite set X; Fix(g) is the set of points fixed by g."
+  statement_latex: '\#\{\text{orbits of } G \text{ on } X\}=\frac{1}{\lvert G\rvert}\sum_{g\in G}\lvert \operatorname{Fix}(g)\rvert'
+  notes: "Counting colourings up to a symmetry group: with k colours a permutation g with c cycles on the points fixes k^c colourings. For the faces of a cube and k = 2 this gives 10, and for six-bead necklaces under the dihedral group of the hexagon it gives 13."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.3, exercises on counting orbits"}
+  keywords: [burnside, counting orbits, necklace, colourings, fixed points, cauchy frobenius, polya, cube colouring, bracelets]
+- id: groups.class_equation
+  title: "The class equation"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G with centre Z(G) and conjugacy class representatives g_1, ..., g_r outside the centre."
+  statement_latex: '\lvert G\rvert=\lvert Z(G)\rvert+\sum_{i=1}^{r}[G:C_G(g_i)]'
+  notes: "Conjugacy classes are orbits of the conjugation action, so each class size is the index of a centraliser. A group of prime-power order therefore has a nontrivial centre."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.3, Theorem 7"}
+  keywords: [class equation, conjugacy class, centre, centraliser, conjugation, p-group nontrivial center]
+- id: groups.first_isomorphism
+  title: "First isomorphism theorem"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Group homomorphism phi from G to H."
+  statement_latex: 'G/\ker\varphi\;\cong\;\varphi(G)'
+  notes: "The kernel is a normal subgroup, the cosets of the kernel correspond one to one to the elements of the image, and the map g ker to phi(g) is an isomorphism. A map such as x to x mod 4 from Z_6 is not a homomorphism, because 4 does not divide 6."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§3.3, Theorem 16"}
+  keywords: [first isomorphism theorem, kernel, image, quotient group, homomorphism, factor group, sign map]
+- id: groups.normal_quotient
+  title: "Normal subgroups and quotient groups"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Subgroup N of a group G."
+  statement_latex: 'N\trianglelefteq G\iff gNg^{-1}=N\ \text{for all } g\in G\iff gN=Ng\ \text{for all } g;\quad G/N=\{gN\} \text{ with } (aN)(bN)=abN'
+  notes: "The product of cosets is well defined exactly when left and right cosets agree. A subgroup of index 2 is always normal. To show a subgroup is not normal, one conjugate g h g^-1 outside it is a witness."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§3.1, Theorem 1 and Proposition 4 (normality criteria)"}
+  keywords: [normal subgroup, quotient group, factor group, coset, conjugate, index 2, simple group, witness]
+- id: groups.cayley
+  title: "Cayley's theorem"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G of order n."
+  statement_latex: 'G\hookrightarrow S_{n}\ \text{by}\ g\mapsto\bigl(x\mapsto gx\bigr)'
+  notes: "Left multiplication permutes the elements of G, and distinct elements give distinct permutations. Every finite group is therefore a group of permutations, which is how this tool represents each group it is given."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.2, Theorem 3"}
+  keywords: [cayley theorem, regular representation, permutation representation, embedding into symmetric group]
+- id: groups.sylow
+  title: "Sylow theorems"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Finite group G with |G| = p^a m and p not dividing m."
+  statement_latex: '\text{a Sylow } p\text{-subgroup of order } p^{a}\text{ exists;}\quad n_p\equiv 1 \pmod p,\quad n_p\mid m;\quad \text{all are conjugate}'
+  notes: "The number n_p of Sylow p-subgroups equals the index of the normaliser of one of them. If n_p = 1 the Sylow p-subgroup is normal. In S_4 the counts are n_2 = 3 and n_3 = 4."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.5, Theorem 18"}
+  keywords: [sylow, sylow subgroup, number of sylow subgroups, n_p, p-subgroup, normaliser, conjugate, existence]
+- id: groups.order_pq
+  title: "Groups of order pq"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Primes p < q and a group G of order pq."
+  statement_latex: '\lvert G\rvert=pq,\ p\nmid (q-1)\ \Longrightarrow\ G\cong C_{pq};\qquad p\mid (q-1)\ \Longrightarrow\ G\cong C_{pq}\ \text{or a nonabelian group } C_q\rtimes C_p'
+  notes: "Sylow's theorem gives n_q = 1, so C_q is normal. When p does not divide q - 1 the other Sylow subgroup is normal as well and the group is cyclic: every group of order 15 is cyclic. Order 6 and order 21 have one nonabelian group each."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.5, groups of order pq"}
+  keywords: [groups of order pq, order 15 cyclic, order 6, order 21, semidirect product, sylow, classification of small groups]
+- id: groups.order_8
+  title: "Groups of order 8"
+  kind: theorem
+  chapter: math.methods
+  section: group
+  verification: stated
+  applies_to: ["group:finite"]
+  validity: "Group G of order 8."
+  statement_latex: 'G\cong C_8,\ C_4\times C_2,\ C_2^{3},\ D_{4}\ (\text{order } 8),\ \text{or } Q_8'
+  notes: "There are exactly five groups of order 8 up to isomorphism: three abelian and two nonabelian. The two nonabelian ones are told apart by their elements of order 2: the dihedral group has five, the quaternion group has one. Counts of groups of each order come from the OEIS sequence A000001."
+  reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§2.5 and §5.5, groups of order 8"}
+  keywords: [groups of order 8, classification, quaternion group, dihedral group, small groups, A000001]

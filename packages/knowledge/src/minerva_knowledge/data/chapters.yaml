@@ -15,6 +15,7 @@
     - {id: polynomial, title: Polynomial equations}
     - {id: matrix, title: Matrix exponentials and noncommuting products}
     - {id: inversion, title: Matrix inversion identities and rank-one updates}
+    - {id: group, title: Finite groups}
 - id: math.exp_log
   book: mathematics
   title: Exponentials and logarithms

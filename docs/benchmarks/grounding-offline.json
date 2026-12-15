@@ -324,7 +324,7 @@
               "em.poynting_theorem",
               "em.static.laplace",
               "em.maxwell.gauss",
-              "method.mech.beltrami_identity"
+              "method.mech.noether"
             ],
             "searched": true,
             "searches": 1,
@@ -2030,8 +2030,8 @@
               "em.induction.rotating_rod_emf",
               "method.mech.euler_lagrange_higher_order",
               "statmech.heat_capacity_from_variance",
-              "qft.dirac",
-              "qft.klein_gordon"
+              "groups.class_equation",
+              "qft.dirac"
             ],
             "searched": true,
             "searches": 1,
@@ -2483,9 +2483,9 @@
               "geometry.riemann",
               "geometry.sphere_curvature",
               "distributions.screened_coulomb_laplacian",
-              "em.maxwell.gauss",
-              "em.static.gauss_point_charge",
-              "galois.group_of_polynomial"
+              "groups.orbit_stabiliser",
+              "groups.order_8",
+              "em.maxwell.gauss"
             ],
             "searched": true,
             "searches": 1,
