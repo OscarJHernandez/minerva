@@ -180,6 +180,7 @@
   title: Quantum mechanics
   sections:
     - {id: basics, title: Fundamental relations}
+    - {id: semiclassical, title: Semiclassical (WKB) approximation}
 - id: physics.relativity
   book: physics
   title: Special and general relativity

@@ -33,9 +33,44 @@ singlet/triplet spin results. The boson commutator, the ladder action and the ro
 
 ## Not covered
 
-- Perturbation theory and WKB are separate tools in the same group.
+- Perturbation theory is a separate tool in the same group. WKB is the tool `wkb`, described below.
 - j above 4 is `resource_limit`; so are total degrees above 8, more than 3 indices and more than 3000 terms.
 - Non-polynomial functions of an operator (`exp(a)`, `sqrt(N)`) are `non_polynomial`; an operator outside the chosen relation is refused.
 - Mixed angular-momentum families in one commutator (`J` with `S`) are refused (`mixed_angular_momenta`): their commutator is the user's to state.
 - The angular-momentum check runs on spins up to 2, so it is faithful for a polynomial of degree below 2j + 1 = 5 in the generators; the degree cap of 8 is bounded by the other relations.
 - A coupling that breaks the triangle rule, a non-unit axis (`conditions_not_satisfied`) and a missing argument are refused with a reason.
+
+# WKB (semiclassical) analysis
+
+The chat tool `wkb` (group `quantum`, endpoint `POST /v1/compute/wkb`, engine module `minerva_engine.quantum.wkb`) treats
+one one-dimensional potential V(x). The potential (text or LaTeX), the mass, hbar (a symbol or a number), the energy, the
+levels, the numbers in `values` and the number of hard walls are the user's; none has a default and a missing one is a
+question. It never computes in the model: SymPy only proposes a closed form, and a result is shown only if an independent
+route agrees.
+
+## Actions
+
+| Action | What it gives | Checked by |
+|---|---|---|
+| `quantization` | Bohr-Sommerfeld levels, the action integral of p dx equal to (n + mu) pi hbar. `hard_walls` (0, 1 or 2, required) sets the Maslov index mu = 1/2, 3/4, 1. A closed form E_n when the action inverts (oscillator, |x|, power laws, bouncing ball), otherwise numbers at the user's values. | Quadrature of the action at each E_n (mpmath tanh-sinh at 30 digits against QUADPACK); a finite-difference spectrum of the same potential, with the per-level relative error and whether it shrinks with n. |
+| `tunneling` | The exponent 2/hbar times the integral of sqrt(2m(V - E)) between the turning points of one barrier, T ~ exp(-exponent), and the Gamow factor for a Coulomb barrier. | Two quadratures of the exponent; the exact transmission by a transfer matrix over a fine piecewise-constant potential (ln T within a stated allowance of the exponent, which is the leading exponential order only); halving hbar doubles the exponent. |
+| `wavefunction` | The WKB wavefunction in an allowed or forbidden region, with the connection formulas at a simple turning point stated as conditions. | A symbolic zero test that the Schrodinger residual equals hbar^2 times the second derivative of p^(-1/2) times the phase (so it is of order hbar^2), and nested numerical differentiation at hbar and hbar/2. |
+
+## Conventions and wording
+
+- The Maslov index follows the walls among the finite ends of `domain`: the count must equal `hard_walls`, otherwise the call is refused. The infinite well with two walls gives the exact levels (n + 1)^2 pi^2 hbar^2 / (2 m L^2).
+- For a tunneling call a finite end of `domain` inside the barrier is the barrier's end and V is taken as 0 outside the domain (the energy must then be positive).
+- Level errors against the finite-difference spectrum are a measurement that is compared with a limit and must not grow with n, never a bound. The tunneling result is the leading exponential order; the prefactor is not part of the claim. Numerical agreement is "numerically checked"; only the wavefunction residual is a symbolic zero.
+- A closed form with no numbers given is checked at sampled parameter values, and the card says so.
+
+## Refused
+
+Several wells or barriers (`multi_well`, `multiple_barriers`), non-simple turning points (`degenerate_turning_point`), energies above the barrier or with no allowed region, wells that do not confine, a hard-wall count that does not match the domain (`walls_mismatch`), and barriers whose exponent is below 3 (`barrier_not_opaque`), where WKB says nothing useful.
+
+## Wrong twins
+
+`packages/engine/tests/test_wkb.py` feeds every check a wrong rule and requires it to fail: n instead of n + 1/2, the wrong Maslov index with hard walls, a missing factor 2 in the tunneling exponent, sqrt(2m(E - V)) in the forbidden region, and values off by 1e-6.
+
+## Not covered
+
+Perturbative corrections to WKB, uniform (Langer) or Airy-matched connection across a degenerate turning point, periodic or multi-barrier resonance conditions, the tunneling prefactor, and potentials in more than one dimension.
