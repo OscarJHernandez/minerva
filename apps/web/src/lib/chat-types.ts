@@ -845,6 +845,229 @@ export interface GaloisReport {
   duration_ms: number;
 }
 
+/** `group_theory`: a finite group, its tables and counts, every claim checked by exhaustive computation. */
+export interface GroupElementRow {
+  index: number;
+  label: string;
+  cycles: string;
+  order: number;
+}
+
+export interface GroupInfo {
+  name: string;
+  name_latex: string;
+  order: number;
+  degree: number;
+  convention: string;
+  abelian: boolean;
+  cyclic: boolean;
+  exponent: number;
+  generators: string[];
+  identified_as: string | null;
+  elements: GroupElementRow[];
+}
+
+export interface GroupSubRow {
+  id: string;
+  order: number;
+  index: number;
+  conjugates: number;
+  normal: boolean;
+  cyclic: boolean;
+  abelian: boolean;
+  name: string;
+  generators: string[];
+  elements: string[];
+}
+
+export interface GroupClassRow {
+  size: number;
+  order: number;
+  representative: string;
+  members: string[];
+}
+
+export interface GroupOrderCount {
+  order: number;
+  count: number;
+}
+
+export interface GroupQuotientRow {
+  normal_id: string;
+  normal_name: string;
+  normal_order: number;
+  quotient_order: number;
+  quotient_name: string;
+  abelian: boolean;
+}
+
+export interface GroupCompositionStep {
+  name: string;
+  order: number;
+  generators: string[];
+  factor: string;
+}
+
+export interface GroupDescribe {
+  order_counts: GroupOrderCount[];
+  classes: GroupClassRow[];
+  center: GroupSubRow | null;
+  derived: GroupSubRow | null;
+  subgroup_classes: GroupSubRow[];
+  subgroup_total: number | null;
+  subgroup_class_total: number | null;
+  subgroup_counts_by_order: GroupOrderCount[];
+  subgroups_note: string;
+  normal_subgroups: GroupSubRow[];
+  quotients: GroupQuotientRow[];
+  simple: boolean;
+  solvable: boolean;
+  composition_series: GroupCompositionStep[];
+  composition_factors: string[];
+  derived_series: string[];
+}
+
+export interface GroupSubgroupSection {
+  subgroup: GroupSubRow;
+  left_cosets: string[][];
+  right_cosets: string[][];
+  cosets_shown: number;
+  normal: boolean;
+  witness: { g: string; h: string; conjugate: string } | null;
+  conjugation_note: string;
+  normaliser: GroupSubRow | null;
+  centraliser: GroupSubRow | null;
+  quotient: {
+    order: number;
+    name: string;
+    abelian: boolean;
+    coset_labels: string[];
+    table: number[][];
+  } | null;
+}
+
+export interface GroupTableSection {
+  labels: string[];
+  rows: number[][];
+  shade: number[];
+  subgroup: string | null;
+  convention: string;
+  note: string;
+}
+
+export interface GroupGraphSection {
+  nodes: { label: string; x: number; y: number; coset: number }[];
+  edges: { source: number; target: number; generator: number; directed: boolean }[];
+  generators: string[];
+  subgroup: string | null;
+  convention: string;
+  note: string;
+}
+
+export interface GroupMapRow {
+  source: string;
+  target: string;
+}
+
+export interface GroupHomSection {
+  kind: "isomorphism" | "map";
+  isomorphic: boolean | null;
+  differing_invariant: string | null;
+  invariants: { name: string; group: string; target: string }[];
+  well_defined: boolean | null;
+  failing_pair: string[];
+  failing_detail: string;
+  mapping: GroupMapRow[];
+  generator_images: GroupMapRow[];
+  kernel: GroupSubRow | null;
+  image: GroupSubRow | null;
+  injective: boolean | null;
+  surjective: boolean | null;
+  kernel_cosets: { coset: string[]; image: string }[];
+  quotient_name: string;
+  image_name: string;
+  first_iso_ok: boolean | null;
+  first_iso_note: string;
+}
+
+export interface GroupActionSection {
+  kind: string;
+  description: string;
+  point_labels: string[];
+  group_order: number;
+  orbits: {
+    points: string[];
+    size: number;
+    representative: string;
+    stabiliser_order: number;
+    product: number;
+    stabiliser_generators: string[];
+    stabiliser_elements: string[];
+  }[];
+  orbit_count: number;
+  fixed_by_class: {
+    representative: string;
+    class_size: number;
+    cycle_type: string;
+    fixed_points: number;
+    colourings: number | null;
+  }[];
+  average_fixed: string;
+  burnside: {
+    count: number;
+    colours: number;
+    sum_of_fixed: number;
+    brute_force: number | null;
+    brute_force_note: string;
+  } | null;
+  note: string;
+}
+
+export interface GroupSylowPrime {
+  p: number;
+  exponent: number;
+  p_part: number;
+  m: number;
+  allowed: number[];
+  count: number;
+  normal: boolean;
+  generators: string[];
+  lines: string[];
+}
+
+export interface GroupOrderSection {
+  n: number;
+  factorisation: string;
+  number_of_groups: number;
+  number_source: string;
+  abelian_count: number;
+  steps: { text: string; kind: string; source: string }[];
+  conclusion: string;
+  conclusion_kind: string;
+  groups: string[];
+  primes: GroupSylowPrime[];
+}
+
+export interface GroupsReport {
+  status: Status;
+  action: string;
+  message: string;
+  group: GroupInfo | null;
+  target: GroupInfo | null;
+  describe: GroupDescribe | null;
+  subgroup: GroupSubgroupSection | null;
+  table: GroupTableSection | null;
+  graph: GroupGraphSection | null;
+  hom: GroupHomSection | null;
+  action_section: GroupActionSection | null;
+  sylow: { order: number; primes: GroupSylowPrime[] } | null;
+  order_section: GroupOrderSection | null;
+  checks: { name: string; passed: boolean; detail: string }[];
+  notes: string[];
+  features: string[];
+  duration_ms: number;
+}
+
 /** `minimal_polynomial`: the checks a candidate passed (`null`: the leg could not run). */
 export interface AlgebraicCheck {
   vanishes_at_60: boolean;
@@ -1411,6 +1634,7 @@ type CardBody =
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
   | { id: string; tool: string; type: "galois"; title: string; data: GaloisReport }
+  | { id: string; tool: string; type: "group"; title: string; data: GroupsReport }
   | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
   | {
       id: string;

@@ -2806,6 +2806,45 @@ def run_galois(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_groups(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    """One example of the finite-group tool: the request is the spec without its bookkeeping keys."""
+    del kb
+    request = {k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    r = engine.groups(**request)
+    shown = ", ".join(f"{k} = {v}" for k, v in request.items() if k != "action")
+    inputs = [{"label": f"Action: {request['action']}", "source": shown, "syntax": "text"}]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        outputs.append({"label": "Result", "text": r.message})
+        if r.group is not None:
+            notes.append(f"{r.group.name}: order {r.group.order}. {r.group.convention}")
+        if r.describe is not None and r.describe.subgroup_total is not None:
+            notes.append(
+                f"{r.describe.subgroup_total} subgroups in {r.describe.subgroup_class_total} conjugacy classes"
+            )
+        if r.action_section is not None and r.action_section.burnside is not None:
+            b = r.action_section.burnside
+            outputs.append({"label": f"Burnside count, {b.colours} colours", "text": str(b.count)})
+            if b.brute_force is not None:
+                checks.append(
+                    f"every colouring listed and its orbits counted directly: {b.brute_force}"
+                )
+        if r.hom is not None and r.hom.isomorphic is False:
+            outputs.append(
+                {"label": "Differing invariant", "text": r.hom.differing_invariant or ""}
+            )
+        if r.hom is not None and r.hom.well_defined is False:
+            outputs.append({"label": "Refused", "text": r.hom.failing_detail})
+        checks.append(
+            f"{len(r.checks)} checks, each recomputed by a second route; exhaustive, not a proof"
+        )
+    else:
+        notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = ComplexPlaneInput.model_validate(
@@ -3010,6 +3049,7 @@ RUNNERS = {
     "integral_transform": run_integral_transform,
     "algebraic": run_algebraic,
     "galois": run_galois,
+    "groups": run_groups,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,

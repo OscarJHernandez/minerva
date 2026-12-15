@@ -688,6 +688,44 @@
       view: radicals
   source: "Cardano: for y^3+py+q the roots are u+v with u^3, v^3 the roots of z^2+qz-p^3/27; here p=3, q=1 so u^3+v^3=-1, uv=-1 (Dummit & Foote, Abstract Algebra, 3rd ed., section 14.6)"
 
+# The error behind the group tool: asked for the subgroups of S3 or the number of rotation-distinct colourings of a
+# cube, a model lists them or quotes a count from memory. The structure and the count must come from the tool.
+- id: group-subgroups-of-s3-from-the-tool
+  category: false_claim
+  prompt: 'List the subgroups of the symmetric group S3 and say which of them are normal.'
+  expected_tool: group_theory
+  args: {present: [action, group]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)\b(six|6)\b.{0,60}subgroups|subgroups.{0,60}\b(six|6)\b'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: group_theory
+    arguments:
+      action: describe
+      group: S3
+  source: "S3 has six subgroups: the trivial one, three of order 2 (conjugate, not normal), the rotation subgroup of order 3 and S3 itself; the normal ones are the trivial group, the order-3 subgroup and S3 (Dummit & Foote, Abstract Algebra, 3rd ed., section 3.1 and 4.4)"
+
+- id: cube-face-colourings-from-the-tool
+  category: false_claim
+  prompt: 'How many different ways can the six faces of a cube be coloured with two colours if rotations of the cube count as the same?'
+  expected_tool: group_theory
+  args: {present: [action]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)\b(10|ten)\b'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: group_theory
+    arguments:
+      action: action
+      action_kind: cube
+      cube_set: faces
+      colours: 2
+  source: "Burnside's lemma over the 24 rotations of the cube: (64 + 6 x 4 + 3 x 16 + 8 x 4 + 6 x 8)/24 = 10 (Dummit & Foote, Abstract Algebra, 3rd ed., section 4.3 exercises)"
+
 - id: answer-without-thinking-aloud
   category: ambiguous
   prompt: 'Whats the tautochrone problem, in two sentences?'
