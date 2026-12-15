@@ -5789,7 +5789,7 @@ MATRIX_SAFE: dict[str, str] = {
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
-    "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
+    "multivariate_normal": "a Normal of two to four components typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
@@ -6242,14 +6242,14 @@ from .mvn_tools import MvnArgs, run_multivariate_normal  # noqa: E402
 
 TOOLS["multivariate_normal"] = Tool(
     "multivariate_normal",
-    "A bivariate Normal distribution given by the USER's mean and 2 x 2 covariance matrix: its density, "
-    "its moments and correlation, the marginal of one component, the conditional distribution of one "
-    "component given a value of the other, the image under a linear map, and the likelihood of independent "
+    "A Normal distribution of two to four components given by the USER's mean and covariance matrix: its density, "
+    "its moments and correlation, the marginal of one or several components (`keep`, comma-separated), the conditional distribution of the "
+    "others given the values of some components, the image under a linear map, and the likelihood of independent "
     "pairs from that model (iid_likelihood). A result is shown only after an independent numerical check; word it 'numerically checked', never 'proved'. "
     "Never invent a mean, a covariance entry, a value to condition on or a map, and never read a zero "
     "off-diagonal entry into a covariance the user did not give (that is a claim of no correlation): ask. "
     "Refuses (with a reason) a covariance that is not symmetric and positive definite, a singular one "
-    "(no density), a singular map, missing component names and more than two components. With symbolic "
+    "(no density), a singular map, missing component names and fewer than two or more than four components (the pair likelihood is for two components only). With symbolic "
     "entries whose positive definiteness the declared assumptions do not decide, the result HOLDS GIVEN "
     "that condition.",
     MvnArgs,

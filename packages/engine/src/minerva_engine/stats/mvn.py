@@ -31,6 +31,7 @@ import warnings
 from collections.abc import Callable
 from keyword import iskeyword
 from string import ascii_letters
+from typing import Any
 
 import numpy as np
 import sympy as sp
@@ -86,13 +87,13 @@ class _Model:
             hint = (
                 "a single component is the Normal family of statistical_model"
                 if d == 1
-                else "the independent check of a result is a nested quadrature, which is only "
-                "fast enough in two dimensions"
+                else "more than four components are not supported: the sample-point check is "
+                "meant for small models"
             )
             raise MvnRefusal(
                 Status.UNSUPPORTED,
                 "dimension_unsupported",
-                f"only a Normal distribution of two components is supported ({hint})",
+                f"only a Normal distribution of two to four components is supported ({hint})",
             )
         if len(data.covariance) != 2 or any(len(row) != 2 for row in data.covariance):
             raise MvnRefusal(
@@ -849,7 +850,14 @@ def mvn(data: MvnInput, limits: Limits) -> MvnResult:
     start = time.monotonic()
     deadline = start + CHECK_SHARE * limits.timeout_seconds
     try:
-        m = _Model(data, limits)
+        actions: Any = _ACTIONS
+        if len(data.mean) in (3, 4):
+            from . import mvn_nd
+
+            m: Any = mvn_nd.NModel(data, limits)
+            actions = mvn_nd.ACTIONS
+        else:
+            m = _Model(data, limits)
         result = MvnResult(status=Status.OK, action=data.action)
         result.input_mean_text = [to_text(e) for e in m.mu]
         result.input_covariance_text = _grid(m.S)[0]
@@ -857,7 +865,7 @@ def mvn(data: MvnInput, limits: Limits) -> MvnResult:
             result.variables = [v.name for v in m.vars or []]
             result.mean_text, result.mean_latex = _texts(m.mu)
             result.covariance_text, result.covariance_latex = _grid(m.S)
-        _ACTIONS[data.action](m, result, deadline)
+        actions[data.action](m, result, deadline)
     except MvnRefusal as exc:
         return MvnResult(status=exc.status, action=data.action, reason=exc.reason, message=str(exc))
     failed = [c for c in result.checks if not c.passed]
@@ -882,6 +890,9 @@ def mvn(data: MvnInput, limits: Limits) -> MvnResult:
     result.message = (
         "numerically checked: SciPy quadrature at sampled parameter values agreed; numerical "
         "agreement is evidence, not a proof"
+        if len(data.mean) == 2
+        else "numerically checked: SciPy's joint density and NumPy linear algebra agreed at sampled "
+        "points and parameter values; numerical agreement is evidence, not a proof"
     )
     if data.action == "iid_likelihood":
         result.message = "The product and log likelihood agreed with independent numerical joint densities at sampled values."

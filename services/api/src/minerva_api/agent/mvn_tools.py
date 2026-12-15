@@ -1,4 +1,4 @@
-"""Agent tool `multivariate_normal`: a bivariate Normal given by the USER's mean and covariance.
+"""Agent tool `multivariate_normal`: a Normal distribution of two to four components given by the USER's mean and covariance.
 
 The model chooses the action and passes what the user said; the engine derives the result and shows it only if
 quadrature of the printed answer agrees (`minerva_engine.stats.mvn`). Three rules are repeated in the schema
@@ -41,13 +41,13 @@ class MvnArgs(BaseModel):
     mean: list[str] = Field(
         min_length=1,
         max_length=8,
-        description="The mean vector (mu_x, mu_y): exactly two entries in text syntax ('1', '-2', 'mu_1'), "
+        description="The mean vector (mu_x, mu_y, ...): two to four entries in text syntax ('1', '-2', 'mu_1'), "
         "ONLY as the USER stated them. Never invent a mean, and never write 0 because none was given: ask.",
     )
     covariance: list[list[str]] = Field(
         min_length=1,
         max_length=8,
-        description="The covariance matrix as two rows of two entries in text syntax, e.g. "
+        description="The covariance matrix as d rows of d entries (d = 2 to 4, the length of the mean) in text syntax, e.g. "
         '[["4", "1"], ["1", "2"]], ONLY as the USER stated it. Never invent an entry. A zero '
         "off-diagonal entry means the components are uncorrelated: write it only if the user said so; "
         "never infer it (from the names, from 'independent-looking' variables, or because a number is "
@@ -57,7 +57,7 @@ class MvnArgs(BaseModel):
     variables: list[str] | None = Field(
         default=None,
         max_length=8,
-        description="The names of the two components, e.g. ['x', 'y'], as the user named them. Needed for "
+        description="The names of the components, e.g. ['x', 'y'] (one per mean entry), as the user named them. Needed for "
         "density, likelihood, marginal and conditional. Ask if they were not given.",
     )
     action: Literal["density", "moments", "marginal", "conditional", "affine", "iid_likelihood"] = (
@@ -80,8 +80,9 @@ class MvnArgs(BaseModel):
     )
     keep: str | None = Field(
         default=None,
-        max_length=32,
-        description="marginal only: the name of the component to keep, one of `variables`. Ask the user.",
+        max_length=64,
+        description="marginal only: the name of the component to keep, one of `variables`; for three or four "
+        "components several names separated by commas ('x,z'). Ask the user.",
     )
     given: dict[str, str] | None = Field(
         default=None,
@@ -92,7 +93,7 @@ class MvnArgs(BaseModel):
     matrix: list[list[str]] | None = Field(
         default=None,
         max_length=4,
-        description="affine only: the matrix A, one or two rows of two entries, ONLY as the USER gave it. "
+        description="affine only: the matrix A, one to d rows of d entries (d = number of components), ONLY as the USER gave it. "
         "A singular map is refused, never replaced.",
     )
     offset: list[str] | None = Field(
