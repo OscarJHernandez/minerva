@@ -71,6 +71,7 @@ from .pi_groups import (
 from .plot.models import PlotInput, PlotResult
 from .point_evidence import PointEvidence
 from .quantum.operators import QuantumOperatorsInput
+from .quantum.perturbation import QuantumPerturbationInput
 from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
@@ -551,6 +552,10 @@ class Engine:
     def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
         """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
         return self._field_report("quantum_operators", request)
+
+    def quantum_perturbation(self, request: QuantumPerturbationInput) -> FieldToolReport:
+        """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked numerically."""
+        return self._field_report("quantum_perturbation", request)
 
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""

@@ -1186,6 +1186,12 @@ def op_quantum_operators(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_quantum_perturbation(payload: dict[str, Any]) -> dict[str, Any]:
+    from .quantum.perturbation import op_quantum_perturbation as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1206,6 +1212,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
     "quantum_operators": op_quantum_operators,
+    "quantum_perturbation": op_quantum_perturbation,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,
