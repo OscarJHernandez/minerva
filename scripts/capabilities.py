@@ -2288,6 +2288,7 @@ def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         prior=spec.get("prior"),
         data=spec.get("data"),
         candidate=spec.get("candidate"),
+        function=spec.get("function"),
         assumptions=spec.get("assumptions") or {},
     )
     r = engine.statistical_model(request)

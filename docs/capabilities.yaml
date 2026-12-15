@@ -38,7 +38,8 @@
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
-#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior), prior {family,
+#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior | cramer_rao |
+#                exponential_family | delta_method), function (the user's g, for cramer_rao and delta_method), prior {family,
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
@@ -4179,6 +4180,38 @@ capabilities:
       - With a known Normal mean, an inverse-gamma prior on the variance gives the density of the variance or standard deviation. For two unknowns, give finite data and a normal–inverse-gamma prior to obtain both the mean and scale marginals.
       - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
     examples:
+      - id: exponential-mle-new-family
+        title: The exponential rate, derived and checked like the older families
+        op: statistics
+        family: exponential
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        action: mle
+        assumptions: { n: [integer, positive] }
+      - id: poisson-cramer-rao
+        title: The Cramer-Rao bound for estimating lam squared from Poisson counts
+        op: statistics
+        family: poisson
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        function: "lam**2"
+        action: cramer_rao
+        assumptions: { n: [integer, positive] }
+      - id: poisson-delta-method
+        title: Asymptotic variance of exp(-lam-hat), not an exact variance
+        op: statistics
+        family: poisson
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        function: "exp(-lam)"
+        action: delta_method
+        assumptions: { n: [integer, positive] }
       - id: gaussian-mle
         title: Maximum-likelihood estimators of a normal mean and variance
         op: statistics
