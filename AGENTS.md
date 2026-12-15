@@ -902,6 +902,73 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
   Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
   `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
+- Finite groups (`groups/`, operation `groups`, tool `group_theory` in the group `groups`, card `group`, `Engine.groups`, `docs/capabilities.md`
+  "Finite groups"): one tool with an `action` (`describe`, `subgroup`, `cayley_table`, `cayley_graph`, `homomorphism`, `action`, `sylow`,
+  `order`). Groups of order at most 720 are read by a closed parser (`S_n` and `A_n` for n up to 6, `D_n`, `C_n`/`Z_n`/`Z/nZ`, `Q8`,
+  `V4`, direct products, permutation generators on at most 8 points; never `eval`, never guessed) and kept as a permutation group
+  with a multiplication table. **The product convention is fixed and stated on every card: `ab` is first a, then b, the same as
+  SymPy's `p*q`.** `D_n` is the symmetry group of the n-gon, of order 2n; "D8 of order 8" is accepted only when the user says the
+  order, and a contradicting order is a `parse_error`. **Every structural claim is recomputed by a second route that shares no
+  code with the first** (`groups/checks.py`: SymPy's `Permutation` products against the table, classes, centre, derived
+  subgroup, solvability and Sylow counts against SymPy's group algorithms, closedness and Lagrange for every subgroup, the
+  count of cyclic subgroups from element orders, the completeness of the subgroup list by pairs, a brute-force orbit count for
+  every Burnside number, an isomorphism or homomorphism checked on every pair); one disagreement makes the whole result
+  `not_verified` with the failing checks listed and no section shown. Do not let a check reuse the computation it checks, and
+  keep `build.compose`, `actions._burnside_sum` and the class code patchable: their wrong twins in `packages/engine/tests/test_groups.py`
+  (reversed product convention, Burnside off by |G|, a damaged class) must stay `not_verified`. Wording is "checked by
+  exhaustive computation", never "proved"; nothing is proved about other groups. Caps: order 720, subgroup enumeration up to
+  order 120 (a larger group says so and lists classes and normal subgroups only, as joins of whole conjugacy classes), Cayley
+  table 24, graph 48. A group is **named** only when a library candidate (cyclic, abelian by its invariants, metacyclic,
+  dicyclic, `S_n`, `A_n`, `SL(2,3)`, products with a cyclic group) has a verified explicit isomorphism with it; otherwise the
+  card says "order k, not identified" and never guesses. A map is the user's (`sign`, `x mod k`, `projection i`, or images of a
+  generating set): it is never invented, an inconsistent one is refused with the failing pair (Z6 to Z4 by `x mod 4`:
+  4 does not divide 6), and kernel, image and the first isomorphism theorem are shown only for a verified homomorphism, on the real
+  cosets. Two groups that differ in an invariant (element orders, exponent, centre, class sizes) are "not isomorphic" and the
+  invariant is shown; the same invariants agreeing is never taken for isomorphism: an explicit isomorphism is searched and checked,
+  and a search that does not finish is `not_verified`. The `order` action separates what was **derived** (Sylow counts, groups of
+  order p, p^2, pq with the theorem applied at each step, shown as steps) from what was **looked up** (the number of groups of
+  order n, OEIS A000001, tested against a brute-force enumeration of multiplication tables for n = 4, 6 and 8): each step says which.
+  Burnside counts for necklaces and the faces, vertices and edges of a cube are confirmed by listing all k^m colourings when
+  k^m is at most 200000, else labelled unconfirmed. The tool is not referenceable (no `@rN`), nothing on the card is numbered
+  (`EXCLUDED_WITH_REASON["group"]`), the evidence class is `numeric`, and handbook entries `groups.*` in
+  `methods_groups.yaml` are `stated`. Wrong twins: `packages/engine/tests/test_groups.py`, `services/api/tests/test_group_tool.py`.
+- Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
+  over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
+  numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one
+  (`y = a x`); every labelled transitive subgroup H of S_n gets an invariant (the H-orbit of the smallest monomial whose
+  stabiliser in S_n is exactly H) and its resolvent, whose coefficients are computed from the roots at two precisions and
+  rounded to integers (a disagreement above `ROUND_TOL` is `not_verified`); a resolvent with a repeated root is redone
+  after a Tschirnhaus transformation from the fixed list `TSCHIRNHAUS`, never skipped. G is inside H exactly when the
+  invariant's value at the roots is an integer root of the resolvent; the group shown is the intersection of the
+  passing subgroups, only if that intersection is one of them, the discriminant criterion agrees and SymPy's
+  `galois_group` (a second algorithm) does not differ. It is numerical evidence (`symbolic_zero` None), worded so; nothing
+  is numbered and there is no `@rN` (`EXCLUDED_WITH_REASON`). A permutation the user names (`permutation`, cycle notation
+  on the root numbers, read by `parse_permutation`, which refuses anything else) is checked on the roots: in the group or
+  not, and what it does to the group's invariant and to the square root of the discriminant. A reducible polynomial is
+  `unsupported` with each factor's group; degree 6 or more is `unsupported`. Wrong twins (a wrong second algorithm, a
+  damaged resolvent) are in `packages/engine/tests/test_galois.py`. The model never names a group or a solvability
+  verdict without the tool. Handbook: `methods_galois.yaml` (stated entries).
+  Three optional views (`view` of `GaloisArgs`, `Engine.galois`, `galois_views.py`; the model sets one ONLY when the user asks
+  about that topic, the default `group` is unchanged, the card has no buttons) add to the same report, all numerical evidence,
+  nothing numbered, no `@rN`. `correspondence`: every subgroup H of G (up to conjugacy, at most 20 rows, with class size,
+  index, normality, generators and the inclusion edges) with a primitive element theta_H of its fixed field, a polynomial in the
+  numbered roots whose stabiliser in G is exactly H (the discriminant root, orbit sums, weighted power sums, then generic
+  weighted polynomials, all deterministic), and its minimal polynomial over Q: the product over coset representatives,
+  rounded to integers at two precisions on the scaled roots and then unscaled, shown only if its degree is the index, it
+  vanishes at every conjugate, is squarefree and irreducible (factored for index at most 12, otherwise by the transitive
+  orbit and said so); otherwise the row is `not_verified` with no polynomial, and an index above 24 is `not_computed` (theta and
+  its value stay). Pin: x^3+3x+1, H = A3 gives (r1-r2)(r1-r3)(r2-r3), X^2+135. `frobenius`: about 300 primes not dividing the
+  discriminant or leading coefficient, factored modulo p and tallied by cycle shape against the group's shares (Dedekind: a
+  pattern that no element of G has makes the whole result `not_verified`, no group shown; Chebotarev is statistical and the
+  largest deviation is a measurement, never a bound); ramified primes are skipped and listed. `radicals`: for a solvable
+  group the composition-series tower with Lagrange resolvents from the numbered roots (zeta_p, l_k^p), and for degrees 2 to 4
+  explicit root formulas built stage by stage (quadratic formula; Cardano with the branch chosen numerically; quartic through
+  the cubic resolvent) whose integers are recovered by rounding at two precisions; a formula is shown only if every stage
+  evaluates to the numbered root at 60 and 120 digits (`verify_formulas`, branches stated, a fully written-out form only if it
+  reads back), "checked numerically", never proved. A solvable quintic (C5, D5, F20) gets the tower and numerical l_k^5 but no
+  formula and says why; A5 and S5 get an explanation that no radical formula exists. Wrong twins (a damaged minimal
+  polynomial, a group that is too small for the Frobenius patterns, a wrong radical branch) are in
+  `packages/engine/tests/test_galois_views.py`.
 - Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
   of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
   gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision

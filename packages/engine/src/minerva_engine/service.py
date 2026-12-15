@@ -21,7 +21,9 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .galois import GaloisReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
+from .groups import GroupsReport
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
@@ -1177,6 +1179,40 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return AlgebraicReport(status=status, action=action, message=message, duration_ms=ms)
         report = AlgebraicReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def galois(
+        self,
+        polynomial: str,
+        variable: str | None = None,
+        permutation: str | None = None,
+        view: str = "group",
+    ) -> GaloisReport:
+        """Galois group over Q of a polynomial of degree at most 5, with its roots, sandboxed."""
+        outcome, ms = self._run(
+            "galois",
+            {
+                "polynomial": polynomial,
+                "variable": variable,
+                "permutation": permutation,
+                "view": view,
+            },
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return GaloisReport(status=status, message=message, duration_ms=ms)
+        report = GaloisReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def groups(self, **args: object) -> GroupsReport:
+        """Explore a concrete finite group (describe, subgroups, tables, maps, actions, Sylow), sandboxed."""
+        outcome, ms = self._run("groups", {"args": args})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return GroupsReport(status=status, message=message, duration_ms=ms)
+        report = GroupsReport(**outcome.value)
         report.duration_ms = ms
         return report
 

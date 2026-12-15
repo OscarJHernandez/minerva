@@ -626,6 +626,448 @@ export interface UnitsCheckReport {
   duration_ms: number;
 }
 
+/** `galois_group`: a permutation of the numbered roots r_1..r_n (1-based `mapping`: r_i -> r_mapping[i-1]). */
+export interface GaloisElement {
+  cycles: string;
+  cycles_latex: string;
+  mapping: number[];
+  order: number;
+  even: boolean;
+}
+
+export interface GaloisSubgroup {
+  name: string;
+  name_latex: string;
+  order: number;
+  generators: string[];
+  /** Every element when the order is at most 24 (older cards: absent). */
+  elements?: string[];
+  inside_alternating?: boolean;
+}
+
+/** How many elements of the group have one cycle shape. */
+export interface GaloisCycleType {
+  shape: string;
+  count: number;
+  order: number;
+  even: boolean;
+  examples: string[];
+}
+
+/** One test "is the group inside H?": H's invariant, its resolvent and the invariant's value at the roots. */
+export interface GaloisContainment {
+  subgroup: GaloisSubgroup;
+  invariant_latex: string | null;
+  invariant_terms: number;
+  resolvent_degree: number;
+  resolvent_latex: string | null;
+  value: string;
+  exact_value_latex: string | null;
+  tschirnhaus: string | null;
+  /** With a transformation: the invariant at the transformed roots, the value actually tested. */
+  tested_value?: string | null;
+  contains_group: boolean;
+}
+
+export interface GaloisPermutationCheck {
+  permutation: string;
+  mapping: number[];
+  in_group: boolean;
+  even: boolean;
+  relation_latex: string | null;
+  value_before: string;
+  value_after: string;
+  discriminant_root_before: string;
+  discriminant_root_after: string;
+  message: string;
+}
+
+export interface GaloisCheck {
+  precisions: number[];
+  max_rounding_error: string;
+  roots_agree: boolean;
+  resolvents_agree: boolean;
+  group_is_tested_subgroup: boolean;
+  discriminant_criterion: boolean | null;
+  second_algorithm: "agrees" | "not_run" | "differs";
+  second_algorithm_name: string | null;
+  symbolic_zero: boolean | null;
+  passed: boolean;
+}
+
+export interface GaloisFactor {
+  factor_latex: string;
+  degree: number;
+  multiplicity: number;
+  group_name: string | null;
+  group_name_latex?: string | null;
+  group_order?: number | null;
+  solvable?: boolean | null;
+}
+
+export interface GaloisFixedField {
+  id: number;
+  subgroup: GaloisSubgroup;
+  index: number;
+  conjugates: number;
+  normal: boolean;
+  fixed_field_galois: boolean;
+  quotient_order: number | null;
+  primitive_kind: string;
+  primitive_latex: string | null;
+  primitive_terms: number;
+  primitive_value: string;
+  minimal_polynomial_latex: string | null;
+  minimal_polynomial_degree: number | null;
+  irreducible_check: string;
+  status: "verified" | "not_verified" | "not_computed";
+  reason: string;
+}
+
+export interface GaloisCorrespondence {
+  total_subgroups: number;
+  up_to_conjugacy: boolean;
+  rows: GaloisFixedField[];
+  edges: number[][];
+  notes: string[];
+}
+
+export interface GaloisFrobeniusShape {
+  shape: string;
+  count: number;
+  observed_fraction: number;
+  group_fraction: number;
+  in_group: boolean;
+}
+
+export interface GaloisFrobenius {
+  status: "ok" | "not_verified";
+  primes_used: number;
+  last_prime: number;
+  shapes: GaloisFrobeniusShape[];
+  first_primes: { prime: number; degrees: number[]; shape: string; factorization: string }[];
+  ramified: number[];
+  max_deviation: number;
+  shapes_outside_group: string[];
+  message: string;
+}
+
+export interface GaloisRadicalStep {
+  kind: string;
+  prime: number;
+  factor: string;
+  adjoin_latex: string;
+  resolvent_latex: string | null;
+  power_latex: string | null;
+  resolvent_value: string;
+  power_value: string;
+}
+
+export interface GaloisTowerStep {
+  factor: string;
+  prime: number;
+  group_before: GaloisSubgroup;
+  group_after: GaloisSubgroup;
+  field_degree_before: number;
+  field_degree_after: number;
+  field_polynomial_latex: string | null;
+  primitive_latex: string | null;
+  generator: string;
+  lagrange: { k: number; value: string; power: string }[];
+  needs_root_of_unity: boolean;
+}
+
+export interface GaloisRadicals {
+  status: "ok" | "unsupported" | "not_verified";
+  solvable: boolean;
+  tower: GaloisTowerStep[];
+  steps: GaloisRadicalStep[];
+  definitions: { name_latex: string; latex: string }[];
+  formulas: {
+    label: string;
+    latex: string;
+    full_latex: string | null;
+    verified_digits: number[];
+  }[];
+  scale_note: string | null;
+  explicit: boolean;
+  explicit_reason: string;
+  explanation: string | null;
+  branch_note: string;
+  message: string;
+}
+
+export interface GaloisReport {
+  view?: "group" | "correspondence" | "frobenius" | "radicals";
+  correspondence?: GaloisCorrespondence | null;
+  frobenius?: GaloisFrobenius | null;
+  radicals?: GaloisRadicals | null;
+  status: Status;
+  variable: string;
+  polynomial_latex: string | null;
+  degree: number | null;
+  irreducible: boolean | null;
+  factors: GaloisFactor[];
+  scaled_latex: string | null;
+  scale: number;
+  discriminant: string | null;
+  discriminant_square: boolean | null;
+  discriminant_root_latex: string | null;
+  cubic_resolvent_latex: string | null;
+  cubic_resolvent_factors_latex: string | null;
+  roots: { label: string; value: string; real: boolean }[];
+  group_name: string | null;
+  group_name_latex: string | null;
+  order: number | null;
+  abelian: boolean | null;
+  cyclic: boolean | null;
+  solvable: boolean | null;
+  transitive: boolean | null;
+  splitting_field_degree: number | null;
+  generators: GaloisElement[];
+  elements: GaloisElement[];
+  stabilizer_of_r1: GaloisSubgroup | null;
+  stabilizers?: { root: string; subgroup: GaloisSubgroup }[];
+  cycle_types?: GaloisCycleType[];
+  even_elements?: number | null;
+  odd_elements?: number | null;
+  complex_conjugation: GaloisElement | null;
+  composition_series: GaloisSubgroup[];
+  composition_factors: string[];
+  derived_series: GaloisSubgroup[];
+  containments: GaloisContainment[];
+  witness: GaloisContainment | null;
+  permutation_check: GaloisPermutationCheck | null;
+  check: GaloisCheck | null;
+  notes: string[];
+  features: string[];
+  message: string;
+  duration_ms: number;
+}
+
+/** `group_theory`: a finite group, its tables and counts, every claim checked by exhaustive computation. */
+export interface GroupElementRow {
+  index: number;
+  label: string;
+  cycles: string;
+  order: number;
+}
+
+export interface GroupInfo {
+  name: string;
+  name_latex: string;
+  order: number;
+  degree: number;
+  convention: string;
+  abelian: boolean;
+  cyclic: boolean;
+  exponent: number;
+  generators: string[];
+  identified_as: string | null;
+  elements: GroupElementRow[];
+}
+
+export interface GroupSubRow {
+  id: string;
+  order: number;
+  index: number;
+  conjugates: number;
+  normal: boolean;
+  cyclic: boolean;
+  abelian: boolean;
+  name: string;
+  generators: string[];
+  elements: string[];
+}
+
+export interface GroupClassRow {
+  size: number;
+  order: number;
+  representative: string;
+  members: string[];
+}
+
+export interface GroupOrderCount {
+  order: number;
+  count: number;
+}
+
+export interface GroupQuotientRow {
+  normal_id: string;
+  normal_name: string;
+  normal_order: number;
+  quotient_order: number;
+  quotient_name: string;
+  abelian: boolean;
+}
+
+export interface GroupCompositionStep {
+  name: string;
+  order: number;
+  generators: string[];
+  factor: string;
+}
+
+export interface GroupDescribe {
+  order_counts: GroupOrderCount[];
+  classes: GroupClassRow[];
+  center: GroupSubRow | null;
+  derived: GroupSubRow | null;
+  subgroup_classes: GroupSubRow[];
+  subgroup_total: number | null;
+  subgroup_class_total: number | null;
+  subgroup_counts_by_order: GroupOrderCount[];
+  subgroups_note: string;
+  normal_subgroups: GroupSubRow[];
+  quotients: GroupQuotientRow[];
+  simple: boolean;
+  solvable: boolean;
+  composition_series: GroupCompositionStep[];
+  composition_factors: string[];
+  derived_series: string[];
+}
+
+export interface GroupSubgroupSection {
+  subgroup: GroupSubRow;
+  left_cosets: string[][];
+  right_cosets: string[][];
+  cosets_shown: number;
+  normal: boolean;
+  witness: { g: string; h: string; conjugate: string } | null;
+  conjugation_note: string;
+  normaliser: GroupSubRow | null;
+  centraliser: GroupSubRow | null;
+  quotient: {
+    order: number;
+    name: string;
+    abelian: boolean;
+    coset_labels: string[];
+    table: number[][];
+  } | null;
+}
+
+export interface GroupTableSection {
+  labels: string[];
+  rows: number[][];
+  shade: number[];
+  subgroup: string | null;
+  convention: string;
+  note: string;
+}
+
+export interface GroupGraphSection {
+  nodes: { label: string; x: number; y: number; coset: number }[];
+  edges: { source: number; target: number; generator: number; directed: boolean }[];
+  generators: string[];
+  subgroup: string | null;
+  convention: string;
+  note: string;
+}
+
+export interface GroupMapRow {
+  source: string;
+  target: string;
+}
+
+export interface GroupHomSection {
+  kind: "isomorphism" | "map";
+  isomorphic: boolean | null;
+  differing_invariant: string | null;
+  invariants: { name: string; group: string; target: string }[];
+  well_defined: boolean | null;
+  failing_pair: string[];
+  failing_detail: string;
+  mapping: GroupMapRow[];
+  generator_images: GroupMapRow[];
+  kernel: GroupSubRow | null;
+  image: GroupSubRow | null;
+  injective: boolean | null;
+  surjective: boolean | null;
+  kernel_cosets: { coset: string[]; image: string }[];
+  quotient_name: string;
+  image_name: string;
+  first_iso_ok: boolean | null;
+  first_iso_note: string;
+}
+
+export interface GroupActionSection {
+  kind: string;
+  description: string;
+  point_labels: string[];
+  group_order: number;
+  orbits: {
+    points: string[];
+    size: number;
+    representative: string;
+    stabiliser_order: number;
+    product: number;
+    stabiliser_generators: string[];
+    stabiliser_elements: string[];
+  }[];
+  orbit_count: number;
+  fixed_by_class: {
+    representative: string;
+    class_size: number;
+    cycle_type: string;
+    fixed_points: number;
+    colourings: number | null;
+  }[];
+  average_fixed: string;
+  burnside: {
+    count: number;
+    colours: number;
+    sum_of_fixed: number;
+    brute_force: number | null;
+    brute_force_note: string;
+  } | null;
+  note: string;
+}
+
+export interface GroupSylowPrime {
+  p: number;
+  exponent: number;
+  p_part: number;
+  m: number;
+  allowed: number[];
+  count: number;
+  normal: boolean;
+  generators: string[];
+  lines: string[];
+}
+
+export interface GroupOrderSection {
+  n: number;
+  factorisation: string;
+  number_of_groups: number;
+  number_source: string;
+  abelian_count: number;
+  steps: { text: string; kind: string; source: string }[];
+  conclusion: string;
+  conclusion_kind: string;
+  groups: string[];
+  primes: GroupSylowPrime[];
+}
+
+export interface GroupsReport {
+  status: Status;
+  action: string;
+  message: string;
+  group: GroupInfo | null;
+  target: GroupInfo | null;
+  describe: GroupDescribe | null;
+  subgroup: GroupSubgroupSection | null;
+  table: GroupTableSection | null;
+  graph: GroupGraphSection | null;
+  hom: GroupHomSection | null;
+  action_section: GroupActionSection | null;
+  sylow: { order: number; primes: GroupSylowPrime[] } | null;
+  order_section: GroupOrderSection | null;
+  checks: { name: string; passed: boolean; detail: string }[];
+  notes: string[];
+  features: string[];
+  duration_ms: number;
+}
+
 /** `minimal_polynomial`: the checks a candidate passed (`null`: the leg could not run). */
 export interface AlgebraicCheck {
   vanishes_at_60: boolean;
@@ -1191,6 +1633,8 @@ type CardBody =
       data: { report: SolveReport; methods: EntrySummary[] };
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
+  | { id: string; tool: string; type: "galois"; title: string; data: GaloisReport }
+  | { id: string; tool: string; type: "group"; title: string; data: GroupsReport }
   | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
   | {
       id: string;

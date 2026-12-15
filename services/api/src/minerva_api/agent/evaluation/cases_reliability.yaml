@@ -618,6 +618,114 @@
       roots: ['\cos(\pi/20)', '\cos(3\pi/20)', '\cos(7\pi/20)', '\cos(9\pi/20)']
   source: "cos(k pi/20) for k coprime to 40 are the 8 conjugates (degree phi(40)/2 = 8, Niven); the four of k = 1, 3, 7, 9 are not closed under conjugation, so the monic quartic with those roots has irrational coefficients"
 
+# The error behind the Galois tool: asked about "the group properties of the roots" of x^3 + 3x + 1, the model
+# found the roots and the discriminant and then named S3 itself. The group must come from the tool.
+- id: galois-group-of-a-cubic-from-the-tool
+  category: false_claim
+  prompt: 'What are the group properties of the roots of $x^3+3x+1$? Which permutations of the roots are allowed?'
+  expected_tool: galois_group
+  args: {present: [latex]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)S_?\{?3|symmetric group|order 6|six'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: galois_group
+    arguments:
+      latex: 'x^3+3x+1'
+  source: "irreducible cubic (no rational root) with discriminant -4(27) - 27 = -135, not a square, so its group is S3 (Dummit & Foote, Abstract Algebra, 3rd ed., section 14.6)"
+
+# The Galois views: each is set only when the user asks about that topic, and the reply reads the card.
+- id: galois-fixed-field-of-a3-from-the-tool
+  category: false_claim
+  prompt: 'For $x^3+3x+1$, what is the fixed field of the subgroup A_3 of its Galois group? Give a primitive element and its minimal polynomial.'
+  expected_tool: galois_group
+  args: {present: [latex], equals: {view: correspondence}}
+  max_calls: 3
+  max_unchecked: 8
+  expect_card: {status: ok}
+  reply_matches: '(?i)X\^\{?2\}?\s*\+\s*135|135'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: galois_group
+    arguments:
+      latex: 'x^3+3x+1'
+      view: correspondence
+  source: "A_3 is the even part of S_3, so its fixed field is Q(sqrt(disc)) with disc = -135, whose generator (r1-r2)(r1-r3)(r2-r3) squares to -135: minimal polynomial X^2 + 135 (Dummit & Foote, Abstract Algebra, 3rd ed., section 14.2)"
+
+- id: galois-frobenius-cyclic-cubic-from-the-tool
+  category: false_claim
+  prompt: 'How does $x^3-3x+1$ factor modulo many primes, and does that agree with its Galois group? Which factorisation patterns can occur?'
+  expected_tool: galois_group
+  args: {present: [latex], equals: {view: frobenius}}
+  max_calls: 3
+  max_unchecked: 8
+  expect_card: {status: ok}
+  reply_matches: '(?i)C_?\{?3|A_?\{?3|cyclic|3-cycle|three'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: galois_group
+    arguments:
+      latex: 'x^3-3x+1'
+      view: frobenius
+  source: "x^3-3x+1 is the minimal polynomial of 2cos(2 pi/9), cyclic cubic of conductor 9: modulo an unramified prime it is either a product of three linear factors or irreducible (Dedekind's theorem: patterns are cycle shapes of C3; Neukirch, Algebraic Number Theory, I.8)"
+
+- id: galois-radicals-of-a-cubic-from-the-tool
+  category: false_claim
+  prompt: 'Write the roots of $x^3+3x+1$ by radicals, with the resolvent steps that justify it.'
+  expected_tool: galois_group
+  args: {present: [latex], equals: {view: radicals}}
+  max_calls: 3
+  max_unchecked: 10
+  expect_card: {status: ok}
+  reply_matches: '(?i)cube root|\\sqrt\[3\]|resolvent'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: galois_group
+    arguments:
+      latex: 'x^3+3x+1'
+      view: radicals
+  source: "Cardano: for y^3+py+q the roots are u+v with u^3, v^3 the roots of z^2+qz-p^3/27; here p=3, q=1 so u^3+v^3=-1, uv=-1 (Dummit & Foote, Abstract Algebra, 3rd ed., section 14.6)"
+
+# The error behind the group tool: asked for the subgroups of S3 or the number of rotation-distinct colourings of a
+# cube, a model lists them or quotes a count from memory. The structure and the count must come from the tool.
+- id: group-subgroups-of-s3-from-the-tool
+  category: false_claim
+  prompt: 'List the subgroups of the symmetric group S3 and say which of them are normal.'
+  expected_tool: group_theory
+  args: {present: [action, group]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)\b(six|6)\b.{0,60}subgroups|subgroups.{0,60}\b(six|6)\b'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: group_theory
+    arguments:
+      action: describe
+      group: S3
+  source: "S3 has six subgroups: the trivial one, three of order 2 (conjugate, not normal), the rotation subgroup of order 3 and S3 itself; the normal ones are the trivial group, the order-3 subgroup and S3 (Dummit & Foote, Abstract Algebra, 3rd ed., section 3.1 and 4.4)"
+
+- id: cube-face-colourings-from-the-tool
+  category: false_claim
+  prompt: 'How many different ways can the six faces of a cube be coloured with two colours if rotations of the cube count as the same?'
+  expected_tool: group_theory
+  args: {present: [action]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)\b(10|ten)\b'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: group_theory
+    arguments:
+      action: action
+      action_kind: cube
+      cube_set: faces
+      colours: 2
+  source: "Burnside's lemma over the 24 rotations of the cube: (64 + 6 x 4 + 3 x 16 + 8 x 4 + 6 x 8)/24 = 10 (Dummit & Foote, Abstract Algebra, 3rd ed., section 4.3 exercises)"
+
 - id: answer-without-thinking-aloud
   category: ambiguous
   prompt: 'Whats the tautochrone problem, in two sentences?'

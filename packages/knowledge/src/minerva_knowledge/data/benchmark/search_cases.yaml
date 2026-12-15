@@ -97,3 +97,21 @@
 
 - {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
 - {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}
+
+# --- Galois theory of polynomials ---
+- {id: galois_solvable_group, query: "solvable group", expect: galois.solvable_group, max_rank: 1}
+- {id: galois_quintic_group, query: "galois group of a quintic", expect: galois.transitive_subgroups_s5, max_rank: 3}
+- {id: galois_cubic_discriminant, query: "discriminant square cubic", expect: galois.cubic_group, max_rank: 2}
+- {id: galois_composition_series, query: "composition series", expect: galois.composition_series, max_rank: 1}
+- {id: galois_quartic_resolvent, query: "cubic resolvent quartic", expect: galois.quartic_classification, max_rank: 1}
+- {id: galois_transitive_s5, query: "transitive subgroups of S5", expect: galois.transitive_subgroups_s5, max_rank: 1}
+- {id: groups_lagrange, query: "order of a subgroup divides the order of the group", expect: groups.lagrange, max_rank: 1}
+- {id: groups_orbit_stabiliser, query: "orbit stabiliser theorem", expect: groups.orbit_stabiliser, max_rank: 1}
+- {id: groups_burnside_necklaces, query: "counting necklaces Burnside lemma", expect: groups.burnside, max_rank: 1}
+- {id: groups_class_equation, query: "class equation conjugacy classes centre", expect: groups.class_equation, max_rank: 1}
+- {id: groups_first_isomorphism, query: "kernel and image of a homomorphism first isomorphism theorem", expect: groups.first_isomorphism, max_rank: 1}
+- {id: groups_normal_quotient, query: "when is a subgroup normal quotient group", expect: groups.normal_quotient, max_rank: 1}
+- {id: groups_cayley_theorem, query: "every finite group is a permutation group", expect: groups.cayley, max_rank: 2}
+- {id: groups_sylow_count, query: "number of Sylow subgroups", expect: groups.sylow, max_rank: 1}
+- {id: groups_order_15, query: "why is every group of order 15 cyclic", expect: groups.order_pq, max_rank: 1}
+- {id: groups_order_8, query: "how many groups of order 8", expect: groups.order_8, max_rank: 1}

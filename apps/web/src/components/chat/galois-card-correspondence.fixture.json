@@ -1,0 +1,862 @@
+{
+  "status": "ok",
+  "variable": "x",
+  "polynomial_latex": "x^{4} - 2",
+  "degree": 4,
+  "irreducible": true,
+  "factors": [],
+  "scaled_latex": null,
+  "scale": 1,
+  "discriminant": "-2048",
+  "discriminant_square": false,
+  "discriminant_root_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{1} - r_{4}) (r_{2} - r_{3}) (r_{2} - r_{4}) (r_{3} - r_{4})",
+  "cubic_resolvent_latex": "z^{3} + 8 z",
+  "cubic_resolvent_factors_latex": "z \\left(z^{2} + 8\\right)",
+  "roots": [
+    {
+      "label": "r_1",
+      "value": "-1.18920711500272106671749997056",
+      "real": true
+    },
+    {
+      "label": "r_2",
+      "value": "1.18920711500272106671749997056",
+      "real": true
+    },
+    {
+      "label": "r_3",
+      "value": "1.18920711500272106671749997056 i",
+      "real": false
+    },
+    {
+      "label": "r_4",
+      "value": "-1.18920711500272106671749997056 i",
+      "real": false
+    }
+  ],
+  "group_name": "D4",
+  "group_name_latex": "D_4",
+  "order": 8,
+  "abelian": false,
+  "cyclic": false,
+  "solvable": true,
+  "transitive": true,
+  "splitting_field_degree": 8,
+  "generators": [
+    {
+      "cycles": "(1 3 2 4)",
+      "cycles_latex": "(r_{1}\\,r_{3}\\,r_{2}\\,r_{4})",
+      "mapping": [3, 4, 2, 1],
+      "order": 4,
+      "even": false
+    },
+    {
+      "cycles": "(1 2)",
+      "cycles_latex": "(r_{1}\\,r_{2})",
+      "mapping": [2, 1, 3, 4],
+      "order": 2,
+      "even": false
+    }
+  ],
+  "elements": [
+    {
+      "cycles": "e",
+      "cycles_latex": "e",
+      "mapping": [1, 2, 3, 4],
+      "order": 1,
+      "even": true
+    },
+    {
+      "cycles": "(1 2)",
+      "cycles_latex": "(r_{1}\\,r_{2})",
+      "mapping": [2, 1, 3, 4],
+      "order": 2,
+      "even": false
+    },
+    {
+      "cycles": "(1 2)(3 4)",
+      "cycles_latex": "(r_{1}\\,r_{2})(r_{3}\\,r_{4})",
+      "mapping": [2, 1, 4, 3],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 3)(2 4)",
+      "cycles_latex": "(r_{1}\\,r_{3})(r_{2}\\,r_{4})",
+      "mapping": [3, 4, 1, 2],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(1 4)(2 3)",
+      "cycles_latex": "(r_{1}\\,r_{4})(r_{2}\\,r_{3})",
+      "mapping": [4, 3, 2, 1],
+      "order": 2,
+      "even": true
+    },
+    {
+      "cycles": "(3 4)",
+      "cycles_latex": "(r_{3}\\,r_{4})",
+      "mapping": [1, 2, 4, 3],
+      "order": 2,
+      "even": false
+    },
+    {
+      "cycles": "(1 3 2 4)",
+      "cycles_latex": "(r_{1}\\,r_{3}\\,r_{2}\\,r_{4})",
+      "mapping": [3, 4, 2, 1],
+      "order": 4,
+      "even": false
+    },
+    {
+      "cycles": "(1 4 2 3)",
+      "cycles_latex": "(r_{1}\\,r_{4}\\,r_{2}\\,r_{3})",
+      "mapping": [4, 3, 1, 2],
+      "order": 4,
+      "even": false
+    }
+  ],
+  "stabilizer_of_r1": {
+    "name": "C2",
+    "name_latex": "C_2",
+    "order": 2,
+    "generators": ["(3 4)"],
+    "elements": ["e", "(3 4)"],
+    "inside_alternating": false
+  },
+  "stabilizers": [
+    {
+      "root": "r_1",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(3 4)"],
+        "elements": ["e", "(3 4)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_2",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(3 4)"],
+        "elements": ["e", "(3 4)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_3",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 2)"],
+        "elements": ["e", "(1 2)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_4",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 2)"],
+        "elements": ["e", "(1 2)"],
+        "inside_alternating": false
+      }
+    }
+  ],
+  "cycle_types": [
+    {
+      "shape": "identity",
+      "count": 1,
+      "order": 1,
+      "even": true,
+      "examples": ["e"]
+    },
+    {
+      "shape": "2-cycle",
+      "count": 2,
+      "order": 2,
+      "even": false,
+      "examples": ["(1 2)", "(3 4)"]
+    },
+    {
+      "shape": "two 2-cycles",
+      "count": 3,
+      "order": 2,
+      "even": true,
+      "examples": ["(1 2)(3 4)", "(1 3)(2 4)", "(1 4)(2 3)"]
+    },
+    {
+      "shape": "4-cycle",
+      "count": 2,
+      "order": 4,
+      "even": false,
+      "examples": ["(1 3 2 4)", "(1 4 2 3)"]
+    }
+  ],
+  "even_elements": 4,
+  "odd_elements": 4,
+  "complex_conjugation": {
+    "cycles": "(3 4)",
+    "cycles_latex": "(r_{3}\\,r_{4})",
+    "mapping": [1, 2, 4, 3],
+    "order": 2,
+    "even": false
+  },
+  "composition_series": [
+    {
+      "name": "D4",
+      "name_latex": "D_4",
+      "order": 8,
+      "generators": ["(1 3 2 4)", "(1 2)"],
+      "elements": [
+        "e",
+        "(1 2)",
+        "(1 2)(3 4)",
+        "(1 3)(2 4)",
+        "(1 4)(2 3)",
+        "(3 4)",
+        "(1 3 2 4)",
+        "(1 4 2 3)"
+      ],
+      "inside_alternating": false
+    },
+    {
+      "name": "V4",
+      "name_latex": "V_4",
+      "order": 4,
+      "generators": ["(1 2)", "(1 2)(3 4)"],
+      "elements": ["e", "(1 2)", "(1 2)(3 4)", "(3 4)"],
+      "inside_alternating": false
+    },
+    {
+      "name": "C2",
+      "name_latex": "C_2",
+      "order": 2,
+      "generators": ["(1 2)(3 4)"],
+      "elements": ["e", "(1 2)(3 4)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "composition_factors": ["C_2", "C_2", "C_2"],
+  "derived_series": [
+    {
+      "name": "D4",
+      "name_latex": "D_4",
+      "order": 8,
+      "generators": ["(1 3 2 4)", "(1 2)"],
+      "elements": [
+        "e",
+        "(1 2)",
+        "(1 2)(3 4)",
+        "(1 3)(2 4)",
+        "(1 4)(2 3)",
+        "(3 4)",
+        "(1 3 2 4)",
+        "(1 4 2 3)"
+      ],
+      "inside_alternating": false
+    },
+    {
+      "name": "C2",
+      "name_latex": "C_2",
+      "order": 2,
+      "generators": ["(1 2)(3 4)"],
+      "elements": ["e", "(1 2)(3 4)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "containments": [
+    {
+      "subgroup": {
+        "name": "S4",
+        "name_latex": "S_4",
+        "order": 24,
+        "generators": ["(1 2 3 4)", "(1 2 4 3)"],
+        "elements": [
+          "e",
+          "(1 2)",
+          "(1 2)(3 4)",
+          "(1 3)",
+          "(1 3)(2 4)",
+          "(1 4)",
+          "(1 4)(2 3)",
+          "(2 3)",
+          "(2 4)",
+          "(3 4)",
+          "(1 2 3)",
+          "(1 2 4)",
+          "(1 3 2)",
+          "(1 3 4)",
+          "(1 4 2)",
+          "(1 4 3)",
+          "(2 3 4)",
+          "(2 4 3)",
+          "(1 2 3 4)",
+          "(1 2 4 3)",
+          "(1 3 2 4)",
+          "(1 3 4 2)",
+          "(1 4 2 3)",
+          "(1 4 3 2)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} + r_{2} + r_{3} + r_{4}",
+      "invariant_terms": 4,
+      "resolvent_degree": 1,
+      "resolvent_latex": null,
+      "value": "0.0",
+      "exact_value_latex": "0",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "A4",
+        "name_latex": "A_4",
+        "order": 12,
+        "generators": ["(1 2 3)", "(1 2 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(2 4)",
+          "(1 4)(2 3)",
+          "(1 2 3)",
+          "(1 2 4)",
+          "(1 3 2)",
+          "(1 3 4)",
+          "(1 4 2)",
+          "(1 4 3)",
+          "(2 3 4)",
+          "(2 4 3)"
+        ],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{3} r_{2}^{2} r_{3} + r_{1}^{3} r_{2} r_{4}^{2} + r_{1}^{3} r_{3}^{2} r_{4} + r_{1}^{2} r_{2}^{3} r_{4} + r_{1}^{2} r_{2} r_{3}^{3} + r_{1}^{2} r_{3} r_{4}^{3} + r_{1} r_{2}^{3} r_{3}^{2} + r_{1} r_{2}^{2} r_{4}^{3} + r_{1} r_{3}^{3} r_{4}^{2} + r_{2}^{3} r_{3} r_{4}^{2} + r_{2}^{2} r_{3}^{3} r_{4} + r_{2} r_{3}^{2} r_{4}^{3}",
+      "invariant_terms": 12,
+      "resolvent_degree": 2,
+      "resolvent_latex": "y^{2} + 512",
+      "value": "-22.6274169979695207808270195874 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D4",
+        "name_latex": "D_4",
+        "order": 8,
+        "generators": ["(1 3 2 4)", "(1 2)"],
+        "elements": [
+          "e",
+          "(1 2)",
+          "(1 2)(3 4)",
+          "(1 3)(2 4)",
+          "(1 4)(2 3)",
+          "(3 4)",
+          "(1 3 2 4)",
+          "(1 4 2 3)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} r_{3} + r_{1} r_{4} + r_{2} r_{3} + r_{2} r_{4}",
+      "invariant_terms": 4,
+      "resolvent_degree": 3,
+      "resolvent_latex": "y^{3} + 8 y",
+      "value": "0.0",
+      "exact_value_latex": "0",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "D4",
+        "name_latex": "D_4",
+        "order": 8,
+        "generators": ["(1 2 4 3)", "(1 2)(3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)(2 4)",
+          "(1 4)",
+          "(1 4)(2 3)",
+          "(2 3)",
+          "(1 2 4 3)",
+          "(1 3 4 2)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{3} + r_{2} r_{4} + r_{3} r_{4}",
+      "invariant_terms": 4,
+      "resolvent_degree": 3,
+      "resolvent_latex": "y^{3} + 8 y",
+      "value": "-2.82842712474619009760337744842 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "D4",
+        "name_latex": "D_4",
+        "order": 8,
+        "generators": ["(1 2 3 4)", "(1 2)(3 4)"],
+        "elements": [
+          "e",
+          "(1 2)(3 4)",
+          "(1 3)",
+          "(1 3)(2 4)",
+          "(1 4)(2 3)",
+          "(2 4)",
+          "(1 2 3 4)",
+          "(1 4 3 2)"
+        ],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} r_{2} + r_{1} r_{4} + r_{2} r_{3} + r_{3} r_{4}",
+      "invariant_terms": 4,
+      "resolvent_degree": 3,
+      "resolvent_latex": "y^{3} + 8 y",
+      "value": "2.82842712474619009760337744842 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "V4",
+        "name_latex": "V_4",
+        "order": 4,
+        "generators": ["(1 2)(3 4)", "(1 3)(2 4)"],
+        "elements": ["e", "(1 2)(3 4)", "(1 3)(2 4)", "(1 4)(2 3)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{3} r_{2}^{2} r_{3} + r_{1}^{2} r_{2}^{3} r_{4} + r_{1} r_{3}^{3} r_{4}^{2} + r_{2} r_{3}^{2} r_{4}^{3}",
+      "invariant_terms": 4,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} - 72 y^{5} + 3248 y^{4} - 77568 y^{3} + 1960704 y^{2} - 27371520 y + 361304064",
+      "value": "-11.3137084989847603904135097937 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y + 1",
+      "tested_value": "12.0 - 16.9705627484771405856202646905 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C4",
+        "name_latex": "C_4",
+        "order": 4,
+        "generators": ["(1 3 2 4)"],
+        "elements": ["e", "(1 2)(3 4)", "(1 3 2 4)", "(1 4 2 3)"],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{4} + r_{1} r_{3}^{2} + r_{2}^{2} r_{3} + r_{2} r_{4}^{2}",
+      "invariant_terms": 4,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} + 48 y^{5} + 1472 y^{4} + 26624 y^{3} + 365056 y^{2} + 2957312 y + 19824640",
+      "value": "0.0",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "-8.0 + 16.0 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C4",
+        "name_latex": "C_4",
+        "order": 4,
+        "generators": ["(1 2 3 4)"],
+        "elements": ["e", "(1 3)(2 4)", "(1 2 3 4)", "(1 4 3 2)"],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{4} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2} + r_{3} r_{4}^{2}",
+      "invariant_terms": 4,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} + 48 y^{5} + 1472 y^{4} + 26624 y^{3} + 365056 y^{2} + 2957312 y + 19824640",
+      "value": "-3.36358566101485817212450190493 - 3.36358566101485817212450190493 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "-1.84992874099308963838450214045 - 12.8772425810366267058645016694 i",
+      "contains_group": false
+    },
+    {
+      "subgroup": {
+        "name": "C4",
+        "name_latex": "C_4",
+        "order": 4,
+        "generators": ["(1 2 4 3)"],
+        "elements": ["e", "(1 4)(2 3)", "(1 2 4 3)", "(1 3 4 2)"],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{4}^{2} + r_{3}^{2} r_{4}",
+      "invariant_terms": 4,
+      "resolvent_degree": 6,
+      "resolvent_latex": "y^{6} + 48 y^{5} + 1472 y^{4} + 26624 y^{3} + 365056 y^{2} + 2957312 y + 19824640",
+      "value": "-3.36358566101485817212450190493 + 3.36358566101485817212450190493 i",
+      "exact_value_latex": null,
+      "tschirnhaus": "y \\mapsto y^{2} + y",
+      "tested_value": "-1.84992874099308963838450214045 + 12.8772425810366267058645016694 i",
+      "contains_group": false
+    }
+  ],
+  "witness": {
+    "subgroup": {
+      "name": "D4",
+      "name_latex": "D_4",
+      "order": 8,
+      "generators": ["(1 3 2 4)", "(1 2)"],
+      "elements": [
+        "e",
+        "(1 2)",
+        "(1 2)(3 4)",
+        "(1 3)(2 4)",
+        "(1 4)(2 3)",
+        "(3 4)",
+        "(1 3 2 4)",
+        "(1 4 2 3)"
+      ],
+      "inside_alternating": false
+    },
+    "invariant_latex": "r_{1} r_{3} + r_{1} r_{4} + r_{2} r_{3} + r_{2} r_{4}",
+    "invariant_terms": 4,
+    "resolvent_degree": 3,
+    "resolvent_latex": "y^{3} + 8 y",
+    "value": "0.0",
+    "exact_value_latex": "0",
+    "tschirnhaus": null,
+    "tested_value": null,
+    "contains_group": true
+  },
+  "permutation_check": null,
+  "view": "correspondence",
+  "correspondence": {
+    "total_subgroups": 10,
+    "up_to_conjugacy": false,
+    "rows": [
+      {
+        "id": 1,
+        "subgroup": {
+          "name": "D4",
+          "name_latex": "D_4",
+          "order": 8,
+          "generators": ["(1 3 2 4)", "(1 2)"],
+          "elements": [
+            "e",
+            "(1 2)",
+            "(1 2)(3 4)",
+            "(1 3)(2 4)",
+            "(1 4)(2 3)",
+            "(3 4)",
+            "(1 3 2 4)",
+            "(1 4 2 3)"
+          ],
+          "inside_alternating": false
+        },
+        "index": 1,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 1,
+        "primitive_kind": "rational",
+        "primitive_latex": null,
+        "primitive_terms": 0,
+        "primitive_value": "1",
+        "minimal_polynomial_latex": null,
+        "minimal_polynomial_degree": null,
+        "irreducible_check": "not_run",
+        "status": "verified",
+        "reason": "the fixed field of G is Q itself"
+      },
+      {
+        "id": 2,
+        "subgroup": {
+          "name": "V4",
+          "name_latex": "V_4",
+          "order": 4,
+          "generators": ["(1 2)", "(1 2)(3 4)"],
+          "elements": ["e", "(1 2)", "(1 2)(3 4)", "(3 4)"],
+          "inside_alternating": false
+        },
+        "index": 2,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 2,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{3}^{2} + r_{4}^{2}",
+        "primitive_terms": 2,
+        "primitive_value": "-2.82842712474619009760337744842",
+        "minimal_polynomial_latex": "X^{2} - 8",
+        "minimal_polynomial_degree": 2,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 3,
+        "subgroup": {
+          "name": "V4",
+          "name_latex": "V_4",
+          "order": 4,
+          "generators": ["(1 2)(3 4)", "(1 3)(2 4)"],
+          "elements": ["e", "(1 2)(3 4)", "(1 3)(2 4)", "(1 4)(2 3)"],
+          "inside_alternating": true
+        },
+        "index": 2,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 2,
+        "primitive_kind": "discriminant_root",
+        "primitive_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{1} - r_{4}) (r_{2} - r_{3}) (r_{2} - r_{4}) (r_{3} - r_{4})",
+        "primitive_terms": 0,
+        "primitive_value": "-45.2548339959390415616540391747 i",
+        "minimal_polynomial_latex": "X^{2} + 2048",
+        "minimal_polynomial_degree": 2,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 4,
+        "subgroup": {
+          "name": "C4",
+          "name_latex": "C_4",
+          "order": 4,
+          "generators": ["(1 3 2 4)"],
+          "elements": ["e", "(1 2)(3 4)", "(1 3 2 4)", "(1 4 2 3)"],
+          "inside_alternating": false
+        },
+        "index": 2,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 2,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{1}^{3} r_{4} + r_{1} r_{3}^{3} + r_{2}^{3} r_{3} + r_{2} r_{4}^{3}",
+        "primitive_terms": 4,
+        "primitive_value": "8.0 i",
+        "minimal_polynomial_latex": "X^{2} + 64",
+        "minimal_polynomial_degree": 2,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 5,
+        "subgroup": {
+          "name": "C2",
+          "name_latex": "C_2",
+          "order": 2,
+          "generators": ["(3 4)"],
+          "elements": ["e", "(3 4)"],
+          "inside_alternating": false
+        },
+        "index": 4,
+        "conjugates": 2,
+        "normal": false,
+        "fixed_field_galois": false,
+        "quotient_order": null,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{2}",
+        "primitive_terms": 1,
+        "primitive_value": "1.18920711500272106671749997056",
+        "minimal_polynomial_latex": "X^{4} - 2",
+        "minimal_polynomial_degree": 4,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 6,
+        "subgroup": {
+          "name": "C2",
+          "name_latex": "C_2",
+          "order": 2,
+          "generators": ["(1 2)"],
+          "elements": ["e", "(1 2)"],
+          "inside_alternating": false
+        },
+        "index": 4,
+        "conjugates": 2,
+        "normal": false,
+        "fixed_field_galois": false,
+        "quotient_order": null,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{4}",
+        "primitive_terms": 1,
+        "primitive_value": "-1.18920711500272106671749997056 i",
+        "minimal_polynomial_latex": "X^{4} - 2",
+        "minimal_polynomial_degree": 4,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 7,
+        "subgroup": {
+          "name": "C2",
+          "name_latex": "C_2",
+          "order": 2,
+          "generators": ["(1 2)(3 4)"],
+          "elements": ["e", "(1 2)(3 4)"],
+          "inside_alternating": true
+        },
+        "index": 4,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 4,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "11 r_{1}^{2} + 10 r_{1} r_{2} + 4 r_{1} r_{3} + 13 r_{1} r_{4} + 11 r_{2}^{2} + 13 r_{2} r_{3} + 4 r_{2} r_{4} + 17 r_{3}^{2} + 8 r_{3} r_{4} + 17 r_{4}^{2}",
+        "primitive_terms": 10,
+        "primitive_value": "-19.7989898732233306832236421389 + 25.4558441227157108784303970358 i",
+        "minimal_polynomial_latex": "X^{4} + 512 X^{2} + 1081600",
+        "minimal_polynomial_degree": 4,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 8,
+        "subgroup": {
+          "name": "C2",
+          "name_latex": "C_2",
+          "order": 2,
+          "generators": ["(1 3)(2 4)"],
+          "elements": ["e", "(1 3)(2 4)"],
+          "inside_alternating": true
+        },
+        "index": 4,
+        "conjugates": 2,
+        "normal": false,
+        "fixed_field_galois": false,
+        "quotient_order": null,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{2} + r_{4}",
+        "primitive_terms": 2,
+        "primitive_value": "1.18920711500272106671749997056 - 1.18920711500272106671749997056 i",
+        "minimal_polynomial_latex": "X^{4} + 8",
+        "minimal_polynomial_degree": 4,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 9,
+        "subgroup": {
+          "name": "C2",
+          "name_latex": "C_2",
+          "order": 2,
+          "generators": ["(1 4)(2 3)"],
+          "elements": ["e", "(1 4)(2 3)"],
+          "inside_alternating": true
+        },
+        "index": 4,
+        "conjugates": 2,
+        "normal": false,
+        "fixed_field_galois": false,
+        "quotient_order": null,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{1} + r_{4}",
+        "primitive_terms": 2,
+        "primitive_value": "-1.18920711500272106671749997056 - 1.18920711500272106671749997056 i",
+        "minimal_polynomial_latex": "X^{4} + 8",
+        "minimal_polynomial_degree": 4,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      },
+      {
+        "id": 10,
+        "subgroup": {
+          "name": "1",
+          "name_latex": "1",
+          "order": 1,
+          "generators": [],
+          "elements": ["e"],
+          "inside_alternating": true
+        },
+        "index": 8,
+        "conjugates": 1,
+        "normal": true,
+        "fixed_field_galois": true,
+        "quotient_order": 8,
+        "primitive_kind": "orbit_sum",
+        "primitive_latex": "r_{1} + 2 r_{2} + 4 r_{3} + 8 r_{4}",
+        "primitive_terms": 4,
+        "primitive_value": "1.18920711500272106671749997056 - 4.75682846001088426686999988224 i",
+        "minimal_polynomial_latex": "X^{8} - 644 X^{4} + 334084",
+        "minimal_polynomial_degree": 8,
+        "irreducible_check": "factored",
+        "status": "verified",
+        "reason": ""
+      }
+    ],
+    "edges": [
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [2, 5],
+      [2, 6],
+      [2, 7],
+      [3, 7],
+      [3, 8],
+      [3, 9],
+      [4, 7],
+      [5, 10],
+      [6, 10],
+      [7, 10],
+      [8, 10],
+      [9, 10]
+    ],
+    "notes": [
+      "Each row is a subgroup H of G and its fixed field K^H, the field of numbers that every element of H leaves alone. Bigger H gives a smaller field: [K^H : Q] = [G : H], and H is normal in G exactly when K^H is Galois over Q."
+    ]
+  },
+  "frobenius": null,
+  "radicals": null,
+  "check": {
+    "precisions": [60, 127],
+    "max_rounding_error": "1.83e-53",
+    "roots_agree": true,
+    "resolvents_agree": true,
+    "group_is_tested_subgroup": true,
+    "discriminant_criterion": true,
+    "second_algorithm": "agrees",
+    "second_algorithm_name": "D_4",
+    "symbolic_zero": null,
+    "passed": true
+  },
+  "notes": [],
+  "features": ["galois", "galois:degree:4", "galois:group:D4"],
+  "message": "The Galois group is D4 (order 8), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Galois correspondence: 10 subgroups, 10 fixed-field polynomials checked numerically (degree, two precisions, squarefree, irreducible).",
+  "duration_ms": 0
+}
