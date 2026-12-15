@@ -1,0 +1,622 @@
+- id: opt.convex_function
+  title: Convex function (definition)
+  kind: equation
+  chapter: math.optimisation
+  section: convexity
+  verification: stated
+  statement_latex: f(\theta x + (1-\theta) y) \le \theta f(x) + (1-\theta) f(y)\quad\forall\,x,y\in\operatorname{dom}f,\ \theta\in[0,1]
+  validity: f is defined on a convex domain. Strictly convex when the inequality is strict for x != y and theta in (0,1); strongly convex with parameter m > 0 when f(x) - (m/2)||x||^2 is convex.
+  tags:
+  - optimisation
+  keywords:
+  - convex function
+  - definition of convexity
+  - strictly convex
+  - strongly convex
+  - chord above graph
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 3.1.1
+  notes: x and y are points of the domain of f, theta is the weight of the chord between them. The inequality says the graph lies below every chord.
+- id: opt.convex_first_order
+  title: First-order condition for convexity
+  kind: theorem
+  chapter: math.optimisation
+  section: convexity
+  verification: stated
+  statement_latex: f(y) \ge f(x) + \nabla f(x)^{\top}(y - x)\quad\forall\,x,y\in\operatorname{dom}f
+  validity: 'f differentiable on an open convex domain. The inequality for all x, y holds if and only if f is convex: the tangent plane is a global underestimator.'
+  tags:
+  - optimisation
+  keywords:
+  - first-order condition
+  - tangent plane underestimator
+  - convexity gradient inequality
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 3.1.3
+  notes: grad f(x) is the gradient of f at x. A point x with grad f(x) = 0 is therefore a global minimiser of a differentiable convex f.
+- id: opt.convex_second_order
+  title: Second-order condition for convexity
+  kind: theorem
+  chapter: math.optimisation
+  section: convexity
+  verification: stated
+  statement_latex: \nabla^2 f(x) \succeq 0\ \ \forall x\in\operatorname{dom}f \iff f\ \text{convex}
+  validity: f twice continuously differentiable on an open convex domain. Positive definite Hessian everywhere implies strict convexity, but strictly convex f can have a Hessian that is singular at isolated points (x^4 at 0).
+  tags:
+  - optimisation
+  keywords:
+  - Hessian positive semidefinite
+  - second-order condition convexity
+  - convex Hessian test
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 3.1.4
+  notes: nabla^2 f(x) is the Hessian matrix of second partial derivatives; A succeq 0 means all eigenvalues of the symmetric matrix A are nonnegative.
+- id: opt.quadratic_convexity
+  title: Convexity of a quadratic function
+  kind: theorem
+  chapter: math.optimisation
+  section: convexity
+  verification: stated
+  statement_latex: f(x)=\tfrac12 x^{\top}Qx + c^{\top}x + d,\quad \nabla f = Qx + c,\quad \nabla^2 f = Q;\ \ f\ \text{convex}\iff Q\succeq 0
+  validity: Q symmetric. f is strongly convex with m = lambda_min(Q) exactly when Q is positive definite, and its gradient is L-Lipschitz with L = lambda_max(Q).
+  tags:
+  - optimisation
+  keywords:
+  - quadratic form convex
+  - positive definite quadratic
+  - Hessian of quadratic
+  - least squares convex
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 3.1.4
+  notes: Q is a symmetric matrix, c a vector, d a constant. Least squares f(x)=||Ax-b||^2 has Q = 2 A^T A, which is always positive semidefinite.
+- id: opt.jensen
+  title: Jensen's inequality
+  kind: theorem
+  chapter: math.optimisation
+  section: convexity
+  verification: stated
+  statement_latex: f\bigl(\mathbb E[X]\bigr) \le \mathbb E\bigl[f(X)\bigr]\quad\text{for convex } f
+  validity: f convex on an interval containing the values of X, and both expectations finite. Equality for strictly convex f holds only when X is almost surely constant. The inequality reverses for concave f.
+  tags:
+  - optimisation
+  keywords:
+  - Jensen inequality
+  - expectation of convex function
+  - convex expectation bound
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 3.1.8
+  notes: X is a random variable, E[.] its expectation. For a discrete X with weights p_i it is f(sum p_i x_i) <= sum p_i f(x_i), the finite form of the definition of convexity.
+- id: opt.stationary_unconstrained
+  title: First-order necessary condition for a minimum
+  kind: theorem
+  chapter: math.optimisation
+  section: conditions
+  verification: stated
+  statement_latex: x^{*}\ \text{local minimiser of differentiable } f \;\Rightarrow\; \nabla f(x^{*}) = 0
+  validity: 'f continuously differentiable near x* on an open set. Necessary only: a stationary point may be a minimiser, maximiser or saddle point. For convex f it is also sufficient.'
+  tags:
+  - optimisation
+  keywords:
+  - stationary point
+  - gradient zero
+  - first-order necessary condition
+  - critical point
+  reference:
+    source: Nocedal and Wright, Numerical Optimization, 2nd ed. (Springer, 2006)
+    locator: theorem 2.2
+  notes: x* is a point where f has a local minimum and grad f(x*) is the gradient at that point.
+- id: opt.second_order_conditions
+  title: Second-order optimality conditions (unconstrained)
+  kind: theorem
+  chapter: math.optimisation
+  section: conditions
+  verification: stated
+  statement_latex: '\text{necessary: }\nabla f(x^{*})=0,\ \nabla^2 f(x^{*})\succeq 0;\qquad \text{sufficient: }\nabla f(x^{*})=0,\ \nabla^2 f(x^{*})\succ 0'
+  validity: f twice continuously differentiable near x*. A positive definite Hessian at a stationary point makes it a strict local minimiser; a positive semidefinite one is not enough (f = x^3 at 0).
+  tags:
+  - optimisation
+  keywords:
+  - second-order sufficient condition
+  - Hessian positive definite local minimum
+  - saddle point test
+  reference:
+    source: Nocedal and Wright, Numerical Optimization, 2nd ed. (Springer, 2006)
+    locator: theorems 2.3 and 2.4
+  notes: Hessian = matrix of second derivatives at x*; A succ 0 means every eigenvalue of the symmetric matrix A is positive. An indefinite Hessian at a stationary point is a saddle.
+- id: opt.lagrange_equality
+  title: Lagrange multiplier condition (equality constraints)
+  kind: theorem
+  chapter: math.optimisation
+  section: constraints
+  verification: stated
+  statement_latex: \min f(x)\ \text{s.t. } h_j(x)=0:\quad \nabla f(x^{*}) + \sum_{j}\nu_j\nabla h_j(x^{*}) = 0,\ \ h_j(x^{*})=0
+  validity: f and h_j continuously differentiable and the gradients of the h_j linearly independent at x* (a constraint qualification). The condition is necessary at a local minimiser; the multipliers nu_j are unique under that independence.
+  tags:
+  - optimisation
+  keywords:
+  - Lagrange multipliers
+  - equality constrained optimisation
+  - Lagrangian stationarity
+  - method of Lagrange
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.5.3 and Nocedal and Wright theorem 12.1
+  notes: 'h_j(x)=0 are the equality constraints, nu_j their multipliers (signs are a convention: here the Lagrangian is f + sum nu_j h_j).'
+- id: opt.kkt_conditions
+  title: Karush-Kuhn-Tucker conditions
+  kind: theorem
+  chapter: math.optimisation
+  section: constraints
+  verification: stated
+  statement_latex: \nabla f(x^{*}) + \sum_j \nu_j\nabla h_j(x^{*}) + \sum_i \mu_i\nabla g_i(x^{*}) = 0,\ \ g_i(x^{*})\le 0,\ h_j(x^{*})=0,\ \ \mu_i\ge 0,\ \ \mu_i g_i(x^{*})=0
+  validity: Problem min f(x) s.t. g_i(x) <= 0, h_j(x) = 0 with continuously differentiable functions. Necessary at a local minimiser when a constraint qualification holds (LICQ, or Slater for convex problems). For convex f and g_i and affine h_j they are also sufficient for a global minimum.
+  tags:
+  - optimisation
+  keywords:
+  - KKT conditions
+  - Karush Kuhn Tucker
+  - complementary slackness
+  - inequality constraints
+  - primal dual feasibility
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.5.3
+  notes: g_i(x) <= 0 are inequality constraints with multipliers mu_i >= 0, h_j(x) = 0 equality constraints with multipliers nu_j. Complementary slackness mu_i g_i = 0 says a constraint with positive multiplier is active.
+- id: opt.licq
+  title: Linear independence constraint qualification (LICQ)
+  kind: theorem
+  chapter: math.optimisation
+  section: constraints
+  verification: stated
+  statement_latex: '\{\nabla h_j(x^{*})\}_j\ \cup\ \{\nabla g_i(x^{*}) : g_i(x^{*})=0\}\ \text{linearly independent}'
+  validity: Holds at a feasible point x*. Under LICQ the KKT multipliers at a local minimiser exist and are unique; if it fails, multipliers may be non-unique or may not exist.
+  tags:
+  - optimisation
+  keywords:
+  - LICQ
+  - constraint qualification
+  - active constraint gradients independent
+  reference:
+    source: Nocedal and Wright, Numerical Optimization, 2nd ed. (Springer, 2006)
+    locator: definition 12.4
+  notes: The active set consists of the equality constraints and the inequality constraints with g_i(x*) = 0.
+- id: opt.lagrangian
+  title: Lagrangian and dual function
+  kind: equation
+  chapter: math.optimisation
+  section: duality
+  verification: stated
+  statement_latex: L(x,\mu,\nu)=f(x)+\sum_i\mu_i g_i(x)+\sum_j\nu_j h_j(x),\qquad d(\mu,\nu)=\inf_x L(x,\mu,\nu)
+  validity: Minimise f(x) subject to g_i(x) <= 0 and h_j(x) = 0. The dual function d is concave in (mu, nu) whether or not f and the g_i are convex, and may equal minus infinity at some multipliers.
+  tags:
+  - optimisation
+  keywords:
+  - Lagrangian
+  - dual function
+  - Lagrange dual
+  - infimum over x
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.1
+  notes: mu_i >= 0 multiply the inequalities, nu_j the equalities; the infimum runs over the whole domain of f.
+- id: opt.weak_duality
+  title: Weak duality
+  kind: theorem
+  chapter: math.optimisation
+  section: duality
+  verification: stated
+  statement_latex: 'd^{*} = \max_{\mu\ge 0,\nu} d(\mu,\nu)\ \le\ p^{*} = \min\{f(x): g_i(x)\le 0,\ h_j(x)=0\}'
+  validity: 'Holds for every optimisation problem, convex or not: for feasible x and mu >= 0, L(x, mu, nu) <= f(x), so d(mu, nu) <= f(x). The difference p* - d* is the duality gap.'
+  tags:
+  - optimisation
+  keywords:
+  - weak duality
+  - duality gap
+  - dual bound
+  - lower bound on optimal value
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.2.2
+  notes: p* is the optimal primal value, d* the optimal dual value.
+- id: opt.slater
+  title: Slater's condition and strong duality
+  kind: theorem
+  chapter: math.optimisation
+  section: duality
+  verification: stated
+  statement_latex: \exists\,\tilde x\in\operatorname{relint}\mathcal D:\ g_i(\tilde x)<0,\ A\tilde x=b\ \Longrightarrow\ d^{*}=p^{*}
+  validity: Convex problem min f(x) s.t. g_i(x) <= 0, Ax = b with f and g_i convex. A strictly feasible point (affine inequalities need only be feasible) gives zero duality gap, and the dual optimum is attained when d* is finite.
+  tags:
+  - optimisation
+  keywords:
+  - Slater condition
+  - strong duality
+  - zero duality gap
+  - strictly feasible point
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.2.3
+  notes: tilde x is a point strictly satisfying the nonlinear inequalities and satisfying the affine equalities; D is the domain of the problem.
+- id: opt.qp_dual
+  title: Dual of a strictly convex quadratic program
+  kind: equation
+  chapter: math.optimisation
+  section: duality
+  verification: stated
+  statement_latex: \min \tfrac12 x^{\top}Qx + c^{\top}x\ \text{s.t. } Ax\le b:\quad d(\mu)= -\tfrac12(A^{\top}\mu + c)^{\top}Q^{-1}(A^{\top}\mu + c) - b^{\top}\mu,\ \mu\ge 0
+  validity: Q symmetric positive definite. The primal minimiser is x = -Q^{-1}(c + A^T mu) at the optimal mu. With a feasible primal, strong duality holds (linear inequalities).
+  tags:
+  - optimisation
+  keywords:
+  - quadratic program dual
+  - QP duality
+  - dual of least squares with constraints
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 5.2.4 and exercise 5.1 style derivation
+  notes: A, b define the linear inequalities Ax <= b, mu >= 0 is their multiplier vector, and Q^{-1} the inverse of the positive definite matrix Q.
+- id: opt.gd_smooth_convex
+  title: Gradient descent rate, L-smooth convex
+  kind: theorem
+  chapter: math.optimisation
+  section: rates
+  verification: stated
+  statement_latex: x_{k+1}=x_k-\tfrac1L\nabla f(x_k)\ \Rightarrow\ f(x_k)-f^{*}\le \frac{L\,\|x_0-x^{*}\|^{2}}{2k}
+  validity: f convex, differentiable and L-smooth (gradient L-Lipschitz). The same bound with step size t <= 1/L is f(x_k)-f* <= ||x0-x*||^2/(2 t k). The rate is O(1/k).
+  tags:
+  - optimisation
+  keywords:
+  - gradient descent convergence
+  - O(1/k) rate
+  - L-smooth
+  - sublinear convergence
+  reference:
+    source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
+    locator: theorem 2.1.14 and corollary 2.1.2
+  notes: L is the Lipschitz constant of the gradient, x* a minimiser, f* = f(x*), k the number of steps taken.
+- id: opt.gd_strongly_convex
+  title: Gradient descent rate, strongly convex
+  kind: theorem
+  chapter: math.optimisation
+  section: rates
+  verification: stated
+  statement_latex: '\|x_{k}-x^{*}\|^{2}\le \Bigl(1-\frac{m}{L}\Bigr)^{k}\|x_0-x^{*}\|^{2}\quad (t=1/L);\qquad \text{quadratic: } \rho=\max_i|1-t\lambda_i|'
+  validity: f m-strongly convex and L-smooth, step t = 1/L (the contraction factor is at most 1 - m/L; with t = 2/(m+L) it is (L-m)/(L+m)). Linear convergence. On a quadratic with Hessian eigenvalues lambda_i the iteration error contracts by rho per step, so it converges iff 0 < t < 2/lambda_max.
+  tags:
+  - optimisation
+  keywords:
+  - linear convergence
+  - condition number
+  - strong convexity rate
+  - contraction factor
+  reference:
+    source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
+    locator: theorem 2.1.15
+  notes: m is the strong convexity parameter, L the smoothness constant, m/L the inverse condition number; lambda_i are eigenvalues of the quadratic's Hessian.
+- id: opt.newton_quadratic
+  title: Quadratic convergence of Newton's method
+  kind: theorem
+  chapter: math.optimisation
+  section: rates
+  verification: stated
+  statement_latex: x_{k+1}=x_k-\nabla^2 f(x_k)^{-1}\nabla f(x_k),\qquad \|x_{k+1}-x^{*}\|\le C\,\|x_k-x^{*}\|^{2}
+  validity: 'f twice differentiable with Lipschitz Hessian near x*, Hessian at x* positive definite, and x_0 close enough to x*. Convergence is local only: from a distant start the iteration may diverge. On a quadratic function it converges in one step.'
+  tags:
+  - optimisation
+  keywords:
+  - Newton method
+  - quadratic convergence
+  - Newton step
+  - second order method
+  reference:
+    source: Nocedal and Wright, Numerical Optimization, 2nd ed. (Springer, 2006)
+    locator: theorem 3.5
+  notes: x* is the minimiser, C a constant depending on the Hessian's Lipschitz constant and its inverse at x*.
+- id: opt.robbins_monro
+  title: Robbins-Monro step-size conditions
+  kind: theorem
+  chapter: math.optimisation
+  section: methods
+  verification: stated
+  statement_latex: \sum_{k=1}^{\infty}\eta_k=\infty,\qquad \sum_{k=1}^{\infty}\eta_k^{2}<\infty
+  validity: 'Step sizes eta_k > 0 for stochastic approximation x_{k+1} = x_k - eta_k g_k with an unbiased gradient estimate of bounded variance, under the regularity conditions of the original paper. The first condition lets the iterate travel any distance, the second damps the noise. Example: eta_k = 1/k.'
+  tags:
+  - optimisation
+  keywords:
+  - Robbins Monro
+  - SGD step size schedule
+  - stochastic approximation
+  - learning rate decay conditions
+  reference:
+    source: Robbins and Monro, A Stochastic Approximation Method, Annals of Mathematical Statistics 22 (1951), doi:10.1214/aoms/1177729586
+    locator: section 2 (theorem 1)
+  notes: eta_k is the learning rate at step k; g_k is the stochastic gradient. A constant step size violates the second condition and leaves a noise floor.
+- id: opt.nesterov
+  title: Nesterov accelerated gradient
+  kind: method
+  chapter: math.optimisation
+  section: methods
+  verification: stated
+  statement_latex: y_k=x_k+\beta_k(x_k-x_{k-1}),\quad x_{k+1}=y_k-\tfrac1L\nabla f(y_k),\quad f(x_k)-f^{*}=O\!\left(\tfrac{L\|x_0-x^{*}\|^2}{k^{2}}\right)
+  validity: f convex and L-smooth, beta_k = (k-1)/(k+2) (one common choice). The O(1/k^2) rate matches the lower bound for first-order methods on this class; for m-strongly convex f the choice beta = (sqrt(L)-sqrt(m))/(sqrt(L)+sqrt(m)) gives linear convergence.
+  tags:
+  - optimisation
+  keywords:
+  - Nesterov acceleration
+  - accelerated gradient
+  - O(1/k^2)
+  - lookahead gradient
+  reference:
+    source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
+    locator: section 2.2
+  notes: y_k is the extrapolated point at which the gradient is evaluated; beta_k is the extrapolation weight.
+- id: opt.gd_quadratic_iterate
+  title: 'Gradient descent on a quadratic: closed-form iterate'
+  kind: derivative
+  chapter: math.optimisation
+  section: rates
+  verification: symbolic
+  statement_latex: \frac{d}{dx}\Bigl[\tfrac12 q x^{2}+c x\Bigr] = q x + c
+  validity: One-variable instance of grad f = Qx + c. The gradient descent step is x - t(q x + c) = (1 - t q) x - t c, so the error to the minimiser -c/q is multiplied by (1 - t q) at each step.
+  tags:
+  - optimisation
+  keywords:
+  - gradient of quadratic
+  - gradient descent step quadratic
+  - error contraction factor
+  reference:
+    source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
+    locator: section 9.3.1 (quadratic example)
+  notes: q is the curvature, c the linear coefficient, t the step size.
+  check:
+    kind: derivative
+    function: q*x**2/2 + c*x
+    variable: x
+    result: q*x + c
+- id: info.entropy
+  title: Shannon entropy
+  kind: equation
+  chapter: math.information_theory
+  section: entropy
+  verification: stated
+  statement_latex: H(X)=-\sum_{x}p(x)\log p(x)
+  validity: Discrete X with probability mass function p; terms with p(x)=0 count as zero. Base 2 gives bits, base e nats. H(X) >= 0, with equality iff X is deterministic, and H(X) <= log|X| with equality iff X is uniform.
+  tags:
+  - information theory
+  keywords:
+  - Shannon entropy
+  - entropy of a distribution
+  - bits
+  - nats
+  - uncertainty
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.1
+  notes: p(x) is the probability that X takes the value x; |X| is the number of values X can take.
+- id: info.joint_conditional_entropy
+  title: Joint and conditional entropy
+  kind: equation
+  chapter: math.information_theory
+  section: entropy
+  verification: stated
+  statement_latex: H(X,Y)=-\sum_{x,y}p(x,y)\log p(x,y),\qquad H(Y\mid X)=\sum_x p(x)H(Y\mid X=x)=H(X,Y)-H(X)
+  validity: 'Discrete X and Y with joint mass function p(x,y). Conditioning never increases entropy on average: H(Y|X) <= H(Y), with equality iff X and Y are independent. H(Y|X) is not symmetric and generally H(Y|X) != H(X|Y).'
+  tags:
+  - information theory
+  keywords:
+  - joint entropy
+  - conditional entropy
+  - equivocation
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.2
+  notes: p(x) is the marginal of X. H(Y|X=x) is the entropy of the conditional distribution of Y given X = x.
+- id: info.entropy_chain_rule
+  title: Chain rule for entropy
+  kind: theorem
+  chapter: math.information_theory
+  section: entropy
+  verification: stated
+  statement_latex: H(X_1,\dots,X_n)=\sum_{k=1}^{n}H(X_k\mid X_{k-1},\dots,X_1)\ \le\ \sum_k H(X_k)
+  validity: 'Discrete random variables. The inequality is equality iff the X_k are mutually independent. For two variables: H(X,Y) = H(X) + H(Y|X).'
+  tags:
+  - information theory
+  keywords:
+  - chain rule entropy
+  - subadditivity of entropy
+  - joint entropy decomposition
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: theorem 2.5.1
+  notes: X_1..X_n are the variables; each term is the entropy of X_k given all the earlier ones.
+- id: info.binary_entropy_derivative
+  title: Derivative of the binary entropy
+  kind: derivative
+  chapter: math.information_theory
+  section: entropy
+  verification: stated
+  statement_latex: \frac{d}{dp}\bigl[-p\log p-(1-p)\log(1-p)\bigr]=\log\frac{1-p}{p}
+  validity: Natural logarithm, 0 < p < 1. The binary entropy H_b(p) is concave, symmetric about p = 1/2 where it is maximal (log 2), and its derivative is zero only at p = 1/2.
+  tags:
+  - information theory
+  keywords:
+  - binary entropy
+  - entropy of a coin
+  - logit derivative
+  - Bernoulli entropy
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.1 (binary entropy)
+  notes: p is the probability of one of the two outcomes of a Bernoulli variable.
+- id: info.kl_divergence
+  title: Kullback-Leibler divergence
+  kind: equation
+  chapter: math.information_theory
+  section: divergence
+  verification: stated
+  statement_latex: D_{\mathrm{KL}}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}
+  validity: 'p and q are mass functions on the same finite set; terms with p(x)=0 count as zero, and the divergence is infinite when q(x)=0 for some x with p(x)>0. It is not symmetric and not a metric. Continuous case: the integral of p log(p/q) over densities.'
+  tags:
+  - information theory
+  keywords:
+  - KL divergence
+  - relative entropy
+  - Kullback Leibler
+  - information gain
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.3
+  notes: p is the reference (true) distribution whose probabilities weight the sum, q the approximating distribution.
+- id: info.gibbs_inequality
+  title: Gibbs' inequality (non-negativity of KL divergence)
+  kind: theorem
+  chapter: math.information_theory
+  section: divergence
+  verification: stated
+  statement_latex: D_{\mathrm{KL}}(p\,\|\,q)\ge 0,\quad\text{with equality iff } p=q
+  validity: 'p and q probability mass functions on the same set. Proof: apply Jensen''s inequality to the concave logarithm. Consequence: the entropy of any distribution on n points is at most log n.'
+  tags:
+  - information theory
+  keywords:
+  - Gibbs inequality
+  - information inequality
+  - KL nonnegative
+  - log sum inequality
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: theorem 2.6.3 (information inequality)
+  notes: Equality means p(x) = q(x) for every x.
+- id: info.cross_entropy_decomposition
+  title: Cross-entropy decomposition
+  kind: identity
+  chapter: math.information_theory
+  section: divergence
+  verification: stated
+  statement_latex: H(p,q)=-\sum_x p(x)\log q(x)=H(p)+D_{\mathrm{KL}}(p\,\|\,q)
+  validity: p and q mass functions on the same finite set, q(x) > 0 wherever p(x) > 0. Minimising cross-entropy over q with p fixed is therefore the same as minimising the KL divergence; the minimum is H(p), reached at q = p. This is the log loss of a classifier when p is the empirical label distribution.
+  tags:
+  - information theory
+  keywords:
+  - cross entropy
+  - log loss
+  - negative log likelihood
+  - cross entropy equals entropy plus KL
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.3 and MacKay section 2.6
+  notes: H(p, q) is the cross-entropy of q relative to p, H(p) the entropy of p.
+- id: info.js_divergence
+  title: Jensen-Shannon divergence
+  kind: equation
+  chapter: math.information_theory
+  section: divergence
+  verification: stated
+  statement_latex: \mathrm{JS}(p,q)=\tfrac12 D_{\mathrm{KL}}(p\,\|\,m)+\tfrac12 D_{\mathrm{KL}}(q\,\|\,m),\quad m=\tfrac12(p+q)
+  validity: p and q mass functions on the same set. Symmetric, finite even when supports differ, and bounded by log 2 (one bit in base 2); its square root is a metric.
+  tags:
+  - information theory
+  keywords:
+  - Jensen Shannon divergence
+  - symmetric divergence
+  - JS divergence
+  - mixture distribution
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.3 exercises and Lin (1991) IEEE Trans. Inf. Theory 37
+  notes: m is the equal-weight mixture of p and q.
+- id: info.mi_chain_rule
+  title: Chain rule for I(X_1, ..., X_n; Y)
+  kind: theorem
+  chapter: math.information_theory
+  section: mutual
+  verification: stated
+  statement_latex: I(X_1,\dots,X_n;Y)=\sum_{k=1}^{n}I(X_k;Y\mid X_{k-1},\dots,X_1)
+  validity: Discrete random variables. Conditional mutual information I(X;Y|Z) = H(X|Z) - H(X|Y,Z) is non-negative, but conditioning can raise or lower the information between X and Y (XOR example raises it).
+  tags:
+  - information theory
+  keywords:
+  - information chain rule
+  - conditional information I(X;Y|Z)
+  - information decomposition
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 2.5
+  notes: I(X_k; Y | ...) is the information about Y gained from X_k given the earlier variables.
+- id: info.data_processing
+  title: Data processing inequality
+  kind: theorem
+  chapter: math.information_theory
+  section: inequalities
+  verification: stated
+  statement_latex: X\to Y\to Z\ \text{(Markov chain)}\ \Longrightarrow\ I(X;Z)\le I(X;Y)
+  validity: X, Y, Z form a Markov chain when Z is conditionally independent of X given Y. No processing of Y, deterministic or random, can add information about X. Equality holds iff X -> Z -> Y is also a chain.
+  tags:
+  - information theory
+  keywords:
+  - data processing inequality
+  - Markov chain information
+  - processing cannot increase information
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: theorem 2.8.1
+  notes: Z may be any function (possibly random) of Y that does not look at X.
+- id: info.fano
+  title: Fano's inequality
+  kind: theorem
+  chapter: math.information_theory
+  section: inequalities
+  verification: stated
+  statement_latex: H(X\mid Y)\le H_b(P_e)+P_e\log(|\mathcal X|-1)
+  validity: X takes values in a finite set of size |X|; hat X = g(Y) is any estimator of X from Y and P_e = Pr(hat X != X). H_b is the binary entropy in the same log base. It lower-bounds the error probability of any decoder.
+  tags:
+  - information theory
+  keywords:
+  - Fano inequality
+  - error probability lower bound
+  - estimation error entropy
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: theorem 2.10.1
+  notes: P_e is the probability of error, |X| the alphabet size.
+- id: info.gaussian_entropy
+  title: Differential entropy of a Gaussian
+  kind: equation
+  chapter: math.information_theory
+  section: entropy
+  verification: stated
+  statement_latex: h\bigl(\mathcal N(\mu,\sigma^{2})\bigr)=\tfrac12\log(2\pi e\sigma^{2}),\qquad h\bigl(\mathcal N(\mu,\Sigma)\bigr)=\tfrac12\log\bigl((2\pi e)^{d}\det\Sigma\bigr)
+  validity: Natural logarithm gives nats. Differential entropy can be negative and changes under a rescaling of the variable (h(aX) = h(X) + log|a|). Among densities on the real line with variance sigma^2 the Gaussian has the largest differential entropy.
+  tags:
+  - information theory
+  keywords:
+  - Gaussian entropy
+  - differential entropy
+  - maximum entropy distribution
+  - multivariate normal entropy
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: section 8.1 and theorem 8.6.5
+  notes: sigma^2 is the variance, Sigma the d by d covariance matrix, det Sigma its determinant, d the dimension.
+- id: info.max_entropy_uniform
+  title: Entropy is maximised by the uniform distribution
+  kind: theorem
+  chapter: math.information_theory
+  section: inequalities
+  verification: stated
+  statement_latex: H(X)\le\log|\mathcal X|,\qquad H(X)=\log|\mathcal X|-D_{\mathrm{KL}}(p\,\|\,u)
+  validity: X on a finite set with mass function p, u the uniform distribution on that set. Follows from the Gibbs inequality since D_KL(p||u) >= 0.
+  tags:
+  - information theory
+  keywords:
+  - maximum entropy
+  - uniform distribution maximises entropy
+  - entropy upper bound
+  reference:
+    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
+    locator: theorem 2.6.4
+  notes: '|X| is the number of values X can take, u(x) = 1/|X|.'

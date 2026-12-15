@@ -450,6 +450,74 @@ def op_logistic_regression(payload: dict[str, Any]) -> dict[str, Any]:
     return logistic_regression(LogisticRegressionInput(**payload["input"])).model_dump(mode="json")
 
 
+def op_optimisation(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.optimisation import OptimisationInput, optimisation
+
+    return optimisation(OptimisationInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_information_theory(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.information import InformationInput, information_theory
+
+    return information_theory(InformationInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_bayesian_computation(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.bayes_computation import BayesianComputationInput, bayesian_computation
+
+    return bayesian_computation(BayesianComputationInput(**payload["input"])).model_dump(
+        mode="json"
+    )
+
+
+def op_time_series(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.time_series import TimeSeriesInput, time_series
+
+    return time_series(TimeSeriesInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_causal_inference(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.causal import CausalInferenceInput, causal_inference
+
+    return causal_inference(CausalInferenceInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_ranking(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.ranking import RankingInput, ranking
+
+    return ranking(RankingInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_classifier(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.classifiers import ClassifierInput, classifier
+
+    return classifier(ClassifierInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_tree_ensemble(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.trees import TreeEnsembleInput, tree_ensemble
+
+    return tree_ensemble(TreeEnsembleInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_neural_network(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.neural import NeuralNetworkInput, neural_network
+
+    return neural_network(NeuralNetworkInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_transformer(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.transformer import TransformerInput, transformer
+
+    return transformer(TransformerInput(**payload["input"])).model_dump(mode="json")
+
+
+def op_linear_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from .mlmath.linear_algebra import LinearAlgebraInput, linear_algebra
+
+    return linear_algebra(LinearAlgebraInput(**payload["input"])).model_dump(mode="json")
+
+
 def op_linear_gaussian(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.linear_gaussian import linear_gaussian
     from .stats.linear_gaussian_models import LinearGaussianInput
@@ -1180,6 +1248,17 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "linear_gaussian": op_linear_gaussian,
     "hypothesis_test": op_hypothesis_test,
     "logistic_regression": op_logistic_regression,
+    "linear_algebra": op_linear_algebra,
+    "optimisation": op_optimisation,
+    "information_theory": op_information_theory,
+    "bayesian_computation": op_bayesian_computation,
+    "time_series": op_time_series,
+    "causal_inference": op_causal_inference,
+    "ranking": op_ranking,
+    "classifier": op_classifier,
+    "tree_ensemble": op_tree_ensemble,
+    "neural_network": op_neural_network,
+    "transformer": op_transformer,
     "multivariate_normal": op_multivariate_normal,
     "plot": op_plot,
     "complex_plane": op_complex_plane,

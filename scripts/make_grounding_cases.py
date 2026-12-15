@@ -34,6 +34,12 @@ OUT = (
 SEED = 20261213
 QUOTAS = {"keyword": 8, "question": 8, "notation": 6, "paraphrase": 6, "misspelt": 2}
 PER_CHAPTER = 5
+# The draw is over the queries the suite was first drawn from (q001 to q818). Queries added to the benchmark
+# later must not redraw a pinned evaluation suite: comparisons across runs need the same 30 prompts.
+LAST_QUERY = 818
+# Negative queries that later handbook entries came to cover (see the retrieval README) were relabelled positive;
+# they were never in the pool, and taking them in would redraw the pinned cases.
+COVERED_LATER = {"q670", "q676", "q677", "q694", "q695", "q697", "q713", "q715", "q720", "q766"}
 HEADER = """\
 # Grounding suite (`--suite grounding`, outside `all`): 30 prompts drawn with a fixed seed from the held-out
 # queries of the retrieval benchmark that have a grade-3 entry. `grounding.entries` are that query's graded
@@ -71,7 +77,11 @@ def build() -> list[dict[str, object]]:
     data = rb.load_full_dataset([e.id for e in kb.entries])
     by_id = {e.id: e for e in kb.entries}
     rng = random.Random(SEED)  # noqa: S311 - a reproducible draw, not a secret
-    pool = [q for q in data.subset("heldout") if (g := data.qrels.get(q.id)) and 3 in g.values()]
+    pool = [
+        q
+        for q in data.subset("heldout")
+        if int(q.id[1:]) <= LAST_QUERY and q.id not in COVERED_LATER and (g := data.qrels.get(q.id)) and 3 in g.values()
+    ]
     rng.shuffle(pool)
     taken: set[str] = set()
     per_chapter: dict[str, int] = {}

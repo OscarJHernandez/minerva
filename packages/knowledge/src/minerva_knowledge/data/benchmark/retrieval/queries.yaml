@@ -669,14 +669,14 @@
 - {"id": "q667", "text": "anova f test for equal means", "kind": "misspelt", "chapter": "math.probability", "source": "model-written", "split": "dev"}
 - {"id": "q668", "text": "fourier transform of a gaussian", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q669", "text": "navier stokes existence of smooth solutions", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
-- {"id": "q670", "text": "lagrange multipliers for constrained optimisation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q670", "text": "lagrange multipliers for constrained optimisation", "kind": "keyword", "chapter": "math.optimisation", "source": "model-written", "split": "heldout"}
 - {"id": "q671", "text": "schwarzschild metric line element", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q672", "text": "residue theorem contour integration", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q673", "text": "closed form of the fibonacci sequence", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q674", "text": "chinese remainder theorem modular arithmetic", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q675", "text": "balanced binary search tree insertion", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
-- {"id": "q676", "text": "scaled dot product attention in transformers", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
-- {"id": "q677", "text": "adam optimiser update rule", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q676", "text": "scaled dot product attention in transformers", "kind": "keyword", "chapter": "math.transformers", "source": "model-written", "split": "dev"}
+- {"id": "q677", "text": "adam optimiser update rule", "kind": "keyword", "chapter": "math.neural_networks", "source": "model-written", "split": "heldout"}
 - {"id": "q678", "text": "haar wavelet transform", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q679", "text": "hermite polynomials recurrence", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q680", "text": "spherical harmonics addition theorem", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
@@ -693,10 +693,10 @@
 - {"id": "q691", "text": "carnot engine efficiency", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q692", "text": "clausius clapeyron relation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q693", "text": "van der waals equation of state", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
-- {"id": "q694", "text": "singular value decomposition of a matrix", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
-- {"id": "q695", "text": "gram schmidt orthogonalisation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q694", "text": "singular value decomposition of a matrix", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q695", "text": "gram schmidt orthogonalisation", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "dev"}
 - {"id": "q696", "text": "k means clustering algorithm", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
-- {"id": "q697", "text": "decision tree split criterion gini impurity", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q697", "text": "decision tree split criterion gini impurity", "kind": "keyword", "chapter": "math.trees_ensembles", "source": "model-written", "split": "heldout"}
 - {"id": "q698", "text": "euler totient function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q699", "text": "dijkstra shortest path", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q700", "text": "heat equation on a rod", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
@@ -712,14 +712,14 @@
 - {"id": "q710", "text": "poisson distribution mean and variance", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q711", "text": "binomial distribution probability mass function", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q712", "text": "bayes theorem medical test example", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
-- {"id": "q713", "text": "principal component analysis eigenvectors of covariance", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q713", "text": "principal component analysis eigenvectors of covariance", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "heldout"}
 - {"id": "q714", "text": "convolutional neural network layer output size", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
-- {"id": "q715", "text": "batch normalisation formula", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q715", "text": "batch normalisation formula", "kind": "keyword", "chapter": "math.neural_networks", "source": "model-written", "split": "heldout"}
 - {"id": "q716", "text": "cross validation k fold", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q717", "text": "monte carlo integration error", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q718", "text": "runge kutta method step", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q719", "text": "simpson rule numerical integration", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
-- {"id": "q720", "text": "gaussian elimination row reduction", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
+- {"id": "q720", "text": "gaussian elimination row reduction", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "dev"}
 - {"id": "q721", "text": "jordan normal form", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q722", "text": "euler characteristic of a surface", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q723", "text": "green function of the helmholtz equation", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
@@ -765,7 +765,7 @@
 - {"id": "q763", "text": "bayesian information criterion", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q764", "text": "ordinary differential equation integrating factor", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
 - {"id": "q765", "text": "partial fractions decomposition", "kind": "negative", "chapter": "none", "source": "model-written", "split": "dev"}
-- {"id": "q766", "text": "eigenvalues of a symmetric matrix are real", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
+- {"id": "q766", "text": "eigenvalues of a symmetric matrix are real", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "heldout"}
 - {"id": "q767", "text": "stirling numbers of the second kind", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q768", "text": "cauchy riemann equations", "kind": "negative", "chapter": "none", "source": "model-written", "split": "heldout"}
 - {"id": "q769", "text": "area enclosed under a bell curve over the whole line", "kind": "paraphrase", "chapter": "math.integrals", "source": "model-written", "split": "heldout"}
@@ -818,3 +818,47 @@
 - {"id": "q816", "text": "derivative of a determinant of an evolution operator", "kind": "paraphrase", "chapter": "math.methods", "source": "model-written", "split": "heldout"}
 - {"id": "q817", "text": "dimension check on both sides of a physics formula", "kind": "paraphrase", "chapter": "physics.methods", "source": "model-written", "split": "heldout"}
 - {"id": "q818", "text": "reduce the number of variables to dimensionless combinations", "kind": "paraphrase", "chapter": "physics.methods", "source": "model-written", "split": "dev"}
+- {"id": "q819", "text": "singular value decomposition existence", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "dev"}
+- {"id": "q820", "text": "best rank k approximation of a matrix in the Frobenius norm", "kind": "question", "chapter": "math.linear_algebra", "source": "model-written", "split": "dev"}
+- {"id": "q821", "text": "a real symmetric matrix has an orthonormal basis of eigenvectors", "kind": "paraphrase", "chapter": "math.linear_algebra", "source": "model-written", "split": "dev"}
+- {"id": "q822", "text": "Cholesky factorisation", "kind": "keyword", "chapter": "math.linear_algebra", "source": "model-written", "split": "heldout"}
+- {"id": "q823", "text": "KKT conditions", "kind": "keyword", "chapter": "math.optimisation", "source": "model-written", "split": "dev"}
+- {"id": "q824", "text": "when does strong duality hold for a convex problem", "kind": "question", "chapter": "math.optimisation", "source": "model-written", "split": "heldout"}
+- {"id": "q825", "text": "tangent plane lies below a bowl-shaped function", "kind": "paraphrase", "chapter": "math.optimisation", "source": "model-written", "split": "heldout"}
+- {"id": "q826", "text": "convergence rate of gradient descent for a strongly convex function", "kind": "question", "chapter": "math.optimisation", "source": "model-written", "split": "dev"}
+- {"id": "q827", "text": "Gibbs inequality", "kind": "keyword", "chapter": "math.information_theory", "source": "model-written", "split": "heldout"}
+- {"id": "q828", "text": "cross-entropy equals entropy plus KL divergence", "kind": "question", "chapter": "math.information_theory", "source": "model-written", "split": "heldout"}
+- {"id": "q829", "text": "processing data cannot increase what it tells about the source", "kind": "paraphrase", "chapter": "math.information_theory", "source": "model-written", "split": "dev"}
+- {"id": "q830", "text": "Jensen Shannon divergence", "kind": "keyword", "chapter": "math.information_theory", "source": "model-written", "split": "dev"}
+- {"id": "q831", "text": "Metropolis Hastings acceptance probability", "kind": "keyword", "chapter": "math.bayesian_computation", "source": "model-written", "split": "heldout"}
+- {"id": "q832", "text": "why does the EM algorithm never decrease the likelihood", "kind": "question", "chapter": "math.bayesian_computation", "source": "model-written", "split": "dev"}
+- {"id": "q833", "text": "leapfrog integrator Hamiltonian Monte Carlo", "kind": "keyword", "chapter": "math.bayesian_computation", "source": "model-written", "split": "heldout"}
+- {"id": "q834", "text": "responsibilities in a Gaussian mixture E step", "kind": "question", "chapter": "math.bayesian_computation", "source": "model-written", "split": "dev"}
+- {"id": "q835", "text": "Yule Walker equations", "kind": "keyword", "chapter": "math.time_series", "source": "model-written", "split": "dev"}
+- {"id": "q836", "text": "Kalman filter predict and update equations", "kind": "question", "chapter": "math.time_series", "source": "model-written", "split": "dev"}
+- {"id": "q837", "text": "weak stationarity of a stochastic sequence", "kind": "paraphrase", "chapter": "math.time_series", "source": "model-written", "split": "dev"}
+- {"id": "q838", "text": "spectral density of an ARMA process", "kind": "keyword", "chapter": "math.time_series", "source": "model-written", "split": "heldout"}
+- {"id": "q839", "text": "back-door criterion", "kind": "keyword", "chapter": "math.causal_inference", "source": "model-written", "split": "dev"}
+- {"id": "q840", "text": "instrumental variable Wald estimator for compliers", "kind": "question", "chapter": "math.causal_inference", "source": "model-written", "split": "heldout"}
+- {"id": "q841", "text": "doubly robust AIPW estimator", "kind": "keyword", "chapter": "math.causal_inference", "source": "model-written", "split": "dev"}
+- {"id": "q842", "text": "difference in differences parallel trends", "kind": "question", "chapter": "math.causal_inference", "source": "model-written", "split": "heldout"}
+- {"id": "q843", "text": "normalised discounted cumulative gain", "kind": "keyword", "chapter": "math.ranking", "source": "model-written", "split": "heldout"}
+- {"id": "q844", "text": "when does the Bradley-Terry maximum likelihood estimate exist", "kind": "question", "chapter": "math.ranking", "source": "model-written", "split": "dev"}
+- {"id": "q845", "text": "Elo rating update", "kind": "keyword", "chapter": "math.ranking", "source": "model-written", "split": "heldout"}
+- {"id": "q846", "text": "inverse propensity scoring off-policy estimate", "kind": "question", "chapter": "math.ranking", "source": "model-written", "split": "heldout"}
+- {"id": "q847", "text": "SVM dual", "kind": "keyword", "chapter": "math.classification", "source": "model-written", "split": "heldout"}
+- {"id": "q848", "text": "linear discriminant analysis decision rule with shared covariance", "kind": "question", "chapter": "math.classification", "source": "model-written", "split": "heldout"}
+- {"id": "q849", "text": "perceptron convergence theorem", "kind": "keyword", "chapter": "math.classification", "source": "model-written", "split": "dev"}
+- {"id": "q850", "text": "Matthews correlation coefficient", "kind": "keyword", "chapter": "math.classification", "source": "model-written", "split": "heldout"}
+- {"id": "q851", "text": "Gini impurity", "kind": "keyword", "chapter": "math.trees_ensembles", "source": "model-written", "split": "heldout"}
+- {"id": "q852", "text": "XGBoost optimal leaf weight with regularisation", "kind": "question", "chapter": "math.trees_ensembles", "source": "model-written", "split": "heldout"}
+- {"id": "q853", "text": "AdaBoost classifier weight", "kind": "keyword", "chapter": "math.trees_ensembles", "source": "model-written", "split": "dev"}
+- {"id": "q854", "text": "fraction of samples left out of a bootstrap", "kind": "question", "chapter": "math.trees_ensembles", "source": "model-written", "split": "heldout"}
+- {"id": "q855", "text": "Adam optimiser bias correction", "kind": "keyword", "chapter": "math.neural_networks", "source": "model-written", "split": "dev"}
+- {"id": "q856", "text": "He initialisation", "kind": "keyword", "chapter": "math.neural_networks", "source": "model-written", "split": "dev"}
+- {"id": "q857", "text": "backward pass of batch normalisation", "kind": "question", "chapter": "math.neural_networks", "source": "model-written", "split": "dev"}
+- {"id": "q858", "text": "backpropagation chain rule", "kind": "keyword", "chapter": "math.neural_networks", "source": "model-written", "split": "dev"}
+- {"id": "q859", "text": "scaled dot-product attention", "kind": "keyword", "chapter": "math.transformers", "source": "model-written", "split": "dev"}
+- {"id": "q860", "text": "rotary position embedding", "kind": "keyword", "chapter": "math.transformers", "source": "model-written", "split": "heldout"}
+- {"id": "q861", "text": "direct preference optimisation loss derivation", "kind": "question", "chapter": "math.transformers", "source": "model-written", "split": "dev"}
+- {"id": "q862", "text": "size of the KV cache per token", "kind": "question", "chapter": "math.transformers", "source": "model-written", "split": "heldout"}
