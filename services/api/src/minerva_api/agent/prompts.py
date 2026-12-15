@@ -196,13 +196,6 @@ GROUP_RULES: dict[str, tuple[str, ...]] = {
     ),
     "mechanics": (
         """\
-For Hamilton's equations, a Legendre transform (L to H or back), a Poisson bracket, whether a map is a canonical
-   transformation (or what a generating function F1 to F4 gives) and action-angle variables, call
-   `hamiltonian_mechanics`. The Hamiltonian or Lagrangian, the map or generating function, the energy, the
-   parameter values and every coordinate and momentum name are the user's: ask, never pick them. State the
-   card's conventions ({q, p} = 1, J = (1/2 pi) closed integral of p dq, omega = dE/dJ). A singular Legendre
-   transform, a non-invertible generating function and an orbit that is not a closed libration are refused: say
-   so, never approximate. A frequency is checked numerically, not proved.
 A derivative with respect to time of a quantity that contains velocities (a momentum, an energy, a
    candidate constant) is the TOTAL derivative along a motion: call `time_derivative` with the coordinates
    (and the Lagrangian when the question is whether it is conserved). `differentiate` by t holds the
@@ -259,9 +252,6 @@ For an ordinary differential equation or system call `ode_analyze` first, with t
    or boundary value, every parameter value and, for an initial-value problem, the end of the interval.
    Ask; never pick them on your own. Only if the user explicitly tells you to choose ("you choose",
    "something reasonable"), pick plain values, say which before the call and tell the user which you used.
-   For the Green's function of a linear second-order operator (boundary-value or causal) call
-   `green_function`; the coefficients, ends and boundary conditions are the user's, ask; a zero mode means there
-   is none; word it as checked numerically, never proved.
    A numerical trajectory is an approximation on that interval, never exact, and a
    boundary-value solution is one of possibly several. For equilibria and stability call `ode_analyze`
    with detail=qualitative: the classification is local and from the linearisation (never "globally
@@ -726,6 +716,24 @@ A mass released from rest on a curve the user proposes (descent or travel time, 
    to `integrate` exactly as written.\
 """,
     ),
+    "green": (
+        """\
+For the Green's function of a linear second-order operator (boundary-value or causal) call
+   `green_function`; the coefficients, ends and boundary conditions are the user's, ask; a zero mode means there
+   is none; word it as checked numerically, never proved.\
+""",
+    ),
+    "hamiltonian": (
+        """\
+For Hamilton's equations, a Legendre transform (L to H or back), a Poisson bracket, whether a map is a canonical
+   transformation (or what a generating function F1 to F4 gives) and action-angle variables, call
+   `hamiltonian_mechanics`. The Hamiltonian or Lagrangian, the map or generating function, the energy, the
+   parameter values and every coordinate and momentum name are the user's: ask, never pick them. State the
+   card's conventions ({q, p} = 1, J = (1/2 pi) closed integral of p dq, omega = dE/dJ). A singular Legendre
+   transform, a non-invertible generating function and an orbit that is not a closed libration are refused: say
+   so, never approximate. A frequency is checked numerically, not proved.\
+""",
+    ),
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
@@ -860,14 +868,15 @@ Physics in a step you state (a force along a path, an acceleration, a time from 
 GROUP_ROUTER: dict[str, str] = {
     "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics, free-space heat kernel or Fokker-Planck density/current: `stochastic_process`.",
     "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
-    "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; Hamilton's equations, Legendre transform, Poisson brackets, canonical maps, action-angle: `hamiltonian_mechanics`; d/dt of a quantity along a motion: `time_derivative`.",
-    "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`; a Green's function: `green_function`.",
+    "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
+    "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
+    "green": "the Green's function of a linear second-order operator: `green_function`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
     "geometry": "index symmetries: `tensor_canonicalize` (indices written S(a,b)*A(-a,-b)).",
     "statmech": "partition functions, free energy, heat capacity, thermal averages, and fixed-entropy scaling: `statistical_mechanics`.",
-    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; density of Y = g(X), sums, differences and order statistics of the user's own densities: `random_variable_transform`.; finite Markov chains (transition matrix, stationary distribution, absorption, hitting time): `markov_chain`.",
+    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; density of Y = g(X), sums, differences and order statistics of the user's own densities: `random_variable_transform`; finite Markov chains (transition matrix, stationary distribution, absorption, hitting time): `markov_chain`.",
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`; unit conversion: `convert_units`; a formula against units and limiting cases: `check_formula`.",
@@ -875,6 +884,7 @@ GROUP_ROUTER: dict[str, str] = {
     "complex": "the complex plane: a picture of f(z), a contour, a contour integral, a residue: `complex_plane`.",
     "plot": "plot, graph or sketch a function of one variable or a probability density: `plot`.",
     "recurrence": "a linear recurrence: `solve_recurrence`.",
+    "hamiltonian": "Hamilton's equations, Legendre transform, Poisson brackets, canonical maps, action-angle: `hamiltonian_mechanics`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "qft": "traces of gamma matrices, spin sums, Fierz identities, |M|^2 of ee -> mumu and Compton in s, t, u, Ward identity, Feynman parameters, loop integrals A0 B0 and Passarino-Veltman reduction: `dirac_algebra`.",
     "relativity": "Lorentz boosts, inertial clocks and simultaneous distances: `spacetime_kinematics`; boosts in three dimensions, Wigner rotation, invariants, decays and thresholds: `four_vectors`.",
@@ -892,7 +902,8 @@ GROUP_SUMMARY: dict[str, str] = {
     "stochastic": "linear Itô SDEs and free-space isotropic diffusion: transitions, covariance, and density/current",
     "quantum_fields": "finite quadratic field modes, Euclidean kernels, bosonic and fermionic Gaussian generating functionals",
     "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
-    "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability, Green's functions",
+    "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
+    "green": "Green's functions of linear second-order operators (boundary-value or causal)",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
     "matrix": "matrices: noncommuting products, exponentials, derivatives, gradients, Jacobians and Hessians",
     "vector": "vector calculus and electromagnetism: grad, div, curl, coordinates, line/flux integrals, Maxwell-equation derivations",
@@ -906,6 +917,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "complex": "complex-plane pictures, contours, contour integrals and residues",
     "plot": "plots: curves of an expression on a window, densities and mass functions of probability families",
     "recurrence": "linear recurrences with constant or polynomial coefficients",
+    "hamiltonian": "Hamiltonian mechanics: Hamilton's equations, Legendre transforms, Poisson brackets, canonical transformations, action-angle variables",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "qft": "Dirac algebra, spin sums, Fierz identities, tree-level QED |M|^2, one-loop integrals and Passarino-Veltman reduction",
     "relativity": "collinear Lorentz boosts, equal-time distances and three-dimensional four-vector kinematics",
@@ -923,7 +935,6 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "quantum_fields": ("field_quantization", "gaussian_functional", "free_field_kernel"),
     "mechanics": (
         "analyze_lagrangian",
-        "hamiltonian_mechanics",
         "time_derivative",
         "integrate_motion",
         "expand_motion",
@@ -931,7 +942,8 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "search_invariants",
         "find_conserved_quantities",
     ),
-    "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical", "green_function"),
+    "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical"),
+    "green": ("green_function",),
     "variation": ("variation",),
     "matrix": ("matrix_calculus",),
     "vector": ("vector_calculus", "electromagnetism"),
@@ -954,6 +966,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "units": ("check_units", "dimensional_analysis", "convert_units", "check_formula"),
     "approximation": ("approximation",),
     "identity": ("check_identity", "check_inequality", "check_equation_step"),
+    "hamiltonian": ("hamiltonian_mechanics",),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial", "galois_group"),
@@ -973,8 +986,9 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
-    "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge|poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform",
-    "ode": "green'?s? function|differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
+    "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
+    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator",
+    "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
@@ -990,6 +1004,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "complex": "complex plane|\\bcontour (?:integra|of integration)|\\bclosed contour|\\bresidues?\\b|residue theorem|keyhole|bromwich|hankel contour|branch cuts?|winding numbers?|domain colou?ring|cauchy'?s? (?:residue|integral)|\\bessential singularit|\\bpoles? (?:and|or) zeros|riemann zeta|zeta[- ]function|hurwitz zeta|\\bζ\\s*\\(|\\\\zeta\\s*\\(|\\\\zeta\\s*\\\\left\\(|dirichlet eta|polylog|lambert w|critical (?:line|strip)|non-?trivial zeros|analytic continuation|complex (?:function|plane)",
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
+    "hamiltonian": "poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform|\\bhamiltonian mechanics|phase[- ]space flow",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|two-body decay",

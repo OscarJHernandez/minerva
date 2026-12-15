@@ -43,24 +43,24 @@
   keywords: [benjamini yekutieli, by procedure, false discovery rate, arbitrary dependence, harmonic number]
   reference: {source: "Y. Benjamini and D. Yekutieli, The control of the false discovery rate in multiple testing under dependency (Ann. Statist. 29, 2001)", locator: "Theorem 1.3"}
 - id: stats.testing.sprt
-  title: Wald's sequential probability ratio test (SPRT)
+  title: Sequential probability ratio test (SPRT)
   kind: method
   chapter: math.probability
   section: sequential
   verification: stated
   statement_latex: '\Lambda_n = \sum_{k=1}^{n}\ln\frac{f_1(X_k)}{f_0(X_k)}; \quad N=\min\{n: \Lambda_n \ge \ln A \text{ or } \Lambda_n \le \ln B\}; \quad \text{accept } H_1 \text{ if } \Lambda_N \ge \ln A,\ H_0 \text{ if } \Lambda_N \le \ln B'
   validity: "X_1, X_2, ... iid with density f_0 under H_0 and f_1 under H_1; thresholds B < 1 < A. The stopping time N is finite with probability one when the log-likelihood ratio is not almost surely zero. Error probabilities satisfy alpha' <= 1/A and beta' <= B (alpha' = P_0(accept H_1), beta' = P_1(accept H_0))."
-  keywords: [sequential probability ratio test, sprt, sequential testing, wald, likelihood ratio, stopping rule]
+  keywords: [sequential probability ratio test, sprt, sequential testing, sequential analysis, stopping rule]
   reference: {source: "A. Wald, Sequential Analysis (Wiley, 1947)"}
 - id: stats.testing.sprt_wald_thresholds
-  title: Wald's approximate SPRT thresholds and error bounds
+  title: Approximate SPRT thresholds and error bounds
   kind: method
   chapter: math.probability
   section: sequential
   verification: stated
   statement_latex: 'A \approx \frac{1-\beta}{\alpha}, \quad B \approx \frac{\beta}{1-\alpha}; \qquad \text{then } \tilde\alpha \le \frac{\alpha}{1-\beta}, \quad \tilde\beta \le \frac{\beta}{1-\alpha}, \quad \tilde\alpha+\tilde\beta \le \alpha+\beta'
   validity: "The thresholds are a choice (an approximation to the ones that give exactly the nominal errors, because the walk overshoots the boundary); what holds exactly is the bound on the actual errors (tilde alpha, tilde beta) of the test run with these thresholds. They can exceed alpha, beta slightly; typically the excess is small. Same iid setting as the SPRT."
-  keywords: [wald thresholds, sprt thresholds, sequential testing, error probabilities, sprt, sequential probability ratio test]
+  keywords: [sprt boundaries, sprt thresholds, sequential testing, error probabilities, sprt, sequential probability ratio test]
   reference: {source: "A. Wald, Sequential Analysis (Wiley, 1947)"}
 - id: stats.testing.wald_identity
   title: Wald's identity
@@ -80,7 +80,7 @@
   verification: stated
   statement_latex: '\mathbb{E}_0[N] \approx \frac{\alpha\ln A + (1-\alpha)\ln B}{\mathbb{E}_0[Z]}, \quad \mathbb{E}_1[N] \approx \frac{(1-\beta)\ln A + \beta\ln B}{\mathbb{E}_1[Z]}, \quad Z=\ln\frac{f_1(X)}{f_0(X)}'
   validity: "Approximation (asymptotic in small error rates): Wald's identity gives E[Lambda_N] = E[N] E[Z] exactly, and Lambda_N is replaced by the boundary value it crosses, ignoring overshoot. Here alpha, beta are the error probabilities (taken as the nominal ones), E_0[Z] < 0 < E_1[Z]. Same iid setting as the SPRT."
-  keywords: [expected sample size, average sample number, asn, sprt, wald approximation, sequential testing]
+  keywords: [expected sample size, average sample number, asn, sprt, sequential testing]
   reference: {source: "A. Wald, Sequential Analysis (Wiley, 1947)"}
 - id: stats.testing.alpha_spending_functions
   title: Alpha spending functions (Lan-DeMets O'Brien-Fleming-type and Pocock-type)
