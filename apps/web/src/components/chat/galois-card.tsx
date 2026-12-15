@@ -202,9 +202,10 @@ function RadicalsView({ r }: { r: GaloisRadicals }) {
         <ol className="mt-2 list-decimal pl-5 text-sm">
           {r.tower.map((t, i) => (
             <li key={i} className="min-w-0 overflow-x-auto">
-              Adjoin a {t.prime}-th root for the factor <Math latex={t.factor} />:{" "}
-              <Math latex={t.group_before.name_latex} /> ▷ <Math latex={t.group_after.name_latex} />
-              , degree {t.field_degree_before} → {t.field_degree_after}
+              Adjoin a {t.radical_name ?? `${t.prime}th root`} for the factor{" "}
+              <Math latex={t.factor} />: <Math latex={t.group_before.name_latex} /> ▷{" "}
+              <Math latex={t.group_after.name_latex} />, degree {t.field_degree_before} →{" "}
+              {t.field_degree_after}
               {t.lagrange.length > 0 && (
                 <span className="block break-words font-mono text-xs text-muted">
                   {t.lagrange.map((l) => `ℓ${l.k}^${t.prime} = ${l.power}`).join("; ")}
