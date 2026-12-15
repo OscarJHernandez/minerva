@@ -32,6 +32,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
+    "galois_group": "numeric",  # resolvents at two precisions, discriminant criterion and a second algorithm; no symbolic zero
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero
     "integral_transform": "numeric",  # the defining integral by quadrature at sampled points; with a candidate, only the user's result is checked; no symbolic zero
     "curve_motion": "numeric",  # a time rests on two legs that share no route (quadrature, integrated equation of motion); a formulation and an arc length are checked against the original input

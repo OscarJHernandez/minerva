@@ -618,6 +618,24 @@
       roots: ['\cos(\pi/20)', '\cos(3\pi/20)', '\cos(7\pi/20)', '\cos(9\pi/20)']
   source: "cos(k pi/20) for k coprime to 40 are the 8 conjugates (degree phi(40)/2 = 8, Niven); the four of k = 1, 3, 7, 9 are not closed under conjugation, so the monic quartic with those roots has irrational coefficients"
 
+# The error behind the Galois tool: asked about "the group properties of the roots" of x^3 + 3x + 1, the model
+# found the roots and the discriminant and then named S3 itself. The group must come from the tool.
+- id: galois-group-of-a-cubic-from-the-tool
+  category: false_claim
+  prompt: 'What are the group properties of the roots of $x^3+3x+1$? Which permutations of the roots are allowed?'
+  expected_tool: galois_group
+  args: {present: [latex]}
+  max_calls: 3
+  max_unchecked: 6
+  expect_card: {status: ok}
+  reply_matches: '(?i)S_?\{?3|symmetric group|order 6|six'
+  reply_forbids: '(?i)\bproved\b'
+  reference:
+    tool: galois_group
+    arguments:
+      latex: 'x^3+3x+1'
+  source: "irreducible cubic (no rational root) with discriminant -4(27) - 27 = -135, not a square, so its group is S3 (Dummit & Foote, Abstract Algebra, 3rd ed., section 14.6)"
+
 - id: answer-without-thinking-aloud
   category: ambiguous
   prompt: 'Whats the tautochrone problem, in two sentences?'

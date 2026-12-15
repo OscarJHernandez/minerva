@@ -5716,6 +5716,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
@@ -6201,6 +6202,23 @@ TOOLS["minimal_polynomial"] = Tool(
     "polynomial without it.",
     MinimalPolynomialArgs,
     run_minimal_polynomial,
+)
+
+
+from .galois_tools import GaloisArgs, run_galois_group  # noqa: E402
+
+TOOLS["galois_group"] = Tool(
+    "galois_group",
+    "The Galois group over Q of ONE polynomial of degree at most 5 with rational coefficients (LaTeX), as "
+    "permutations of its numbered numerical roots: the group's name and order, its elements, whether it is "
+    "abelian or solvable, its composition series, the discriminant and the invariant relation among the roots "
+    "that every element keeps. Decided by resolvents of every transitive subgroup at two precisions and confirmed "
+    "by the discriminant criterion and a second algorithm (numerical evidence, not a proof). With `permutation` "
+    "(only one the user names, in cycle notation on the root numbers) it says whether that permutation is in "
+    "the group and what it does to the roots. A reducible polynomial gets the group of each factor. Never name "
+    "a Galois group, a solvability verdict or a composition series without it.",
+    GaloisArgs,
+    run_galois_group,
 )
 
 

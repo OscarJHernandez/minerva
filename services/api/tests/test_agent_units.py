@@ -285,6 +285,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "plot",
             "evaluate_numeric",
             "minimal_polynomial",
+            "galois_group",
             "statistical_mechanics",
             "stochastic_process",
             "field_quantization",

@@ -625,6 +625,111 @@ export interface UnitsCheckReport {
   duration_ms: number;
 }
 
+/** `galois_group`: a permutation of the numbered roots r_1..r_n (1-based `mapping`: r_i -> r_mapping[i-1]). */
+export interface GaloisElement {
+  cycles: string;
+  cycles_latex: string;
+  mapping: number[];
+  order: number;
+  even: boolean;
+}
+
+export interface GaloisSubgroup {
+  name: string;
+  name_latex: string;
+  order: number;
+  generators: string[];
+}
+
+/** One test "is the group inside H?": H's invariant, its resolvent and the invariant's value at the roots. */
+export interface GaloisContainment {
+  subgroup: GaloisSubgroup;
+  invariant_latex: string | null;
+  invariant_terms: number;
+  resolvent_degree: number;
+  resolvent_latex: string | null;
+  value: string;
+  exact_value_latex: string | null;
+  tschirnhaus: string | null;
+  contains_group: boolean;
+}
+
+export interface GaloisPermutationCheck {
+  permutation: string;
+  mapping: number[];
+  in_group: boolean;
+  even: boolean;
+  relation_latex: string | null;
+  value_before: string;
+  value_after: string;
+  discriminant_root_before: string;
+  discriminant_root_after: string;
+  message: string;
+}
+
+export interface GaloisCheck {
+  precisions: number[];
+  max_rounding_error: string;
+  roots_agree: boolean;
+  resolvents_agree: boolean;
+  group_is_tested_subgroup: boolean;
+  discriminant_criterion: boolean | null;
+  second_algorithm: "agrees" | "not_run" | "differs";
+  second_algorithm_name: string | null;
+  symbolic_zero: boolean | null;
+  passed: boolean;
+}
+
+export interface GaloisFactor {
+  factor_latex: string;
+  degree: number;
+  multiplicity: number;
+  group_name: string | null;
+  group_name_latex?: string | null;
+  group_order?: number | null;
+  solvable?: boolean | null;
+}
+
+export interface GaloisReport {
+  status: Status;
+  variable: string;
+  polynomial_latex: string | null;
+  degree: number | null;
+  irreducible: boolean | null;
+  factors: GaloisFactor[];
+  scaled_latex: string | null;
+  scale: number;
+  discriminant: string | null;
+  discriminant_square: boolean | null;
+  discriminant_root_latex: string | null;
+  cubic_resolvent_latex: string | null;
+  cubic_resolvent_factors_latex: string | null;
+  roots: { label: string; value: string; real: boolean }[];
+  group_name: string | null;
+  group_name_latex: string | null;
+  order: number | null;
+  abelian: boolean | null;
+  cyclic: boolean | null;
+  solvable: boolean | null;
+  transitive: boolean | null;
+  splitting_field_degree: number | null;
+  generators: GaloisElement[];
+  elements: GaloisElement[];
+  stabilizer_of_r1: GaloisSubgroup | null;
+  complex_conjugation: GaloisElement | null;
+  composition_series: GaloisSubgroup[];
+  composition_factors: string[];
+  derived_series: GaloisSubgroup[];
+  containments: GaloisContainment[];
+  witness: GaloisContainment | null;
+  permutation_check: GaloisPermutationCheck | null;
+  check: GaloisCheck | null;
+  notes: string[];
+  features: string[];
+  message: string;
+  duration_ms: number;
+}
+
 /** `minimal_polynomial`: the checks a candidate passed (`null`: the leg could not run). */
 export interface AlgebraicCheck {
   vanishes_at_60: boolean;
@@ -1175,6 +1280,7 @@ type CardBody =
       data: { report: SolveReport; methods: EntrySummary[] };
     }
   | { id: string; tool: string; type: "algebraic"; title: string; data: AlgebraicReport }
+  | { id: string; tool: string; type: "galois"; title: string; data: GaloisReport }
   | { id: string; tool: string; type: "limit"; title: string; data: LimitReport }
   | {
       id: string;

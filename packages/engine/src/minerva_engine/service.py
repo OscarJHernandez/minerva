@@ -20,6 +20,7 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .galois import GaloisReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .identity_check import IdentityResult
@@ -1156,6 +1157,24 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return AlgebraicReport(status=status, action=action, message=message, duration_ms=ms)
         report = AlgebraicReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def galois(
+        self,
+        polynomial: str,
+        variable: str | None = None,
+        permutation: str | None = None,
+    ) -> GaloisReport:
+        """Galois group over Q of a polynomial of degree at most 5, with its roots, sandboxed."""
+        outcome, ms = self._run(
+            "galois",
+            {"polynomial": polynomial, "variable": variable, "permutation": permutation},
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return GaloisReport(status=status, message=message, duration_ms=ms)
+        report = GaloisReport(**outcome.value)
         report.duration_ms = ms
         return report
 

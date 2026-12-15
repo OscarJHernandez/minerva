@@ -2710,6 +2710,39 @@ def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
     return _example(spec, r.status.value, inputs, outputs, [], notes)
 
 
+def run_galois(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    r = engine.galois(spec["input"], spec.get("variable"), spec.get("permutation"))
+    inputs = [{"label": "Polynomial", "source": spec["input"], "syntax": "latex"}]
+    if spec.get("permutation"):
+        inputs.append({"label": "Permutation", "source": spec["permutation"], "syntax": "text"})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok" and r.group_name_latex:
+        outputs.append({"label": "Galois group", "latex": r.group_name_latex})
+        notes.append(f"order {r.order}; solvable {r.solvable}; abelian {r.abelian}")
+        if r.roots:
+            notes.append("roots: " + "; ".join(f"{x.label} = {x.value[:12]}" for x in r.roots))
+        if r.composition_series:
+            outputs.append(
+                {
+                    "label": "Composition series",
+                    "latex": " \\triangleright ".join(s.name_latex for s in r.composition_series),
+                }
+            )
+        if r.permutation_check is not None:
+            pc = r.permutation_check
+            notes.append(f"permutation {pc.permutation}: in the group {pc.in_group}; {pc.message}")
+        if r.check is not None:
+            checks.append(
+                f"roots and resolvents at {r.check.precisions} digits; discriminant criterion "
+                f"{r.check.discriminant_criterion}; second algorithm {r.check.second_algorithm.replace('_', ' ')}"
+            )
+    notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_algebraic(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     action = spec["action"]
@@ -2877,6 +2910,7 @@ RUNNERS = {
     "curve_motion": run_curve_motion,
     "integral_transform": run_integral_transform,
     "algebraic": run_algebraic,
+    "galois": run_galois,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,

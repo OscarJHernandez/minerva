@@ -887,6 +887,22 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   at 120 digits). The group has its own rule block; the tool is `MATRIX_SAFE` (a name is a symbol, which the engine refuses).
   Wrong twins (a coefficient off by one or by 1e-70, a reducible multiple, a non-primitive scaling, the polynomial of `cos(pi/10)` for
   `cos(pi/20)`, a wrongly expanded coefficient) are in `packages/engine/tests/test_algebraic.py`.
+- Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
+  over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
+  numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one
+  (`y = a x`); every labelled transitive subgroup H of S_n gets an invariant (the H-orbit of the smallest monomial whose
+  stabiliser in S_n is exactly H) and its resolvent, whose coefficients are computed from the roots at two precisions and
+  rounded to integers (a disagreement above `ROUND_TOL` is `not_verified`); a resolvent with a repeated root is redone
+  after a Tschirnhaus transformation from the fixed list `TSCHIRNHAUS`, never skipped. G is inside H exactly when the
+  invariant's value at the roots is an integer root of the resolvent; the group shown is the intersection of the
+  passing subgroups, only if that intersection is one of them, the discriminant criterion agrees and SymPy's
+  `galois_group` (a second algorithm) does not differ. It is numerical evidence (`symbolic_zero` None), worded so; nothing
+  is numbered and there is no `@rN` (`EXCLUDED_WITH_REASON`). A permutation the user names (`permutation`, cycle notation
+  on the root numbers, read by `parse_permutation`, which refuses anything else) is checked on the roots: in the group or
+  not, and what it does to the group's invariant and to the square root of the discriminant. A reducible polynomial is
+  `unsupported` with each factor's group; degree 6 or more is `unsupported`. Wrong twins (a wrong second algorithm, a
+  damaged resolvent) are in `packages/engine/tests/test_galois.py`. The model never names a group or a solvability
+  verdict without the tool. Handbook: `methods_galois.yaml` (stated entries).
 - Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
   of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
   gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision

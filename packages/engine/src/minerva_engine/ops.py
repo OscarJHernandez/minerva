@@ -257,6 +257,19 @@ def op_algebraic(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- Galois groups ------------------------------------------------------------------------
+def op_galois(payload: dict[str, Any]) -> dict[str, Any]:
+    from .galois import galois_group_of
+
+    report = galois_group_of(
+        str(payload.get("polynomial", "")),
+        payload.get("variable"),
+        payload.get("permutation"),
+        Limits(**payload["limits"]),
+    )
+    return report.model_dump(mode="json")
+
+
 # --- integral transforms -----------------------------------------------------------------
 def op_integral_transform(payload: dict[str, Any]) -> dict[str, Any]:
     from .integral_transform import IntegralTransformInput
@@ -1175,6 +1188,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "read_formulas": op_read_formulas,
     "solve": op_solve,
     "algebraic": op_algebraic,
+    "galois": op_galois,
     "limit": op_limit,
     "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,

@@ -2629,6 +2629,75 @@ The minimal polynomial over the rationals (integer coefficients, degree, irreduc
 - **Status:** `unsupported`
 - Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic.
 
+### Galois groups of polynomials
+
+*Available in:* chat.
+
+The Galois group over the rationals of a polynomial of degree at most 5, shown as permutations of its numbered numerical roots: every transitive group (A3, S3; C4, V4, D4, A4, S4; C5, D5, F20, A5, S5) with its order, its elements and what each does to the roots, whether it is abelian or solvable (so whether the roots can be written with radicals), its composition series, the discriminant and, for a quartic, the cubic resolvent. The group is decided by testing every transitive subgroup with an invariant and its integer resolvent; the card shows the relation among the roots that every element keeps. A permutation the user names is checked on the roots: whether it is in the group and what it does to the square root of the discriminant.
+
+**Limits**
+
+- Computed numerically (roots and resolvents at two precisions) and confirmed by the discriminant criterion and a second algorithm (SymPy's); this is evidence, not a symbolic proof.
+- Degree at most 5 and rational coefficients of at most 12 digits; degree 6 and higher is refused.
+- A reducible polynomial gets the group of each irreducible factor; the group of the product is not computed.
+
+#### The cubic x^3 + 3x + 1 has group S3, and complex conjugation swaps two roots
+
+- **Polynomial:** `x^3+3x+1` (LaTeX)
+- **Permutation:** `(2 3)` (plain text)
+- **Status:** `ok`
+- **Galois group:** $S_3$
+- **Composition series:** $S_3 \triangleright C_3 \triangleright 1$
+- **Check:** roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees
+- order 6; solvable True; abelian False
+- roots: r_1 = -0.322185354; r_2 = 0.1610926773; r_3 = 0.1610926773
+- permutation (2 3): in the group True; This permutation is in the Galois group: it keeps every rational relation among the roots, including the group's own invariant (same value before and after).
+- The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.
+
+#### x^3 - 3x + 1 has a square discriminant and group A3
+
+- **Polynomial:** `x^3-3x+1` (LaTeX)
+- **Status:** `ok`
+- **Galois group:** $A_3$
+- **Composition series:** $A_3 \triangleright 1$
+- **Check:** roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees
+- order 3; solvable True; abelian True
+- roots: r_1 = -1.879385241; r_2 = 0.3472963553; r_3 = 1.5320888862
+- The Galois group is A3 (order 3), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.
+
+#### The roots of x^4 - 2 are permuted by the dihedral group of order 8
+
+- **Polynomial:** `x^4-2` (LaTeX)
+- **Status:** `ok`
+- **Galois group:** $D_4$
+- **Composition series:** $D_4 \triangleright V_4 \triangleright C_2 \triangleright 1$
+- **Check:** roots and resolvents at [60, 127] digits; discriminant criterion True; second algorithm agrees
+- order 8; solvable True; abelian False
+- roots: r_1 = -1.189207115; r_2 = 1.1892071150; r_3 = 1.1892071150; r_4 = -1.189207115
+- The Galois group is D4 (order 8), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.
+
+#### x^5 - 2 is solvable by radicals (F20)
+
+- **Polynomial:** `x^5-2` (LaTeX)
+- **Status:** `ok`
+- **Galois group:** $F_{20}$
+- **Composition series:** $F_{20} \triangleright D_5 \triangleright C_5 \triangleright 1$
+- **Check:** roots and resolvents at [60, 179] digits; discriminant criterion True; second algorithm agrees
+- order 20; solvable True; abelian False
+- roots: r_1 = 1.1486983549; r_2 = -0.929316490; r_3 = -0.929316490; r_4 = 0.3549673131; r_5 = 0.3549673131
+- The Galois group is F20 (order 20), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.
+
+#### x^5 - x - 1 has group S5 and is not solvable by radicals
+
+- **Polynomial:** `x^5-x-1` (LaTeX)
+- **Status:** `ok`
+- **Galois group:** $S_5$
+- **Composition series:** $S_5 \triangleright A_5 \triangleright 1$
+- **Check:** roots and resolvents at [60, 164] digits; discriminant criterion True; second algorithm agrees
+- order 120; solvable False; abelian False
+- roots: r_1 = 1.1673039782; r_2 = -0.764884433; r_3 = -0.764884433; r_4 = 0.1812324444; r_5 = 0.1812324444
+- The Galois group is S5 (order 120), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.
+
 ### Limits
 
 *Available in:* chat, HTTP API.

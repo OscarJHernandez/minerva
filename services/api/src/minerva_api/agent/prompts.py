@@ -604,6 +604,15 @@ Algebraic numbers. "The polynomial with integer coefficients whose roots are ...
    polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
    so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
 """,
+        """\
+Galois groups. The Galois group of a polynomial over Q (degree at most 5), whether its roots are solvable by
+   radicals, how its roots can be permuted, its splitting field degree or composition series: call `galois_group`
+   and explain its card; never name a group or say "solvable" from memory, and never answer with the discriminant
+   alone. Refer to the roots by the card's numbers r_1, r_2, ... and explain WHY using the card: the invariant
+   relation the group keeps, the sign of the square root of the discriminant, the resolvents tested. When the
+   user asks about one permutation ("what does swapping r_1 and r_2 do", "is (1 2 3) in the group"), call it
+   again with `permutation` in cycle notation. Word the result as numerical evidence, never proved.\
+""",
     ),
     "limit": (
         """\
@@ -757,7 +766,7 @@ GROUP_ROUTER: dict[str, str] = {
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
-    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
+    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`; Galois group of a polynomial (degree <= 5), solvability by radicals, permutations of its roots: `galois_group`.",
     "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
 }
 
@@ -781,7 +790,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "relativity": "collinear Lorentz boosts and equal-time distances",
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
-    "algebraic": "minimal polynomials of algebraic numbers",
+    "algebraic": "minimal polynomials of algebraic numbers, Galois groups of polynomials",
     "limit": "limits, Riemann sums",
     "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
     "curves": "descent time, arc length, isochrony on a proposed curve",
@@ -823,7 +832,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "identity": ("check_identity", "check_inequality", "check_equation_step"),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
-    "algebraic": ("minimal_polynomial",),
+    "algebraic": ("minimal_polynomial", "galois_group"),
     "plot": ("plot",),
     "relativity": ("spacetime_kinematics",),
     "numeric": ("evaluate_numeric",),
@@ -859,7 +868,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
-    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 

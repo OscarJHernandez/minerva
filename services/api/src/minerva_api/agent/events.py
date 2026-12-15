@@ -52,6 +52,7 @@ class Card(BaseModel):
         "plot",
         "numeric",
         "algebraic",
+        "galois",
         "limit",
         "problem",
         "integral_transform",

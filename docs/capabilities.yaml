@@ -48,6 +48,7 @@
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
 #                intercept (default true), show [fitted | residuals | xtx_inverse | rows | sum | sum_of_squares]
 #   algebraic    action (minimal_polynomial | product), input (one number, LaTeX), roots [numbers, LaTeX], variable
+#   galois       input (one polynomial, LaTeX), variable, permutation (cycle notation on the root numbers)
 #   curve_motion request {action (arc_length | time_integral | time | isochrony | compare), coordinates, metric, parameter, curve {coord: expr}, potential, start, end, starts | start_range+count, curves [{label, curve, start, end}], values, assumptions, format}
 #   limit        input (the expression only, no \\lim), variable, point (a finite number in text syntax, \\infty or -\\infty),
 #                direction (both | + | -), claimed (a value the user states, checked), assumptions, format
@@ -2732,6 +2733,46 @@ capabilities:
         op: algebraic
         action: minimal_polynomial
         input: "\\cos(1)"
+
+  - id: galois-groups
+    title: Galois groups of polynomials
+    status: available
+    group: math
+    where: [chat]
+    summary: >-
+      The Galois group over the rationals of a polynomial of degree at most 5, shown as permutations of its numbered
+      numerical roots: every transitive group (A3, S3; C4, V4, D4, A4, S4; C5, D5, F20, A5, S5) with its order, its
+      elements and what each does to the roots, whether it is abelian or solvable (so whether the roots can be
+      written with radicals), its composition series, the discriminant and, for a quartic, the cubic resolvent.
+      The group is decided by testing every transitive subgroup with an invariant and its integer resolvent; the
+      card shows the relation among the roots that every element keeps. A permutation the user names is checked
+      on the roots: whether it is in the group and what it does to the square root of the discriminant.
+    limits:
+      - Computed numerically (roots and resolvents at two precisions) and confirmed by the discriminant criterion and a second algorithm (SymPy's); this is evidence, not a symbolic proof.
+      - Degree at most 5 and rational coefficients of at most 12 digits; degree 6 and higher is refused.
+      - A reducible polynomial gets the group of each irreducible factor; the group of the product is not computed.
+    examples:
+      - id: galois-cubic-s3
+        title: The cubic x^3 + 3x + 1 has group S3, and complex conjugation swaps two roots
+        op: galois
+        input: "x^3+3x+1"
+        permutation: "(2 3)"
+      - id: galois-cubic-a3
+        title: x^3 - 3x + 1 has a square discriminant and group A3
+        op: galois
+        input: "x^3-3x+1"
+      - id: galois-quartic-d4
+        title: The roots of x^4 - 2 are permuted by the dihedral group of order 8
+        op: galois
+        input: "x^4-2"
+      - id: galois-quintic-f20
+        title: x^5 - 2 is solvable by radicals (F20)
+        op: galois
+        input: "x^5-2"
+      - id: galois-quintic-s5
+        title: x^5 - x - 1 has group S5 and is not solvable by radicals
+        op: galois
+        input: "x^5-x-1"
 
   - id: limits
     title: Limits

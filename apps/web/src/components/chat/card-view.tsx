@@ -34,6 +34,7 @@ import { PlotCard } from "./plot-card";
 import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
 import { AlgebraicCard } from "./algebraic-card";
+import { GaloisCard } from "./galois-card";
 import { CurveMotionCard } from "./curve-motion-card";
 import { IntegralTransformCard } from "./integral-transform-card";
 import { LimitCard } from "./limit-card";
@@ -248,6 +249,8 @@ function CardContent({ card }: { card: Card }) {
       );
     case "algebraic":
       return <AlgebraicCard report={card.data} />;
+    case "galois":
+      return <GaloisCard report={card.data} />;
     case "integral_transform":
       return <IntegralTransformCard report={card.data} />;
     case "field_tool":

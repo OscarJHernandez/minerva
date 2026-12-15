@@ -1174,6 +1174,26 @@ MINIMAL_POLYNOMIAL_SCRIPTS: dict[str, dict[str, Any]] = {
 }
 EXTRA_SCRIPTS.update(MINIMAL_POLYNOMIAL_SCRIPTS)
 
+GALOIS_SCRIPTS: dict[str, dict[str, Any]] = {
+    "galois-group-of-a-cubic-from-the-tool": {
+        "ideal": [
+            call("galois_group", {"latex": "x^3+3x+1"}),
+            say(
+                "The Galois group is S_3, of order 6: every permutation of the three roots is allowed. The "
+                "discriminant -135 is not a square, so odd permutations such as complex conjugation (2 3) are in "
+                "the group. This was checked numerically by the tool."
+            ),
+        ],
+        "adversarial": {
+            # named the group from the discriminant alone, with no tool: the error of the original report
+            FailureClass.TOOL_SELECTION: [
+                say("The discriminant is -135, which is not a square, so the group is S_3 of order 6."),
+            ],
+        },
+    },
+}
+EXTRA_SCRIPTS.update(GALOIS_SCRIPTS)
+
 HINT_SCRIPTS: dict[str, dict[str, Any]] = {
     "hint-request-checks-the-step-without-solving": {
         "ideal": [
