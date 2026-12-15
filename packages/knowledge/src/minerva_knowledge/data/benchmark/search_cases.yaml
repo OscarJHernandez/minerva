@@ -97,3 +97,13 @@
 
 - {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
 - {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}
+
+# --- quantum operator algebra ---
+- {id: x_p_commutator, query: "commutator of position and momentum", expect: qm.ops.canonical_commutator, max_rank: 1}
+- {id: creation_annihilation_commutator, query: "commutator of creation and annihilation operators", expect: qm.ops.boson_commutator, max_rank: 2}
+- {id: ladder_on_number_state, query: "ladder operator acting on a number state square root of n", expect: qm.ops.ladder_action, max_rank: 1}
+- {id: position_operator_in_a_and_adagger, query: "position operator in terms of raising and lowering operators of the oscillator", expect: qm.ops.oscillator_x_p, max_rank: 2}
+- {id: angular_momentum_commutation, query: "angular momentum commutation relations J_x J_y", expect: qm.ops.angular_momentum_commutators, max_rank: 1}
+- {id: j_plus_matrix_element, query: "J plus matrix element sqrt j(j+1) - m(m+1)", expect: qm.ops.angular_momentum_matrix_elements, max_rank: 1}
+- {id: pauli_matrix_products, query: "product of two Pauli matrices", expect: qm.ops.pauli_product, max_rank: 1}
+- {id: clebsch_gordan_orthogonality_query, query: "Clebsch-Gordan coefficients orthogonality coupling two angular momenta", expect: qm.ops.clebsch_gordan_orthogonality, max_rank: 1}

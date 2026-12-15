@@ -1,0 +1,102 @@
+# Operator algebra of quantum mechanics. The relations are operator identities: the handbook cannot check them
+# symbolically, so each is `stated` (a literature record, never applied) except where the units of both sides can be
+# compared (`dimensional`: the units only, not the operator content). The `quantum_operators` tool verifies the same
+# relations by a second route when it computes with them (docs/quantum.md).
+- id: qm.ops.canonical_commutator
+  title: Canonical commutation relation of position and momentum
+  kind: equation
+  chapter: physics.quantum
+  section: basics
+  verification: dimensional
+  statement_latex: '[x_j, p_k] = i\hbar\,\delta_{jk}, \qquad [x_j, x_k] = [p_j, p_k] = 0'
+  validity: "Cartesian position and momentum operators of a particle, p = -i hbar d/dx in the position representation."
+  notes: "Only the units are checked: x p has the units of hbar. The operator content is verified by quantum_operators."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§1.6"}
+  check: {kind: equation, lhs: "x*p", rhs: "hbar", units: {x: m, p: "kg*m/s", hbar: "kg*m**2/s"}}
+  symbols:
+    - {name: x, meaning: position, unit: m}
+    - {name: p, meaning: momentum, unit: "kg*m/s"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+  keywords: [commutator, canonical commutation relation, position, momentum, x p, hbar, heisenberg]
+- id: qm.ops.boson_commutator
+  title: Bosonic ladder operators and the number operator
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: stated
+  statement_latex: '[a, a^{\dagger}] = 1, \qquad N = a^{\dagger} a, \qquad [N, a] = -a, \qquad [N, a^{\dagger}] = a^{\dagger}'
+  validity: "One bosonic mode; several modes satisfy [a_j, a_k^dagger] = delta_jk and [a_j, a_k] = 0."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§2.3"}
+  keywords: [commutator, ladder operator, creation operator, annihilation operator, number operator, boson, a dagger]
+- id: qm.ops.ladder_action
+  title: Action of the ladder operators on number states
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: stated
+  statement_latex: 'a|n\rangle = \sqrt{n}\,|n-1\rangle, \qquad a^{\dagger}|n\rangle = \sqrt{n+1}\,|n+1\rangle, \qquad N|n\rangle = n|n\rangle'
+  validity: "Number states |n>, n = 0, 1, 2, ..., with positive real phases; a|0> = 0."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§2.3"}
+  keywords: [number state, fock state, ladder operator, raising, lowering, matrix element, harmonic oscillator]
+- id: qm.ops.oscillator_x_p
+  title: Position and momentum of the harmonic oscillator through the ladder operators
+  kind: equation
+  chapter: physics.quantum
+  section: basics
+  verification: dimensional
+  statement_latex: 'x = \sqrt{\frac{\hbar}{2m\omega}}\,\bigl(a + a^{\dagger}\bigr), \qquad p = i\sqrt{\frac{m\hbar\omega}{2}}\,\bigl(a^{\dagger} - a\bigr)'
+  validity: "Oscillator with mass m and angular frequency omega; a = (m omega x + i p)/sqrt(2 m hbar omega)."
+  notes: "Only the units of the prefactor of x (a length) are checked."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§2.3"}
+  check: {kind: equation, lhs: "x**2", rhs: "hbar/(m*omega)", units: {x: m, hbar: "kg*m**2/s", m: kg, omega: "1/s"}}
+  symbols:
+    - {name: x, meaning: position scale, unit: m}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: m, meaning: mass, unit: kg}
+    - {name: omega, meaning: angular frequency, unit: "1/s"}
+  keywords: [x in terms of a, p in terms of a, ladder operator, harmonic oscillator, position operator, momentum operator]
+- id: qm.ops.angular_momentum_commutators
+  title: Angular momentum commutation relations
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: dimensional
+  statement_latex: '[J_i, J_j] = i\hbar\,\epsilon_{ijk} J_k, \qquad [J^2, J_i] = 0, \qquad [J_z, J_{\pm}] = \pm\hbar J_{\pm}, \qquad [J_+, J_-] = 2\hbar J_z'
+  validity: "Any angular momentum (orbital, spin or total); J_pm = J_x pm i J_y."
+  notes: "Only the units are checked: the product of two angular momenta has the units of hbar times an angular momentum."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§3.1"}
+  check: {kind: equation, lhs: "J*J", rhs: "hbar*J", units: {J: "kg*m**2/s", hbar: "kg*m**2/s"}}
+  symbols:
+    - {name: J, meaning: angular momentum component, unit: "kg*m**2/s"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+  keywords: [commutator, angular momentum, J_x J_y, ladder operators, J plus, J minus, raising, lowering, casimir]
+- id: qm.ops.angular_momentum_matrix_elements
+  title: Matrix elements of the angular momentum operators in the |j m> basis
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: stated
+  statement_latex: 'J^2|j,m\rangle = \hbar^2 j(j+1)|j,m\rangle, \quad J_z|j,m\rangle = \hbar m|j,m\rangle, \quad J_{\pm}|j,m\rangle = \hbar\sqrt{j(j+1) - m(m\pm 1)}\,|j,m\pm 1\rangle'
+  validity: "j = 0, 1/2, 1, ...; m = -j, ..., j; Condon-Shortley phase (the elements of J_pm are real and non-negative)."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§3.5"}
+  keywords: [angular momentum, matrix element, J plus, J minus, spin matrices, condon shortley, eigenvalue, j(j+1)]
+- id: qm.ops.pauli_product
+  title: Pauli matrices and their product identity
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: stated
+  statement_latex: '\sigma_j\sigma_k = \delta_{jk}\,\mathbb{1} + i\,\epsilon_{jkl}\,\sigma_l, \qquad \mathbf{S} = \tfrac{\hbar}{2}\boldsymbol{\sigma}, \qquad \exp\!\left(-\frac{i\theta\,\hat n\cdot\mathbf{S}}{\hbar}\right) = \cos\frac{\theta}{2} - i\,\hat n\cdot\boldsymbol{\sigma}\,\sin\frac{\theta}{2}'
+  validity: "Spin 1/2 with the basis (up, down) along z and a unit axis n."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§3.2"}
+  keywords: [pauli matrices, spin 1/2, rotation operator, product identity, sigma, spinor rotation, anticommutator]
+- id: qm.ops.clebsch_gordan_orthogonality
+  title: Orthogonality of Clebsch-Gordan coefficients
+  kind: theorem
+  chapter: physics.quantum
+  section: basics
+  verification: stated
+  statement_latex: '\sum_{m_1,m_2}\langle j_1 m_1; j_2 m_2|J M\rangle\langle j_1 m_1; j_2 m_2|J'' M''\rangle = \delta_{JJ''}\delta_{MM''}, \qquad \sum_{J,M}\langle j_1 m_1; j_2 m_2|J M\rangle\langle j_1 m_1''; j_2 m_2''|J M\rangle = \delta_{m_1 m_1''}\delta_{m_2 m_2''}'
+  validity: "Real coefficients of the Condon-Shortley convention; M = m1 + m2 and |j1 - j2| <= J <= j1 + j2."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§3.8"}
+  keywords: [clebsch gordan, orthogonality, coupling of angular momenta, addition of angular momentum, triangle rule, singlet, triplet]
