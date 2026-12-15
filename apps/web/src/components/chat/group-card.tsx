@@ -210,7 +210,11 @@ function Hom({ h }: { h: GroupHomSection }) {
       <>
         <p className="font-medium">
           {h.isomorphic ? "Isomorphic" : "Not isomorphic"}
-          {!h.isomorphic && h.differing_invariant ? `: ${h.differing_invariant}` : ""}
+          {!h.isomorphic && h.differing_invariant && (
+            <>
+              : <GroupProse text={h.differing_invariant} />
+            </>
+          )}
         </p>
         {h.invariants.length > 0 && (
           <Scroll>
