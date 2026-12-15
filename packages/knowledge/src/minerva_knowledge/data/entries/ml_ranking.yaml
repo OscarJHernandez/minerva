@@ -4,7 +4,8 @@
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "Items are listed in the order the system ranked them; g_i is the graded relevance of the item at position i. The gain function (linear g, or exponential 2^g - 1) and the cutoff k are conventions that must be stated with every reported value."
+  validity: Items are listed in the order the system ranked them, and g_i is the graded relevance at position
+    i. State the gain function (linear g, or exponential 2^g - 1) and the cutoff k with every reported value.
   statement_latex: '\mathrm{DCG}@k=\sum_{i=1}^{k}\frac{G(g_i)}{\log_2(i+1)},\qquad G(g)=2^{g}-1\ \text{or}\ G(g)=g'
   reference:
     source: "K. Järvelin and J. Kekäläinen, Cumulated gain-based evaluation of IR techniques, ACM TOIS 20 (2002)"
@@ -12,14 +13,18 @@
     url: "https://doi.org/10.1145/582415.582418"
   tags: [ranking, evaluation, metric]
   keywords: [DCG, discounted cumulative gain, rank discount, logarithmic discount, graded relevance, gain function, exponential gain]
-  notes: "Position i is discounted by log2(i+1), so the first position has weight 1 and the second about 0.63. Järvelin and Kekäläinen's original version leaves the first positions undiscounted; the version above is the one used by most libraries. Quote the gain and the cutoff next to any number."
+  notes: |-
+    Position i is discounted by log2(i + 1), so the first position has weight 1 and the second about 0.63.
+    The original version of Järvelin and Kekäläinen leaves the first positions undiscounted. The version above is the one most libraries use.
 - id: rank.ndcg
   title: Normalised DCG (nDCG@k)
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "IDCG@k is the DCG@k of the best possible ordering of the same judged items, found by sorting the grades in decreasing order. It is positive only when at least one item has positive gain; with IDCG@k = 0 the ratio is undefined and a convention must be stated."
+  validity: IDCG@k is the DCG@k of the best possible ordering of the same judged items, found by sorting
+    the grades in decreasing order. It is positive only when some item has positive gain. If IDCG@k = 0
+    the ratio is undefined, so state a convention.
   statement_latex: '\mathrm{nDCG}@k=\frac{\mathrm{DCG}@k}{\mathrm{IDCG}@k}\in[0,1]'
   reference:
     source: "K. Järvelin and J. Kekäläinen, Cumulated gain-based evaluation of IR techniques, ACM TOIS 20 (2002)"
@@ -27,14 +32,18 @@
     url: "https://doi.org/10.1145/582415.582418"
   tags: [ranking, evaluation, metric]
   keywords: [nDCG, normalised discounted cumulative gain, ideal DCG, IDCG, ideal ordering, relevance grades]
-  notes: "Dividing by the ideal ordering makes lists for different queries comparable. Relevant items that were never retrieved still belong in the ideal ordering; leaving them out inflates the score."
+  notes: |-
+    Dividing by the ideal ordering makes lists for different queries comparable.
+    Relevant items that were never retrieved still belong in the ideal ordering. Leaving them out inflates the score.
 - id: rank.err
   title: Expected reciprocal rank (ERR)
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "R_i = (2^{g_i} - 1)/2^{g_max} is the probability that the user is satisfied by the item at position i, with g_max the top grade. The user scans from the top and stops at the first satisfying item (a cascade); positions are independent given the grades."
+  validity: R_i = (2^{g_i} - 1) / 2^{g_max} is the probability that the item at position i satisfies the
+    user, where g_max is the top grade. The user scans from the top and stops at the first satisfying item
+    (a cascade). Positions are independent given the grades.
   statement_latex: '\mathrm{ERR}=\sum_{r=1}^{n}\frac{1}{r}\,R_r\prod_{i=1}^{r-1}(1-R_i)'
   reference:
     source: "O. Chapelle, D. Metzler, Y. Zhang, P. Grinspan, Expected reciprocal rank for graded relevance, CIKM 2009"
@@ -42,28 +51,35 @@
     url: "https://doi.org/10.1145/1645953.1646033"
   tags: [ranking, evaluation, metric, cascade]
   keywords: [ERR, expected reciprocal rank, cascade model, satisfaction probability, graded relevance, stopping probability]
-  notes: "The product is the probability that the user reaches position r without having been satisfied. ERR is the expected value of 1/(position where the user stops), so a satisfying item at the top contributes most and later items matter less when earlier ones already satisfy."
+  notes: |-
+    The product is the probability that the user reaches position r without having been satisfied.
+    ERR is the expected value of 1 / (position where the user stops). A satisfying item near the top contributes most.
 - id: rank.average_precision
   title: Average precision and MAP
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "Binary relevance rel_i in {0,1} for the item at rank i, R the number of relevant items for the query (including ones never retrieved), P@i the fraction of relevant items among the first i. MAP is the mean of AP over queries."
+  validity: rel_i is 1 if the item at rank i is relevant and 0 otherwise. R is the number of relevant items
+    for the query, including ones never retrieved. P@i is the fraction of relevant items among the first
+    i. MAP is the mean of AP over queries.
   statement_latex: '\mathrm{AP}=\frac{1}{R}\sum_{i=1}^{n}P@i\cdot \mathrm{rel}_i,\qquad P@i=\frac{1}{i}\sum_{j\le i}\mathrm{rel}_j,\qquad \mathrm{MAP}=\frac1{|Q|}\sum_{q\in Q}\mathrm{AP}_q'
   reference:
     source: "C. D. Manning, P. Raghavan, H. Schütze, Introduction to Information Retrieval (CUP 2008)"
     locator: "Section 8.4"
   tags: [ranking, evaluation, metric]
   keywords: [average precision, MAP, mean average precision, precision at k, binary relevance, area under precision recall]
-  notes: "AP averages the precision at every rank where a relevant item appears. Dividing by R (not by the number retrieved) punishes relevant items that were never returned."
+  notes: |-
+    AP averages the precision at every rank where a relevant item appears.
+    Dividing by R, not by the number retrieved, penalises relevant items that were never returned.
 - id: rank.mrr
   title: Mean reciprocal rank (MRR)
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "rank_q is the position of the first relevant item for query q; a query with no relevant item in the list contributes 0 by convention."
+  validity: rank_q is the position of the first relevant item for query q. A query with no relevant item
+    in the list contributes 0 by convention.
   statement_latex: '\mathrm{MRR}=\frac{1}{|Q|}\sum_{q\in Q}\frac{1}{\mathrm{rank}_q}'
   reference:
     source: "E. M. Voorhees, The TREC-8 question answering track report (1999)"
@@ -77,7 +93,8 @@
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "n_+ positive and n_- negative examples with real scores. Ties between a positive and a negative score count one half. Both classes must be non-empty."
+  validity: There are n_+ positive and n_- negative examples with real scores, and both classes are non-empty.
+    A tie between a positive and a negative score counts one half.
   statement_latex: '\mathrm{AUC}=\frac{U}{n_+n_-}=\frac{1}{n_+n_-}\sum_{i\in +}\sum_{j\in -}\Bigl(\mathbf 1[s_i>s_j]+\tfrac12\mathbf 1[s_i=s_j]\Bigr)'
   reference:
     source: "J. A. Hanley and B. J. McNeil, The meaning and use of the area under a receiver operating characteristic curve, Radiology 143 (1982)"
@@ -85,44 +102,54 @@
     url: "https://doi.org/10.1148/radiology.143.1.7063747"
   tags: [ranking, evaluation, AUC, classification]
   keywords: [AUC, ROC area, AUC as Mann-Whitney statistic, probability that a positive outranks a negative, concordant pairs, ties]
-  notes: "The area under the ROC curve is the probability that a randomly chosen positive scores higher than a randomly chosen negative. It can be computed by counting pairs, by the trapezoid rule on the ROC curve, or from the rank sum of the positives: U = R_+ - n_+(n_+ + 1)/2, with midranks for ties."
+  notes: |-
+    AUC is the probability that a randomly chosen positive scores higher than a randomly chosen negative.
+    It can be computed by counting pairs, by the trapezoid rule on the ROC curve, or from the rank sum of the positives: U = R_+ - n_+(n_+ + 1)/2, with midranks for ties.
 - id: rank.log_loss
   title: Log loss (binary cross-entropy) of predicted probabilities
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "Labels y_i in {0,1} and predicted probabilities p_i in (0,1). Implementations clip p_i to [eps, 1 - eps] so that a confident wrong prediction has a finite loss; the clip eps changes the value and must be stated."
+  validity: Labels y_i are 0 or 1 and predicted probabilities p_i lie in (0, 1). Implementations clip p_i
+    to [eps, 1 - eps] so that a confident wrong prediction has a finite loss. The clip changes the value,
+    so state it.
   statement_latex: '\mathrm{LL}=-\frac1n\sum_{i=1}^{n}\bigl[y_i\ln p_i+(1-y_i)\ln(1-p_i)\bigr]'
   reference:
     source: "C. M. Bishop, Pattern Recognition and Machine Learning (Springer 2006)"
     locator: "Section 4.3.2 (Logistic regression: cross-entropy error)"
   tags: [ranking, evaluation, classification, loss function]
   keywords: [log loss, binary cross-entropy, negative log likelihood, probability calibration, clipped probabilities]
-  notes: "Log loss is the average negative log-likelihood of the observed labels. It rewards calibrated probabilities, not just a correct ordering: AUC ignores the scale of the scores, log loss does not."
+  notes: |-
+    Log loss is the average negative log-likelihood of the observed labels.
+    It rewards calibrated probabilities, not just a correct ordering. AUC ignores the scale of the scores; log loss does not.
 - id: rank.bt_model
   title: Bradley–Terry model
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "Items 1..n with positive strengths pi_i. Strengths are determined only up to a common positive factor, so an identifiability convention (fix one item, fix the product, or fix the sum) must be chosen."
-  statement_latex: '\Pr(i\succ j)=\frac{\pi_i}{\pi_i+\pi_j}=\sigma(\theta_i-\theta_j),\qquad \theta_i=\ln\pi_i'
+  validity: Items 1..n have positive strengths pi_i. Strengths are determined only up to a common positive
+    factor, so choose an identifiability convention (fix one item, fix the product, or fix the sum).
+  statement_latex: \Pr(i\succ j)=\frac{\pi_i}{\pi_i+\pi_j}=\sigma(\theta_i-\theta_j),\qquad \theta_i=\ln\pi_i
   reference:
     source: "R. A. Bradley and M. E. Terry, Rank analysis of incomplete block designs: I. The method of paired comparisons, Biometrika 39 (1952)"
     locator: "Section 2"
     url: "https://doi.org/10.2307/2334029"
   tags: [pairwise comparison, ranking, preference]
   keywords: [Bradley-Terry, paired comparison, strength parameter, logistic difference, pairwise preference, log strength]
-  notes: "In log strengths the model is a logistic regression on differences: the chance that i beats j depends only on theta_i - theta_j. Multiplying every pi by one constant leaves every probability unchanged, which is why a convention is required."
+  notes: |-
+    In log strengths the model is a logistic regression on differences: the chance that i beats j depends only on theta_i - theta_j.
+    Multiplying every pi by one constant leaves every probability unchanged. This is why a convention is needed.
 - id: rank.bt_loglik_gradient
   title: Bradley–Terry log-loss of one comparison and its derivative in the score difference
   kind: derivative
   chapter: math.ranking
   section: pairwise
   verification: symbolic
-  validity: "One comparison in which the first item won; z = theta_i - theta_j is the difference of log strengths, sigma(z) = 1/(1+e^{-z})."
-  statement_latex: 'J(z)=-\ln\sigma(z)=\ln(1+\mathrm{e}^{-z}),\qquad \frac{dJ}{dz}=\sigma(z)-1'
+  validity: One comparison in which the first item won. z = theta_i - theta_j is the difference of log strengths,
+    and sigma(z) = 1 / (1 + e^{-z}).
+  statement_latex: J(z)=-\ln\sigma(z)=\ln\bigl(1+\mathrm{e}^{-z}\bigr),\qquad \frac{\mathrm{d}J}{\mathrm{d}z}=\sigma(z)-1
   check:
     kind: derivative
     function: "-log(1/(1 + exp(-z)))"
@@ -134,14 +161,18 @@
     url: "https://doi.org/10.2307/2334029"
   tags: [pairwise comparison, gradient, loss function]
   keywords: [Bradley-Terry gradient, pairwise log loss, score difference, winner loss, logistic loss derivative]
-  notes: "For the summed objective over all comparisons the derivative with respect to theta_i is the sum over comparisons involving i of (sigma(theta_i - theta_j) - [i won]); setting it to zero says the model's expected wins equal the observed wins for every item."
+  notes: |-
+    For the summed objective over all comparisons, the derivative with respect to theta_i is the sum over comparisons involving i of (sigma(theta_i - theta_j) - [i won]).
+    Setting it to zero says that the model's expected wins equal the observed wins for every item.
 - id: rank.bt_mle_existence
   title: Existence of the Bradley–Terry maximum likelihood estimate
   kind: theorem
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "Comparison counts w_ij (times i beat j), no ties. The directed graph with an edge i to j when w_ij > 0 must be strongly connected. If it is not, some set of items has never beaten the rest, and the likelihood increases without bound as their strengths grow."
+  validity: Comparison counts w_ij (times i beat j), no ties. The directed graph with an edge i to j when
+    w_ij > 0 must be strongly connected. Otherwise some set of items never beat the rest, and the likelihood
+    grows without bound as their strengths grow.
   statement_latex: '\hat\pi\ \text{exists and is unique (up to scale)}\iff \text{for every split of the items into two non-empty sets } A,B:\ \text{some } i\in A \text{ beat some } j\in B'
   reference:
     source: "L. R. Ford Jr., Solution of a ranking problem from binary comparisons, American Mathematical Monthly 64 (1957)"
@@ -149,14 +180,19 @@
     url: "https://doi.org/10.2307/2308513"
   tags: [pairwise comparison, maximum likelihood, existence]
   keywords: [Ford condition, Zermelo condition, strongly connected, MLE existence, undefeated item, winless item, divergence of strengths]
-  notes: "An item that never wins, or an item that never loses, makes the estimate run off to zero or infinity. Zermelo (1929) gave the iteration and Ford (1957) the condition. Adding a prior or an L2 penalty on the log strengths restores a finite maximum."
+  notes: |-
+    An item that never wins, or never loses, sends the estimate to zero or infinity.
+    Zermelo (1929) gave the iteration and Ford (1957) the condition.
+    A prior or an L2 penalty on the log strengths restores a finite maximum.
 - id: rank.bt_mm_update
   title: Minorise–maximise update for Bradley–Terry (Zermelo iteration)
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "W_i is the total number of wins of item i, n_ij the number of comparisons between i and j, pi the current strengths. After each sweep the strengths are renormalised to the chosen convention. Under the Ford condition the log likelihood never decreases and the iterates converge to the unique MLE."
+  validity: W_i is the total number of wins of item i, n_ij the number of comparisons between i and j, and
+    pi the current strengths. After each sweep, renormalise the strengths to the chosen convention. Under
+    the Ford condition the log likelihood never decreases and the iterates converge to the unique MLE.
   statement_latex: '\pi_i^{(t+1)}=\frac{W_i}{\sum_{j\ne i}\dfrac{n_{ij}}{\pi_i^{(t)}+\pi_j^{(t)}}}'
   reference:
     source: "D. R. Hunter, MM algorithms for generalized Bradley-Terry models, Annals of Statistics 32 (2004)"
@@ -164,15 +200,19 @@
     url: "https://doi.org/10.1214/aos/1079120141"
   tags: [pairwise comparison, maximum likelihood, MM algorithm]
   keywords: [Hunter MM, Zermelo iteration, minorize maximize, Bradley-Terry fitting, fixed point, monotone likelihood]
-  notes: "The update sets the gradient of a surrogate that minorises the log likelihood to zero, so each sweep cannot lower the likelihood. A fixed point satisfies W_i = sum_j n_ij pi_i/(pi_i + pi_j): observed wins equal expected wins."
+  notes: |-
+    Each sweep sets to zero the gradient of a surrogate that minorises the log likelihood, so the likelihood cannot fall.
+    A fixed point satisfies W_i = sum_j n_ij pi_i / (pi_i + pi_j): observed wins equal expected wins.
 - id: rank.feature_bt_map
   title: Feature-based Bradley–Terry with a Gaussian prior (L2-regularised MAP)
   kind: derivative
   chapter: math.ranking
   section: pairwise
   verification: symbolic
-  validity: "One comparison with feature difference d = x_A - x_B (one feature, the scalar case shown), winner A, weight w, prior mean w0 and prior precision lambda >= 0. The gradient shown is the single-comparison objective; the batch MAP sums the likelihood terms and counts the prior once."
-  statement_latex: 'J(w)=\ln\bigl(1+\mathrm{e}^{-wd}\bigr)+\frac{\lambda}{2}(w-w_0)^2,\qquad J^{\prime}(w)=d\bigl(\sigma(wd)-1\bigr)+\lambda(w-w_0)'
+  validity: One comparison with feature difference d = x_A - x_B (one feature, the scalar case shown), winner
+    A, weight w, prior mean w0 and prior precision lambda >= 0. The gradient shown is for a single comparison.
+    The batch MAP sums the likelihood terms and counts the prior once.
+  statement_latex: J(w)=\ln\bigl(1+\mathrm{e}^{-wd}\bigr)+\frac{\lambda}{2}(w-w_0)^2,\qquad J^{\prime}(w)=d\bigl(\sigma(wd)-1\bigr)+\lambda(w-w_0)
   check:
     kind: derivative
     function: "log(1 + exp(-w*d)) + l/2*(w - w0)**2"
@@ -183,43 +223,55 @@
     locator: "Sections 4.3.2 and 4.5 (Bayesian logistic regression)"
   tags: [pairwise comparison, MAP estimation, regularisation, logistic regression]
   keywords: [logistic regression on differences, feature difference, Gaussian prior, MAP estimate, L2 penalty, ridge, prior mean, pairwise preference model]
-  notes: "With P(A beats B) = sigma(w . (x_A - x_B)) the model has no intercept: swapping A and B flips the sign of d and of the outcome. A Gaussian prior N(w0, I/lambda) on w contributes (lambda/2)||w - w0||^2 to the negative log posterior, which is why the MAP estimate is the L2-regularised maximum likelihood estimate centred at w0."
+  notes: |-
+    The model P(A beats B) = sigma(w . (x_A - x_B)) has no intercept: swapping A and B flips the sign of d and of the outcome.
+    A Gaussian prior N(w0, I/lambda) on w adds (lambda/2) ||w - w0||^2 to the negative log posterior. So the MAP estimate is the L2-regularised maximum likelihood estimate centred at w0.
 - id: rank.online_sgd_bt
   title: Online SGD step for a pairwise preference model with decaying step size
   kind: equation
   chapter: math.ranking
   section: online
   verification: stated
-  validity: "One comparison with feature difference d and outcome y in {0,1}. The step size eta_t = eta_0/(1 + t/tau) depends on the number t of earlier updates. When the L2 pull lambda(w - w0) is applied at every step, repeated updates pull the weights towards w0 more strongly than a single batch MAP would, so the result is a regularised online estimate and not the batch posterior mode."
+  validity: One comparison with feature difference d and outcome y (0 or 1). The step size eta_t = eta_0
+    / (1 + t/tau) depends on the number t of earlier updates. If the L2 pull lambda (w - w0) is applied
+    at every step, repeated updates pull the weights towards w0 more strongly than one batch MAP. The result
+    is a regularised online estimate, not the batch posterior mode.
   statement_latex: 'w_{t+1}=w_t-\eta_t\bigl[(\sigma(w_t^{\top}d)-y)\,d+\lambda(w_t-w_0)\bigr],\qquad \eta_t=\frac{\eta_0}{1+t/\tau}'
   reference:
     source: "L. Bottou, Online learning and stochastic approximations, in On-line Learning in Neural Networks (CUP 1998)"
     locator: "Section 2"
   tags: [online learning, stochastic gradient descent, pairwise comparison]
   keywords: [online SGD, per-comparison update, learning rate decay, stochastic gradient, Bradley-Terry online, incremental update]
-  notes: "Each comparison moves the weights along the negative gradient of that comparison's regularised loss. The learning rate falls like 1/t for t much larger than tau, which satisfies the Robbins–Monro conditions below."
+  notes: |-
+    Each comparison moves the weights along the negative gradient of that comparison's regularised loss.
+    For t much larger than tau the learning rate falls like 1/t, which satisfies the Robbins-Monro conditions.
 - id: rank.elo_update
   title: Elo rating update
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "Ratings R_A, R_B; scale s (400 in chess practice, a convention); K-factor K; S_A is 1 for a win of A, 1/2 for a draw, 0 for a loss. The scale and K are choices of the rating system and have no universal default."
+  validity: R_A and R_B are the ratings, s the scale (400 in chess practice), K the K-factor, and S_A is
+    1 for a win of A, 1/2 for a draw and 0 for a loss. The scale and K are choices of the rating system
+    with no universal default.
   statement_latex: 'E_A=\frac{1}{1+10^{-(R_A-R_B)/s}},\qquad R_A\leftarrow R_A+K\,(S_A-E_A),\qquad R_B\leftarrow R_B-K\,(S_A-E_A)'
   reference:
     source: "A. E. Elo, The Rating of Chessplayers, Past and Present (Arco 1978)"
     locator: "Chapter 2"
   tags: [rating, pairwise comparison, online learning]
   keywords: [Elo rating, expected score, K-factor, rating scale, chess rating, zero-sum update]
-  notes: "The update moves both ratings by the same amount in opposite directions, so the sum of ratings is conserved. The expected score is a Bradley–Terry probability with theta = (ln 10 / s) R."
+  notes: |-
+    Both ratings move by the same amount in opposite directions, so the sum of ratings is conserved.
+    The expected score is a Bradley-Terry probability with theta = (ln 10 / s) R.
 - id: rank.elo_sgd
   title: Elo as stochastic gradient descent on the log loss
   kind: derivative
   chapter: math.ranking
   section: pairwise
   verification: symbolic
-  validity: "Expected score E(d) = 1/(1 + 10^{-d/s}) as a function of the rating difference d = R_A - R_B. Its derivative is what turns the Elo step into a gradient step on the log loss with learning rate K s/ln 10."
-  statement_latex: 'E(d)=\frac{1}{1+10^{-d/s}},\qquad \frac{dE}{dd}=\frac{\ln 10}{s}\,E(d)\bigl(1-E(d)\bigr)'
+  validity: E(d) is the expected score as a function of the rating difference d = R_A - R_B. Its derivative
+    turns the Elo step into a gradient step on the log loss with learning rate K s / ln 10.
+  statement_latex: E(d)=\frac{1}{1+10^{-d/s}},\qquad \frac{\mathrm{d}E}{\mathrm{d}d}=\frac{\ln 10}{s}\,E(d)\bigl(1-E(d)\bigr)
   check:
     kind: derivative
     function: "1/(1 + 10**(-d/s))"
@@ -230,14 +282,18 @@
     locator: "Chapter 2"
   tags: [rating, gradient, online learning]
   keywords: [Elo gradient descent, log loss gradient, logistic derivative, learning rate K, Elo as SGD, E times one minus E]
-  notes: "The log loss of the outcome S under the Bradley–Terry probability E has derivative (E - S) with respect to the natural-scale difference theta = (ln 10 / s) d. A gradient step on theta with learning rate eta changes the rating by (s/ln 10) eta (S - E), which is the Elo update when K = eta s/ln 10."
+  notes: |-
+    The log loss of outcome S under the Bradley-Terry probability E has derivative (E - S) with respect to theta = (ln 10 / s) d.
+    A gradient step of size eta on theta changes the rating by (s / ln 10) eta (S - E). This is the Elo update when K = eta s / ln 10.
 - id: rank.thurstone
   title: Thurstone–Mosteller (Case V) paired comparison
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "Each item i has a latent quality mu_i; on a comparison the perceived qualities are mu_i + e_i with independent standard normal noise e_i (equal variances, no correlation: Case V). The probit link replaces the logistic link of Bradley–Terry."
+  validity: 'Each item i has a latent quality mu_i. In a comparison the perceived qualities are mu_i + e_i,
+    with independent standard normal noise e_i (equal variances, no correlation: Case V). The probit link
+    replaces the logistic link of Bradley-Terry.'
   statement_latex: '\Pr(i\succ j)=\Phi\!\left(\frac{\mu_i-\mu_j}{\sqrt2}\right)'
   reference:
     source: "L. L. Thurstone, A law of comparative judgment, Psychological Review 34 (1927)"
@@ -245,14 +301,18 @@
     url: "https://doi.org/10.1037/h0070288"
   tags: [pairwise comparison, probit, preference]
   keywords: [Thurstone model, Case V, probit link, normal noise, comparative judgment, latent quality]
-  notes: "Phi is the standard normal distribution function. The difference of two independent N(0,1) noises has variance 2, which gives the factor sqrt 2. Bradley–Terry and Thurstone give nearly the same probabilities after rescaling; the logistic curve has slightly heavier tails."
+  notes: |-
+    Phi is the standard normal distribution function. The difference of two independent N(0, 1) noises has variance 2, which gives the factor sqrt 2.
+    After rescaling, Bradley-Terry and Thurstone give nearly the same probabilities. The logistic curve has slightly heavier tails.
 - id: rank.plackett_luce
   title: Plackett–Luce model for rankings
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "Items with positive weights v_i (or log weights theta_i with v_i = e^{theta_i}), a full or top-m ordering pi(1), pi(2), ... Chosen items are removed from the pool: the choice at each stage is proportional to weight among the items still available. The weights are determined up to a common factor."
+  validity: Items have positive weights v_i (or log weights theta_i with v_i = e^theta_i). The data are
+    a full or top-m ordering pi(1), pi(2), ... Chosen items are removed from the pool, and each choice is
+    proportional to weight among the items still available. The weights are determined up to a common factor.
   statement_latex: '\Pr(\pi)=\prod_{r=1}^{m}\frac{v_{\pi(r)}}{\sum_{s=r}^{n}v_{\pi(s)}}'
   reference:
     source: "R. L. Plackett, The analysis of permutations, Applied Statistics 24 (1975)"
@@ -260,7 +320,9 @@
     url: "https://doi.org/10.2307/2346567"
   tags: [ranking, permutation model, choice model]
   keywords: [Plackett-Luce, Luce choice axiom, top-m ranking, listwise model, sequential choice, permutation probability]
-  notes: "Luce (1959) introduced the choice rule; Plackett (1975) applied it to whole orderings. With two items the model is Bradley–Terry. The probabilities of all n! orderings sum to 1."
+  notes: |-
+    Luce (1959) introduced the choice rule; Plackett (1975) applied it to whole orderings.
+    With two items the model is Bradley-Terry. The probabilities of all n! orderings sum to 1.
 - id: rank.plackett_luce_gradient
   title: Gradient of the Plackett–Luce log likelihood in the log weights
   kind: theorem
@@ -268,21 +330,26 @@
   section: pairwise
   verification: stated
   validity: "Log weights theta_i, one observed ordering pi of all n items, S_r = {pi(r), ..., pi(n)} the items still available at stage r."
-  statement_latex: '\frac{\partial \ln\Pr(\pi)}{\partial\theta_k}=\mathbf 1[k\ \text{is placed}]-\sum_{r:\,k\in S_r}\frac{e^{\theta_k}}{\sum_{s\in S_r}\mathrm{e}^{\theta_s}}'
+  statement_latex: \frac{\partial \ln\Pr(\pi)}{\partial\theta_k}=\mathbf 1[k\ \text{is placed}]-\sum_{r:\,k\in
+    S_r}\frac{\mathrm{e}^{\theta_k}}{\sum_{s\in S_r}\mathrm{e}^{\theta_s}}
   reference:
     source: "D. R. Hunter, MM algorithms for generalized Bradley-Terry models, Annals of Statistics 32 (2004)"
     locator: "Section 5"
     url: "https://doi.org/10.1214/aos/1079120141"
   tags: [ranking, permutation model, gradient]
   keywords: [Plackett-Luce gradient, listwise gradient, score function, expected placements, observed minus expected]
-  notes: "Each stage r is a softmax choice among the remaining items, whose derivative is the indicator of the chosen item minus its probability. Summing over stages, an item's gradient is its one observed placement minus its expected number of placements across the stages in which it was still available."
+  notes: |-
+    Each stage r is a softmax choice among the remaining items. Its derivative is the indicator of the chosen item minus its probability.
+    Summing over stages, an item's gradient is its one observed placement minus its expected number of placements over the stages in which it was still available.
 - id: rank.ranknet_loss
   title: RankNet pairwise loss and its gradient
   kind: derivative
   chapter: math.ranking
   section: pairwise
   verification: symbolic
-  validity: "A pair in which item i should rank above item j, with model scores s_i and s_j and scale sigma > 0. Loss C = ln(1 + e^{-sigma (s_i - s_j)}), which is the Bradley–Terry log loss on the score difference. The derivative with respect to s_i is shown for sigma = 1; with s_j the sign is reversed."
+  validity: Item i should rank above item j; s_i and s_j are the model scores. The loss is C = ln(1 + e^{-sigma
+    (s_i - s_j)}) with sigma > 0, the Bradley-Terry log loss on the score difference. The derivatives shown
+    are for sigma = 1; for s_j the sign is reversed.
   statement_latex: 'C=\ln\bigl(1+\mathrm{e}^{-(s_i-s_j)}\bigr),\qquad \frac{\partial C}{\partial s_i}=-\frac{1}{1+\mathrm{e}^{\,s_i-s_j}}=-\lambda_{ij},\qquad \frac{\partial C}{\partial s_j}=+\lambda_{ij}'
   check:
     kind: derivative
@@ -295,42 +362,55 @@
     url: "https://doi.org/10.1145/1102351.1102363"
   tags: [learning to rank, pairwise loss, gradient]
   keywords: [RankNet, pairwise ranking loss, lambda gradient, cross-entropy on score difference, learning to rank]
-  notes: "The gradient lambda_ij is large when the pair is badly ordered (s_j much larger than s_i) and near 0 when it is already correct. A model with parameters w updates along sum over pairs of lambda_ij (d s_j/dw - d s_i/dw)."
+  notes: |-
+    lambda_ij is large when the pair is badly ordered (s_j much larger than s_i) and near 0 when it is already correct.
+    A model with parameters w updates along the sum over pairs of lambda_ij (d s_j/dw - d s_i/dw).
 - id: rank.lambdarank
   title: LambdaRank gradients
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "A heuristic: lambda_ij replaces the RankNet pairwise gradient by one scaled with the change in a list metric (typically |Delta nDCG|) obtained by swapping i and j in the current ranking. It is not the gradient of a fixed loss function; the matching loss is not available in closed form."
+  validity: A heuristic. lambda_ij replaces the RankNet pairwise gradient by one scaled with the change
+    in a list metric (typically |Delta nDCG|) when i and j are swapped in the current ranking. It is not
+    the gradient of a fixed loss function.
   statement_latex: '\lambda_{ij}=\frac{-\sigma\,\lvert\Delta \mathrm{NDCG}_{ij}\rvert}{1+\mathrm{e}^{\sigma(s_i-s_j)}},\qquad \lambda_i=\sum_{j:\,i\succ j}\lambda_{ij}-\sum_{j:\,j\succ i}\lambda_{ji}'
   reference:
     source: "C. J. C. Burges, From RankNet to LambdaRank to LambdaMART: an overview, Microsoft Research Technical Report MSR-TR-2010-82 (2010)"
     locator: "Section 4"
   tags: [learning to rank, listwise, gradient]
   keywords: [LambdaRank, lambda gradient, delta nDCG, metric-aware gradient, LambdaMART, swap change]
-  notes: "Pairs whose swap would change nDCG a lot get a large push; pairs deep in the list that hardly affect the metric get a small one. The same lambdas drive boosted trees in LambdaMART."
+  notes: |-
+    Pairs whose swap would change nDCG a lot get a large push. Pairs deep in the list that hardly affect the metric get a small one.
+    The same lambdas drive boosted trees in LambdaMART.
 - id: rank.listnet
   title: ListNet top-one listwise loss
   kind: equation
   chapter: math.ranking
   section: pairwise
   verification: stated
-  validity: "A list of n items with model scores s and labels y. The top-one probability of item i under scores z is P_z(i) = e^{z_i}/sum_j e^{z_j}. The target distribution is built from the labels, by a softmax of the grades or by normalising them."
+  validity: A list of n items with model scores s and labels y. The top-one probability of item i under
+    scores z is P_z(i) = e^{z_i} / sum_j e^{z_j}. The target distribution is built from the labels, by a
+    softmax of the grades or by normalising them.
   statement_latex: 'L(y,s)=-\sum_{i=1}^{n}P_y(i)\,\ln P_s(i),\qquad \frac{\partial L}{\partial s_i}=P_s(i)-P_y(i)'
   reference:
     source: "Z. Cao, T. Qin, T.-Y. Liu, M.-F. Tsai, H. Li, Learning to rank: from pairwise approach to listwise approach, ICML 2007"
     locator: "Section 4"
   tags: [learning to rank, listwise loss, softmax]
   keywords: [ListNet, top-one probability, listwise cross-entropy, softmax over list, ranking loss]
-  notes: "The loss is the cross-entropy between two softmax distributions over the same list. The gradient is the difference of the distributions (as for softmax regression), so it vanishes when the model's softmax of scores matches the target."
+  notes: |-
+    The loss is the cross-entropy between two softmax distributions over the same list.
+    The gradient is the difference of the distributions, as for softmax regression. It vanishes when the model's softmax of scores matches the target.
 - id: rank.linucb_width
   title: LinUCB confidence width
   kind: equation
   chapter: math.ranking
   section: online
   verification: stated
-  validity: "A = lambda I + sum_t x_t x_t^T (ridge-regularised Gram matrix of the features played so far, lambda > 0), b = sum_t r_t x_t, theta-hat = A^{-1} b. The width multiplier alpha is a tuning constant (a theorem fixes it from a failure probability and a norm bound; the practical value is chosen by the user)."
+  validity: A = lambda I + sum_t x_t x_t^T is the ridge-regularised Gram matrix of the features played so
+    far (lambda > 0), b = sum_t r_t x_t and theta-hat = A^{-1} b. The width multiplier alpha is a tuning
+    constant. A theorem fixes it from a failure probability and a norm bound; in practice the user chooses
+    it.
   statement_latex: '\hat\theta=A^{-1}b,\qquad \mathrm{UCB}(x)=x^{\top}\hat\theta+\alpha\sqrt{x^{\top}A^{-1}x}'
   reference:
     source: "L. Li, W. Chu, J. Langford, R. E. Schapire, A contextual-bandit approach to personalized news article recommendation, WWW 2010"
@@ -338,28 +418,36 @@
     url: "https://doi.org/10.1145/1772690.1772758"
   tags: [bandit, contextual bandit, exploration]
   keywords: [LinUCB, confidence width, optimism in the face of uncertainty, ridge regression bandit, uncertainty sqrt x A inverse x, contextual bandit]
-  notes: "The width sqrt(x^T A^{-1} x) is small for directions the data has covered and large for new directions, so it ranks candidates by how little is known about them. The same quantity is an uncertainty estimate for a pairwise preference model when x is the feature difference of two items."
+  notes: |-
+    The width sqrt(x^T A^{-1} x) is small for directions the data has covered and large for new directions. It ranks candidates by how little is known about them.
+    The same quantity is an uncertainty estimate for a pairwise preference model when x is the feature difference of two items.
 - id: rank.confidence_ellipsoid
   title: Confidence ellipsoid of the ridge estimate
   kind: theorem
   chapter: math.ranking
   section: online
   verification: stated
-  validity: "Rewards r_t = x_t^T theta* + noise with conditionally sub-Gaussian noise (parameter R), ||theta*|| <= S, ||x_t|| <= L. With probability at least 1 - delta, simultaneously for all t, the true parameter lies in the ellipsoid below."
+  validity: Rewards are r_t = x_t^T theta* + noise, with conditionally sub-Gaussian noise (parameter R),
+    ||theta*|| <= S and ||x_t|| <= L. With probability at least 1 - delta, simultaneously for all t, the
+    true parameter lies in the ellipsoid shown.
   statement_latex: '\lVert\hat\theta_t-\theta^{\ast}\rVert_{A_t}\le R\sqrt{2\ln\frac{\det(A_t)^{1/2}\det(\lambda I)^{-1/2}}{\delta}}+\sqrt{\lambda}\,S'
   reference:
     source: "Y. Abbasi-Yadkori, D. Pál, C. Szepesvári, Improved algorithms for linear stochastic bandits, NeurIPS 2011"
     locator: "Theorem 2"
   tags: [bandit, confidence set, linear model]
   keywords: [confidence ellipsoid, self-normalised bound, linear bandit, OFUL, ridge confidence set, sub-Gaussian noise]
-  notes: "||v||_A means sqrt(v^T A v). The ellipsoid shrinks in every direction in which features have been observed. LinUCB's width alpha sqrt(x^T A^{-1} x) is the largest change in the predicted reward over this ellipsoid, up to the factor in the radius."
+  notes: |-
+    ||v||_A means sqrt(v^T A v). The ellipsoid shrinks in every direction in which features have been observed.
+    LinUCB's width alpha sqrt(x^T A^{-1} x) is the largest change in predicted reward over this ellipsoid, up to the factor in the radius.
 - id: rank.ucb1
   title: UCB1 index and regret bound
   kind: theorem
   chapter: math.ranking
   section: online
   verification: stated
-  validity: "K arms with rewards in [0,1]; n_k pulls and empirical mean mu-hat_k of arm k after t total pulls; every arm is pulled once first. The index with constant 2 is the one Auer et al. analyse; other constants c are tuning choices without that guarantee."
+  validity: K arms with rewards in [0, 1]. After t total pulls, arm k has n_k pulls and empirical mean mu-hat_k.
+    Every arm is pulled once first. The constant 2 in the index is the one Auer et al. analyse; other constants
+    are tuning choices without that guarantee.
   statement_latex: 'I_k=\hat\mu_k+\sqrt{\frac{2\ln t}{n_k}},\qquad \mathbb E[R_T]\le 8\sum_{k:\,\Delta_k>0}\frac{\ln T}{\Delta_k}+\Bigl(1+\frac{\pi^2}{3}\Bigr)\sum_{k}\Delta_k'
   reference:
     source: "P. Auer, N. Cesa-Bianchi, P. Fischer, Finite-time analysis of the multiarmed bandit problem, Machine Learning 47 (2002)"
@@ -367,14 +455,18 @@
     url: "https://doi.org/10.1023/A:1013689704352"
   tags: [bandit, exploration, regret]
   keywords: [UCB1, upper confidence bound, regret bound, logarithmic regret, multi-armed bandit, exploration bonus]
-  notes: "Delta_k is the gap between the best arm's mean and arm k's mean, R_T the expected regret after T pulls. The bonus shrinks like 1/sqrt(n_k), so a rarely pulled arm is eventually retried, and regret grows only logarithmically in T."
+  notes: |-
+    Delta_k is the gap between the best arm's mean and arm k's mean, and R_T is the expected regret after T pulls.
+    The bonus shrinks like 1/sqrt(n_k), so a rarely pulled arm is eventually retried. Regret grows only logarithmically in T.
 - id: rank.thompson_beta
   title: Thompson sampling with Beta–Bernoulli posteriors
   kind: theorem
   chapter: math.ranking
   section: online
   verification: stated
-  validity: "Bernoulli rewards with independent arms, prior Beta(alpha0, beta0) on each success probability (the prior is a modelling choice and has no default). After s_k successes and f_k failures the posterior is Beta(alpha0 + s_k, beta0 + f_k)."
+  validity: Bernoulli rewards, independent arms, and a Beta(alpha0, beta0) prior on each success probability.
+    The prior is a modelling choice with no default. After s_k successes and f_k failures the posterior
+    is Beta(alpha0 + s_k, beta0 + f_k).
   statement_latex: '\theta_k\mid\text{data}\sim\mathrm{Beta}(\alpha_0+s_k,\ \beta_0+f_k),\qquad \Pr(\text{arm } i\text{ is played})=\Pr\bigl(\theta_i>\max_{j\ne i}\theta_j\bigr)'
   reference:
     source: "D. J. Russo, B. Van Roy, A. Kazerouni, I. Osband, Z. Wen, A tutorial on Thompson sampling, Foundations and Trends in Machine Learning 11 (2018)"
@@ -382,7 +474,9 @@
     url: "https://arxiv.org/abs/1707.02038"
   tags: [bandit, Bayesian, exploration]
   keywords: [Thompson sampling, posterior sampling, Beta Bernoulli, probability of being best, conjugate prior, probability matching]
-  notes: "Thompson sampling draws one value from each arm's posterior and plays the arm with the largest draw, so each arm is played with exactly the posterior probability that it is the best. For integer Beta parameters the Beta distribution function is a binomial tail and the probability of being best is an exact integral of a polynomial."
+  notes: |-
+    Thompson sampling draws one value from each arm's posterior and plays the arm with the largest draw. Each arm is therefore played with exactly its posterior probability of being best.
+    For integer Beta parameters the Beta distribution function is a binomial tail, and the probability of being best is an exact integral of a polynomial.
 - id: rank.bandit_regret
   title: Regret of a bandit policy
   kind: equation
@@ -396,56 +490,70 @@
     locator: "Section 4.5 (Decomposing the Regret)"
   tags: [bandit, regret]
   keywords: [regret, pseudo-regret, regret decomposition, suboptimality gap, number of pulls, bandit performance]
-  notes: "The decomposition says regret is the sum over suboptimal arms of the gap times the expected number of pulls. A policy has logarithmic regret when each suboptimal arm is pulled O(ln T) times."
+  notes: |-
+    Regret is the sum over suboptimal arms of the gap times the expected number of pulls.
+    A policy has logarithmic regret when each suboptimal arm is pulled O(ln T) times.
 - id: rank.ips_unbiased
   title: Inverse propensity scoring is unbiased under support
   kind: theorem
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: "Logged data (x, a, r) with a drawn from the logging policy mu(a|x) and reward r. The target policy pi must satisfy support: mu(a|x) > 0 wherever pi(a|x) > 0. Without support, actions the new policy takes have no logged data and no weighting can recover them."
+  validity: 'Logged data (x, a, r), with a drawn from the logging policy mu(a|x). The target policy pi must
+    satisfy support: mu(a|x) > 0 wherever pi(a|x) > 0. Without support, actions the new policy takes have
+    no logged data and no weighting can recover them.'
   statement_latex: '\hat V_{\mathrm{IPS}}=\frac1n\sum_{i=1}^{n}\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)}\,r_i,\qquad \mathbb E[\hat V_{\mathrm{IPS}}]=V(\pi)=\mathbb E_{x}\sum_{a}\pi(a\mid x)\,\mathbb E[r\mid x,a]'
   reference:
     source: "A. Swaminathan and T. Joachims, The self-normalized estimator for counterfactual learning, NeurIPS 2015"
     locator: "Section 2"
   tags: [off-policy evaluation, importance sampling, counterfactual]
   keywords: [inverse propensity scoring, IPS, importance weights, unbiased estimator, support condition, logging policy, counterfactual estimate]
-  notes: "Weighting each logged reward by pi/mu turns an expectation under mu into one under pi. The estimator is unbiased when the true logging propensities are used; with mis-specified propensities the bias is the weighted average of the reward times the propensity error. Its variance grows with the size of the weights."
+  notes: |-
+    Weighting each logged reward by pi/mu turns an expectation under mu into one under pi.
+    The estimator is unbiased when the true logging propensities are used. With wrong propensities the bias is the weighted average of the reward times the propensity error.
+    Its variance grows with the size of the weights.
 - id: rank.weight_clipping
   title: Clipped importance weights (bias and variance trade-off)
   kind: equation
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: "A clip level M > 0 chosen by the user. Weights above M are cut to M, which lowers the variance and introduces a bias that is non-positive for non-negative rewards."
+  validity: The clip level M > 0 is chosen by the user, and w = pi/mu. Weights above M are cut to M. This
+    lowers the variance and adds a bias that is non-positive for non-negative rewards.
   statement_latex: '\hat V_{M}=\frac1n\sum_{i}\min\!\Bigl(\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)},\,M\Bigr)\,r_i,\qquad \mathbb E[\hat V_M]-V(\pi)=-\mathbb E\Bigl[\bigl(w-M\bigr)_{+}\,r\Bigr]'
   reference:
     source: "A. Swaminathan and T. Joachims, Batch learning from logged bandit feedback through counterfactual risk minimization, JMLR 16 (2015)"
     locator: "Section 3"
   tags: [off-policy evaluation, variance reduction, bias]
   keywords: [clipped IPS, weight clipping, truncated importance sampling, bias variance trade-off, capped propensity]
-  notes: "The expectation is over logged data and w = pi/mu. For non-negative rewards clipping can only lower the estimate, so it is a conservative estimate of the target policy's value."
+  notes: For non-negative rewards, clipping can only lower the estimate. It is therefore a conservative
+    estimate of the target policy's value.
 - id: rank.snips
   title: Self-normalised inverse propensity scoring (SNIPS)
   kind: equation
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: "Same logged data and support condition as IPS, with weights w_i = pi(a_i|x_i)/mu(a_i|x_i). The estimator is biased in finite samples but consistent, and it is invariant to shifting all rewards by a constant."
+  validity: Same logged data and support condition as IPS, with weights w_i = pi(a_i|x_i) / mu(a_i|x_i).
+    The estimator is biased in finite samples but consistent, and it does not change when all rewards are
+    shifted by a constant.
   statement_latex: '\hat V_{\mathrm{SNIPS}}=\frac{\sum_{i}w_i r_i}{\sum_{i}w_i}'
   reference:
     source: "A. Swaminathan and T. Joachims, The self-normalized estimator for counterfactual learning, NeurIPS 2015"
     locator: "Section 4"
   tags: [off-policy evaluation, variance reduction]
   keywords: [SNIPS, self-normalised estimator, weighted average, importance weights, ratio estimator, shift invariance]
-  notes: "Dividing by the sum of the weights makes the estimate a weighted average of the observed rewards, so it stays within the observed reward range, unlike IPS, which can exceed it when the weights are large."
+  notes: Dividing by the sum of the weights makes the estimate a weighted average of the observed rewards.
+    It stays within the observed reward range, unlike IPS, which can exceed it when the weights are large.
 - id: rank.doubly_robust
   title: Doubly robust off-policy estimator
   kind: theorem
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: "A reward model r-hat(x, a) (any fitted regression) and the logging propensities mu. The estimator is unbiased if either the propensities or the reward model is correct; if both are wrong the errors multiply. The support condition is still required."
+  validity: r-hat(x, a) is any fitted reward model and mu the logging propensities. The estimator is unbiased
+    if either the propensities or the reward model is correct. If both are wrong, the errors multiply. The
+    support condition is still required.
   statement_latex: '\hat V_{\mathrm{DR}}=\frac1n\sum_{i}\Bigl[\sum_{a}\pi(a\mid x_i)\hat r(x_i,a)+\frac{\pi(a_i\mid x_i)}{\mu(a_i\mid x_i)}\bigl(r_i-\hat r(x_i,a_i)\bigr)\Bigr]'
   reference:
     source: "M. Dudík, J. Langford, L. Li, Doubly robust policy evaluation and learning, ICML 2011"
@@ -453,42 +561,54 @@
     url: "https://arxiv.org/abs/1103.4601"
   tags: [off-policy evaluation, doubly robust, variance reduction]
   keywords: [doubly robust, direct method, reward model, control variate, importance weighting, model plus correction]
-  notes: "The first term is the direct-method estimate from the reward model; the second corrects it with the weighted residual on the logged action. When the reward model is exact the residual is zero and the variance of IPS disappears."
+  notes: |-
+    The first term is the direct-method estimate from the reward model. The second corrects it with the weighted residual on the logged action.
+    When the reward model is exact the residual is zero, and the variance of IPS disappears.
 - id: rank.propensity_support
   title: Support (overlap) requirement for off-policy evaluation
   kind: theorem
   chapter: math.ranking
   section: off_policy
   verification: stated
-  validity: "Discrete actions. If some action a has pi(a|x) > 0 and mu(a|x) = 0 for a set of contexts of positive probability, no estimator computed from the logs can be unbiased for V(pi) without assumptions about the reward model."
+  validity: Discrete actions. Suppose some action a has pi(a|x) > 0 and mu(a|x) = 0 on a set of contexts
+    of positive probability. Then no estimator computed from the logs can be unbiased for V(pi) without
+    assumptions about the reward model.
   statement_latex: '\pi(a\mid x)>0\ \Rightarrow\ \mu(a\mid x)>0\quad\text{for every } (x,a),\qquad \text{bias of IPS when violated}=-\sum_{x}p(x)\!\!\sum_{a:\,\mu(a|x)=0}\!\!\pi(a\mid x)\,\mathbb E[r\mid x,a]'
   reference:
     source: "A. B. Owen, Monte Carlo Theory, Methods and Examples (2013), Chapter 9: Importance sampling"
     locator: "Section 9.1 (Basic importance sampling, Theorem 9.1)"
   tags: [off-policy evaluation, importance sampling, overlap]
   keywords: [support condition, overlap, positivity, zero propensity, coverage of the target policy, logging policy support]
-  notes: "Actions the logging policy never took contribute nothing to IPS, so the estimate is missing their share of the target policy's value. Logging with a small amount of uniform exploration is the standard way to keep support."
+  notes: |-
+    Actions the logging policy never took contribute nothing to IPS, so the estimate misses their share of the target policy's value.
+    Logging with a small amount of uniform exploration is the standard way to keep support.
 - id: rank.position_based_model
   title: Position-based click model
   kind: equation
   chapter: math.ranking
   section: clicks
   verification: stated
-  validity: "A result at position r is clicked when it is examined (probability e_r, depending only on the position) and attractive (probability a_d, depending only on the document), with independence between the two. Examination probabilities are known or estimated; both are inputs of the model."
+  validity: A result at position r is clicked when it is examined (probability e_r, depending only on the
+    position) and attractive (probability a_d, depending only on the document). The two are independent.
+    The examination probabilities are inputs of the model, known or estimated.
   statement_latex: '\Pr(C_r=1)=e_r\,a_{d_r},\qquad \Pr(\text{no click in the list})=\prod_{r}\bigl(1-e_r a_{d_r}\bigr)'
   reference:
     source: "A. Chuklin, I. Markov, M. de Rijke, Click Models for Web Search (Morgan & Claypool 2015)"
     locator: "Section 3.3"
   tags: [click model, position bias, ranking]
   keywords: [position-based model, PBM, examination probability, attractiveness, position bias, click probability]
-  notes: "Clicks at lower positions are rarer partly because they are examined less, not only because the documents are worse. Dividing observed clicks by e_r gives an unbiased estimate of attractiveness, which is the basis of inverse-propensity learning to rank from clicks."
+  notes: |-
+    Clicks at lower positions are rarer partly because they are examined less, not only because the documents are worse.
+    Dividing observed clicks by e_r gives an unbiased estimate of attractiveness. This is the basis of inverse-propensity learning to rank from clicks.
 - id: rank.cascade_model
   title: Cascade click model
   kind: equation
   chapter: math.ranking
   section: clicks
   verification: stated
-  validity: "The user scans from the top, clicks the first attractive result (probability a_{d_r} at position r, independent across positions) and stops. Only one click per list is possible, and a document below the first click is never examined."
+  validity: The user scans from the top, clicks the first attractive result (probability a_{d_r} at position
+    r, independent across positions) and stops. At most one click per list is possible, and a document below
+    the first click is never examined.
   statement_latex: '\Pr(\text{first click at } r)=a_{d_r}\prod_{i<r}\bigl(1-a_{d_i}\bigr),\qquad \Pr(\text{no click})=\prod_{i}\bigl(1-a_{d_i}\bigr)'
   reference:
     source: "N. Craswell, O. Zoeter, M. Taylor, B. Ramsey, An experimental comparison of click position-bias models, WSDM 2008"
@@ -496,28 +616,38 @@
     url: "https://doi.org/10.1145/1341531.1341545"
   tags: [click model, cascade, ranking]
   keywords: [cascade model, first click, user scans top to bottom, stops at first click, click probability, attractiveness]
-  notes: "The chance a result is examined is the chance every result above it was skipped, so examination falls with rank automatically. ERR is the expected reciprocal rank of the stopping position under the same cascade, with satisfaction in place of clicks."
+  notes: |-
+    The chance that a result is examined is the chance that every result above it was skipped, so examination falls with rank automatically.
+    ERR is the expected reciprocal rank of the stopping position under the same cascade, with satisfaction in place of clicks.
 - id: rank.pagerank
   title: PageRank equation
   kind: equation
   chapter: math.ranking
   section: graph
   verification: stated
-  validity: "A directed graph with n nodes, damping d in (0,1), teleport distribution v (a probability vector) and column-stochastic link matrix P (P_ij = 1/outdegree(j) when j links to i). A node with no out-links (dangling) needs a stated rule, for example jumping to the teleport distribution. For d < 1 and positive v the solution is unique, positive and sums to 1."
+  validity: A directed graph with n nodes, damping d in (0, 1), teleport distribution v (a probability vector)
+    and column-stochastic link matrix P (P_ij = 1/outdegree(j) when j links to i). A node with no out-links
+    needs a stated rule, for example jumping to the teleport distribution. For d < 1 and positive v the
+    solution is unique, positive and sums to 1.
   statement_latex: 'r=d\,P\,r+(1-d)\,v\quad\Longleftrightarrow\quad r=(1-d)\,(I-dP)^{-1}v,\qquad \sum_i r_i=1'
   reference:
     source: "L. Page, S. Brin, R. Motwani, T. Winograd, The PageRank citation ranking: bringing order to the web, Stanford InfoLab Technical Report 1999-66 (1999)"
     locator: "Section 2"
   tags: [graph, ranking, Markov chain, eigenvector]
   keywords: [PageRank, damping factor, teleport vector, random surfer, dangling nodes, stationary distribution, power iteration]
-  notes: "r is the stationary distribution of a random surfer who follows a link with probability d and teleports with probability 1 - d. It is also the dominant eigenvector (eigenvalue 1) of the Google matrix dP + (1-d) v 1^T. Power iteration converges geometrically at rate d."
+  notes: |-
+    r is the stationary distribution of a random surfer who follows a link with probability d and teleports with probability 1 - d.
+    It is also the dominant eigenvector (eigenvalue 1) of the Google matrix d P + (1 - d) v 1^T.
+    Power iteration converges geometrically at rate d.
 - id: rank.mf_als
   title: Alternating least squares normal equations
   kind: theorem
   chapter: math.ranking
   section: factorisation
   verification: stated
-  validity: "Observed ratings r_ui for (u,i) in Omega, user factors p_u and item factors q_i in R^k, ridge weight lambda > 0, objective L = sum over Omega of (r_ui - p_u^T q_i)^2 + lambda(sum_u ||p_u||^2 + sum_i ||q_i||^2). With one side fixed, the other has a closed-form minimiser; each half step cannot raise L."
+  validity: Observed ratings r_ui for (u, i) in Omega. User factors p_u and item factors q_i lie in R^k,
+    and the ridge weight is lambda > 0. The objective is L = sum over Omega of (r_ui - p_u^T q_i)^2 + lambda
+    (sum_u ||p_u||^2 + sum_i ||q_i||^2). With one side fixed, the other has a closed-form minimiser.
   statement_latex: '\bigl(Q_u^{\top}Q_u+\lambda I\bigr)p_u=Q_u^{\top}r_u,\qquad Q_u=\text{rows } q_i^{\top}\text{ of the items rated by user } u'
   reference:
     source: "Y. Koren, R. Bell, C. Volinsky, Matrix factorization techniques for recommender systems, IEEE Computer 42 (2009)"
@@ -525,14 +655,17 @@
     url: "https://doi.org/10.1109/MC.2009.263"
   tags: [matrix factorisation, recommender system, least squares]
   keywords: [ALS, alternating least squares, normal equations, ridge regression per user, matrix completion, latent factors]
-  notes: "Fixing the item factors turns each user's row into an independent ridge regression, solved from the normal equations above; the item step is the same with the roles swapped. Alternating the two never increases L, but the objective is not convex jointly, so the limit depends on the start."
+  notes: |-
+    Fixing the item factors turns each user's row into an independent ridge regression, solved by the normal equations above. The item step is the same with the roles swapped.
+    Alternating the two never increases L. The objective is not jointly convex, so the limit depends on the start.
 - id: rank.mf_als_scalar
   title: ALS half step in one dimension (derivative check)
   kind: derivative
   chapter: math.ranking
   section: factorisation
   verification: symbolic
-  validity: "One observed rating r, scalar factors u and v (rank 1), ridge weight lambda. The derivative of the loss in u set to zero gives u = r v/(v^2 + lambda)."
+  validity: One observed rating r, scalar factors u and v (rank 1) and ridge weight lambda. Setting the
+    derivative in u to zero gives u = r v / (v^2 + lambda).
   statement_latex: 'L(u)=(r-uv)^2+\lambda u^2,\qquad L^{\prime}(u)=-2v(r-uv)+2\lambda u'
   check:
     kind: derivative
@@ -545,14 +678,18 @@
     url: "https://doi.org/10.1109/MC.2009.263"
   tags: [matrix factorisation, least squares, gradient]
   keywords: [ALS scalar case, ridge half step, one dimensional factorisation, normal equation derivation]
-  notes: "Setting the derivative to zero gives (v^2 + lambda) u = r v, the one-dimensional case of the normal equations in rank.mf_als. The second derivative 2(v^2 + lambda) is positive, so the stationary point is the minimum."
+  notes: |-
+    This is the one-dimensional case of the normal equations in rank.mf_als: (v^2 + lambda) u = r v.
+    The second derivative 2 (v^2 + lambda) is positive, so the stationary point is the minimum.
 - id: rank.bpr
   title: Bayesian personalised ranking (BPR) criterion
   kind: derivative
   chapter: math.ranking
   section: factorisation
   verification: symbolic
-  validity: "Triples (u, i, j) in which user u prefers the observed item i to the unobserved item j; x_uij = x_ui - x_uj with x_ui = p_u^T q_i. Gaussian prior with precision lambda on the factors. Shown: the derivative of one triple's loss with respect to the score difference x."
+  validity: Triples (u, i, j) in which user u prefers the observed item i to the unobserved item j. x_uij
+    = x_ui - x_uj with x_ui = p_u^T q_i, and the factors have a Gaussian prior with precision lambda. The
+    derivative shown is for one triple's loss with respect to the score difference x.
   statement_latex: '\mathrm{BPR\text{-}OPT}=\sum_{(u,i,j)}\ln\sigma(x_{uij})-\lambda\lVert\Theta\rVert^2,\qquad \frac{\partial}{\partial x}\bigl[-\ln\sigma(x)\bigr]=\sigma(x)-1'
   check:
     kind: derivative
@@ -565,14 +702,18 @@
     url: "https://arxiv.org/abs/1205.2618"
   tags: [matrix factorisation, implicit feedback, pairwise loss]
   keywords: [BPR, Bayesian personalised ranking, implicit feedback, triple sampling, pairwise ranking optimisation, stochastic gradient]
-  notes: "BPR is Bradley–Terry on a user's scores for an observed and an unobserved item. Stochastic gradient ascent on a sampled triple moves p_u, q_i and q_j by (1 - sigma(x_uij)) times the gradient of x_uij, minus the L2 pull."
+  notes: |-
+    BPR is Bradley-Terry on a user's scores for an observed and an unobserved item.
+    Stochastic gradient ascent on a sampled triple moves p_u, q_i and q_j by (1 - sigma(x_uij)) times the gradient of x_uij, minus the L2 pull.
 - id: rank.implicit_als_weights
   title: Implicit-feedback matrix factorisation with confidence weights
   kind: equation
   chapter: math.ranking
   section: factorisation
   verification: stated
-  validity: "Observations r_ui >= 0 (counts of plays or clicks), preference p_ui = 1 if r_ui > 0 else 0, confidence c_ui = 1 + alpha r_ui with a scaling alpha chosen by the user. All pairs are in the sum, observed or not, so the factorisation weights unobserved pairs lightly rather than leaving them out."
+  validity: Observations r_ui >= 0 are counts of plays or clicks. The preference is p_ui = 1 if r_ui > 0
+    and 0 otherwise, and the confidence is c_ui = 1 + alpha r_ui, with alpha chosen by the user. The sum
+    runs over all pairs, observed or not, so unobserved pairs get a light weight instead of being left out.
   statement_latex: 'L=\sum_{u,i}c_{ui}\bigl(p_{ui}-x_u^{\top}y_i\bigr)^2+\lambda\Bigl(\sum_u\lVert x_u\rVert^2+\sum_i\lVert y_i\rVert^2\Bigr),\qquad x_u=\bigl(Y^{\top}C^{u}Y+\lambda I\bigr)^{-1}Y^{\top}C^{u}p(u)'
   reference:
     source: "Y. Hu, Y. Koren, C. Volinsky, Collaborative filtering for implicit feedback datasets, ICDM 2008"
@@ -580,18 +721,24 @@
     url: "https://doi.org/10.1109/ICDM.2008.22"
   tags: [matrix factorisation, implicit feedback, confidence weights]
   keywords: [implicit feedback, confidence weighting, Hu Koren Volinsky, weighted ALS, preference and confidence, alpha scaling]
-  notes: "C^u is the diagonal matrix of the confidences c_ui for user u and p(u) the vector of preferences. The solve is the ALS normal equation with weights; the trick is Y^T C^u Y = Y^T Y + Y^T (C^u - I) Y, so the dense Y^T Y is computed once and only the observed entries cost extra."
+  notes: |-
+    C^u is the diagonal matrix of the confidences c_ui for user u, and p(u) is the vector of preferences.
+    The solve is the ALS normal equation with weights. Since Y^T C^u Y = Y^T Y + Y^T (C^u - I) Y, the dense Y^T Y is computed once and only the observed entries cost extra.
 - id: rank.group_cap_greedy
   title: Greedy top-k selection with a per-group cap
   kind: equation
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "Items with scores s_i, group labels g_i, a list length k and a cap share m in (0, 1]; each group may supply at most ceil(m k) items (at least 1). Excluded items are skipped. The greedy rule is optimal for a total of non-negative scores under this cap: the sets with at most the cap per group and at most k items are the independent sets of a partition matroid truncated to rank k, which is again a matroid."
+  validity: Items have scores s_i and group labels g_i. The list length is k, and the cap share m lies in
+    (0, 1]. Each group may supply at most ceil(m k) items (at least 1). Excluded items are skipped. Scores
+    must be non-negative, and exactly k items are filled when possible.
   statement_latex: '\text{take items in decreasing } s_i,\ \text{skip item } i \text{ if } \#\{\text{chosen in group } g_i\}\ge\max\bigl(1,\lceil m k\rceil\bigr),\ \text{stop at } k'
   reference:
     source: "A. Schrijver, Combinatorial Optimization: Polyhedra and Efficiency (Springer 2003)"
     locator: "Theorem 40.1 (greedy algorithm on matroids)"
   tags: [ranking, diversity, matroid]
   keywords: [group cap, diversity constraint, top-k with cap, partition matroid, greedy optimality, exposure cap, per-group limit]
-  notes: "A partition matroid lets the greedy algorithm maximise a sum of non-negative scores exactly. With negative scores a list shorter than k can score higher, so the rule needs the stated convention that exactly k items are filled when possible."
+  notes: |-
+    The sets with at most the cap per group and at most k items are the independent sets of a truncated partition matroid, which is again a matroid. The greedy rule therefore maximises a sum of non-negative scores exactly.
+    With negative scores a list shorter than k can score higher, which is why the fill-k convention is stated.
