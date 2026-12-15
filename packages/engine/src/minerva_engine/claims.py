@@ -809,6 +809,9 @@ class ClaimChecker:
                 detail="a new value assignment; the numeric right-hand expressions agree exactly",
                 kind="relation",
             )
+        written = _compare_written_decimals(parsed, sides)
+        if written is not None:
+            return written
         outcome, detail = _compare(parsed)
         if outcome == "holds":
             return _holds_with_domain(parsed, denominators, detail).model_copy(
@@ -1085,6 +1088,45 @@ def _compare(parsed: list[sp.Expr]) -> tuple[str, str]:
     if incomplete:  # V-017: points that agree before the probes were cut short are not `holds`
         return "unverified", INCOMPLETE_DETAIL
     return "holds", f"{agreed}/{checked} sample points agree"
+
+
+_BARE_DECIMAL = re.compile(r"\s*[-+]?\s*\d+\.(\d+)\s*")
+
+
+def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimCheck | None:
+    """A constant claim with a side written as a bare decimal (`... = -0.937548254315974`) is compared
+    to the precision of the digits written: that side is a rounded value, so it may differ from the
+    exact one by half a unit in its last written place (#314). Expression sides are exact (their own
+    decimals are read as written). Deterministic: no sample points. None when the claim is not of this
+    kind (a free symbol anywhere, no bare decimal side, a non-real value); then the ordinary check runs.
+    A gap beyond the half unit is `fails`; the tolerance never applies to a claim without such a side."""
+    if any(p.free_symbols for p in parsed):
+        return None
+    half_units: list[sp.Rational | None] = []
+    for side in sides:
+        m = _BARE_DECIMAL.fullmatch(side)
+        half_units.append(sp.Rational(1, 2 * 10 ** len(m.group(1))) if m else None)
+    if all(h is None for h in half_units):
+        return None
+    try:
+        values = [sp.N(p, 60) for p in parsed]
+    except Exception:  # undecided is not a verdict
+        return None
+    if any(not v.is_number or not v.is_real or not v.is_finite for v in values):
+        return None
+    tolerance = sum((h for h in half_units if h is not None), sp.Integer(0))
+    worst = max(abs(v - values[0]) for v in values[1:])
+    if worst <= sp.N(tolerance, 60):
+        return ClaimCheck(
+            status="holds",
+            detail="agrees to the precision of the decimals written (numerical evidence)",
+            kind="identity",
+        )
+    return ClaimCheck(
+        status="fails",
+        detail="the sides differ by more than the rounding of the decimals written",
+        kind="identity",
+    )
 
 
 def _nonzero_constant(difference: sp.Expr) -> bool:
