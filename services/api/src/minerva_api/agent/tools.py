@@ -96,6 +96,7 @@ from .evidence import evidence_for
 from .mathinput import (
     FORMAT_DESCRIPTION,
     MATH_FIELDS,
+    RETRY_INSTRUCTION,
     SyntaxChoice,
     diagnostic_line,
     input_lines,
@@ -103,6 +104,7 @@ from .mathinput import (
     resolve_syntax,
     strip_assignment,
     transport_line,
+    wants_retry,
 )
 from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
@@ -203,6 +205,10 @@ class ToolOutput:
     # respect to which variable, with which result. Built from the engine's own result; the claim check links the
     # model's `\\frac{d}{dx}(E) = R` or `\\int E\\,dx = F` to it (`operation_evidence.py`), nothing else reads it.
     operation: dict[str, Any] | None = None
+    # The places a verified `complex_plane` call named (poles, zeros, its residue point, circular contours) as a typed
+    # record (`PointEvidence.model_dump()`): the claim check reads them as parameters of the call, not definitions
+    # (`point_evidence.py`). Built from the engine's own result; never linked to a claim and never a verification.
+    places: dict[str, Any] | None = None
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------
@@ -1254,7 +1260,7 @@ class UnitsCheckArgs(BaseModel):
     equation: str = Field(
         max_length=MAX_INPUT,
         description="An equation in LaTeX, e.g. F = m a. Symbol names must match `quantities` "
-        "(Greek letters by name: \\theta is `theta`). E is reserved: rename it (W, E_n).",
+        "(Greek letters by name: \\theta is `theta`). A bare E is an ordinary symbol here (an energy).",
     )
     quantities: list[QuantitySpec] = Field(
         min_length=1,
@@ -1863,6 +1869,7 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         f"status={result.status.value}; {_as_read(result.input_latex)}"
         + (f"{_result_word(result)}=${result.result_latex}$; " if result.result_latex else "")
         + _improper_text(result)
+        + _claim_text(result)
         + _leibniz_text(result)
         + (f"approx={result.numeric}; " if result.numeric else "")
         + (
@@ -1968,6 +1975,28 @@ def _result_word(result: IntegrateResult) -> str:
     return "value" if result.definite else "antiderivative"
 
 
+def _claim_text(result: IntegrateResult) -> str:
+    """The user's claimed value of a definite integral, compared with quadrature of the integrand by the engine."""
+    if result.claim_verdict is None:
+        return ""
+    meaning = {
+        "confirmed": "it agrees with quadrature of the integrand",
+        "differs": "it DIFFERS from quadrature of the integrand",
+        "not_confirmed": "it could NOT be compared; do not call it confirmed or wrong",
+    }[result.claim_verdict]
+    text = (
+        f"the user's value: {result.claim_verdict}, {meaning} (the verified value is NOT shown and must not be "
+        "stated or hinted at; say only whether theirs agrees, and that the check is numerical). "
+    )
+    if result.claim_note:
+        text += (
+            f"Why it could not be compared: {result.claim_note}. If the value can be written in a form that is "
+            "read, call integrate again with the target rewritten so; until a call says confirmed, do not say "
+            "the claim holds. "
+        )
+    return text
+
+
 def _improper_text(result: IntegrateResult) -> str:
     """What the model may say about convergence: the engine's verdict and test, never a verdict of its own."""
     rep = result.improper
@@ -1999,11 +2028,6 @@ def _improper_text(result: IntegrateResult) -> str:
     if result.diagnostic is not None and result.diagnostic.code.value == "improper_kind_missing":
         parts.append(
             "ASK THE USER whether they mean the Cauchy principal value; do not choose it for them. "
-        )
-    if result.claim_verdict is not None:
-        parts.append(
-            f"the user's value: {result.claim_verdict} (the verified value is NOT shown and must not be stated "
-            "or hinted at; say only whether theirs agrees). "
         )
     if (
         rep.verdict in ("converges_absolutely", "converges_conditionally")
@@ -2297,6 +2321,10 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
                 head += f"evaluated expression=${result.input_latex}$; "
             head += f"result=${result.result_latex}$; "
             known.append(result.result_latex)
+            if (
+                result.action == "evaluate" and result.input_latex
+            ):  # a reply restating `\nabla(...) = result`
+                known.append(f"{result.input_latex} = {result.result_latex}")
             for intermediate in result.intermediates:
                 lines.append(
                     f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "
@@ -5401,6 +5429,15 @@ def _validation_message(
     )
 
 
+CARD_MESSAGE_MAX = 300
+
+
+def _card_message(full: str) -> str:
+    """The user-facing part of a validation message: what was wrong, without the schema hints for the model."""
+    head = full.split(" It must be ", 1)[0]
+    return head if len(head) <= CARD_MESSAGE_MAX else head[: CARD_MESSAGE_MAX - 1] + "…"
+
+
 # A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
 _BARE_E_POWER = re.compile(
     r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
@@ -5468,6 +5505,16 @@ def _inequality_followup(arguments: dict[str, Any]) -> dict[str, Any] | None:
     return {"tool": "check_inequality", "arguments": suggested}
 
 
+# `\\frac{d}{dx}`, `\\frac{d f}{d x}`, `\\frac{\\partial}{\\partial x}`: an equation with a derivative operator in it.
+_LEIBNIZ_OPERATOR = re.compile(
+    r"\\[dt]?frac\s*\{\s*(?:\\mathrm\{d\}|\\partial|d)[^{}]*\}\s*\{\s*(?:\\mathrm\{d\}|\\partial|d)"
+)
+# Tools whose `latex` is one expression: an equation `E = ...` sent there is the model's slip, never rewritten.
+_EXPRESSION_ONLY_TOOLS = frozenset({"differentiate", "integrate", "series", "simplify"})
+# A bare name on the left of `=`: a letter or a Greek command, with an optional simple subscript.
+_BARE_NAME = re.compile(r"(?:[A-Za-z]|\\[A-Za-z]+)(?:_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9]))?")
+
+
 def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> list[str]:
     """What to send instead when a tool that reads one expression was given an equation, or a notation it does not
     read. Text for the model only; nothing is reinterpreted and nothing is run."""
@@ -5527,6 +5574,20 @@ def _relation_hints(name: str, arguments: dict[str, Any], output: ToolOutput) ->
                 "hint: `\\mid` (a conditional probability, a divisibility sign) is not read by check_identity; "
                 "Minerva has no probability-of-events notation."
             )
+        if output.status == "unsupported" and _LEIBNIZ_OPERATOR.search(latex):
+            hints.append(
+                "hint: to check a claimed derivative, call `differentiate` on the function itself (its result is "
+                "verified); then, if a comparison is still needed, call check_identity on `<that result> = <the "
+                "claimed derivative>` with no derivative notation. Do not state the derivative as checked before "
+                "a tool result shows it."
+            )
+    if name in _EXPRESSION_ONLY_TOOLS and output.status == "parse_error" and isinstance(latex, str):
+        parts = split_equation(latex)
+        if parts is not None and _BARE_NAME.fullmatch(parts[0].strip()):
+            hints.append(
+                f"hint: {name} takes ONE expression, not an equation `name = ...`: send only the right side "
+                "(the name on the left, a reserved one such as E included, is then not part of the input)."
+            )
     return hints
 
 
@@ -5547,10 +5608,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: E, I, pi and oo are reserved names. If a name denotes a user-defined quantity, "
-            "use a distinct name consistently in the expression and declarations. In LaTeX use "
-            "`E_{n}` or `I_{k}` with assumption keys `E_n` or `I_k`; plain `En` or `Ik` in "
-            "LaTeX is a product of letters. In text syntax, `En` and `Ik` are single names."
+            "hint: in text syntax E, I, pi and oo are reserved names. If a name denotes a user-defined "
+            "quantity, use a distinct name consistently in the expression and declarations: `En` or "
+            "`Ik` are single names in text syntax. (In LaTeX a bare E or I is an ordinary symbol and "
+            "plain `En` or `Ik` is a product of letters; use `E_{n}` or `I_{k}` with assumption keys "
+            "`E_n` or `I_k`.)"
         )
     if name == "differentiate" and output.status == "parse_error" and "\\int" in text:
         hints.append(
@@ -5559,6 +5621,11 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
             "bounds and `parameter` (Leibniz rule); an integral over an unknown function is a "
             "functional, and `variation` gives its Euler-Lagrange equation. Do not carry out the "
             "differentiation yourself."
+        )
+    if name == "integrate" and str(arguments.get("variable", "")).strip() in ("\\pi", "pi", "\\Pi"):
+        hints.append(
+            "hint: `\\pi` is the constant 3.14159..., never a variable of integration. Name the variable "
+            "with another letter (for a probability, `p`) in `variable` and in the integrand, and say so to the user."
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(
@@ -5718,6 +5785,7 @@ MATRIX_SAFE: dict[str, str] = {
     "statistical_model": "families and parameters typed by their own schema",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
+    "complex_plane": "every symbol other than the variable must have a number (the engine refuses others as `not_numeric`) and `run_complex_plane` refuses a declared matrix or vector by name, so a matrix is never sampled as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
@@ -5896,12 +5964,11 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     try:
         args = tool.args_model(**_coerce_numbers(tool.args_model, arguments))
     except ValidationError as exc:
-        invalid = _error(
-            name,
-            _validation_message(exc, tool.args_model, arguments),
-            "invalid_arguments",
-            arguments_valid=False,
-        )
+        full = _validation_message(exc, tool.args_model, arguments)
+        invalid = _error(name, full, "invalid_arguments", arguments_valid=False)
+        # The model gets the shape the field must have (it can be a whole schema); the card shows the user
+        # only which argument was wrong, never the schema.
+        invalid.card.data["message"] = _card_message(full)
         invalid.reason_code, invalid.invalid_fields = _validation_fields(exc, tool.args_model)
         return invalid
     except TypeError:
@@ -5946,6 +6013,9 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         if line is not None:
             output.for_model = f"{output.for_model}\n{line}"
         output.card.data["input_cleaned"] = [n.model_dump(mode="json") for n in ctx.input_notes]
+    if wants_retry(output.status, diagnostic, output.for_model):
+        # last line, always the same: a refusal that can be fixed by respelling is not the end of the turn
+        output.for_model = f"{output.for_model}\n{RETRY_INSTRUCTION}"
     return output
 
 
@@ -6299,6 +6369,8 @@ TOOLS["classic_problem"] = Tool(
 )
 
 
+from .complex_tools import ComplexPlaneArgs as ComplexPlaneArgs  # noqa: E402
+from .complex_tools import run_complex_plane  # noqa: E402
 from .plot_tools import PlotArgs, run_plot  # noqa: E402
 
 TOOLS["plot"] = Tool(
@@ -6311,6 +6383,21 @@ TOOLS["plot"] = Tool(
     "never joined. Refuses (with a reason) a missing window, a symbol with no number and an unknown family.",
     PlotArgs,
     run_plot,
+)
+
+
+TOOLS["complex_plane"] = Tool(
+    "complex_plane",
+    "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
+    "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
+    "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
+    "agree); the residue of f at a point with its order and Laurent terms; the value of f at a point "
+    "(evaluated numerically at two precisions). f may use zeta (Riemann and Hurwitz), polylog, digamma, "
+    "gamma, erf, Airy and Lambert W. A picture shows samples and is not "
+    "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "
+    "USER's: never invent one, ask. Refuses (with a reason) a contour through a pole or across a branch cut.",
+    ComplexPlaneArgs,
+    run_complex_plane,
 )
 
 

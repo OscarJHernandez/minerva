@@ -76,7 +76,11 @@ remaining words (one word: one; two: both, or one in the title, keywords or tags
 matched on structural features are exempt (identity retrieval). "No entry matched" is a real answer: the handbook
 may not cover the question, and the model says so instead of retrying with synonyms. Questions that once found
 nothing are cases in `data/benchmark/search_cases.yaml` (entry and worst rank, run by `benchmark` and the tests):
-a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query.
+a new entry for such a topic gets one, and a failing case is fixed in the entry, never in the query. Retrieval
+quality is measured by `retrieval-benchmark` ([docs/retrieval-benchmark.md](docs/retrieval-benchmark.md): 800+ model-written
+queries with graded judgements, dev and held-out, abstention on queries the handbook does not cover). Dense and hybrid
+search (`dense.py`, `MINERVA_EMBED_MODEL`, off by default) sits behind the same `Retriever` protocol: it never answers
+a structural query, keeps the lexical refusals and falls back to FTS5 on any embedder failure. Tune only on `dev`. The answer level (does a reply use, ignore or misattribute what was retrieved; closed rules, no model judge, ids and counts only) is `--suite grounding` with `scripts/eval_models.py --retriever fts5|hybrid-hashing|hybrid-embed`, and its offline version with a scripted stand-in model is `scripts/eval_grounding_offline.py` (docs/retrieval-benchmark.md, "Answer level").
 
 ## Commands
 
@@ -100,6 +104,8 @@ uv run python -m minerva_engine.geometry.benchmark [--check] # geometry corpus, 
 uv run python -m minerva_engine.statmech.benchmark [--check]       # statistical mechanics against closed forms, with refusals that must carry a named reason; docs/statmech-benchmark.md + docs/benchmarks/statmech.json (CI fails on a wrong answer or a lost refusal; `make statmech-benchmark`)
 uv run python -m minerva_engine.reference_benchmark [--check]      # problems whose answers come from outside Minerva (mpmath.expm, regularised deltas, quarter-period quadrature, plain arithmetic); docs/reference-benchmark.md + docs/benchmarks/reference.json; CI fails on a wrong answer or a lost one
 uv run python -m minerva_engine.vector.benchmark [--check]  # vector calculus corpus (textbook references, refusals); writes docs/benchmarks/vector.json + docs/vector-benchmark.md (--check: deterministic part only)
+uv run python -m minerva_knowledge retrieval-benchmark [--check|--write|--calibrate|--embed-url URL --embed-model NAME]   # recall, MRR, nDCG, abstention, latency with intervals; docs/benchmarks/retrieval.json + .md (--check recomputes the deterministic part, ~40 s)
+uv run python scripts/eval_grounding_offline.py [--check|--write]   # grounding suite with a scripted stand-in model, fts5 against hybrid-hashing; docs/benchmarks/grounding-offline.{json,md} (CI `--check`)
 uv run python -m minerva_knowledge benchmark --only distributions [--json out.json] [--compare docs/benchmarks/distributions.json]
 uv run python -m minerva_engine.variational.benchmark [--check]  # 21 closed-form cases; docs/variational-benchmark.md + docs/benchmarks/variational.json
 uv run python -m minerva_engine.approx.benchmark [--check]       # 20 cases with answers from outside Minerva (Bessel, Hurwitz zeta, OEIS, Stirling); docs/approximation-benchmark.md + docs/benchmarks/approximation.json (`make bench-approximation`)
@@ -115,6 +121,7 @@ uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a --s
 uv run python scripts/bench_invariants.py check|run|compare|sweep|promote   # generated-Hamiltonian discovery benchmarks (docs/conserved-quantities.md)
 uv run python scripts/eval_models.py --matrix a.json b.json [--out M.md]   # one table across saved reports: model, digest, thinking, reply budget, GPU share, the chat latency ceiling and the written decision rule (docs/reliability/model-comparison.md); runs nothing
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)
+# evaluation statistics (intervals, paired comparison, power): `minerva_knowledge.evalstats`, used by `--compare`; docs/reliability/statistics.md
 uv run python scripts/eval_corruptions.py [--check|--full|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
 uv run python scripts/agent_health.py api.log [--baseline earlier.log] [--feedback] > /tmp/health.html  # private aggregate report, optional ratings from configured database
 uv run python scripts/bench_chat_history.py --turns 100 --repeat 5  # scripted full and compact conversation GETs in memory
@@ -228,6 +235,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the operation. Rules: `lagrangian_equations`, `followup_reuse` ("differentiate that result", "integrate it from
   0 to 1" on `@rN`), `ode_analyze` (classification only; solving stays the user's choice),
   `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
+  `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > value > winding > picture (`value at <point>` is f at a point, evaluated numerically at 30 and 60 digits, no number and no handle), every value the user's own text, else None), and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
   "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
@@ -320,10 +328,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
   "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
   (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
+- Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
   only the `code` is logged (`reason_code`, vocabulary `tracing.REASON_CODES`). Symbols and suggestions are the user's
-  names: never in a log line. A new refusal gets a code in `notation/models.InputCode` and a test.
+  names: never in a log line. A new refusal gets a code in `notation/models.InputCode` and a test. A recoverable `parse_error` (not a question for the user, `mathinput.wants_retry`; the reserved-name refusal too) ends the tool message with one fixed line telling the model to rewrite the input as suggested and call again, never to answer as if the tool had run. The recovery budgets still bound it.
 - Recovery (`agent/recovery.py`): a failure is classified (`FailureClass`) and the loop does the one deterministic thing
   first. A parse error that says the text is of the other syntax (`text_syntax_in_latex`, `unrecognized_derivative`,
   `latex_in_text`) in a tool with a `format` is run once with the other strict parser (trace `policy: format_switch`; the
@@ -460,6 +469,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the reply is never rewritten or blocked and no matched text is kept.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):
@@ -506,7 +516,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (45 s) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (90 s; 45 s left a busy host no time for its first token, QA after PR 312) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). A new model call is not started with less than `AgentLimits.wrap_up_reserve_seconds` (90 s), or the length of the turn's last model call when longer (at most a quarter of the turn), left, in a turn of at least four times the reserve (so the 420 s thinking turn, not the 180 s one): it goes straight to that closing call, whose notice then adds `TIME_LIMIT_WRAP_UP_NOTE` (answer in words, no equation no tool checked, a requested hint in words), because in a time-limited closing every equation no tool checked is left out (replaced by a fixed marker, the words kept, one closing line saying so; the equations kept only in `debug.withheld_equations`), and a closing with too little left is replaced by the fixed sentence (QA after PRs 311 and 313). An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
@@ -646,6 +656,11 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   neither learned (not from the reply and not from the conversation's earlier messages) nor tested against; every other
   `symbol = value` is still a definition and still contradicts a wrong value. Without a series record (the call failed or
   fell out of the evidence window) `x = 0` is still a definition (A-012).
+  The same holds for the places a verified `complex_plane` call named (`point_evidence.py`, `PointEvidence` from
+  `ToolOutput.places`): a pole, zero, residue point (`z = 0`) or circular contour (`|z - c| = r`) restated in prose is a
+  parameter of that call, neither learned nor tested; any other `z = value` is still a definition.
+  A locus `Re(z) = c`, `Im(z) = c` or `arg z = c` (the variable on one side only) names a line or a ray, so it is
+  `unverified` and never tested against an earlier `z = value` (`claims._is_locus`); `|z - c| = r` is still tested.
   A false identity at generic points is `not_identity` (shown unchecked): Minerva cannot tell it from an equation to
   solve, a definition or an equation of motion, which are `unverified`. Do not map `not_identity` to contradicted.
   The one place a false identity is called false is `check_identity` (`identity_check.py`, tool and `Engine.check_identity`), and only
@@ -919,6 +934,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   context, the root conftest, `scripts/bench_invariants.py`, the API Dockerfile and the Helm chart; a test checks every script): with python-flint installed SymPy would switch to `flint` and
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
+- Special functions in `complex_plane` (`complex_plane/special.py`, `Builder(special_functions=True)`, off everywhere else): `zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog`, `digamma`, `airyai`, `airybi`, `lambertw`. In LaTeX `\operatorname{zeta}(z)` is the function and `\zeta(z)` only when `\zeta` is not also used plainly in the formula (as for `\delta(`); otherwise it is the Greek letter. The picture grid uses numpy/scipy inside a stated domain and otherwise mpmath, capped; a grid that cannot finish is `resource_limit`, never partial. Non-trivial zeta zeros are located by a root finder and labelled "located numerically", never listed from a table; multivalued specials are drawn on the principal branch and refused for contours and residues. Action `value` is `ok` only when mpmath at 30 and 60 digits agree, refuses poles, branch points and cuts, and is never numbered. Everywhere else a special function applied to arguments (`\zeta(z)` with `\zeta` never used plainly, `\operatorname{zeta}(z)`, text `zeta(s)`, `polylog(s, z)`) is refused with `InputCode.SPECIAL_FUNCTION_NOT_READ_HERE` naming `complex_plane`, never read as the letter times its argument. The workbench sends a point typed as a plain literal as its digit texts `[re, im]` (a JavaScript number keeps about 17 digits). Tests: `test_complex_special.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -1043,7 +1059,15 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
   pole is blocked (`\int_{-1}^{1} x^{-2}` is never -2); a value needs independent endpoint-aware quadrature. A `target` is
   `confirmed`/`differs`/`not_confirmed` and the true value is not revealed. Do not add a symbolic-only path or loosen the
-  comparison test.
+  comparison test. An ordinary definite integral takes a `target` too (`integrate._ordinary_claim`): it is compared with
+  quadrature of the ORIGINAL integrand (to the digits a decimal states, at least 6; at sampled parameter values through
+  `check_definite` for a target with parameters), never with the route's closed form, and the value is withheld as on
+  the improper path; `differs` needs enough reliable points, and a symbol the integral lacks is `not_confirmed`.
+  A `not_confirmed` claim carries `claim_note` (`integrate.target_note`, both paths): the reader's own refusal (a bare
+  `B(a+1,b+1)` names `\operatorname{B}`) or the symbols the integral lacks, and the tool text tells the model to call
+  again with the target respelled and never to say the claim holds until a call confirms it. A reply that calls a
+  claimed value true while the turn's comparisons gave only `differs`/`not_confirmed` (`TraceStep.claim_verdict`) is
+  counted in `unbacked_verification_claims` (`verification_claims.uncompared_claims`), whatever else was verified.
 - Creative telescoping (`creative_telescoping/`, operation and endpoint `telescoping`, tool `creative_telescoping`,
   `docs/creative-telescoping.md`) searches for `L f = dG/dx` for **hyperexponential** integrands (rational `f_x/f`, `f_a/f`)
   by an exact nullspace computation over a fixed ladder of families (operator order, certificate degree), and shows a
@@ -1356,7 +1380,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   that is an ordinary SymPy tree: vector fields are noncommutative symbols and the operators are inert heads
   (`Grad`, `Div`, `Curl`, `Lap`, `Dot`, `Cross`, `Pd`, `Adv`, `Pos`, `Unit` in `expressions.py`); `kind_of` types every node
   and a product of two vectors, a scalar plus a vector or a cross product of scalars is a `parse_error`, never a guess
-  (`\nabla` acts on the one factor after it). Every symbol must be a coordinate, `t`, a declared field or a declared
+  (`\nabla` acts on the one factor after it). Plain-text syntax in the LaTeX (`cos(theta)`) is refused first with the
+  `text_syntax_in_latex` diagnostic (`VectorResult.diagnostic`), never as letters. Every symbol must be a coordinate, `t`, a declared field or a declared
   constant: an undeclared symbol is refused, never read as a constant (a silent zero gradient is a plausible-looking
   wrong answer). The result is built exactly (`lower.py`, scale factors, physical components, vector Laplacian as
   the scalar Laplacian of each Cartesian component, which needs no commuting of mixed partials, unlike grad div -
@@ -1673,6 +1698,13 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `sampled` (never `verified`, never accepted). The window and numbers are the user's (a missing window is asked); a
   value no user message wrote is labelled "assumed by the assistant". `LinePlot` draws optional segments as separate
   paths; a caller that passes none draws as before.
+  Contours (`plot/contour.py`, `PlotInput.contour`, part 3 of #235): a numeric mean and covariance (read by `stats/mvn.py`'s
+  `_Model`, so the same refusals) and the probabilities the USER names (no default: `probability_missing`; the tool and the
+  card ask). The ellipse enclosing p is Q = c_p = -2 ln(1 - p) at density level (1 - p)/(2 pi sqrt(det S)), axes
+  sqrt(c_p lambda_i). It is shown only if three checks independent of the eigen-decomposition pass (vertices have Q = c_p to
+  1e-9 by NumPy's inverse; the enclosed probability by quadrature over the periodic spline through the vertices agrees with
+  p to 1e-7; the grid equals SciPy's density and peaks at the smallest-Q cell), else `not_verified` and nothing is drawn.
+  Do not replace the spline by chords (1e-5 off) or loosen the tolerances; wrong twins are in `test_plot_contours.py`.
 - Statistical mechanics (`statmech/`, tool `statistical_mechanics`, endpoint `POST /v1/compute/statmech`, docs
   `docs/statistical-mechanics.md`) builds a canonical partition function and derives every thermodynamic quantity by
   one generic route: differentiate ln Z with the other state variables held fixed. Do not add a per-system or
@@ -1739,7 +1771,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - Tensor support is exactly what `sympy.tensor.tensor` does (monoterm symmetries). Multi-term
   identities (Bianchi) are out of scope for abstract-index tensors and must be reported as such; explicit
   components in coordinates are `geometry/`, where the Bianchi identities are checked numerically.
-- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. Parsers are
+- User input is never executed: no `eval`/`exec`/`sympify`/`parse_expr`. A text-syntax decimal is read from the digits
+  as written (`ast.get_source_segment`), never through a binary float: `14.134725141734693790` keeps all 20 digits. Parsers are
   `latexparse.py` and `textparse.py`, building SymPy trees through `build.Builder`.
 - All computation runs in the sandbox (`sandbox.py`): child process, wall-clock timeout, rlimits,
   concurrency cap. Add new operations to `ops.OPERATIONS` and call them via `Engine`.
@@ -1748,7 +1781,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `\hbar` and `\ell` are plain symbols too. Everyday notation read in LaTeX: `\binom{n}{k}`, the postfix factorial `n!` and
   double factorial `n!!` (a third `!` is refused; `x^2!` is not guessed), `\lfloor x \rfloor` and `\lceil x \rceil`,
   `\operatorname{floor}`, `\operatorname{B}(a, b)`, `\operatorname{erf}`, `\operatorname{erfc}` and
-  `\operatorname{polygamma}(k, x)`; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
+  `\operatorname{polygamma}(k, x)`, and the generalised hypergeometric function in the form the printer writes it (`{}_{2}F_{1}\left(\begin{matrix} a, b \\ c \end{matrix}\middle| {z} \right)`) or as `{}_2F_1(a, b; c; z)` (`latexparse._hypergeometric_source`: the upper and lower counts must match p and q, at most four each, never padded or guessed), so a result `integrate` prints can be passed to another tool; text syntax has `floor(x)`, `ceil(x)`, `binomial(n, k)`, `Beta(a, b)` and
   `polygamma(k, x)`. The Bessel functions J, Y, I and K are read only as `\operatorname{K}_{\nu}(z)` or `\mathrm{K}_{\nu}(z)` (the order is a required subscript, the argument is in brackets) and
   `\operatorname{besselk}(\nu, z)` (also `besselj`, `bessely`, `besseli`; text `besselk(nu, z)`); a bare `K_{1/2}(z)` stays an undeclared applied function and its refusal names the spelling that is read (`claims.bessel_hint`). K has its branch cut on the negative real axis, so an identity such as `K_{1/2}(z) = \sqrt{\pi/(2z)}\,e^{-z}` is judged true for `z` declared positive and not for a bare complex `z`, where the probe on the cut finds a real disagreement. A bare `floor(` in LaTeX is refused with `\lfloor ... \rfloor`. `\sum` and `\prod` outside the
   `sums` operation are refused with `InputCode.SUM_NOT_READ_HERE` (suggestion `sums`: a pointwise check would give
@@ -1757,7 +1790,8 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
   `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
   exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
-  `e` and `i` are plain symbols; `\exponentialE` / `\imaginaryI` / `\pi` are
+  `e`, `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
+  applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
   and print as `\operatorname{Re}` / `\operatorname{Im}`. `\mathrm{Re}` (a Reynolds number) and a bare `Re(` are refused.
@@ -1800,7 +1834,11 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   (`notation/names.alias_in_latex`), reported as a `declared_name` normalization; two candidates, a candidate
   without a velocity (a mass `m_1` for `m1`), one already declared, or text syntax: refused as before.
 - In text syntax `E`, `I`, `pi`, `oo` are reserved constants: never use `E` as a variable name in
-  handbook entries (use `En`, `Ef`, ...).
+  handbook entries (use `En`, `Ef`, ...). In LaTeX a bare `E` and `I` are symbols (`Builder.latex_plain_constants`).
+- Two typed refusals instead of a bare parse error (`InputCode.INDEX_EXPRESSION_SUBSCRIPT`, `ARGUMENT_LIST_NOT_READ`): a braced
+  subscript with an operator (`a_{n+1}`: a sequence term, see `solve_recurrence`; no renamed spelling is offered, because `a_{np1}` would be unrelated to `a_{n}`, and the refusal is not a respelling retry) and an undeclared
+  name applied to several comma-separated arguments (`B(\alpha, \beta)`: only the named forms are read, for the Beta
+  function `\operatorname{B}(\alpha, \beta)`); nothing is read as an index or guessed to be a function.
 
 Use the `math-regression` skill when adding or changing any operation or handbook entry. A new operation or
 user-visible capability also gets an example in `docs/capabilities.yaml`, then regenerate

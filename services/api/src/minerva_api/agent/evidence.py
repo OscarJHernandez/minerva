@@ -29,6 +29,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
+    "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
@@ -73,6 +74,15 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
 _LOOKUPS = {"search_handbook", "get_entry", "load_tools", "classic_problem"}
 # a picture of samples: never verified, never a result a claim or a later call can rest on
 _SAMPLED = {"plot"}
+
+
+def _sampled(tool: str, data: dict[str, Any]) -> bool:
+    """A plot, and a complex-plane picture or contour with no integral or residue asked for."""
+    return tool in _SAMPLED or (
+        tool == "complex_plane" and data.get("action") in ("picture", "contour")
+    )
+
+
 _NESTED = ("report", "result")  # cards that wrap the engine result
 _REASONS: dict[str, EvidenceReason] = {
     "unchanged": "unchanged",
@@ -148,12 +158,12 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
 
     if status == "ok":
         reason: EvidenceReason = (
-            "lookup" if lookup else "sampled" if tool in _SAMPLED else "verified"
+            "lookup" if lookup else "sampled" if _sampled(tool, data) else "verified"
         )
     else:
         reason = _REASONS.get(status, "error")
 
-    check: CheckKind = _CHECK_BY_TOOL.get(tool, "none")
+    check: CheckKind = "none" if _sampled(tool, data) else _CHECK_BY_TOOL.get(tool, "none")
     if status != "ok" and not lookup:
         check = "none" if status in ("unchanged", "unsupported", "parse_error", "error") else check
     symbolic_zero = verification.get("symbolic_zero")
@@ -209,7 +219,7 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
     complete = data.get("restrictions_complete")
     return Evidence(
         check=check,
-        accepted=status == "ok" and tool not in _SAMPLED,
+        accepted=status == "ok" and not _sampled(tool, data),
         reason=reason,
         points_checked=checked,
         points_agreed=agreed,

@@ -122,7 +122,6 @@ def test_exceeding_the_cap_is_a_typed_resource_limit(engine: Engine) -> None:
         {"x": [True]},
         {"x": ["1/0"]},
         {"x": list(range(65))},
-        {"E": [0, 1]},
         {"hello": [0, 1]},
     ],
 )
@@ -132,6 +131,15 @@ def test_unreadable_domains_are_refused_with_a_code(
     result = engine.check_identity(r"x = x", finite_domains=domains)  # type: ignore[arg-type]
     assert result.status in (Status.UNSUPPORTED, Status.RESOURCE_LIMIT)
     assert result.verdict is None and result.diagnostic is not None
+
+
+def test_a_bare_e_is_an_ordinary_variable_in_a_finite_domain(engine: Engine) -> None:
+    # in LaTeX E is a plain symbol (an energy), no longer a reserved constant
+    result = engine.check_identity(r"E^2 = E", finite_domains={"E": [0, 1]})
+    assert result.verdict == "holds_on_all"
+    assert engine.check_identity(r"E^2 = E", finite_domains={"E": [0, 2]}).verdict == (
+        "fails_on_assignment"
+    )
 
 
 def test_exact_rational_values_are_accepted(engine: Engine) -> None:

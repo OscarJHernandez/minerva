@@ -126,8 +126,15 @@ class OllamaClient:
         temperature: float = 0.2,
         seed: int | None = None,
         options: dict[str, Any] | None = None,
+        constrained_tools: bool = False,
+        output_format: dict[str, Any] | None = None,
     ) -> None:
         self.strip_thinking = strip_thinking
+        # Operator setting (`MINERVA_LLM_CONSTRAINED_TOOLS`): the loop may re-ask ONCE for the arguments of a
+        # tool call that came back unusable, with the tool's JSON schema as `format`. Never sent by itself.
+        self.constrained_tools = constrained_tools
+        # A JSON schema for one request's reply (`with_schema`); only that client sends `format`.
+        self.output_format = output_format
         # Further `options` of the request (num_ctx, num_predict, top_p, top_k): only what is given is sent.
         self.extra_options = dict(options or {})
         # Sampling settings are part of what a benchmark records; the defaults are what chat uses.
@@ -156,6 +163,7 @@ class OllamaClient:
             temperature=float(options.pop("temperature")),
             seed=self.seed,
             options=options,
+            constrained_tools=self.constrained_tools,
         )
 
     def without_thinking(self) -> OllamaClient:
@@ -170,8 +178,30 @@ class OllamaClient:
             temperature=self.temperature,
             seed=self.seed,
             options=self.extra_options,
+            constrained_tools=self.constrained_tools,
         )
         return client
+
+    def with_schema(self, schema: dict[str, Any]) -> OllamaClient:
+        """The same host and model, thinking off, no tools, the reply constrained to this JSON schema.
+
+        Ollama's `format` constrains the message CONTENT, not `tool_calls` (docs.ollama.com, structured
+        outputs), so a constrained call cannot be a tool call: the loop asks for the arguments object only
+        and puts it into the tool call itself (`loop._constrained_calls`).
+        """
+        return OllamaClient(
+            self.base_url,
+            self.model,
+            self._timeout_seconds,
+            think=False,
+            strip_thinking=True,
+            transport=self._transport,
+            temperature=0.0,
+            seed=self.seed,
+            options=self.extra_options,
+            constrained_tools=self.constrained_tools,
+            output_format=schema,
+        )
 
     async def chat(
         self, messages: Sequence[dict[str, Any]], tools: Sequence[dict[str, Any]]
@@ -187,6 +217,9 @@ class OllamaClient:
             "think": self.think,
             "options": options,
         }
+        if self.output_format is not None:
+            payload.pop("tools")  # a constrained reply is content, not a tool call
+            payload["format"] = self.output_format
         try:
             async with (
                 httpx.AsyncClient(

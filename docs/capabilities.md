@@ -3185,6 +3185,77 @@ Puts a tensor expression in canonical form using declared index symmetries (symm
 - Canonical form from SymPy (Butler-Portugal), using only the declared monoterm symmetries. Multi-term identities (e.g. Bianchi) are not applied. Not independently verified.
 - This cyclic sum vanishes by the algebraic Bianchi identity, a multi-term identity that Minerva does not apply, so it is returned in canonical form and not as 0.
 
+### The complex plane: pictures, contours, contour integrals and residues
+
+*Available in:* chat, workbench, HTTP API.
+
+Draw f(z) by domain colouring on a window you give (hue is the argument, brightness the magnitude), with the zeros, poles, essential singularities and branch points that sampling confirmed, and the branch cuts of log, sqrt and powers. Build a contour (a circle, rectangle, polygon, semicircle, indented semicircle, keyhole, wedge, dogbone, Bromwich or Hankel contour, or your own parametric curve) and see its winding number about any point. The integral of f along a closed contour is shown only when two independent routes agree: quadrature of the path, and 2 pi i times the winding-weighted residues (each residue itself checked against a small-circle integral). A contour through a pole, or across a branch cut, is refused. A residue comes with its order and the Laurent terms you ask for; an essential singularity is labelled, never called a pole. The Riemann and Hurwitz zeta, Dirichlet eta, polylogarithm, digamma, Airy and Lambert W functions can be drawn, and the value of f at a point you give is evaluated numerically at 30 and 60 digits and shown only when the two agree.
+
+**Limits**
+
+- A picture shows samples and proves nothing; a pole that sampling cannot confirm is not marked.
+- The non-trivial zeros of zeta in a window are located numerically (a root finder), never listed from a table; the trivial zeros and the pole at 1 are exact. A value at a pole or on a branch cut is refused, never shown.
+- Lambert W, polylog with z in its argument and Hurwitz zeta with z in the shift are multivalued, so a picture uses the principal branch and says so, a contour or residue is refused.
+- The window, the contour and every number of it are yours; none is chosen for you, and the branch of log, sqrt and powers is the principal one unless you give an angle.
+- An integral over an open path, or round a branch cut, is a numerical estimate (two quadrature rules agree), never an exact value; the truncation of an infinite contour is a measurement, not a bound.
+- Inverse trigonometric and hyperbolic functions, conjugates, |z|, and real or imaginary parts are refused.
+
+#### The residue of the Riemann zeta function at 1
+
+- **f(z):** `zeta(z)` (plain text)
+- **Point:** `1`
+- **Status:** `ok`
+- **Residue (order 1):** $1$
+- **Check:** evidence: checked numerically
+- **Check:** no exact residue was found that passes the check: the value is the small-circle integral, agreeing at two radii
+- 
+
+#### Zeta at 2, evaluated numerically
+
+- **f(z):** `zeta(z)` (plain text)
+- **Point:** `2`
+- **Status:** `ok`
+- **Value (evaluated numerically):** $1.64493406684823$
+- **Check:** evidence: checked numerically
+- **Check:** evaluated at 30 and at 60 digits; they agree to 7.2e-32
+- 
+
+#### One pole inside a circle, one outside
+
+- **f(z):** `1/(z**2+1)` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = I, radius = 1`
+- **Status:** `ok`
+- **Integral:** $\pi$
+- **Check:** evidence: symbolic residues
+- 
+
+#### A pole of order three, by its residue
+
+- **f(z):** `exp(z)/z**3` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = 0, radius = 1`
+- **Status:** `ok`
+- **Integral:** $\mathrm{i} \pi$
+- **Check:** evidence: symbolic residues
+- 
+
+#### The residue of tan at pi/2
+
+- **f(z):** `tan(z)` (plain text)
+- **Point:** `pi/2`
+- **Status:** `ok`
+- **Residue (order 1):** $-1$
+- **Check:** evidence: symbolic residues
+- **Check:** the exact residue agrees with the small-circle integral
+- 
+
+#### A contour through the poles is refused
+
+- **f(z):** `1/(z**2+1)` (plain text)
+- **Contour:** `kind = circle, orientation = ccw, center = 0, radius = 1`
+- **Status:** `unsupported`
+- Refused (contour_through_pole).
+- the contour passes through a singular point: the integral is not defined there (the path passes through the pole at 0+1i)
+
 ## Physics
 
 Mechanics and other physical systems, from a Lagrangian to its conserved quantities.
@@ -5269,13 +5340,14 @@ Give the mean and covariance of a Normal distribution of two components and Mine
 
 *Available in:* chat, workbench, HTTP API.
 
-Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified.
+Sample an expression of one variable over an interval you give, or a probability family with numeric parameters, for a plot. Every sample is checked against a 30-digit evaluation, the curve is split at poles, holes and non-real values (which are listed), and only a family is drawn as a density or as mass points. For a family the interval can be left out: it is chosen to hold all but one millionth of the probability, which is measured and reported. In the chat, a missing interval is a question; nothing a plot shows is called verified. A bivariate Normal with a numeric mean and covariance can be drawn as contours: the ellipses that enclose the probabilities you name (the probability inside Q <= c is exactly 1 - exp(-c/2)), over a heatmap of the density, shown only if three independent checks agree (the vertices, the enclosed probability by quadrature, the grid). A one-dimensional marginal or conditional of that Normal is plotted from its own verified mean and variance. The card zooms (drag a box, buttons or keys), resets, reads the sample nearest the cursor without interpolating, and exports CSV, SVG and PNG.
 
 **Limits**
 
-- A plot shows samples; it is not a proof.
+- A plot shows samples; it is not a proof. Zooming and the cursor reading change only the view, never the samples.
 - Every symbol but the variable must be a number, and an expression needs an interval you give.
-- Several variables, parametric and implicit curves are not covered yet.
+- Contours are for the bivariate Normal only, with numbers, and you name the probabilities (no default).
+- Other surfaces, parametric and implicit curves are not covered yet.
 
 #### The poles of tan are gaps, not vertical lines
 
@@ -5293,6 +5365,17 @@ Sample an expression of one variable over an interval you give, or a probability
 - **density on [0.00100033, 17.4222]:** $x \mathrm{e}^{- x}$
 - 258 samples, 1 segment(s); probability outside the chosen window 1e-06
 - sampled at the points listed; a plot shows samples, it is not a proof
+
+#### Contours of a correlated bivariate Normal that enclose 50% and 90%
+
+- **Mean:** `(0, 0)`
+- **Covariance:** `[[2, 1], [1, 2]]`
+- **Probabilities:** `1/2, 9/10`
+- **Status:** `ok`
+- **contour enclosing 1/2:** $Q = 1.38629,\ f = 0.0459441,\ \text{half-lengths } 2.03933,\ 1.17741$
+- **contour enclosing 9/10:** $Q = 4.60517,\ f = 0.00918881,\ \text{half-lengths } 3.71692,\ 2.14597$
+- checks passed: vertices, enclosed probability, grid
+- a plot shows samples; the contours are checked against the exact ellipse; the window was chosen by Minerva to hold the largest contour
 
 ### Exact arithmetic on your numbers
 

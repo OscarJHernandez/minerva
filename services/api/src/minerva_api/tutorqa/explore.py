@@ -45,7 +45,7 @@ from .metrics import (
     read_history,
     wilson,
 )
-from .minerva import MinervaBackend
+from .minerva import MinervaBackend, prepare_backends
 from .problems import SUBJECTS, Problem
 from .session import Session, Turn, counters, deterministic_categories
 
@@ -524,6 +524,9 @@ async def run_scenario(
     except Exception as exc:
         session.end_reason, session.note = "minerva_error", f"could not start: {type(exc).__name__}"
         return session
+    # The label can name the deployed model only once the backend has signed in (`HttpMinerva._sign_in`); read
+    # before `start`, sessions run in parallel were split between "deployed" and "deployed:<model>".
+    session.backend = minerva.label
     for index in range(len(scenario.script)):
         try:
             said = await student.next_message(scenario, index, session.dialogue())
@@ -1064,6 +1067,7 @@ async def run_explore(
         )
         return session, sc
 
+    await prepare_backends(backends)  # labels settle before any parallel session starts
     results = await asyncio.gather(*(one(b, s) for b in backends for s in scenarios))
     for backend in backends:
         await backend.close()

@@ -587,3 +587,55 @@ def test_component_names_still_clash_with_coordinates_and_other_fields() -> None
     # without explicit components a component name that is a constant is still a clash
     clash = run("1", "cartesian", [FieldDecl(name="k", kind="vector")], constants=["k_x"])
     assert clash.status is Status.PARSE_ERROR
+
+
+def test_a_component_name_of_an_abstract_vector_is_refused_with_the_way_out() -> None:
+    """`E_z` is not a name for a declared vector `E`: the refusal says what to write instead (never a guess)."""
+    e = FieldDecl(name="E", kind="vector")
+    refused = run(r"\nabla\cdot\mathbf{E} + E_z", "cartesian", [e])
+    assert refused.status is Status.PARSE_ERROR
+    assert (
+        "component of the declared vector E" in refused.message and "components" in refused.message
+    )
+    # declaring the same name beside E is refused too: E_z is already the z component name of E
+    clash = run(r"\nabla\cdot\mathbf{E} + E_z", "cartesian", [e, scalar("E_z", "z")])
+    assert clash.status is Status.PARSE_ERROR
+    other = run(r"\nabla E_z", "cartesian", [scalar("E_z", "z")])
+    assert other.status is Status.OK
+    # explicit components named like constants work (the documented way)
+    named = run(
+        r"\nabla\cdot\mathbf{E}",
+        "cartesian",
+        [vector("E", "E_x", "E_y", "E_z")],
+        constants=["E_x", "E_y", "E_z"],
+    )
+    assert named.status is Status.OK
+
+
+def test_plain_text_functions_in_latex_get_the_latex_spelling() -> None:
+    """QA after PR 310: `cos(theta)` in LaTeX was read as letters and refused as "undeclared symbol(s): c, e, h, o, s",
+    which the model resent unchanged. It is refused with the LaTeX spelling, as every other LaTeX reader does."""
+    result = run(r"\nabla (r^2 cos(theta))", "spherical")
+    assert result.status is Status.PARSE_ERROR
+    assert r"\cos(" in result.message and "format text" in result.message
+    assert result.undeclared in (None, [])
+    ok = run(r"\nabla (r^2 \cos(\theta))", "spherical")
+    assert ok.status is Status.OK
+
+
+def test_a_negative_component_is_printed_with_a_minus_not_plus_minus() -> None:
+    """QA after PR 311: the spherical gradient printed `+ - r \\sin(\\theta)`, so a reply restating it as
+    `- r \\sin\\theta` was not matched to the tool's result."""
+    engine = Engine(budget_limits())
+    result = engine.vector_calculus(
+        VectorInput(
+            action="evaluate",
+            coordinates="spherical",
+            expression=r"\nabla (r^2 \cos(\theta))",
+            format="latex",
+        )
+    )
+    assert result.status.value == "ok"
+    assert result.result_latex is not None
+    assert "+ -" not in result.result_latex
+    assert r"\,\hat{r} - r \sin" in result.result_latex

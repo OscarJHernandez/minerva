@@ -187,6 +187,7 @@ def _other_local_model(
         settings.llm_timeout_seconds,
         think=settings.llm_think,
         strip_thinking=settings.llm_strip_thinking,
+        constrained_tools=settings.llm_constrained_tools,
     )
 
 

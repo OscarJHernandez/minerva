@@ -26,7 +26,16 @@ from dataclasses import dataclass
 
 import sympy as sp
 
-from .build import BESSEL_LETTERS, FUNCTIONS, FUNCTIONS_2, Builder, JetBinding, NotationLog
+from .build import (
+    BESSEL_LETTERS,
+    FUNCTIONS,
+    FUNCTIONS_2,
+    SPECIAL_LATEX_WORDS,
+    Builder,
+    JetBinding,
+    NotationLog,
+    special_function_not_read_here,
+)
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
 from .models import Limits
@@ -167,6 +176,33 @@ _NAME_COMMANDS = frozenset(
 
 # Spellings of the standard deviation read by `check_units` (`moment_notation`).
 _STANDARD_DEVIATION = frozenset({"SD", "sd", "std", "Std", "stdev"})
+
+
+# Operators that make a subscript compute an index (`a_{m+n}`, `x_{i-1}`, `a_{2*m}`, `a_{n/2}`).
+_INDEX_OPERATORS = frozenset({"+", "-", "*", "/"})
+
+
+def _index_expression_error() -> ParseError:
+    return ParseError(
+        "a subscript that computes an index (such as a_{m+n} or a_{n-1}) is a term of a sequence, not a symbol: "
+        "read as one name it would be unrelated to a_{m}, so it is not read. A linear recurrence in one index "
+        "is the job of `solve_recurrence`; an equation between terms of an unknown sequence at several computed "
+        "indices (a functional equation) cannot be checked by sampling numbers",
+        code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
+        suggestions=["solve_recurrence"],
+    )
+
+
+def _argument_list_error() -> ParseError:
+    return ParseError(
+        "a comma inside parentheses is not read: a letter before `(` is a product, not a function call, and "
+        "Minerva never guesses which function is meant. Write the Beta function as \\operatorname{B}(a, b) and "
+        "the binomial coefficient as \\binom{n}{k}; any other function of several arguments must be one the tool "
+        "lets you declare, or written out",
+        code=InputCode.ARGUMENT_LIST_NOT_READ,
+        suggestions=["\\operatorname{B}(a, b)", "\\binom{n}{k}"],
+        recoverable=True,
+    )
 
 
 def _density_form_error() -> ParseError:
@@ -461,6 +497,8 @@ class _Parser:
             if tok.text == "(":
                 self.advance()
                 value = self.expr()
+                if self.cur.kind == "op" and self.cur.text == ",":
+                    raise _argument_list_error()
                 self.expect_op(")")
                 return value
             if tok.text == "{":
@@ -494,10 +532,31 @@ class _Parser:
         raise ParseError("unexpected end of input")
 
     def _symbol_with_subscript(self, name: str, *, greek: bool = False) -> sp.Expr:
+        if (
+            name == "zeta"
+            and greek
+            and self.b.special_functions
+            and self.cur.kind == "op"
+            and self.cur.text == "("
+            and not self._zeta_is_plain()
+        ):
+            # `\\zeta(s)` is the Riemann zeta function only where the formula never uses `\\zeta` as a plain letter
+            # (the rule of `\\delta(` and `\\theta(`: an applied name that is also used plainly is a product).
+            return self._apply_special("zeta")
+        if (
+            name == "zeta"
+            and greek
+            and not self.b.special_functions
+            and self.cur.kind == "op"
+            and self.cur.text == "("
+            and not self._zeta_is_plain()
+        ):
+            # Only applied, so it is meant as the function: here it would be zeta times its argument.
+            raise special_function_not_read_here("\\zeta")
         if self.accept_op("_"):
             if name in self._indexed_bases:
                 return self.b.indexed(name, self._index_script())
-            name = f"{name}_{self._subscript_text()}"
+            name = f"{name}_{self._subscript_text(name)}"
         if name in self.b.functions:
             return self._declared_call(name)
         jets = self.b.jets
@@ -536,12 +595,75 @@ class _Parser:
                 suggestions=[f"{name}\\cdot(…)", "write the function in the declared coordinates"],
                 recoverable=True,
             )
+        self._refuse_multi_argument_call(name)
         if self.b.strict_calls and self.cur.kind == "op" and self.cur.text == "(":
             raise ParseError(
                 f"{name}(…) is ambiguous: declare {name} as a function, "
                 f"or write {name}\\cdot(…) for a product"
             )
         return self.b.symbol(name, greek=greek)
+
+    def _group_source(self, start: int, stop: int) -> str:
+        """The tokens `start..stop` written back as LaTeX (for a suggestion, never parsed again)."""
+        parts: list[str] = []
+        for tok in self.t[start:stop]:
+            if tok.kind == "cmd":
+                parts.append("\\" + tok.text + (" " if tok.text.isalpha() else ""))
+            elif tok.kind == "op" and tok.text == ",":
+                parts.append(", ")
+            else:
+                parts.append(tok.text)
+        text = "".join(parts)
+        for old, new in (
+            ("  ", " "),
+            (" ,", ","),
+            (" )", ")"),
+            (" }", "}"),
+            (" _", "_"),
+            (" ^", "^"),
+        ):
+            text = text.replace(old, new)
+        return text.strip()
+
+    def _refuse_multi_argument_call(self, name: str) -> None:
+        """`name(a, b)` for an undeclared name: a typed refusal, never a guess that it is a named function."""
+        if not (self.cur.kind == "op" and self.cur.text == "("):
+            return
+        depth = 0
+        k = self.i
+        comma = False
+        while self.t[k].kind != "end":
+            tok = self.t[k]
+            if tok.kind == "op" and tok.text in "([{":
+                depth += 1
+            elif tok.kind == "op" and tok.text in ")]}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif tok.kind == "op" and tok.text == "," and depth == 1:
+                comma = True
+            k += 1
+        if not comma or self.t[k].kind == "end":
+            return
+        arguments = self._group_source(self.i, k + 1)
+        suggestions = []
+        if name == "B":
+            suggestions.append(f"\\operatorname{{B}}{arguments}")
+        for spelling in ("\\operatorname{B}(a, b)", "\\binom{n}{k}"):
+            if spelling not in suggestions:
+                suggestions.append(spelling)
+        raise ParseError(
+            f"{name}{arguments} is a name applied to several arguments, and Minerva does not guess what it "
+            "is: a function of two or more arguments is read only in its named forms, "
+            "\\operatorname{B}(a, b) for the Beta function, \\operatorname{polygamma}(k, x) and "
+            "\\operatorname{besselk}(\\nu, z) (also besselj, bessely, besseli), and \\min / \\max. "
+            "For a product write it with \\cdot; for another function, declare it or write its formula out"
+            + (f" (for the Beta function: \\operatorname{{B}}{arguments})" if name == "B" else ""),
+            code=InputCode.ARGUMENT_LIST_NOT_READ,
+            symbols=[name],
+            suggestions=suggestions,
+            recoverable=True,
+        )
 
     def _lone_argument_group(self) -> bool:
         """Is a bracket group next whose whole content is one letter with an optional subscript, as in `(x)`,
@@ -618,8 +740,40 @@ class _Parser:
             return f"{inner}_{_DECORATIONS[tok.text]}"
         return None
 
-    def _subscript_text(self) -> str:
+    def _subscript_expression_error(self, base: str, start: int) -> ParseError:
+        """A braced subscript that holds an operator (`a_{n+1}`): a sequence term, not a symbol name.
+
+        No renamed spelling is suggested: `a_{mpn}` would be a symbol unrelated to `a_{m}` and `a_{n}`, so an identity
+        between such terms would be judged as if they were independent numbers (QA after PR 308). The refusal is not
+        recoverable by respelling: it is either a recurrence (`solve_recurrence`) or a question for the user."""
+        depth = 1
+        k = start
+        while self.t[k].kind != "end":
+            tok = self.t[k]
+            if tok.kind == "op" and tok.text == "{":
+                depth += 1
+            elif tok.kind == "op" and tok.text == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        shown = self._group_source(start, k)
+        stem = base.split("_")[0]
+        return ParseError(
+            f"a subscript that is an expression ({stem}_{{{shown}}}) is a term of a sequence, not a symbol name, "
+            f"and is not read as an index. Renaming it would make it a symbol unrelated to the other terms of "
+            f"{stem}, so do not rename it. For a linear recurrence in one index use the `solve_recurrence` tool; an "
+            "equation between terms of an unknown sequence at several computed indices cannot be checked by "
+            "sampling numbers: say so to the user",
+            code=InputCode.INDEX_EXPRESSION_SUBSCRIPT,
+            symbols=[f"{stem}_{{{shown}}}"],
+            suggestions=["solve_recurrence"],
+            recoverable=False,
+        )
+
+    def _subscript_text(self, base: str = "") -> str:
         if self.accept_op("{"):
+            opened = self.i
             parts: list[str] = []
             while not self.accept_op("}"):
                 named = self._named_subscript_word()
@@ -631,6 +785,10 @@ class _Parser:
                     parts.append(tok.text)
                 elif tok.kind == "cmd" and tok.text in _GREEK:
                     parts.append(_GREEK_NAME.get(tok.text, tok.text))
+                elif tok.kind == "op" and tok.text in _INDEX_OPERATORS:
+                    if base:
+                        raise self._subscript_expression_error(base, opened)
+                    raise _index_expression_error()
                 else:
                     raise ParseError("unsupported subscript")
             if not parts:
@@ -793,6 +951,8 @@ class _Parser:
             return sp.I
         if name in {"mathrm", "operatorname"}:
             return self._mathrm(name)
+        if name == "hypergeometric":
+            return self._hypergeometric()
         if name in {"Re", "Im"}:
             return self._complex_part(name)
         if name in {"lVert", "rVert", "Vert", "|"}:
@@ -871,9 +1031,14 @@ class _Parser:
             return self._moment("E")
         if name == "int":
             raise ParseError(
-                "an integral (\\int) is read only by the tools that take an integral as their input "
-                "(`integrate` for an explicit integrand, `variation` for a functional of an unknown "
-                "function), not inside this operation"
+                "an integral sign (\\int) is not read inside a formula. To integrate, call `integrate` with the "
+                "integrand alone in `latex` (no \\int and no dx; a constant factor in front may stay in the "
+                "integrand) and the variable and the bounds as its `variable`, `lower` and `upper` arguments; a "
+                "functional of an unknown function is the job of `variation`",
+                code=InputCode.INTEGRAL_SIGN_NOT_READ_HERE,
+                symbols=["\\int"],
+                suggestions=["integrate(latex=<integrand>, variable, lower, upper)"],
+                recoverable=True,
             )
         if name in {"sum", "prod"}:
             raise ParseError(
@@ -1106,6 +1271,10 @@ class _Parser:
             return self._apply(word, None)
         if word in BESSEL_LETTERS or word in _BESSEL_WORDS:  # Bessel block (see _bessel)
             return self._bessel(cmd, word)
+        if self.b.special_functions and word in SPECIAL_LATEX_WORDS:
+            return self._apply_special(SPECIAL_LATEX_WORDS[word])
+        if word in SPECIAL_LATEX_WORDS and word not in {"W"}:
+            raise special_function_not_read_here(f"\\{cmd}{{{word}}}")
         if cmd == "operatorname" and word in {"B", "Beta"}:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
@@ -1166,6 +1335,30 @@ class _Parser:
             result = self.b.function(name, [argument])
         return self.b.power(result, power) if power is not None else result
 
+    def _apply_special(self, name: str) -> sp.Expr:
+        """`\\operatorname{zeta}(s)`, `\\operatorname{zeta}(s, a)`, `\\operatorname{polylog}(s, z)`: brackets and a
+        comma-separated list (`Builder.special` checks the count)."""
+        wrapped = self.accept_op("{")
+        if not self.accept_op("("):
+            raise ParseError(f"{name} needs its arguments in brackets: {name}(…)")
+        args = [self.expr()]
+        while self.accept_op(","):
+            args.append(self.expr())
+        self.expect_op(")")
+        if wrapped:
+            self.expect_op("}")
+        return self.b.special(name, args)
+
+    def _zeta_is_plain(self) -> bool:
+        """Is `\\zeta` written anywhere in this formula without an argument list (`\\zeta z`, `\\zeta^2`)?"""
+        toks = self.t
+        for k, tok in enumerate(toks):
+            if tok.kind == "cmd" and tok.text == "zeta":
+                nxt = toks[k + 1] if k + 1 < len(toks) else None
+                if nxt is None or not (nxt.kind == "op" and nxt.text == "("):
+                    return True
+        return False
+
     def _apply_two(self, name: str) -> sp.Expr:
         """`\\operatorname{B}(a, b)`, `\\operatorname{polygamma}(k, x)`: a function of two arguments, always
         written with brackets (a bare list of arguments is not a grammar here)."""
@@ -1182,6 +1375,25 @@ class _Parser:
         if wrapped:
             self.expect_op("}")
         return self.b.function(name, [first, second])
+
+    def _hypergeometric(self) -> sp.Expr:
+        """`\\hypergeometric{a, b}{c}{z}`: the generalised hypergeometric function pFq, the form
+        `_hypergeometric_source` makes of what SymPy prints (`{}_{2}F_{1}\\left(\\begin{matrix} a, b \\\\ c
+        \\end{matrix}\\middle| {z} \\right)`) and of `{}_2F_1(a, b; c; z)`, so Minerva reads its own output back."""
+        rows: list[list[sp.Expr]] = []
+        for _ in range(2):
+            self.expect_op("{")
+            row: list[sp.Expr] = []
+            if not (self.cur.kind == "op" and self.cur.text == "}"):
+                row.append(self.expr())
+                while self.accept_op(","):
+                    row.append(self.expr())
+            self.expect_op("}")
+            rows.append(row)
+        self.expect_op("{")
+        argument = self.expr()
+        self.expect_op("}")
+        return self.b.hypergeometric(rows[0], rows[1], argument)
 
     def _function_argument(self, name: str) -> sp.Expr:
         tok = self.cur
@@ -1201,6 +1413,123 @@ class _Parser:
 
 
 _BESSEL_WORDS = frozenset({"besselj", "bessely", "besseli", "besselk"})
+
+
+# `{}_{2}F_{1}` / `{}_2F_1` / `{}_{p}F_{q}`: the prefix of a generalised hypergeometric function.
+_HYPER_PREFIX = re.compile(
+    r"\{\s*\}\s*_\s*(?:\{\s*(\d)\s*\}|(\d))\s*F\s*_\s*(?:\{\s*(\d)\s*\}|(\d))\s*"
+    # spacing commands a writer puts before the bracket (`\!\left(`, `\,(`) are part of the prefix
+    r"(?:(?:\\[,;:!]|\\(?:quad|qquad|thinspace|medspace|thickspace|negthinspace)(?![A-Za-z]))\s*)*"
+)
+_HYPER_MATRIX = re.compile(
+    r"\\left\s*\(\s*\\begin\{matrix\}(.*?)\\\\(.*?)\\end\{matrix\}\s*\\middle\s*\|",
+    re.DOTALL,
+)
+
+
+def _split_top(text: str, sep: str) -> list[str]:
+    """`text` cut at `sep` outside brackets and braces."""
+    parts: list[str] = []
+    depth = 0
+    start = 0
+    for k, ch in enumerate(text):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == sep and depth == 0:
+            parts.append(text[start:k])
+            start = k + 1
+    parts.append(text[start:])
+    return parts
+
+
+def _closing_right(text: str, start: int) -> int:
+    """The index just past the `\\right)` that closes an open `\\left(` whose body starts at `start`, or -1."""
+    depth = 1
+    k = start
+    while k < len(text):
+        if text.startswith("\\left", k):
+            depth += 1
+            k += len("\\left")
+        elif text.startswith("\\right", k):
+            depth -= 1
+            k += len("\\right")
+            if depth == 0:
+                tail = text[k:].lstrip()
+                return len(text) - len(tail) + 1 if tail.startswith(")") else -1
+        else:
+            k += 1
+    return -1
+
+
+def _closing_paren(text: str, start: int) -> int:
+    """The index of the `)` that closes the `(` at `start`, or -1."""
+    depth = 0
+    for k in range(start, len(text)):
+        if text[k] == "(":
+            depth += 1
+        elif text[k] == ")":
+            depth -= 1
+            if depth == 0:
+                return k
+    return -1
+
+
+def _hypergeometric_source(source: str) -> str:
+    """Rewrite a generalised hypergeometric function into `\\hypergeometric{top}{bottom}{z}`, which the parser reads.
+
+    Two spellings, each with exactly p upper and q lower parameters: SymPy's own print (`{}_{2}F_{1}\\left(
+    \\begin{matrix} a, b \\\\ c \\end{matrix}\\middle| {z} \\right)`) and the textbook `{}_2F_1(a, b; c; z)`.
+    A count that does not match the parameters is refused; anything else is left for the parser."""
+    if "F" not in source or "{}" not in source.replace(" ", ""):
+        return source
+    out: list[str] = []
+    pos = 0
+    while True:
+        m = _HYPER_PREFIX.search(source, pos)
+        if m is None:
+            out.append(source[pos:])
+            return "".join(out)
+        p = int(m.group(1) or m.group(2))
+        q = int(m.group(3) or m.group(4))
+        rest = m.end()
+        matrix = _HYPER_MATRIX.match(source, rest)
+        if matrix is not None:
+            end = _closing_right(source, matrix.end())
+            if end < 0:
+                raise ParseError("unbalanced \\left( \\right) around a hypergeometric function")
+            top, bottom = matrix.group(1), matrix.group(2)
+            argument = source[matrix.end() : end].rstrip()[:-1].rstrip()
+            argument = argument[: -len("\\right")] if argument.endswith("\\right") else argument
+        elif source.startswith("(", rest) or source.startswith("\\left(", rest):
+            opening = rest if source.startswith("(", rest) else rest + len("\\left")
+            closing = _closing_paren(source, opening)
+            if closing < 0:
+                raise ParseError("unbalanced brackets after a hypergeometric function")
+            inner = source[opening + 1 : closing]
+            if inner.rstrip().endswith("\\right"):
+                inner = inner.rstrip()[: -len("\\right")]
+            parts = _split_top(inner, ";")
+            if len(parts) != 3:
+                raise ParseError(
+                    f"write the hypergeometric function as {{}}_{p}F_{q}(a_1, ..., a_p; b_1, ..., b_q; z): "
+                    "upper parameters, lower parameters and the argument separated by semicolons"
+                )
+            top, bottom, argument = parts
+            end = closing + 1
+        else:
+            out.append(source[pos:rest])
+            pos = rest
+            continue
+        counts = [len([t for t in _split_top(row, ",") if t.strip()]) for row in (top, bottom)]
+        if counts != [p, q]:
+            raise ParseError(
+                f"{{}}_{p}F_{q} needs {p} upper and {q} lower parameters; {counts[0]} and {counts[1]} were given"
+            )
+        out.append(source[pos : m.start()])
+        out.append(f"\\hypergeometric{{{top.strip()}}}{{{bottom.strip()}}}{{{argument.strip()}}}")
+        pos = end
 
 
 def _primes_to_dots(source: str, jets: JetBinding) -> str:
@@ -1387,6 +1716,7 @@ def parse_latex(
     indexed_bases: Iterable[str] = (),
     moment_notation: bool = False,
     reject_bare_symbol_calls: bool = False,
+    special_functions: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1413,11 +1743,13 @@ def parse_latex(
         allow_sums=allow_sums,
         random_variables=random_variables,
         moment_notation=moment_notation,
+        special_functions=special_functions,
     )
     if denominators is not None:
         builder.denominators = denominators
     if jets is not None:
         source = _primes_to_dots(source, jets)
+    source = _hypergeometric_source(source)
     try:
         tokens = _tokenize(source)
     except ParseError as exc:

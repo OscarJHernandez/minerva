@@ -40,6 +40,8 @@ from .cases import SUITES, EvalCase, cases_digest, load_suite
 from .matrix import matrix_report
 from .reference import check_alternatives, check_reference, check_scope
 from .report import build_document, compare, render_markdown
+from .retrievers import RETRIEVERS, RetrieverError
+from .retrievers import build as build_retriever
 from .runner import describe_limits, filter_cases, run_suite
 from .score import CaseResult
 from .traces import TraceWriter
@@ -206,7 +208,12 @@ def build_params(args: argparse.Namespace) -> EffectiveParams:
     return base.model_copy(update=given)
 
 
-def _meta(args: argparse.Namespace, cases: list[EvalCase], limits: AgentLimits) -> dict[str, Any]:
+def _meta(
+    args: argparse.Namespace,
+    cases: list[EvalCase],
+    limits: AgentLimits,
+    retriever: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
         "label": args.label,
         "date": date.today().isoformat(),
@@ -229,6 +236,7 @@ def _meta(args: argparse.Namespace, cases: list[EvalCase], limits: AgentLimits) 
         "sympy": sympy.__version__,
         "platform": f"{platform.system()} {platform.machine()}",
         "ollama": _ollama_version(args.base_url) if args.base_url else None,
+        "retriever": retriever or {"name": "fts5"},
     }
 
 
@@ -408,6 +416,25 @@ def _parser() -> argparse.ArgumentParser:
         help="let the deterministic routes (agent/routing.py) choose a first call, as the server does "
         "(--no-routing measures the model alone; the report records which)",
     )
+    parser.add_argument(
+        "--retriever",
+        choices=RETRIEVERS,
+        default="fts5",
+        help="the handbook search the run uses: fts5 (the server's default), hybrid-hashing (the retrieval "
+        "study's hybrid over a built-in hashing embedder: evaluation only, needs no model host) or "
+        "hybrid-embed (the server's hybrid search over an Ollama embedding model, --embed-model); "
+        "recorded in the report, and --compare pairs the grounding metrics by case",
+    )
+    parser.add_argument(
+        "--embed-model",
+        default=os.environ.get("MINERVA_EVAL_EMBED_MODEL", ""),
+        help="embedding model for --retriever hybrid-embed (MINERVA_EVAL_EMBED_MODEL); its name is recorded",
+    )
+    parser.add_argument(
+        "--embed-base-url",
+        default=os.environ.get("MINERVA_EVAL_EMBED_BASE_URL", ""),
+        help="Ollama host for the embeddings (default: --base-url); never recorded",
+    )
     parser.add_argument("--parallel", type=int, default=1, help="cases run at once per model")
     parser.add_argument("--json-out", help="write the machine-readable report here")
     parser.add_argument("--out", help="write the markdown report here")
@@ -522,7 +549,17 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--repeat must be at least 1")
     limits = AgentLimits(max_steps=6, max_seconds=args.case_timeout or args.timeout * 2)
     ctx = _context(args.compute_timeout)
-    meta = _meta(args, cases, limits)
+    try:
+        retriever, retriever_info = build_retriever(
+            args.retriever,
+            ctx.kb,
+            embed_base_url=args.embed_base_url or args.base_url,
+            embed_model=args.embed_model,
+        )
+    except RetrieverError as exc:
+        parser.error(str(exc))
+    ctx.kb.retriever = retriever  # for this run only; the process ends with it
+    meta = _meta(args, cases, limits, retriever_info)
     results: dict[str, list[CaseResult] | None] = {}
     identities: dict[str, dict[str, Any] | None] = {}
     for spec in specs:

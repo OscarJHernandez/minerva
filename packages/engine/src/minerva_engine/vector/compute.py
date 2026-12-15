@@ -14,7 +14,7 @@ import time
 import sympy as sp
 
 from ..distributions.guard import DISTRIBUTION_REFUSAL, contains_distribution
-from ..errors import LimitError, MinervaMathError, ParseError
+from ..errors import LimitError, MinervaMathError, ParseError, diagnostic_of
 from ..models import Limits, Status
 from .algebra import exact_zero, regularise
 from .context import MAX_OPERATOR_DEPTH, SEED, Refused, build_context, tidy, time_budget
@@ -95,7 +95,13 @@ def _vector_latex(system: System, comps: list[sp.Expr], low: Lowering) -> str:
         if isinstance(c, sp.Add):
             text = rf"\left({text}\right)"
         terms.append(rf"{text}\,{system.unit_latex(i)}")
-    return " + ".join(terms) if terms else r"\mathbf{0}"
+    if not terms:
+        return r"\mathbf{0}"
+    # `a - b`, never `a + - b`: a reply that restates the result writes the minus, and the claim marker matches text
+    out = terms[0]
+    for term in terms[1:]:
+        out += f" - {term[1:].lstrip()}" if term.startswith("-") else f" + {term}"
+    return out
 
 
 def _stage(stages: list[VectorStage], name: str, started: float) -> None:
@@ -147,6 +153,7 @@ def vector_calculus(inp: VectorInput, limits: Limits | None = None) -> VectorRes
         )
     except ParseError as exc:
         result.status, result.message = Status.PARSE_ERROR, str(exc)
+        result.diagnostic = diagnostic_of(exc, "expression")
         diag.reason = (
             "type_error"
             if "vector" in str(exc) or "scalar" in str(exc)
@@ -249,7 +256,7 @@ def _run(
     kind = kind_of(expr)
     unknown = low.unknown_symbols(expr)
     if unknown:
-        raise Undeclared(unknown)
+        raise Undeclared(unknown, vector_names)
     diag.operator_depth = depth_of_operators(expr)
     diag.result_kind = kind
     _stage(diag.stages, "parse", t0)

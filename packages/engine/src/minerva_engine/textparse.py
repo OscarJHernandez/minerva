@@ -27,10 +27,13 @@ from .build import (
     FUNCTIONS,
     FUNCTIONS_2,
     FUNCTIONS_N,
+    SPECIAL_FUNCTIONS,
+    SPECIAL_TEXT_ALIASES,
     TEXT_FUNCTION_ALIASES,
     Builder,
     JetBinding,
     NotationLog,
+    special_function_not_read_here,
 )
 from .complex_parts import resolve
 from .errors import LimitError, ParseError
@@ -56,6 +59,7 @@ def parse_text(
     allow_sums: bool = False,
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
+    special_functions: bool = False,
 ) -> sp.Expr:
     limits = limits or Limits()
     if len(text) > limits.max_input_chars:
@@ -71,7 +75,9 @@ def parse_text(
         jets=jets,
         allow_sums=allow_sums,
         random_variables=random_variables,
+        special_functions=special_functions,
     )
+    builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
         builder.denominators = denominators
     source = read_braced_exponents(text.strip())[0].replace("^", "**")
@@ -87,6 +93,9 @@ def parse_text(
                 recoverable=True,
             ) from exc
         raise _syntax_error(text, builder) from exc
+    builder.text_source = (
+        source  # literals are read from their own digits, never from a binary float
+    )
     try:
         expr = _convert(tree.body, builder, 0)
     except ParseError as exc:
@@ -217,8 +226,13 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         value: Any = node.value
         if isinstance(value, bool) or not isinstance(value, int | float):
             raise ParseError("only numbers are allowed as literals")
-        # Use the source text form so floats become exact rationals.
-        return b.integer(str(value)) if isinstance(value, int) else b.decimal(repr(value))
+        if isinstance(value, int):
+            return b.integer(str(value))
+        # The digits as written become an exact rational: repr(float) keeps only ~17 significant digits.
+        written = ast.get_source_segment(b.text_source, node) if b.text_source else None
+        if written is not None:
+            written = written.replace("_", "")
+        return b.decimal(written if written else repr(value))
 
     if isinstance(node, ast.Name):
         if node.id in CONSTANTS:
@@ -298,6 +312,10 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         if name == "log" and len(args) == 2:
             return b.log_base(args[0], args[1])
         canonical = TEXT_FUNCTION_ALIASES.get(name, name)
+        if b.reads_special(name):
+            return b.special(name, args)
+        if SPECIAL_TEXT_ALIASES.get(name, name) in SPECIAL_FUNCTIONS:
+            raise special_function_not_read_here(name)
         if b.strict_calls and (
             canonical not in FUNCTIONS
             and canonical not in FUNCTIONS_2

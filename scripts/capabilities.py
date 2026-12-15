@@ -24,6 +24,7 @@ from typing import Any
 import yaml
 from minerva_engine import (
     ApproximationInput,
+    ComplexPlaneInput,
     DistributionInput,
     Engine,
     ExpectationInput,
@@ -2669,8 +2670,44 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def _run_contour(spec: dict[str, Any], engine: Engine) -> dict[str, Any]:
+    c = spec["contour"]
+    r = engine.plot(PlotInput.model_validate({"contour": c}))
+    inputs = [
+        {"label": "Mean", "source": f"({', '.join(c['mean'])})"},
+        {"label": "Covariance", "source": str(c["covariance"]).replace("'", "")},
+        {"label": "Probabilities", "source": ", ".join(c["probabilities"])},
+    ]
+    outputs: list[dict[str, str]] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        for k in r.contours:
+            major, minor = k.axes
+            outputs.append(
+                {
+                    "label": f"contour enclosing {k.probability_text}",
+                    "latex": (
+                        f"Q = {k.c:.6g},\\ f = {k.level:.6g},\\ "
+                        f"\\text{{half-lengths }} {major.half_length:.6g},\\ {minor.half_length:.6g}"
+                    ),
+                }
+            )
+        view = r.contour_view
+        if view is not None:
+            notes.append(
+                "checks passed: "
+                + ", ".join(k.kind.replace("_", " ") for k in view.checks if k.passed)
+            )
+    elif r.reason:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, [], notes)
+
+
 def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
+    if spec.get("contour"):
+        return _run_contour(spec, engine)
     r = engine.plot(
         PlotInput.model_validate({"curves": spec["curves"], "window": spec.get("window")})
     )
@@ -2740,6 +2777,42 @@ def run_galois(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
                 f"{r.check.discriminant_criterion}; second algorithm {r.check.second_algorithm.replace('_', ' ')}"
             )
     notes.extend([r.message, *r.notes])
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
+def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    del kb
+    request = ComplexPlaneInput.model_validate(
+        {k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    )
+    r = engine.complex_plane(request)
+    inputs: list[dict[str, str]] = []
+    if request.expression:
+        inputs.append({"label": "f(z)", "source": request.expression, "syntax": "text"})
+    if request.contour is not None:
+        shape = ", ".join(
+            f"{k} = {v}" for k, v in request.contour.model_dump(exclude_none=True).items()
+        )
+        inputs.append({"label": "Contour", "source": shape})
+    if request.point:
+        inputs.append({"label": "Point", "source": request.point})
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        if r.result_latex:
+            outputs.append({"label": "Integral", "latex": r.result_latex})
+        elif r.residue_latex is not None:
+            outputs.append({"label": f"Residue (order {r.order})", "latex": r.residue_latex})
+        elif r.value_latex is not None:
+            outputs.append({"label": "Value (evaluated numerically)", "latex": r.value_latex})
+        if r.evidence:
+            checks.append(f"evidence: {r.evidence.replace('_', ' ')}")
+        if r.check is not None:
+            checks.append(r.check.message)
+    else:
+        notes.append(f"Refused ({r.reason}).")
+    notes.append(r.message)
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
@@ -2935,6 +3008,7 @@ RUNNERS = {
     "logistic_regression": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
+    "complex_plane": run_complex_plane,
     "numeric": run_numeric,
     "geometry": run_geometry,
     "vector": run_vector,

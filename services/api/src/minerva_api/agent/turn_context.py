@@ -270,6 +270,8 @@ def _prior_evidence(messages: Sequence[StoredMessage]) -> list[dict[str, Any]]:
                     row["series"] = step["series"]
                 if step.get("operation"):  # a verified derivative or integral (`OperationEvidence`)
                     row["operation"] = step["operation"]
+                if step.get("places"):  # the places a verified complex_plane call named
+                    row["places"] = step["places"]
                 rows.append(row)
     return rows
 

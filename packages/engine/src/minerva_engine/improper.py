@@ -1141,7 +1141,7 @@ def gate(
 ) -> tuple[IntegrateResult | None, ImproperReport | None]:
     """(result, report): a finished `IntegrateResult`, or None to continue with the ordinary routes, and the report
     to attach to what they return. Nothing here runs unless the integrand has a singular point or an infinite end."""
-    from .integrate import IntegrateResult, QuadratureVerification
+    from .integrate import IntegrateResult, QuadratureVerification, target_note
     from .models import Status
     from .notation.models import InputCode, InputDiagnostic
 
@@ -1331,9 +1331,11 @@ def gate(
         # no verified closed form: the verdict stands (exact), the value is simply not shown
     claim: ClaimVerdict | None = None
     claimed_latex: str | None = None
+    note: str | None = None
     if target is not None:
         read = _read_target(target, data, limits)
         claimed_latex = None if read is None else str(to_latex(read))
+        note = target_note(target, data, limits, set()) if read is None else None
         claim = _claim(read, target, pair[0] if pair else None, pair[1] if pair else None)
     quad = QuadratureVerification(
         method=(
@@ -1385,6 +1387,7 @@ def gate(
         integral_kind=kind_out,
         claimed_latex=claimed_latex,
         claim_verdict=claim,
+        claim_note=note if claim == "not_confirmed" else None,
         **common,
     )
     return result, report
@@ -1486,7 +1489,7 @@ def _principal_value_result(
     limits: Limits,
     deadline: float,
 ) -> IntegrateResult:
-    from .integrate import IntegrateResult, QuadratureVerification
+    from .integrate import IntegrateResult, QuadratureVerification, target_note
     from .models import Status
     from .notation.models import InputCode, InputDiagnostic
 
@@ -1536,9 +1539,11 @@ def _principal_value_result(
         pv_value = None if pv_value is None else -pv_value
     claim: ClaimVerdict | None = None
     claimed_latex: str | None = None
+    note: str | None = None
     if target is not None:
         read = _read_target(target, data, limits)
         claimed_latex = None if read is None else str(to_latex(read))
+        note = target_note(target, data, limits, set()) if read is None else None
         claim = _claim(read, target, numeric_pv, None)
     shown = pv_value if claim in (None, "confirmed") and not verdict_only else None
     message = (
@@ -1580,5 +1585,6 @@ def _principal_value_result(
         integral_kind="principal_value",
         claimed_latex=claimed_latex,
         claim_verdict=claim,
+        claim_note=note if claim == "not_confirmed" else None,
         **common,
     )

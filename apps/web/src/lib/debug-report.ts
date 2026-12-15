@@ -354,6 +354,11 @@ function turnMarkdown(m: StoredMessage, n: number): string[] {
     if (d.removed_labels && d.removed_labels.length > 0) {
       lines.push(`equation labels removed from the reply: ${d.removed_labels.join(" ")}`);
     }
+    if (d.withheld_equations && d.withheld_equations.length > 0) {
+      lines.push(
+        `equations left out of the time-limited closing: ${d.withheld_equations.join(" ; ")}`,
+      );
+    }
     if (d.claim_check && d.claim_check !== "ok") {
       const cs = d.claim_check_site;
       lines.push(

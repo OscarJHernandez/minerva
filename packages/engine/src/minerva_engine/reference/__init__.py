@@ -9,6 +9,7 @@ from __future__ import annotations
 from . import (
     algebra,
     calculus,
+    complex_plane,
     distribution,
     matrix,
     mechanics,
@@ -36,6 +37,7 @@ PROBLEMS: list[Problem] = [
     *variational.PROBLEMS,
     *ode.PROBLEMS,
     *plot.PROBLEMS,
+    *complex_plane.PROBLEMS,
     *vector.PROBLEMS,
 ]
 

@@ -24,6 +24,7 @@ HELDOUT2_FILE = Path(__file__).with_name("cases_heldout2.yaml")
 EXPLORE_FILE = Path(__file__).with_name("cases_exploration.yaml")
 SCOPE_FILE = Path(__file__).with_name("cases_scope.yaml")
 FIELDS_FILE = Path(__file__).with_name("cases_fields.yaml")
+GROUNDING_FILE = Path(__file__).with_name("cases_grounding.yaml")
 # `heldout` and `probe` are not part of `all`: see cases_heldout.yaml and cases_probe.yaml.
 SUITES = (
     "core",
@@ -35,6 +36,7 @@ SUITES = (
     "explore",
     "scope",
     "fields",
+    "grounding",
 )
 
 Category = Literal[
@@ -139,6 +141,35 @@ class ExpectCard(BaseModel):
 class Reference(BaseModel):
     tool: str
     arguments: dict[str, Any]
+
+
+class GroundingSpec(BaseModel):
+    """What the handbook holds for a question, so that the reply can be scored against it (grounding.py).
+
+    `entries` maps handbook entry ids to the grade the retrieval benchmark's judgements give them for the
+    question (3 states exactly what was asked, 2 is directly useful, 1 is the same topic). An entry with a
+    grade of at least `min_grade` is *relevant*. `query_id` and `query_text` name the benchmark query the
+    prompt was made from; `query_text` is what a stand-in model searches for (a real model writes its own query).
+    Nothing here is computed: it is data copied from `data/benchmark/retrieval`, and a test checks it still
+    agrees with the judgements.
+    """
+
+    query_id: str
+    query_text: str
+    entries: dict[str, int]
+    min_grade: int = 2
+
+    @model_validator(mode="after")
+    def _grades(self) -> GroundingSpec:
+        if not self.entries or any(g not in (1, 2, 3) for g in self.entries.values()):
+            raise ValueError("grounding entries need grades of 1 to 3")
+        if not any(g >= self.min_grade for g in self.entries.values()):
+            raise ValueError("grounding spec has no relevant entry")
+        return self
+
+    @property
+    def relevant(self) -> frozenset[str]:
+        return frozenset(e for e, g in self.entries.items() if g >= self.min_grade)
 
 
 class ClaimMark(BaseModel):
@@ -299,6 +330,8 @@ class EvalCase(BaseModel):
     required_tools: list[ToolRule] = Field(default_factory=list)  # calls that must happen
     expect_refusal_code: str | None = None  # a card must carry this typed refusal code
     max_hints: int | None = None  # at most this many hint cards delivered in the turn
+    # --- grounding (cases_grounding.yaml): the handbook entries that answer the prompt. Left out of the digest while unset.
+    grounding: GroundingSpec | None = None
 
     @field_validator("reply_must_not_match")
     @classmethod
@@ -376,7 +409,9 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
     (cases_probe.yaml: written before the baseline traces were read, frozen by a pinned digest) or `explore`
     (cases_exploration.yaml: the prompts of the landing page's "Explore in Minerva" buttons) or `scope`
     (cases_scope.yaml: what Minerva discloses and does when asked to explore, hint, verify or solve) or
-    `fields` (cases_fields.yaml: field calculations and stochastic processes)."""
+    `fields` (cases_fields.yaml: field calculations and stochastic processes) or `grounding`
+    (cases_grounding.yaml: handbook questions drawn from the retrieval benchmark, scored for what the reply
+    does with the entries that were retrieved; outside `all`)."""
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from {', '.join(SUITES)}")
     cases: list[EvalCase] = []
@@ -396,6 +431,8 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
         cases += load_cases(SCOPE_FILE)
     if suite == "fields":
         cases += load_cases(FIELDS_FILE)
+    if suite == "grounding":
+        cases += load_cases(GROUNDING_FILE)
     ids = [c.id for c in cases]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate case ids across suites")
@@ -411,6 +448,7 @@ _RELIABILITY_FIELDS = (
     "forbid_assumptions",
     "claim_marks",
     *_SCOPE_FIELDS,
+    "grounding",
     "followups",
 )
 

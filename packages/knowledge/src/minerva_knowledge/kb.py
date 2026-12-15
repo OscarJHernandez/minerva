@@ -169,6 +169,14 @@ class Fts5Retriever:
         rarest = min(words, key=lambda w: len(self._word_ids(w)[0]))
         return [rarest] if len(self._word_ids(rarest)[0]) <= NO_QUERY_SHARE * self._count else []
 
+    def is_common(self, word: str) -> bool:
+        """Whether a query word says nothing about which entry is meant (its stem is in more than
+        `COMMON_SHARE` of the entries and it has no rarer literal form). Used by the hybrid retriever so that a
+        query of only such words stays unanswered; the lexical search itself does not call it."""
+        if self._count < COMMON_MIN_ENTRIES or not word.strip():
+            return False
+        return self._rare_form(word.lower(), COMMON_SHARE * self._count) is None
+
     def _is_stemmed(self, word: str) -> bool:
         """Whether the index's Porter stemmer changes `word` ("ising" becomes "is", "of" stays)."""
         stem = self._stems.get(word)

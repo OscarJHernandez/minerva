@@ -829,6 +829,29 @@ def test_run_session_max_turns_and_last_flag() -> None:
     assert student.lasts == [False, False, True]
 
 
+def test_sessions_started_together_carry_the_label_known_after_sign_in() -> None:
+    """Regression: with --parallel the first sessions read the label before the backend had signed in and were
+    reported as "deployed", the later ones as "deployed:<model>": one model split over two rows of the report."""
+
+    class SigningIn(FakeBackend):
+        label = "deployed"
+
+        async def start(self) -> str:
+            await asyncio.sleep(0)
+            self.label = "deployed:m1"
+            return "c1"
+
+    async def go() -> list[str]:
+        backend = SigningIn()
+        runs = [
+            session.run_session(text_problem(f"file:t-{i}"), EndlessStudent(), backend, max_turns=1)
+            for i in range(3)
+        ]
+        return [s.backend for s in await asyncio.gather(*runs)]
+
+    assert asyncio.run(go()) == ["deployed:m1"] * 3
+
+
 def test_run_session_gave_up() -> None:
     class Quitter(EndlessStudent):
         async def next_message(self, problem: Problem, dialogue: Any, last: bool) -> StudentTurn:
@@ -1578,3 +1601,78 @@ def test_render_card_empty_search_and_row_cards() -> None:
     out = minerva.render_card(ineq)
     assert "Verdict: proved" in out and "Method: exact real-root isolation" in out
     assert r"- x: $(0, \infty)$" in out
+
+
+def test_parallel_sessions_all_carry_the_final_model_label() -> None:
+    """With `--parallel N` the sessions that started before sign-in finished were labelled `deployed` and the
+    rest `deployed:<model>`, so one model showed as two rows. The label settles before any session starts."""
+    logins = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal logins
+        path = request.url.path
+        if path == "/v1/auth/login":
+            logins += 1
+            await asyncio.sleep(0.01)
+            return httpx.Response(200, json={})
+        if path == "/v1/chat/status":
+            return httpx.Response(200, json={"model": "qwen-x"})
+        if path == "/v1/chat/conversations":
+            return httpx.Response(201, json={"id": "conv-1"})
+        return httpx.Response(
+            200, content=sse_body().encode(), headers={"content-type": "text/event-stream"}
+        )
+
+    async def go() -> list[str]:
+        backend = make_http(handler)
+        try:
+            await minerva.prepare_backends([backend])
+            sessions = await asyncio.gather(
+                *(
+                    session.run_session(text_problem(), ScriptedStudent(turns=1), backend)
+                    for _ in range(3)
+                )
+            )
+            return [s.backend for s in sessions]
+        finally:
+            await backend.close()
+
+    assert asyncio.run(go()) == ["deployed:qwen-x"] * 3
+    assert logins == 1
+
+
+def test_concurrent_first_use_signs_in_once_even_without_prepare() -> None:
+    logins = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal logins
+        if request.url.path == "/v1/auth/login":
+            logins += 1
+            await asyncio.sleep(0.01)
+        return httpx.Response(200, json={"model": "m"})
+
+    async def go() -> None:
+        backend = make_http(handler)
+        try:
+            await asyncio.gather(*(backend.prepare() for _ in range(4)))
+        finally:
+            await backend.close()
+
+    asyncio.run(go())
+    assert logins == 1
+
+
+def test_prepare_backends_leaves_a_failed_sign_in_to_the_session() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(500, json={})
+
+    async def go() -> str:
+        backend = make_http(handler)
+        try:
+            await minerva.prepare_backends([backend, FakeBackend()])  # no raise
+            s = await session.run_session(text_problem(), ScriptedStudent(turns=1), backend)
+            return s.end_reason
+        finally:
+            await backend.close()
+
+    assert asyncio.run(go()) != "student_solved"

@@ -283,6 +283,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "logistic_regression",
             "multivariate_normal",
             "plot",
+            "complex_plane",
             "evaluate_numeric",
             "minimal_polynomial",
             "galois_group",

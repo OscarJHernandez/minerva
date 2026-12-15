@@ -1090,6 +1090,9 @@ SINGLE_RESULT = frozenset(
         # top-level `result_latex`; a product with an irrational coefficient has no `result_latex` and no number.
         "algebraic",
         "step",
+        # `complex_plane`: a contour integral the engine proved by two routes AND whose residues are all exact (top-level
+        # `result_latex`, otherwise None); a picture, a contour alone, a residue and every numerical estimate have none.
+        "complex_plane",
         "identities",
         "entries",
         "entry",

@@ -36,6 +36,7 @@ export const TOOL_LABEL: Record<string, string> = {
   expectation: "Expanding moments and checking against explicit joint distributions",
   statistical_model: "Deriving from the model and checking by a different route",
   plot: "Sampling the curve (a plot shows samples, it proves nothing)",
+  complex_plane: "Sampling f(z) on a grid and checking the contour (a picture proves nothing)",
   evaluate_numeric: "Computing exactly from your numbers and checking independently",
   multivariate_normal: "Computing with the bivariate Normal and checking by quadrature",
   solve_polynomial: "Solving and verifying the roots",

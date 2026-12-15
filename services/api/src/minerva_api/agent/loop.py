@@ -21,7 +21,13 @@ from itertools import pairwise
 from typing import Any
 
 from fastapi.concurrency import run_in_threadpool
-from minerva_engine import ClaimEvidence, OperationEvidence, SeriesEvidence, trace_scope
+from minerva_engine import (
+    ClaimEvidence,
+    OperationEvidence,
+    PointEvidence,
+    SeriesEvidence,
+    trace_scope,
+)
 from minerva_engine.notation.models import Normalization
 from minerva_engine.sandbox import cancel_event
 from minerva_knowledge.problems import disclosure_markers
@@ -31,6 +37,9 @@ from .arguments import repair_arguments
 from .budget import estimate_tokens, fit_history, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
+from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
+from .constrained import parse_arguments, recoverable_name, schema_of
+from .constrained import with_notice as constrained_messages
 from .decay_route import decay_close
 from .declarations import declared_in_reply, typed_scalar_names
 from .diagnosis import diagnose
@@ -81,7 +90,7 @@ from .scope import (
     violated_markers,
     with_turn_calls,
 )
-from .segments import normalize, split_segments
+from .segments import leave_out_formulas, normalize, split_segments
 from .selected_product import selected_product
 from .statmech_route import bounded_statmech_close
 from .tools import (
@@ -142,6 +151,7 @@ from .vector_summary import (
     electric_divergence_summary,
     referenced_electric_field,
 )
+from .verification_claims import unbacked_claims, uncompared_claims
 
 
 @dataclass
@@ -169,7 +179,16 @@ class AgentLimits:
     retry_thinking_seconds: float | None = 90.0
     # A turn cut at the time limit gets one last call without tools or thinking, bounded by this many extra
     # seconds, to answer from what it has (it used to end with no answer, or with the server's fixed summary).
-    wrap_up_grace_seconds: float = 45.0
+    # In the QA after PR 312 (2026-12-14) a busy host took 77 s to the first token of a call without thinking on a
+    # ~20k-token prompt, so 45 s gave both time-limited turns the fixed summary.
+    wrap_up_grace_seconds: float = 90.0
+    # A new model call is not started with less than this left (and only in a turn of at least four times as
+    # long): it could not finish, so the turn goes straight to the closing call with the time that is left plus
+    # the grace above. In the QA after PR 311 (2026-12-14) five turns ran into the limit in a model call and ended
+    # with the fixed summary; a student's request for a hint went unanswered. The reserve also grows to the length
+    # of the turn's last model call (at most a quarter of the turn): after PR 312 a call started with 73 s left,
+    # after calls of 77 s and 90 s, and ran into the limit.
+    wrap_up_reserve_seconds: float = 90.0
 
 
 @dataclass
@@ -270,6 +289,24 @@ WRAP_UP_NOTICE = (
     + "Stop calling tools. Answer the user's question now using the tool results above. Say once which "
     "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
     "without supplying a new computed result."
+)
+# Added after WRAP_UP_NOTICE when the time limit ended the turn: there an equation no tool checked is left
+# out of the closing (`CLOSING_FORMULA_LEFT_OUT`), so a hint the user asked for must come in words (QA after
+# PR 311: a student's request for a hint ended with the fixed summary).
+TIME_LIMIT_WRAP_UP_NOTE = (
+    " The time for this answer is up. Write in words: show no equation that a tool above did not check, "
+    "because Minerva leaves such an equation out of your answer. If the user asked for a hint or the "
+    "next step, give it in words."
+)
+# What stands in a time-limited closing where the model wrote an equation no tool checked, and the line
+# added once after it. The words around it stay (QA after PR 313: one such equation replaced three whole
+# answers by the fixed summary). The equation itself is kept only in the message's debug data.
+CLOSING_FORMULA_LEFT_OUT = "[equation left out: no tool checked it]"
+# Fewer letters and digits than this outside the left-out equations is no answer: the fixed summary instead.
+MIN_KEPT_CLOSING_CHARS = 40
+CLOSING_LEFT_OUT_NOTE = (
+    "Minerva left out the equations of this answer that no tool checked. The rest is the assistant's own "
+    "reasoning in words."
 )
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
@@ -687,22 +724,27 @@ def _emit_outcome(
 _TOOL_JSON = re.compile(r"^\s*(```(?:json)?)?\s*(\{.*\})\s*(```)?\s*$", re.DOTALL)
 
 
-def looks_like_tool_call(text: str) -> bool:
-    """Did the model write a tool call as prose (`{"name": "simplify", "arguments": {...}}`)?"""
+def prose_tool_name(text: str) -> str | None:
+    """The registered tool a tool call written as prose names (`{"name": "simplify", ...}`), else None."""
     match = _TOOL_JSON.match(text)
     if not match:
-        return False
+        return None
     try:
         data = json.loads(match.group(2))
     except json.JSONDecodeError:
-        return False
+        return None
     if not isinstance(data, dict):
-        return False
+        return None
     name = data.get("name")
     function = data.get("function")
     if name is None and isinstance(function, dict):
         name = function.get("name")
-    return isinstance(name, str) and name in TOOLS
+    return name if isinstance(name, str) and name in TOOLS else None
+
+
+def looks_like_tool_call(text: str) -> bool:
+    """Did the model write a tool call as prose (`{"name": "simplify", "arguments": {...}}`)?"""
+    return prose_tool_name(text) is not None
 
 
 def _call_key(name: str, arguments: dict[str, Any]) -> str:
@@ -1041,6 +1083,11 @@ async def _run_turn(
     cut_mid_text = False  # the time limit stopped a call while it was writing visible text
     # A client for the next model call only (thinking off after the reasoning used the whole reply).
     once: LLMClient | None = None
+    # Constrained re-ask of an unusable call's arguments (`constrained.py`): Ollama only, operator setting.
+    constrained_ok = bool(getattr(llm, "constrained_tools", False)) and callable(
+        getattr(llm, "with_schema", None)
+    )
+    constrained_used = 0
     step = 0
 
     def remaining() -> float:
@@ -1241,7 +1288,8 @@ async def _run_turn(
                 if needed:
                     causes.setdefault(needed, "route")
         while not restated and step < limits.max_steps:
-            if remaining() <= 0:
+            last_call = debug.llm_calls[-1].ms / 1000 if debug.llm_calls else 0.0
+            if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits, last_call)):
                 stop = StopReason.TIME_LIMIT
                 break
             step += 1
@@ -1418,6 +1466,62 @@ async def _run_turn(
                     order.append(text)
                 break
 
+            if (
+                constrained_ok
+                and constrained_used < MAX_CONSTRAINED_PER_TURN
+                and result.error is None
+                and not result.timed_out
+                and remaining() > 15
+            ):
+                # An unusable call (arguments that are not a JSON object, or a call written as prose) of a tool
+                # the model named: ONE request for just its arguments, the reply constrained to that tool's
+                # schema (`constrained.py`). The object goes into a call of the same name and takes the normal
+                # path below; a reply that does not parse leaves everything as it was.
+                wanted: list[tuple[int | None, str]] = []
+                for idx, c in enumerate(calls):
+                    if (cname := recoverable_name(c, TOOLS)) is not None:
+                        wanted.append((idx, cname))
+                if not calls and text and (pname := prose_tool_name(text)) is not None:
+                    wanted.append((None, pname))
+                for slot, cname in wanted[: MAX_CONSTRAINED_PER_TURN - constrained_used]:
+                    constrained_used += 1
+                    schema = schema_of(TOOLS[cname])
+                    tracer.emit(
+                        AgentRetry, step, reason=RetryReason.CONSTRAINED_ARGUMENTS, attempt=1
+                    )
+                    again = _Step()
+                    async for ev in _model_step(
+                        llm.with_schema(schema),  # type: ignore[attr-defined]
+                        constrained_messages(messages, cname, schema),
+                        [],
+                        min(remaining(), 60.0),
+                        hold=True,
+                    ):
+                        if ev["event"] == "_step":
+                            again = ev["data"]
+                    debug.llm_calls.append(
+                        LLMCallDebug(
+                            ms=again.latency_ms,
+                            text_chars=len(again.text),
+                            tool_calls=0,
+                            purpose="constrained_arguments",
+                            tools_offered=0,
+                            first_token_ms=again.first_token_ms,
+                            finish_reason=_finish(again),
+                            prompt_tokens=again.usage.prompt_tokens if again.usage else None,
+                            completion_tokens=again.usage.completion_tokens
+                            if again.usage
+                            else None,
+                            **_thinking_fields(again),
+                        )
+                    )
+                    parsed = parse_arguments(again.text) if again.error is None else None
+                    if parsed is None:
+                        continue
+                    if slot is None:
+                        calls, text = [ToolCall(name=cname, arguments=parsed)], ""
+                    else:
+                        calls[slot] = ToolCall(name=cname, arguments=parsed, id=calls[slot].id)
             if not calls and text and looks_like_tool_call(text):
                 # A tool call written as prose: never shown as an answer; one correction, then stop.
                 malformed_streak += 1
@@ -1902,6 +2006,7 @@ async def _run_turn(
                         result_id=result_id,
                         model_arguments=call.arguments if arguments != call.arguments else None,
                         routed=routed_now is not None and call.id == routed_now.call.id,
+                        claim_verdict=_claim_verdict(output.card.data),
                         formula_roles={
                             f: r for f, r in output.formula_roles.items() if f in output.known_latex
                         },
@@ -1922,6 +2027,7 @@ async def _run_turn(
                         quoted=dict(output.quoted_latex),
                         series=output.series if output.status == "ok" else None,
                         operation=output.operation if output.status == "ok" else None,
+                        places=output.places if output.status == "ok" else None,
                     )
                 )
                 tracer.emit(
@@ -2170,7 +2276,10 @@ async def _run_turn(
             and remaining() + grace > MIN_WRAP_UP_SECONDS
         ):
             # One last call without tools, so the user gets what was and was not established.
-            messages.append({"role": "user", "content": WRAP_UP_NOTICE})
+            notice = WRAP_UP_NOTICE
+            if stop is StopReason.TIME_LIMIT:
+                notice += TIME_LIMIT_WRAP_UP_NOTE
+            messages.append({"role": "user", "content": notice})
             step += 1
             tracer.emit(
                 LLMRequest,
@@ -2248,11 +2357,42 @@ async def _run_turn(
                         prior_vectors,
                         scalar_names,
                     )
-                withheld_equation = any(
-                    segment.status not in {"from_tool", "checked"} for segment in claims.segments
-                )
+                # The position of each claim among the closing's formulas (`formula_spans` order).
+                ordinal = {}
+                count = 0
+                for index, segment in enumerate(closing_segments):
+                    if segment.type != "text":
+                        ordinal[index] = count
+                        count += 1
+                claim_indices = [
+                    index
+                    for index, segment in enumerate(closing_segments)
+                    if segment.type != "text"
+                    and is_claim(segment.value)
+                    and segment.status != "from_tool"
+                    and index not in cited_premises
+                ]
+                left_out = {
+                    ordinal[index]
+                    for index, segment in zip(claim_indices, claims.segments, strict=True)
+                    if segment.status not in {"from_tool", "checked"}
+                }
+                withheld_equation = bool(left_out)
                 if withheld_equation:
-                    if no_evidence:
+                    debug.withheld_equations.extend(
+                        segment.value
+                        for segment in claims.segments
+                        if segment.status not in {"from_tool", "checked"}
+                    )
+                    closing_kept = leave_out_formulas(
+                        summary.text, left_out, CLOSING_FORMULA_LEFT_OUT
+                    )
+                    words = re.sub(
+                        r"[\s\W]+", "", closing_kept.replace(CLOSING_FORMULA_LEFT_OUT, "")
+                    )
+                    if len(words) >= MIN_KEPT_CLOSING_CHARS:
+                        summary.text = closing_kept.rstrip() + "\n\n" + CLOSING_LEFT_OUT_NOTE
+                    elif no_evidence:
                         summary.text = "No tool result arrived to verify the requested calculation."
                     else:
                         summary.text = (
@@ -2302,7 +2442,11 @@ async def _run_turn(
                 full_text.append(summary.text)
                 order.append(summary.text)
                 summarised = True
-                debug.closing = "server_summary" if withheld_equation else "model_wrap_up"
+                debug.closing = (
+                    "server_summary"
+                    if withheld_equation and CLOSING_LEFT_OUT_NOTE not in summary.text
+                    else "model_wrap_up"
+                )
         if stop in CLOSING_STOPS and not summarised:
             closing = closing_summary(trace)
             if closing:
@@ -2354,6 +2498,11 @@ async def _run_turn(
         scalar_names,
     )
     claims_ms = _ms(claims_started)
+    # Words that say "verified" or "cross-checked" with no verified result anywhere in the conversation: counted only.
+    # A claim the user made that a tool could not compare (or found wrong) and the reply still calls true: counted too.
+    debug.unbacked_verification_claims = unbacked_claims(
+        _prose_of(blocks), trace, prior_evidence
+    ) + uncompared_claims(_prose_of(blocks), trace)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)
@@ -2435,6 +2584,7 @@ async def _run_turn(
         formulas_with_evidence=debug.formulas_with_evidence,
         evidence_pct=debug.evidence_pct,
         equation_labels_removed=len(debug.removed_labels),
+        unbacked_verification_claims=debug.unbacked_verification_claims,
         equations_reused=(equations.reused - reused_before) if equations is not None else 0,
         equation_aliases_resolved=equations.aliases_resolved if equations is not None else 0,
         stop_reason=stop,
@@ -2537,6 +2687,22 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
     return names
 
 
+def _reserve(limits: AgentLimits, last_call_seconds: float = 0.0) -> float:
+    """Seconds below which no new model call starts: `AgentLimits.wrap_up_reserve_seconds`, or the length of the
+    turn's last model call if that is longer (a call is likely to take about as long), at most a quarter of the
+    turn. None in a short turn (under four times the reserve)."""
+    reserve = limits.wrap_up_reserve_seconds
+    if limits.max_seconds < 4 * reserve:
+        return 0.0
+    return max(reserve, min(last_call_seconds, limits.max_seconds / 4))
+
+
+def _claim_verdict(data: Mapping[str, Any]) -> str | None:
+    """The engine's verdict on a value the user claimed, from a card's own data (closed vocabulary only)."""
+    verdict = data.get("claim_verdict")
+    return verdict if verdict in ("confirmed", "differs", "not_confirmed") else None
+
+
 def _prose_of(blocks: list[Block]) -> list[str]:
     """The model's own text of this turn, formulas put back in `$...$`, to read declarations from."""
     texts: list[str] = []
@@ -2637,6 +2803,27 @@ def series_evidence(
             continue
         try:
             found.append(SeriesEvidence(**{**record, "source": str(row.get("result_id") or "")}))
+        except ValueError:
+            continue  # a malformed stored record contributes nothing
+    return found[-MAX_EVIDENCE:]
+
+
+def place_evidence(
+    trace: Sequence[TraceStep], prior: Sequence[Mapping[str, Any]] = ()
+) -> list[PointEvidence]:
+    """The places verified `complex_plane` calls named in this conversation (`point_evidence.py`), newest last.
+
+    Read from the typed record the tool stored (`TraceStep.places`), never from the model's text or the card."""
+    rows: list[Mapping[str, Any]] = [*prior, *(step.model_dump() for step in trace)]
+    found: list[PointEvidence] = []
+    for row in rows:
+        record = row.get("places")
+        if not isinstance(record, Mapping) or row.get("repeated"):
+            continue
+        if row.get("status") not in ("ok", None):
+            continue
+        try:
+            found.append(PointEvidence(**{**record, "source": str(row.get("result_id") or "")}))
         except ValueError:
             continue  # a malformed stored record contributes nothing
     return found[-MAX_EVIDENCE:]
@@ -2796,6 +2983,7 @@ async def check_model_claims(
         claim_evidence(trace, prior_evidence),
         series_evidence(trace, prior_evidence),
         operation_evidence(trace, prior_evidence),
+        place_evidence(trace, prior_evidence),
     )
     report: list[ClaimDebug] = []
     for segment, result in zip(pending, results, strict=True):

@@ -343,3 +343,59 @@ def test_explicit_complex_entries_do_not_enable_identity_adjoint(check) -> None:
     result = check("adjoint(A) = transpose(A)", [{"name": "A", "entries": [["i", "1"]]}])
     assert result.status is Status.UNSUPPORTED
     assert "explicit complex entries" in result.message
+
+
+@pytest.mark.parametrize(
+    ("text", "example"),
+    [
+        (r"\operatorname{tr}(A)", "tr(A) = <the value you expect>"),
+        (r"\det(A)", "det(A) = <the value you expect>"),
+        (r"A^{-1} A", "inv(A)*A = eye(n)"),
+    ],
+)
+def test_a_refusal_in_evaluate_gives_the_identity_call_to_send(
+    check, text: str, example: str
+) -> None:
+    """QA after PR 312: evaluate refused the trace and determinant of an explicit matrix and the model never
+    sent them to identity, so neither was checked."""
+    r = check(
+        text, [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}], action="evaluate", fmt="latex"
+    )
+    assert r.diagnostic is not None and r.diagnostic.code is InputCode.MATRIX_FUNCTION_UNSUPPORTED
+    assert example in r.message
+    assert "does not compute" in r.message
+
+
+def test_the_suggested_trace_equation_is_checked_by_identity(check) -> None:
+    """The call the refusal suggests works with the same explicit matrix: a right value holds, a wrong one fails."""
+    mats = [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}]
+    assert check("tr(A) = 5", mats).status is Status.OK
+    assert check("det(A) = -2", mats).status is Status.OK
+    wrong = check("det(A) = 2", mats)
+    assert wrong.status is not Status.OK
+
+
+def test_a_fixed_matrix_is_described_as_the_given_matrix(check) -> None:
+    """Numeric entries and nothing free: one matrix, not a sample, and the wording says so (QA after PR 313)."""
+    mats = [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}]
+    right = check("tr(A) = 5", mats)
+    assert right.status is Status.OK
+    assert "given matrices" in right.message and "random" not in right.message
+    assert "declared sizes" not in right.method_title
+    wrong = check("det(A) = 2", mats)
+    assert wrong.reason == "not_an_identity"
+    assert "does not hold for them" in wrong.message
+    assert "special matrices" not in wrong.message
+
+
+def test_entries_with_a_parameter_or_an_abstract_matrix_keep_the_sampling_wording(check) -> None:
+    """A parameter in the entries or a declared-only matrix still means random samples."""
+    with_parameter = check("tr(A) = 1 + a", [{"name": "A", "entries": [["1", "0"], ["0", "a"]]}])
+    assert with_parameter.status is Status.OK
+    assert "random real matrices" in with_parameter.message
+    mixed = check(
+        "tr(A*B) = tr(B*A)",
+        [{"name": "A", "entries": [["1", "2"], ["3", "4"]]}, {"name": "B", "rows": 2, "cols": 2}],
+    )
+    assert mixed.status is Status.OK
+    assert "random real matrices" in mixed.message

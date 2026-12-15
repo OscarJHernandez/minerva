@@ -91,6 +91,7 @@ class RouteReason(StrEnum):
     TWO_BODY_DECAY = "two_body_decay"
     POINT_SOURCE_DIVERGENCE = "point_source_divergence"
     BOUNDED_CANONICAL_LEVELS = "bounded_canonical_levels"
+    COMPLEX_PLANE_TEXT = "complex_plane_text"
     DECLINED = "not_verified_or_refused"
 
 
@@ -102,6 +103,8 @@ class RetryReason(StrEnum):
     THINKING_EXHAUSTED = "thinking_exhausted"
     # The reply would have revealed part of an exploration problem's solution: asked once more to rewrite it.
     DISCLOSURE_GUARD = "disclosure_guard"
+    # An unusable tool call: asked once for just its arguments, the reply constrained to the tool's schema.
+    CONSTRAINED_ARGUMENTS = "constrained_arguments"
 
 
 FinishReason = Literal["stop", "length", "tool_calls", "other", "error", "timeout", "thinking_cut"]
@@ -427,6 +430,7 @@ class AgentCompleted(TraceEvent, ErrorSite):
     # number they had, references to a number that is an alias of a lower one.
     equation_labels_removed: int = 0
     equations_reused: int = 0
+    unbacked_verification_claims: int = 0  # count only (see verification_claims.py)
     equation_aliases_resolved: int = 0
     stop_reason: StopReason = StopReason.COMPLETED
     error_category: ErrorCategory | None = None

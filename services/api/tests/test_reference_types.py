@@ -142,6 +142,7 @@ BASE: dict[str, dict[str, Any]] = {
     "creative_telescoping": {"variable": "x", "parameter": "a"},
     "approximation": {},
     "evaluate_numeric": {"action": "evaluate", "values": {"x": "2", "y": "1"}},
+    "complex_plane": {"action": "residue", "point": "0"},
     "substitute": {"relations": ["x = 2"]},
     "rewrite_part": {"action": "expand", "path": []},
     "variation": {"functions": ["y"], "action": "first"},
@@ -179,6 +180,7 @@ FIELD_OF = {
 # Tools with a formula field that is not the one `FIELD_OF` names, and the text each one reads for it.
 OTHER_FIELDS: dict[tuple[str, str], tuple[str, str]] = {
     # (tool, field) -> (an expression the field accepts, a relation of the field's own syntax)
+    ("complex_plane", "expression"): ("z**2", "y = z**2"),
     ("field_quantization", "lagrangian"): ("v^2/2 - x^2/2", "y = v^2/2 - x^2/2"),
     ("time_derivative", "lagrangian"): (r"\dot{x}^2", r"y = \dot{x}^2"),
     ("expand_motion", "lagrangian"): (r"\dot{x}^2 - x^2", r"y = \dot{x}^2 - x^2"),

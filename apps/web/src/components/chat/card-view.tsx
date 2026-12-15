@@ -30,6 +30,7 @@ import { OdeAnalysisCard, OdeNumericCard, OdeSolutionCard } from "./ode-card";
 import { PerturbationCard } from "./perturbation-card";
 import { EffectivePotentialCard } from "./effective-potential-card";
 import { MvnCard } from "./mvn-card";
+import { ComplexPlaneCard } from "./complex-plane-card";
 import { PlotCard } from "./plot-card";
 import { RecurrenceCard } from "./recurrence-card";
 import { RouthCard } from "./routh-card";
@@ -167,6 +168,17 @@ function CardContent({ card }: { card: Card }) {
           request={card.data.request}
           provenance={card.data.provenance}
           headingId={`plot-${card.id}`}
+        />
+      );
+    case "complex_plane":
+      return (
+        <ComplexPlaneCard
+          result={card.data.result}
+          request={card.data.request}
+          drawn={card.data.picture}
+          orientationDefault={card.data.orientation_default}
+          provenance={card.data.provenance}
+          headingId={`complex-${card.id}`}
         />
       );
     case "numeric":

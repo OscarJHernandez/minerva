@@ -50,6 +50,7 @@ class Card(BaseModel):
         "statistics",
         "multivariate_normal",
         "plot",
+        "complex_plane",
         "numeric",
         "algebraic",
         "galois",
@@ -179,6 +180,11 @@ class TraceStep(BaseModel):
     # What each verified formula is and the coordinates of the system, so a later equation of the model
     # can be compared with this result (see `claim_evidence.py`).
     routed: bool = False  # chosen by a rule (routing.py), not by the model
+    # The engine's verdict on a value the USER claimed (`integrate`'s or `limit`'s `target`/`claimed`):
+    # `confirmed`, `differs` or `not_confirmed`, read from the tool's own result. A reply that calls a claim true
+    # while no call of the turn confirmed it is counted (`verification_claims.uncompared_claims`). Used within the
+    # turn only and never stored (`exclude`), so the stored trace and the turn-context pin stay unchanged.
+    claim_verdict: str | None = Field(default=None, exclude=True)
     formula_roles: dict[str, str] = Field(default_factory=dict)
     variables: list[str] = Field(default_factory=list)
     restrictions: list[str] = Field(
@@ -192,13 +198,16 @@ class TraceStep(BaseModel):
     # with respect to which variable, with which result. Kept so that a later turn links the model's
     # `\frac{d}{dx}(E) = R` or `\int E\,dx = F` to it (`operation_evidence.py`).
     operation: dict[str, Any] | None = None
+    # The places a verified complex-plane call named (`minerva_engine.PointEvidence`): read as parameters of that call,
+    # never as definitions (`point_evidence.py`).
+    places: dict[str, Any] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_absent_records(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         """Only a series or operation step stores its key: every other stored trace keeps exactly the shape it had
         (the recorded pins of the chat route, `fixtures/turn_context_pin*.json`, compare stored rows)."""
         data: dict[str, Any] = handler(self)
-        for key in ("series", "operation"):
+        for key in ("series", "operation", "places"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data
@@ -308,6 +317,13 @@ class TurnDebug(BaseModel):
     # Equation labels the model wrote on its displayed formulas and the server removed (`equations.strip_label`):
     # conversation content like the arguments, stored with the message and shown in debug mode, never logged.
     removed_labels: list[str] = Field(default_factory=list)
+    # Equations the model wrote in a time-limited closing that no tool checked, left out of the reply shown
+    # (`loop.CLOSING_FORMULA_LEFT_OUT`): conversation content, stored with the message for triage and shown in
+    # debug mode only, never logged.
+    withheld_equations: list[str] = Field(default_factory=list)
+    # Sentences of the reply that say a result was verified, cross-checked or computed independently while no
+    # tool result in the conversation was (`verification_claims.py`). A count only; the reply is not changed.
+    unbacked_verification_claims: int = 0
     claim_check: str | None = (
         None  # ok | none | timeout | error: why claims were or were not checked
     )

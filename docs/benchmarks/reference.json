@@ -952,9 +952,89 @@
       "outcome": "correct"
     },
     {
+      "id": "plot-contour-circle-radius",
+      "category": "plot",
+      "source": "the contour of the standard bivariate Normal enclosing 1/2 is the circle of radius sqrt(2 ln 2) (Q is chi-squared with two degrees of freedom: P(Q <= c) = 1 - exp(-c/2))",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "plot-contour-without-probabilities-refused",
+      "category": "plot",
+      "source": "contours enclose the probabilities the user names: with none there is nothing to draw",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
       "id": "plot-symbolic-density-refused",
       "category": "plot",
       "source": "a density with a symbolic parameter has no picture until the parameter is a number",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "complex-contour-one-pole-inside",
+      "category": "complex_plane",
+      "source": "residue theorem: the circle |z - i| = 1 holds only the pole at i, res = -i/2, so the integral of 1/(z^2+1) is 2 pi i (-i/2) = pi",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "complex-contour-third-order-pole",
+      "category": "complex_plane",
+      "source": "residue theorem: res_{z=0} e^z/z^3 = 1/2 (coefficient of z^2 in e^z), so the unit circle gives i pi",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "complex-contour-keyhole",
+      "category": "complex_plane",
+      "source": "keyhole contour for z^(-1/2)/(1+z), arg z in (0, 2 pi): the only pole is -1 where z^(-1/2) = -i, so the value is 2 pi i (-i) = 2 pi",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "complex-residue-tan",
+      "category": "complex_plane",
+      "source": "res_{z=pi/2} tan z = sin(pi/2) / cos'(pi/2) = -1",
+      "expected": "correct",
+      "oracle": "closed_form",
+      "evidence": "numeric_agreement",
+      "tier": "pr",
+      "outcome": "correct"
+    },
+    {
+      "id": "complex-contour-through-pole-refused",
+      "category": "complex_plane",
+      "source": "the integral of 1/(z^2+1) round |z| = 1 is not defined: the circle passes through the poles +-i",
+      "expected": "refused",
+      "oracle": "closed_form",
+      "evidence": "refusal",
+      "tier": "pr",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "complex-sqrt-cut-crossing-refused",
+      "category": "complex_plane",
+      "source": "sqrt(z) on its principal branch jumps across the negative real axis, so the unit circle (which crosses it) has no integral along a continuous branch",
       "expected": "refused",
       "oracle": "closed_form",
       "evidence": "refusal",

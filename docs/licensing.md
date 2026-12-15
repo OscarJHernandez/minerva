@@ -107,6 +107,27 @@ uv run --no-sync python -c "import importlib.metadata as m; [print(d.metadata['N
 pnpm --filter @minerva/web licenses list --prod
 ```
 
+## Embedding models for dense search (issue #265)
+
+Minerva ships **no model weights** and downloads none: dense and hybrid handbook search
+(`MINERVA_EMBED_MODEL`, off by default) asks the operator's own Ollama host for vectors, so the licence of a
+model is the operator's to accept. The candidates of the offline study, with the licence their publishers state
+(from memory of the model cards, **not re-checked in this environment**, where the model hub could not be reached;
+check the card before adopting one):
+
+| Model | Licence | In Ollama's library (unverified) |
+|---|---|---|
+| BGE-small-en-v1.5 (BAAI) | MIT | not under that name (`bge-m3`, `bge-large` are) |
+| nomic-embed-text (v1, v1.5) | Apache-2.0 | `nomic-embed-text` |
+| GTE-small (thenlper) | MIT | not that I know of |
+| all-MiniLM-L6-v2 (sentence-transformers) | Apache-2.0 | `all-minilm` |
+| mxbai-embed-large | Apache-2.0 | `mxbai-embed-large` |
+| snowflake-arctic-embed | Apache-2.0 | `snowflake-arctic-embed` |
+
+The harness (`retrieval-benchmark --embed-url ... --embed-model ...`) uses only the Python standard library to call
+the host; the offline study used a hashing embedder and a latent-semantic one written for the purpose
+(no third-party model, no new dependency). Nothing here is a neural model's measurement.
+
 ## Handbook content
 
 Entries are original statements of mathematical facts with locator-only citations (for example

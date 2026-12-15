@@ -11,6 +11,7 @@ from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import ClaimCheck, clean_assumptions
+from .complex_plane.models import ComplexPlaneInput, ComplexPlaneResult
 from .creative_telescoping.models import TelescopingInput, TelescopingResult
 from .curve_motion import CurveMotionInput, CurveMotionResult
 from .differentiate import DifferentiateResult, DiffVariable
@@ -69,6 +70,7 @@ from .pi_groups import (
     UnitsCheckReport,
 )
 from .plot.models import PlotInput, PlotResult
+from .point_evidence import PointEvidence
 from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
@@ -454,6 +456,23 @@ class Engine:
                 duration_ms=ms,
             )
         result = PlotResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def complex_plane(self, request: ComplexPlaneInput) -> ComplexPlaneResult:
+        """A picture of a function of a complex variable, a contour, a contour integral or a residue. A value is
+        shown only when two independent routes agree; a picture shows samples and is not a proof."""
+        outcome, ms = self._run("complex_plane", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return ComplexPlaneResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = ComplexPlaneResult(**outcome.value)
         result.duration_ms = ms
         return result
 
@@ -1028,6 +1047,7 @@ class Engine:
         evidence: list[ClaimEvidence] | None = None,
         series: list[SeriesEvidence] | None = None,
         operations: list[OperationEvidence] | None = None,
+        places: list[PointEvidence] | None = None,
     ) -> list[ClaimCheck]:
         """Numerically test equations written by the model. Failures leave claims unchecked.
 
@@ -1051,6 +1071,7 @@ class Engine:
                 "evidence": [e.model_dump() for e in evidence or []],
                 "series": [s.model_dump() for s in series or []],
                 "operations": [o.model_dump() for o in operations or []],
+                "places": [p.model_dump() for p in places or []],
             },
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:

@@ -378,3 +378,35 @@ only, so a user's "grams" or "km" stays an assumption the model must convert, as
 
 
 When the researcher reserves part of a derivation for themselves, the chat instructions ask for the chosen check, its evidence and its conditions, then a stop. The inference retest exercises this with a likelihood-ratio calculation where the researcher keeps the minimality argument. This is a model instruction; a verified algebra card alone does not establish that the reply respected the boundary.
+
+## Constrained tool-call arguments on Ollama (issue #285)
+
+Decision (maintainer, 2026-12-13): reduce unusable tool calls from the local Qwen 4 on Ollama; no comparison
+of other model servers.
+
+What Ollama offers. `/api/chat` takes `format` (a JSON schema) and constrains the message *content*. Its
+structured-output documentation says nothing about `tools` or `think`, and the constraint does not apply to
+`tool_calls`, so a constrained decode cannot replace the tool-call path. Design therefore: when the host
+delivers an unusable call, make ONE extra request for just that call's arguments.
+
+- Trigger (closed): a call whose arguments came back as not-JSON or not-an-object (`ToolCall.malformed`) for a
+  registered tool, or a reply that is a tool call written as prose naming a registered tool. Calls whose
+  arguments are a valid object are never touched; repair, cleaning and typed refusals handle those as before.
+- The request (`agent/constrained.py`, `OllamaClient.with_schema`): same host and model, thinking off, no
+  `tools`, `format` = the tool's own argument schema (the one the model was shown), temperature 0, a system
+  notice with the tool name and schema. The reply must parse as a JSON object; anything else leaves the
+  existing behaviour (typed refusal, the `malformed_output` stop).
+- The object is put into a call of the **same name** and then takes the normal path (shape repair, transport
+  cleaning, typed refusals, the tool's checks, the claim checker). The tool is never chosen or changed by it.
+- Bounds: one request per call, at most two per turn, only with more than 15 s left, never across hosts or
+  providers (OpenRouter has no such method and is unchanged).
+- Trace: `agent.retry` with `reason: constrained_arguments` and an `llm_calls` entry with purpose
+  `constrained_arguments`; counters only, no content.
+- Setting: `MINERVA_LLM_CONSTRAINED_TOOLS` (chart `api.llm.constrainedTools`), default **off** until measured.
+  It is an operator setting, not a model parameter (not in `PARAM_FIELDS`).
+- Measure it on your own host with `scripts/template_check.py` (fixed prompts, usable calls with it off and
+  on; host-run, never CI). Turn the setting on only if usable calls rise without a drop in the `reliability`
+  suite.
+
+Not done: re-asking for a call whose arguments are a valid object but fail the schema (the shape-repair layer
+owns those), and any other server.

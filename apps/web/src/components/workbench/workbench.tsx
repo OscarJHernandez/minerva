@@ -59,6 +59,7 @@ import { VariationalWorkbench, type VariationRestore } from "./variational-workb
 import type { VariationRequest } from "@/lib/variation-types";
 import { StatMechWorkbench } from "./statmech-workbench";
 import { PlotWorkbench } from "./plot-workbench";
+import { ComplexWorkbench } from "./complex-workbench";
 import { IdentityPicker } from "./identity-picker";
 import { OperationBar } from "./operation-bar";
 import { PartPicker, type PartAction } from "./part-picker";
@@ -70,6 +71,7 @@ const MODE_GROUPS = [
     modes: [
       ["expression", "Expression"],
       ["plot", "Plots"],
+      ["complex", "Complex plane"],
     ],
   },
   {
@@ -188,6 +190,7 @@ export function Workbench() {
     | "ode"
     | "variational"
     | "plot"
+    | "complex"
   >("expression");
   const [modeQuery, setModeQuery] = useState("");
   const [visitedModes, setVisitedModes] = useState<Set<typeof mode>>(new Set());
@@ -1307,6 +1310,11 @@ export function Workbench() {
         {(mode === "plot" || visitedModes.has("plot")) && (
           <div hidden={mode !== "plot"}>
             <PlotWorkbench onUnauthorized={() => router.push("/login")} />
+          </div>
+        )}
+        {(mode === "complex" || visitedModes.has("complex")) && (
+          <div hidden={mode !== "complex"}>
+            <ComplexWorkbench onUnauthorized={() => router.push("/login")} />
           </div>
         )}
         {(mode === "geometry" || visitedModes.has("geometry")) && (

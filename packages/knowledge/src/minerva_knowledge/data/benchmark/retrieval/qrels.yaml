@@ -1,0 +1,719 @@
+# Graded relevance, MODEL-WRITTEN. 3 = states what was asked, 2 = directly useful, 1 = same topic. A pair that is not listed is UNJUDGED, not irrelevant.
+# A query with no line here is a negative query: the handbook does not cover it and the right answer is no hit.
+- {"query": "q001", "grades": {"em.induction.rotating_rod_emf": 3}}
+- {"query": "q002", "grades": {"prob.bonferroni_correction": 3}}
+- {"query": "q003", "grades": {"prob.at_least_one_rejection": 3}}
+- {"query": "q004", "grades": {"prob.union_bound": 3}}
+- {"query": "q005", "grades": {"info.mutual_information": 3}}
+- {"query": "q006", "grades": {"statmech.ising_energy": 3}}
+- {"query": "q007", "grades": {"statmech.potts_energy": 3}}
+- {"query": "q008", "grades": {"deriv.implicit_function_2x2": 3}}
+- {"query": "q009", "grades": {"prob.bivariate_normal_density": 3}}
+- {"query": "q010", "grades": {"prob.bivariate_normal_density": 3}}
+- {"query": "q011", "grades": {"prob.bivariate_normal_density": 3}}
+- {"query": "q012", "grades": {"ml.logistic_likelihood_score": 3}}
+- {"query": "q013", "grades": {"ml.logistic_nll_logit_gradient": 3}}
+- {"query": "q014", "grades": {"prob.union_bound": 3}}
+- {"query": "q015", "grades": {"prob.bonferroni_correction": 3}}
+- {"query": "q016", "grades": {"prob.bonferroni_correction": 3}}
+- {"query": "q017", "grades": {"info.mutual_information": 3}}
+- {"query": "q018", "grades": {"info.mutual_information": 3}}
+- {"query": "q019", "grades": {"em.induction.rotating_rod_emf": 3}}
+- {"query": "q020", "grades": {"em.induction.rotating_rod_emf": 3}}
+- {"query": "q021", "grades": {"em.induction.motional_emf_rod": 3}}
+- {"query": "q022", "grades": {"deriv.implicit_function": 3}}
+- {"query": "q023", "grades": {"statmech.potts_energy": 3}}
+- {"query": "q024", "grades": {"special.bessel_k_half": 3}}
+- {"query": "q025", "grades": {"special.bessel_k_half": 3}}
+- {"query": "q026", "grades": {"special.bessel_k_half": 3}}
+- {"query": "q027", "grades": {"special.bessel_k_small_argument": 3}}
+- {"query": "q028", "grades": {"special.bessel_k_integral": 3}}
+- {"query": "q029", "grades": {"special.bessel_k_recurrence": 3}}
+- {"query": "q030", "grades": {"int.gaussian": 3}}
+- {"query": "q031", "grades": {"series.basel": 3}}
+- {"query": "q032", "grades": {"statmech.ising_chain_partition_function": 3}}
+- {"query": "q033", "grades": {"em.maxwell.faraday": 3}}
+- {"query": "q034", "grades": {"ml.wishart_expected_log_det": 3}}
+- {"query": "q035", "grades": {"ml.wishart_expected_log_det": 3}}
+- {"query": "q036", "grades": {"ml.multivariate_gamma": 3}}
+- {"query": "q037", "grades": {"ml.affine_gaussian": 3}}
+- {"query": "q038", "grades": {"ml.linear_gaussian_marginal": 3}}
+- {"query": "q039", "grades": {"ml.factor_analysis_marginal": 3}}
+- {"query": "q040", "grades": {"prob.law_of_total_probability": 3}}
+- {"query": "q041", "grades": {"prob.variance_linear_combination": 3}}
+- {"query": "q042", "grades": {"prob.correlation_bound": 3}}
+- {"query": "q043", "grades": {"matrix.sherman_morrison": 3}}
+- {"query": "q044", "grades": {"matrix.woodbury": 3}}
+- {"query": "q045", "grades": {"matrix.covariance_rank_one_update": 3}}
+- {"query": "q046", "grades": {"ml.exponential_family": 3}}
+- {"query": "q047", "grades": {"ml.kl_empirical_likelihood": 3}}
+- {"query": "q048", "grades": {"fluids.jurin_law": 3}}
+- {"query": "q049", "grades": {"thermo.mayer_relation": 3}}
+- {"query": "q050", "grades": {"thermo.adiabatic_ideal_gas": 3}}
+- {"query": "q051", "grades": {"rel.velocity_addition": 3}}
+- {"query": "q052", "grades": {"rel.time_dilation": 3}}
+- {"query": "q053", "grades": {"rel.four_momentum_invariant": 3}}
+- {"query": "q054", "grades": {"hyp.arccosh_log": 3}}
+- {"query": "q055", "grades": {"mech.elastic_collision_energy_transfer": 3}}
+- {"query": "q056", "grades": {"em.statics.parallel_cylinders_capacitance": 3}}
+- {"query": "q057", "grades": {"geometry.apollonius_circle": 3}}
+- {"query": "q058", "grades": {"prob.cpd_free_parameters": 3}}
+- {"query": "q059", "grades": {"mech.cycloid_arc_length": 3}}
+- {"query": "q060", "grades": {"mech.cycloid_arc_length": 3}}
+- {"query": "q061", "grades": {"mech.cycloid_arc_length": 3}}
+- {"query": "q062", "grades": {"mech.descent_time_functional": 3}}
+- {"query": "q063", "grades": {"method.mech.beltrami_identity": 3}}
+- {"query": "q064", "grades": {"method.mech.beltrami_identity": 3}}
+- {"query": "q065", "grades": {"special.elliptic_k_definition": 3}}
+- {"query": "q066", "grades": {"mech.pendulum_period_exact": 3}}
+- {"query": "q067", "grades": {"method.integral.abel_equation": 3}}
+- {"query": "q068", "grades": {"int.abel_kernel": 3}}
+- {"query": "q069", "grades": {"distributions.screened_coulomb_laplacian": 3}}
+- {"query": "q070", "grades": {"prob.bivariate_normal_two_pair_scale_integral": 3}}
+- {"query": "q071", "grades": {"prob.two_pair_correlation_posterior": 3}}
+- {"query": "q072", "grades": {"prob.normal_inverse_wishart_joint_posterior": 3}}
+- {"query": "q073", "grades": {"prob.normal_inverse_wishart_joint_posterior": 3}}
+- {"query": "q074", "grades": {"prob.flat_mean_jeffreys_covariance_joint_posterior": 3}}
+- {"query": "q075", "grades": {"prob.flat_mean_jeffreys_covariance_joint_posterior": 3}}
+- {"query": "q076", "grades": {"prob.two_pair_unknown_means_correlation": 3}}
+- {"query": "q077", "grades": {"test.likelihood_ratio": 3}}
+- {"query": "q078", "grades": {"prob.gauss_markov_blue": 3}}
+- {"query": "q079", "grades": {"ml.logistic_l2_gradient": 3}}
+- {"query": "q080", "grades": {"ml.naive_bayes_posterior": 3}}
+- {"query": "q081", "grades": {"ml.sigmoid_derivative": 3}}
+- {"query": "q082", "grades": {"ml.logistic_nll_logit_gradient": 3}}
+- {"query": "q083", "grades": {"ml.logistic_nll_logit_gradient": 3}}
+- {"query": "q084", "grades": {"ml.softmax_cross_entropy_gradient": 3}}
+- {"query": "q085", "grades": {"ml.softmax_jacobian": 3}}
+- {"query": "q086", "grades": {"ml.ridge_closed_form": 3}}
+- {"query": "q087", "grades": {"ml.ridge_closed_form": 3}}
+- {"query": "q088", "grades": {"ml.laplace_smoothing": 3}}
+- {"query": "q089", "grades": {"ml.beta_bernoulli_posterior_mean": 3}}
+- {"query": "q090", "grades": {"ml.gaussian_mle": 3}}
+- {"query": "q091", "grades": {"ml.bias_variance": 3}}
+- {"query": "q092", "grades": {"ml.kl_gaussians": 3}}
+- {"query": "q093", "grades": {"ml.logistic_l2_gradient": 3}}
+- {"query": "q094", "grades": {"ml.chebyshev_inequality": 3}}
+- {"query": "q095", "grades": {"ml.cantelli_inequality": 3}}
+- {"query": "q096", "grades": {"ml.markov_inequality": 3}}
+- {"query": "q097", "grades": {"ml.block_matrix_inverse": 3}}
+- {"query": "q098", "grades": {"ml.gaussian_information_form": 3}}
+- {"query": "q099", "grades": {"ml.gaussian_conditional_moment": 3}}
+- {"query": "q100", "grades": {"trig.triple_sin": 3}}
+- {"query": "q101", "grades": {"trig.triple_cos": 3}}
+- {"query": "q102", "grades": {"trig.double_tan": 3}}
+- {"query": "q103", "grades": {"trig.sum_sin": 3}}
+- {"query": "q104", "grades": {"trig.sum_cos": 3}}
+- {"query": "q105", "grades": {"trig.sum_tan": 3}}
+- {"query": "q106", "grades": {"trig.double_cos_sin": 3, "trig.double_cos": 2, "trig.double_cos_cos": 1}}
+- {"query": "q107", "grades": {"trig.double_cos_cos": 3, "trig.double_cos": 2, "trig.double_cos_sin": 1}}
+- {"query": "q108", "grades": {"trig.double_cos": 3, "trig.double_cos_cos": 2, "trig.double_cos_sin": 2}}
+- {"query": "q109", "grades": {"trig.double_sin": 3}}
+- {"query": "q110", "grades": {"trig.triple_sin": 3}}
+- {"query": "q111", "grades": {"trig.quadruple_cos": 3}}
+- {"query": "q112", "grades": {"trig.quadruple_sin": 3}}
+- {"query": "q113", "grades": {"trig.pythagorean": 3}}
+- {"query": "q114", "grades": {"trig.product_to_sum": 3}}
+- {"query": "q115", "grades": {"trig.sum_to_product_sin": 3}}
+- {"query": "q116", "grades": {"trig.difference_to_product_cos": 3}}
+- {"query": "q117", "grades": {"trig.difference_to_product_sin": 3}}
+- {"query": "q118", "grades": {"trig.sum_to_product_cos": 3}}
+- {"query": "q119", "grades": {"trig.product_cos_cos": 3, "trig.product_to_sum": 1}}
+- {"query": "q120", "grades": {"trig.product_sin_sin": 3, "trig.product_to_sum": 1}}
+- {"query": "q121", "grades": {"trig.product_sin_sin": 3}}
+- {"query": "q122", "grades": {"trig.sum_to_product_sin": 3, "trig.difference_to_product_sin": 1}}
+- {"query": "q123", "grades": {"trig.power_reduction_cos": 3, "antideriv.sin_squared": 1}}
+- {"query": "q124", "grades": {"antideriv.sin_squared": 3, "trig.power_reduction_sin": 3}}
+- {"query": "q125", "grades": {"trig.power_reduction_sin3": 3}}
+- {"query": "q126", "grades": {"trig.power_reduction_cos4": 3}}
+- {"query": "q127", "grades": {"trig.power_reduction_cos3": 3}}
+- {"query": "q128", "grades": {"trig.power_reduction_sin4": 3}}
+- {"query": "q129", "grades": {"trig.euler": 3, "trig.cos_exp": 1, "trig.sin_exp": 1}}
+- {"query": "q130", "grades": {"trig.cos_exp": 3, "trig.euler": 2}}
+- {"query": "q131", "grades": {"trig.sin_exp": 3, "trig.euler": 2}}
+- {"query": "q132", "grades": {"trig.tan_ratio": 3}}
+- {"query": "q133", "grades": {"trig.tan_secant": 3}}
+- {"query": "q134", "grades": {"trig.cot_cosecant": 3}}
+- {"query": "q135", "grades": {"trig.euler": 3}}
+- {"query": "q136", "grades": {"trig.sum_cos": 2, "trig.sum_sin": 2}}
+- {"query": "q137", "grades": {"trig.pythagorean": 3, "hyp.pythagorean": 1}}
+- {"query": "q138", "grades": {"trig.triple_cos": 2, "trig.triple_sin": 2}}
+- {"query": "q139", "grades": {"trig.pythagorean": 3}}
+- {"query": "q140", "grades": {"trig.quadruple_cos": 3}}
+- {"query": "q141", "grades": {"trig.sum_cos": 3}}
+- {"query": "q142", "grades": {"trig.sum_tan": 3}}
+- {"query": "q143", "grades": {"trig.double_tan": 3}}
+- {"query": "q144", "grades": {"trig.triple_sin": 3}}
+- {"query": "q145", "grades": {"trig.power_reduction_cos": 3}}
+- {"query": "q146", "grades": {"trig.difference_to_product_sin": 3}}
+- {"query": "q147", "grades": {"trig.power_reduction_cos": 3, "trig.double_cos_cos": 1}}
+- {"query": "q148", "grades": {"hyp.pythagorean": 3}}
+- {"query": "q149", "grades": {"hyp.pythagorean": 3}}
+- {"query": "q150", "grades": {"hyp.double_sinh": 3}}
+- {"query": "q151", "grades": {"hyp.double_cosh": 3}}
+- {"query": "q152", "grades": {"hyp.double_tanh": 3}}
+- {"query": "q153", "grades": {"hyp.sum_cosh": 3}}
+- {"query": "q154", "grades": {"hyp.sum_sinh": 3}}
+- {"query": "q155", "grades": {"hyp.sum_tanh": 3}}
+- {"query": "q156", "grades": {"hyp.sinh_exp": 3}}
+- {"query": "q157", "grades": {"hyp.cosh_exp": 3}}
+- {"query": "q158", "grades": {"hyp.arcsinh_log": 3}}
+- {"query": "q159", "grades": {"hyp.arccosh_log": 3}}
+- {"query": "q160", "grades": {"hyp.arcsinh_log": 3}}
+- {"query": "q161", "grades": {"hyp.power_reduction_cosh": 3, "hyp.double_cosh": 1}}
+- {"query": "q162", "grades": {"hyp.power_reduction_sinh": 3}}
+- {"query": "q163", "grades": {"hyp.triple_sinh": 3}}
+- {"query": "q164", "grades": {"hyp.triple_cosh": 3}}
+- {"query": "q165", "grades": {"hyp.product_sinh_sinh": 3}}
+- {"query": "q166", "grades": {"hyp.product_sinh_cosh": 3}}
+- {"query": "q167", "grades": {"hyp.product_cosh_cosh": 3}}
+- {"query": "q168", "grades": {"hyp.sum_to_product_cosh": 3}}
+- {"query": "q169", "grades": {"hyp.sum_to_product_sinh": 3}}
+- {"query": "q170", "grades": {"hyp.tanh_ratio": 3}}
+- {"query": "q171", "grades": {"hyp.cosh_cos": 3}}
+- {"query": "q172", "grades": {"hyp.tanh_ratio": 2}}
+- {"query": "q173", "grades": {"hyp.arcsinh_log": 3}}
+- {"query": "q174", "grades": {"hyp.double_sinh": 3}}
+- {"query": "q175", "grades": {"alg.difference_of_squares": 3}}
+- {"query": "q176", "grades": {"alg.difference_of_cubes": 3}}
+- {"query": "q177", "grades": {"alg.sum_of_cubes": 3}}
+- {"query": "q178", "grades": {"alg.difference_of_fourth_powers": 3, "alg.difference_of_squares": 1}}
+- {"query": "q179", "grades": {"alg.binomial_cube_sum": 3}}
+- {"query": "q180", "grades": {"alg.binomial_cube_difference": 3}}
+- {"query": "q181", "grades": {"alg.binomial_fourth_sum": 3}}
+- {"query": "q182", "grades": {"alg.binomial_square": 3}}
+- {"query": "q183", "grades": {"alg.difference_of_cubes": 3}}
+- {"query": "q184", "grades": {"alg.sum_of_cubes": 3}}
+- {"query": "q185", "grades": {"alg.difference_of_fourth_powers": 3}}
+- {"query": "q186", "grades": {"alg.difference_of_squares": 3}}
+- {"query": "q187", "grades": {"alg.difference_of_fourth_powers": 3}}
+- {"query": "q188", "grades": {"alg.binomial_cube_difference": 3, "alg.binomial_cube_sum": 3}}
+- {"query": "q189", "grades": {"alg.difference_of_squares": 3}}
+- {"query": "q190", "grades": {"alg.binomial_square": 3}}
+- {"query": "q191", "grades": {"log.product": 3}}
+- {"query": "q192", "grades": {"log.quotient": 3}}
+- {"query": "q193", "grades": {"log.power": 3}}
+- {"query": "q194", "grades": {"log.of_exp": 3}}
+- {"query": "q195", "grades": {"log.product": 3}}
+- {"query": "q196", "grades": {"log.quotient": 3}}
+- {"query": "q197", "grades": {"log.power": 3}}
+- {"query": "q198", "grades": {"log.of_exp": 3}}
+- {"query": "q199", "grades": {"log.product": 3}}
+- {"query": "q200", "grades": {"log.power": 3}}
+- {"query": "q201", "grades": {"radical.sqrt_square_abs": 3, "radical.sqrt_square_nonneg": 2}}
+- {"query": "q202", "grades": {"radical.sqrt_square_abs": 3, "radical.sqrt_square_nonneg": 3}}
+- {"query": "q203", "grades": {"radical.sqrt_square_abs": 3, "radical.sqrt_square_nonneg": 2}}
+- {"query": "q204", "grades": {"radical.sqrt_square_nonneg": 3, "radical.sqrt_square_abs": 1}}
+- {"query": "q205", "grades": {"deriv.arcsin": 3}}
+- {"query": "q206", "grades": {"deriv.arctan": 3}}
+- {"query": "q207", "grades": {"deriv.log": 3}}
+- {"query": "q208", "grades": {"deriv.power": 3}}
+- {"query": "q209", "grades": {"deriv.sinh": 3}}
+- {"query": "q210", "grades": {"deriv.tan": 3}}
+- {"query": "q211", "grades": {"deriv.arctan": 3}}
+- {"query": "q212", "grades": {"deriv.power": 3}}
+- {"query": "q213", "grades": {"deriv.tan": 3}}
+- {"query": "q214", "grades": {"deriv.sinh": 3}}
+- {"query": "q215", "grades": {"deriv.log": 3}}
+- {"query": "q216", "grades": {"deriv.arcsin": 3}}
+- {"query": "q217", "grades": {"deriv.implicit_function": 3, "deriv.implicit_function_2x2": 2}}
+- {"query": "q218", "grades": {"deriv.implicit_function_2x2": 3, "deriv.implicit_function": 2}}
+- {"query": "q219", "grades": {"deriv.implicit_function": 3}}
+- {"query": "q220", "grades": {"antideriv.arcsin": 3}}
+- {"query": "q221", "grades": {"antideriv.arctan": 3, "int.lorentzian": 1}}
+- {"query": "q222", "grades": {"antideriv.log": 3}}
+- {"query": "q223", "grades": {"antideriv.sec2": 3}}
+- {"query": "q224", "grades": {"antideriv.sin_squared": 3, "trig.power_reduction_sin": 1}}
+- {"query": "q225", "grades": {"antideriv.x_exp": 3}}
+- {"query": "q226", "grades": {"antideriv.arcsin": 3}}
+- {"query": "q227", "grades": {"antideriv.x_exp": 3}}
+- {"query": "q228", "grades": {"antideriv.log": 3}}
+- {"query": "q229", "grades": {"antideriv.sec2": 3}}
+- {"query": "q230", "grades": {"int.gaussian": 3}}
+- {"query": "q231", "grades": {"int.gamma_function": 3}}
+- {"query": "q232", "grades": {"int.beta_function": 3}}
+- {"query": "q233", "grades": {"int.beta_function": 3, "int.abel_kernel": 1}}
+- {"query": "q234", "grades": {"int.gamma_function": 3}}
+- {"query": "q235", "grades": {"int.laplace_cos": 3}}
+- {"query": "q236", "grades": {"int.laplace_sin": 3}}
+- {"query": "q237", "grades": {"int.laplace_cos": 3}}
+- {"query": "q238", "grades": {"int.laplace_sin": 3}}
+- {"query": "q239", "grades": {"int.lorentzian": 3}}
+- {"query": "q240", "grades": {"int.lorentzian": 3}}
+- {"query": "q241", "grades": {"int.exp_decay": 3}}
+- {"query": "q242", "grades": {"int.sin_squared_quarter": 3}}
+- {"query": "q243", "grades": {"int.sin_squared_quarter": 3}}
+- {"query": "q244", "grades": {"int.sin_squared_quarter": 2}}
+- {"query": "q245", "grades": {"int.abel_kernel": 3, "method.integral.abel_equation": 2}}
+- {"query": "q246", "grades": {"method.integral.abel_equation": 3, "int.abel_kernel": 2}}
+- {"query": "q247", "grades": {"method.integral.abel_equation": 3, "int.abel_kernel": 2}}
+- {"query": "q248", "grades": {"series.geometric": 3}}
+- {"query": "q249", "grades": {"series.exp": 3}}
+- {"query": "q250", "grades": {"series.sin": 3}}
+- {"query": "q251", "grades": {"series.cos": 3}}
+- {"query": "q252", "grades": {"series.exp": 3}}
+- {"query": "q253", "grades": {"series.basel": 3}}
+- {"query": "q254", "grades": {"series.log1p": 3}}
+- {"query": "q255", "grades": {"series.arctan": 3}}
+- {"query": "q256", "grades": {"series.basel": 3}}
+- {"query": "q257", "grades": {"series.geometric": 3}}
+- {"query": "q258", "grades": {"series.taylor_theorem": 3}}
+- {"query": "q259", "grades": {"series.taylor_theorem": 3}}
+- {"query": "q260", "grades": {"series.taylor_theorem": 3}}
+- {"query": "q261", "grades": {"series.arctan": 3}}
+- {"query": "q262", "grades": {"special.gamma_recurrence": 3}}
+- {"query": "q263", "grades": {"special.gamma_recurrence": 3}}
+- {"query": "q264", "grades": {"special.gamma_reflection": 3}}
+- {"query": "q265", "grades": {"special.gamma_duplication": 3}}
+- {"query": "q266", "grades": {"special.gamma_reflection": 3}}
+- {"query": "q267", "grades": {"special.gamma_duplication": 3}}
+- {"query": "q268", "grades": {"special.elliptic_k_definition": 3}}
+- {"query": "q269", "grades": {"special.bessel_k_half": 3}}
+- {"query": "q270", "grades": {"special.bessel_k_half": 3}}
+- {"query": "q271", "grades": {"special.bessel_k_recurrence": 3}}
+- {"query": "q272", "grades": {"special.bessel_k_integral": 3}}
+- {"query": "q273", "grades": {"special.bessel_k_small_argument": 3}}
+- {"query": "q274", "grades": {"vector.curl_grad": 3}}
+- {"query": "q275", "grades": {"vector.div_curl": 3}}
+- {"query": "q276", "grades": {"vector.curl_curl": 3}}
+- {"query": "q277", "grades": {"vector.laplacian_scalar": 3}}
+- {"query": "q278", "grades": {"vector.div_scalar_vector": 3}}
+- {"query": "q279", "grades": {"vector.curl_scalar_vector": 3}}
+- {"query": "q280", "grades": {"vector.grad_product": 3}}
+- {"query": "q281", "grades": {"vector.grad_dot": 3}}
+- {"query": "q282", "grades": {"vector.div_cross": 3}}
+- {"query": "q283", "grades": {"vector.curl_cross": 3}}
+- {"query": "q284", "grades": {"vector.curl_grad": 3}}
+- {"query": "q285", "grades": {"vector.div_curl": 3}}
+- {"query": "q286", "grades": {"vector.laplacian_scalar": 3}}
+- {"query": "q287", "grades": {"vector.triple_product_expansion": 3}}
+- {"query": "q288", "grades": {"vector.scalar_triple_cyclic": 3}}
+- {"query": "q289", "grades": {"vector.epsilon_delta": 3, "vector.epsilon_two_contraction": 1}}
+- {"query": "q290", "grades": {"vector.epsilon_full_contraction": 3}}
+- {"query": "q291", "grades": {"vector.triple_product_expansion": 3}}
+- {"query": "q292", "grades": {"vector.curl_grad": 3}}
+- {"query": "q293", "grades": {"vector.div_curl": 3}}
+- {"query": "q294", "grades": {"vector.div_curl": 3}}
+- {"query": "q295", "grades": {"vector.curl_grad": 3}}
+- {"query": "q296", "grades": {"vector.curl_curl": 3}}
+- {"query": "q297", "grades": {"vector.cross_anticommutes": 3}}
+- {"query": "q298", "grades": {"vector.cross_anticommutes": 3}}
+- {"query": "q299", "grades": {"vector.cross_sum": 3}}
+- {"query": "q300", "grades": {"vector.dot_sum": 3}}
+- {"query": "q301", "grades": {"vector.adv_scalar": 3}}
+- {"query": "q302", "grades": {"vector.grad_sum": 3}}
+- {"query": "q303", "grades": {"vector.div_sum": 3}}
+- {"query": "q304", "grades": {"vector.curl_sum": 3}}
+- {"query": "q305", "grades": {"vector.lap_sum_scalar": 3}}
+- {"query": "q306", "grades": {"vector.laplacian_product": 3}}
+- {"query": "q307", "grades": {"vector.grad_square": 3}}
+- {"query": "q308", "grades": {"vector.time_curl": 3}}
+- {"query": "q309", "grades": {"vector.time_div": 3}}
+- {"query": "q310", "grades": {"vector.time_grad": 3}}
+- {"query": "q311", "grades": {"vector.time_dot": 3}}
+- {"query": "q312", "grades": {"vector.time_scalar_vector": 3}}
+- {"query": "q313", "grades": {"vector.time_sum_vector": 3}}
+- {"query": "q314", "grades": {"vector.time_sum_scalar": 3}}
+- {"query": "q315", "grades": {"vector.epsilon_delta": 3, "vector.epsilon_full_contraction": 1, "vector.epsilon_two_contraction": 1}}
+- {"query": "q316", "grades": {"vector.epsilon_two_contraction": 3, "vector.epsilon_delta": 1}}
+- {"query": "q317", "grades": {"vector.epsilon_delta": 3, "vector.epsilon_two_contraction": 2}}
+- {"query": "q318", "grades": {"em.maxwell.gauss": 3, "em.maxwell.gauss_vacuum": 2, "em.static.gauss_point_charge": 1}}
+- {"query": "q319", "grades": {"em.maxwell.faraday": 3, "em.maxwell.integral_forms": 1}}
+- {"query": "q320", "grades": {"em.maxwell.ampere": 3, "em.maxwell.ampere_vacuum": 2}}
+- {"query": "q321", "grades": {"em.maxwell.gauss_magnetic": 3}}
+- {"query": "q322", "grades": {"em.maxwell.gauss_magnetic": 3}}
+- {"query": "q323", "grades": {"em.maxwell.faraday": 3}}
+- {"query": "q324", "grades": {"em.maxwell.gauss": 3, "em.static.gauss_point_charge": 1}}
+- {"query": "q325", "grades": {"em.maxwell.ampere": 3, "em.maxwell.ampere_vacuum": 1}}
+- {"query": "q326", "grades": {"em.maxwell.integral_forms": 3}}
+- {"query": "q327", "grades": {"em.maxwell.ampere": 3, "em.maxwell.ampere_vacuum": 2}}
+- {"query": "q328", "grades": {"em.maxwell.gauss_vacuum": 3, "em.maxwell.gauss": 2}}
+- {"query": "q329", "grades": {"em.maxwell.ampere": 3, "em.maxwell.ampere_vacuum": 2}}
+- {"query": "q330", "grades": {"em.wave_equation.electric": 3, "em.wave_equation.magnetic": 3}}
+- {"query": "q331", "grades": {"em.wave_equation.electric": 3, "const.c": 1}}
+- {"query": "q332", "grades": {"em.wave_equation.magnetic": 3, "em.wave_equation.electric": 1}}
+- {"query": "q333", "grades": {"em.wave_equation.electric": 3}}
+- {"query": "q334", "grades": {"em.gauge.lorenz": 3}}
+- {"query": "q335", "grades": {"em.gauge.coulomb": 3}}
+- {"query": "q336", "grades": {"em.gauge.transformation": 3}}
+- {"query": "q337", "grades": {"em.gauge.transformation": 3}}
+- {"query": "q338", "grades": {"em.potentials.electric": 3}}
+- {"query": "q339", "grades": {"em.potentials.magnetic": 3}}
+- {"query": "q340", "grades": {"em.potentials.electric": 3}}
+- {"query": "q341", "grades": {"em.static.poisson": 3}}
+- {"query": "q342", "grades": {"em.static.laplace": 3}}
+- {"query": "q343", "grades": {"em.static.potential": 3}}
+- {"query": "q344", "grades": {"em.static.poisson": 3}}
+- {"query": "q345", "grades": {"em.static.laplace": 3}}
+- {"query": "q346", "grades": {"em.coulomb": 3}}
+- {"query": "q347", "grades": {"em.lorentz_force": 3, "em.lorentz_force_vector": 3}}
+- {"query": "q348", "grades": {"em.lorentz_force_vector": 3, "em.lorentz_force": 1}}
+- {"query": "q349", "grades": {"em.lorentz_force_vector": 3, "em.lorentz_force": 2}}
+- {"query": "q350", "grades": {"em.continuity": 3}}
+- {"query": "q351", "grades": {"em.continuity": 3}}
+- {"query": "q352", "grades": {"em.poynting_vector": 3, "em.poynting_theorem": 1}}
+- {"query": "q353", "grades": {"em.poynting_vector": 3, "em.energy_density": 2, "em.poynting_theorem": 2}}
+- {"query": "q354", "grades": {"em.poynting_theorem": 3}}
+- {"query": "q355", "grades": {"em.energy_density": 3}}
+- {"query": "q356", "grades": {"em.energy_density": 3}}
+- {"query": "q357", "grades": {"em.boundary.normal_d": 3}}
+- {"query": "q358", "grades": {"em.boundary.normal_b": 3}}
+- {"query": "q359", "grades": {"em.boundary.tangential_e": 3}}
+- {"query": "q360", "grades": {"em.boundary.tangential_h": 3}}
+- {"query": "q361", "grades": {"em.boundary.normal_d": 3, "em.boundary.tangential_e": 1}}
+- {"query": "q362", "grades": {"em.constitutive.displacement": 3}}
+- {"query": "q363", "grades": {"em.constitutive.linear_dielectric": 3}}
+- {"query": "q364", "grades": {"em.constitutive.linear_magnetic": 3}}
+- {"query": "q365", "grades": {"em.constitutive.magnetising": 3}}
+- {"query": "q366", "grades": {"em.constitutive.ohm": 3}}
+- {"query": "q367", "grades": {"em.constitutive.ohm": 3}}
+- {"query": "q368", "grades": {"em.constitutive.linear_dielectric": 3, "em.constitutive.displacement": 2}}
+- {"query": "q369", "grades": {"em.induction.motional_emf_rod": 3, "em.induction.rotating_rod_emf": 2}}
+- {"query": "q370", "grades": {"em.induction.rotating_rod_emf": 3, "em.induction.motional_emf_rod": 1}}
+- {"query": "q371", "grades": {"em.statics.parallel_cylinders_capacitance": 3}}
+- {"query": "q372", "grades": {"em.static.gauss_point_charge": 3, "distributions.coulomb_divergence": 2}}
+- {"query": "q373", "grades": {"distributions.coulomb_divergence": 3, "em.static.gauss_point_charge": 2}}
+- {"query": "q374", "grades": {"distributions.newtonian_laplacian": 3, "distributions.screened_coulomb_laplacian": 1}}
+- {"query": "q375", "grades": {"distributions.screened_coulomb_laplacian": 3}}
+- {"query": "q376", "grades": {"distributions.delta_scaling": 3}}
+- {"query": "q377", "grades": {"distributions.delta_sifting": 3}}
+- {"query": "q378", "grades": {"distributions.delta_even": 3}}
+- {"query": "q379", "grades": {"distributions.delta_times_x": 3, "distributions.delta_times_function": 2}}
+- {"query": "q380", "grades": {"distributions.delta_composite_smooth": 3, "distributions.delta_composite_simple_roots": 2}}
+- {"query": "q381", "grades": {"distributions.delta_composite_simple_roots": 3, "distributions.delta_composite_smooth": 2}}
+- {"query": "q382", "grades": {"distributions.delta_scaling": 3}}
+- {"query": "q383", "grades": {"distributions.delta_sifting": 3}}
+- {"query": "q384", "grades": {"distributions.heaviside_derivative": 3}}
+- {"query": "q385", "grades": {"distributions.heaviside_derivative": 3, "distributions.heaviside_affine_derivative": 1}}
+- {"query": "q386", "grades": {"distributions.heaviside_affine_derivative": 3, "distributions.heaviside_derivative": 1}}
+- {"query": "q387", "grades": {"distributions.heaviside_product_rule": 3, "distributions.heaviside_derivative": 1}}
+- {"query": "q388", "grades": {"distributions.point_source_scaling": 3}}
+- {"query": "q389", "grades": {"distributions.point_source_translation": 3}}
+- {"query": "q390", "grades": {"mech.newton_second": 3}}
+- {"query": "q391", "grades": {"mech.kinetic_energy": 3}}
+- {"query": "q392", "grades": {"mech.gravitation": 3}}
+- {"query": "q393", "grades": {"mech.oscillator_frequency": 3}}
+- {"query": "q394", "grades": {"mech.pendulum_period": 3, "mech.pendulum_period_exact": 1}}
+- {"query": "q395", "grades": {"mech.pendulum_period": 3, "mech.pendulum_period_exact": 1}}
+- {"query": "q396", "grades": {"mech.oscillator_frequency": 3}}
+- {"query": "q397", "grades": {"mech.newton_second": 3}}
+- {"query": "q398", "grades": {"mech.pendulum_period_exact": 3, "mech.pendulum_period": 1, "special.elliptic_k_definition": 1}}
+- {"query": "q399", "grades": {"mech.cycloid_arc_length": 3}}
+- {"query": "q400", "grades": {"mech.descent_time_functional": 3, "mech.cycloid_arc_length": 1}}
+- {"query": "q401", "grades": {"mech.elastic_collision_energy_transfer": 3}}
+- {"query": "q402", "grades": {"method.mech.euler_lagrange": 3, "method.mech.euler_lagrange_higher_order": 1}}
+- {"query": "q403", "grades": {"method.mech.euler_lagrange": 3}}
+- {"query": "q404", "grades": {"method.mech.euler_lagrange_higher_order": 3, "method.mech.euler_lagrange": 1}}
+- {"query": "q405", "grades": {"method.mech.noether": 3}}
+- {"query": "q406", "grades": {"method.mech.noether": 3, "method.mech.cyclic_coordinate": 1, "method.mech.energy_function": 1}}
+- {"query": "q407", "grades": {"method.mech.cyclic_coordinate": 3}}
+- {"query": "q408", "grades": {"method.mech.energy_function": 3, "method.mech.noether": 2, "method.mech.beltrami_identity": 1}}
+- {"query": "q409", "grades": {"method.mech.legendre_hamiltonian": 3}}
+- {"query": "q410", "grades": {"method.mech.natural_boundary_conditions": 3, "method.mech.first_variation_boundary_form": 2}}
+- {"query": "q411", "grades": {"method.mech.first_variation_boundary_form": 3, "method.mech.natural_boundary_conditions": 1}}
+- {"query": "q412", "grades": {"method.mech.second_variation": 3}}
+- {"query": "q413", "grades": {"method.mech.second_variation": 3}}
+- {"query": "q414", "grades": {"method.mech.poincare_lindstedt": 3}}
+- {"query": "q415", "grades": {"method.mech.poincare_lindstedt": 3}}
+- {"query": "q416", "grades": {"method.mech.small_oscillations": 3}}
+- {"query": "q417", "grades": {"method.mech.reduction": 3}}
+- {"query": "q418", "grades": {"method.phys.buckingham_pi": 3}}
+- {"query": "q419", "grades": {"method.phys.buckingham_pi": 3, "method.phys.dimensional_homogeneity": 1}}
+- {"query": "q420", "grades": {"method.phys.dimensional_homogeneity": 3}}
+- {"query": "q421", "grades": {"method.phys.dimensional_homogeneity": 3}}
+- {"query": "q422", "grades": {"method.poly.quadratic_formula": 3}}
+- {"query": "q423", "grades": {"method.poly.cardano": 3, "method.poly.trigonometric_cubic": 1}}
+- {"query": "q424", "grades": {"method.poly.ferrari": 3}}
+- {"query": "q425", "grades": {"method.poly.abel_ruffini": 3, "method.poly.galois_criterion": 2}}
+- {"query": "q426", "grades": {"method.poly.galois_criterion": 3, "method.poly.abel_ruffini": 1}}
+- {"query": "q427", "grades": {"method.poly.rational_root_theorem": 3}}
+- {"query": "q428", "grades": {"method.poly.vieta": 3}}
+- {"query": "q429", "grades": {"method.poly.newton": 3}}
+- {"query": "q430", "grades": {"method.poly.companion_matrix": 3}}
+- {"query": "q431", "grades": {"method.poly.trigonometric_cubic": 3, "method.poly.cardano": 1}}
+- {"query": "q432", "grades": {"method.poly.vieta": 3, "method.poly.quadratic_formula": 1}}
+- {"query": "q433", "grades": {"method.poly.quadratic_formula": 3}}
+- {"query": "q434", "grades": {"method.poly.newton": 3}}
+- {"query": "q435", "grades": {"method.matrix.exp_derivative": 3, "method.matrix.frechet_derivative": 2}}
+- {"query": "q436", "grades": {"method.matrix.frechet_derivative": 3, "method.matrix.exp_derivative": 2}}
+- {"query": "q437", "grades": {"method.matrix.commuting_product": 3}}
+- {"query": "q438", "grades": {"method.matrix.duhamel_block": 3, "method.matrix.duhamel_commuting": 3}}
+- {"query": "q439", "grades": {"method.matrix.block_exponential": 3, "method.matrix.duhamel_block": 2}}
+- {"query": "q440", "grades": {"method.matrix.liouville": 3}}
+- {"query": "q441", "grades": {"method.matrix.sylvester_unique": 3, "method.matrix.sylvester_integral": 1}}
+- {"query": "q442", "grades": {"method.matrix.evolution_commuting": 3}}
+- {"query": "q443", "grades": {"method.matrix.integral_invertible": 3}}
+- {"query": "q444", "grades": {"method.matrix.sylvester_integral": 3}}
+- {"query": "q445", "grades": {"matrix.sherman_morrison": 3, "matrix.woodbury": 1}}
+- {"query": "q446", "grades": {"matrix.woodbury": 3, "matrix.sherman_morrison": 1}}
+- {"query": "q447", "grades": {"matrix.sherman_morrison": 3, "matrix.woodbury": 2}}
+- {"query": "q448", "grades": {"matrix.covariance_rank_one_update": 3}}
+- {"query": "q449", "grades": {"ml.block_matrix_inverse": 3}}
+- {"query": "q450", "grades": {"matrix.sherman_morrison": 3, "matrix.woodbury": 1}}
+- {"query": "q451", "grades": {"matrix.woodbury": 3, "matrix.sherman_morrison": 1}}
+- {"query": "q452", "grades": {"const.c": 3}}
+- {"query": "q453", "grades": {"const.e": 3}}
+- {"query": "q454", "grades": {"const.epsilon_0": 3}}
+- {"query": "q455", "grades": {"const.mu_0": 3}}
+- {"query": "q456", "grades": {"const.g_newton": 3}}
+- {"query": "q457", "grades": {"const.h": 3, "const.hbar": 1}}
+- {"query": "q458", "grades": {"const.hbar": 3, "const.h": 1}}
+- {"query": "q459", "grades": {"const.k_b": 3}}
+- {"query": "q460", "grades": {"const.n_a": 3}}
+- {"query": "q461", "grades": {"const.epsilon_0": 3}}
+- {"query": "q462", "grades": {"const.hbar": 3}}
+- {"query": "q463", "grades": {"const.k_b": 3}}
+- {"query": "q464", "grades": {"const.epsilon_0": 3}}
+- {"query": "q465", "grades": {"const.mu_0": 3}}
+- {"query": "q466", "grades": {"const.hbar": 3}}
+- {"query": "q467", "grades": {"const.n_a": 3}}
+- {"query": "q468", "grades": {"const.n_a": 3}}
+- {"query": "q469", "grades": {"const.e": 3}}
+- {"query": "q470", "grades": {"const.c": 3}}
+- {"query": "q471", "grades": {"const.k_b": 3}}
+- {"query": "q472", "grades": {"const.n_a": 3}}
+- {"query": "q473", "grades": {"rel.mass_energy": 3}}
+- {"query": "q474", "grades": {"rel.mass_energy": 3, "rel.energy_momentum": 1}}
+- {"query": "q475", "grades": {"rel.energy_momentum": 3, "rel.four_momentum_invariant": 2}}
+- {"query": "q476", "grades": {"rel.velocity_addition": 3}}
+- {"query": "q477", "grades": {"rel.four_momentum_invariant": 3, "rel.energy_momentum": 2}}
+- {"query": "q478", "grades": {"rel.einstein_field": 3}}
+- {"query": "q479", "grades": {"rel.einstein_field": 3, "geometry.ricci_einstein": 1}}
+- {"query": "q480", "grades": {"rel.time_dilation": 3}}
+- {"query": "q481", "grades": {"rel.energy_momentum": 3}}
+- {"query": "q482", "grades": {"rel.time_dilation": 2}}
+- {"query": "q483", "grades": {"qm.de_broglie": 3}}
+- {"query": "q484", "grades": {"qm.heisenberg": 3}}
+- {"query": "q485", "grades": {"qm.heisenberg": 3}}
+- {"query": "q486", "grades": {"qm.planck_einstein": 3}}
+- {"query": "q487", "grades": {"qm.planck_einstein": 3}}
+- {"query": "q488", "grades": {"qm.de_broglie": 3}}
+- {"query": "q489", "grades": {"qm.schrodinger_1d": 3}}
+- {"query": "q490", "grades": {"qm.schrodinger_1d": 3}}
+- {"query": "q491", "grades": {"qm.schrodinger_1d": 2}}
+- {"query": "q492", "grades": {"qm.planck_einstein": 3}}
+- {"query": "q493", "grades": {"qm.de_broglie": 3}}
+- {"query": "q494", "grades": {"qft.dirac": 3}}
+- {"query": "q495", "grades": {"qft.klein_gordon": 3}}
+- {"query": "q496", "grades": {"qft.dirac": 3}}
+- {"query": "q497", "grades": {"qft.klein_gordon": 3}}
+- {"query": "q498", "grades": {"qft.klein_gordon": 3}}
+- {"query": "q499", "grades": {"qft.dirac": 3}}
+- {"query": "q500", "grades": {"thermo.ideal_gas": 3}}
+- {"query": "q501", "grades": {"thermo.ideal_gas": 3}}
+- {"query": "q502", "grades": {"thermo.boltzmann_entropy": 3, "statmech.microcanonical_counting": 1}}
+- {"query": "q503", "grades": {"thermo.boltzmann_entropy": 3}}
+- {"query": "q504", "grades": {"thermo.stefan_boltzmann": 3}}
+- {"query": "q505", "grades": {"thermo.stefan_boltzmann": 3}}
+- {"query": "q506", "grades": {"thermo.mayer_relation": 3}}
+- {"query": "q507", "grades": {"thermo.mayer_relation": 3}}
+- {"query": "q508", "grades": {"thermo.adiabatic_ideal_gas": 3}}
+- {"query": "q509", "grades": {"thermo.adiabatic_ideal_gas": 3}}
+- {"query": "q510", "grades": {"fluids.jurin_law": 3}}
+- {"query": "q511", "grades": {"fluids.jurin_law": 3}}
+- {"query": "q512", "grades": {"statmech.partition_function_discrete": 3, "statmech.canonical_probability": 1}}
+- {"query": "q513", "grades": {"statmech.partition_function_discrete": 3}}
+- {"query": "q514", "grades": {"statmech.canonical_probability": 3}}
+- {"query": "q515", "grades": {"statmech.canonical_probability": 3}}
+- {"query": "q516", "grades": {"statmech.free_energy": 3}}
+- {"query": "q517", "grades": {"statmech.free_energy": 3}}
+- {"query": "q518", "grades": {"statmech.internal_energy_from_z": 3}}
+- {"query": "q519", "grades": {"statmech.internal_energy_from_z": 3}}
+- {"query": "q520", "grades": {"statmech.entropy_from_z": 3}}
+- {"query": "q521", "grades": {"statmech.energy_variance_from_z": 3, "statmech.heat_capacity_from_variance": 1}}
+- {"query": "q522", "grades": {"statmech.heat_capacity_from_variance": 3, "statmech.energy_variance_from_z": 2}}
+- {"query": "q523", "grades": {"statmech.equipartition": 3}}
+- {"query": "q524", "grades": {"statmech.equipartition": 3}}
+- {"query": "q525", "grades": {"statmech.bose_einstein_occupation": 3}}
+- {"query": "q526", "grades": {"statmech.fermi_dirac_occupation": 3}}
+- {"query": "q527", "grades": {"statmech.bose_einstein_occupation": 3}}
+- {"query": "q528", "grades": {"statmech.fermi_dirac_occupation": 3}}
+- {"query": "q529", "grades": {"statmech.grand_potential": 3}}
+- {"query": "q530", "grades": {"statmech.number_fluctuation": 3}}
+- {"query": "q531", "grades": {"statmech.quantum_oscillator_partition": 3}}
+- {"query": "q532", "grades": {"statmech.classical_partition_function": 3}}
+- {"query": "q533", "grades": {"statmech.sackur_tetrode": 3}}
+- {"query": "q534", "grades": {"statmech.sackur_tetrode": 3}}
+- {"query": "q535", "grades": {"statmech.stirling_log_factorial": 3}}
+- {"query": "q536", "grades": {"statmech.stirling_log_factorial": 3}}
+- {"query": "q537", "grades": {"statmech.partition_function_continuous": 3}}
+- {"query": "q538", "grades": {"statmech.microcanonical_counting": 3}}
+- {"query": "q539", "grades": {"statmech.fluctuation_response": 3}}
+- {"query": "q540", "grades": {"statmech.adiabatic_demagnetization_cycle": 3}}
+- {"query": "q541", "grades": {"statmech.trace_cyclicity_response": 3}}
+- {"query": "q542", "grades": {"statmech.ising_energy": 3, "statmech.potts_energy": 1}}
+- {"query": "q543", "grades": {"geometry.christoffel": 3}}
+- {"query": "q544", "grades": {"geometry.geodesic": 3}}
+- {"query": "q545", "grades": {"geometry.riemann": 3, "tensor.riemann_antisymmetry": 1}}
+- {"query": "q546", "grades": {"geometry.ricci_einstein": 3}}
+- {"query": "q547", "grades": {"geometry.contracted_bianchi": 3}}
+- {"query": "q548", "grades": {"geometry.compatibility": 3}}
+- {"query": "q549", "grades": {"geometry.covariant_derivative": 3}}
+- {"query": "q550", "grades": {"geometry.sphere_curvature": 3}}
+- {"query": "q551", "grades": {"geometry.christoffel": 3}}
+- {"query": "q552", "grades": {"geometry.contracted_bianchi": 3}}
+- {"query": "q553", "grades": {"geometry.covariant_derivative": 3}}
+- {"query": "q554", "grades": {"geometry.compatibility": 3}}
+- {"query": "q555", "grades": {"geometry.geodesic": 3}}
+- {"query": "q556", "grades": {"geometry.curvature_symmetries": 3, "tensor.riemann_antisymmetry": 1, "tensor.riemann_pair_exchange": 1}}
+- {"query": "q557", "grades": {"geometry.apollonius_circle": 3}}
+- {"query": "q558", "grades": {"tensor.first_bianchi": 3, "geometry.curvature_symmetries": 2}}
+- {"query": "q559", "grades": {"tensor.riemann_antisymmetry": 3}}
+- {"query": "q560", "grades": {"tensor.riemann_pair_exchange": 3}}
+- {"query": "q561", "grades": {"tensor.riemann_trace_first_pair": 3}}
+- {"query": "q562", "grades": {"tensor.symmetric_antisymmetric": 3}}
+- {"query": "q563", "grades": {"ml.kl_gaussians": 3}}
+- {"query": "q564", "grades": {"info.mutual_information": 2, "ml.kl_gaussians": 1}}
+- {"query": "q565", "grades": {"info.mutual_information": 3}}
+- {"query": "q566", "grades": {"info.mutual_information": 3}}
+- {"query": "q567", "grades": {"ml.sigmoid_derivative": 3, "ml.sigmoid_definition": 1}}
+- {"query": "q568", "grades": {"ml.sigmoid_definition": 3}}
+- {"query": "q569", "grades": {"ml.softmax_definition": 3, "ml.softmax_cross_entropy_gradient": 2}}
+- {"query": "q570", "grades": {"ml.softmax_jacobian": 3}}
+- {"query": "q571", "grades": {"ml.softmax_cross_entropy_gradient": 3, "ml.softmax_definition": 1}}
+- {"query": "q572", "grades": {"ml.sigmoid_derivative": 3}}
+- {"query": "q573", "grades": {"ml.softmax_cross_entropy_gradient": 2}}
+- {"query": "q574", "grades": {"ml.softmax_jacobian": 3}}
+- {"query": "q575", "grades": {"ml.logistic_l2_gradient": 3, "ml.logistic_l2_gradient_component": 2}}
+- {"query": "q576", "grades": {"ml.logistic_nll_logit_gradient": 3}}
+- {"query": "q577", "grades": {"ml.gaussian_mle": 3, "ml.gaussian_score_mean": 1, "ml.gaussian_score_variance": 1}}
+- {"query": "q578", "grades": {"ml.gaussian_mle": 3}}
+- {"query": "q579", "grades": {"ml.gaussian_score_mean": 3, "ml.gaussian_mle": 1}}
+- {"query": "q580", "grades": {"ml.gaussian_score_variance": 3, "ml.gaussian_mle": 1}}
+- {"query": "q581", "grades": {"ml.gaussian_conditional_moment": 3, "ml.gaussian_information_form": 1}}
+- {"query": "q582", "grades": {"ml.gaussian_information_form": 3}}
+- {"query": "q583", "grades": {"ml.affine_gaussian": 3}}
+- {"query": "q584", "grades": {"ml.linear_gaussian_marginal": 3}}
+- {"query": "q585", "grades": {"ml.factor_analysis_marginal": 3}}
+- {"query": "q586", "grades": {"ml.exponential_family": 3}}
+- {"query": "q587", "grades": {"ml.wishart_density": 3, "ml.wishart_expected_log_det": 2, "ml.multivariate_gamma": 1}}
+- {"query": "q588", "grades": {"ml.wishart_expected_log_det": 3}}
+- {"query": "q589", "grades": {"ml.laplace_smoothing": 3}}
+- {"query": "q590", "grades": {"ml.laplace_smoothing": 3}}
+- {"query": "q591", "grades": {"ml.naive_bayes_posterior": 3}}
+- {"query": "q592", "grades": {"ml.beta_bernoulli_posterior_mean": 3, "ml.laplace_smoothing": 1}}
+- {"query": "q593", "grades": {"ml.markov_inequality": 3}}
+- {"query": "q594", "grades": {"ml.chebyshev_inequality": 3, "ml.cantelli_inequality": 1}}
+- {"query": "q595", "grades": {"ml.cantelli_inequality": 3}}
+- {"query": "q596", "grades": {"ml.markov_inequality": 3, "ml.chebyshev_inequality": 1}}
+- {"query": "q597", "grades": {"ml.chebyshev_inequality": 3}}
+- {"query": "q598", "grades": {"ml.kl_empirical_likelihood": 3}}
+- {"query": "q599", "grades": {"ml.kl_empirical_likelihood": 3}}
+- {"query": "q600", "grades": {"prob.at_least_one_rejection": 3, "prob.bonferroni_correction": 1}}
+- {"query": "q601", "grades": {"prob.bivariate_normal_density": 3}}
+- {"query": "q602", "grades": {"prob.correlation_bound": 3}}
+- {"query": "q603", "grades": {"prob.correlation_bound": 3}}
+- {"query": "q604", "grades": {"prob.cpd_free_parameters": 3}}
+- {"query": "q605", "grades": {"prob.gauss_markov_blue": 3}}
+- {"query": "q606", "grades": {"prob.gauss_markov_blue": 3}}
+- {"query": "q607", "grades": {"prob.variance_linear_combination": 3}}
+- {"query": "q608", "grades": {"prob.variance_linear_combination": 3}}
+- {"query": "q609", "grades": {"prob.two_pair_correlation_posterior": 3, "prob.two_pair_unknown_means_correlation": 2}}
+- {"query": "q610", "grades": {"prob.normal_inverse_wishart_joint_posterior": 3}}
+- {"query": "q611", "grades": {"test.student_t": 3, "test.welch_t": 1}}
+- {"query": "q612", "grades": {"test.welch_t": 3}}
+- {"query": "q613", "grades": {"test.paired_t": 3}}
+- {"query": "q614", "grades": {"test.anova": 3}}
+- {"query": "q615", "grades": {"test.mann_whitney": 3}}
+- {"query": "q616", "grades": {"test.wilcoxon": 3}}
+- {"query": "q617", "grades": {"test.kruskal_wallis": 3}}
+- {"query": "q618", "grades": {"test.friedman": 3}}
+- {"query": "q619", "grades": {"test.chi_squared": 3}}
+- {"query": "q620", "grades": {"test.fisher_exact": 3}}
+- {"query": "q621", "grades": {"test.mcnemar": 3}}
+- {"query": "q622", "grades": {"test.binomial": 3}}
+- {"query": "q623", "grades": {"test.permutation": 3}}
+- {"query": "q624", "grades": {"test.shapiro_wilk": 3}}
+- {"query": "q625", "grades": {"test.anderson_darling": 3}}
+- {"query": "q626", "grades": {"test.kolmogorov_smirnov": 3}}
+- {"query": "q627", "grades": {"test.bartlett": 3}}
+- {"query": "q628", "grades": {"test.levene": 3}}
+- {"query": "q629", "grades": {"test.f_test": 3}}
+- {"query": "q630", "grades": {"test.breusch_pagan": 3}}
+- {"query": "q631", "grades": {"test.ljung_box": 3}}
+- {"query": "q632", "grades": {"test.likelihood_ratio": 3}}
+- {"query": "q633", "grades": {"test.wald": 3}}
+- {"query": "q634", "grades": {"test.z_test": 3}}
+- {"query": "q635", "grades": {"test.pearson": 3}}
+- {"query": "q636", "grades": {"test.spearman": 3}}
+- {"query": "q637", "grades": {"test.ancova": 3}}
+- {"query": "q638", "grades": {"test.welch_t": 3, "test.student_t": 2, "test.mann_whitney": 1}}
+- {"query": "q639", "grades": {"test.shapiro_wilk": 3, "test.anderson_darling": 2, "test.kolmogorov_smirnov": 2}}
+- {"query": "q640", "grades": {"test.bartlett": 3, "test.levene": 3}}
+- {"query": "q641", "grades": {"test.wilcoxon": 3, "test.paired_t": 1}}
+- {"query": "q642", "grades": {"test.kruskal_wallis": 3, "test.anova": 1}}
+- {"query": "q643", "grades": {"test.breusch_pagan": 3}}
+- {"query": "q644", "grades": {"test.ljung_box": 3}}
+- {"query": "q645", "grades": {"test.fisher_exact": 3, "test.chi_squared": 2, "test.mcnemar": 1}}
+- {"query": "q646", "grades": {"test.chi_squared": 3, "test.fisher_exact": 2}}
+- {"query": "q647", "grades": {"test.likelihood_ratio": 3, "test.wald": 1}}
+- {"query": "q648", "grades": {"test.paired_t": 3, "test.friedman": 2, "test.wilcoxon": 2}}
+- {"query": "q649", "grades": {"test.spearman": 3, "test.pearson": 1}}
+- {"query": "q650", "grades": {"test.friedman": 3, "test.anova": 1}}
+- {"query": "q651", "grades": {"test.permutation": 3, "test.binomial": 1, "test.fisher_exact": 1}}
+- {"query": "q652", "grades": {"test.likelihood_ratio": 3}}
+- {"query": "q653", "grades": {"test.kolmogorov_smirnov": 3}}
+- {"query": "q654", "grades": {"test.mann_whitney": 3}}
+- {"query": "q655", "grades": {"prob.bonferroni_correction": 3}}
+- {"query": "q656", "grades": {"test.shapiro_wilk": 3}}
+- {"query": "q657", "grades": {"ml.chebyshev_inequality": 3}}
+- {"query": "q658", "grades": {"ml.softmax_cross_entropy_gradient": 3}}
+- {"query": "q659", "grades": {"matrix.sherman_morrison": 3}}
+- {"query": "q660", "grades": {"em.poynting_vector": 3}}
+- {"query": "q661", "grades": {"geometry.christoffel": 3}}
+- {"query": "q662", "grades": {"qm.heisenberg": 3}}
+- {"query": "q663", "grades": {"thermo.boltzmann_entropy": 3}}
+- {"query": "q664", "grades": {"method.mech.euler_lagrange": 2}}
+- {"query": "q665", "grades": {"vector.laplacian_scalar": 3}}
+- {"query": "q666", "grades": {"prob.gauss_markov_blue": 3}}
+- {"query": "q667", "grades": {"test.anova": 3}}
+- {"query": "q769", "grades": {"int.gaussian": 3}}
+- {"query": "q770", "grades": {"geometry.sphere_curvature": 3}}
+- {"query": "q771", "grades": {"series.basel": 3}}
+- {"query": "q772", "grades": {"trig.product_to_sum": 3}}
+- {"query": "q773", "grades": {"trig.triple_sin": 3}}
+- {"query": "q774", "grades": {"prob.union_bound": 3}}
+- {"query": "q775", "grades": {"prob.bonferroni_correction": 3, "prob.at_least_one_rejection": 2}}
+- {"query": "q776", "grades": {"prob.variance_linear_combination": 3}}
+- {"query": "q777", "grades": {"em.poynting_vector": 3, "thermo.stefan_boltzmann": 1}}
+- {"query": "q778", "grades": {"thermo.stefan_boltzmann": 3}}
+- {"query": "q779", "grades": {"mech.pendulum_period": 3, "mech.pendulum_period_exact": 2}}
+- {"query": "q780", "grades": {"mech.oscillator_frequency": 3}}
+- {"query": "q781", "grades": {"prob.gauss_markov_blue": 3}}
+- {"query": "q782", "grades": {"test.bartlett": 3, "test.levene": 3}}
+- {"query": "q783", "grades": {"test.chi_squared": 3, "test.fisher_exact": 2}}
+- {"query": "q784", "grades": {"test.chi_squared": 3}}
+- {"query": "q785", "grades": {"ml.ridge_closed_form": 3}}
+- {"query": "q786", "grades": {"ml.sigmoid_definition": 3, "ml.softmax_definition": 1}}
+- {"query": "q787", "grades": {"ml.softmax_definition": 3}}
+- {"query": "q788", "grades": {"prob.cpd_free_parameters": 3}}
+- {"query": "q789", "grades": {"rel.mass_energy": 3}}
+- {"query": "q790", "grades": {"qm.de_broglie": 3}}
+- {"query": "q791", "grades": {"qm.heisenberg": 3}}
+- {"query": "q792", "grades": {"em.maxwell.ampere": 3, "em.maxwell.ampere_vacuum": 2}}
+- {"query": "q793", "grades": {"em.maxwell.faraday": 3}}
+- {"query": "q794", "grades": {"em.gauge.transformation": 3}}
+- {"query": "q795", "grades": {"em.induction.rotating_rod_emf": 3}}
+- {"query": "q796", "grades": {"method.mech.euler_lagrange": 3}}
+- {"query": "q797", "grades": {"method.mech.energy_function": 3, "method.mech.noether": 2}}
+- {"query": "q798", "grades": {"method.mech.cyclic_coordinate": 3}}
+- {"query": "q799", "grades": {"method.poly.abel_ruffini": 3}}
+- {"query": "q800", "grades": {"method.poly.newton": 3}}
+- {"query": "q801", "grades": {"matrix.sherman_morrison": 3, "matrix.woodbury": 2}}
+- {"query": "q802", "grades": {"ml.factor_analysis_marginal": 3}}
+- {"query": "q803", "grades": {"ml.kl_gaussians": 3}}
+- {"query": "q804", "grades": {"ml.laplace_smoothing": 3, "ml.naive_bayes_posterior": 1}}
+- {"query": "q805", "grades": {"statmech.microcanonical_counting": 3}}
+- {"query": "q806", "grades": {"statmech.bose_einstein_occupation": 3, "statmech.fermi_dirac_occupation": 3}}
+- {"query": "q807", "grades": {"statmech.equipartition": 3}}
+- {"query": "q808", "grades": {"statmech.energy_variance_from_z": 3, "statmech.heat_capacity_from_variance": 1}}
+- {"query": "q809", "grades": {"thermo.adiabatic_ideal_gas": 3}}
+- {"query": "q810", "grades": {"thermo.mayer_relation": 3}}
+- {"query": "q811", "grades": {"fluids.jurin_law": 3}}
+- {"query": "q812", "grades": {"distributions.heaviside_derivative": 3}}
+- {"query": "q813", "grades": {"distributions.delta_sifting": 3, "distributions.delta_scaling": 1}}
+- {"query": "q814", "grades": {"geometry.apollonius_circle": 3}}
+- {"query": "q815", "grades": {"mech.descent_time_functional": 3, "mech.cycloid_arc_length": 2}}
+- {"query": "q816", "grades": {"method.matrix.liouville": 3}}
+- {"query": "q817", "grades": {"method.phys.dimensional_homogeneity": 3}}
+- {"query": "q818", "grades": {"method.phys.buckingham_pi": 3}}

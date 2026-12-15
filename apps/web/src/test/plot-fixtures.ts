@@ -134,3 +134,100 @@ export const windowMissing: PlotResult = {
   curves: [],
   duration_ms: 1,
 };
+
+/** Contours of S = [[2, 1], [1, 2]] at p = 1/2 and 9/10 on a 5 x 5 grid (the shape is what the tests read). */
+function ellipse(c: number): [number, number][] {
+  const a = Math.sqrt(3 * c);
+  const b = Math.sqrt(c);
+  const pts: [number, number][] = [];
+  for (let k = 0; k < 16; k++) {
+    const t = (2 * Math.PI * k) / 16;
+    const u = a * Math.cos(t);
+    const v = b * Math.sin(t);
+    pts.push([(u + v) / Math.SQRT2, (u - v) / Math.SQRT2]);
+  }
+  pts.push(pts[0] as [number, number]);
+  return pts;
+}
+
+const contour = (text: string, p: number) => {
+  const c = -2 * Math.log(1 - p);
+  return {
+    probability: p,
+    probability_text: text,
+    c,
+    level: (1 - p) / (2 * Math.PI * Math.sqrt(3)),
+    polyline: ellipse(c),
+    axes: [
+      {
+        direction: [Math.SQRT1_2, Math.SQRT1_2] as [number, number],
+        half_length: Math.sqrt(3 * c),
+      },
+      { direction: [Math.SQRT1_2, -Math.SQRT1_2] as [number, number], half_length: Math.sqrt(c) },
+    ],
+  };
+};
+
+const axisValues = [-4, -2, 0, 2, 4];
+
+export const contourResult: PlotResult = {
+  status: "ok",
+  reason: null,
+  message: "",
+  curves: [],
+  contours: [contour("0.5", 0.5), contour("0.9", 0.9)],
+  contour_view: {
+    mean: [0, 0],
+    covariance: [
+      [2, 1],
+      [1, 2],
+    ],
+    mean_text: ["0", "0"],
+    covariance_text: [
+      ["2", "1"],
+      ["1", "2"],
+    ],
+    x_lower: -4,
+    x_upper: 4,
+    y_lower: -4,
+    y_upper: 4,
+    window_chosen_by_engine: true,
+    grid: {
+      x: axisValues,
+      y: axisValues,
+      values: axisValues.map((y) =>
+        axisValues.map(
+          (x) => Math.exp(-(x * x - x * y + y * y) / 3) / (2 * Math.PI * Math.sqrt(3)),
+        ),
+      ),
+      max_value: 1 / (2 * Math.PI * Math.sqrt(3)),
+    },
+    checks: [
+      {
+        kind: "vertices",
+        method: "Q at every vertex",
+        passed: true,
+        worst: 1e-15,
+        tolerance: 1e-9,
+        note: "",
+      },
+      {
+        kind: "enclosed_probability",
+        method: "quadrature",
+        passed: true,
+        worst: 1e-10,
+        tolerance: 1e-7,
+        note: "",
+      },
+      {
+        kind: "grid",
+        method: "SciPy density",
+        passed: true,
+        worst: 1e-16,
+        tolerance: 1e-9,
+        note: "",
+      },
+    ],
+  },
+  duration_ms: 5,
+};
