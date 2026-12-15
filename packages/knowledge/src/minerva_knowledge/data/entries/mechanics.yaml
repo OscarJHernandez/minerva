@@ -5,7 +5,7 @@
   section: dynamics
   verification: dimensional
   statement_latex: 'F = m\,a'
-  validity: "Constant mass, non-relativistic speeds; magnitude form."
+  validity: "Constant mass, non-relativistic speeds. Magnitude form."
   check: {kind: equation, lhs: "F", rhs: "m*a", units: {F: "kg*m/s**2", m: "kg", a: "m/s**2"}}
   symbols:
     - {name: F, meaning: net force, unit: "kg*m/s**2"}
@@ -13,6 +13,7 @@
     - {name: a, meaning: acceleration, unit: "m/s**2"}
   reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§1.4 (Newton's first and second laws)"}
   keywords: [newton, force, mass, acceleration]
+  notes: "F is the net force, m the mass and a the acceleration."
 - id: mech.kinetic_energy
   title: Kinetic energy
   kind: equation
@@ -28,6 +29,7 @@
     - {name: v, meaning: speed, unit: "m/s"}
   reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§4.1 (kinetic energy and work)"}
   keywords: [kinetic energy, mass, speed]
+  notes: "T is the kinetic energy of a body of mass m and speed v."
 - id: mech.gravitation
   title: Newtonian gravitation
   kind: equation
@@ -35,7 +37,7 @@
   section: dynamics
   verification: dimensional
   statement_latex: 'F = \frac{G\,m_1 m_2}{r^2}'
-  validity: "Point masses (or spherically symmetric bodies); weak fields."
+  validity: "Point masses or spherically symmetric bodies. Weak fields."
   check:
     kind: equation
     lhs: "F"
@@ -49,6 +51,7 @@
     - {name: r, meaning: separation, unit: m}
   reference: {source: "Newton, Philosophiae Naturalis Principia Mathematica (1687)", locator: "Book III, Proposition VII"}
   keywords: [gravity, newton, inverse square]
+  notes: "F is the attractive force between masses m₁ and m₂ a distance r apart, and G is the gravitational constant."
 - id: mech.pendulum_period
   title: Small-angle pendulum period
   kind: equation
@@ -56,7 +59,7 @@
   section: dynamics
   verification: dimensional
   statement_latex: 'T = 2\pi\sqrt{\frac{L}{g}}'
-  validity: "Small oscillation amplitude, point-mass pendulum."
+  validity: "Point-mass pendulum with small oscillation amplitude."
   check: {kind: equation, lhs: "T", rhs: "2*pi*sqrt(L/g)", units: {T: s, L: m, g: "m/s**2"}}
   symbols:
     - {name: T, meaning: period, unit: s}
@@ -64,6 +67,7 @@
     - {name: g, meaning: gravitational acceleration, unit: "m/s**2"}
   reference: {source: "DLMF", locator: "§22.19(i)", url: "https://dlmf.nist.gov/22.19"}
   keywords: [pendulum, period, oscillation]
+  notes: "T is the period, L the pendulum length and g the gravitational acceleration."
 - id: mech.oscillator_frequency
   title: Harmonic oscillator angular frequency
   kind: equation
@@ -78,3 +82,5 @@
     - {name: m, meaning: mass, unit: kg}
   reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§5.2 (simple harmonic motion)"}
   keywords: [harmonic oscillator, spring, frequency]
+  validity: "Mass m on a spring of stiffness k."
+  notes: "ω is the angular frequency."

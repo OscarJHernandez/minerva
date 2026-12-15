@@ -12,6 +12,7 @@
     tensors: {S: {rank: 2, symmetry: symmetric}, A: {rank: 2, symmetry: antisymmetric}}
     expected: "0"
   keywords: [tensor, symmetric, antisymmetric, contraction, trace]
+  validity: "S_ab is symmetric and A^ab antisymmetric, so the full contraction cancels in pairs."
 - id: tensor.riemann_antisymmetry
   title: Riemann tensor antisymmetry in the first pair
   kind: symmetry
@@ -26,6 +27,7 @@
     expected: "0"
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, antisymmetry, tensor]
+  validity: "R_abcd is the Riemann curvature tensor of the Levi-Civita connection."
 - id: tensor.riemann_pair_exchange
   title: Riemann tensor pair exchange symmetry
   kind: symmetry
@@ -40,6 +42,7 @@
     expected: "0"
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, pair exchange, tensor]
+  validity: "R_abcd is the Riemann curvature tensor of the Levi-Civita connection."
 - id: tensor.riemann_trace_first_pair
   title: Trace over the first pair of Riemann indices vanishes
   kind: symmetry
@@ -54,14 +57,15 @@
     expected: "0"
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, trace, contraction, tensor]
+  validity: "R^a_{abc} is the Riemann curvature tensor of the Levi-Civita connection, traced over its first pair. The trace vanishes because R_abcd is antisymmetric in a and b."
 - id: tensor.first_bianchi
   title: First Bianchi identity
   kind: theorem
   chapter: math.tensors
   section: riemann
   verification: stated
-  statement_latex: 'R_{a[bcd]} = 0 \;\Longleftrightarrow\; R_{abcd} + R_{acdb} + R_{adbc} = 0'
+  statement_latex: 'R_{a[bcd]} = 0\ \Longleftrightarrow\ R_{abcd} + R_{acdb} + R_{adbc} = 0'
   validity: "Torsion-free connection."
-  notes: "Multi-term identity. The bracket denotes antisymmetrisation over the enclosed indices b, c, d, which gives the cyclic sum on the right."
+  notes: "A multi-term identity. The bracket denotes antisymmetrisation over the enclosed indices b, c, d, which gives the cyclic sum on the right."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [bianchi, riemann, cyclic identity, curvature]

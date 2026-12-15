@@ -7,30 +7,33 @@
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: '\dot q_i = \frac{\partial H}{\partial p_i}, \qquad \dot p_i = -\frac{\partial H}{\partial q_i}, \qquad \frac{dH}{dt} = \frac{\partial H}{\partial t}'
-  validity: "Holonomic system with canonical coordinates q_i and momenta p_i = dL/d(qdot_i); H(q, p, t) = sum p_i qdot_i - L."
+  statement_latex: '\dot{q}_i = \frac{\partial H}{\partial p_i},\qquad \dot{p}_i = -\frac{\partial H}{\partial q_i},\qquad \frac{\mathrm{d}H}{\mathrm{d}t} = \frac{\partial H}{\partial t}'
+  validity: "Holonomic system with canonical coordinates q_i and momenta p_i = ∂L/∂q̇_i."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§8.1"}
   keywords: [hamilton's equations, hamiltonian, canonical equations, phase space, legendre transform, p dot, q dot]
+  notes: "The Hamiltonian is H(q, p, t) = Σ p_i q̇_i − L."
 - id: mech.hamilton.legendre
   title: Legendre transform from the Lagrangian to the Hamiltonian
   kind: equation
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: 'p_i = \frac{\partial L}{\partial \dot q_i}, \qquad H(q, p, t) = \sum_i p_i \dot q_i - L, \qquad \det\frac{\partial^2 L}{\partial \dot q_i \partial \dot q_j} \neq 0'
-  validity: "The velocities must be solvable for the momenta (nonsingular Hessian); a singular Lagrangian needs constrained Hamiltonian methods."
+  statement_latex: 'p_i = \frac{\partial L}{\partial\dot{q}_i},\qquad H(q,p,t) = \sum_i p_i\dot{q}_i - L,\qquad \det\frac{\partial^{2}L}{\partial\dot{q}_i\,\partial\dot{q}_j} \neq 0'
+  validity: "The velocities must be solvable for the momenta, which needs a nonsingular Hessian of L."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§8.1"}
   keywords: [legendre transform, hamiltonian from lagrangian, canonical momentum, singular lagrangian, hessian, p qdot minus L]
+  notes: "A singular Lagrangian needs constrained Hamiltonian methods."
 - id: mech.poisson.definition
   title: Poisson bracket
   kind: equation
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: '\{F, G\} = \sum_i \left(\frac{\partial F}{\partial q_i}\frac{\partial G}{\partial p_i} - \frac{\partial F}{\partial p_i}\frac{\partial G}{\partial q_i}\right), \qquad \frac{dF}{dt} = \{F, H\} + \frac{\partial F}{\partial t}'
-  validity: "Convention with {q, p} = 1; some texts use the opposite sign. A quantity F with no explicit time dependence is conserved when {F, H} = 0."
+  statement_latex: '\{F, G\} = \sum_i\left(\frac{\partial F}{\partial q_i}\frac{\partial G}{\partial p_i} - \frac{\partial F}{\partial p_i}\frac{\partial G}{\partial q_i}\right),\qquad \frac{\mathrm{d}F}{\mathrm{d}t} = \{F, H\} + \frac{\partial F}{\partial t}'
+  validity: "Convention {q, p} = 1. Some texts use the opposite sign."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.5"}
   keywords: [poisson bracket, conserved quantity, time evolution, bracket with the hamiltonian, constant of motion]
+  notes: "A quantity F with no explicit time dependence is conserved when {F, H} = 0."
 - id: mech.poisson.fundamental
   title: Fundamental Poisson brackets
   kind: theorem
@@ -47,39 +50,42 @@
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: '\{Q_i, Q_j\} = 0, \quad \{P_i, P_j\} = 0, \quad \{Q_i, P_j\} = \delta_{ij}, \qquad\text{equivalently}\quad M^{T} J M = J, \quad J = \begin{pmatrix} 0 & I \\ -I & 0 \end{pmatrix}'
-  validity: "Restricted transformation (Q, P)(q, p) with M its Jacobian; a map that scales the symplectic form by a constant c is canonical only up to a rescaling of the Hamiltonian."
+  statement_latex: '\{Q_i, Q_j\} = 0,\quad \{P_i, P_j\} = 0,\quad \{Q_i, P_j\} = \delta_{ij},\qquad\text{equivalently}\quad M^{T}JM = J,\quad J = \begin{pmatrix}0 & I\\ -I & 0\end{pmatrix}'
+  validity: "Transformation (Q, P)(q, p) not depending on time explicitly, with M its Jacobian matrix."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.4 (symplectic approach) and §9.5 (Poisson bracket conditions)"}
   keywords: [canonical transformation, symplectic condition, symplectic matrix, new coordinates, Q P, is this map canonical]
+  notes: "A map that scales the symplectic form by a constant c is canonical only up to a rescaling of the Hamiltonian."
 - id: mech.canonical.generating
   title: Generating functions F1 and F2 of a canonical transformation
   kind: theorem
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: 'F_1(q, Q, t):\ p_i = \frac{\partial F_1}{\partial q_i},\ P_i = -\frac{\partial F_1}{\partial Q_i}; \qquad F_2(q, P, t):\ p_i = \frac{\partial F_2}{\partial q_i},\ Q_i = \frac{\partial F_2}{\partial P_i}; \qquad K = H + \frac{\partial F}{\partial t}'
-  validity: "The relations must be solvable for the new variables in terms of the old ones; with F2 = q P the transformation is the identity."
+  statement_latex: 'F_1(q,Q,t):\ p_i = \frac{\partial F_1}{\partial q_i},\ P_i = -\frac{\partial F_1}{\partial Q_i};\qquad F_2(q,P,t):\ p_i = \frac{\partial F_2}{\partial q_i},\ Q_i = \frac{\partial F_2}{\partial P_i};\qquad K = H + \frac{\partial F}{\partial t}'
+  validity: "The relations must be solvable for the new variables in terms of the old ones."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.1"}
   keywords: [generating function, type 1 generating function, type 2 generating function, F1, F2, new hamiltonian K, canonical transformation]
+  notes: "K is the new Hamiltonian. F₂ = qP gives the identity transformation."
 - id: mech.action_angle.definition
   title: Action variable and frequency for one degree of freedom
   kind: equation
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: 'J(E) = \frac{1}{2\pi}\oint p\,dq, \qquad \omega = \frac{dE}{dJ}, \qquad T = \frac{2\pi}{\omega}'
-  validity: "Time-independent H with a closed orbit (libration, or rotation of an angle coordinate of period 2 pi); Goldstein writes the action without the 1/(2 pi) factor, so J differs by a constant."
+  statement_latex: 'J(E) = \frac{1}{2\pi}\oint p\,\mathrm{d}q,\qquad \omega = \frac{\mathrm{d}E}{\mathrm{d}J},\qquad T = \frac{2\pi}{\omega}'
+  validity: "Time-independent H with a closed orbit: a libration, or a rotation of an angle coordinate of period 2π."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§10.6"}
   keywords: [action variable, action-angle, frequency, period, libration, rotation, adiabatic invariant, J of E]
+  notes: "Goldstein writes the action without the factor 1/(2π), so his J differs by that constant."
 - id: mech.action_angle.oscillator
   title: Action variable of the harmonic oscillator
   kind: equation
   chapter: physics.mechanics
   section: hamiltonian
   verification: dimensional
-  statement_latex: 'J = \frac{E}{\omega}, \qquad H = \frac{p^2}{2m} + \frac{m\omega^2 x^2}{2}'
-  validity: "Harmonic oscillator, E the energy and omega = sqrt(k/m) its angular frequency; J has the units of an action."
-  notes: "Only the units are checked: energy over frequency is an action."
+  statement_latex: 'J = \frac{E}{\omega},\qquad H = \frac{p^{2}}{2m} + \frac{m\omega^{2}x^{2}}{2}'
+  validity: "Harmonic oscillator with energy E and angular frequency ω = √(k/m)."
+  notes: "J has the units of an action."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§10.6"}
   check: {kind: equation, lhs: "J", rhs: "En/omega", units: {J: "kg*m**2/s", En: "kg*m**2/s**2", omega: "1/s"}}
   symbols:
@@ -93,7 +99,8 @@
   chapter: physics.mechanics
   section: hamiltonian
   verification: stated
-  statement_latex: '\frac{d\rho}{dt} = \frac{\partial \rho}{\partial t} + \{\rho, H\} = 0'
-  validity: "Hamiltonian flow: the phase-space density is constant along trajectories and phase-space volume is preserved."
+  statement_latex: '\frac{\mathrm{d}\rho}{\mathrm{d}t} = \frac{\partial\rho}{\partial t} + \{\rho, H\} = 0'
+  validity: "Hamiltonian flow."
   reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§9.9"}
   keywords: [liouville theorem, phase space volume, phase space density, incompressible flow, hamiltonian flow]
+  notes: "The phase-space density ρ is constant along trajectories, and phase-space volume is preserved."
