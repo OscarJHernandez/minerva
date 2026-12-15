@@ -1,0 +1,52 @@
+# Perturbation theory. The formulas are stated literature records, never applied: the `quantum_perturbation` tool
+# checks the same results by exact diagonalisation or numerical integration when it computes with them (docs/quantum.md).
+- id: qm.pert.nondegenerate_first_order
+  title: First order energy and state correction, nondegenerate perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'E_n^{(1)} = \langle n|V|n\rangle, \qquad |n^{(1)}\rangle = \sum_{m\neq n} \frac{\langle m|V|n\rangle}{E_n^{(0)}-E_m^{(0)}}\,|m\rangle'
+  validity: "H = H0 + lambda V with H0 |n> = E_n |n>, the level n nondegenerate, intermediate normalisation <n|n^(1)> = 0; a formal series in lambda."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.1"}
+  keywords: [perturbation theory, first order correction, rayleigh schrodinger, energy shift, expectation value of the perturbation, nondegenerate]
+- id: qm.pert.nondegenerate_second_order
+  title: Second order energy, nondegenerate perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'E_n^{(2)} = \sum_{m\neq n} \frac{|\langle m|V|n\rangle|^{2}}{E_n^{(0)}-E_m^{(0)}}'
+  validity: "Nondegenerate level n; the sum runs over all other levels, so the ground state always moves down at second order. A formal series in lambda."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.1"}
+  keywords: [perturbation theory, second order energy, second-order correction, level repulsion, sum over states, anharmonic, stark]
+- id: qm.pert.degenerate
+  title: Degenerate perturbation theory, first order splitting
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: '\det\big(\langle i|V|j\rangle - E^{(1)}\,\delta_{ij}\big)_{i,j\in D} = 0'
+  validity: "D is the degenerate subspace of H0. The first order shifts are the eigenvalues of V restricted to D, and the good states are its eigenvectors. Needed whenever V connects degenerate states, as in the linear Stark and Zeeman effects."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.2"}
+  keywords: [degenerate perturbation theory, splitting, good basis, secular equation, stark effect, zeeman effect, degenerate level]
+- id: qm.pert.time_dependent_amplitude
+  title: First order amplitude of time-dependent perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'c_f^{(1)}(t) = \frac{1}{i\hbar}\int_0^{t} \langle f|V(t^{\prime})|i\rangle\, \mathrm{e}^{i\omega_{fi}t^{\prime}}\,dt^{\prime}, \qquad \omega_{fi} = \frac{E_f-E_i}{\hbar}, \qquad P_{i\to f} = |c_f^{(1)}|^{2}'
+  validity: "System in the eigenstate |i> of H0 at t = 0, f different from i, perturbation switched on at t = 0; valid while |c_f| is small."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.6"}
+  keywords: [time-dependent perturbation theory, transition probability, transition amplitude, first order amplitude, interaction picture, two-level, rabi]
+- id: qm.pert.fermi_golden_rule
+  title: Fermi's golden rule
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: '\Gamma_{i\to f} = \frac{2\pi}{\hbar}\,|\langle f|V|i\rangle|^{2}\,\rho(E_f)'
+  validity: "Constant perturbation (or harmonic, with the final energy equal to the initial energy plus or minus the photon energy) coupling to a continuum with density of final states rho; long times, so the transition probability grows linearly in t."
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.7"}
+  keywords: [fermi golden rule, transition rate, density of states, decay rate, continuum, time-dependent perturbation theory]

@@ -1577,6 +1577,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.hamiltonian import HamiltonianInput
     from minerva_engine.hypothesis.common import HypothesisInput
     from minerva_engine.quantum.operators import QuantumOperatorsInput
+    from minerva_engine.quantum.perturbation import QuantumPerturbationInput
     from minerva_engine.spacetime import SpacetimeInput
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
@@ -1591,6 +1592,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     elif spec["op"] == "spacetime_kinematics":
         report = engine.spacetime_kinematics(SpacetimeInput(**request))
     elif spec["op"] == "hamiltonian_mechanics":
+    elif spec["op"] == "quantum_perturbation":
+        report = engine.quantum_perturbation(QuantumPerturbationInput(**request))
         report = engine.hamiltonian_mechanics(HamiltonianInput(**request))
     elif spec["op"] == "quantum_operators":
         report = engine.quantum_operators(QuantumOperatorsInput(**request))
@@ -3001,6 +3004,7 @@ RUNNERS = {
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,
+    "quantum_perturbation": run_field_tool,
     "markov_chain": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,

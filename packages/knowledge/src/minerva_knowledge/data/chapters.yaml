@@ -182,6 +182,7 @@
   title: Quantum mechanics
   sections:
     - {id: basics, title: Fundamental relations}
+    - {id: perturbation, title: Perturbation theory}
 - id: physics.relativity
   book: physics
   title: Special and general relativity

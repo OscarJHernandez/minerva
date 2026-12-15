@@ -84,6 +84,7 @@ from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.quantum.operators import QuantumOperatorsInput
+from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stats.markov import MarkovInput
@@ -827,6 +828,19 @@ def four_vectors(
     """Boosts, Wigner-Thomas rotation, invariants, Mandelstam variables, decays and thresholds, each checked."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("four_vectors", engine.four_vectors(body), user)
+
+
+@router.post("/quantum-perturbation", response_model=FieldToolReport)
+def quantum_perturbation(
+    body: QuantumPerturbationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked against the full problem."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("quantum_perturbation", engine.quantum_perturbation(body), user)
 
 
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)

@@ -68,6 +68,7 @@ EXEMPT: dict[str, str] = {
     "linear_gaussian": "nested grids of exact numbers, read as integers, decimals or fractions and refused as parse_error for a damaged entry (test_linear_gaussian.py)",
     "random_variable_transform": "densities and transforms are text-syntax entries with numeric constants; damaged ones are refused by the engine (test_random_variable_transform.py)",
     "markov_chain": "state names and a grid of exact numbers or declared-parameter formulas read by the engine's own reader, refused with a typed status when damaged (test_markov.py); no formula string for the corruption suite",
+    "quantum_perturbation": "plain-text entries of its own closed grammar and declared scalars; wrong twins and refusals are in test_quantum_perturbation.py, and it has no LaTeX formula field for the corruption suite",
     "hamiltonian_mechanics": "five actions over user-named coordinates, momenta and formulas with no benchmark reference call yet; damaged input is refused with a typed parse_error or checked against its own finite-difference route (test_hamiltonian.py)",
     "convert_units": "unit texts of a closed table and exact decimal numbers; refusals and wrong twins are in test_unit_conversion.py, and it has no LaTeX formula field for the corruption suite",
     "check_formula": "composes check_units and the verified limit tool, whose inputs the corruption suite already covers; its own refusals and wrong twins are in test_formula_check.py",
