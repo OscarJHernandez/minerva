@@ -7,6 +7,7 @@ import type {
   GaloisRadicals,
   GaloisReport,
 } from "@/lib/chat-types";
+import { lagrangeLatex } from "@/lib/galois-text";
 import { StatusPill } from "../result-panel";
 
 /** Above this order the card lists generators, not every element. */
@@ -145,6 +146,7 @@ const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
 
 /** Factoring modulo primes against the cycle shapes of the group (Dedekind, Chebotarev). */
 function FrobeniusView({ f }: { f: GaloisFrobenius }) {
+  const morePrimes = globalThis.Math.max(0, f.primes_used - f.first_primes.length);
   return (
     <div className="mt-4" data-view="frobenius">
       <h4 className="text-xs font-medium text-muted">
@@ -176,18 +178,34 @@ function FrobeniusView({ f }: { f: GaloisFrobenius }) {
       </div>
       <p className="mt-2 text-xs text-muted">
         Largest gap between observed and group share: {pct(f.max_deviation)} (a measurement, not a
-        bound). Primes skipped because they divide the discriminant or the leading coefficient:{" "}
-        {f.ramified.length > 0 ? f.ramified.join(", ") : "none"}.
+        bound).
       </p>
       {f.first_primes.length > 0 && (
-        <ul className="mt-2 font-mono text-xs">
-          {f.first_primes.map((p) => (
-            <li key={p.prime} className="whitespace-normal">
-              p = {p.prime}: {p.factorization}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-2" data-part="first-primes">
+          <p className="text-xs text-muted">
+            Cycle shape of the factorisation modulo each prime (degrees of the factors):
+          </p>
+          <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-xs">
+            {f.first_primes.map((p) => (
+              <li key={p.prime} className="whitespace-nowrap">
+                p={p.prime}: {p.degrees.join("+")}
+              </li>
+            ))}
+          </ul>
+          {morePrimes > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              … and {morePrimes} more {morePrimes === 1 ? "prime" : "primes"}, counted in the table
+              above
+              {f.shapes_outside_group.length === 0 ? "; every shape is one the group has" : ""}.
+            </p>
+          )}
+        </div>
       )}
+      <p className="mt-2 text-xs text-muted">
+        {f.ramified.length > 0
+          ? `Skipped, because they divide the discriminant or the leading coefficient: ${f.ramified.join(", ")}.`
+          : "No prime was skipped for dividing the discriminant or the leading coefficient."}
+      </p>
     </div>
   );
 }
@@ -207,8 +225,20 @@ function RadicalsView({ r }: { r: GaloisRadicals }) {
               <Math latex={t.group_after.name_latex} />, degree {t.field_degree_before} →{" "}
               {t.field_degree_after}
               {t.lagrange.length > 0 && (
-                <span className="block break-words font-mono text-xs text-muted">
-                  {t.lagrange.map((l) => `ℓ${l.k}^${t.prime} = ${l.power}`).join("; ")}
+                <span className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
+                  {t.lagrange.map((l) => {
+                    const latex = lagrangeLatex(l.k, t.prime, l.power);
+                    return latex ? (
+                      <span key={l.k} className="whitespace-nowrap" data-lagrange={l.k}>
+                        <Plain latex={latex} />
+                      </span>
+                    ) : (
+                      <span
+                        key={l.k}
+                        className="break-words font-mono"
+                      >{`ℓ${l.k}^${t.prime} = ${l.power}`}</span>
+                    );
+                  })}
                 </span>
               )}
             </li>
