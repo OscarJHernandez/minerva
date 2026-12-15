@@ -74,6 +74,7 @@ from .pi_groups import (
 )
 from .plot.models import PlotInput, PlotResult
 from .point_evidence import PointEvidence
+from .qft.dirac_algebra import DiracAlgebraInput
 from .quantum.operators import QuantumOperatorsInput
 from .quantum.perturbation import QuantumPerturbationInput
 from .quantum.wkb import WkbInput
@@ -593,6 +594,10 @@ class Engine:
     def wkb(self, request: WkbInput) -> FieldToolReport:
         """WKB quantization, tunneling exponent and wavefunction in one dimension, checked."""
         return self._field_report("wkb", request)
+
+    def dirac_algebra(self, request: DiracAlgebraInput) -> FieldToolReport:
+        """Gamma-matrix algebra, spinors, tree-level |M|^2 and one-loop integrals, each checked by a second route."""
+        return self._field_report("dirac_algebra", request)
 
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""

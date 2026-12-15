@@ -5785,6 +5785,7 @@ MATRIX_SAFE: dict[str, str] = {
     "four_vectors": "components are exact numbers or declared mass symbols of the tool's own grammar; no conversation matrix is read",
     "check_formula": "the formula is a scalar relation whose symbols the call gives units to; a declared matrix would be refused by its dimensional check",
     "quantum_operators": "operators are atoms of the tool's own closed notation (a conversation's matrix named x or a is not read as one) and scalars are declared by the call as positive symbols; nothing is sampled as a commuting number",
+    "dirac_algebra": "gamma-matrix words, momenta and scalars are atoms of the tool's own closed notation (a conversation's matrix names are not read) and every convention is typed by the user; nothing is sampled as a commuting symbol",
     "wkb": "a scalar potential in one coordinate with declared positive parameters; a declared matrix name is refused by the strict reader and nothing is sampled as a commuting matrix",
     "lda_collapsed": "finite token ID rows and rational concentration vectors are typed counts and priors, without scalar expressions or matrix algebra",
     "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",

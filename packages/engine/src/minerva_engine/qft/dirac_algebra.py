@@ -87,7 +87,8 @@ class DiracAlgebraInput(BaseModel):
     )
     process: Literal["ee_to_mumu", "compton", "emu_to_emu", "ee_to_gammagamma"] | None = None
     electron_mass: Text | None = Field(
-        default=None, description="a declared scalar name, or 0; required for the tree-level actions"
+        default=None,
+        description="a declared scalar name, or 0; required for the tree-level actions",
     )
     muon_mass: Text | None = Field(
         default=None, description="ee_to_mumu, emu_to_emu: a declared scalar name, or 0"
@@ -121,7 +122,9 @@ def _scalars(names: list[str]) -> dict[str, sp.Symbol]:
     for n in names:
         if n in ("d", "i", "I"):
             raise refuse_q(
-                "reserved_scalar_name", f"'{n}' is reserved (dimension or imaginary unit)", Status.PARSE_ERROR
+                "reserved_scalar_name",
+                f"'{n}' is reserved (dimension or imaginary unit)",
+                Status.PARSE_ERROR,
             )
         out[n] = sp.Symbol(n, positive=True)
     return out
@@ -133,7 +136,9 @@ def _momenta(args: DiracAlgebraInput) -> list[str]:
         c = canon_momentum(m)
         if c in GREEK or c.startswith("_"):
             raise refuse_q(
-                "momentum_name_is_index", f"'{m}' is a Lorentz index name, choose another", Status.PARSE_ERROR
+                "momentum_name_is_index",
+                f"'{m}' is a Lorentz index name, choose another",
+                Status.PARSE_ERROR,
             )
         out.append(c)
     return out
@@ -187,7 +192,8 @@ def _conv_rows(conv: Convention, dim: str | None = None) -> list[str]:
 
 def _numeric_check(res: numeric.CheckResult, what: str) -> FieldToolCheck:
     return FieldToolCheck(
-        name=f"{what}: {res.detail}" + (f" (worst relative difference {res.worst:.1e})" if res.passed else ""),
+        name=f"{what}: {res.detail}"
+        + (f" (worst relative difference {res.worst:.1e})" if res.passed else ""),
         passed=res.passed,
     )
 
@@ -200,7 +206,9 @@ def _scalar_symbols(args: DiracAlgebraInput) -> tuple[dict[str, sp.Symbol], list
     return sc, list(sc.values())
 
 
-def _read(args: DiracAlgebraInput) -> tuple[dict[tuple[tuple[str, ...], ...], sp.Expr], bool, list[str], dict[str, sp.Symbol]]:
+def _read(
+    args: DiracAlgebraInput,
+) -> tuple[dict[tuple[tuple[str, ...], ...], sp.Expr], bool, list[str], dict[str, sp.Symbol]]:
     _need(args, "expression")
     sc, _ = _scalar_symbols(args)
     moms = _momenta(args)
@@ -220,7 +228,10 @@ def _trace(args: DiracAlgebraInput) -> Outcome:
     result = algebra.trace_poly(poly, conv, d, four)
     out = Outcome(exact=False)
     out.rows.append(
-        _row("Trace", rf"\mathrm{{tr}}\left[{render.lt_wpoly(poly)}\right] = {render.lt_tpoly(result)}")
+        _row(
+            "Trace",
+            rf"\mathrm{{tr}}\left[{render.lt_wpoly(poly)}\right] = {render.lt_tpoly(result)}",
+        )
     )
     # route 1 (exact, second ordering): the trace of the reversed words, recursed from the other end
     if not has5:
@@ -305,7 +316,8 @@ def _contract(args: DiracAlgebraInput) -> Outcome:
         _numeric_check(
             res,
             "numerical: both sides as explicit matrices (Dirac and Weyl representations"
-            + ("" if four else "; dimensions 2, 6, 8 with Jordan-Wigner matrices") + "), summed indices written out",
+            + ("" if four else "; dimensions 2, 6, 8 with Jordan-Wigner matrices")
+            + "), summed indices written out",
         )
     )
     out.conditions += _conv_rows(conv, dim)
@@ -372,7 +384,8 @@ def _loop(name: str) -> Any:
     def run(args: DiracAlgebraInput) -> Outcome:
         from . import loops
 
-        return getattr(loops, name)(args)
+        out: Outcome = getattr(loops, name)(args)
+        return out
 
     return run
 
@@ -400,9 +413,7 @@ def dirac_algebra(request: DiracAlgebraInput) -> FieldToolReport:
             raise refuse_q("not_implemented", "this action is not available", Status.UNSUPPORTED)
         outcome = acts[request.action](request)
     except QftRefusal as exc:
-        return FieldToolReport(
-            status=exc.status, message=exc.message, diagnostic=exc.diagnostic
-        )
+        return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
         return FieldToolReport(status=Status.RESOURCE_LIMIT, message=str(exc))
     except MinervaMathError as exc:
@@ -416,7 +427,8 @@ def dirac_algebra(request: DiracAlgebraInput) -> FieldToolReport:
         )
     return FieldToolReport(
         status=Status.OK,
-        message=outcome.message or "Computed by an exact route and checked by an independent numerical route.",
+        message=outcome.message
+        or "Computed by an exact route and checked by an independent numerical route.",
         rows=outcome.rows,
         checks=outcome.checks,
         conditions=outcome.conditions,

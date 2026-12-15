@@ -1439,6 +1439,66 @@ capabilities:
           domain: ["0", "4"]
           values: {V0: "2", m: "1", En: "1", hbar: "1"}
 
+  - id: dirac-algebra
+    title: Dirac algebra, tree-level QED and one-loop integrals
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions),
+      spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of
+      e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters,
+      the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction. An exact route only
+      proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit
+      spinors and amplitudes at random on-shell points, or numerical integration agree.
+    limits:
+      - The metric signature, the sign of the Clifford relation, epsilon^{0123}, the dimension, the spin statistics of a Fierz identity and the spin average are the user's. None has a default.
+      - gamma5 is four-dimensional only; in d dimensions the tool refuses and names the scheme problem instead of choosing one.
+      - Spinors, Fierz identities and amplitudes are implemented for +--- with the plus Clifford sign and -+++ with the minus sign.
+      - Numerical agreement at random points is evidence, not a proof; d-dimensional results are tested at d = 2, 4, 6, 8 (matrices) or non-integer d (loops).
+      - The Wick rotation is a premise (the i epsilon prescription), and scaleless integrals are set to zero.
+    examples:
+      - id: dirac-trace-four-slashes
+        title: The trace of four slashed momenta
+        op: dirac_algebra
+        request:
+          action: trace
+          signature: "+---"
+          clifford: "+"
+          dimension: "4"
+          momenta: [p, q, k, l]
+          expression: "\\slashed{p} \\slashed{q} \\slashed{k} \\slashed{l}"
+      - id: dirac-contraction-d-dimensions
+        title: gamma^mu gamma^nu gamma_mu in d dimensions
+        op: dirac_algebra
+        request:
+          action: contract
+          signature: "+---"
+          clifford: "+"
+          dimension: d
+          expression: "\\gamma^\\mu \\gamma^\\nu \\gamma_\\mu"
+      - id: dirac-ee-to-mumu
+        title: Spin-averaged |M|^2 of massless e+e- to mu+mu-
+        op: dirac_algebra
+        request:
+          action: amplitude_squared
+          signature: "+---"
+          clifford: "+"
+          process: ee_to_mumu
+          electron_mass: "0"
+          muon_mass: "0"
+          spin_average: initial_states
+      - id: dirac-passarino-veltman
+        title: Passarino-Veltman coefficients B_1, B_00, B_11 in d dimensions
+        op: dirac_algebra
+        request:
+          action: passarino_veltman
+          signature: "+---"
+          clifford: "+"
+          scalars: [m, M, p2]
+          masses: [m, M]
+          momentum_squared: p2
+
   - id: two-body-decay
     title: Two-body decay in flight
     group: physics

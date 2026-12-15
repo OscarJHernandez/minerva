@@ -83,6 +83,7 @@ from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
@@ -842,6 +843,19 @@ def quantum_perturbation(
     """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked against the full problem."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("quantum_perturbation", engine.quantum_perturbation(body), user)
+
+
+@router.post("/dirac-algebra", response_model=FieldToolReport)
+def dirac_algebra(
+    body: DiracAlgebraInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Gamma-matrix algebra, spinors, tree-level |M|^2 and one-loop integrals, each checked by an independent route."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("dirac_algebra", engine.dirac_algebra(body), user)
 
 
 @router.post("/wkb", response_model=FieldToolReport)

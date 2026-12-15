@@ -1576,6 +1576,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
     from minerva_engine.hamiltonian import HamiltonianInput
     from minerva_engine.hypothesis.common import HypothesisInput
+    from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
     from minerva_engine.quantum.operators import QuantumOperatorsInput
     from minerva_engine.quantum.perturbation import QuantumPerturbationInput
     from minerva_engine.quantum.wkb import WkbInput
@@ -1598,6 +1599,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.quantum_perturbation(QuantumPerturbationInput(**request))
     elif spec["op"] == "wkb":
         report = engine.wkb(WkbInput(**request))
+    elif spec["op"] == "dirac_algebra":
+        report = engine.dirac_algebra(DiracAlgebraInput(**request))
     elif spec["op"] == "quantum_operators":
         report = engine.quantum_operators(QuantumOperatorsInput(**request))
     elif spec["op"] == "convert_units":
@@ -3002,6 +3005,7 @@ RUNNERS = {
     "statistics": run_statistics,
     "poisson_counts": run_poisson_counts,
     "wkb": run_field_tool,
+    "dirac_algebra": run_field_tool,
     "random_variable_transform": run_field_tool,
     "lda_collapsed": run_lda,
     "green_function": run_field_tool,

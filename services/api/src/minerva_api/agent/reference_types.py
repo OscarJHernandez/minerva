@@ -93,6 +93,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "unclassified",
         "an operator polynomial in a closed notation; an `=` is refused by the quantum reader, not by a kind",
     ),
+    ("dirac_algebra", "expression"): (
+        "unclassified",
+        "a gamma-matrix string in the closed Dirac notation; an `=` is refused by that reader, not by a kind",
+    ),
     ("wkb", "potential"): (
         "unclassified",
         "a potential V(x) in the tool's own reader; an `=` is refused by that reader, not by a kind",

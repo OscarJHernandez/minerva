@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import itertools
 from fractions import Fraction
-from typing import Any
 
 import numpy as np
 import sympy as sp
@@ -17,10 +16,9 @@ import sympy as sp
 from ..field_report import FieldToolCheck, FieldToolRow
 from ..models import Status
 from ..quantum.common import Outcome
-from . import algebra, numeric
+from . import algebra
 from .conventions import NP, Convention, gamma5, gammas4, refuse_q
 from .notation import read_dirac
-from .render import lt_name
 
 
 def _row(label: str, latex: str, condition: str | None = None) -> FieldToolRow:
@@ -48,7 +46,7 @@ def solution_basis(gam: list[NP], eta: NP, c: int, p: NP, m: float, sign: int) -
     h = basis.conj().T @ gam[0] @ basis * sign
     ll = np.linalg.cholesky(h)  # H = L L^dagger, must be positive definite
     w = np.linalg.inv(ll).conj().T * np.sqrt(2 * m)
-    return basis @ w
+    return np.asarray(basis @ w)
 
 
 def random_onshell(eta_dim: int, seed: int) -> tuple[NP, float]:
@@ -67,7 +65,12 @@ def spin_sum(conv: Convention) -> Outcome:
     lead = "" if c == 1 else "-"
     out.rows.append(_row("Particle spin sum", rf"\sum_s u_s(p)\,\bar u_s(p) = {lead}{sl} + m"))
     out.rows.append(_row("Antiparticle spin sum", rf"\sum_s v_s(p)\,\bar v_s(p) = {lead}{sl} - m"))
-    out.rows.append(_row("Normalisation", r"\bar u_r u_s = 2m\,\delta_{rs},\quad \bar v_r v_s = -2m\,\delta_{rs},\quad \bar u_r v_s = 0"))
+    out.rows.append(
+        _row(
+            "Normalisation",
+            r"\bar u_r u_s = 2m\,\delta_{rs},\quad \bar v_r v_s = -2m\,\delta_{rs},\quad \bar u_r v_s = 0",
+        )
+    )
     out.rows.append(
         _row(
             "Completeness",
@@ -85,7 +88,9 @@ def spin_sum(conv: Convention) -> Outcome:
     pp = conv.sigma * m_**2
     val = sp.S.Zero
     for atoms, coef in tr.items():
-        val += coef * (pp if atoms == (("dot", "p", "p"),) else (1 if atoms == () else sp.Symbol("unexpected")))
+        val += coef * (
+            pp if atoms == (("dot", "p", "p"),) else (1 if atoms == () else sp.Symbol("unexpected"))
+        )
     exact = sp.simplify(val) == 0
     out.checks.append(
         FieldToolCheck(
@@ -98,7 +103,7 @@ def spin_sum(conv: Convention) -> Outcome:
     ok = True
     reps = []
     for rep in ("dirac", "weyl"):
-        gam = gammas4(conv, rep)  # type: ignore[arg-type]
+        gam = gammas4(conv, rep)
         eta = conv.metric(4)
         reps.append(rep)
         for seed in (3, 8):
@@ -210,10 +215,13 @@ def fierz_table(conv: Convention) -> tuple[sp.Matrix, bool]:
     # exact verification of the rational table, entry by entry, in exact arithmetic
     for xi, x in enumerate(NAMES):
         for idx in itertools.product(range(4), repeat=4):
-            i, j, k, l = idx
-            lhs = sum((a[i, j] * b[k, l] for a, b in basis[x]), sp.S.Zero)
+            i, j, k, ll = idx
+            lhs = sum((a[i, j] * b[k, ll] for a, b in basis[x]), sp.S.Zero)
             rhs = sum(
-                (fz[xi, yi] * sum((a[i, l] * b[k, j] for a, b in basis[y]), sp.S.Zero) for yi, y in enumerate(NAMES)),
+                (
+                    fz[xi, yi] * sum((a[i, ll] * b[k, j] for a, b in basis[y]), sp.S.Zero)
+                    for yi, y in enumerate(NAMES)
+                ),
                 sp.S.Zero,
             )
             if sp.simplify(lhs - rhs) != 0:
@@ -245,7 +253,7 @@ def _fierz_numeric(conv: Convention, fz: sp.Matrix, stat: str) -> tuple[bool, fl
     rng = np.random.default_rng(21)
     F = np.array(fz.tolist(), dtype=float)
     for rep in ("dirac", "weyl"):
-        gam = gammas4(conv, rep)  # type: ignore[arg-type]
+        gam = gammas4(conv, rep)
         g5 = gamma5(gam)
         eta = conv.metric(4).diagonal()
         one = np.eye(4, dtype=complex)
@@ -261,8 +269,14 @@ def _fierz_numeric(conv: Convention, fz: sp.Matrix, stat: str) -> tuple[bool, fl
             "T": [(s, eta[mu] * eta[nu] * s) for (mu, nu), s in sig.items()],
         }
         for _ in range(3):
-            b1, b3 = rng.normal(size=4) + 1j * rng.normal(size=4), rng.normal(size=4) + 1j * rng.normal(size=4)
-            p2, p4 = rng.normal(size=4) + 1j * rng.normal(size=4), rng.normal(size=4) + 1j * rng.normal(size=4)
+            b1, b3 = (
+                rng.normal(size=4) + 1j * rng.normal(size=4),
+                rng.normal(size=4) + 1j * rng.normal(size=4),
+            )
+            p2, p4 = (
+                rng.normal(size=4) + 1j * rng.normal(size=4),
+                rng.normal(size=4) + 1j * rng.normal(size=4),
+            )
             lhs = {x: sum((b1 @ a @ p2) * (b3 @ b @ p4) for a, b in pairs[x]) for x in NAMES}
             rearr = {y: sum((b1 @ a @ p4) * (b3 @ b @ p2) for a, b in pairs[y]) for y in NAMES}
             for xi, x in enumerate(NAMES):
@@ -274,7 +288,7 @@ def _fierz_numeric(conv: Convention, fz: sp.Matrix, stat: str) -> tuple[bool, fl
     if stat == "anticommuting":
         # operator identity: LHS = sigma * sum F (...)', and reordering the generators gives LHS = s * (...)'
         s = _grassmann_sign([0, 3, 2, 1])
-        ok = ok and (-1 == s)
+        ok = ok and (s == -1)
     return ok, worst
 
 
@@ -290,7 +304,10 @@ def fierz(conv: Convention, stat: str, structure: str | None) -> Outcome:
         "A": r"(\bar\psi_1\gamma^\mu\gamma^5\psi_2)(\bar\psi_3\gamma_\mu\gamma^5\psi_4)",
         "P": r"(\bar\psi_1\gamma^5\psi_2)(\bar\psi_3\gamma^5\psi_4)",
     }
-    rearr = {k: v.replace("psi_2", "TMP").replace("psi_4", "psi_2").replace("TMP", "psi_4") for k, v in names.items()}
+    rearr = {
+        k: v.replace("psi_2", "TMP").replace("psi_4", "psi_2").replace("TMP", "psi_4")
+        for k, v in names.items()
+    }
     # rearranged structure: spinors 2 and 4 exchanged
     for xi, x in enumerate(NAMES):
         if structure is not None and structure != x:
@@ -301,7 +318,7 @@ def fierz(conv: Convention, stat: str, structure: str | None) -> Outcome:
             if f == 0:
                 continue
             coef = sp.nsimplify(f)
-            ctx = (sp.latex(abs(coef)) if abs(coef) != 1 else "")
+            ctx = sp.latex(abs(coef)) if abs(coef) != 1 else ""
             sgn = "-" if coef < 0 else "+"
             terms.append((sgn, ctx, rearr[y]))
         body = ""
@@ -321,13 +338,19 @@ def fierz(conv: Convention, stat: str, structure: str | None) -> Outcome:
         FieldToolCheck(
             name="numerical: both sides contracted with random complex spinors in the Dirac and Weyl representations "
             f"(worst relative difference {worst:.1e})"
-            + ("; the exchange sign of anticommuting spinors is read off a Grassmann ordering of the generators" if stat == "anticommuting" else ""),
+            + (
+                "; the exchange sign of anticommuting spinors is read off a Grassmann ordering of the generators"
+                if stat == "anticommuting"
+                else ""
+            ),
             passed=ok,
         )
     )
     f2 = fz * fz
     out.checks.append(
-        FieldToolCheck(name="exact: rearranging twice is the identity (F squared = 1)", passed=f2 == sp.eye(5))
+        FieldToolCheck(
+            name="exact: rearranging twice is the identity (F squared = 1)", passed=f2 == sp.eye(5)
+        )
     )
     out.conditions += [
         "Four-dimensional identity for 4x4 matrices; the metric of the contractions is the user's (a different "

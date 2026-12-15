@@ -112,7 +112,8 @@ def need_conventions(
             symbols=missing,
             suggestions=["+---", "-+++"] if "signature" in missing else ["+", "-"],
         )
-    assert signature in ("+---", "-+++") and clifford in ("+", "-")
+    if not (signature in ("+---", "-+++") and clifford in ("+", "-")):
+        raise TypeError("internal: an input that was validated earlier is missing")
     return Convention(signature, clifford)  # type: ignore[arg-type]
 
 
@@ -191,7 +192,7 @@ def gammas_dim(conv: Convention, dim: int) -> list[NP]:
 
 
 def gamma5(gam: list[NP]) -> NP:
-    return 1j * gam[0] @ gam[1] @ gam[2] @ gam[3]
+    return np.asarray(1j * gam[0] @ gam[1] @ gam[2] @ gam[3])
 
 
 def levi_civita(e0123: int) -> NP:

@@ -46,14 +46,16 @@ class Setup:
         return sum((low[mu] * self.gam[mu] for mu in range(self.dim)), np.zeros_like(self.gam[0]))
 
 
-def make_setups(conv: Convention, dims: tuple[int, ...] = (4,), need_g5: bool = False) -> list[Setup]:
+def make_setups(
+    conv: Convention, dims: tuple[int, ...] = (4,), need_g5: bool = False
+) -> list[Setup]:
     """Dirac and Weyl in four dimensions, Jordan-Wigner matrices in the other even dimensions."""
     out: list[Setup] = []
     for dim in dims:
         eta = conv.metric(dim)
         if dim == 4:
             for rep in ("dirac", "weyl"):
-                gam = gammas4(conv, rep)  # type: ignore[arg-type]
+                gam = gammas4(conv, rep)
                 g5 = gamma5(gam)
                 if need_g5 and not np.allclose(g5 @ g5, np.eye(4)):
                     continue
@@ -61,7 +63,9 @@ def make_setups(conv: Convention, dims: tuple[int, ...] = (4,), need_g5: bool = 
                 out.append(Setup(f"D=4 {rep}", conv, 4, gam, g5, eta, 1.0, lc))
         elif not need_g5:
             gam = gammas_dim(conv, dim)
-            out.append(Setup(f"D={dim} Jordan-Wigner", conv, dim, gam, None, eta, 4.0 / gam[0].shape[0]))
+            out.append(
+                Setup(f"D={dim} Jordan-Wigner", conv, dim, gam, None, eta, 4.0 / gam[0].shape[0])
+            )
     return out
 
 
@@ -74,7 +78,9 @@ def check_clifford(setup: Setup) -> bool:
     return True
 
 
-def random_vectors(names: list[str], dim: int, seed: int, complex_valued: bool = True) -> dict[str, NP]:
+def random_vectors(
+    names: list[str], dim: int, seed: int, complex_valued: bool = True
+) -> dict[str, NP]:
     rng = np.random.default_rng(seed)
     out = {}
     for n in names:
@@ -124,7 +130,8 @@ def eval_wpoly(
                 elif it[0] == "p":
                     m = m @ slashes[it[1]]
                 else:
-                    assert setup.g5 is not None
+                    if not (setup.g5 is not None):
+                        raise TypeError("internal: an input that was validated earlier is missing")
                     m = m @ setup.g5
             term += weight * m
         total += cval * term
@@ -141,7 +148,10 @@ def free_labels_of(p: WPoly) -> list[str]:
 
 
 def assignments(labels: list[str], dim: int) -> list[dict[str, int]]:
-    return [dict(zip(labels, vals, strict=True)) for vals in itertools.product(range(dim), repeat=len(labels))]
+    return [
+        dict(zip(labels, vals, strict=True))
+        for vals in itertools.product(range(dim), repeat=len(labels))
+    ]
 
 
 def eval_tpoly(
@@ -168,7 +178,9 @@ def _is_index(label: str) -> bool:
     return label in GREEK or label.startswith("_")
 
 
-def _atom(setup: Setup, atom: tuple[str, ...], moms: dict[str, NP], free: dict[str, int], eta: NP) -> complex:
+def _atom(
+    setup: Setup, atom: tuple[str, ...], moms: dict[str, NP], free: dict[str, int], eta: NP
+) -> complex:
     if atom[0] == "dot":
         a, b = atom[1], atom[2]
         ia, ib = _is_index(a), _is_index(b)
@@ -179,7 +191,8 @@ def _atom(setup: Setup, atom: tuple[str, ...], moms: dict[str, NP], free: dict[s
         if ia:
             return complex(moms[b][free[a]])
         return complex(moms[a][free[b]])
-    assert setup.lc is not None
+    if not (setup.lc is not None):
+        raise TypeError("internal: an input that was validated earlier is missing")
     vecs = []
     for lab in atom[1:]:
         if _is_index(lab):

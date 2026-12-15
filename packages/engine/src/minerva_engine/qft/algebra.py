@@ -99,7 +99,10 @@ def _contract_atoms(atoms: tuple[Atom, ...], d: sp.Expr) -> tuple[tuple[Atom, ..
                 continue
             holders = [a for a in items if lab in a[1:]]
             if len(holders) == 2 and holders[0] == holders[1] and holders[0][0] == "dot":
-                holders = [holders[0], tuple(holders[1])]  # the same atom twice: two separate list entries
+                holders = [
+                    holders[0],
+                    tuple(holders[1]),
+                ]  # the same atom twice: two separate list entries
             dots = [a for a in holders if a[0] == "dot"]
             eps = [a for a in holders if a[0] == "eps"]
             if len(dots) >= 1 and len(holders) == 2:
@@ -126,7 +129,9 @@ def _contract_atoms(atoms: tuple[Atom, ...], d: sp.Expr) -> tuple[tuple[Atom, ..
             if len(eps) == 1 and len(dots) == 0 and eps[0][1:].count(lab) == 2:
                 return None
             raise refuse_q(
-                "unsupported_index_structure", "an index structure that is not reduced here", Status.UNSUPPORTED
+                "unsupported_index_structure",
+                "an index structure that is not reduced here",
+                Status.UNSUPPORTED,
             )
     return tuple(sorted(items)), factor
 
@@ -177,7 +182,8 @@ def trace_plain(letters: list[str], conv: Convention, d: sp.Expr) -> TPoly:
 def trace_g5(letters: list[str], conv: Convention, d: sp.Expr) -> TPoly:
     """tr(gamma5 a1 ... an) in four dimensions, letters distinct, via the Chisholm identity and the n = 4 base case."""
     e = conv.eps0123
-    assert e is not None
+    if not (e is not None):
+        raise TypeError("internal: an input that was validated earlier is missing")
     n = len(letters)
     if n % 2 or n < 4:
         return {}
@@ -214,7 +220,9 @@ def _gen_letter(label: str) -> tuple[str, ...]:
     return ("p", label) if not is_index(label) else ("i", label)
 
 
-def _phi(a: tuple[tuple[str, ...], ...], c: int, d: sp.Expr) -> list[tuple[sp.Expr, tuple[tuple[str, ...], ...]]]:
+def _phi(
+    a: tuple[tuple[str, ...], ...], c: int, d: sp.Expr
+) -> list[tuple[sp.Expr, tuple[tuple[str, ...], ...]]]:
     """gamma^mu A gamma_mu as a list of (coefficient, word), by moving gamma_mu leftwards through A."""
     if not a:
         return [(sp.Integer(c) * d, ())]

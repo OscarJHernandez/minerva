@@ -9,6 +9,7 @@ the symbolic route except the user's conventions.
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Any
 
@@ -20,7 +21,7 @@ from ..models import Status
 from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from . import algebra
-from .conventions import NP, Convention, gammas4, refuse_q
+from .conventions import NP, Convention, Rep, gammas4, refuse_q
 from .notation import read_dirac
 from .render import lt_name
 from .spinors import solution_basis
@@ -88,19 +89,24 @@ def _dots_to_scalar(t: algebra.TPoly, table: dict[tuple[str, str], sp.Expr]) -> 
         term = coef
         for a in atoms:
             if a[0] != "dot" or (a[1], a[2]) not in table:
-                raise refuse_q("internal", "an index remained in a fully contracted trace", Status.NOT_VERIFIED)
+                raise refuse_q(
+                    "internal", "an index remained in a fully contracted trace", Status.NOT_VERIFIED
+                )
             term = term * table[(a[1], a[2])]
         total += term
     return sp.expand(total)
 
 
-def _table(names_masses: dict[str, sp.Expr], pairs: dict[tuple[str, str], sp.Expr], sigma: int) -> dict[tuple[str, str], sp.Expr]:
+def _table(
+    names_masses: dict[str, sp.Expr], pairs: dict[tuple[str, str], sp.Expr], sigma: int
+) -> dict[tuple[str, str], sp.Expr]:
     """User-signature dot products: sigma times the physical ones; p.p = sigma m^2."""
     tab: dict[tuple[str, str], sp.Expr] = {}
     for n, m in names_masses.items():
         tab[(n, n)] = sigma * m**2
     for key, val in pairs.items():
-        tab[tuple(sorted(key))] = sigma * val  # type: ignore[assignment]
+        a, b = sorted(key)
+        tab[(a, b)] = sigma * val
     return tab
 
 
@@ -109,8 +115,12 @@ def _sum_ee_mumu(conv: Convention, me: sp.Expr, mm: sp.Expr, names: tuple[str, s
     cs = _cs(conv)
     sc = {"me": sp.Symbol("me"), "mm": sp.Symbol("mm")}
     moms = ["p", "q", "k", "l"]
-    t1 = _trace(conv, rf"({cs}\slashed{{q}} - me)\gamma^\mu({cs}\slashed{{p}} + me)\gamma^\nu", moms, sc)
-    t2 = _trace(conv, rf"({cs}\slashed{{k}} + mm)\gamma^\mu({cs}\slashed{{l}} - mm)\gamma^\nu", moms, sc)
+    t1 = _trace(
+        conv, rf"({cs}\slashed{{q}} - me)\gamma^\mu({cs}\slashed{{p}} + me)\gamma^\nu", moms, sc
+    )
+    t2 = _trace(
+        conv, rf"({cs}\slashed{{k}} + mm)\gamma^\mu({cs}\slashed{{l}} - mm)\gamma^\nu", moms, sc
+    )
     prod = algebra.simplify_tensor(_tmul(t1, t2), sp.Integer(4))
     s_, t_, u_ = S, T, U
     pairs = {
@@ -198,7 +208,7 @@ def _spinors(conv: Convention, gam: list[NP], p: NP, m: float, kind: str) -> lis
 
 
 def _bar(gam: list[NP], w: NP) -> NP:
-    return w.conj() @ gam[0]
+    return np.asarray(w.conj() @ gam[0])
 
 
 def _transverse(k: NP, rng: np.random.Generator) -> list[NP]:
@@ -274,7 +284,10 @@ def _momenta_cm(conv: Convention, kind: str, ms: tuple[float, float], seed: int)
 
 
 def _mandelstam(conv: Convention, kind: str, mom: dict[str, NP]) -> tuple[float, float, float]:
-    ph = lambda a, b: _phys(conv, a, b)  # noqa: E731
+
+    def ph(a: NP, b: NP) -> float:
+        return _phys(conv, a, b)
+
     p, q, k, l_ = mom["p"], mom["q"], mom["k"], mom["l"]
     if kind == "ee_mumu" or kind == "ee_gammagamma":
         sv = p + q
@@ -286,18 +299,25 @@ def _mandelstam(conv: Convention, kind: str, mom: dict[str, NP]) -> tuple[float,
     return ph(sv, sv), ph(p - q, p - q), ph(p - l_, p - l_)
 
 
-def _amp_sq_numeric(conv: Convention, rep: str, process: str, mass: dict[str, float], e: float, seed: int) -> tuple[float, tuple[float, float, float], float]:
+def _amp_sq_numeric(
+    conv: Convention, rep: Rep, process: str, mass: dict[str, float], e: float, seed: int
+) -> tuple[float, tuple[float, float, float], float]:
     """Sum over all spin and polarisation configurations of |M|^2, the Mandelstam variables, and the largest
     relative violation of momentum conservation / on-shell conditions."""
-    gam = gammas4(conv, rep)  # type: ignore[arg-type]
+    gam = gammas4(conv, rep)
     eta = conv.metric(4).diagonal()
     c = conv.c
     me, mm = mass["me"], mass["mm"]
-    kind = {"ee_to_mumu": "ee_mumu", "emu_to_emu": "emu_emu", "compton": "compton", "ee_to_gammagamma": "ee_gammagamma"}[process]
+    kind = {
+        "ee_to_mumu": "ee_mumu",
+        "emu_to_emu": "emu_emu",
+        "compton": "compton",
+        "ee_to_gammagamma": "ee_gammagamma",
+    }[process]
     mom = _momenta_cm(conv, kind, (me, mm) if kind in ("ee_mumu", "emu_emu") else (me, me), seed)
     s, t, u = _mandelstam(conv, kind, mom)
     rng = np.random.default_rng(seed + 1000)
-    sl = lambda v: _slash(conv, gam, v)  # noqa: E731
+    sl = functools.partial(_slash, conv, gam)
     p, q, k, l_ = mom["p"], mom["q"], mom["k"], mom["l"]
     tot = 0.0
     eye = np.eye(4)
@@ -348,7 +368,11 @@ def _amp_sq_numeric(conv: Convention, rep: str, process: str, mass: dict[str, fl
                     for b in e2:
                         mat = sl(b) @ x1 @ sl(a) / dt + sl(a) @ x2 @ sl(b) / du
                         tot += abs(e**2 * (bar @ mat @ up)) ** 2
-    cons = np.abs(p + q - k - l_) if kind in ("ee_mumu", "emu_emu", "ee_gammagamma") else np.abs(p + k - q - l_)
+    cons = (
+        np.abs(p + q - k - l_)
+        if kind in ("ee_mumu", "emu_emu", "ee_gammagamma")
+        else np.abs(p + k - q - l_)
+    )
     if kind == "emu_emu":
         cons = np.abs(p + q - k - l_)
     return float(tot), (s, t, u), float(cons.max())
@@ -379,7 +403,11 @@ def _check_numeric(
     mv = _mass_values(me_name, mm_name)
     e = 0.9
     subs: dict[sp.Symbol, float] = {E_COUP: e}
-    pairs = ((me, mv["me"]), (mm, mv["mm"])) if process in ("ee_to_mumu", "emu_to_emu") else ((me, mv["me"]),)
+    pairs = (
+        ((me, mv["me"]), (mm, mv["mm"]))
+        if process in ("ee_to_mumu", "emu_to_emu")
+        else ((me, mv["me"]),)
+    )
     for expr, val in pairs:
         if isinstance(expr, sp.Symbol):
             subs[expr] = val
@@ -396,15 +424,9 @@ def _check_numeric(
             rel = abs(amp - want) / max(abs(amp), abs(want), 1e-300)
             worst = max(worst, rel)
             ok = ok and rel < REL
-            tot_m = (
-                mv["me"] ** 2 + mv["mm"] ** 2 + mv["me"] ** 2 + mv["mm"] ** 2
-                if process in ("ee_to_mumu", "emu_to_emu")
-                else (2 * mv["me"] ** 2 if process == "compton" else 2 * mv["me"] ** 2)
+            tot_m = 2 * mv["me"] ** 2 + (
+                2 * mv["mm"] ** 2 if process in ("ee_to_mumu", "emu_to_emu") else 0.0
             )
-            if process == "emu_to_emu":
-                tot_m = 2 * mv["me"] ** 2 + 2 * mv["mm"] ** 2
-            if process == "ee_to_gammagamma":
-                tot_m = 2 * mv["me"] ** 2
             rs = abs(s + t + u - tot_m) / max(abs(s) + abs(t) + abs(u), 1e-300)
             worst_sum = max(worst_sum, rs)
             worst_cons = max(worst_cons, cons)
@@ -457,7 +479,9 @@ def _avg(args_avg: str | None) -> str:
     return args_avg
 
 
-def _on_shell_form(expr: sp.Expr, var: sp.Symbol, others: tuple[sp.Symbol, sp.Symbol], total: sp.Expr) -> sp.Expr:
+def _on_shell_form(
+    expr: sp.Expr, var: sp.Symbol, others: tuple[sp.Symbol, sp.Symbol], total: sp.Expr
+) -> sp.Expr:
     """Remove the redundant variable from the numerator using s + t + u = sum of the squared masses (which holds on
     shell and is checked on every explicit point); the denominator is kept as the diagrams give it."""
     num, den = sp.fraction(sp.together(expr))
@@ -476,7 +500,9 @@ def source_sum(conv: Convention, process: str, me: sp.Expr, mm: sp.Expr) -> sp.E
     if process == "emu_to_emu":  # crossed from ee -> mumu: s_b = t_n, t_b = u_n, u_b = s_n, sign +
         raw = E_COUP**4 / S**2 * _sum_ee_mumu(conv, me, mm, ("p", "q"))
         return _on_shell_form(_swap(raw, {S: T, T: U, U: S}), T, (S, U), m2)
-    if process == "ee_to_gammagamma":  # crossed from Compton: s_c = t_a, t_c = s_a, u_c = u_a, sign -1
+    if (
+        process == "ee_to_gammagamma"
+    ):  # crossed from Compton: s_c = t_a, t_c = s_a, u_c = u_a, sign -1
         raw = E_COUP**4 * _compton_ab(conv, me)
         return _on_shell_form(-_swap(raw, {S: T, T: S, U: U}), S, (T, U), 2 * me**2)
     raise refuse_q("unknown_process", "unknown process", Status.UNSUPPORTED)
@@ -501,7 +527,9 @@ def _masses_for(args: Any, process: str) -> tuple[sp.Expr, sp.Expr, str, str]:
     return me, mm, me_n, mm_n
 
 
-def _result_rows(process: str, avg: str, sym: sp.Expr, me_n: str, mm_n: str, crossing_note: str | None) -> list[FieldToolRow]:
+def _result_rows(
+    process: str, avg: str, sym: sp.Expr, me_n: str, mm_n: str, crossing_note: str | None
+) -> list[FieldToolRow]:
     title = {
         "ee_to_mumu": r"e^-(p)\,e^+(q) \to \mu^-(k)\,\mu^+(l)",
         "compton": r"e^-(p)\,\gamma(k) \to e^-(q)\,\gamma(l)",
@@ -513,8 +541,11 @@ def _result_rows(process: str, avg: str, sym: sp.Expr, me_n: str, mm_n: str, cro
     label = r"\overline{\sum}|\mathcal{M}|^2" if avg == "initial_states" else r"\sum|\mathcal{M}|^2"
     rows = [
         _row("Process", title),
-        _row("Spin-summed squared amplitude" if avg == "none" else "Spin-averaged squared amplitude", rf"{label} = {_latex_result(val)}",
-             "s, t, u are the physical Mandelstam variables (s = (p+q)^2 or (p+k)^2 with the physical signature, t = (p-k)^2 or (p-q)^2, u = (p-l)^2), no relation among them is used: s + t + u = sum of the squared masses holds on shell"),
+        _row(
+            "Spin-summed squared amplitude" if avg == "none" else "Spin-averaged squared amplitude",
+            rf"{label} = {_latex_result(val)}",
+            "s, t, u are the physical Mandelstam variables (s = (p+q)^2 or (p+k)^2 with the physical signature, t = (p-k)^2 or (p-q)^2, u = (p-l)^2), no relation among them is used: s + t + u = sum of the squared masses holds on shell",
+        ),
     ]
     if crossing_note:
         rows.append(_row("Crossing", crossing_note))
@@ -525,7 +556,14 @@ def amplitude_squared(args: Any, conv: Convention, crossing_of: str | None = Non
     _kappa(conv)
     process = args.process
     if process is None:
-        raise refuse_q("missing_argument", "process is required", Status.PARSE_ERROR, code=InputCode.CONVENTION_MISSING, field="process", symbols=["process"])
+        raise refuse_q(
+            "missing_argument",
+            "process is required",
+            Status.PARSE_ERROR,
+            code=InputCode.CONVENTION_MISSING,
+            field="process",
+            symbols=["process"],
+        )
     avg = _avg(args.spin_average)
     me, mm, me_n, mm_n = _masses_for(args, process)
     sym = source_sum(conv, process, me, mm)
@@ -559,7 +597,6 @@ def _ward_compton_symbolic(conv: Convention, m: sp.Expr) -> list[sp.Expr]:
     by its momentum; all must vanish on shell."""
     cs = _cs(conv)
     sc = {"me": sp.Symbol("me")}
-    moms = ["p", "q", "k"]
     lq = rf"{cs}\slashed{{q}}"
     xs = rf"({cs}(\slashed{{p}} + \slashed{{k}}) + me)"
     xu = rf"({cs}(\slashed{{q}} - \slashed{{k}}) + me)"
@@ -586,7 +623,9 @@ def _ward_compton_symbolic(conv: Convention, m: sp.Expr) -> list[sp.Expr]:
     total: algebra.TPoly = {}
     for ga, da in ((gs, ds), (gu, du)):
         for gb, db in ((gsb, ds), (gub, du)):
-            tr = algebra.trace_poly(read_dirac(f"{lead} {ga} {mid} {gb}", [*p_], sc), conv, sp.Integer(4), True)
+            tr = algebra.trace_poly(
+                read_dirac(f"{lead} {ga} {mid} {gb}", [*p_], sc), conv, sp.Integer(4), True
+            )
             for atoms, coef in tr.items():
                 total[atoms] = total.get(atoms, sp.S.Zero) + coef / (da * db)
     # evaluate each tensor structure's coefficient with momentum dots replaced
@@ -607,38 +646,43 @@ def ward_identity(args: Any, conv: Convention) -> Outcome:
     _kappa(conv)
     process = args.process
     if process not in ("compton", "ee_to_mumu"):
-        raise refuse_q("unsupported_process", "the Ward identity is checked for compton and ee_to_mumu", Status.UNSUPPORTED)
-    me, mm, me_n, mm_n = _masses_for(args, process)
+        raise refuse_q(
+            "unsupported_process",
+            "the Ward identity is checked for compton and ee_to_mumu",
+            Status.UNSUPPORTED,
+        )
+    me, _mm, me_n, mm_n = _masses_for(args, process)
     out = Outcome(exact=False)
-    gam_ok = True
     worst = 0.0
     n = 0
     for rep in ("dirac", "weyl"):
-        gam = gammas4(conv, rep)  # type: ignore[arg-type]
+        gam = gammas4(conv, rep)
         mv = _mass_values(me_n, mm_n)
         for seed in (2, 7):
             if process == "compton":
                 mom = _momenta_cm(conv, "compton", (mv["me"], mv["me"]), seed)
                 p, q, k, l_ = mom["p"], mom["q"], mom["k"], mom["l"]
-                s, t, u = _mandelstam(conv, "compton", mom)
+                s, _t, u = _mandelstam(conv, "compton", mom)
                 rng = np.random.default_rng(seed)
                 el = _transverse(l_, rng)
                 eye = np.eye(4)
-                sl = lambda v: _slash(conv, gam, v)  # noqa: E731
+                sl = functools.partial(_slash, conv, gam)
                 xs = conv.c * (sl(p) + sl(k)) + mv["me"] * eye
                 xu = conv.c * (sl(p) - sl(l_)) + mv["me"] * eye
                 for up in _spinors(conv, gam, p, mv["me"], "u"):
                     for uq in _spinors(conv, gam, q, mv["me"], "u"):
                         bar = _bar(gam, uq)
                         for b in el:
-                            mat = sl(b) @ xs @ sl(k) / (s - mv["me"] ** 2) + sl(k) @ xu @ sl(b) / (u - mv["me"] ** 2)
+                            mat = sl(b) @ xs @ sl(k) / (s - mv["me"] ** 2) + sl(k) @ xu @ sl(b) / (
+                                u - mv["me"] ** 2
+                            )
                             val = abs(bar @ mat @ up)
                             worst = max(worst, val)
                 n += 1
             else:
                 mom = _momenta_cm(conv, "ee_mumu", (mv["me"], mv["mm"]), seed)
                 p, q = mom["p"], mom["q"]
-                sl = lambda v: _slash(conv, gam, v)  # noqa: E731
+                sl = functools.partial(_slash, conv, gam)
                 for up in _spinors(conv, gam, p, mv["me"], "u"):
                     for vq in _spinors(conv, gam, q, mv["me"], "v"):
                         val = abs(_bar(gam, vq) @ sl(p + q) @ up)
@@ -670,7 +714,12 @@ def ward_identity(args: Any, conv: Convention) -> Outcome:
                 passed=all(c == 0 for c in coeffs),
             )
         )
-        out.rows.append(_row("Ward identity", r"k_\mu\,\mathcal{M}^{\mu\nu}(p,k\to q,l) = 0\quad\text{for both orderings of the two diagrams, } \epsilon^*_\nu\,\text{arbitrary}"))
+        out.rows.append(
+            _row(
+                "Ward identity",
+                r"k_\mu\,\mathcal{M}^{\mu\nu}(p,k\to q,l) = 0\quad\text{for both orderings of the two diagrams, } \epsilon^*_\nu\,\text{arbitrary}",
+            )
+        )
     else:
         out.checks.append(
             FieldToolCheck(
@@ -678,8 +727,15 @@ def ward_identity(args: Any, conv: Convention) -> Outcome:
                 passed=_ward_ee_symbolic(conv, me),
             )
         )
-        out.rows.append(_row("Current conservation", r"\bar v(q)\,(\cancel{p}+\cancel{q})\,u(p) = 0,\qquad \bar u(k)\,(\cancel{k}+\cancel{l})\,v(l) = 0"))
-    out.conditions.append("The identity is a property of the amplitude with the external fermions on shell and one photon line contracted with its own momentum.")
+        out.rows.append(
+            _row(
+                "Current conservation",
+                r"\bar v(q)\,(\cancel{p}+\cancel{q})\,u(p) = 0,\qquad \bar u(k)\,(\cancel{k}+\cancel{l})\,v(l) = 0",
+            )
+        )
+    out.conditions.append(
+        "The identity is a property of the amplitude with the external fermions on shell and one photon line contracted with its own momentum."
+    )
     return out
 
 
@@ -687,8 +743,14 @@ def _ward_ee_symbolic(conv: Convention, m: sp.Expr) -> bool:
     cs = _cs(conv)
     sc = {"me": sp.Symbol("me")}
     tr = algebra.trace_poly(
-        read_dirac(rf"({cs}\slashed{{q}} - me)(\slashed{{p}}+\slashed{{q}})({cs}\slashed{{p}} + me)(\slashed{{p}}+\slashed{{q}})", ["p", "q"], sc),
-        conv, sp.Integer(4), True,
+        read_dirac(
+            rf"({cs}\slashed{{q}} - me)(\slashed{{p}}+\slashed{{q}})({cs}\slashed{{p}} + me)(\slashed{{p}}+\slashed{{q}})",
+            ["p", "q"],
+            sc,
+        ),
+        conv,
+        sp.Integer(4),
+        True,
     )
     sig = conv.sigma
     s_ = S
@@ -704,6 +766,10 @@ def _ward_ee_symbolic(conv: Convention, m: sp.Expr) -> bool:
 
 def crossing(args: Any, conv: Convention) -> Outcome:
     if args.process not in ("emu_to_emu", "ee_to_gammagamma"):
-        raise refuse_q("unsupported_process", "crossing produces emu_to_emu (from ee_to_mumu) or ee_to_gammagamma (from compton)", Status.UNSUPPORTED)
+        raise refuse_q(
+            "unsupported_process",
+            "crossing produces emu_to_emu (from ee_to_mumu) or ee_to_gammagamma (from compton)",
+            Status.UNSUPPORTED,
+        )
     out = amplitude_squared(args, conv)
     return out

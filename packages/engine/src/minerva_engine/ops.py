@@ -1229,6 +1229,12 @@ def op_wkb(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_dirac_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from .qft.dirac_algebra import op_dirac_algebra as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1250,6 +1256,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
     "wkb": op_wkb,
+    "dirac_algebra": op_dirac_algebra,
     "quantum_perturbation": op_quantum_perturbation,
     "quantum_operators": op_quantum_operators,
     "hamiltonian_mechanics": op_hamiltonian_mechanics,

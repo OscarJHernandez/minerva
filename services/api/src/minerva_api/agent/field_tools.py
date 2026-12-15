@@ -13,6 +13,7 @@ from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.notation.names import clean_name
 from minerva_engine.notation.time_symbol import time_clash, time_clash_message
+from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
@@ -201,6 +202,14 @@ def run_wkb(args: WkbInput, ctx: ToolContext) -> ToolOutput:
     return output
 
 
+def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("dirac_algebra", "Dirac algebra and loops", ctx.engine.dirac_algebra(args))
+    if output.status == "ok":
+        # Every result is confirmed by explicit matrices, spinors, amplitudes or quadrature; none is a symbolic proof.
+        output.card.data["verification"] = {"symbolic_zero": False}
+    return output
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "convert_units",
@@ -266,6 +275,29 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "barrier or below the well, thin barriers where the exponent is not large.",
         WkbInput,
         run_wkb,
+    ),
+    Tool(
+        "dirac_algebra",
+        "Quantum field theory algebra, each result checked by a second, independent route. The USER chooses the "
+        "conventions and none has a default: `signature` (+--- or -+++), `clifford` (the sign in "
+        "{gamma^mu, gamma^nu} = +2 g or -2 g), `epsilon_convention` (epsilon^{0123} = +1 or -1, needed with "
+        "gamma5), `dimension` (4 or d), `fierz_statistics` (commuting or anticommuting) and `spin_average` "
+        "(initial_states or none); ask when one is missing. Momenta are names listed in `momenta`, scalars in "
+        "`scalars`. Actions: trace and contract take `expression`, a Dirac string such as "
+        "\\gamma^\\mu \\slashed{p} \\gamma^\\nu \\slashed{q} (also pslash; \\gamma^5 or gamma5; free indices "
+        "upper, a summed index once upper and once lower), in 4 or d dimensions; gamma5 only in 4 (in d the "
+        "tool refuses and names the scheme problem: never choose one). spin_sum: the sums over u and v, "
+        "normalisation and completeness. fierz: the rearrangement of the S, V, T, A, P basis. "
+        "amplitude_squared: spin-summed or averaged |M|^2 in s, t, u for process ee_to_mumu or compton (and, "
+        "by crossing, emu_to_emu or ee_to_gammagamma) with `electron_mass` and `muon_mass` (a declared name or "
+        "0); crossing and ward_identity likewise. feynman_parameters (`shifts`, `masses`), loop_integral "
+        "(`loop_kind` master, tadpole or bubble, `numerator_power`, `denominator_power`, `delta`, `masses`, "
+        "`momentum_squared`, `loop_dimension`) and passarino_veltman (B1, B00, B11 from A0 and B0). Four "
+        "dimensions and explicit matrices only for the numerical route (d is covered at 2, 4, 6, 8 or at "
+        "non-integer d for loops). The Wick rotation is a premise and is said so; a numerical agreement is "
+        "evidence, never a proof; an unreadable notation or a missing convention is refused and you must ask.",
+        DiracAlgebraInput,
+        run_dirac_algebra,
     ),
     Tool(
         "markov_chain",

@@ -29,9 +29,26 @@ Item = tuple[str, ...]
 Word = tuple[Item, ...]
 WPoly = dict[Word, sp.Expr]
 
-GREEK = (
-    "alpha beta delta kappa lambda mu nu rho sigma tau xi chi eta zeta theta phi psi omega".split()
-)
+GREEK = [
+    "alpha",
+    "beta",
+    "delta",
+    "kappa",
+    "lambda",
+    "mu",
+    "nu",
+    "rho",
+    "sigma",
+    "tau",
+    "xi",
+    "chi",
+    "eta",
+    "zeta",
+    "theta",
+    "phi",
+    "psi",
+    "omega",
+]
 GREEK_RE = "|".join(sorted(GREEK, key=len, reverse=True))
 MAX_TERMS = 2000
 MAX_LETTERS = 12
@@ -51,11 +68,11 @@ _TOKEN = re.compile(
             r"(?P<ws>(?:\s|\\,|\;|\\!|\\ |\\quad)+)",
             r"(?P<left>\\left\s*\()",
             r"(?P<right>\\right\s*\))",
-            rf"(?P<g5a>\\?gamma\s*[\^_]\s*(?:\{{\s*5\s*\}}|5))",
+            r"(?P<g5a>\\?gamma\s*[\^_]\s*(?:\{\s*5\s*\}|5))",
             r"(?P<g5b>\\?gamma5)",
             rf"(?P<gam>\\?gamma\s*(?P<pos>[\^_])\s*(?:\{{\s*(?P<ix1>{_IDX})\s*\}}|(?P<ix2>{_IDX})))",
             rf"(?P<sl1>\\(?:slashed|not)\s*\{{\s*(?P<n1>{_NAME})\s*\}})",
-            rf"(?P<sl2>\\(?:slashed|not)\s+(?P<n2>[A-Za-z]))",
+            r"(?P<sl2>\\(?:slashed|not)\s+(?P<n2>[A-Za-z]))",
             rf"(?P<sl3>(?P<n3>{_NAME})\\!\\!\\!\s*/)",
             rf"(?P<sl4>(?P<n4>{_NAME})slash)",
             r"(?P<frac>\\frac\s*\{(?P<fa>\d+)\}\s*\{(?P<fb>\d+)\})",
@@ -136,7 +153,8 @@ class _Parser:
                 if outer in groups:
                     kind = outer
                     break
-            assert kind is not None
+            if not (kind is not None):
+                raise TypeError("internal: an input that was validated earlier is missing")
             if kind != "ws":
                 self.tokens.append((kind, m.group(0), dict(groups)))
             pos = m.end()
@@ -212,7 +230,7 @@ class _Parser:
                 )
             return {(("p", name),): one}
         if kind == "frac":
-            return {(): sp.Rational(int(g["fa"]), int(g["fb"]))}
+            return {(): sp.Rational(int(g["fa"] or 0), int(g["fb"] or 1))}
         if kind == "num":
             fr = Fraction(raw)
             return {(): sp.Rational(fr.numerator, fr.denominator)}

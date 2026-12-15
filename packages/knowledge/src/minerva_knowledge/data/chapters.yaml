@@ -210,6 +210,10 @@
   summary: Equations are recorded as stated; they are not machine-checked yet.
   sections:
     - {id: free_fields, title: Free field equations}
+    - {id: dirac_algebra, title: Dirac algebra}
+    - {id: spin_sums, title: Spin sums and Fierz identities}
+    - {id: tree_level, title: Tree-level amplitudes}
+    - {id: loops, title: One-loop integrals}
 - id: physics.constants
   book: physics
   title: Physical constants
