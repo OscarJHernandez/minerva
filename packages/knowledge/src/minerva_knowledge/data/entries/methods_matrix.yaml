@@ -118,6 +118,6 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:evolution"]
-  validity: "A continuous matrix function A(t). It checks a numerical solution (the determinant of U must match the exponential of the integrated trace); it does not determine U."
+  validity: "A(t) is a continuous matrix function. The formula fixes det U but does not determine U. It can be used to check a numerical solution: det U(t) must equal the exponential of the integrated trace."
   statement_latex: '\frac{dU}{dt}=A(t)U,\;U(t_0)=I\;\Longrightarrow\;\det U(t)=\exp\Big(\int_{t_0}^{t}\operatorname{tr}A(\tau)\,d\tau\Big)'
   keywords: [liouville formula, determinant, trace, evolution operator, wronskian]

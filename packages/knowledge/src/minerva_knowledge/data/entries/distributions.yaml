@@ -11,7 +11,7 @@
   section: delta
   verification: distributional
   applies_to: ["f:diracdelta", "distribution:simplify", "distribution:integrate"]
-  validity: "a real and nonzero, b real, x real. For a = 0 the left side is not defined; a real parameter that is not declared nonzero is refused."
+  validity: "a real and nonzero, b real, x real. For a = 0 the left side is not defined."
   statement_latex: '\operatorname{DiracDelta}(a x + b) = \frac{1}{|a|}\operatorname{DiracDelta}\left(x + \frac{b}{a}\right)'
   check:
     kind: distribution
@@ -28,7 +28,7 @@
   section: delta
   verification: distributional
   applies_to: ["f:diracdelta", "distribution:simplify", "distribution:integrate"]
-  validity: "g a polynomial in x with real coefficients whose real roots x_i are all simple (g'(x_i) nonzero). A repeated real root is refused; complex roots carry no delta. Checked on the instance g = x^2 - a^2 with a > 0."
+  validity: "g is a polynomial in x with real coefficients, and every real root x_i is simple (g'(x_i) ≠ 0). Complex roots contribute no delta. A repeated real root is not covered."
   statement_latex: '\operatorname{DiracDelta}\left(g(x)\right) = \sum_i \frac{1}{|g^{\prime}(x_i)|}\operatorname{DiracDelta}(x - x_i)'
   check:
     kind: distribution
@@ -38,6 +38,7 @@
     assumptions: {a: [positive]}
   reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
   keywords: [dirac delta, composite argument, delta of a function, simple roots, delta of x squared minus a squared]
+  notes: "Example: g(x) = x^2 - a^2 with a > 0 has simple roots at ±a, so the delta splits into two terms with weight 1/(2a)."
 - id: distributions.delta_composite_smooth
   title: Delta of a smooth function with simple zeros
   kind: identity
@@ -45,10 +46,11 @@
   section: delta
   verification: stated
   applies_to: ["f:diracdelta"]
-  validity: "g continuously differentiable with isolated simple zeros. Recorded for completeness: the handbook applies only polynomial arguments, of which this is the general form."
+  validity: "g is continuously differentiable with isolated simple zeros x_i (g'(x_i) ≠ 0)."
   statement_latex: '\operatorname{DiracDelta}\left(g(x)\right) = \sum_i \frac{1}{|g^{\prime}(x_i)|}\operatorname{DiracDelta}(x - x_i)'
   reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
   keywords: [dirac delta, composite argument, smooth function, simple zeros]
+  notes: "This is the general form of distributions.delta_composite_simple_roots, which covers polynomial arguments."
 - id: distributions.delta_times_function
   title: A continuous factor takes its value at the delta
   kind: identity
@@ -56,7 +58,7 @@
   section: delta
   verification: distributional
   applies_to: ["f:diracdelta", "distribution:simplify", "distribution:integrate"]
-  validity: "f defined and continuous at a. A coefficient that is undefined there, or a step function jumping there, makes the product undefined and is refused."
+  validity: "f is defined and continuous at a. If f is undefined at a, or is a step function jumping there, the product is not defined."
   statement_latex: 'f(x)\operatorname{DiracDelta}(x - a) = f(a)\operatorname{DiracDelta}(x - a)'
   check:
     kind: distribution
@@ -89,7 +91,7 @@
   section: delta
   verification: distributional
   applies_to: ["f:diracdelta", "distribution:integrate"]
-  validity: "f continuous at a and a strictly inside the limits (the value is 0 if it is outside). A delta exactly on a limit counts only under an explicit convention (half, include or exclude), which has to be chosen by the reader."
+  validity: "f is continuous at a, and a lies strictly between p and q. The integral is 0 if a is outside [p, q]. A delta exactly at a limit needs an explicit convention (half, include or exclude)."
   statement_latex: '\int_{p}^{q} f(x)\operatorname{DiracDelta}(x - a)\,dx = f(a), \quad p < a < q'
   check:
     kind: distribution
@@ -125,7 +127,7 @@
   section: step
   verification: distributional
   applies_to: ["f:heaviside", "distribution:differentiate"]
-  validity: "The derivative is the distributional one. The value of the step at the jump never matters to a distribution, so none is assigned."
+  validity: "The derivative is taken in the sense of distributions. The value of the step at the jump does not matter to a distribution, so none is assigned."
   statement_latex: '\frac{d}{dx}\operatorname{Heaviside}(x - a) = \operatorname{DiracDelta}(x - a)'
   check:
     kind: distribution
@@ -142,7 +144,7 @@
   section: step
   verification: distributional
   applies_to: ["f:heaviside", "distribution:differentiate"]
-  validity: "a real and nonzero, b real. The sign of a decides the sign of the delta."
+  validity: "a real and nonzero, b real. The sign of a sets the sign of the delta."
   statement_latex: '\frac{d}{dx}\operatorname{Heaviside}(a x + b) = a\operatorname{DiracDelta}(a x + b) = \frac{a}{|a|}\operatorname{DiracDelta}\left(x + \frac{b}{a}\right)'
   check:
     kind: distribution
@@ -159,7 +161,7 @@
   section: step
   verification: distributional
   applies_to: ["f:heaviside", "distribution:differentiate"]
-  validity: "f smooth on the whole real line. A factor that is not smooth (|x|, 1/x) is refused."
+  validity: "f is smooth on the whole real line. A non-smooth factor such as |x| or 1/x is not covered."
   statement_latex: '\frac{d}{dx}\left[f(x)\operatorname{Heaviside}(x - a)\right] = f^{\prime}(x)\operatorname{Heaviside}(x - a) + f(a)\operatorname{DiracDelta}(x - a)'
   check:
     kind: distribution
@@ -182,7 +184,7 @@
   section: point_sources
   verification: distributional
   applies_to: ["vector:div", "distribution:point_source"]
-  validity: "As distributions on R^3 (test functions smooth and rapidly decreasing). Classically the divergence is 0 at every point except the origin, where the field is not defined; the delta term is the whole contribution of the singularity. Supported family: C (r - a)/|r - a|^3 with constant C and constant real a."
+  validity: "Equality as distributions on R^3, with smooth, rapidly decreasing test functions. Away from the origin the classical divergence is 0, and the field is undefined at the origin. The delta term accounts for the singularity. The same holds for C (r - a)/|r - a|^3 with constant C and constant real a."
   statement_latex: '\nabla \cdot \left(\frac{\mathbf{r}}{r^{3}}\right) = 4 \pi \delta^{(3)}\left(\mathbf{r}\right)'
   check:
     kind: point_source
@@ -191,7 +193,7 @@
     target: '4\pi\delta^{(3)}(\mathbf r)'
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (the three-dimensional delta function)"}
   keywords: [divergence, coulomb field, point source, dirac delta, three dimensions, flux, 4 pi, singular field]
-  notes: "Shrinking-sphere derivation: delete a ball of radius eps about the source, apply the divergence theorem on the punctured domain (the inner normal points toward the source), the flux density is C/eps^2, so the boundary term tends to 4 pi C phi(a). Minerva derives it for this kernel; it is not a general theory of multidimensional distributions."
+  notes: "Derivation: remove a ball of radius ε about the source and apply the divergence theorem outside it. The inward flux density is C/ε^2, so the boundary term tends to 4π C φ(a) for a test function φ. This covers the Coulomb kernel only, not general multidimensional distributions."
 
 - id: distributions.newtonian_laplacian
   title: Distributional Laplacian of the Newtonian potential
@@ -200,7 +202,7 @@
   section: point_sources
   verification: distributional
   applies_to: ["vector:lap", "distribution:point_source"]
-  validity: "As distributions on R^3. 1/r is harmonic away from the origin and locally integrable; its Laplacian is the point mass -4 pi delta^(3). The sign follows from the gradient -r/r^3 and the divergence entry."
+  validity: "Equality as distributions on R^3. The function 1/r is harmonic away from the origin and locally integrable, and its Laplacian is a point mass -4π δ^(3)."
   statement_latex: '\nabla^{2} \frac{1}{r} = - 4 \pi \delta^{(3)}\left(\mathbf{r}\right)'
   check:
     kind: point_source
@@ -209,7 +211,7 @@
     target: '-4\pi\delta^{(3)}(\mathbf r)'
   reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§1.7 (Poisson and Laplace equations)"}
   keywords: [laplacian, newtonian potential, green function, one over r, fundamental solution, dirac delta, point source]
-  notes: "Derived through the gradient: grad(1/r) = -r/r^3, whose distributional divergence is -4 pi delta^(3)."
+  notes: "Via the gradient: grad(1/r) = -r/r^3, whose distributional divergence is -4π δ^(3) (see distributions.coulomb_divergence)."
 
 - id: distributions.screened_coulomb_laplacian
   title: Distributional Laplacian of the screened Coulomb (Yukawa) potential
@@ -218,7 +220,7 @@
   section: point_sources
   verification: distributional
   applies_to: ["vector:lap", "distribution:point_source"]
-  validity: "In three dimensions with r the distance to the origin and positive constant screening parameter k. The regular term is locally integrable."
+  validity: "Three dimensions. r is the distance to the origin and the screening parameter k is a positive constant. The regular term k^2 exp(-k r)/r is locally integrable."
   statement_latex: '\nabla^{2}\frac{\exp(-k r)}{r} = \frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}\left(\mathbf{r}\right)'
   check:
     kind: point_source
@@ -229,7 +231,7 @@
     target: '\frac{k^2\exp(-k r)}{r}-4\pi\delta^{(3)}(\mathbf r)'
   reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists", locator: "Green's functions for the Helmholtz equation, imaginary wave number"}
   keywords: [screened Coulomb, Yukawa potential, radial Laplacian, modified Helmholtz Green function, point charge, Dirac delta]
-  notes: "The shrinking-sphere flux fixes the sign. For the electric field E = -grad(phi), the divergence has the opposite sign to the Laplacian of the potential."
+  notes: "The flux through a small sphere fixes the sign of the delta term. For the electric field E = -grad φ, the divergence has the opposite sign to the Laplacian of the potential φ."
 
 - id: distributions.point_source_translation
   title: Translation of a three-dimensional point source
@@ -238,7 +240,7 @@
   section: point_sources
   verification: distributional
   applies_to: ["vector:div", "distribution:point_source"]
-  validity: "As distributions on R^3, for a constant real source position a (declared real: an undeclared constant is not assumed real). The delta moves with the field; the coefficient is unchanged."
+  validity: "Equality as distributions on R^3, with a a constant real vector. The delta moves with the field and the coefficient is unchanged."
   statement_latex: '\nabla \cdot \left(\frac{\mathbf{r}-\mathbf{a}}{\left|\mathbf{r}-\mathbf{a}\right|^{3}}\right) = 4 \pi \delta^{(3)}\left(\mathbf{r}-\mathbf{a}\right)'
   check:
     kind: point_source
@@ -264,7 +266,7 @@
   section: point_sources
   verification: distributional
   applies_to: ["vector:div", "distribution:point_source"]
-  validity: "As distributions on R^3, for any constant C (real C is sampled; C = 0 gives the zero distribution). The divergence is linear in the field."
+  validity: "Equality as distributions on R^3, with C a constant. The divergence is linear in the field, and C = 0 gives the zero distribution."
   statement_latex: '\nabla \cdot \left(C \frac{\mathbf{r}}{r^{3}}\right) = 4 \pi C \delta^{(3)}\left(\mathbf{r}\right)'
   check:
     kind: point_source

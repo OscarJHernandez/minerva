@@ -190,6 +190,7 @@
   chapter: math.hyperbolic
   section: inverse
   verification: numeric
+  statement_latex: '\operatorname{arcosh} x = \ln\left(x + \sqrt{x^2 - 1}\right)'
   validity: "x >= 1 gives the real principal value arccosh x = ln(x + sqrt(x^2 - 1)) >= 0. The rule is applied for positive x, where the logarithm form still agrees with the principal branch (for 0 < x < 1 both are the same imaginary number)."
   rule:
     id: hyp.arccosh_log
@@ -207,6 +208,7 @@
   chapter: math.hyperbolic
   section: inverse
   verification: numeric
+  statement_latex: '\operatorname{arsinh} x = \ln\left(x + \sqrt{x^2 + 1}\right)'
   validity: "x real."
   rule:
     id: hyp.arcsinh_log

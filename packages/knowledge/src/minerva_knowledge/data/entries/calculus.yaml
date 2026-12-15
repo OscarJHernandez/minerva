@@ -55,7 +55,7 @@
   chapter: math.derivatives
   section: elementary
   verification: symbolic
-  validity: "x ≠ 0 (x > 0 for non-integer n)."
+  validity: "x ≠ 0 for integer n, x > 0 for non-integer n."
   statement_latex: '\frac{d}{dx}x^n = n\,x^{n-1}'
   check: {kind: derivative, function: "x**n", variable: x, result: "n*x**(n - 1)"}
   reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapters 9 and 18 (derivatives; real powers)"}
@@ -128,10 +128,10 @@
   section: implicit
   verification: stated
   statement_latex: 'F(x_0, y_0) = 0,\ \ \frac{\partial F}{\partial y}(x_0, y_0) \neq 0 \;\Rightarrow\; y = y(x)\ \text{near}\ x_0,\quad y''(x) = -\frac{\partial F / \partial x}{\partial F / \partial y}'
-  validity: "F continuously differentiable near (x_0, y_0). If the partial derivative with respect to y is nonzero there, F(x, y) = 0 defines y as a unique continuously differentiable function of x near x_0, and implicit differentiation gives its derivative. A zero partial derivative does not prove that no such function exists: the theorem then says nothing."
+  validity: "F is continuously differentiable near (x_0, y_0) and ∂F/∂y ≠ 0 there. Then F(x, y) = 0 defines y as a unique continuously differentiable function of x near x_0."
   reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   keywords: [implicit function theorem, implicit differentiation, nonzero partial derivative, condition, local solvability]
-  notes: "See deriv.implicit_function_2x2 for two equations in two unknowns."
+  notes: "If ∂F/∂y = 0 the theorem says nothing: a solution function may or may not exist. See deriv.implicit_function_2x2 for two equations in two unknowns."
 - id: deriv.implicit_function_2x2
   title: Implicit function theorem for two equations (Jacobian condition)
   kind: theorem
@@ -139,6 +139,7 @@
   section: implicit
   verification: stated
   statement_latex: '\frac{\partial(F,G)}{\partial(u,v)} = \begin{vmatrix} F_u & F_v \\ G_u & G_v \end{vmatrix} \neq 0 \;\Rightarrow\; \frac{\partial u}{\partial x} = -\frac{\partial(F,G)/\partial(x,v)}{\partial(F,G)/\partial(u,v)},\quad \frac{\partial v}{\partial x} = -\frac{\partial(F,G)/\partial(u,x)}{\partial(F,G)/\partial(u,v)}'
-  validity: "F(x, y, u, v) = 0 and G(x, y, u, v) = 0 with F and G continuously differentiable near a point where both vanish. If the Jacobian determinant of (F, G) with respect to the unknowns (u, v) is nonzero at that point, the two equations define u(x, y) and v(x, y) uniquely near it, continuously differentiable; their partial derivatives follow from Cramer's rule applied to the differentiated equations (for y, replace x by y). A zero Jacobian does not prove that no solution functions exist: the theorem then says nothing. In general: n equations in n unknowns with an invertible Jacobian matrix."
+  validity: "F(x, y, u, v) = 0 and G(x, y, u, v) = 0, with F and G continuously differentiable near a point where both vanish and the Jacobian ∂(F, G)/∂(u, v) is nonzero there. Then u(x, y) and v(x, y) exist uniquely near that point and are continuously differentiable."
   reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   keywords: [implicit function theorem, jacobian, jacobian determinant, jacobian condition, nonzero determinant, two equations, cramer rule, implicit differentiation, partial derivatives, local solvability]
+  notes: "The partial derivatives with respect to y follow by replacing x with y in the formulas. They come from Cramer's rule applied to the differentiated equations. If the Jacobian is zero the theorem says nothing. For n equations in n unknowns the condition is an invertible Jacobian matrix."

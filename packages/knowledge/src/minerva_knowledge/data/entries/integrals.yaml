@@ -97,7 +97,7 @@
   chapter: math.integrals
   section: definite
   verification: numeric
-  validity: "a, b > 0 (also valid for complex a, b with positive real part)."
+  validity: "a, b > 0. The formula also holds for complex a, b with positive real part."
   statement_latex: '\int_0^1 x^{a-1}(1-x)^{b-1}\,dx = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}'
   check:
     kind: integral
