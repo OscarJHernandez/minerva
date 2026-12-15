@@ -5775,6 +5775,7 @@ def _declared_text_names(
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
+    "quantum_operators": "operators are atoms of the tool's own closed notation (a conversation's matrix named x or a is not read as one) and scalars are declared by the call as positive symbols; nothing is sampled as a commuting number",
     "lda_collapsed": "finite token ID rows and rational concentration vectors are typed counts and priors, without scalar expressions or matrix algebra",
     "classic_problem": "serves the stored text of a problem from the collection and computes nothing, so a declared matrix cannot make it show a wrong result as verified",
     "matrix_calculus": "the matrix tool itself: matrices are noncommutative symbols there",

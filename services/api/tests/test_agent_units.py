@@ -292,6 +292,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "gaussian_functional",
             "free_field_kernel",
             "spacetime_kinematics",
+            "quantum_operators",
             "poisson_counts",
             "lda_collapsed",
         }

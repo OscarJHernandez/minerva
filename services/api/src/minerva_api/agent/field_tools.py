@@ -8,6 +8,7 @@ from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 
@@ -65,6 +66,27 @@ def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutp
     )
 
 
+# Actions whose every check is an exact (symbolic or rational) zero test, not a numerical comparison.
+_EXACT_QUANTUM = {
+    ("commutator", "canonical"),
+    ("commutator", "angular_momentum"),
+    ("commutator", "pauli"),
+    ("angular_momentum", None),
+    ("clebsch_gordan", None),
+}
+
+
+def run_quantum_operators(args: QuantumOperatorsInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("quantum_operators", "Quantum operators", ctx.engine.quantum_operators(args))
+    exact = (
+        args.action,
+        args.relation if args.action == "commutator" else None,
+    ) in _EXACT_QUANTUM or (args.action == "spin" and args.quantity in ("pauli", "singlet_triplet"))
+    if output.status == "ok":
+        output.card.data["verification"] = {"symbolic_zero": bool(exact)}
+    return output
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "spacetime_kinematics",
@@ -79,6 +101,26 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "frames if asked. Use symbolic c unless the user chose different units.",
         SpacetimeInput,
         run_spacetime_kinematics,
+    ),
+    Tool(
+        "quantum_operators",
+        "Quantum-mechanical operator algebra, each result checked by a second route. action=commutator: "
+        "[A, B] or {A, B} of operator polynomials in the closed notation x, p (x_1, p_2 for several dimensions), "
+        "a, a^\\dagger (a_1, a_2 modes), J_x J_y J_z J_+ J_- (also S_ or L_, and J^2), sigma_x sigma_y sigma_z, "
+        "hbar, with relation = canonical ([x,p] = i hbar), boson ([a,a^dagger] = 1), angular_momentum or pauli; "
+        "the relation is the user's choice, never guessed; the result is normal ordered. action=ladder: "
+        "quantity state_action (f|n>, n an integer or symbol n), matrix_element (<m|f|n>) of a polynomial in a, "
+        "a^dagger (and x, p when mass and omega are given), or position_momentum (x and p through a, a^dagger). "
+        "action=angular_momentum: matrices of J_x J_y J_z J_+ J_- J^2 and eigenvalues for spin j (j at most 4), "
+        "optionally one matrix element (operator, bra_m, ket_m). action=spin: quantity pauli, rotation "
+        "(unit axis and angle theta: exp(-i theta n.S/hbar)), expectation (spinor, optional axis) or "
+        "singlet_triplet (optional two-spin state). action=clebsch_gordan: coefficients for j1, j2 at most 4, "
+        "optionally one total_j, total_m, or a single coefficient with m1, m2. Declare positive scalar names "
+        "(mass m, omega) in scalars. Never invent the relation, the spin, the axis, the angle, the mass or the "
+        "frequency: they are the user's. Operators outside this list and non-polynomial functions of operators "
+        "are refused.",
+        QuantumOperatorsInput,
+        run_quantum_operators,
     ),
     Tool(
         "stochastic_process",

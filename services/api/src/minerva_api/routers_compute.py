@@ -78,6 +78,7 @@ from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stochastic_process import StochasticProcessInput
@@ -741,6 +742,19 @@ def free_field_kernel(
 ) -> FieldToolReport:
     _guard(user, limiter, settings, len(body.model_dump_json()))
     return _finish_field_compute("free_field_kernel", engine.free_field_kernel(body), user)
+
+
+@router.post("/quantum-operators", response_model=FieldToolReport)
+def quantum_operators(
+    body: QuantumOperatorsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("quantum_operators", engine.quantum_operators(body), user)
 
 
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)

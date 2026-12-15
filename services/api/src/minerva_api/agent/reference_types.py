@@ -81,6 +81,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "unclassified",
         "reads an inequality, a relation that has no kind here; an equation is refused by the engine itself",
     ),
+    ("quantum_operators", "expression"): (
+        "unclassified",
+        "an operator polynomial in a closed notation; an `=` is refused by the quantum reader, not by a kind",
+    ),
     ("check_units", "equation"): ("equation_required", "needs an equation with an `=` sign"),
     ("solve_recurrence", "equation"): (
         "equation_required",
