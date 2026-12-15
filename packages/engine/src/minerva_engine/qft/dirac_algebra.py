@@ -368,6 +368,15 @@ def _ward(args: DiracAlgebraInput) -> Outcome:
     return tree.ward_identity(args, _tree_conv(args))
 
 
+def _loop(name: str) -> Any:
+    def run(args: DiracAlgebraInput) -> Outcome:
+        from . import loops
+
+        return getattr(loops, name)(args)
+
+    return run
+
+
 def _actions() -> dict[str, Any]:
     acts: dict[str, Any] = {
         "trace": _trace,
@@ -377,6 +386,9 @@ def _actions() -> dict[str, Any]:
         "amplitude_squared": _amplitude_squared,
         "crossing": _crossing,
         "ward_identity": _ward,
+        "feynman_parameters": _loop("feynman_parameters"),
+        "loop_integral": _loop("loop_integral"),
+        "passarino_veltman": _loop("passarino_veltman"),
     }
     return acts
 
