@@ -9787,7 +9787,7 @@
           "notes": [
             "order 6; solvable True; abelian False",
             "roots: r_1 = -0.322185354; r_2 = 0.1610926773; r_3 = 0.1610926773",
-            "permutation (2 3): in the group True; This permutation is in the Galois group: it keeps every rational relation among the roots, including the group's own invariant (same value before and after).",
+            "permutation (2 3): in the group True; The Galois group is the full symmetric group S_3, so every permutation of the roots is in it, this one included. The only rational relations among the roots are the symmetric ones (the coefficients), and every permutation keeps those.",
             "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
           ]
         },
