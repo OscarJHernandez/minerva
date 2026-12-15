@@ -294,7 +294,9 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
             yield Chunk(usage=Usage(finish_reason="stop"))
 
     async def events():
-        limits = AgentLimits(max_seconds=0.5, max_thinking_seconds=None, wrap_up_grace_seconds=10)
+        # The model sleeps 10 s, so the turn always ends at its limit; 2 s leaves the card call
+        # (under 0.1 s here) room on a loaded CI runner, where 0.5 s once ended the turn first.
+        limits = AgentLimits(max_seconds=2, max_thinking_seconds=None, wrap_up_grace_seconds=10)
         history = []
         if case == "previous_timeout":
             history.extend(
