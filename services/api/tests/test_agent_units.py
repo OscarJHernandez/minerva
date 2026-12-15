@@ -297,6 +297,8 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "complex_plane",
             "evaluate_numeric",
             "minimal_polynomial",
+            "galois_group",
+            "group_theory",  # finite groups: every claim recomputed by a second route
             "statistical_mechanics",
             "stochastic_process",
             "field_quantization",

@@ -47,6 +47,8 @@ export const TOOL_LABEL: Record<string, string> = {
   classic_problem: "Looking up the classic problem you named (what is shown is up to you)",
   limit: "Proposing a limit and checking it numerically against the original expression",
   minimal_polynomial: "Finding the minimal polynomial and checking it to 120 digits",
+  group_theory: "Computing the structure of a finite group by exhaustive enumeration",
+  galois_group: "Testing which permutations of the roots keep every rational relation",
   analyze_lagrangian: "Deriving equations of motion and checking symmetries",
   integrate_motion: "Integrating the equations of motion and verifying the run",
   expand_motion: "Expanding the equations of motion about the equilibrium",

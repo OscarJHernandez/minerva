@@ -45,7 +45,9 @@ from .distributions.models import (
 )
 from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput
 from .expansion import ExpansionReport
+from .galois import GaloisReport
 from .geometry import GeometryInput, GeometryResult
+from .groups import GroupsReport
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .independence import IndependenceReport, Relation
 from .indexed.models import InstanceVerification, SumsInput, SumsResult, SumStep
@@ -195,8 +197,10 @@ __all__ = [
     "ExpressionInput",
     "FieldDecl",
     "FormulaReading",
+    "GaloisReport",
     "GeometryInput",
     "GeometryResult",
+    "GroupsReport",
     "HypothesisInput",
     "HypothesisResult",
     "IdentitiesResult",

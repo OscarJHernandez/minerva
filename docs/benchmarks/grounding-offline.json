@@ -558,10 +558,11 @@
               "method.poly.abel_ruffini"
             ],
             "result_sizes": [
-              1
+              2
             ],
             "retrieved": [
-              "method.poly.abel_ruffini"
+              "method.poly.abel_ruffini",
+              "galois.sn_not_solvable"
             ],
             "searched": true,
             "searches": 1,
@@ -680,8 +681,8 @@
             ],
             "retrieved": [
               "vector.grad_square",
-              "em.induction.rotating_rod_emf",
               "rel.velocity_addition",
+              "em.induction.rotating_rod_emf",
               "vector.laplacian_scalar",
               "vector.adv_scalar",
               "em.lorentz_force_vector"
@@ -1827,11 +1828,11 @@
             ],
             "retrieved": [
               "method.poly.abel_ruffini",
+              "galois.sn_not_solvable",
               "method.poly.galois_criterion",
+              "galois.transitive_subgroups_s5",
               "em.continuity",
-              "bc.reparameterisation",
-              "rank.pagerank",
-              "tf.kaplan_scaling_laws"
+              "galois.complex_conjugation"
             ],
             "searched": true,
             "searches": 1,
@@ -1954,8 +1955,8 @@
             "retrieved": [
               "vector.grad_square",
               "nn.mse_output_gradient",
-              "em.induction.rotating_rod_emf",
               "vector.laplacian_scalar",
+              "em.induction.rotating_rod_emf",
               "vector.adv_scalar",
               "nn.rmsprop"
             ],
@@ -1999,7 +2000,7 @@
               "em.induction.rotating_rod_emf",
               "method.mech.euler_lagrange_higher_order",
               "statmech.heat_capacity_from_variance",
-              "qft.dirac"
+              "groups.class_equation"
             ],
             "searched": true,
             "searches": 1,
@@ -2441,9 +2442,9 @@
               "geometry.riemann",
               "geometry.sphere_curvature",
               "distributions.screened_coulomb_laplacian",
-              "em.maxwell.gauss",
-              "ts.invertibility_condition",
-              "em.static.gauss_point_charge"
+              "groups.orbit_stabiliser",
+              "groups.order_8",
+              "em.maxwell.gauss"
             ],
             "searched": true,
             "searches": 1,

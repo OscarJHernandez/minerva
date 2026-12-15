@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 651,
+  "handbook_entries": 675,
   "groups": [
     {
       "id": "math",
@@ -9739,6 +9739,673 @@
           "notes": [
             "Not an exact algebraic number: cos of an argument that is not a rational multiple of pi: Minerva does not decide whether that is algebraic."
           ]
+        }
+      ]
+    },
+    {
+      "id": "galois-groups",
+      "title": "Galois groups of polynomials",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat"
+      ],
+      "needs_model": false,
+      "summary": "The Galois group over the rationals of a polynomial of degree at most 5, shown as permutations of its numbered numerical roots: every transitive group (A3, S3; C4, V4, D4, A4, S4; C5, D5, F20, A5, S5) with its order, its elements and what each does to the roots, whether it is abelian or solvable (so whether the roots can be written with radicals), its composition series, the discriminant and, for a quartic, the cubic resolvent. The group is decided by testing every transitive subgroup with an invariant and its integer resolvent; the card shows the relation among the roots that every element keeps. A permutation the user names is checked on the roots: whether it is in the group and what it does to the square root of the discriminant. Three further views are shown only when the user asks. The Galois correspondence lists the subgroups (up to conjugacy for large groups) with, for each, a primitive element of its fixed field in the numbered roots and that element's minimal polynomial over the rationals. The Frobenius view factors the polynomial modulo about 300 primes and compares the factorisation patterns with the group's cycle shapes (Dedekind's theorem, Chebotarev's density theorem). The radicals view gives the tower of radical extensions of a solvable group with explicit, numerically verified root formulas for degrees 2 to 4.",
+      "limits": [
+        "Computed numerically (roots and resolvents at two precisions) and confirmed by the discriminant criterion and a second algorithm (SymPy's); this is evidence, not a symbolic proof.",
+        "Degree at most 5 and rational coefficients of at most 12 digits; degree 6 and higher is refused.",
+        "A reducible polynomial gets the group of each irreducible factor; the group of the product is not computed.",
+        "A fixed-field minimal polynomial is shown only when its degree is the index, it agrees at two precisions, is squarefree and irreducible; subgroups of index above 24 list the subgroup without a polynomial. The Frobenius shares are statistics (a measurement, not a bound), and a pattern outside the group makes the result not verified.",
+        "Explicit radical formulas exist for degrees 2 to 4; a solvable quintic (C5, D5, F20) shows its tower and numerical Lagrange resolvents but no formula, and S5 or A5 get an explanation that none exists. Every formula is checked numerically at 60 and 120 digits, never proved."
+      ],
+      "examples": [
+        {
+          "id": "galois-cubic-s3",
+          "title": "The cubic x^3 + 3x + 1 has group S3, and complex conjugation swaps two roots",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^3+3x+1",
+              "syntax": "latex"
+            },
+            {
+              "label": "Permutation",
+              "source": "(2 3)",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "S_3"
+            },
+            {
+              "label": "Composition series",
+              "latex": "S_3 \\triangleright C_3 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 6; solvable True; abelian False",
+            "roots: r_1 = -0.322185354; r_2 = 0.1610926773; r_3 = 0.1610926773",
+            "permutation (2 3): in the group True; The Galois group is the full symmetric group S_3, so every permutation of the roots is in it, this one included. The only rational relations among the roots are the symmetric ones (the coefficients), and every permutation keeps those.",
+            "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
+          ]
+        },
+        {
+          "id": "galois-cubic-a3",
+          "title": "x^3 - 3x + 1 has a square discriminant and group A3",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^3-3x+1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "A_3"
+            },
+            {
+              "label": "Composition series",
+              "latex": "A_3 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 3; solvable True; abelian True",
+            "roots: r_1 = -1.879385241; r_2 = 0.3472963553; r_3 = 1.5320888862",
+            "The Galois group is A3 (order 3), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
+          ]
+        },
+        {
+          "id": "galois-quartic-d4",
+          "title": "The roots of x^4 - 2 are permuted by the dihedral group of order 8",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^4-2",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "D_4"
+            },
+            {
+              "label": "Composition series",
+              "latex": "D_4 \\triangleright V_4 \\triangleright C_2 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 127] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 8; solvable True; abelian False",
+            "roots: r_1 = -1.189207115; r_2 = 1.1892071150; r_3 = 1.1892071150; r_4 = -1.189207115",
+            "The Galois group is D4 (order 8), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
+          ]
+        },
+        {
+          "id": "galois-correspondence-a3",
+          "title": "The fixed field of A3 for x^3 + 3x + 1 is generated by the square root of the discriminant, X^2 + 135",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^3+3x+1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "S_3"
+            },
+            {
+              "label": "Composition series",
+              "latex": "S_3 \\triangleright C_3 \\triangleright 1"
+            },
+            {
+              "label": "Fixed field of C3 (index 2), minimal polynomial",
+              "latex": "X^{2} + 135"
+            },
+            {
+              "label": "Fixed field of C2 (index 3), minimal polynomial",
+              "latex": "X^{3} + 3 X - 1"
+            },
+            {
+              "label": "Fixed field of C2 (index 3), minimal polynomial",
+              "latex": "X^{3} + 3 X + 1"
+            },
+            {
+              "label": "Fixed field of C2 (index 3), minimal polynomial",
+              "latex": "X^{3} + 3 X - 1"
+            },
+            {
+              "label": "Fixed field of 1 (index 6), minimal polynomial",
+              "latex": "X^{6} - 3 X^{5} + 33 X^{4} - 61 X^{3} + 33 X^{2} - 3 X + 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 6; solvable True; abelian False",
+            "roots: r_1 = -0.322185354; r_2 = 0.1610926773; r_3 = 0.1610926773",
+            "6 subgroups",
+            "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Galois correspondence: 6 subgroups, 6 fixed-field polynomials checked numerically (degree, two precisions, squarefree, irreducible)."
+          ]
+        },
+        {
+          "id": "galois-frobenius-cyclic-cubic",
+          "title": "Modulo every prime x^3 - 3x + 1 splits completely or stays irreducible, as the group C3 says",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^3-3x+1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "A_3"
+            },
+            {
+              "label": "Composition series",
+              "latex": "A_3 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees",
+            "every factorisation pattern is a cycle shape of the group (ok)"
+          ],
+          "notes": [
+            "order 3; solvable True; abelian True",
+            "roots: r_1 = -1.879385241; r_2 = 0.3472963553; r_3 = 1.5320888862",
+            "300 primes up to 1993; 3-cycle: observed 0.683, group 0.667; identity: observed 0.317, group 0.333",
+            "The Galois group is A3 (order 3), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Every pattern over 300 primes is the cycle shape of an element of the group. The proportions are compared with the group's; that agreement is statistical (Chebotarev), a measurement and not a proof."
+          ]
+        },
+        {
+          "id": "galois-radicals-cubic",
+          "title": "The roots of x^3 + 3x + 1 by Cardano's formula, checked against the numbered roots",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^3+3x+1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "S_3"
+            },
+            {
+              "label": "Composition series",
+              "latex": "S_3 \\triangleright C_3 \\triangleright 1"
+            },
+            {
+              "label": "Root r_{1}",
+              "latex": "r_{1} = \\frac{\\ell}{3} + \\frac{\\ell'}{3}"
+            },
+            {
+              "label": "Root r_{2}",
+              "latex": "r_{2} = \\frac{\\ell \\omega^{2}}{3} + \\frac{\\ell' \\omega}{3}"
+            },
+            {
+              "label": "Root r_{3}",
+              "latex": "r_{3} = \\frac{\\ell \\omega}{3} + \\frac{\\ell' \\omega^{2}}{3}"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 120] digits; discriminant criterion True; second algorithm agrees",
+            "each formula equals its numbered root at 60 and 120 digits"
+          ],
+          "notes": [
+            "order 6; solvable True; abelian False",
+            "roots: r_1 = -0.322185354; r_2 = 0.1610926773; r_3 = 0.1610926773",
+            "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Each root is given by radicals built from integers recovered by rounding at two precisions; every formula equals its numbered root at 60 and 120 digits (checked numerically, not proved)."
+          ]
+        },
+        {
+          "id": "galois-quintic-f20",
+          "title": "x^5 - 2 is solvable by radicals (F20)",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^5-2",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "F_{20}"
+            },
+            {
+              "label": "Composition series",
+              "latex": "F_{20} \\triangleright D_5 \\triangleright C_5 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 179] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 20; solvable True; abelian False",
+            "roots: r_1 = 1.1486983549; r_2 = -0.929316490; r_3 = -0.929316490; r_4 = 0.3549673131; r_5 = 0.3549673131",
+            "The Galois group is F20 (order 20), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
+          ]
+        },
+        {
+          "id": "galois-quintic-s5",
+          "title": "x^5 - x - 1 has group S5 and is not solvable by radicals",
+          "op": "galois",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Polynomial",
+              "source": "x^5-x-1",
+              "syntax": "latex"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Galois group",
+              "latex": "S_5"
+            },
+            {
+              "label": "Composition series",
+              "latex": "S_5 \\triangleright A_5 \\triangleright 1"
+            }
+          ],
+          "checks": [
+            "roots and resolvents at [60, 164] digits; discriminant criterion True; second algorithm agrees"
+          ],
+          "notes": [
+            "order 120; solvable False; abelian False",
+            "roots: r_1 = 1.1673039782; r_2 = -0.764884433; r_3 = -0.764884433; r_4 = 0.1812324444; r_5 = 0.1812324444",
+            "The Galois group is S5 (order 120), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "group-theory",
+      "title": "Finite groups",
+      "status": "available",
+      "group": "math",
+      "where": [
+        "chat"
+      ],
+      "needs_model": false,
+      "summary": "Finite groups of order at most 720, given by name (S_n for n up to 6, A_n, D_n, C_n, Q8, V4, direct products) or by permutation generators on at most 8 points. The tool describes a group (element orders, conjugacy classes, centre, derived subgroup, subgroups up to conjugacy, normal subgroups and their quotients, composition series), tests one subgroup (left and right cosets, normality with a concrete witness when it fails, normaliser, centraliser, quotient table), draws Cayley tables (order up to 24, shaded by cosets) and Cayley graphs (order up to 48), decides whether two groups are isomorphic (an explicit isomorphism, or the invariant that differs), checks a map the user gives as a homomorphism (the failing pair if it is not; otherwise kernel, image and the first isomorphism theorem on the real cosets), counts orbits and stabilisers and Burnside colourings (necklaces, the faces, vertices and edges of a cube), finds Sylow subgroups, and lists the groups of a given order up to 60, saying for each step whether it was derived or looked up. Every structural claim is computed over all elements and recomputed by a second, independent route; a disagreement shows nothing.",
+      "limits": [
+        "Checked by exhaustive computation over every element; this is not a proof about other groups.",
+        "Order at most 720 (subgroup lists at most 120), Cayley tables at most 24, graphs at most 48, at most 8 points for generators.",
+        "Groups are identified by name only when a verified isomorphism with a library group exists; otherwise only the order is stated.",
+        "D_n means the symmetry group of the n-gon, of order 2n, and the card says so; \"D_8 of order 8\" is accepted only when the user says it.",
+        "The number of groups of each order up to 60 is looked up (OEIS A000001) except where a derivation is shown and marked as derived."
+      ],
+      "examples": [
+        {
+          "id": "group-s3",
+          "title": "S3 has six subgroups in four conjugacy classes",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: describe",
+              "source": "group = S3",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "S_3: order 6, non-abelian, solvable; every claim was computed over all elements and cross-checked"
+            }
+          ],
+          "checks": [
+            "13 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_3: order 6. elements are permutations of 1..n in cycle notation; ab means first a, then b",
+            "6 subgroups in 4 conjugacy classes"
+          ]
+        },
+        {
+          "id": "group-subgroup",
+          "title": "The subgroup generated by (1 2) is not normal in S3, with a witness",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: subgroup",
+              "source": "group = S3, subgroup = (1 2)",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "H = <(1 2)> has order 2 and index 3 in S_3; it is not normal"
+            }
+          ],
+          "checks": [
+            "5 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_3: order 6. elements are permutations of 1..n in cycle notation; ab means first a, then b"
+          ]
+        },
+        {
+          "id": "group-table",
+          "title": "The Cayley table of S3, shaded by the cosets of the rotations",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: cayley_table",
+              "source": "group = S3, subgroup = (1 2 3)",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "The multiplication table of S_3 (6 x 6)"
+            }
+          ],
+          "checks": [
+            "4 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_3: order 6. elements are permutations of 1..n in cycle notation; ab means first a, then b"
+          ]
+        },
+        {
+          "id": "group-graph",
+          "title": "The Cayley graph of the dihedral group of order 8",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: cayley_graph",
+              "source": "group = D4",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "The Cayley graph of D_4 for the generators r, s"
+            }
+          ],
+          "checks": [
+            "2 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "D_4: order 8. D_4 has order 8: the symmetries of a regular 4-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k"
+          ]
+        },
+        {
+          "id": "group-iso",
+          "title": "Z2 x Z3 is isomorphic to Z6, with an explicit map",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: homomorphism",
+              "source": "group = Z2 x Z3, target = Z6",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "C_2 x C_3 and C_6 are isomorphic (an explicit isomorphism was checked on every pair)"
+            }
+          ],
+          "checks": [
+            "3 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "C_2 x C_3: order 6. direct product: an element is written `a x b`, one entry per factor, multiplied entry by entry; each factor acts on its own block of points"
+          ]
+        },
+        {
+          "id": "group-not-iso",
+          "title": "D4 and Q8 are not isomorphic, and the invariant that differs is named",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: homomorphism",
+              "source": "group = D4, target = Q8",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "D_4 and Q_8 are not isomorphic: element orders: D_4 has 1 of order 1, 5 of order 2, 2 of order 4, Q_8 has 1 of order 1, 1 of order 2, 6 of order 4; an isomorphism preserves it, so they are not isomorphic"
+            },
+            {
+              "label": "Differing invariant",
+              "text": "element orders: D_4 has 1 of order 1, 5 of order 2, 2 of order 4, Q_8 has 1 of order 1, 1 of order 2, 6 of order 4; an isomorphism preserves it, so they are not isomorphic"
+            }
+          ],
+          "checks": [
+            "2 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "D_4: order 8. D_4 has order 8: the symmetries of a regular 4-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k"
+          ]
+        },
+        {
+          "id": "group-sign",
+          "title": "The sign map of S4 has kernel A4",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: homomorphism",
+              "source": "group = S4, map = sign",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "A homomorphism: kernel of order 12 (A_4), image of order 2 (C_2); G/ker = C_2 is isomorphic to the image"
+            }
+          ],
+          "checks": [
+            "3 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_4: order 24. elements are permutations of 1..n in cycle notation; ab means first a, then b"
+          ]
+        },
+        {
+          "id": "group-bad-map",
+          "title": "Z6 to Z4 by x mod 4 is not a homomorphism, and the failing pair is shown",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: homomorphism",
+              "source": "group = Z6, map = x mod 4",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "This is not a homomorphism: not a homomorphism: for a = 1, b = 5 the value f(ab) differs from f(a) f(b) (4 does not divide 6, so reducing mod 4 is not compatible with adding mod 6)"
+            },
+            {
+              "label": "Refused",
+              "text": "not a homomorphism: for a = 1, b = 5 the value f(ab) differs from f(a) f(b) (4 does not divide 6, so reducing mod 4 is not compatible with adding mod 6)"
+            }
+          ],
+          "checks": [
+            "1 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "C_6: order 6. the integers mod 6 under addition: the label k is the rotation by k steps (written as a permutation of 1..n); ab means a + b"
+          ]
+        },
+        {
+          "id": "group-cube",
+          "title": "Two-colourings of the faces of a cube up to rotation, counted and confirmed by listing",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: action",
+              "source": "action_kind = cube, cube_set = faces, colours = 2",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "the 24 rotations of the cube acting on its 6 faces: 1 orbit(s); 10 distinct colourings with 2 colours (Burnside), confirmed by listing all of them (10)"
+            },
+            {
+              "label": "Burnside count, 2 colours",
+              "text": "10"
+            }
+          ],
+          "checks": [
+            "every colouring listed and its orbits counted directly: 10",
+            "5 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "Rot(cube): order 24. the 24 rotations of the cube, acting on its 8 vertices (1..8); ab means first a, then b"
+          ]
+        },
+        {
+          "id": "group-necklaces",
+          "title": "Six-bead necklaces in two colours up to rotation and reflection",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: action",
+              "source": "action_kind = necklace, group = D6, colours = 2",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "D_6 acting on the points 1..6: 1 orbit(s); 13 distinct colourings with 2 colours (Burnside), confirmed by listing all of them (13)"
+            },
+            {
+              "label": "Burnside count, 2 colours",
+              "text": "13"
+            }
+          ],
+          "checks": [
+            "every colouring listed and its orbits counted directly: 13",
+            "5 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "D_6: order 12. D_6 has order 12: the symmetries of a regular 6-gon. r turns it by one step, s is a reflection; a word is read left to right, so `s r^k` means first s, then r^k"
+          ]
+        },
+        {
+          "id": "group-sylow",
+          "title": "The Sylow subgroups of S4",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: sylow",
+              "source": "group = S4",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "Sylow subgroups of S_4: n_2 = 3; n_3 = 4"
+            }
+          ],
+          "checks": [
+            "3 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_4: order 24. elements are permutations of 1..n in cycle notation; ab means first a, then b"
+          ]
+        },
+        {
+          "id": "group-order-15",
+          "title": "Why every group of order 15 is cyclic",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: order",
+              "source": "n = 15",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "Groups of order 15: Every group of order 15 is cyclic, C_15."
+            }
+          ],
+          "checks": [
+            "3 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": []
         }
       ]
     },

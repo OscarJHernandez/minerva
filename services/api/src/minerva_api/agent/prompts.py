@@ -677,6 +677,42 @@ Algebraic numbers. "The polynomial with integer coefficients whose roots are ...
    polynomial. Word the vanishing as checked to 120 digits, never proved. Refused (unsupported, too large): say
    so and give its reason; a decimal, a symbol or `\\cos 1` is not covered.\
 """,
+        """\
+Galois groups. The Galois group of a polynomial over Q (degree at most 5), whether its roots are solvable by
+   radicals, how its roots can be permuted, its splitting field degree or composition series: call `galois_group`
+   and explain its card; never name a group or say "solvable" from memory, and never answer with the discriminant
+   alone. Refer to the roots by the card's numbers r_1, r_2, ... and explain WHY using the card: the invariant
+   relation the group keeps, the sign of the square root of the discriminant, the resolvents tested. When the
+   user asks about one permutation ("what does swapping r_1 and r_2 do", "is (1 2 3) in the group"), call it
+   again with `permutation` in cycle notation. Never compose permutations, count elements, decide parity, find
+   a stabiliser or say one group lies inside another yourself: read each element's action on the roots, the
+   cycle-shape counts, the stabilisers and the tested subgroups from the card, and if the card does not show it,
+   say so. Set `view` for these questions, and call `galois_group` with it instead of `solve_polynomial` or prose:
+   `correspondence` for subgroups, intermediate fields, subfields, fixed fields, the Galois correspondence,
+   `frobenius` for factoring modulo primes against the group's cycle shapes (Dedekind, Chebotarev: statistics,
+   not a proof), `radicals` for a radical tower or formula, Lagrange resolvents, solving by radicals; read the
+   minimal polynomials, shares and formulas from the card, never compute them. Counts and properties (how many
+   subgroups or subfields, which are normal, orders) come from the card only: never restate or recount them, and
+   if the user's premise contradicts the card, say so. For the theory behind it
+   (solvable groups, resolvents, the fundamental theorem) search the handbook and cite the entry. Word the
+   result as numerical evidence, never proved.\
+""",
+    ),
+    "groups": (
+        """\
+Finite groups. A question about a named finite group (S_4, A_5, D_4, C_6, Q8, V4, a product), its subgroups,
+   normal subgroups, quotients, centre, orbits, Burnside counts, Sylow subgroups or "which groups have order n":
+   call `group_theory` and explain its card; never list subgroups, decide normality, name a quotient, count
+   orbits or say how many groups there are from memory. D_n is the symmetry group of the n-gon (order 2n) unless
+   the user says otherwise; the card states the convention. Counts and properties (how many subgroups, which
+   are normal, conjugacy classes, orbits, the centre, which elements commute) come from the card only: never
+   restate them differently, and if the user's premise contradicts the card, say so. A subgroup, a map or a colouring count is the user's:
+   never invent one. Read every product from the card (a b means first a, then b); never compose permutations
+   yourself. A not-isomorphic verdict comes with the invariant that differs: quote it. The `order` action says,
+   for each step, whether it was derived (a theorem applied, named) or looked up (the count of groups, OEIS
+   A000001): say which. Word results as "checked by exhaustive computation", never as proved in general; for
+   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.\
+""",
     ),
     "limit": (
         """\
@@ -831,7 +867,8 @@ GROUP_ROUTER: dict[str, str] = {
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
-    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
+    "groups": "finite groups of order <= 720: subgroups, quotients, homomorphisms, orbits and Burnside counts, Sylow subgroups, groups of order n: `group_theory`.",
+    "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`; Galois group of a polynomial (degree <= 5), solvability by radicals, permutations of its roots: `galois_group`.",
     "ml": "linear algebra, optimisation and information theory on the user's numbers (eigen, SVD, QR, PCA, least squares, KKT, gradient descent, entropy, KL): `linear_algebra`, `optimisation`, `information_theory`.",
     "bayes_time": "EM, ELBO, CAVI, Metropolis-Hastings, Gibbs, HMC: `bayesian_computation`; ACF, ARMA, spectral density, Kalman filter and RTS smoother: `time_series`.",
     "causal": "causal graphs (d-separation, back-door, front-door), adjustment, ATE, IPW/AIPW, instruments, difference in differences: `causal_inference`.",
@@ -862,7 +899,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "relativity": "collinear Lorentz boosts and equal-time distances",
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
-    "algebraic": "minimal polynomials of algebraic numbers",
+    "algebraic": "minimal polynomials of algebraic numbers, Galois groups of polynomials",
     "ml": "linear algebra, optimisation, information theory on explicit numbers",
     "bayes_time": "EM, variational inference, MCMC, time series and Kalman filtering",
     "causal": "causal graphs, adjustment and treatment-effect estimators",
@@ -910,7 +947,8 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "identity": ("check_identity", "check_inequality", "check_equation_step"),
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
-    "algebraic": ("minimal_polynomial",),
+    "algebraic": ("minimal_polynomial", "galois_group"),
+    "groups": ("group_theory",),
     "ml": ("linear_algebra", "optimisation", "information_theory"),
     "bayes_time": ("bayesian_computation", "time_series"),
     "causal": ("causal_inference",),
@@ -954,13 +992,14 @@ GROUP_KEYWORDS: dict[str, str] = {
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed fields?|radical (?:tower|formula)s?|lagrange resolvents?|intermediate fields?|subfields?|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
+    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b",
     "ml": "eigen(?:value|vector|decomposition)s?|\\bsvd\\b|singular values?|\\bqr (?:decomposition|factori[sz]ation)|cholesky|\\blu decomposition|\\bpca\\b|principal components?|pseudo-?inverse|woodbury|sherman[- ]morrison|projection matrix|column space|null ?space|spectral decomposition|positive (?:semi-?)?definite|eckart|\\bhessian\\b|stationary points?|lagrange multipliers?|\\bkkt\\b|karush|\\bslater\\b|dual(?:ity| problem)|gradient descent|newton'?s? (?:method|step|iteration)|quadratic program|cross[- ]entropy|\\bkl\\b|kullback|relative entropy|jensen[- ]shannon|mutual information|\\bconvex(?:ity)?\\b",
     "bayes_time": "\\bem (?:algorithm|step|update)s?\\b|expectation[- ]maximi[sz]ation|gaussian mixture|\\bgmm\\b|\\belbo\\b|evidence lower bound|variational (?:inference|bayes)|mean[- ]field|\\bcavi\\b|metropolis|detailed balance|gibbs sampl|\\bmcmc\\b|hamiltonian monte carlo|\\bhmc\\b|leapfrog|autocorrelation|autocovariance|\\bacf\\b|\\barma\\b|\\barima\\b|\\bar\\(\\d\\)|\\bma\\(\\d\\)|autoregressive|yule[- ]walker|spectral density|kalman|rauch[- ]tung|\\brts smoother|state[- ]space model|time series",
     "causal": "causal (?:effect|graph|inference|diagram|dag)|d-?separat|back-?door|front-?door|\\bdo\\(|do-?calculus|confound|collider|average treatment effect|\\b(?:ate|att|atc)\\b|propensity|inverse[- ]probability weight|\\bipw\\b|\\baipw\\b|doubly robust|instrumental variable|\\blate\\b|complier|difference[- ]in[- ]differences?|parallel trends|potential outcomes?|ignorability|unconfoundedness|adjustment (?:set|formula)|g-formula|simpson'?s paradox",
     "ranking": "\\bn?dcg\\b|discounted cumulative gain|expected reciprocal rank|mean average precision|reciprocal rank|mann[- ]whitney|bradley[- ]terry|paired comparisons?|pairwise preference|zermelo|\\belo\\b|plackett[- ]luce|listwise|lin ?ucb|\\bucb1?\\b|upper confidence bound|thompson sampling|bandits?|off[- ]policy|\\bips\\b|\\bsnips\\b|click models?|position[- ]based model|cascade model|pagerank|matrix factori[sz]ation|alternating least squares|\\bbpr\\b|personali[sz]ed ranking|ranknet|lambdarank|learning to rank|recommender|project-rank",
     "ml_models": "naive bayes|laplace smoothing|\\b(?:lda|qda)\\b|discriminant analysis|fisher'?s? (?:linear )?discriminant|\\bsvm\\b|support vector|hinge loss|perceptron|novikoff|nearest neighbou?rs?|\\bk-?nn\\b|confusion matrix|f1 score|\\broc\\b|brier|calibration curve|decision tree|\\bcart\\b|\\bgini\\b|information gain|bagging|out[- ]of[- ]bag|random forest|adaboost|gradient boosting|xgboost|backprop|neural net|xavier|glorot|kaiming|he init|\\badam\\b|rmsprop|nesterov|batch ?norm|layer ?norm",
     "transformer": "transformers?\\b|self-?attention|attention (?:weights|scores|heads?)|multi-?head|causal mask|positional (?:encoding|embedding)|\\brope\\b|rotary|kv[- ]cache|rmsnorm|pre-?ln|post-?ln|top-?[kp] sampling|nucleus sampling|perplexity|\\bdpo\\b|preference optimi[sz]ation|\\bppo\\b|\\bgae\\b|\\blora\\b|low-?rank adapt|abliterat|directional ablation|activation patching|weight orthogonali[sz]ation|\\bsft\\b|\\brlhf\\b",
-    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 
