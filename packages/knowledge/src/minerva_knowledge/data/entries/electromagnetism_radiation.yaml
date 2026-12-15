@@ -19,7 +19,7 @@
     - {name: a, meaning: magnitude of the acceleration, unit: "m/s**2"}
     - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: c, meaning: speed of light, unit: "m/s"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 11.2.1"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§11.2.1 (the Larmor formula)"}
   keywords: [larmor formula, larmor power, radiation from an accelerated charge, accelerating charge, radiated power, bremsstrahlung, point charge radiation]
   notes: "Minerva checks the units only."
 - id: em.radiation.dipole_power
@@ -41,7 +41,7 @@
     - {name: omega, meaning: angular frequency, unit: "1/s"}
     - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: c, meaning: speed of light, unit: "m/s"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 11.1.2"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§11.1.2 (electric dipole radiation)"}
   keywords: [dipole radiation, oscillating dipole, electric dipole radiation power, radiated power omega fourth, antenna power, rayleigh scattering]
   notes: "Minerva checks the units only. Integrating the sin^2(theta) pattern over the sphere gives the factor 8 pi / 3 that turns 1/(32 pi^2) into 1/(12 pi)."
 - id: em.waves.skin_depth
@@ -62,7 +62,7 @@
     - {name: mu, meaning: permeability of the conductor, unit: "kg*m/(A**2*s**2)"}
     - {name: sigma, meaning: electrical conductivity, unit: "A**2*s**3/(kg*m**3)"}
     - {name: omega, meaning: angular frequency, unit: "1/s"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 9.4.1"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.4.1 (waves in conductors)"}
   keywords: [skin depth, skin effect, penetration depth, how deep a wave penetrates, good conductor, eddy currents, attenuation in a conductor]
   notes: "Minerva checks the units only."
 - id: em.waves.plasma_frequency
@@ -84,12 +84,13 @@
     - {name: q, meaning: charge of one carrier, unit: "A*s"}
     - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: m, meaning: carrier mass, unit: "kg"}
-  reference: {source: "J. D. Jackson, Classical Electrodynamics (3rd ed.)", locator: "section 7.5"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas)"}
   keywords: [plasma frequency, plasma oscillation, ionosphere reflection, cutoff frequency, free electron gas, drude permittivity]
   notes: "Minerva checks the units only."
 - id: em.waves.group_velocity_plasma
   title: "Group velocity of an electromagnetic wave in a cold plasma"
   kind: method
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas)"}
   chapter: physics.electromagnetism
   section: waves
   verification: symbolic
@@ -116,7 +117,7 @@
     - {name: q, meaning: charge, unit: "A*s"}
     - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: d, meaning: distance from the plane, unit: "m"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 3.2"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§3.2 (the method of images)"}
   keywords: [method of images, image charge, grounded conducting plane, grounded plane, induced surface charge, charge near a conductor]
   notes: "Minerva checks the units only."
 - id: em.images.grounded_sphere
@@ -137,6 +138,6 @@
     - {name: q, meaning: charge, unit: "A*s"}
     - {name: R, meaning: radius of the sphere, unit: "m"}
     - {name: a, meaning: distance of the charge from the centre, unit: "m"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 3.2"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§3.2 (the method of images)"}
   keywords: [method of images, image charge, grounded sphere, conducting sphere, induced charge on a sphere, inversion point]
   notes: "Minerva checks the units of the magnitude only; the minus sign and the position R^2/a are stated."

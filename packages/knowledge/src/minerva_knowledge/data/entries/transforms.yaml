@@ -7,7 +7,7 @@
   applies_to: ["integral_transform"]
   validity: "f absolutely integrable (and square integrable for the Plancherel identity). Three common conventions are shown; which one applies is the reader's choice."
   statement_latex: '\begin{aligned}\text{unitary, angular:}\ &F(k)=\tfrac{1}{\sqrt{2\pi}}\int f(x)\mathrm{e}^{-ikx}dx,\ f(x)=\tfrac{1}{\sqrt{2\pi}}\int F(k)\mathrm{e}^{ikx}dk,\ \int|F|^{2}dk=\int|f|^{2}dx\\ \text{non-unitary, angular:}\ &F(k)=\int f(x)\mathrm{e}^{-ikx}dx,\ f(x)=\tfrac{1}{2\pi}\int F(k)\mathrm{e}^{ikx}dk,\ \int|F|^{2}dk=2\pi\int|f|^{2}dx\\ \text{ordinary frequency:}\ &F(\xi)=\int f(x)\mathrm{e}^{-2\pi i\xi x}dx,\ f(x)=\int F(\xi)\mathrm{e}^{2\pi i\xi x}d\xi,\ \int|F|^{2}d\xi=\int|f|^{2}dx\end{aligned}'
-  reference: {source: DLMF, locator: "§1.14"}
+  reference: {source: "DLMF", locator: "§1.14(i) (Fourier transform)", url: "https://dlmf.nist.gov/1.14"}
   keywords: [fourier transform, fourier convention, unitary fourier transform, angular frequency, ordinary frequency, plancherel, parseval, parseval theorem, inverse fourier transform, 2 pi factor, sign of the exponent, sine transform, cosine transform]
   notes: "The convention changes only prefactors, the scale of the frequency variable and (for the exponent sign) a reflection k -> -k; the same function has three different transforms. The Gaussian exp(-x^2) transforms to sqrt(pi) exp(-k^2/4) (non-unitary angular), exp(-k^2/4)/sqrt(2) (unitary) and sqrt(pi) exp(-pi^2 xi^2) (ordinary frequency). A constant, sin(x) or a delta have distributions, not functions, as transforms."
 - id: method.ode.green_function_dirichlet_1d

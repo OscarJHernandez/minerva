@@ -456,7 +456,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ilm} = \delta_{jl}\delta_{km} - \delta_{jm}\delta_{kl}'
   validity: "Three dimensions; summation over the repeated index i."
-  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "Chapters 2 and 4 (determinants; tensors, Levi-Civita symbol)"}
   keywords: [levi-civita, kronecker delta, contraction, epsilon-delta]
   notes: "Index notation with the Levi-Civita symbol epsilon_{ijk} (+1 for even permutations of (1,2,3), -1 for odd, 0 otherwise) and the Kronecker delta delta_{ij} (1 if i = j, else 0). It can be verified by listing all index values."
 - id: vector.epsilon_two_contraction
@@ -467,7 +467,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ijl} = 2\,\delta_{kl}'
   validity: "Three dimensions; summation over the repeated indices i and j."
-  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "Chapters 2 and 4 (determinants; tensors, Levi-Civita symbol)"}
   keywords: [levi-civita, kronecker delta, contraction]
   notes: "epsilon_{ijk} is the Levi-Civita symbol and delta_{kl} the Kronecker delta. Follows from vector.epsilon_delta by contracting a second index pair: delta_jj = 3, so the result is 3 delta_kl - delta_kl = 2 delta_kl."
 - id: vector.epsilon_full_contraction
@@ -478,7 +478,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ijk} = 6'
   validity: "Three dimensions; summation over all indices."
-  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "Chapters 2 and 4 (determinants; tensors, Levi-Civita symbol)"}
   keywords: [levi-civita, contraction, trace]
   notes: "epsilon_{ijk} is the Levi-Civita symbol. The sum counts the six permutations of (1,2,3), each contributing (+-1)^2 = 1."
 - id: vector.time_sum_vector

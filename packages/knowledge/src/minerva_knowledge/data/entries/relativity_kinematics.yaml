@@ -10,7 +10,7 @@
   statement_latex: 'x^{0\prime} = \gamma\,(x^0 - \boldsymbol{\beta}\cdot\mathbf{x}), \qquad \mathbf{x}^{\prime} = \mathbf{x} + \frac{\gamma - 1}{\beta^2}\,(\boldsymbol{\beta}\cdot\mathbf{x})\,\boldsymbol{\beta} - \gamma\,\boldsymbol{\beta}\,x^0'
   validity: "c = 1, x^0 = ct. The primed frame moves with velocity beta relative to the unprimed one, |beta| < 1, gamma = (1 - beta^2)^(-1/2). Lambda^T eta Lambda = eta holds in either signature."
   notes: "Components along beta transform like the 1+1 boost, components perpendicular to beta are unchanged. The result of a boost is not the same as a rotation followed by a boost along x unless the rotation is the one that aligns beta."
-  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed.", locator: "§11.3"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.3 (Lorentz transformations)"}
   keywords: [lorentz boost, general boost, arbitrary velocity, boost matrix, lorentz transformation, three dimensions, four-vector]
 - id: rel.thomas_wigner_rotation
   title: Thomas-Wigner rotation of two non-collinear boosts
@@ -63,5 +63,5 @@
   statement_latex: '\hbar = c = 1 \;\Rightarrow\; [\text{length}] = [\text{time}] = [\text{energy}]^{-1}, \quad [\text{mass}] = [\text{momentum}] = [\text{energy}], \qquad 1\ \mathrm{GeV}^{-1} = \hbar c / (1\ \mathrm{GeV})'
   validity: "A convention the user chooses (optionally also k_B = 1, and for electromagnetism either Heaviside-Lorentz, eps_0 = 1, or Gaussian, 4 pi eps_0 = 1). Conversion back to SI restores the constants as the unique powers that give the right dimension."
   notes: "hbar c = 197.3269804 MeV fm (hbar and c are exact in SI since 2019 through h and the second and metre definitions)."
-  reference: {source: "M. E. Peskin and D. V. Schroeder, An Introduction to Quantum Field Theory", locator: "Notations and Conventions"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Notations and Conventions (front matter)"}
   keywords: [natural units, hbar equals c equals one, planck units, gev inverse, restore constants, heaviside lorentz units, gaussian units, convert natural units]

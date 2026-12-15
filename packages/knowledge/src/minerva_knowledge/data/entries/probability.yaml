@@ -14,6 +14,7 @@
 - id: prob.bivariate_normal_two_pair_scale_integral
   title: Bivariate Gaussian marginal likelihood after integrating both scales for two pairs
   kind: equation
+  reference: {source: "Gelman et al., Bayesian Data Analysis, 3rd ed. (CRC Press, 2013)", locator: "§3.6 (multivariate normal, unknown mean and variance)"}
   chapter: math.probability
   section: basics
   verification: stated
@@ -25,6 +26,7 @@
 - id: prob.two_pair_correlation_posterior
   title: Normalized two-pair Gaussian correlation posterior with a uniform prior
   kind: equation
+  reference: {source: "Gelman et al., Bayesian Data Analysis, 3rd ed. (CRC Press, 2013)", locator: "§3.6 (multivariate normal, unknown mean and variance)"}
   chapter: math.probability
   section: basics
   verification: stated
@@ -88,7 +90,7 @@
   validity: "A homogeneous Markov chain on finitely many states with transition matrix P (rows sum to 1) or generator Q (rows sum to 0, off-diagonal entries nonnegative); pi is a row vector. A stationary distribution always exists. If the chain has exactly one closed communicating class it is unique and is zero on the transient states; with several closed classes there is one extreme solution per class and the stationary distributions are exactly their convex combinations. Stationarity does not imply convergence of the n-step law: that needs the closed class to be aperiodic (a continuous chain always is). For a periodic class the Cesaro averages of the n-step law converge to pi."
   keywords: [stationary distribution, invariant distribution, invariant measure, equilibrium distribution, markov chain, transition matrix, generator matrix, closed class, irreducible, periodic, steady state, balance equations]
   notes: "Unique stationary law of an irreducible chain: pi_i is proportional to the expected number of visits to i between returns to a reference state, and pi_i = 1 / (expected return time to i)."
-  reference: {source: "Norris, Markov Chains", locator: "Section 1.7 (invariant distributions) and Section 3.5 (continuous chains)"}
+  reference: {source: "Norris, Markov Chains (Cambridge University Press, 1997)", locator: "§1.7 (invariant distributions) and §4.5 (continuous time)"}
 
 - id: prob.markov_fundamental_matrix
   title: Fundamental matrix, absorption probabilities and expected number of steps to absorption of a Markov chain
@@ -99,4 +101,4 @@
   statement_latex: 'N=(I-Q)^{-1}=\sum_{k\ge 0}Q^{k},\qquad t=N\mathbf 1,\qquad B=NR'
   validity: "Absorbing or reducible finite chain with the transient states listed first, so that P has blocks Q (transient to transient) and R (transient to each closed class). Then I - Q is invertible, N_ij is the expected number of visits to transient state j starting from i, the vector t is the expected number of steps until the chain enters a closed class, and B_ij is the probability of ending in closed class j. Each row of B sums to 1. These solve the first-step relations B = R + Q B and t = 1 + Q t. For continuous chains apply the same formulas to the embedded jump chain for B, and the expected duration solves -Q_TT t = 1."
   keywords: [fundamental matrix, absorbing markov chain, absorption probability, expected duration to absorption, transient states, first step analysis, hitting time, gambler's ruin]
-  reference: {source: "Kemeny and Snell, Finite Markov Chains", locator: "Section 3.2 (the fundamental matrix)"}
+  reference: {source: "Kemeny and Snell, Finite Markov Chains (Van Nostrand, 1960)", locator: "Section 3.2 (the fundamental matrix)"}

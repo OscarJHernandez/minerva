@@ -28,6 +28,7 @@
 - id: ml.cantelli_inequality
   title: Cantelli's (one-sided Chebyshev) inequality
   kind: theorem
+  reference: {source: "F. P. Cantelli, Sui confini della probabilita, Atti del Congresso Internazionale dei Matematici, Bologna 1928, vol. 6 (1932)", locator: "one-sided Chebyshev inequality"}
   chapter: math.machine_learning
   section: inequalities
   verification: stated

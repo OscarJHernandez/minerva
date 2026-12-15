@@ -62,7 +62,7 @@
   validity: "|x| <= 1; the series converges slowly at x = +-1 and diverges for |x| > 1."
   statement_latex: '\arctan x = \sum_{n=0}^{\infty}\frac{(-1)^n x^{2n+1}}{2n+1}'
   check: {kind: series, term: "(-1)**n*x**(2*n + 1)/(2*n + 1)", index: n, lower: 0, upper: "oo", result: "arctan(x)", params: {x: {min: -0.9, max: 0.9}}}
-  reference: {source: "DLMF", locator: "§4.24", url: "https://dlmf.nist.gov/4.24"}
+  reference: {source: "DLMF", locator: "§4.24(i) (power series)", url: "https://dlmf.nist.gov/4.24"}
   keywords: [arctangent, maclaurin, series]
 - id: series.basel
   title: Basel problem

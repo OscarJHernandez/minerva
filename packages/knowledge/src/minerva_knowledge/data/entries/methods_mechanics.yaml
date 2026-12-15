@@ -84,6 +84,7 @@
 - id: method.mech.noether
   title: Noether's theorem
   kind: theorem
+  reference: {source: "E. Noether, Invariante Variationsprobleme, Nachrichten von der Gesellschaft der Wissenschaften zu Gottingen, Math.-phys. Klasse (1918)", locator: "pp. 235-257"}
   chapter: physics.mechanics
   section: variational
   verification: stated
@@ -138,5 +139,5 @@
   validity: "One degree of freedom, acceleration depending on the position only, small parameter ε with a linear oscillator at ε = 0 (ω0² > 0). The series is local in ε."
   statement_latex: '\ddot w+\omega_0^2 w=\sum_{j\ge1}\varepsilon^j G_j(w),\quad \tau=\omega t,\ \omega=\omega_0+\varepsilon\omega_1+\cdots,\quad w=w_0+\varepsilon w_1+\cdots;\ \text{choose }\omega_k\text{ so that the }\cos\tau\text{ term of each order vanishes}'
   notes: "Rescale time by the unknown frequency omega = omega_0 + epsilon omega_1 + ... and choose each omega_j so that no secular term (one growing in time) appears at order epsilon^j. The truncated solution is then accurate for times of order 1/epsilon or longer. Damped or driven systems need multiple scales or averaging instead."
-  reference: {source: "Strogatz, Nonlinear Dynamics and Chaos, 2nd ed. (Westview, 2015)", locator: "§7.6 (regular perturbation theory; Poincare-Lindstedt method)"}
+  reference: {source: "Strogatz, Nonlinear Dynamics and Chaos, 2nd ed. (Westview, 2015)", locator: "§7.6 (weakly nonlinear oscillators)"}
   keywords: [poincare lindstedt, perturbation theory, duffing, anharmonic oscillator, pendulum period, frequency shift, secular term, strained time, approximation]

@@ -122,6 +122,7 @@
 - id: statmech.fluctuation_response
   title: Fluctuation–response relation for a linear coupling
   kind: theorem
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.6 (fluctuations in the canonical ensemble)"}
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
@@ -167,7 +168,7 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
-  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§55 (the Bose distribution)"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§54 (the Bose distribution)"}
   keywords: [bose einstein, bosons, occupation number, grand canonical]
 - id: statmech.fermi_dirac_occupation
   title: Fermi–Dirac mean occupation
@@ -187,7 +188,7 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
-  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§54 (the Fermi distribution)"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§53 (the Fermi distribution)"}
   keywords: [fermi dirac, fermions, occupation number, grand canonical]
 - id: statmech.stirling_log_factorial
   title: Stirling's approximation for ln N!
@@ -222,6 +223,7 @@
 - id: statmech.trace_cyclicity_response
   title: First-order response of ln Z needs no commutation
   kind: theorem
+  reference: {source: "Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge University Press, 2013)", locator: "§1.2 (trace; tr AB = tr BA)"}
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
@@ -246,7 +248,7 @@
   verification: stated
   statement_latex: 'S = N k_B\left[\ln\left(\frac{V}{N}\left(\frac{2\pi m}{\beta h^{2}}\right)^{3/2}\right) + \frac{5}{2}\right]'
   validity: "Classical ideal gas of N indistinguishable particles with phase-space cell h^3 and Stirling's approximation for ln N!; an asymptotic form, not an identity."
-  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.5"}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§1.4 (the classical ideal gas)"}
   keywords: [ideal gas, entropy, sackur tetrode, stirling]
 - id: statmech.ising_chain_partition_function
   title: Periodic Ising chain by the transfer matrix

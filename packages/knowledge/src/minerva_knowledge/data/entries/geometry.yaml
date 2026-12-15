@@ -93,5 +93,5 @@
   verification: stated
   statement_latex: 'R_{\mu\nu}=\frac{n-1}{a^2}\,g_{\mu\nu},\qquad R=\frac{n(n-1)}{a^2},\qquad R_{\rho\sigma\mu\nu}R^{\rho\sigma\mu\nu}=\frac{2n(n-1)}{a^4}'
   validity: "The sphere of radius a in n dimensions, with the sign convention of geometry.riemann (positive scalar curvature for a sphere)."
-  reference: {source: "Weinberg, Gravitation and Cosmology (Wiley, 1972)", locator: "§13.2 (maximally symmetric spaces)"}
+  reference: {source: "Weinberg, Gravitation and Cosmology (Wiley, 1972)", locator: "Chapter 13 (maximally symmetric spaces)"}
   keywords: [sphere, constant curvature, ricci scalar, kretschmann]

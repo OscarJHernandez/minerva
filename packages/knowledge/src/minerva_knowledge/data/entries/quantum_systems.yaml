@@ -20,7 +20,7 @@
     - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
     - {name: n, meaning: principal quantum number, unit: "1"}
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 4.2"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§4.2 (the hydrogen atom)"}
   keywords: [hydrogen energy levels, bohr model energy, rydberg energy, 13.6 eV, hydrogen spectrum, principal quantum number, hydrogen atom ground state]
   notes: "Minerva checks the units only; the numerical value is stated."
 - id: qm.hydrogen.bohr_radius
@@ -42,7 +42,7 @@
     - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
     - {name: m, meaning: electron mass, unit: "kg"}
     - {name: qe, meaning: elementary charge, unit: "A*s"}
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 4.2"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§4.2 (the hydrogen atom)"}
   keywords: [bohr radius, hydrogen atom size, atomic length scale, ground state radius, atomic units]
   notes: "Minerva checks the units only."
 - id: qm.oscillator.spectrum
@@ -63,7 +63,7 @@
     - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
     - {name: omega, meaning: classical angular frequency, unit: "1/s"}
     - {name: n, meaning: level number, unit: "1"}
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 2.3"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.3 (the harmonic oscillator)"}
   keywords: [harmonic oscillator energy, oscillator ladder, zero point energy, equally spaced levels, quantum oscillator spectrum, ladder operators]
   notes: "Minerva checks the units only. The ladder-operator algebra is recorded in qm.ops.ladder_action."
 - id: qm.box.spectrum
@@ -85,7 +85,7 @@
     - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
     - {name: m, meaning: particle mass, unit: "kg"}
     - {name: L, meaning: width of the box, unit: "m"}
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 2.2"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.2 (the infinite square well)"}
   keywords: [particle in a box, infinite square well, infinite well energy levels, confined particle, quantum well levels]
   notes: "Minerva checks the units only."
 - id: qm.box.eigenfunctions
@@ -96,7 +96,7 @@
   verification: stated
   statement_latex: "\\psi_{n}(x)=\\sqrt{\\frac{2}{L}}\\,\\sin\\frac{n\\pi x}{L},\\qquad \\int_{0}^{L}\\psi_{m}\\psi_{n}\\,dx=\\delta_{mn}"
   validity: "Infinite well 0 < x < L, n a positive integer; real, orthonormal and complete on the interval. The states have n - 1 interior nodes and alternate in parity about the centre."
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 2.2"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.2 (the infinite square well)"}
   keywords: [infinite square well wave function, particle in a box eigenfunctions, sine wave functions, orthonormal states, box states normalisation]
 - id: qm.uncertainty.robertson
   title: "Robertson uncertainty relation (generalised uncertainty principle)"
@@ -106,7 +106,7 @@
   verification: stated
   statement_latex: "\\sigma_{A}\\,\\sigma_{B}\\ \\ge\\ \\tfrac12\\left|\\langle[A,B]\\rangle\\right|,\\qquad \\sigma_{X}^{2}=\\langle X^{2}\\rangle-\\langle X\\rangle^{2}"
   validity: "Hermitian operators A and B and any state in the domain of both products; the expectation value is in the same state. With A = x and B = p it gives sigma_x sigma_p >= hbar / 2. It bounds the spreads in one state, not the disturbance caused by a measurement, and the bound is zero if the commutator has zero mean."
-  reference: {source: "D. J. Griffiths, Introduction to Quantum Mechanics (3rd ed.)", locator: "section 3.5"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§3.5 (the generalized uncertainty principle)"}
   keywords: [generalized uncertainty principle, robertson inequality, uncertainty relation commutator, standard deviation of observables, schrodinger uncertainty, incompatible observables, lower bound on the product of standard deviations of two observables, product of spreads of two observables]
 - id: qm.ehrenfest
   title: "Ehrenfest theorem"
@@ -116,7 +116,7 @@
   verification: stated
   statement_latex: "\\frac{d}{dt}\\langle A\\rangle=\\frac{i}{\\hbar}\\langle[H,A]\\rangle+\\left\\langle\\frac{\\partial A}{\\partial t}\\right\\rangle;\\qquad \\frac{d\\langle x\\rangle}{dt}=\\frac{\\langle p\\rangle}{m},\\quad \\frac{d\\langle p\\rangle}{dt}=-\\left\\langle\\frac{dV}{dx}\\right\\rangle"
   validity: "Hermitian Hamiltonian H, normalisable state obeying the Schrodinger equation, operator A that may depend on time explicitly. The second pair is for H = p^2 / 2m + V(x). The average position and momentum obey the classical equations only when the average of the force equals the force at the average position, which holds exactly for potentials at most quadratic in x."
-  reference: {source: "J. J. Sakurai and J. Napolitano, Modern Quantum Mechanics", locator: "section 2.2"}
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§2.2 (Schroedinger versus Heisenberg picture)"}
   keywords: [ehrenfest theorem, expectation value time derivative, heisenberg equation of motion, classical limit of quantum mechanics, rate of change of expectation value]
 - id: qm.spin.larmor_precession
   title: "Larmor precession frequency of a spin"
@@ -137,12 +137,13 @@
     - {name: q, meaning: charge, unit: "A*s"}
     - {name: B, meaning: magnetic flux density, unit: "kg/(A*s**2)"}
     - {name: m, meaning: mass, unit: "kg"}
-  reference: {source: "J. J. Sakurai and J. Napolitano, Modern Quantum Mechanics", locator: "section 2.1"}
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§2.1 (time evolution; spin precession)"}
   keywords: [larmor precession, larmor frequency, spin precession, spin in a field, gyromagnetic ratio, zeeman splitting]
   notes: "Minerva checks the units only."
 - id: qm.two_level.rabi_formula
   title: "Rabi formula for a driven two-level system"
   kind: equation
+  reference: {source: "I. I. Rabi, Space quantization in a gyrating magnetic field, Physical Review 51 (1937)", locator: "pp. 652-654", url: "https://doi.org/10.1103/PhysRev.51.652"}
   chapter: physics.quantum
   section: two_level
   verification: dimensional

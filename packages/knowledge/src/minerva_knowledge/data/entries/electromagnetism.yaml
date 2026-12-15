@@ -38,7 +38,7 @@
     - {name: Ef, meaning: electric field, unit: "kg*m/(A*s**3)"}
     - {name: v, meaning: speed, unit: "m/s"}
     - {name: B, meaning: magnetic flux density, unit: "kg/(A*s**2)"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.1 (the Lorentz force law)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1 (the Lorentz force law)"}
   keywords: [lorentz, electromagnetic force, field, charge]
 
 # ---------------------------------------------------------------------------- Maxwell's equations (SI)
@@ -189,7 +189,7 @@
     fields: {rho: scalar, J: vector}
     units: {rho: "A*s/m**3", J: "A/m**2"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.3 (currents; the continuity equation)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§8.1.1 (the continuity equation)"}
   keywords: [continuity, charge conservation, current density]
   applies_to: ["em:continuity", "vector:div", "vector:pd"]
 
@@ -248,7 +248,7 @@
     units: {A: "kg*m/(A*s**2)", phi: "kg*m**2/(A*s**3)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.3 (Coulomb gauge and Lorenz gauge)"}
   keywords: [gauge, lorenz gauge, potentials]
   applies_to: ["em:gauge", "vector:div", "vector:pd"]
 
@@ -267,7 +267,7 @@
     fields: {A: vector}
     units: {A: "kg*m/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.3 (Coulomb gauge and Lorenz gauge)"}
   keywords: [gauge, coulomb gauge, transverse]
   applies_to: ["em:gauge", "vector:div"]
 
@@ -298,7 +298,7 @@
     fields: {F: vector, E: vector, v: vector, B: vector}
     units: {F: "kg*m/s**2", q: "A*s", E: "kg*m/(A*s**3)", v: "m/s", B: "kg/(A*s**2)"}
     constants: [q]
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.1 (the Lorentz force law)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1 (the Lorentz force law)"}
   keywords: [lorentz, force, charge, magnetic force]
   applies_to: ["em:force", "vector:cross"]
 
@@ -414,7 +414,7 @@
     units: {D: "A*s/m**2", E: "kg*m/(A*s**3)", P: "A*s/m**2", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§4.3.1 (the electric displacement)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§4.3 (the electric displacement)"}
   keywords: [displacement, polarisation, dielectric]
   applies_to: ["em:constitutive"]
 
@@ -618,7 +618,7 @@
     constants: [q, epsilon_0]
     assumptions: {epsilon_0: [positive]}
     target: '\frac{q}{\epsilon_0}\delta^{(3)}(\mathbf r)'
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (3-D delta function), §2.2.1 (divergence of E)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (3-D delta function), §2.2.2 (divergence of E)"}
   keywords: [gauss law, point charge, coulomb field, charge density, dirac delta, electrostatics, divergence of E]
   applies_to: ["em:statics", "vector:div", "distribution:point_source"]
   notes: "Derived from the Coulomb field rather than adopted as a premise: the divergence of the field of a point charge is rho/epsilon_0 with rho = q delta^(3), in the sense of distributions."
@@ -640,7 +640,7 @@
     - {name: B, meaning: magnetic flux density of the uniform field, unit: "kg/(A*s**2)"}
     - {name: L, meaning: length of the rod, unit: m}
     - {name: v, meaning: speed of the rod, unit: "m/s"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [motional emf, electromotive force, induction, moving conductor, rod, magnetic field, lorentz force]
   notes: "For a rod rotating about one end see em.induction.rotating_rod_emf. Here B, v and the rod are mutually perpendicular, so the line integral of (v x B) . dl is simply B v L."
 - id: em.induction.rotating_rod_emf
@@ -665,6 +665,6 @@
     - {name: omega, meaning: angular velocity of the rotating rod, unit: "1/s"}
     - {name: L, meaning: length of the rod, unit: m}
     - {name: r, meaning: distance of a segment from the pivot, unit: m}
-  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [motional emf, rotating rod, rotating about one end, pivot, angular velocity, uniform magnetic field, faraday disc, homopolar generator, induction, electromotive force]
   notes: "The emf is the line integral of (v x B) . dl along the rod: the segment at distance r moves at speed omega r, so the integral of B omega r dr from 0 to L is B omega L^2 / 2, the same as B L v with v = omega L / 2, the speed of the midpoint."

@@ -1,6 +1,7 @@
 - id: prob.two_pair_unknown_means_correlation
   title: Correlation posterior from two bivariate Gaussian pairs with both means unknown
   kind: equation
+  reference: {source: "Gelman et al., Bayesian Data Analysis, 3rd ed. (CRC Press, 2013)", locator: "§3.6 (multivariate normal, unknown mean and variance)"}
   chapter: math.probability
   section: basics
   provenance: original

@@ -8,7 +8,7 @@
   validity: "A physical relation among n quantities whose dimensions have rank r over the base dimensions, and which is complete (every relevant quantity is listed) and independent of the choice of units."
   statement_latex: 'f(q_1,\dots,q_n)=0 \;\Longleftrightarrow\; F(\Pi_1,\dots,\Pi_{n-r})=0,\qquad \Pi_j=\prod_i q_i^{a_{ji}}\ \text{dimensionless}'
   notes: "The exponent vectors a_j span the null space of the dimension matrix, so there are n − r independent groups. The groups are not unique, and the function F is not determined by dimensions alone."
-  reference: {source: "Buckingham, Physical Review 4 (1914)"}
+  reference: {source: "Buckingham, On physically similar systems; illustrations of the use of dimensional equations, Physical Review 4 (1914)", locator: "pp. 345-376", url: "https://doi.org/10.1103/PhysRev.4.345"}
   keywords: [dimensional analysis, buckingham, pi groups, dimensionless groups, scaling, similarity]
 - id: method.phys.dimensional_homogeneity
   title: Dimensional homogeneity

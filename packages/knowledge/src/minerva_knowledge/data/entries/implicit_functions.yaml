@@ -14,6 +14,7 @@
 - id: method.implicit.second_derivative
   title: Second derivative of an implicit function
   kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
@@ -46,6 +47,7 @@
 - id: method.implicit.triple_product_rule
   title: Triple product rule (cyclic relation of partial derivatives)
   kind: theorem
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
@@ -56,6 +58,7 @@
 - id: method.implicit.reciprocal_rule
   title: Reciprocal rule for partial derivatives
   kind: theorem
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.24 (inverse function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
@@ -66,6 +69,7 @@
 - id: method.implicit.circle_example
   title: Implicit differentiation of the circle (worked example)
   kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
@@ -76,6 +80,7 @@
 - id: method.implicit.folium_of_descartes
   title: Folium of Descartes, implicit slope
   kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
@@ -86,6 +91,7 @@
 - id: method.implicit.root_sensitivity
   title: Derivative of a root with respect to a coefficient
   kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   chapter: math.methods
   section: implicit
   verification: stated
