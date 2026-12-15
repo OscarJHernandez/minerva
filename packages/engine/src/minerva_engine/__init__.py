@@ -122,6 +122,7 @@ from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
 from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
+from .stats.markov import MarkovInput
 from .stats.models import (
     ExpectationInput,
     ExpectationResult,
@@ -205,6 +206,7 @@ __all__ = [
     "LinearGaussianResult",
     "LogisticRegressionInput",
     "LogisticRegressionResult",
+    "MarkovInput",
     "MatrixCalculusInput",
     "MatrixCalculusResult",
     "MatrixDecl",

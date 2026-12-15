@@ -9,6 +9,7 @@ from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.spacetime import SpacetimeInput
+from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 
 from .events import Card
@@ -65,7 +66,27 @@ def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutp
     )
 
 
+def run_markov_chain(args: MarkovInput, ctx: ToolContext) -> ToolOutput:
+    return _output("markov_chain", "Markov chain", ctx.engine.markov_chain(args))
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
+    Tool(
+        "markov_chain",
+        "Finite Markov chain with at most 12 states. The USER supplies the state names, whether time is "
+        "discrete (transition matrix P, rows sum to 1) or continuous (generator Q, rows sum to 0), and every "
+        "entry (integers, decimals, fractions, or formulas in parameters they declared with open intervals "
+        "in `parameters`); never invent entries, targets, step counts, times or initial laws. "
+        "Actions: classify (communicating, closed and transient classes, absorbing states, periods), "
+        "stationary (all stationary distributions, exact), absorption (absorption probabilities into each "
+        "closed class and expected steps or time to absorption), hitting_time (expected hitting time of "
+        "`targets`; infinite values are reported as infinite), n_step (P^n for `steps` up to 10^6 and the "
+        "law after n steps from an optional `initial`; for continuous time exp(Qt) numerically at "
+        "`elapsed_time`). Each result is shown only after exact substitution and a second numerical or "
+        "graph route agree; symbolic results are checked at sampled parameter values, not proved for all.",
+        MarkovInput,
+        run_markov_chain,
+    ),
     Tool(
         "spacetime_kinematics",
         "Check symbolic or exact numeric Lorentz boosts along x, event ordering, elapsed inertial clock time, "

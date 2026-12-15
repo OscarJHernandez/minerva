@@ -429,6 +429,12 @@ def op_lda_collapsed(payload: dict[str, Any]) -> dict[str, Any]:
     return lda_collapsed(LdaInput(**payload["input"])).model_dump(mode="json")
 
 
+def op_markov_chain(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.markov import op_markov_chain as run
+
+    return run(payload)
+
+
 def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.poisson_counts import PoissonCountsInput, poisson_counts
 
@@ -1177,6 +1183,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "statistical_model": op_statistical_model,
     "lda_collapsed": op_lda_collapsed,
     "poisson_counts": op_poisson_counts,
+    "markov_chain": op_markov_chain,
     "linear_gaussian": op_linear_gaussian,
     "hypothesis_test": op_hypothesis_test,
     "logistic_regression": op_logistic_regression,
