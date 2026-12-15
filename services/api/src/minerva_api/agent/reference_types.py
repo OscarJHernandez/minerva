@@ -106,6 +106,10 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "a potential V(x) in the tool's own reader; an `=` is refused by that reader, not by a kind",
     ),
     ("check_units", "equation"): ("equation_required", "needs an equation with an `=` sign"),
+    ("pde", "equation"): (
+        "unclassified",
+        "a name from a closed list (heat, wave, laplace), not a formula: an `@eN` of either kind is refused by the schema",
+    ),
     ("solve_recurrence", "equation"): (
         "equation_required",
         "the recurrence is read as `left = right`",

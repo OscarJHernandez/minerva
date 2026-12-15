@@ -10,16 +10,16 @@ Query set `f1e2545db8747e99`: 862 queries (484 dev, 378 heldout), 938 judged pai
 |---|---|---|---|---|---|---|
 | fts5 | 0.622 [0.572, 0.670] | 0.745 [0.697, 0.790] | 0.763 [0.716, 0.806] | 0.695 [0.649, 0.739] | 0.708 [0.663, 0.750] | 0.657 [0.606, 0.705] |
 | dense-hashing | 0.565 [0.514, 0.613] | 0.752 [0.708, 0.795] | 0.807 [0.766, 0.846] | 0.674 [0.630, 0.715] | 0.701 [0.661, 0.739] | 0.600 [0.549, 0.648] |
-| dense-lsa | 0.499 [0.448, 0.549] | 0.733 [0.687, 0.779] | 0.804 [0.763, 0.845] | 0.622 [0.576, 0.665] | 0.663 [0.621, 0.702] | 0.531 [0.478, 0.582] |
-| hybrid-hashing | 0.647 [0.601, 0.695] | 0.797 [0.754, 0.836] | 0.821 [0.781, 0.858] | 0.735 [0.693, 0.776] | 0.751 [0.711, 0.791] | 0.684 [0.636, 0.731] |
-| hybrid-hashing-no-notation | 0.625 [0.577, 0.674] | 0.782 [0.739, 0.824] | 0.806 [0.764, 0.846] | 0.715 [0.672, 0.758] | 0.733 [0.692, 0.773] | 0.660 [0.612, 0.710] |
-| hybrid-hashing-weighted-breaks-a-pin | 0.634 [0.585, 0.681] | 0.801 [0.758, 0.840] | 0.828 [0.788, 0.864] | 0.731 [0.688, 0.770] | 0.749 [0.709, 0.785] | 0.672 [0.621, 0.716] |
+| dense-lsa | 0.498 [0.446, 0.549] | 0.733 [0.687, 0.779] | 0.801 [0.757, 0.840] | 0.620 [0.574, 0.663] | 0.660 [0.618, 0.700] | 0.528 [0.475, 0.579] |
+| hybrid-hashing | 0.647 [0.601, 0.695] | 0.797 [0.754, 0.836] | 0.818 [0.778, 0.857] | 0.733 [0.692, 0.775] | 0.750 [0.710, 0.789] | 0.684 [0.636, 0.731] |
+| hybrid-hashing-no-notation | 0.625 [0.577, 0.674] | 0.782 [0.739, 0.824] | 0.806 [0.764, 0.846] | 0.715 [0.672, 0.757] | 0.732 [0.691, 0.773] | 0.660 [0.612, 0.710] |
+| hybrid-hashing-weighted-breaks-a-pin | 0.634 [0.585, 0.681] | 0.801 [0.758, 0.840] | 0.828 [0.788, 0.864] | 0.731 [0.688, 0.770] | 0.749 [0.708, 0.785] | 0.672 [0.621, 0.716] |
 
 ### Abstention on negative queries, heldout
 
 | retriever | abstention precision | abstention recall | false abstention (positive queries answered with nothing) |
 |---|---|---|---|
-| fts5 | 0.353 [0.215, 0.521] | 0.279 [0.168, 0.427] | 0.066 [0.044, 0.097] |
+| fts5 | 0.364 [0.222, 0.534] | 0.279 [0.168, 0.427] | 0.063 [0.041, 0.094] |
 | dense-hashing | - | 0.000 [0.000, 0.082] | 0.000 [0.000, 0.011] |
 | dense-lsa | - | 0.000 [0.000, 0.082] | 0.000 [0.000, 0.011] |
 | hybrid-hashing | 0.423 [0.255, 0.611] | 0.256 [0.149, 0.402] | 0.045 [0.027, 0.073] |
@@ -30,23 +30,23 @@ Query set `f1e2545db8747e99`: 862 queries (484 dev, 378 heldout), 938 judged pai
 
 | retriever | recall@1 | recall@5 | recall@10 | MRR | nDCG@10 | success@1 |
 |---|---|---|---|---|---|---|
-| fts5 | 0.677 [0.633, 0.720] | 0.778 [0.739, 0.815] | 0.796 [0.758, 0.833] | 0.738 [0.698, 0.776] | 0.748 [0.710, 0.785] | 0.700 [0.656, 0.741] |
-| dense-hashing | 0.586 [0.537, 0.633] | 0.800 [0.762, 0.836] | 0.854 [0.820, 0.885] | 0.695 [0.656, 0.733] | 0.730 [0.694, 0.763] | 0.606 [0.557, 0.651] |
-| dense-lsa | 0.498 [0.453, 0.547] | 0.758 [0.718, 0.797] | 0.828 [0.793, 0.863] | 0.619 [0.582, 0.659] | 0.666 [0.631, 0.702] | 0.516 [0.470, 0.564] |
-| hybrid-hashing | 0.688 [0.643, 0.731] | 0.811 [0.774, 0.847] | 0.839 [0.804, 0.872] | 0.760 [0.721, 0.796] | 0.774 [0.738, 0.808] | 0.711 [0.665, 0.752] |
-| hybrid-hashing-no-notation | 0.678 [0.635, 0.722] | 0.804 [0.767, 0.841] | 0.828 [0.792, 0.862] | 0.751 [0.713, 0.787] | 0.765 [0.729, 0.800] | 0.702 [0.658, 0.743] |
-| hybrid-hashing-weighted-breaks-a-pin | 0.672 [0.628, 0.716] | 0.812 [0.775, 0.846] | 0.848 [0.814, 0.881] | 0.754 [0.716, 0.789] | 0.770 [0.735, 0.804] | 0.697 [0.654, 0.741] |
+| fts5 | 0.677 [0.633, 0.720] | 0.778 [0.739, 0.815] | 0.796 [0.758, 0.833] | 0.738 [0.698, 0.775] | 0.748 [0.710, 0.785] | 0.700 [0.656, 0.741] |
+| dense-hashing | 0.586 [0.537, 0.633] | 0.796 [0.756, 0.831] | 0.854 [0.820, 0.885] | 0.695 [0.656, 0.733] | 0.729 [0.693, 0.763] | 0.606 [0.557, 0.651] |
+| dense-lsa | 0.503 [0.458, 0.549] | 0.758 [0.718, 0.797] | 0.830 [0.794, 0.864] | 0.620 [0.583, 0.660] | 0.667 [0.632, 0.703] | 0.521 [0.475, 0.567] |
+| hybrid-hashing | 0.688 [0.643, 0.731] | 0.811 [0.774, 0.847] | 0.837 [0.802, 0.870] | 0.760 [0.721, 0.796] | 0.774 [0.737, 0.808] | 0.711 [0.665, 0.752] |
+| hybrid-hashing-no-notation | 0.678 [0.635, 0.722] | 0.804 [0.767, 0.841] | 0.828 [0.792, 0.862] | 0.751 [0.712, 0.787] | 0.765 [0.728, 0.800] | 0.702 [0.658, 0.743] |
+| hybrid-hashing-weighted-breaks-a-pin | 0.672 [0.628, 0.716] | 0.812 [0.775, 0.846] | 0.851 [0.816, 0.883] | 0.754 [0.716, 0.789] | 0.771 [0.735, 0.805] | 0.697 [0.654, 0.741] |
 
 ### Abstention on negative queries, dev
 
 | retriever | abstention precision | abstention recall | false abstention (positive queries answered with nothing) |
 |---|---|---|---|
-| fts5 | 0.293 [0.176, 0.445] | 0.250 [0.149, 0.388] | 0.067 [0.047, 0.094] |
+| fts5 | 0.300 [0.181, 0.454] | 0.250 [0.149, 0.388] | 0.064 [0.045, 0.091] |
 | dense-hashing | - | 0.000 [0.000, 0.074] | 0.000 [0.000, 0.009] |
 | dense-lsa | 0.000 [0.000, 0.658] | 0.000 [0.000, 0.074] | 0.005 [0.001, 0.017] |
-| hybrid-hashing | 0.400 [0.246, 0.577] | 0.250 [0.149, 0.388] | 0.041 [0.026, 0.064] |
-| hybrid-hashing-no-notation | 0.333 [0.202, 0.497] | 0.250 [0.149, 0.388] | 0.055 [0.037, 0.081] |
-| hybrid-hashing-weighted-breaks-a-pin | 0.400 [0.246, 0.577] | 0.250 [0.149, 0.388] | 0.041 [0.026, 0.064] |
+| hybrid-hashing | 0.414 [0.255, 0.593] | 0.250 [0.149, 0.388] | 0.039 [0.025, 0.062] |
+| hybrid-hashing-no-notation | 0.343 [0.208, 0.508] | 0.250 [0.149, 0.388] | 0.053 [0.035, 0.078] |
+| hybrid-hashing-weighted-breaks-a-pin | 0.414 [0.255, 0.593] | 0.250 [0.149, 0.388] | 0.039 [0.025, 0.062] |
 
 ## Paired comparisons (heldout)
 
@@ -55,33 +55,33 @@ Query set `f1e2545db8747e99`: 862 queries (484 dev, 378 heldout), 938 judged pai
 | metric | base | new | difference [95% CI] | verdict |
 |---|---|---|---|---|
 | success@1 | 0.657 | 0.684 | +0.027 [+0.003, +0.054] | better |
-| mrr | 0.695 | 0.735 | +0.039 [+0.021, +0.060] | better |
-| ndcg@10 | 0.708 | 0.751 | +0.044 [+0.027, +0.062] | better |
-| recall@10 | 0.763 | 0.821 | +0.058 [+0.036, +0.084] | better |
+| mrr | 0.695 | 0.733 | +0.038 [+0.019, +0.059] | better |
+| ndcg@10 | 0.708 | 0.750 | +0.042 [+0.026, +0.059] | better |
+| recall@10 | 0.763 | 0.818 | +0.055 [+0.034, +0.081] | better |
 
-Abstention decision (empty on a negative query, non-empty on a positive one): 0.860 -> 0.876, gained 7, lost 1, exact McNemar p = 0.070 (no detectable difference).
+Abstention decision (empty on a negative query, non-empty on a positive one): 0.862 -> 0.876, gained 6, lost 1, exact McNemar p = 0.125 (no detectable difference).
 
 ### hybrid-hashing-no-notation against fts5
 
 | metric | base | new | difference [95% CI] | verdict |
 |---|---|---|---|---|
 | success@1 | 0.657 | 0.660 | +0.003 [-0.015, +0.024] | no detectable difference |
-| mrr | 0.695 | 0.715 | +0.020 [+0.005, +0.036] | better |
-| ndcg@10 | 0.708 | 0.733 | +0.025 [+0.012, +0.040] | better |
+| mrr | 0.695 | 0.715 | +0.019 [+0.005, +0.035] | better |
+| ndcg@10 | 0.708 | 0.732 | +0.025 [+0.011, +0.039] | better |
 | recall@10 | 0.763 | 0.806 | +0.043 [+0.021, +0.067] | better |
 
-Abstention decision (empty on a negative query, non-empty on a positive one): 0.860 -> 0.865, gained 3, lost 1, exact McNemar p = 0.625 (no detectable difference).
+Abstention decision (empty on a negative query, non-empty on a positive one): 0.862 -> 0.865, gained 2, lost 1, exact McNemar p = 1.000 (no detectable difference).
 
 ### hybrid-hashing-weighted-breaks-a-pin against fts5
 
 | metric | base | new | difference [95% CI] | verdict |
 |---|---|---|---|---|
 | success@1 | 0.657 | 0.672 | +0.015 [-0.024, +0.054] | no detectable difference |
-| mrr | 0.695 | 0.731 | +0.036 [+0.006, +0.066] | better |
+| mrr | 0.695 | 0.731 | +0.035 [+0.006, +0.066] | better |
 | ndcg@10 | 0.708 | 0.749 | +0.042 [+0.016, +0.068] | better |
 | recall@10 | 0.763 | 0.828 | +0.066 [+0.036, +0.099] | better |
 
-Abstention decision (empty on a negative query, non-empty on a positive one): 0.860 -> 0.876, gained 7, lost 1, exact McNemar p = 0.070 (no detectable difference).
+Abstention decision (empty on a negative query, non-empty on a positive one): 0.862 -> 0.876, gained 6, lost 1, exact McNemar p = 0.125 (no detectable difference).
 
 ### dense-hashing against fts5
 
@@ -92,28 +92,28 @@ Abstention decision (empty on a negative query, non-empty on a positive one): 0.
 | ndcg@10 | 0.708 | 0.701 | -0.006 [-0.039, +0.028] | no detectable difference |
 | recall@10 | 0.763 | 0.807 | +0.045 [+0.009, +0.081] | better |
 
-Abstention decision (empty on a negative query, non-empty on a positive one): 0.860 -> 0.886, gained 22, lost 12, exact McNemar p = 0.121 (no detectable difference).
+Abstention decision (empty on a negative query, non-empty on a positive one): 0.862 -> 0.886, gained 21, lost 12, exact McNemar p = 0.163 (no detectable difference).
 
 ### dense-lsa against fts5
 
 | metric | base | new | difference [95% CI] | verdict |
 |---|---|---|---|---|
-| success@1 | 0.657 | 0.531 | -0.125 [-0.176, -0.072] | worse |
-| mrr | 0.695 | 0.622 | -0.073 [-0.116, -0.029] | worse |
-| ndcg@10 | 0.708 | 0.663 | -0.045 [-0.084, -0.004] | worse |
-| recall@10 | 0.763 | 0.804 | +0.042 [+0.000, +0.085] | no detectable difference |
+| success@1 | 0.657 | 0.528 | -0.128 [-0.182, -0.075] | worse |
+| mrr | 0.695 | 0.620 | -0.075 [-0.117, -0.031] | worse |
+| ndcg@10 | 0.708 | 0.660 | -0.047 [-0.087, -0.006] | worse |
+| recall@10 | 0.763 | 0.801 | +0.039 [-0.003, +0.082] | no detectable difference |
 
-Abstention decision (empty on a negative query, non-empty on a positive one): 0.860 -> 0.886, gained 22, lost 12, exact McNemar p = 0.121 (no detectable difference).
+Abstention decision (empty on a negative query, non-empty on a positive one): 0.862 -> 0.886, gained 21, lost 12, exact McNemar p = 0.163 (no detectable difference).
 
 ## nDCG@10 and recall@10 by kind of query, heldout
 
 | kind | queries | fts5 | dense-hashing | dense-lsa | hybrid-hashing | hybrid-hashing-no-notation | hybrid-hashing-weighted-breaks-a-pin |
 |---|---|---|---|---|---|---|---|
-| keyword | 134 | 0.966 / 0.985 | 0.924 / 0.978 | 0.844 / 0.944 | 0.961 / 0.989 | 0.961 / 0.989 | 0.946 / 0.985 |
-| misspelt | 10 | 0.767 / 1.000 | 0.769 / 0.900 | 0.719 / 0.900 | 0.849 / 1.000 | 0.849 / 1.000 | 0.893 / 1.000 |
-| notation | 69 | 0.242 / 0.377 | 0.282 / 0.464 | 0.248 / 0.420 | 0.360 / 0.478 | 0.268 / 0.406 | 0.365 / 0.551 |
-| paraphrase | 36 | 0.525 / 0.528 | 0.431 / 0.611 | 0.519 / 0.694 | 0.541 / 0.639 | 0.541 / 0.639 | 0.490 / 0.611 |
-| question | 86 | 0.747 / 0.796 | 0.795 / 0.889 | 0.767 / 0.930 | 0.815 / 0.889 | 0.815 / 0.889 | 0.843 / 0.878 |
+| keyword | 134 | 0.966 / 0.985 | 0.924 / 0.978 | 0.843 / 0.944 | 0.961 / 0.989 | 0.961 / 0.989 | 0.946 / 0.985 |
+| misspelt | 10 | 0.767 / 1.000 | 0.769 / 0.900 | 0.732 / 0.900 | 0.849 / 1.000 | 0.849 / 1.000 | 0.893 / 1.000 |
+| notation | 69 | 0.242 / 0.377 | 0.282 / 0.464 | 0.252 / 0.435 | 0.354 / 0.464 | 0.268 / 0.406 | 0.364 / 0.551 |
+| paraphrase | 36 | 0.525 / 0.528 | 0.431 / 0.611 | 0.508 / 0.667 | 0.541 / 0.639 | 0.541 / 0.639 | 0.490 / 0.611 |
+| question | 86 | 0.747 / 0.796 | 0.795 / 0.889 | 0.759 / 0.919 | 0.814 / 0.889 | 0.814 / 0.889 | 0.843 / 0.878 |
 
 Abstention recall by kind of query is the negative row of the abstention table above.
 
@@ -121,23 +121,23 @@ Abstention recall by kind of query is the negative row of the abstention table a
 
 | retriever | unjudged@10 |
 |---|---|
-| fts5 | 0.766 [0.734, 0.795] |
+| fts5 | 0.768 [0.738, 0.798] |
 | dense-hashing | 0.901 [0.894, 0.907] |
 | dense-lsa | 0.899 [0.892, 0.906] |
-| hybrid-hashing | 0.892 [0.886, 0.899] |
+| hybrid-hashing | 0.893 [0.887, 0.900] |
 | hybrid-hashing-no-notation | 0.895 [0.888, 0.901] |
-| hybrid-hashing-weighted-breaks-a-pin | 0.892 [0.886, 0.898] |
+| hybrid-hashing-weighted-breaks-a-pin | 0.892 [0.886, 0.899] |
 
 ## Latency (a measurement on the machine that ran the benchmark)
 
 | retriever | pass | calls | p50 ms | p95 ms | p99 ms |
 |---|---|---|---|---|---|
-| fts5 | cold | 862 | 0.435 | 1.067 | 1.297 |
-| fts5 | warm | 2586 | 0.441 | 1.113 | 1.348 |
-| dense-hashing | cold | 862 | 0.713 | 0.809 | 0.998 |
-| dense-hashing | warm | 2586 | 0.715 | 0.797 | 0.86 |
-| hybrid-hashing | cold | 862 | 1.437 | 2.169 | 2.454 |
-| hybrid-hashing | warm | 2586 | 1.369 | 2.089 | 2.372 |
+| fts5 | cold | 862 | 0.454 | 1.132 | 1.395 |
+| fts5 | warm | 2586 | 0.446 | 1.122 | 1.351 |
+| dense-hashing | cold | 862 | 0.698 | 0.771 | 0.825 |
+| dense-hashing | warm | 2586 | 0.696 | 0.77 | 0.805 |
+| hybrid-hashing | cold | 862 | 1.487 | 2.292 | 3.383 |
+| hybrid-hashing | warm | 2586 | 1.394 | 2.189 | 2.682 |
 
 ## Missed recall, fts5, all split
 
@@ -154,30 +154,30 @@ Abstention recall by kind of query is the negative row of the abstention table a
 
 ## Missed recall, hybrid-hashing, dev split
 
-78 of 470 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 98). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+79 of 470 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 98). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
 
 | cause | missed pairs | of which newly lost |
 |---|---|---|
 | not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
 | vetoed: best cosine below the veto cosine | 0 | 0 |
-| abstained: lexical refusal kept, best cosine below the rescue cosine | 19 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 18 | 0 |
 | abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
 | rescue returns only its best rescue_limit entries | 3 | 0 |
 | dense cosine below the min cosine floor | 0 | 0 |
 | dense also ranks it outside its top candidates | 35 | 0 |
-| ranked below the result limit | 21 | 0 |
+| ranked below the result limit | 23 | 0 |
 
 | against FTS5 | pairs | queries |
 |---|---|---|
-| recovered (FTS5 missed, hybrid returns) | 20 | 20 |
-| still missed (both miss) | 78 | 72 |
+| recovered (FTS5 missed, hybrid returns) | 19 | 19 |
+| still missed (both miss) | 79 | 73 |
 | newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
 
 The query ids of each row are in `retrieval.json`.
 
 ## Missed recall, hybrid-hashing, heldout split
 
-71 of 374 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 94). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+72 of 374 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 94). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
 
 | cause | missed pairs | of which newly lost |
 |---|---|---|
@@ -188,12 +188,12 @@ The query ids of each row are in `retrieval.json`.
 | rescue returns only its best rescue_limit entries | 1 | 0 |
 | dense cosine below the min cosine floor | 0 | 0 |
 | dense also ranks it outside its top candidates | 26 | 0 |
-| ranked below the result limit | 24 | 0 |
+| ranked below the result limit | 25 | 0 |
 
 | against FTS5 | pairs | queries |
 |---|---|---|
-| recovered (FTS5 missed, hybrid returns) | 23 | 22 |
-| still missed (both miss) | 71 | 62 |
+| recovered (FTS5 missed, hybrid returns) | 22 | 21 |
+| still missed (both miss) | 72 | 63 |
 | newly lost (FTS5 returned, hybrid misses) | 0 | 0 |
 
 The query ids of each row are in `retrieval.json`.
@@ -206,12 +206,12 @@ The query ids of each row are in `retrieval.json`.
 |---|---|---|
 | not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
 | vetoed: best cosine below the veto cosine | 0 | 0 |
-| abstained: lexical refusal kept, best cosine below the rescue cosine | 23 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 22 | 0 |
 | abstained: lexical refusal kept, no dense candidate above the min cosine | 2 | 0 |
 | rescue returns only its best rescue_limit entries | 1 | 0 |
 | dense cosine below the min cosine floor | 0 | 0 |
 | dense also ranks it outside its top candidates | 40 | 0 |
-| ranked below the result limit | 17 | 0 |
+| ranked below the result limit | 18 | 0 |
 
 | against FTS5 | pairs | queries |
 |---|---|---|
@@ -233,8 +233,8 @@ The query ids of each row are in `retrieval.json`.
 | abstained: lexical refusal kept, no dense candidate above the min cosine | 2 | 0 |
 | rescue returns only its best rescue_limit entries | 1 | 0 |
 | dense cosine below the min cosine floor | 0 | 0 |
-| dense also ranks it outside its top candidates | 32 | 0 |
-| ranked below the result limit | 20 | 2 |
+| dense also ranks it outside its top candidates | 33 | 0 |
+| ranked below the result limit | 19 | 2 |
 
 | against FTS5 | pairs | queries |
 |---|---|---|
@@ -246,13 +246,13 @@ The query ids of each row are in `retrieval.json`.
 
 ## Missed recall, hybrid-hashing-weighted-breaks-a-pin, dev split
 
-76 of 470 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 98). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
+75 of 470 relevant (grade >= 2) query/entry pairs were not returned (FTS5: 98). Cause = the first rule of the hybrid search that explains it, in the order the search applies them.
 
 | cause | missed pairs | of which newly lost |
 |---|---|---|
 | not sent to the dense side (structural, empty or common-word query) | 0 | 0 |
 | vetoed: best cosine below the veto cosine | 0 | 0 |
-| abstained: lexical refusal kept, best cosine below the rescue cosine | 19 | 0 |
+| abstained: lexical refusal kept, best cosine below the rescue cosine | 18 | 0 |
 | abstained: lexical refusal kept, no dense candidate above the min cosine | 0 | 0 |
 | rescue returns only its best rescue_limit entries | 3 | 0 |
 | dense cosine below the min cosine floor | 0 | 0 |
@@ -261,8 +261,8 @@ The query ids of each row are in `retrieval.json`.
 
 | against FTS5 | pairs | queries |
 |---|---|---|
-| recovered (FTS5 missed, hybrid returns) | 28 | 28 |
-| still missed (both miss) | 70 | 64 |
+| recovered (FTS5 missed, hybrid returns) | 29 | 29 |
+| still missed (both miss) | 69 | 63 |
 | newly lost (FTS5 returned, hybrid misses) | 6 | 5 |
 
 The query ids of each row are in `retrieval.json`.

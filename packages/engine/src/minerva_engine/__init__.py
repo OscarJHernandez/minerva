@@ -120,6 +120,7 @@ from .ode import (
 from .ode.green import BoundaryCondition, GreenFunctionInput, GreenFunctionResult
 from .operation_evidence import OperationEvidence
 from .ops import apply_rule, parse_expression, verify_rule
+from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
     ConstantCandidate,
@@ -267,6 +268,8 @@ __all__ = [
     "OptimisationInput",
     "OptimisationResult",
     "ParseError",
+    "PdeInput",
+    "PdeResult",
     "PerturbationReport",
     "Pins",
     "PlotContourIn",

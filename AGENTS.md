@@ -1012,6 +1012,15 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Special functions in `complex_plane` (`complex_plane/special.py`, `Builder(special_functions=True)`, off everywhere else): `zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog`, `digamma`, `airyai`, `airybi`, `lambertw`. In LaTeX `\operatorname{zeta}(z)` is the function and `\zeta(z)` only when `\zeta` is not also used plainly in the formula (as for `\delta(`); otherwise it is the Greek letter. The picture grid uses numpy/scipy inside a stated domain and otherwise mpmath, capped; a grid that cannot finish is `resource_limit`, never partial. Non-trivial zeta zeros are located by a root finder and labelled "located numerically", never listed from a table; multivalued specials are drawn on the principal branch and refused for contours and residues. Action `value` is `ok` only when mpmath at 30 and 60 digits agree, refuses poles, branch points and cuts, and is never numbered. Everywhere else a special function applied to arguments (`\zeta(z)` with `\zeta` never used plainly, `\operatorname{zeta}(z)`, text `zeta(s)`, `polylog(s, z)`) is refused with `InputCode.SPECIAL_FUNCTION_NOT_READ_HERE` naming `complex_plane`, never read as the letter times its argument. The workbench sends a point typed as a plain literal as its digit texts `[re, im]` (a JavaScript number keeps about 17 digits). Tests: `test_complex_special.py`.
+- Linear PDEs (`pde/`, operation and endpoint `pde`, chat tool `pde` in the group `green`, `docs/pde.md`): Green's functions of
+  the heat, wave and Laplace equations (free space in 1-3D, images on a half-space, the Kelvin image on a disc or ball,
+  truncated eigenfunction series on an interval or rectangle), separation of variables and linear first-order
+  characteristics. The equation, dimension, domain, boundary condition, sign convention, wave operator and every number
+  are the USER's with no default (a missing one is a typed refusal). A proposal is shown only if checks on the user's
+  data pass (residual off the source, flux or mass, boundary, causality, reciprocity, a Fourier/ODE leg for the wave
+  kernel, quadrature projections, an ODE along each characteristic); "checked numerically", never proved, and series
+  errors are measurements. Wrong twins (a sign, a missing 1/(4 pi), the wrong image sign, 1e-6) must stay `not_verified`.
+  Nonlinear equations, variable coefficients, systems and other domains are refused.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the

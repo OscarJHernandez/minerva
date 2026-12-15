@@ -64,6 +64,8 @@ from minerva_engine import (
     OdeSolveInput,
     OptimisationInput,
     OptimisationResult,
+    PdeInput,
+    PdeResult,
     PlotInput,
     PlotResult,
     PoissonCountsInput,
@@ -1310,6 +1312,20 @@ def green_function(
     _guard(user, limiter, settings, len(body.model_dump_json()))
     result = engine.green_function(body)
     _log("green_function", result, user)
+    return result
+
+
+@router.post("/pde", response_model=PdeResult)
+def pde(
+    body: PdeInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> PdeResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.pde(body)
+    _log("pde", result, user)
     return result
 
 

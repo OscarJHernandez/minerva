@@ -1627,6 +1627,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         from minerva_engine import GreenFunctionInput
 
         report = engine.green_function(GreenFunctionInput(**request))
+    elif spec["op"] == "pde":
+        from minerva_engine import PdeInput
+
+        report = engine.pde(PdeInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -3147,6 +3151,7 @@ RUNNERS = {
     "random_variable_transform": run_field_tool,
     "lda_collapsed": run_lda,
     "green_function": run_field_tool,
+    "pde": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,

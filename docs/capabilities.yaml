@@ -3474,6 +3474,78 @@ capabilities:
           lower: "0"
           assumptions: { omega: [positive] }
 
+  - id: pde
+    title: Linear PDEs, Green's functions and characteristics
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      Green's functions of the heat, wave and Laplace equations in one to three dimensions (free space, a
+      half-space by images with Dirichlet or Neumann conditions, a disc or ball by the Kelvin image, an interval
+      or rectangle as a truncated eigenfunction series), the solution of the heat and wave equations on an
+      interval and of the Laplace equation on a rectangle by separation of variables, and a linear first-order
+      equation by the method of characteristics. Each result is shown only if checks that do not use the route
+      that built it pass: the equation off the source by finite differences, the flux or the mass, the boundary
+      conditions, causality, reciprocity, quadrature projections of the data, an ODE solved along each
+      characteristic. The equation, dimension, domain, boundary condition, sign convention and every number are
+      the user's and have no default.
+    limits:
+      - Every result is "checked numerically", never proved; truncation and initial-data errors of a series are measurements on sampled points, not bounds.
+      - "Constant coefficients only for heat, wave and Laplace; a coefficient of a first-order equation that contains u (a nonlinear equation), a system and any other domain are refused with a reason."
+      - The interior Neumann problem of the Laplacian, which has no ordinary Green's function, is refused.
+    examples:
+      - id: pde-laplace-free-3d
+        title: Fundamental solution of the Laplacian in three dimensions, with the convention stated
+        op: pde
+        request:
+          action: green
+          equation: laplace
+          dimension: 3
+          domain: free
+          sign: delta
+      - id: pde-heat-half-line-neumann
+        title: Heat kernel on a half-line with a Neumann end, by an image
+        op: pde
+        request:
+          action: green
+          equation: heat
+          dimension: 1
+          domain: half
+          boundary: neumann
+          sign: delta
+          diffusivity: "2"
+      - id: pde-wave-retarded-2d
+        title: Retarded Green's function of the wave equation in two dimensions
+        op: pde
+        request:
+          action: green
+          equation: wave
+          dimension: 2
+          domain: free
+          sign: delta
+          wave_operator: d_tt_minus_c2_laplacian
+          wave_speed: "2"
+      - id: pde-heat-separation
+        title: Heat equation on [0, pi] with Dirichlet ends by separation of variables
+        op: pde
+        request:
+          action: separate
+          equation: heat
+          left: dirichlet
+          right: dirichlet
+          length: "\\pi"
+          diffusivity: "1"
+          initial: "x(\\pi - x)"
+          terms: 10
+      - id: pde-characteristics
+        title: A linear first-order equation by the method of characteristics
+        op: pde
+        request:
+          action: characteristics
+          speed: "x"
+          initial: "x^2"
+          rate: "-1"
+
   - id: curve-motion
     title: Motion from rest along a proposed curve
     status: available

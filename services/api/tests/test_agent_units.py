@@ -271,6 +271,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "ode_solve_symbolic",
             "ode_solve_numerical",
             "green_function",
+            "pde",  # PDE Green's functions, separation, characteristics; conventions are the user's
             "variation",
             "creative_telescoping",
             "approximation",

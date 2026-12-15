@@ -32,7 +32,9 @@ BASE = {
 
 def test_it_lives_in_its_own_group_and_not_in_the_core() -> None:
     # its own group, so the ODE group sends the model the same tools and rules as before
-    assert GROUP_TOOLS["green"] == ("green_function",) and group_of("green_function") == "green"
+    assert (
+        GROUP_TOOLS["green"] == ("green_function", "pde") and group_of("green_function") == "green"
+    )
     assert "green_function" not in GROUP_TOOLS["ode"] and "green_function" not in CORE_TOOLS
     assert "green" in groups_in_text("Find the Green's function of -y'' on [0, L]")
 

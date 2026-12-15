@@ -5688,6 +5688,8 @@ SCALAR_TOOLS = frozenset(
         "integral_transform",
         # coefficients sampled as commuting numbers; a declared matrix would be read as a number
         "green_function",
+        # coefficients, sizes and data sampled as commuting numbers; a declared matrix would be read as a number
+        "pde",
         # samples parameters as commuting numbers to check the closed form against the iterated recurrence
         "solve_recurrence",
     }
@@ -5698,6 +5700,22 @@ _EXPRESSION_FIELDS = MATH_FIELDS
 # the general LaTeX transport/hint pipeline.
 _FIELD_EXPRESSIONS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "green_function": (("a2", "a1", "a0", "lower", "upper"), ()),
+    "pde": (
+        (
+            "diffusivity",
+            "wave_speed",
+            "length",
+            "height",
+            "radius",
+            "initial",
+            "initial_velocity",
+            "boundary_data",
+            "speed",
+            "rate",
+            "forcing",
+        ),
+        (),
+    ),
     "stochastic_process": (
         ("drift_linear", "drift_offset", "drift", "diffusion", "initial_value"),
         ("sample_times", "source_weights"),
@@ -6507,6 +6525,25 @@ TOOLS["green_function"] = Tool(
     "and is refused with that solution.",
     GreenFunctionArgs,
     run_green_function,
+)
+
+from .pde_tools import PdeArgs, run_pde  # noqa: E402
+
+TOOLS["pde"] = Tool(
+    "pde",
+    "Linear PDEs. action=green: the Green's function of the heat equation u_t = D lap u, the wave equation "
+    "u_tt = c^2 lap u (retarded, free space) or the Laplace/Poisson equation, in dimension 1, 2 or 3, on all of "
+    "space, a half-space (method of images, Dirichlet or Neumann), a disc or ball (Laplace, Dirichlet), an "
+    "interval or a rectangle (eigenfunction series with `terms` terms and a measured truncation error); "
+    "action=separate: separation of variables for heat or wave on [0, L] with a Dirichlet or Neumann end each "
+    "side and the user's initial data, or Laplace on a rectangle with data on the top side; "
+    "action=characteristics: u_t + a(x,t) u_x = b(x,t) u + h(x,t) with u(x,0) = f(x). Shown only if independent "
+    "numerical checks pass: word it 'checked numerically', never 'proved', and always state the convention. "
+    "The equation, dimension, domain, boundary condition, sign convention (L G = delta or -delta), form of the "
+    "wave operator, coefficients, sizes, number of terms and data are the USER's: never invent or default one, "
+    "ask. Nonlinear equations, variable coefficients in separation, systems and other domains are refused.",
+    PdeArgs,
+    run_pde,
 )
 
 from .curve_tools import CurveMotionArgs, run_curve_motion  # noqa: E402
