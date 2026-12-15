@@ -19,7 +19,9 @@ def ctx() -> ToolContext:
 
 
 def test_group_is_discoverable() -> None:
-    assert "hamiltonian_mechanics" in GROUP_TOOLS["mechanics"]
+    # its own group (like routh_reduce), so the mechanics group sends the model what it did before
+    assert GROUP_TOOLS["hamiltonian"] == ("hamiltonian_mechanics",)
+    assert "hamiltonian_mechanics" not in GROUP_TOOLS["mechanics"]
     for text in (
         "compute the Poisson bracket of L_x and L_y",
         "is this a canonical transformation",
@@ -28,7 +30,7 @@ def test_group_is_discoverable() -> None:
         "write down Hamilton's equations",
         "do the Legendre transform",
     ):
-        assert re.search(GROUP_KEYWORDS["mechanics"], text, re.IGNORECASE), text
+        assert re.search(GROUP_KEYWORDS["hamiltonian"], text, re.IGNORECASE), text
     required = TOOLS["hamiltonian_mechanics"].schema()["function"]["parameters"]["required"]
     assert set(required) == {"action", "coordinates", "momenta"}
 
