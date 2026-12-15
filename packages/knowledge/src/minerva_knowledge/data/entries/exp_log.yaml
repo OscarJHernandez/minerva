@@ -4,6 +4,7 @@
   chapter: math.exp_log
   section: logarithm
   verification: symbolic
+  statement_latex: '\ln(ab) = \ln a + \ln b'
   validity: "Both factors positive."
   rule:
     id: log.product
@@ -19,6 +20,7 @@
   chapter: math.exp_log
   section: logarithm
   verification: symbolic
+  statement_latex: '\ln\frac{a}{b} = \ln a - \ln b'
   validity: "Both arguments positive."
   rule:
     id: log.quotient
@@ -34,6 +36,7 @@
   chapter: math.exp_log
   section: logarithm
   verification: symbolic
+  statement_latex: '\ln\left(a^{b}\right) = b\,\ln a'
   validity: "Base positive, exponent real."
   rule:
     id: log.power
@@ -49,7 +52,8 @@
   chapter: math.exp_log
   section: logarithm
   verification: symbolic
-  validity: "Argument real (for complex arguments log(exp(z)) differs from z by multiples of 2πi)."
+  statement_latex: '\ln\left(\mathrm{e}^{a}\right) = a'
+  validity: "a real. For complex a, ln(e^a) differs from a by an integer multiple of 2πi in general."
   rule:
     id: log.of_exp
     lhs: "log(exp(a))"
@@ -65,6 +69,7 @@
   chapter: math.exp_log
   section: radicals
   verification: symbolic
+  statement_latex: '\sqrt{a^2} = |a|'
   validity: "a real."
   rule:
     id: radical.sqrt_square_abs
@@ -80,6 +85,7 @@
   chapter: math.exp_log
   section: radicals
   verification: symbolic
+  statement_latex: '\sqrt{a^2} = a'
   validity: "a non-negative."
   rule:
     id: radical.sqrt_square_nonneg
