@@ -3572,7 +3572,7 @@
           ],
           "checks": [
             "numerical: the period T = closed integral of dq/qdot (mpmath Gauss-Legendre) equals 2 pi / omega, relative difference 2.08e-17; omega was checked numerically",
-            "numerical: J agrees with a double-precision scipy quadrature (relative difference 1.5e-16)",
+            "numerical: J agrees with a double-precision scipy quadrature (relative difference below 1e-10)",
             "numerical: the closed form J(E) and omega(E) agree with quadrature at three energies"
           ],
           "notes": [
@@ -3651,8 +3651,8 @@
             }
           ],
           "checks": [
-            "truncated Fock matrices agree with the number-state action at n = 2 (numerical, largest error 0.0e+00)",
-            "Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as differential operators in position space, agrees on 1 pairs (m, n) at the numerical parameters hbar=1.400, mass=1.500, omega=0.7143 (largest error 4.9e-15)"
+            "truncated Fock matrices agree with the number-state action at n = 2 (numerical, largest error below 1e-10)",
+            "Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as differential operators in position space, agrees on 1 pairs (m, n) at the numerical parameters hbar=1.400, mass=1.500, omega=0.7143 (largest error below 1e-10)"
           ],
           "notes": [
             "a|n> = sqrt(n)|n-1>, a^dagger|n> = sqrt(n+1)|n+1>, number states |n>, n = 0, 1, 2, ... (positive real phases).",
@@ -3759,7 +3759,7 @@
             }
           ],
           "checks": [
-            "mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at 1 angle(s) (numerical, largest error 1.1e-16); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2",
+            "mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at 1 angle(s) (numerical, largest error below 1e-10); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2",
             "U is unitary with determinant 1 (exact)"
           ],
           "notes": [
@@ -4225,10 +4225,10 @@
           "checks": [
             "at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]",
             "at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)",
-            "at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual 0.0e+00)",
+            "at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)",
             "at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]",
             "at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)",
-            "at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual 0.0e+00)"
+            "at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)"
           ],
           "notes": [
             "H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.",
@@ -4267,7 +4267,7 @@
             }
           ],
           "checks": [
-            "at the stated values: relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: 3.91e-03 at coupling 0.267 and 9.80e-04 at half of it (ratio 0.25, expected 0.25 because the error is second order in the coupling)"
+            "at the stated values: relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: 3.9e-03 at coupling 0.267 and 9.8e-04 at half of it (ratio 0.25, expected 0.25 because the error is second order in the coupling)"
           ],
           "notes": [
             "First-order time-dependent perturbation theory (Dirac): the system starts in |i> at t = 0 and the amplitude is accurate to first order in the coupling; it is a small-coupling statement, not a probability for strong or long-lasting perturbations.",
@@ -4318,9 +4318,9 @@
             }
           ],
           "checks": [
-            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.00e-31) (at sampled parameter values)",
+            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)",
             "finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)",
-            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.26e-31) (at sampled parameter values)",
+            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)",
             "finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)"
           ],
           "notes": [
@@ -4351,24 +4351,24 @@
               "latex": "E_{n} = \\frac{6^{\\frac{2}{3}} \\pi^{\\frac{2}{3}} \\left(2 n + 1\\right)^{\\frac{2}{3}}}{8}"
             },
             {
-              "label": "E_0 (WKB) (finite-difference level 0.808617; relative error above V_min 9.53e-02 (a measurement at these numbers, never a bound))",
+              "label": "E_0 (WKB) (finite-difference level 0.808617; relative error above V_min 9.5e-02 (a measurement at these numbers, never a bound))",
               "latex": "E_{0} = 0.88534138"
             },
             {
-              "label": "E_1 (WKB) (finite-difference level 1.85575; relative error above V_min 7.65e-03 (a measurement at these numbers, never a bound))",
+              "label": "E_1 (WKB) (finite-difference level 1.85575; relative error above V_min 7.6e-03 (a measurement at these numbers, never a bound))",
               "latex": "E_{1} = 1.8415843"
             },
             {
-              "label": "E_2 (WKB) (finite-difference level 2.57809; relative error above V_min 4.14e-03 (a measurement at these numbers, never a bound))",
+              "label": "E_2 (WKB) (finite-difference level 2.57809; relative error above V_min 4.1e-03 (a measurement at these numbers, never a bound))",
               "latex": "E_{2} = 2.5887539"
             },
             {
-              "label": "E_3 (WKB) (finite-difference level 3.24459; relative error above V_min 1.50e-03 (a measurement at these numbers, never a bound))",
+              "label": "E_3 (WKB) (finite-difference level 3.24459; relative error above V_min 1.5e-03 (a measurement at these numbers, never a bound))",
               "latex": "E_{3} = 3.2397348"
             }
           ],
           "checks": [
-            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.01e-16)",
+            "action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10)",
             "finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n"
           ],
           "notes": [
@@ -4404,7 +4404,7 @@
             }
           ],
           "checks": [
-            "exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value (relative 0.0e+00) and QUADPACK agrees (relative 1.6e-16)",
+            "exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value (relative below 1e-10) and QUADPACK agrees (relative below 1e-10)",
             "exact transmission by a transfer matrix over a fine piecewise-constant potential: ln T = -9.9274 against -exponent = -11.314 (difference 1.39, the prefactor is not part of the claim, so it must stay within 30% of the exponent plus 4.5)",
             "halving hbar doubles the exponent: ln T(hbar/2) - ln T(hbar) = -11.314 against -exponent = -11.314 (within 5% of the exponent plus 1)"
           ],
@@ -4512,8 +4512,8 @@
             }
           ],
           "checks": [
-            "numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation configuration summed) at 4 random on-shell, boosted kinematic points agree with the formula evaluated at the s, t, u of those momenta (worst relative difference 7.7e-16)",
-            "numerical: s + t + u equals the sum of the squared masses at every explicit point (worst relative violation 2.0e-16; momentum conservation to 8.9e-16)"
+            "numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation configuration summed) at 4 random on-shell, boosted kinematic points agree with the formula evaluated at the s, t, u of those momenta (worst relative difference below 1e-10)",
+            "numerical: s + t + u equals the sum of the squared masses at every explicit point (worst relative violation below 1e-10; momentum conservation to below 1e-10)"
           ],
           "notes": [
             "Metric +---, {gamma,gamma} = +2g. Tree level, one-photon (or two-diagram) QED amplitude, coupling e, photon polarisations summed with -sigma g (checked against explicit transverse polarisations); fermion masses 0.",
@@ -4553,7 +4553,7 @@
           ],
           "checks": [
             "symbolic: g_{mu nu} B^{mu nu} = d B_00 + p^2 B_11 equals A_0(m_1) + m_0^2 B_0 (l^2 = (l^2 - m_0^2) + m_0^2), and p_mu B^mu = p^2 B_1 equals (A_0(m_0) - A_0(m_1) - (p^2+m_0^2-m_1^2) B_0)/2, as exact identities in d",
-            "numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference 3.8e-16"
+            "numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference below 1e-10"
           ],
           "notes": [
             "The two numerical routes use p^2 < 0 and random positive masses so that every Delta(x) > 0; the symbolic reduction holds for any p^2 != 0.",

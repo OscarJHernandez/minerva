@@ -33,6 +33,7 @@ from .models import Limits, Status
 from .notation.derivatives import resolve_derivatives
 from .notation.names import clean_name
 from .notation.time_symbol import time_clash, time_clash_message
+from .report_numbers import small_error
 from .textparse import parse_text
 
 MAX_PAIRS = 4
@@ -1579,7 +1580,7 @@ def _action_angle(
                     f"T = 2 pi / omega, relative difference {mpmath.nstr(rel_freq, 3)}", ok_freq
                 ),
                 _check(
-                    f"J against double-precision quadrature, relative difference {rel_action:.2e}",
+                    f"J against double-precision quadrature, relative difference {small_error(rel_action)}",
                     ok_action,
                 ),
             ],
@@ -1637,7 +1638,7 @@ def _action_angle(
             True,
         ),
         _check(
-            f"numerical: J agrees with a double-precision scipy quadrature (relative difference {rel_action:.1e})",
+            f"numerical: J agrees with a double-precision scipy quadrature (relative difference {small_error(rel_action)})",
             True,
         ),
     ]

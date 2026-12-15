@@ -9,6 +9,7 @@ import sympy as sp
 from ..field_report import FieldToolCheck, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Status
+from ..report_numbers import small_error
 from .angular import is_zero, matrix_latex, pauli_matrices
 from .common import HBAR, I, Outcome, read_scalar, refuse
 
@@ -150,7 +151,7 @@ def rotation(
         )
     out.checks.append(
         FieldToolCheck(
-            name=f"mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at {len(thetas)} angle(s) (numerical, largest error {worst:.1e}); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2",
+            name=f"mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at {len(thetas)} angle(s) (numerical, largest error {small_error(worst)}); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2",
             passed=worst < 1e-12,
         )
     )
@@ -213,7 +214,7 @@ def expectation(
         worst = abs(direct - float(sp.N(val.subs(values), 20).as_real_imag()[0]))
         out.checks.append(
             FieldToolCheck(
-                name=f"projecting the spinor on the numerically computed eigenvectors of n.sigma gives P(+) - P(-) equal to the formula (numerical, error {worst:.1e})",
+                name=f"projecting the spinor on the numerically computed eigenvectors of n.sigma gives P(+) - P(-) equal to the formula (numerical, error {small_error(worst)})",
                 passed=worst < 1e-10 and abs(float(probs.sum()) - 1) < 1e-10,
             )
         )
@@ -230,7 +231,7 @@ def expectation(
             worst = max(worst, abs(direct - want))
         out.checks.append(
             FieldToolCheck(
-                name=f"numerical expectation values of the three Pauli matrices agree (error {worst:.1e})",
+                name=f"numerical expectation values of the three Pauli matrices agree (error {small_error(worst)})",
                 passed=worst < 1e-10,
             )
         )

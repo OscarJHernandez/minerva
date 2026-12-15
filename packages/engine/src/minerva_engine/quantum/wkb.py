@@ -23,6 +23,7 @@ from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexparse import parse_latex
 from ..latexprint import to_latex
 from ..models import Limits, Status
+from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import Outcome, Refusal, refuse
 
@@ -547,7 +548,7 @@ def verify_levels(
         FieldToolCheck(
             name=(
                 "action integral by mpmath quadrature (30 digits) at each E_n equals "
-                f"(n + mu) pi hbar to relative {tol:g} (worst {worst:.2e})"
+                f"(n + mu) pi hbar to relative {tol:g} (worst {small_error(worst)})"
             ),
             passed=ok_action and worst <= tol,
         )
@@ -832,7 +833,7 @@ def _quantization(problem: Problem, args: WkbInput) -> Outcome:
                     _row(
                         f"E_{k} (WKB)",
                         f"E_{{{k}}} = " + to_latex(_decimal(E)),
-                        f"finite-difference level {exact:.6g}; relative error above V_min {err:.2e} "
+                        f"finite-difference level {exact:.6g}; relative error above V_min {small_error(err)} "
                         "(a measurement at these numbers, never a bound)",
                     )
                 )
@@ -929,7 +930,7 @@ def verify_tunneling(
         FieldToolCheck(
             name=(
                 "exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value "
-                f"(relative {rel_claim:.1e}) and QUADPACK agrees (relative {rel_impl:.1e})"
+                f"(relative {small_error(rel_claim)}) and QUADPACK agrees (relative {small_error(rel_impl)})"
             ),
             passed=rel_claim <= tol and rel_impl <= 1e-7,
         )

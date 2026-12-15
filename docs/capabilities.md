@@ -3571,7 +3571,7 @@ Work on phase space with coordinates and momenta you name. Form Hamilton's equat
 - **Frequency at your numbers (numerical):** $\omega = dE/dJ \approx 2.0$
 - **Period (numerical):** $T = 2\pi/\omega \approx 3.14159265358979$
 - **Check:** numerical: the period T = closed integral of dq/qdot (mpmath Gauss-Legendre) equals 2 pi / omega, relative difference 2.08e-17; omega was checked numerically
-- **Check:** numerical: J agrees with a double-precision scipy quadrature (relative difference 1.5e-16)
+- **Check:** numerical: J agrees with a double-precision scipy quadrature (relative difference below 1e-10)
 - **Check:** numerical: the closed form J(E) and omega(E) agree with quadrature at three energies
 - Convention: J = (1/2 pi) closed integral p dq; omega = dE/dJ; for a libration p = +-sqrt branch between the turning points, for a rotation the angle runs over one period 2 pi.
 - The orbit kind was decided from the sign of E - V(q) with V(q) = H(q, 0) at the turning points and a finite probe outside them, not proved globally.
@@ -3606,8 +3606,8 @@ Work with the operator algebra of quantum mechanics in a closed notation. Normal
 - **Status:** `ok`
 - **f in normal order:** $\frac{\hbar}{2 m \omega}\, a^{2} + \frac{\hbar}{m \omega}\, a^{\dagger} a + \frac{\hbar}{2 m \omega}\, \left(a^{\dagger}\right)^{2} + \frac{\hbar}{2 m \omega}$
 - **<4| f |2>:** $\frac{\sqrt{3} \hbar}{m \omega}$
-- **Check:** truncated Fock matrices agree with the number-state action at n = 2 (numerical, largest error 0.0e+00)
-- **Check:** Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as differential operators in position space, agrees on 1 pairs (m, n) at the numerical parameters hbar=1.400, mass=1.500, omega=0.7143 (largest error 4.9e-15)
+- **Check:** truncated Fock matrices agree with the number-state action at n = 2 (numerical, largest error below 1e-10)
+- **Check:** Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as differential operators in position space, agrees on 1 pairs (m, n) at the numerical parameters hbar=1.400, mass=1.500, omega=0.7143 (largest error below 1e-10)
 - a|n> = sqrt(n)|n-1>, a^dagger|n> = sqrt(n+1)|n+1>, number states |n>, n = 0, 1, 2, ... (positive real phases).
 - x = sqrt(hbar/(2 m omega)) (a + a^dagger), p = i sqrt(m hbar omega/2)(a^dagger - a).
 - For symbolic n the coefficients are valid for every n >= 0: a term whose label would be negative has a vanishing coefficient.
@@ -3644,7 +3644,7 @@ Work with the operator algebra of quantum mechanics in a closed notation. Normal
 - **Rotation operator:** $U = \exp\!\left(-\frac{i\theta\, \hat n\cdot \mathbf{S}}{\hbar}\right)=\begin{pmatrix}\frac{\sqrt{2}}{2} - \frac{\mathrm{i}}{2} & - \frac{\mathrm{i}}{2}\\ - \frac{\mathrm{i}}{2} & \frac{\sqrt{2}}{2} + \frac{\mathrm{i}}{2}\end{pmatrix}$
 - **Closed form:** $U = \cos\frac{\theta}{2}\,\mathbb{1} - i \sin\frac{\theta}{2}\; \hat n\cdot\boldsymbol\sigma$
 - **Rotated spinor (U applied to the supplied spinor (not normalised by the tool)):** $\begin{pmatrix}\frac{\sqrt{2}}{2} - \frac{\mathrm{i}}{2}\\ - \frac{\mathrm{i}}{2}\end{pmatrix}$
-- **Check:** mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at 1 angle(s) (numerical, largest error 1.1e-16); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2
+- **Check:** mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at 1 angle(s) (numerical, largest error below 1e-10); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2
 - **Check:** U is unitary with determinant 1 (exact)
 - Active rotation of the spin state by the angle theta about the supplied unit axis, right-handed.
 - Basis order (up, down) along z. Rotating by 2 pi gives -1 on a spin-1/2 state.
@@ -3832,10 +3832,10 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
 - **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]
 - **Check:** at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
-- **Check:** at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual 0.0e+00)
+- **Check:** at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
 - **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]
 - **Check:** at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
-- **Check:** at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual 0.0e+00)
+- **Check:** at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
 - H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.
 - The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
 - Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues.
@@ -3848,7 +3848,7 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **V_{fi}(t) = \langle 2|V(t)|1\rangle:** $g$
 - **c_{2}^{(1)}(T) (first order in the coupling: (1/(i hbar)) integral from 0 to T of V_fi(t) exp(i omega_fi t) dt):** $\frac{g \left(1 - \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}}\right)}{w}$
 - **P_{1\to 2}(T) = \left|c_{2}^{(1)}\right|^{2} (numerical value 4.9787142e-05 at the stated values; first order, so valid only while it is small):** $\frac{g^{2} \left(\left(2 - \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}}\right) \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}} - 1\right) \mathrm{e}^{- \frac{\mathrm{i} T w}{\hbar}}}{w^{2}}$
-- **Check:** at the stated values: relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: 3.91e-03 at coupling 0.267 and 9.80e-04 at half of it (ratio 0.25, expected 0.25 because the error is second order in the coupling)
+- **Check:** at the stated values: relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: 3.9e-03 at coupling 0.267 and 9.8e-04 at half of it (ratio 0.25, expected 0.25 because the error is second order in the coupling)
 - First-order time-dependent perturbation theory (Dirac): the system starts in |i> at t = 0 and the amplitude is accurate to first order in the coupling; it is a small-coupling statement, not a probability for strong or long-lasting perturbations.
 - The check is numerical: the full Schroedinger equation integrated at tight tolerance at two weak couplings; it is evidence, not a proof.
 - Fermi's golden rule (a rate into a continuum) is not offered: no independent check was built for it.
@@ -3872,9 +3872,9 @@ Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from t
 - **Status:** `ok`
 - **Quantization condition (Bohr-Sommerfeld, n = 0, 1, 2, ...; Maslov index mu = 1/2: two smooth turning points):** $\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = \left(n + \frac{1}{2}\right)\pi\hbar$
 - **E_n (closed form of the action integral (a proposal; verified below)):** $E_{n} = \frac{\hbar \omega \left(2 n + 1\right)}{2}$
-- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.00e-31) (at sampled parameter values)
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)
 - **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)
-- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.26e-31) (at sampled parameter values)
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)
 - **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)
 - WKB needs a slowly varying potential: the levels are accurate for large n and not exact for small n, except the oscillator and the infinite well.
 - Single well with simple turning points; a multi-well potential, a degenerate turning point and an energy that is not confined are refused.
@@ -3886,11 +3886,11 @@ Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from t
 - **Status:** `ok`
 - **Quantization condition (Bohr-Sommerfeld, n = 0, 1, 2, ...; Maslov index mu = 1/2: two smooth turning points):** $\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = \left(n + \frac{1}{2}\right)\pi\hbar$
 - **E_n (closed form of the action integral (a proposal; verified below)):** $E_{n} = \frac{6^{\frac{2}{3}} \pi^{\frac{2}{3}} \left(2 n + 1\right)^{\frac{2}{3}}}{8}$
-- **E_0 (WKB) (finite-difference level 0.808617; relative error above V_min 9.53e-02 (a measurement at these numbers, never a bound)):** $E_{0} = 0.88534138$
-- **E_1 (WKB) (finite-difference level 1.85575; relative error above V_min 7.65e-03 (a measurement at these numbers, never a bound)):** $E_{1} = 1.8415843$
-- **E_2 (WKB) (finite-difference level 2.57809; relative error above V_min 4.14e-03 (a measurement at these numbers, never a bound)):** $E_{2} = 2.5887539$
-- **E_3 (WKB) (finite-difference level 3.24459; relative error above V_min 1.50e-03 (a measurement at these numbers, never a bound)):** $E_{3} = 3.2397348$
-- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst 1.01e-16)
+- **E_0 (WKB) (finite-difference level 0.808617; relative error above V_min 9.5e-02 (a measurement at these numbers, never a bound)):** $E_{0} = 0.88534138$
+- **E_1 (WKB) (finite-difference level 1.85575; relative error above V_min 7.6e-03 (a measurement at these numbers, never a bound)):** $E_{1} = 1.8415843$
+- **E_2 (WKB) (finite-difference level 2.57809; relative error above V_min 4.1e-03 (a measurement at these numbers, never a bound)):** $E_{2} = 2.5887539$
+- **E_3 (WKB) (finite-difference level 3.24459; relative error above V_min 1.5e-03 (a measurement at these numbers, never a bound)):** $E_{3} = 3.2397348$
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10)
 - **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n
 - WKB needs a slowly varying potential: the levels are accurate for large n and not exact for small n, except the oscillator and the infinite well.
 - Single well with simple turning points; a multi-well potential, a degenerate turning point and an energy that is not confined are refused.
@@ -3903,7 +3903,7 @@ Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from t
 - **Closed form (leading exponential order, prefactor not included; the integral is a proposal verified by quadrature):** $T \approx \exp\left(-\frac{8 \sqrt{2} \sqrt{m} \sqrt{- En + V_{0}}}{\hbar}\right)$
 - **WKB exponent (turning points / ends 0, 4; left end of the barrier is the domain end x = 0 (V = 0 is taken outside the domain); right end of the barrier is the domain end x = 4 (V = 0 is taken outside the domain)):** $\frac{2}{\hbar}\int \sqrt{2m(V - E)}\,dx = 11.313708$
 - **Transmission (leading exponential order, prefactor not included; exact ln T = -9.92744 (transfer matrix), a measurement):** $T \approx \exp\left(-\frac{2}{\hbar}\int_{x_1}^{x_2}\sqrt{2m(V - E)}\,dx\right) = 1.2204467 \cdot 10^{-5}$
-- **Check:** exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value (relative 0.0e+00) and QUADPACK agrees (relative 1.6e-16)
+- **Check:** exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value (relative below 1e-10) and QUADPACK agrees (relative below 1e-10)
 - **Check:** exact transmission by a transfer matrix over a fine piecewise-constant potential: ln T = -9.9274 against -exponent = -11.314 (difference 1.39, the prefactor is not part of the claim, so it must stay within 30% of the exponent plus 4.5)
 - **Check:** halving hbar doubles the exponent: ln T(hbar/2) - ln T(hbar) = -11.314 against -exponent = -11.314 (within 5% of the exponent plus 1)
 - Leading exponential order only: the prefactor (order one) is not included, and the exponent must be large (at least 3).
@@ -3950,8 +3950,8 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - **Status:** `ok`
 - **Process:** $e^-(p)\,e^+(q) \to \mu^-(k)\,\mu^+(l)$
 - **Spin-averaged squared amplitude (s, t, u are the physical Mandelstam variables (s = (p+q)^2 or (p+k)^2 with the physical signature, t = (p-k)^2 or (p-q)^2, u = (p-l)^2), no relation among them is used: s + t + u = sum of the squared masses holds on shell):** $\overline{\sum}|\mathcal{M}|^2 = \frac{2 e^{4} \left(t^{2} + u^{2}\right)}{s^{2}}$
-- **Check:** numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation configuration summed) at 4 random on-shell, boosted kinematic points agree with the formula evaluated at the s, t, u of those momenta (worst relative difference 7.7e-16)
-- **Check:** numerical: s + t + u equals the sum of the squared masses at every explicit point (worst relative violation 2.0e-16; momentum conservation to 8.9e-16)
+- **Check:** numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation configuration summed) at 4 random on-shell, boosted kinematic points agree with the formula evaluated at the s, t, u of those momenta (worst relative difference below 1e-10)
+- **Check:** numerical: s + t + u equals the sum of the squared masses at every explicit point (worst relative violation below 1e-10; momentum conservation to below 1e-10)
 - Metric +---, {gamma,gamma} = +2g. Tree level, one-photon (or two-diagram) QED amplitude, coupling e, photon polarisations summed with -sigma g (checked against explicit transverse polarisations); fermion masses 0.
 - The exact formula is the trace recursion followed by the on-shell substitution; it is shown only because the explicit-amplitude route agrees.
 - The numerical route is a finite set of random on-shell kinematic points: strong evidence, not a proof for all s, t, u.
@@ -3965,7 +3965,7 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - **B_00 (d = dimension; in the user's signature the coefficient of g^(mu nu) is B_00):** $B_{00} = \frac{2 p_{2} \left(A_0(m_1) + 2 B_0 m^{2}\right) - \left(- A_0(m_0) + A_0(m_1) + B_0 \left(- M^{2} + m^{2} + p_{2}\right)\right) \left(- M^{2} + m^{2} + p_{2}\right)}{4 p_{2} \left(d - 1\right)}$
 - **B_11:** $B_{11} = \frac{d \left(- A_0(m_0) + A_0(m_1) + B_0 \left(- M^{2} + m^{2} + p_{2}\right)\right) \left(- M^{2} + m^{2} + p_{2}\right) - 2 p_{2} \left(- A_0(m_1) \left(d - 2\right) + 2 B_0 m^{2}\right)}{4 p_{2}^{2} \left(d - 1\right)}$
 - **Check:** symbolic: g_{mu nu} B^{mu nu} = d B_00 + p^2 B_11 equals A_0(m_1) + m_0^2 B_0 (l^2 = (l^2 - m_0^2) + m_0^2), and p_mu B^mu = p^2 B_1 equals (A_0(m_0) - A_0(m_1) - (p^2+m_0^2-m_1^2) B_0)/2, as exact identities in d
-- **Check:** numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference 3.8e-16
+- **Check:** numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference below 1e-10
 - The two numerical routes use p^2 < 0 and random positive masses so that every Delta(x) > 0; the symbolic reduction holds for any p^2 != 0.
 - d-dependence is exercised at d = 3.3 and 3.7 (the integrals are analytic in d); 4 - 2 epsilon follows by substitution.
 

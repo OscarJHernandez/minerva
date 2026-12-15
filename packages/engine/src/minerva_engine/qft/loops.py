@@ -24,6 +24,7 @@ from ..latexprint import to_latex
 from ..models import Status
 from ..notation.models import InputCode
 from ..quantum.common import Outcome
+from ..report_numbers import small_error
 from .conventions import Convention, need_conventions, refuse_q
 
 D = sp.Symbol("d")
@@ -313,7 +314,7 @@ def loop_integral(args: Any) -> Outcome:
             out.checks.append(
                 FieldToolCheck(
                     name="numerical: the expansion differs from the closed form by an amount that falls like epsilon (evaluated at epsilon = 1e-3 and 1e-4 with 30 digits; the relative remainder at 1e-4 is "
-                    f"{wx:.1e})",
+                    f"{small_error(wx)})",
                     passed=okx,
                 )
             )
@@ -324,7 +325,7 @@ def loop_integral(args: Any) -> Outcome:
             FieldToolCheck(
                 name="numerical: closed form against the Euclidean integral after the Wick rotation ("
                 + "; ".join(notes)
-                + f"); worst relative difference {worst:.1e}",
+                + f"); worst relative difference {small_error(worst)}",
                 passed=ok,
             )
         )
@@ -367,7 +368,7 @@ def loop_integral(args: Any) -> Outcome:
         okx, wx = _check_expansion(full_e, a0, sub)
         out.checks.append(
             FieldToolCheck(
-                name=f"numerical: A_0 as printed equals the closed form up to terms that fall like epsilon (1e-3 and 1e-4, 30 digits; remainder {wx:.1e})",
+                name=f"numerical: A_0 as printed equals the closed form up to terms that fall like epsilon (1e-3 and 1e-4, 30 digits; remainder {small_error(wx)})",
                 passed=okx,
             )
         )
@@ -376,7 +377,7 @@ def loop_integral(args: Any) -> Outcome:
             FieldToolCheck(
                 name="numerical: closed form against the Euclidean integral ("
                 + "; ".join(notes)
-                + f"); worst relative difference {worst:.1e}",
+                + f"); worst relative difference {small_error(worst)}",
                 passed=ok,
             )
         )
@@ -423,7 +424,7 @@ def loop_integral(args: Any) -> Outcome:
         out.checks.append(
             FieldToolCheck(
                 name="numerical: B_0(P^2) - B_0(0) from the Feynman-parameter form against the direct four-dimensional Euclidean integral (Wick-rotated, spacelike momenta, explicit angular and radial quadrature), "
-                f"for the masses you gave replaced by random positive values where they are symbols; worst relative difference {worst:.1e}",
+                f"for the masses you gave replaced by random positive values where they are symbols; worst relative difference {small_error(worst)}",
                 passed=ok,
             )
         )
@@ -639,7 +640,7 @@ def feynman_parameters(args: Any) -> Outcome:
         worst, ok = max(worst, rel), ok and rel < 1e-10
     out.checks.append(
         FieldToolCheck(
-            name=f"numerical: the completed square at random four-vectors and random points of the simplex with the explicit metric (worst relative difference {worst:.1e})",
+            name=f"numerical: the completed square at random four-vectors and random points of the simplex with the explicit metric (worst relative difference {small_error(worst)})",
             passed=ok,
         )
     )
@@ -664,7 +665,7 @@ def feynman_parameters(args: Any) -> Outcome:
     rel2 = float(abs(val - 1 / prod) / abs(1 / prod))
     out.checks.append(
         FieldToolCheck(
-            name=f"numerical: (n-1)! times the simplex integral of 1/(sum x_i A_i)^n equals 1/(A_1 ... A_n) for random positive A_i, n = {n} (relative difference {rel2:.1e})",
+            name=f"numerical: (n-1)! times the simplex integral of 1/(sum x_i A_i)^n equals 1/(A_1 ... A_n) for random positive A_i, n = {n} (relative difference {small_error(rel2)})",
             passed=rel2 < 1e-9,
         )
     )
@@ -853,7 +854,7 @@ def passarino_veltman(args: Any) -> Outcome:
         FieldToolCheck(
             name="numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals "
             "(l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, "
-            f"random masses and a spacelike p^2; worst relative difference {worst:.1e}",
+            f"random masses and a spacelike p^2; worst relative difference {small_error(worst)}",
             passed=ok,
         )
     )

@@ -14,6 +14,7 @@ import sympy as sp
 
 from ..field_report import FieldToolCheck
 from ..models import Status
+from ..report_numbers import small_error
 from .common import HBAR, I, Poly, degree, padd, pmul, pscale, refuse
 
 N = sp.Symbol("n", integer=True, nonnegative=True)
@@ -107,7 +108,7 @@ def verify_fock(
                 )
         worst = max(worst, float(np.max(np.abs(got - want))))
     return FieldToolCheck(
-        name=f"truncated Fock matrices agree with the number-state action at n = {', '.join(map(str, ns))} (numerical, largest error {worst:.1e})",
+        name=f"truncated Fock matrices agree with the number-state action at n = {', '.join(map(str, ns))} (numerical, largest error {small_error(worst)})",
         passed=worst < 1e-9,
     )
 
@@ -176,7 +177,7 @@ def verify_hermite(
         name=(
             "Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as "
             f"differential operators in position space, agrees on {pairs} pairs (m, n) at the numerical "
-            f"parameters hbar={sp.N(hbar, 4)}, mass={sp.N(mass_v, 4)}, omega={sp.N(omega_v, 4)} (largest error {worst:.1e})"
+            f"parameters hbar={sp.N(hbar, 4)}, mass={sp.N(mass_v, 4)}, omega={sp.N(omega_v, 4)} (largest error {small_error(worst)})"
         ),
         passed=worst < 1e-8,
     )

@@ -20,6 +20,7 @@ from ..field_report import FieldToolCheck, FieldToolRow
 from ..models import Status
 from ..notation.models import InputCode
 from ..quantum.common import Outcome
+from ..report_numbers import small_error
 from . import algebra
 from .conventions import NP, Convention, Rep, gammas4, refuse_q
 from .notation import read_dirac
@@ -437,14 +438,14 @@ def _check_numeric(
                 "numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from "
                 "the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation "
                 f"configuration summed) at {n} random on-shell, boosted kinematic points agree with the formula "
-                f"evaluated at the s, t, u of those momenta (worst relative difference {worst:.1e})"
+                f"evaluated at the s, t, u of those momenta (worst relative difference {small_error(worst)})"
             ),
             passed=ok,
         ),
         FieldToolCheck(
             name=(
                 "numerical: s + t + u equals the sum of the squared masses at every explicit point "
-                f"(worst relative violation {worst_sum:.1e}; momentum conservation to {worst_cons:.1e})"
+                f"(worst relative violation {small_error(worst_sum)}; momentum conservation to {small_error(worst_cons)})"
             ),
             passed=worst_sum < 1e-9 and worst_cons < 1e-9,
         ),
@@ -698,7 +699,7 @@ def ward_identity(args: Any, conv: Convention) -> Outcome:
             name=(
                 "numerical: the explicit amplitude with the polarisation (or photon propagator index) replaced by the photon momentum "
                 f"vanishes for every spin configuration and transverse polarisation of the other photon, at {n} random on-shell boosted points "
-                f"in the Dirac and Weyl representations (largest absolute value {worst:.1e})"
+                f"in the Dirac and Weyl representations (largest absolute value {small_error(worst)})"
             ),
             passed=ok_num,
         )

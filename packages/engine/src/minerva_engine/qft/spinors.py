@@ -16,6 +16,7 @@ import sympy as sp
 from ..field_report import FieldToolCheck, FieldToolRow
 from ..models import Status
 from ..quantum.common import Outcome
+from ..report_numbers import small_error
 from . import algebra
 from .conventions import NP, Convention, gamma5, gammas4, refuse_q
 from .notation import read_dirac
@@ -337,7 +338,7 @@ def fierz(conv: Convention, stat: str, structure: str | None) -> Outcome:
     out.checks.append(
         FieldToolCheck(
             name="numerical: both sides contracted with random complex spinors in the Dirac and Weyl representations "
-            f"(worst relative difference {worst:.1e})"
+            f"(worst relative difference {small_error(worst)})"
             + (
                 "; the exchange sign of anticommuting spinors is read off a Grassmann ordering of the generators"
                 if stat == "anticommuting"

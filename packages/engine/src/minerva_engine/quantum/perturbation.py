@@ -30,6 +30,7 @@ from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
+from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import HBAR, Outcome, Poly, Refusal, degree, read_operator, refuse, scalar_symbols
 from .ladder import apply_ladder, x_p_in_ladder
@@ -860,7 +861,7 @@ def _nondegenerate_well(
         _row(
             f"E_{{{n}}}^{{(2)}}",
             to_latex(sp.Float(e2, 12)),
-            f"coefficient of lambda^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {tail:.1e}",
+            f"coefficient of lambda^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = {WELL_SUM_TERMS}; the last doubling of the number of terms changed it by {small_error(tail)}",
         ),
         _row(
             f"E_{{{n}}}",
@@ -873,7 +874,7 @@ def _nondegenerate_well(
         FieldToolCheck(
             name=(
                 f"partial sums of the second-order series at {marks[0]}, {marks[1]}, {marks[2]}, {marks[3]} terms: "
-                f"{', '.join(f'{s:.10g}' for s in sums)}; successive differences {d1:.1e}, {d2:.1e}, {d3:.1e} must fall"
+                f"{', '.join(f'{s:.10g}' for s in sums)}; successive differences {small_error(d1)}, {small_error(d2)}, {small_error(d3)} must fall"
             ),
             passed=bool(trend_ok),
         )
@@ -1001,7 +1002,7 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
             resid = max(resid, abs(float(np.linalg.norm(vv)) - 1.0))
         out.checks.append(
             FieldToolCheck(
-                name=f"{tag}: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual {resid:.1e})",
+                name=f"{tag}: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual {small_error(resid)})",
                 passed=resid < 1e-9,
             )
         )
@@ -1062,13 +1063,13 @@ def check_transition(
         ratio = err2 / err1 if err1 > 1e-9 else 0.25
         ok = err1 <= 0.2 and (err1 <= 1e-9 or 0.12 <= ratio <= 0.45)
         text = (
-            f"relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: {err1:.2e} at coupling "
-            f"{eps1:.3g} and {err2:.2e} at half of it (ratio {ratio:.2f}, expected 0.25 because the error is second order in the coupling)"
+            f"relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: {small_error(err1)} at coupling "
+            f"{eps1:.3g} and {small_error(err2)} at half of it (ratio {ratio:.2f}, expected 0.25 because the error is second order in the coupling)"
         )
     else:
         ok = pe1 <= 0.05 * x1**2 and pe2 <= 0.05 * (x1 / 2) ** 2
         text = (
-            f"the first-order probability is zero and the numerical solution gives {pe1:.2e} and {pe2:.2e} at the two couplings, "
+            f"the first-order probability is zero and the numerical solution gives {small_error(pe1)} and {small_error(pe2)} at the two couplings, "
             "second order in the coupling or smaller"
         )
     return [FieldToolCheck(name=f"{tag}: {text}", passed=bool(ok))]
