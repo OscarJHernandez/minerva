@@ -1180,6 +1180,12 @@ def op_spacetime_kinematics(payload: dict[str, Any]) -> dict[str, Any]:
     ).model_dump(mode="json")
 
 
+def op_quantum_operators(payload: dict[str, Any]) -> dict[str, Any]:
+    from .quantum.operators import op_quantum_operators as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1199,6 +1205,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "complex_plane": op_complex_plane,
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
+    "quantum_operators": op_quantum_operators,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,

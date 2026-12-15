@@ -1115,6 +1115,72 @@ capabilities:
           The two marked events are simultaneous in the lab. Measuring the distance in the ship frame
           requires a new pair of simultaneous readings on the worldlines.
 
+  - id: quantum-operators
+    title: Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Work with the operator algebra of quantum mechanics in a closed notation. Normal-order a commutator or
+      anticommutator under canonical, bosonic, angular-momentum or Pauli relations; apply a polynomial in the
+      ladder operators to a number state and read a matrix element; build the matrices of J for spin j up to 4;
+      rotate a spin-1/2 state; couple two spins. Every result is accepted only if a second route agrees: the action on
+      a generic test function, truncated Fock matrices, exact spin-j matrices, Hermite-function quadrature, or
+      an exact lowering construction of the Clebsch-Gordan table.
+    limits:
+      - The commutation relations, the spin, the axis, the angle, the mass and the frequency are the user's. None has a default.
+      - Operators outside x, p, a, a-dagger, J, S, L and sigma, non-polynomial functions of operators and spins above 4 are refused.
+      - Polynomials have total degree at most 8 in a commutator. A commutator under the angular-momentum relation is checked on spins 1/2 to 2, which is faithful for degree below 2j + 1.
+      - Perturbation theory and the WKB approximation are separate tools.
+    examples:
+      - id: quantum-commutator-xp
+        title: Commutator of an oscillator Hamiltonian with x p
+        op: quantum_operators
+        request:
+          action: commutator
+          relation: canonical
+          first: "p^2/(2 m) + m omega^2 x^2/2"
+          second: "x p"
+          scalars: [m, omega]
+      - id: quantum-ladder-matrix-element
+        title: Matrix element of x squared between oscillator states
+        op: quantum_operators
+        request:
+          action: ladder
+          quantity: matrix_element
+          expression: "x^2"
+          n: "2"
+          m: "4"
+          mass: m
+          omega: omega
+          scalars: [m, omega]
+      - id: quantum-spin-three-halves
+        title: Matrices of J for spin 3/2
+        op: quantum_operators
+        request:
+          action: angular_momentum
+          j: "3/2"
+          operator: "J+"
+          bra_m: "1/2"
+          ket_m: "-1/2"
+      - id: quantum-spin-rotation
+        title: Rotate a spin-1/2 about a diagonal axis
+        op: quantum_operators
+        request:
+          action: spin
+          quantity: rotation
+          axis: ["sqrt(2)/2", "0", "sqrt(2)/2"]
+          angle: "pi/2"
+          spinor: ["1", "0"]
+      - id: quantum-clebsch-gordan
+        title: Couple spin 1 and spin 1/2
+        op: quantum_operators
+        request:
+          action: clebsch_gordan
+          j1: "1"
+          j2: "1/2"
+          total_j: "1/2"
+
   - id: two-body-decay
     title: Two-body decay in flight
     group: physics
