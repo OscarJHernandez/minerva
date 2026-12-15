@@ -65,7 +65,7 @@
   section: polynomial
   verification: stated
   applies_to: ["poly:degree:4", "poly:galois-group", "poly:resolvent"]
-  validity: "Quartic f irreducible over the rationals, separable, with roots r_1, ..., r_4 and discriminant Δ; the cubic resolvent is R(y)=(y-\theta_1)(y-\theta_2)(y-\theta_3)."
+  validity: "Quartic f irreducible over the rationals and separable, with roots r_1, …, r_4 and discriminant Δ. The cubic resolvent is R(y) = (y - θ_1)(y - θ_2)(y - θ_3)."
   statement_latex: '\theta_1=r_1r_2+r_3r_4,\;\; \theta_2=r_1r_3+r_2r_4,\;\; \theta_3=r_1r_4+r_2r_3;\quad \operatorname{Gal}(f)=\begin{cases}S_4 & R\text{ irreducible},\ \Delta\text{ not a square}\\ A_4 & R\text{ irreducible},\ \Delta\text{ a square}\\ V_4 & R\text{ splits completely}\\ D_4 & R\text{ has one rational root},\ f\text{ irreducible over }\mathbb{Q}(\sqrt{\Delta})\\ C_4 & R\text{ has one rational root},\ f\text{ reducible over }\mathbb{Q}(\sqrt{\Delta})\end{cases}'
   notes: "The resolvent has rational coefficients because its coefficients are symmetric in the roots. Its Galois action is the quotient of the quartic group by V_4. S_4 and A_4 are solvable (S4 > A4 > V4 > C2 > 1), so every quartic is solvable by radicals, which is what Ferrari's method exploits."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§14.6"}

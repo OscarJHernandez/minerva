@@ -79,7 +79,7 @@
   applies_to: ["group:finite"]
   validity: "Finite group G of order n."
   statement_latex: 'G\hookrightarrow S_{n}\ \text{by}\ g\mapsto\bigl(x\mapsto gx\bigr)'
-  notes: "Left multiplication permutes the elements of G, and distinct elements give distinct permutations. Every finite group is therefore a group of permutations, which is how this tool represents each group it is given."
+  notes: "Left multiplication permutes the elements of G, and distinct elements give distinct permutations. So every finite group is a group of permutations."
   reference: {source: "Dummit & Foote, Abstract Algebra, 3rd ed.", locator: "§4.2, Theorem 3"}
   keywords: [cayley theorem, regular representation, permutation representation, embedding into symmetric group]
 - id: groups.sylow

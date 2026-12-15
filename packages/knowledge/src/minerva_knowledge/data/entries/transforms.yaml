@@ -5,11 +5,11 @@
   section: definite
   verification: stated
   applies_to: ["integral_transform"]
-  validity: "f absolutely integrable (and square integrable for the Plancherel identity). Three common conventions are shown; which one applies is the reader's choice."
+  validity: "f is absolutely integrable, and square integrable for the Plancherel identity. Three common conventions are shown. Which one applies is the reader's choice."
   statement_latex: '\begin{aligned}\text{unitary, angular:}\ &F(k)=\tfrac{1}{\sqrt{2\pi}}\int f(x)\mathrm{e}^{-ikx}dx,\ f(x)=\tfrac{1}{\sqrt{2\pi}}\int F(k)\mathrm{e}^{ikx}dk,\ \int|F|^{2}dk=\int|f|^{2}dx\\ \text{non-unitary, angular:}\ &F(k)=\int f(x)\mathrm{e}^{-ikx}dx,\ f(x)=\tfrac{1}{2\pi}\int F(k)\mathrm{e}^{ikx}dk,\ \int|F|^{2}dk=2\pi\int|f|^{2}dx\\ \text{ordinary frequency:}\ &F(\xi)=\int f(x)\mathrm{e}^{-2\pi i\xi x}dx,\ f(x)=\int F(\xi)\mathrm{e}^{2\pi i\xi x}d\xi,\ \int|F|^{2}d\xi=\int|f|^{2}dx\end{aligned}'
   reference: {source: "DLMF", locator: "§1.14(i) (Fourier transform)", url: "https://dlmf.nist.gov/1.14"}
   keywords: [fourier transform, fourier convention, unitary fourier transform, angular frequency, ordinary frequency, plancherel, parseval, parseval theorem, inverse fourier transform, 2 pi factor, sign of the exponent, sine transform, cosine transform]
-  notes: "The convention changes only prefactors, the scale of the frequency variable and (for the exponent sign) a reflection k -> -k; the same function has three different transforms. The Gaussian exp(-x^2) transforms to sqrt(pi) exp(-k^2/4) (non-unitary angular), exp(-k^2/4)/sqrt(2) (unitary) and sqrt(pi) exp(-pi^2 xi^2) (ordinary frequency). A constant, sin(x) or a delta have distributions, not functions, as transforms."
+  notes: "The convention changes only prefactors, the scale of the frequency variable and, for the sign of the exponent, a reflection k → -k. The same function therefore has three different transforms. Example: the Gaussian exp(-x^2) transforms to √π exp(-k^2/4) (non-unitary angular), exp(-k^2/4)/√2 (unitary) and √π exp(-π^2 ξ^2) (ordinary frequency).\n\nA constant, sin x and a delta have distributions, not functions, as transforms."
 - id: method.ode.green_function_dirichlet_1d
   title: Green's function of -y'' on [0, L] with Dirichlet ends
   kind: method
@@ -17,8 +17,8 @@
   section: ode
   verification: stated
   applies_to: ["green_function"]
-  validity: "Operator -d^2/dx^2 on 0 < x < L, boundary conditions G(0, s) = G(L, s) = 0, convention -G_xx = delta(x - s) (so a source f gives u(x) = int G(x, s) f(s) ds with -u'' = f, u(0) = u(L) = 0)."
+  validity: "Operator -d²/dx² on 0 < x < L with G(0, s) = G(L, s) = 0. The convention is -G_xx = δ(x - s), so a source f gives u(x) = ∫ G(x, s) f(s) ds with -u'' = f and u(0) = u(L) = 0."
   statement_latex: 'G(x,s)=\frac{x_{<}\,(L-x_{>})}{L},\quad x_{<}=\min(x,s),\ x_{>}=\max(x,s),\quad G(x,s)=G(s,x),\quad \partial_{x}G\big|_{s^{-}}^{s^{+}}=-1'
   reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "§10.1 (one-dimensional Green's functions)"}
   keywords: [green function, green's function, dirichlet, dirichlet interval, second derivative, -y'', jump condition, symmetric green function, self-adjoint, wronskian, delta source, poisson equation 1d, point source on a string]
-  notes: "Built from the homogeneous solutions u_1 = x (vanishes at 0) and u_2 = L - x (vanishes at L): G = u_1(x_<) u_2(x_>) / (a_2 W) with a_2 = -1 and W = u_1 u_2' - u_1' u_2 = -L. The derivative jump is 1/a_2 = -1 because the operator is written with the sign -d^2/dx^2; with the operator +d^2/dx^2 the sign of G flips. A homogeneous problem with a nontrivial solution (for example Neumann ends, where y = 1) has no Green's function."
+  notes: "Build G from the homogeneous solutions u_1 = x (zero at 0) and u_2 = L - x (zero at L): G = u_1(x_<) u_2(x_>)/(a_2 W), with a_2 = -1 and W = u_1 u_2' - u_1' u_2 = -L. The derivative jump is 1/a_2 = -1 because the operator is written -d²/dx². With +d²/dx² the sign of G flips.\n\nA homogeneous problem with a nontrivial solution has no Green's function. Example: Neumann ends, where y = 1 solves it."
