@@ -1577,6 +1577,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
     from minerva_engine.stats.transform import TransformInput
+    from minerva_engine.stats.markov import MarkovInput
     from minerva_engine.stochastic_process import StochasticProcessInput
 
     request = spec["request"]
@@ -1592,6 +1593,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.linear_gaussian(LinearGaussianInput(**request))
     elif spec["op"] == "hypothesis_test":
         report = engine.hypothesis_test(HypothesisInput(**request))
+    elif spec["op"] == "markov_chain":
+        report = engine.markov_chain(MarkovInput(**request))
     elif spec["op"] == "logistic_regression":
         report = engine.logistic_regression(LogisticRegressionInput(**request))
     elif spec["op"] == "random_variable_transform":
@@ -2977,6 +2980,7 @@ RUNNERS = {
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,
+    "markov_chain": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
     "complex_plane": run_complex_plane,

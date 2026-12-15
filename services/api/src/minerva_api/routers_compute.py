@@ -81,6 +81,7 @@ from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stats.transform import TransformInput
+from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
@@ -742,6 +743,18 @@ def free_field_kernel(
 ) -> FieldToolReport:
     _guard(user, limiter, settings, len(body.model_dump_json()))
     return _finish_field_compute("free_field_kernel", engine.free_field_kernel(body), user)
+
+
+@router.post("/markov-chain", response_model=FieldToolReport)
+def markov_chain(
+    body: MarkovInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("markov_chain", engine.markov_chain(body), user)
 
 
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)

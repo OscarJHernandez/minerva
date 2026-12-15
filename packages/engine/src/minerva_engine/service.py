@@ -80,6 +80,7 @@ from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
 from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
+from .stats.markov import MarkovInput
 from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, StatModelResult
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
@@ -362,6 +363,10 @@ class Engine:
         result = LdaResult(**outcome.value)
         result.duration_ms = ms
         return result
+
+    def markov_chain(self, request: MarkovInput) -> FieldToolReport:
+        """Classify a finite Markov chain or compute its stationary, absorption, hitting and n-step laws."""
+        return self._field_report("markov_chain", request)
 
     def poisson_counts(self, request: PoissonCountsInput) -> StatModelResult:
         """Check the PGF and selected probabilities of a weighted sum of Poisson counts."""

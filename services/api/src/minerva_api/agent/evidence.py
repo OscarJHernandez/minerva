@@ -197,6 +197,11 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         check = "quadrature"
     if tool == "lda_collapsed" and status == "ok":
         check = "symbolic_zero"  # exact rational equality against independent Dirichlet integrals
+    if tool == "markov_chain" and status == "ok":
+        numeric_only = any(
+            isinstance(c, str) and c.startswith("Numerical only") for c in data.get("checks", [])
+        )
+        check = "numeric" if numeric_only else "symbolic_zero"  # exact substitution unless exp(Qt)
     if tool == "poisson_counts" and status == "ok":
         check = "symbolic_zero"  # exact PGF and coefficient identities under the printed premises
     if tool == "creative_telescoping" and status == "ok":

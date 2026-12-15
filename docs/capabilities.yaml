@@ -4207,6 +4207,43 @@ capabilities:
           iid: true
           n: 5
           k: 2
+  - id: finite-markov-chains
+    title: Classes, stationary laws, absorption, hitting times and n-step laws of a finite Markov chain
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Give the states and a transition matrix (or a generator for continuous time). Minerva classifies the states, solves for every stationary distribution, absorption probabilities and expected absorption steps, expected hitting times of a target set, and n-step laws. Each answer is shown only after exact substitution and an independent second route agree.
+    limits:
+      - At most 12 states. Entries are integers, decimals, fractions or formulas in parameters you declare with open intervals; rows must sum to 1 (discrete) or 0 (continuous) and entries must be nonnegative.
+      - P^n is exact for n up to 10^6 while the exact entries stay under 20,000 digits; exp(Qt) is numerical. Hitting times that are not almost surely finite are reported as infinite.
+      - A symbolic result is verified at six rational parameter values and assumes every nonzero entry stays nonzero on the box; it is not proved for every parameter value.
+    examples:
+      - id: markov-gamblers-ruin-absorption
+        title: Absorption probabilities and expected duration of a four-state gambler's ruin
+        op: markov_chain
+        request:
+          action: absorption
+          time: discrete
+          states: [s0, s1, s2, s3]
+          matrix:
+            - [1, 0, 0, 0]
+            - ["1/2", 0, "1/2", 0]
+            - [0, "1/2", 0, "1/2"]
+            - [0, 0, 0, 1]
+
+      - id: markov-symbolic-stationary
+        title: Stationary distribution of a two-state chain with symbolic switching probabilities
+        op: markov_chain
+        request:
+          action: stationary
+          time: discrete
+          states: [a, b]
+          matrix:
+            - ["1-p", "p"]
+            - ["q", "1-q"]
+          parameters:
+            p: {low: "0", high: "1"}
+            q: {low: "0", high: "1"}
 
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates
