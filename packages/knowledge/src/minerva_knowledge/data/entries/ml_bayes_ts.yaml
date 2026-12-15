@@ -418,8 +418,8 @@
     momentum N(0, M).
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
-      Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5
-    locator: Sections 5.2 and 5.4 (Hamiltonian dynamics; the canonical distribution)
+    locator: "Sections 5.2 and 5.3.1 (Hamiltonian dynamics; canonical distributions)"
+    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - Hamiltonian Monte Carlo
   - HMC
@@ -448,8 +448,8 @@
     is below 4.
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
-      Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5
-    locator: 'Section 5.3 (Discretizing Hamilton''s equations: the leapfrog method)'
+    locator: "Section 5.2.3.3 (The leapfrog method)"
+    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - leapfrog
   - Stormer-Verlet
@@ -476,8 +476,8 @@
     size returns to (q_0, -p_0): the map is reversible once the momentum is flipped.'
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
-      Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5
-    locator: Sections 5.2 and 5.4
+    locator: "Sections 5.2.2 and 5.3.2"
+    Jones, X.-L. Meng, eds.), Chapman and Hall/CRC, 2011, chapter 5: 
   keywords:
   - leapfrog reversibility
   - volume preservation
@@ -584,7 +584,7 @@
     definite function is the autocovariance of some (Gaussian) stationary process.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 1.4 (Stationary models and the autocorrelation function)
+    locator: "Sections 1.4 and 2.1 (Basic properties)"
   keywords:
   - autocovariance properties
   - nonnegative definite
@@ -606,7 +606,7 @@
     by n - h instead gives a different estimator that is less biased but need not be nonnegative definite.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 1.4 (sample autocovariance function)
+    locator: "Section 1.4.1 (The sample autocorrelation function)"
   keywords:
   - sample ACF
   - sample autocovariance
@@ -640,7 +640,7 @@
         max: 0.9
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 3.2 (The ACF and PACF of an ARMA(p, q) process)
+    locator: "Sections 2.2 (Linear processes) and 2.3 (ARMA processes)"
   keywords:
   - AR(1) autocovariance
   - geometric autocorrelation
@@ -785,7 +785,7 @@
     autocovariances (divisor n).
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 5.1.1 (Yule-Walker estimation); Section 2.5 (Durbin-Levinson algorithm)
+    locator: "Sections 5.1.1 (Yule-Walker estimation) and 2.5.3 (Durbin-Levinson)"
   keywords:
   - Yule-Walker
   - normal equations AR
@@ -970,7 +970,7 @@
       assumption: positive
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 8.4 (Kalman recursions)
+    locator: "Section 9.4 (The Kalman recursions)"
   keywords:
   - Kalman posterior variance
   - precision addition
@@ -1007,7 +1007,7 @@
       assumption: positive
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
-    locator: Section 8.4 (Kalman recursions)
+    locator: "Section 9.4 (The Kalman recursions)"
   keywords:
   - Joseph form
   - stabilised covariance update
@@ -1030,8 +1030,8 @@
   validity: Linear Gaussian state space model with m-dimensional observations y_1, ..., y_T, innovations v_t = y_t - H x_{t|t-1}
     and innovation covariances S_t = H P_{t|t-1} H^T + R from the Kalman filter, with x_0 ~ N(m_0, P_0) given.
   reference:
-    source: R. H. Shumway and D. S. Stoffer, Time Series Analysis and Its Applications, 4th edition, Springer, 2017
-    locator: Section 6.3; also Brockwell and Davis (2016), Section 8.5
+    source: "P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016"
+    locator: "Sections 5.2 (Maximum likelihood estimation) and 9.5 (state-space models)"
   keywords:
   - innovations likelihood
   - prediction error decomposition

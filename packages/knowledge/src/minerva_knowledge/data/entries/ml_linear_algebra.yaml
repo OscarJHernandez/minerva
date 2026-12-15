@@ -96,7 +96,7 @@
   - matrix powers
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: Theorem 1.3.7
+    locator: "section 1.3 (Similarity)"
   notes: The columns of the invertible matrix P are eigenvectors of A and D holds the matching eigenvalues on its diagonal. A consequence is A^k = P D^k P^{-1} for every integer k >= 0.
 - id: la.spectral_theorem_symmetric
   title: Spectral theorem for real symmetric matrices
@@ -117,7 +117,7 @@
   - real eigenvalues
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: Theorem 4.1.5
+    locator: "section 4.1 (Hermitian matrices)"
   notes: The columns of the orthogonal matrix Q are orthonormal eigenvectors of A and Lambda is the real diagonal matrix of eigenvalues.
 - id: la.rayleigh_quotient_bounds
   title: Rayleigh quotient bounds
@@ -138,7 +138,7 @@
   - quadratic form bounds
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: Theorem 4.2.2
+    locator: "section 4.2 (Variational characterizations)"
   notes: x is any nonzero real vector. The ratio is the Rayleigh quotient; its smallest and largest values over all x are the smallest and largest eigenvalues of A.
 - id: la.courant_fischer
   title: Courant-Fischer min-max theorem
@@ -158,7 +158,7 @@
   - variational characterisation of eigenvalues
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: Theorem 4.2.6
+    locator: "section 4.2 (Variational characterizations)"
   notes: The k-th smallest eigenvalue is the smallest possible worst-case Rayleigh quotient over k-dimensional subspaces.
 - id: la.psd_eigenvalue_test
   title: Definiteness through eigenvalues
@@ -198,7 +198,7 @@
   - positive definiteness test
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: Theorem 7.2.5
+    locator: "section 7.2 (Characterizations and properties)"
   notes: A_k keeps the first k rows and columns of A. Positive definiteness holds exactly when every such determinant is strictly positive.
 - id: la.svd_existence
   title: Singular value decomposition
@@ -217,7 +217,7 @@
   - singular vectors
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
-    locator: Lecture 4, Theorem 4.1
+    locator: "Lecture 4 (The singular value decomposition)"
   notes: U and V are orthogonal matrices of left and right singular vectors and Sigma is the m-by-n rectangular diagonal matrix of singular values sigma_i.
 - id: la.singular_values_eigenvalues
   title: Singular values from eigenvalues of A^T A
@@ -237,7 +237,7 @@
   - relation SVD eigendecomposition
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
-    locator: Lecture 5, Theorem 5.4
+    locator: "Lecture 5 (More on the SVD)"
   notes: sigma_i are the singular values of A and lambda_i the eigenvalues of the symmetric positive semidefinite matrix A^T A. The right singular vectors are its eigenvectors.
 - id: la.eckart_young_mirsky
   title: Eckart-Young-Mirsky low-rank approximation
@@ -257,8 +257,9 @@
   - truncated SVD
   - Mirsky
   reference:
-    source: Eckart and Young, The approximation of one matrix by another of lower rank, Psychometrika 1 (1936), doi:10.1007/BF02288367
-    locator: pp. 211-218
+    source: "C. Eckart and G. Young, The approximation of one matrix by another of lower rank, Psychometrika 1 (1936) 211-218; L. Mirsky, Symmetric gauge functions and unitarily invariant norms, Quart. J. Math. 11 (1960) 50-59"
+    locator: "Frobenius norm: Eckart-Young; spectral norm: Mirsky, doi:10.1093/qmath/11.1.50"
+    url: "https://doi.org/10.1007/BF02288367"
   notes: B ranges over matrices of rank at most k, ||.||_2 is the spectral norm and ||.||_F the Frobenius norm; sigma_i are the singular values of A.
 - id: la.norms_via_singular_values
   title: Matrix 2-norm and Frobenius norm from singular values
@@ -279,7 +280,7 @@
   - singular values norm
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
-    locator: Lecture 5, Theorem 5.1 and Theorem 5.2
+    locator: "Lecture 5 (More on the SVD)"
   notes: The 2-norm is the largest stretching factor of A and equals its largest singular value; the Frobenius norm is the square root of the sum of squared entries, which equals the root of the sum of squared singular values.
 - id: la.condition_number_2norm
   title: Two-norm condition number
@@ -300,7 +301,7 @@
   - sigma max over sigma min
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
-    locator: Lecture 12 and Lecture 18
+    locator: "Lecture 12 (Conditioning and condition numbers) and Lecture 18"
   notes: sigma_1 and sigma_n are the largest and smallest singular values. A large kappa means small relative changes in the data can produce large relative changes in the solution of A x = b.
 - id: la.pseudoinverse_svd
   title: Moore-Penrose pseudoinverse via the SVD
@@ -342,6 +343,7 @@
   reference:
     source: Penrose, A generalized inverse for matrices, Math. Proc. Cambridge Philos. Soc. 51 (1955), doi:10.1017/S0305004100030401
     locator: pp. 406-413
+    url: "https://doi.org/10.1017/S0305004100030401"
   notes: X is an n-by-m matrix and A an m-by-n matrix. The last two conditions say A X and X A are symmetric, that is, orthogonal projections.
 - id: la.qr_gram_schmidt
   title: QR factorisation by Gram-Schmidt
@@ -403,7 +405,7 @@
   - symmetric positive definite factorisation
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
-    locator: Lecture 23, Theorem 23.1
+    locator: "Lecture 23 (Cholesky factorization)"
   notes: L is lower triangular with positive diagonal entries. It is used to solve A x = b by two triangular solves and to sample from a Gaussian with covariance A.
 - id: la.orthogonal_projection_matrix
   title: Orthogonal projection onto a column space
@@ -544,7 +546,7 @@
   - principal axes
   reference:
     source: Jolliffe, Principal Component Analysis, 2nd ed. (Springer, 2002)
-    locator: section 3.1
+    locator: "Chapter 1 (definition and derivation of principal components)"
   notes: Columns of W are the principal directions and the diagonal of Lambda holds the variances along them, in decreasing order. The scores are W^T (x_i - x-bar).
 - id: la.pca_via_svd
   title: PCA through the SVD of the centred data matrix
@@ -623,7 +625,7 @@
   - tr(AB)=tr(BA)
   reference:
     source: Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge, 2013)
-    locator: section 1.2
+    locator: "section 1.3 (AB and BA have the same eigenvalues)"
   notes: tr is the sum of diagonal entries. Moving the last factor to the front leaves the trace unchanged.
 - id: la.vec_kronecker
   title: Vectorisation identity with the Kronecker product
@@ -644,5 +646,5 @@
   - Lyapunov and Sylvester equations
   reference:
     source: Golub and Van Loan, Matrix Computations, 4th ed. (Johns Hopkins, 2013)
-    locator: chapter 1, the Kronecker product
+    locator: "section 12.3 (Kronecker product computations)"
   notes: A, X, B are matrices with AXB defined and the symbol (x) is the Kronecker product. The identity turns the linear matrix equation A X B = C into an ordinary linear system.

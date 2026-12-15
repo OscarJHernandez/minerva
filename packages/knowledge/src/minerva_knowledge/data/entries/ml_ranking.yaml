@@ -96,7 +96,7 @@
   statement_latex: '\mathrm{LL}=-\frac1n\sum_{i=1}^{n}\bigl[y_i\ln p_i+(1-y_i)\ln(1-p_i)\bigr]'
   reference:
     source: "C. M. Bishop, Pattern Recognition and Machine Learning (Springer 2006)"
-    locator: "Eq. 4.90"
+    locator: "Section 4.3.2 (Logistic regression: cross-entropy error)"
   tags: [ranking, evaluation, classification, loss function]
   keywords: [log loss, binary cross-entropy, negative log likelihood, probability calibration, clipped probabilities]
   notes: "Log loss is the average negative log-likelihood of the observed labels. It rewards calibrated probabilities, not just a correct ordering: AUC ignores the scale of the scores, log loss does not."
@@ -180,7 +180,7 @@
     result: "d*(1/(1 + exp(-w*d)) - 1) + l*(w - w0)"
   reference:
     source: "C. M. Bishop, Pattern Recognition and Machine Learning (Springer 2006)"
-    locator: "Section 4.3.2 and Eq. 4.143"
+    locator: "Sections 4.3.2 and 4.5 (Bayesian logistic regression)"
   tags: [pairwise comparison, MAP estimation, regularisation, logistic regression]
   keywords: [logistic regression on differences, feature difference, Gaussian prior, MAP estimate, L2 penalty, ridge, prior mean, pairwise preference model]
   notes: "With P(A beats B) = sigma(w . (x_A - x_B)) the model has no intercept: swapping A and B flips the sign of d and of the outcome. A Gaussian prior N(w0, I/lambda) on w contributes (lambda/2)||w - w0||^2 to the negative log posterior, which is why the MAP estimate is the L2-regularised maximum likelihood estimate centred at w0."
@@ -379,6 +379,7 @@
   reference:
     source: "D. J. Russo, B. Van Roy, A. Kazerouni, I. Osband, Z. Wen, A tutorial on Thompson sampling, Foundations and Trends in Machine Learning 11 (2018)"
     locator: "Section 2"
+    url: "https://arxiv.org/abs/1707.02038"
   tags: [bandit, Bayesian, exploration]
   keywords: [Thompson sampling, posterior sampling, Beta Bernoulli, probability of being best, conjugate prior, probability matching]
   notes: "Thompson sampling draws one value from each arm's posterior and plays the arm with the largest draw, so each arm is played with exactly the posterior probability that it is the best. For integer Beta parameters the Beta distribution function is a binomial tail and the probability of being best is an exact integral of a polynomial."
@@ -392,7 +393,7 @@
   statement_latex: 'R_T=T\mu^{\ast}-\mathbb E\sum_{t=1}^{T}\mu_{A_t}=\sum_{k}\Delta_k\,\mathbb E[n_k(T)],\qquad \Delta_k=\mu^{\ast}-\mu_k'
   reference:
     source: "T. Lattimore and C. Szepesvári, Bandit Algorithms (CUP 2020)"
-    locator: "Lemma 4.5 (regret decomposition)"
+    locator: "Section 4.5 (Decomposing the Regret)"
   tags: [bandit, regret]
   keywords: [regret, pseudo-regret, regret decomposition, suboptimality gap, number of pulls, bandit performance]
   notes: "The decomposition says regret is the sum over suboptimal arms of the gap times the expected number of pulls. A policy has logarithmic regret when each suboptimal arm is pulled O(ln T) times."
@@ -462,8 +463,8 @@
   validity: "Discrete actions. If some action a has pi(a|x) > 0 and mu(a|x) = 0 for a set of contexts of positive probability, no estimator computed from the logs can be unbiased for V(pi) without assumptions about the reward model."
   statement_latex: '\pi(a\mid x)>0\ \Rightarrow\ \mu(a\mid x)>0\quad\text{for every } (x,a),\qquad \text{bias of IPS when violated}=-\sum_{x}p(x)\!\!\sum_{a:\,\mu(a|x)=0}\!\!\pi(a\mid x)\,\mathbb E[r\mid x,a]'
   reference:
-    source: "T. Lattimore and C. Szepesvári, Bandit Algorithms (CUP 2020)"
-    locator: "Chapter 36"
+    source: "A. B. Owen, Monte Carlo Theory, Methods and Examples (2013), Chapter 9: Importance sampling"
+    locator: "Section 9.1 (Basic importance sampling, Theorem 9.1)"
   tags: [off-policy evaluation, importance sampling, overlap]
   keywords: [support condition, overlap, positivity, zero propensity, coverage of the target policy, logging policy support]
   notes: "Actions the logging policy never took contribute nothing to IPS, so the estimate is missing their share of the target policy's value. Logging with a small amount of uniform exploration is the standard way to keep support."
@@ -586,11 +587,11 @@
   chapter: math.ranking
   section: metrics
   verification: stated
-  validity: "Items with scores s_i, group labels g_i, a list length k and a cap share m in (0, 1]; each group may supply at most ceil(m k) items (at least 1). Excluded items are skipped. The greedy rule is optimal for the total score under this cap because the constraint is a partition matroid."
+  validity: "Items with scores s_i, group labels g_i, a list length k and a cap share m in (0, 1]; each group may supply at most ceil(m k) items (at least 1). Excluded items are skipped. The greedy rule is optimal for a total of non-negative scores under this cap: the sets with at most the cap per group and at most k items are the independent sets of a partition matroid truncated to rank k, which is again a matroid."
   statement_latex: '\text{take items in decreasing } s_i,\ \text{skip item } i \text{ if } \#\{\text{chosen in group } g_i\}\ge\max\bigl(1,\lceil m k\rceil\bigr),\ \text{stop at } k'
   reference:
     source: "A. Schrijver, Combinatorial Optimization: Polyhedra and Efficiency (Springer 2003)"
-    locator: "Theorem 40.1 (greedy on matroids)"
+    locator: "Theorem 40.1 (greedy algorithm on matroids)"
   tags: [ranking, diversity, matroid]
   keywords: [group cap, diversity constraint, top-k with cap, partition matroid, greedy optimality, exposure cap, per-group limit]
   notes: "A partition matroid lets the greedy algorithm maximise a sum of non-negative scores exactly. With negative scores a list shorter than k can score higher, so the rule needs the stated convention that exactly k items are filled when possible."

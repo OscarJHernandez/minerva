@@ -21,8 +21,8 @@
   - minimum error rule
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 2.4, equation 2.23
+    locator: "section 2.4 (Statistical decision theory)"
+    2009): 
   provenance: original
 - id: cls.bayes_risk_general_loss
   title: Bayes decision under a loss matrix
@@ -109,7 +109,7 @@
   - zero counts
   reference:
     source: 'Murphy, Probabilistic Machine Learning: An Introduction (MIT Press, 2022)'
-    locator: section 3.3.4
+    locator: "sections 4.6.2 (beta-binomial model) and 9.3 (naive Bayes)"
   provenance: original
 - id: cls.lda_discriminant
   title: Linear discriminant function
@@ -132,8 +132,8 @@
   - linear decision boundary
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 4.3, equation 4.10
+    locator: "section 4.3 (Linear discriminant analysis)"
+    2009): 
   provenance: original
 - id: cls.qda_discriminant
   title: Quadratic discriminant function
@@ -155,8 +155,8 @@
   - quadratic decision boundary
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 4.3, equation 4.12
+    locator: "section 4.3 (Linear discriminant analysis: quadratic case)"
+    2009): 
   provenance: original
 - id: cls.fisher_criterion
   title: Fisher's linear discriminant criterion
@@ -201,8 +201,8 @@
   - logit model
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 4.4, equation 4.17
+    locator: "section 4.4 (Logistic regression)"
+    2009): 
   provenance: original
 - id: cls.lda_logistic_link
   title: Gaussian classes with a common covariance give a logistic posterior
@@ -248,8 +248,8 @@
   - slack variable
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 12.3.2, equation 12.25
+    locator: "section 12.3.2 (The SVM as a penalization method)"
+    2009): 
   provenance: original
 - id: cls.svm_primal
   title: Soft-margin SVM primal
@@ -351,6 +351,7 @@
   reference:
     source: Schoelkopf, Herbrich and Smola, A generalized representer theorem, COLT 2001
     locator: theorem 1
+    url: "https://doi.org/10.1007/3-540-44581-1_27"
   provenance: original
 - id: cls.kernel_trick_mercer
   title: Kernel trick and Mercer's condition
@@ -398,8 +399,8 @@
   - gamma
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 12.3.1, equation 12.22
+    locator: "section 12.3.1 (Computing the SVM for classification)"
+    2009): 
   provenance: original
 - id: cls.perceptron_update
   title: Perceptron update rule
@@ -491,7 +492,7 @@
   - harmonic mean of precision and recall
   reference:
     source: 'Murphy, Probabilistic Machine Learning: An Introduction (MIT Press, 2022)'
-    locator: section 5.1.3
+    locator: "section 5.1.4 (Precision-recall curves)"
   provenance: original
 - id: cls.matthews_correlation
   title: Matthews correlation coefficient
@@ -592,8 +593,8 @@
   - CART split criterion
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 9.2.3, equation 9.17
+    locator: "section 9.2.3 (Classification trees)"
+    2009): 
   provenance: original
 - id: tree.entropy_impurity
   title: Entropy impurity
@@ -616,8 +617,8 @@
   - impurity measure
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 9.2.3, equation 9.17
+    locator: "section 9.2.3 (Classification trees)"
+    2009): 
   provenance: original
 - id: tree.information_gain
   title: Information gain of a split
@@ -709,8 +710,8 @@
   - 63.2 percent
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 7.11 and 15.3.1
+    locator: "sections 7.11 (Bootstrap methods) and 15.3.1 (Out of bag samples)"
+    2009): 
   provenance: original
 - id: tree.bagging_variance
   title: Variance of an average of correlated predictors
@@ -733,8 +734,8 @@
   - ensemble variance
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 15.4.1, equation 15.1
+    locator: "sections 15.2 and 15.4.1 (Variance and the de-correlation effect)"
+    2009): 
   provenance: original
 - id: tree.bagging_breiman
   title: Bagging (bootstrap aggregation)
@@ -880,8 +881,8 @@
   - stagewise exponential loss minimisation
   reference:
     source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
-      2009)
-    locator: section 10.4, equation 10.12
+    locator: "sections 10.3 and 10.4 (Exponential loss and AdaBoost)"
+    2009): 
   provenance: original
 - id: tree.gradient_boosting_pseudo_residual
   title: Gradient boosting pseudo-residual
@@ -1063,7 +1064,7 @@
   - scalar neural network gradient
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 6.5.2
+    locator: "section 6.5 (Back-propagation)"
   provenance: original
 - id: nn.tanh_derivative
   title: Derivative of tanh
@@ -1088,7 +1089,7 @@
   - activation derivative
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 6.3.2
+    locator: "section 6.3 (Hidden units)"
   provenance: original
 - id: nn.relu_derivative
   title: ReLU and its derivative
@@ -1110,7 +1111,7 @@
   - dead ReLU
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 6.3.1
+    locator: "section 6.3 (Hidden units)"
   provenance: original
 - id: nn.mse_output_gradient
   title: Squared-error output gradient
@@ -1137,7 +1138,7 @@
   - half sum of squares
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 6.2.1
+    locator: "section 6.2 (Gradient-based learning)"
   provenance: original
 - id: nn.xavier_init
   title: Xavier (Glorot) initialisation
@@ -1160,8 +1161,9 @@
   - uniform limit
   reference:
     source: Glorot and Bengio, Understanding the difficulty of training deep feedforward neural networks,
-      AISTATS 2010
     locator: section 4.2
+    url: "https://proceedings.mlr.press/v9/glorot10a.html"
+    AISTATS 2010: 
   provenance: original
 - id: nn.he_init
   title: He (Kaiming) initialisation
@@ -1206,7 +1208,7 @@
   - exponential moving average of gradients
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 8.3.2, algorithm 8.2
+    locator: "section 8.3 (Basic algorithms: momentum)"
   provenance: original
 - id: nn.nesterov_momentum
   title: Nesterov momentum
@@ -1228,7 +1230,7 @@
   - NAG
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 8.3.3, algorithm 8.3
+    locator: "section 8.3 (Basic algorithms: Nesterov momentum)"
   provenance: original
 - id: nn.rmsprop
   title: RMSProp
@@ -1249,7 +1251,7 @@
   - running average of squared gradients
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 8.5.2, algorithm 8.5
+    locator: "section 8.5 (Algorithms with adaptive learning rates)"
   provenance: original
 - id: nn.adam
   title: Adam
@@ -1388,7 +1390,7 @@
   - dropout regularisation
   reference:
     source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
-    locator: section 7.12
+    locator: "section 7.12 (Dropout)"
   provenance: original
 - id: nn.universal_approximation
   title: Universal approximation theorem

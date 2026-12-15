@@ -14,7 +14,7 @@
   validity: "Binary treatment T_i in {0, 1} for unit i. Consistency: the outcome observed under the treatment a unit actually received is its potential outcome under that treatment. No interference: unit i's potential outcome does not depend on the treatments of the other units. Both are premises about the study, not facts a table can confirm."
   reference:
     source: "G. W. Imbens and D. B. Rubin, Causal Inference for Statistics, Social, and Biomedical Sciences, Cambridge University Press, 2015"
-    locator: "Ch. 1 (the stable unit treatment value assumption)"
+    locator: "Ch. 1, Sec. 1.6 (SUTVA)"
   keywords: [SUTVA, stable unit treatment value assumption, consistency, no interference, potential outcomes, observed outcome, switching equation]
   tags: [causal inference, potential outcomes, assumption]
   notes: "Y_i(1) and Y_i(0) are the outcomes unit i would show if treated or untreated. Only one of them is observed for each unit, which is the fundamental problem of causal inference. Consistency links the observed outcome Y_i to the potential outcomes. No interference says the label of unit j's treatment does not change unit i's outcome; spillovers, vaccination in a community and market equilibrium effects violate it. Together they let the table of potential outcomes be written with two columns per unit."
@@ -28,7 +28,7 @@
   validity: "Treatment T and covariates X measured before treatment; conditional on X the assignment is independent of both potential outcomes. Unconditional ignorability is the same statement with X empty (a randomised experiment). It cannot be tested from the observed data: it is a premise."
   reference:
     source: "M. A. Hernan and J. M. Robins, Causal Inference: What If, Chapman & Hall/CRC, 2020"
-    locator: "Ch. 3 (exchangeability)"
+    locator: "Ch. 3, Sec. 3.2 (conditional exchangeability)"
   keywords: [ignorability, unconfoundedness, exchangeability, no unmeasured confounding, conditional exchangeability, selection on observables, randomisation]
   tags: [causal inference, assumption, identification]
   notes: "Within each stratum of X the treated and the untreated are exchangeable: swapping their treatment labels would not change the distribution of their potential outcomes. Then E[Y(t) | X] = E[Y | T = t, X] when positivity also holds, which is what the adjustment formula uses. Imbens and Rubin call the same condition unconfoundedness. A weaker mean version, E[Y(t) | T, X] = E[Y(t) | X], suffices for averages."
@@ -42,7 +42,7 @@
   validity: "Covariates X discrete (for continuous X read the statement almost surely). Every stratum that occurs has both treated and untreated units. Violations are structural (a stratum can never be treated) or random (a stratum happens to have no treated unit in a finite sample)."
   reference:
     source: "M. A. Hernan and J. M. Robins, Causal Inference: What If, Chapman & Hall/CRC, 2020"
-    locator: "Ch. 3 (positivity)"
+    locator: "Ch. 3, Sec. 3.3 (positivity)"
   keywords: [positivity, overlap, common support, experimental treatment assumption, propensity bounded away from 0 and 1, structural zero]
   tags: [causal inference, assumption, identification]
   notes: "Without positivity P(Y | T = t, X = x) is undefined in a stratum with no unit at T = t, so the adjustment formula and inverse-probability weights (which divide by the propensity) cannot be formed. Near violations make weights huge and estimates unstable even when the identity still holds."
@@ -84,7 +84,7 @@
   validity: "Discrete Z. Z satisfies the back-door criterion relative to (X, Y) in the causal graph, or equivalently Y(x) is independent of X given Z (ignorability), and positivity P(x, z) > 0 holds for every z with P(z) > 0. The sum is over the values of Z that occur."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 3.3.1 (Thm. 3.3.2, the back-door adjustment)"
+    locator: "Sec. 3.3.1 (The back-door criterion)"
   keywords: [adjustment formula, standardisation, back-door adjustment, g-formula, stratification, P(y | do(x)), covariate adjustment]
   tags: [causal inference, identification, do-operator]
   notes: "Condition on the covariates Z, compare treatment values within each stratum, and average the stratum-specific outcome distributions with the marginal weights P(z) of the whole population, not the weights P(z | x) of the treated group. Weighting by P(z | x) would give the ordinary conditional P(y | x). The result is an interventional distribution: what the outcome distribution would be if everyone's treatment were set to x."
@@ -98,7 +98,7 @@
   validity: "A causal Bayesian network: the joint distribution factorises over the DAG into the parents' conditional distributions and each factor is a stable, autonomous mechanism that an intervention on another variable leaves unchanged. The intervention do(X = x) deletes the factor of X and fixes X at x."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 3.2 (the manipulation theorem and the truncated product)"
+    locator: "Secs. 3.2.2-3.2.3 (interventions; truncated factorization)"
   keywords: [truncated factorisation, manipulation theorem, g-formula, intervention distribution, causal Bayesian network, do operator, structural model]
   tags: [causal inference, do-operator, graph]
   notes: "Marginalising the truncated product over every variable except Y gives P(y | do(x)). It requires the user's causal model; with the observed joint alone the same quantity is not determined, which is why identification asks whether a graph allows it to be written in terms of the joint. When a back-door set Z exists the truncated product reduces to the adjustment formula."
@@ -112,7 +112,7 @@
   validity: "A DAG that is the user's causal graph, a treatment X and an outcome Y. A path is blocked by Z if it contains a non-collider in Z, or a collider such that neither it nor any of its descendants is in Z. Equivalently (ii) says X and Y are d-separated by Z in the graph with the arrows leaving X deleted. If Z satisfies the criterion the adjustment formula holds, given positivity."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 3.3.1 (Def. 3.3.1)"
+    locator: "Sec. 3.3.1 (The back-door criterion)"
   keywords: [back-door criterion, backdoor, admissible set, sufficient adjustment set, confounder selection, minimal adjustment set, M-bias]
   tags: [causal inference, graph, identification]
   notes: "Paths with an arrow into X carry spurious association; paths that leave X along arrows carry the causal effect and must stay open. Condition (i) keeps Z from blocking causal paths or opening paths through descendants of X. Adjusting for every pre-treatment variable is not always valid: conditioning on a collider such as Z in X <- U1 -> Z <- U2 -> Y opens a path that was blocked."
@@ -126,7 +126,7 @@
   validity: "A set M of mediators such that (i) M intercepts every directed path from X to Y, (ii) there is no unblocked back-door path from X to M, and (iii) every back-door path from M to Y is blocked by X. P(x, m) > 0 wherever the formula divides. The identification works even when X and Y share an unmeasured common cause."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 3.3.2 (Def. 3.3.3 and Thm. 3.3.4)"
+    locator: "Sec. 3.3.2 (The front-door criterion)"
   keywords: [front-door criterion, front-door adjustment, mediator identification, unmeasured confounding, intercepts all directed paths, smoking tar cancer]
   tags: [causal inference, graph, identification]
   notes: "The effect of X on M is identified by (ii) as P(m | x); the effect of M on Y is identified by back-door adjustment for X by (iii), giving the inner sum over x'. Chaining the two effects over the values of M gives the formula. A direct arrow from X to Y, or an unmeasured cause of X and M, violates the conditions."
@@ -140,7 +140,7 @@
   validity: "A causal DAG G over disjoint sets X, Y, Z, W. G with an overline on X has all arrows into X deleted; with an underline on Z all arrows out of Z; Z(W) is the set of Z nodes that are not ancestors of any W node in G with the arrows into X deleted. Each rule is a statement about the user's graph, and the three rules are complete for identification of P(y | do(x)) from the observed joint."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 3.4 (Thm. 3.4.1); see also J. Pearl, Biometrika 82 (1995) 669-688"
+    locator: "Sec. 3.4.2 (inference rules); see also Biometrika 82 (1995) 669-688"
     url: "https://doi.org/10.1093/biomet/82.4.669"
   keywords: [do-calculus, rules of do-calculus, insertion deletion of observations, action observation exchange, identification algorithm, graph surgery]
   tags: [causal inference, graph, do-operator]
@@ -155,7 +155,7 @@
   validity: "A DAG G and disjoint node sets X, Y, Z. A path is blocked by Z when it has a non-collider (a chain i -> m -> j or a fork i <- m -> j) with m in Z, or a collider i -> m <- j such that neither m nor any descendant of m is in Z. Equivalent test: X and Y are disconnected in the moral graph of the smallest ancestral set containing X, Y and Z, after Z is removed. The converse (dependence for every open path) needs faithfulness."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 1.2.3 (Def. 1.2.3 and Thm. 1.2.4)"
+    locator: "Sec. 1.2.3 (The d-separation criterion)"
   keywords: [d-separation, blocked path, conditional independence from a graph, collider, Bayes ball, moral graph, global Markov property]
   tags: [causal inference, graph, conditional independence]
   notes: "Conditioning on a chain or fork variable cuts the path it lies on; conditioning on a collider, or on a descendant of one, opens a path that was closed. The graphical criterion lists the independences implied by the factorisation; it says nothing about independences that hold only for special parameter values."
@@ -243,7 +243,7 @@
   validity: "Binary instrument Z, binary treatment received D, outcome Y; E[D | Z = 1] differs from E[D | Z = 0] (the first stage is non-zero). As an arithmetic identity the two forms agree for every distribution. A causal reading needs independence of the instrument, the exclusion restriction and, for a local effect, monotonicity."
   reference:
     source: "J. D. Angrist and J.-S. Pischke, Mostly Harmless Econometrics, Princeton University Press, 2009"
-    locator: "Ch. 4, Sec. 4.1-4.4 (instrumental variables and the Wald estimator)"
+    locator: "Ch. 4, Sec. 4.1.2 (the Wald estimator)"
   keywords: [Wald estimator, instrumental variable, IV estimator, intention to treat, first stage, reduced form, two stage least squares, ratio of differences]
   tags: [causal inference, instrumental variable, estimator]
   notes: "The numerator is the reduced form, the effect of the instrument on the outcome (intention to treat); the denominator is the first stage, the effect of the instrument on the treatment taken. Their ratio rescales the effect of the instrument into an effect per unit of treatment. A weak first stage makes the ratio unstable; a zero first stage makes it undefined."
@@ -331,7 +331,7 @@
   validity: "A discrete Z and two treatment values with the weights P(z | x) differing between x and x'. The reversal is an arithmetic fact about weighted averages. Which of the two comparisons answers the causal question depends on the causal graph: stratify when Z is a confounder (it causes X and Y), do not when Z is a mediator or a collider."
   reference:
     source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
-    locator: "Sec. 6.1 (Simpson's paradox)"
+    locator: "Sec. 6.1 (Simpson's paradox: an anatomy)"
   keywords: [Simpson's paradox, reversal of association, aggregated versus stratified, lurking variable, confounding, weighted average, Yule-Simpson effect]
   tags: [causal inference, paradox, confounding]
   notes: "The overall rate is an average of the stratum rates weighted by how the strata are distributed within each treatment group. If one treatment is given more often in the strata with a better baseline, its overall rate can be higher although it is worse within every stratum. The data alone do not say which analysis is right; the graph does."

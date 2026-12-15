@@ -104,7 +104,7 @@
   statement_latex: \operatorname{softmax}(z)_j=\frac{\mathrm{e}^{z_j}}{\sum_l \mathrm{e}^{z_l}},\quad \sum_j\operatorname{softmax}(z)_j=1,\quad \operatorname{softmax}(z+c\mathbf 1)=\operatorname{softmax}(z),\quad \operatorname{softmax}(z/T)\xrightarrow{T\to0^+}\text{uniform on the argmax set}
   reference:
     source: I. Goodfellow, Y. Bengio, A. Courville, Deep Learning, MIT Press, 2016
-    locator: Sec. 4.1 (numerical stability of softmax)
+    locator: "Sec. 4.1 (Overflow and underflow: softmax)"
   tags:
   - transformers
   - softmax
@@ -292,9 +292,9 @@
   validity: epsilon > 0 is a choice of the implementation.
   statement_latex: \operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\varepsilon}}+\beta,\quad \mu=\frac1d\sum_j x_j,\ \ \sigma^2=\frac1d\sum_j(x_j-\mu)^2,\qquad y=x+F(x)
   reference:
-    source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
-    locator: Sec. 3.1
-    url: https://arxiv.org/abs/1706.03762
+    source: "J. L. Ba, J. R. Kiros, G. E. Hinton, Layer Normalization (2016); residual form: Vaswani et al. (2017) Sec. 3.1"
+    locator: "Sec. 3 (Layer normalization)"
+    url: "https://arxiv.org/abs/1607.06450"
   tags:
   - transformers
   - normalisation
@@ -339,7 +339,7 @@
   statement_latex: \operatorname{RMSNorm}(x)=g\odot\frac{x}{\sqrt{\frac1d\sum_j x_j^2+\varepsilon}}
   reference:
     source: B. Zhang, R. Sennrich, Root Mean Square Layer Normalization, NeurIPS 2019
-    locator: Sec. 4, Eq. 4
+    locator: "Sec. 4, Eq. 4 (epsilon added by implementations)"
     url: https://arxiv.org/abs/1910.07467
   tags:
   - transformers
@@ -472,7 +472,7 @@
   statement_latex: \text{group}(h)=\left\lfloor \frac{h\,n_{\mathrm{kv}}}{n_{\mathrm{heads}}}\right\rfloor,\qquad \text{head }h\text{ uses }K_{\text{group}(h)},V_{\text{group}(h)};\quad n_{\mathrm{kv}}=1\ (\text{MQA}),\ n_{\mathrm{kv}}=n_{\mathrm{heads}}\ (\text{MHA})
   reference:
     source: 'J. Ainslie, J. Lee-Thorp, M. de Jong, Y. Zemlyanskiy, F. Lebron, S. Sanghai, GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (2023)'
-    locator: Sec. 2
+    locator: "Sec. 2.2 (Grouped-query attention)"
     url: https://arxiv.org/abs/2305.13245
   tags:
   - transformers
@@ -564,7 +564,7 @@
   statement_latex: \mathcal L(\theta)=-\sum_{t=1}^{T}\ln p_\theta\big(y_t\mid y_1,\dots,y_{t-1}\big)\quad\text{with the true prefix }y_{<t}\text{ as input}
   reference:
     source: I. Goodfellow, Y. Bengio, A. Courville, Deep Learning, MIT Press, 2016
-    locator: Sec. 10.2.1
+    locator: "Sec. 10.2 (Recurrent neural networks: teacher forcing)"
   tags:
   - transformers
   - training
@@ -583,7 +583,7 @@
   verification: stated
   statement_latex: \mathcal L_{\mathrm{SFT}}=-\frac{1}{\sum_t m_t}\sum_{t=1}^{T}m_t\,\ln p_\theta(y_t\mid x,y_{<t}),\qquad m_t\in\{0,1\}
   reference:
-    source: L. Ouyang, J. Wu, X. Jiang, et al., Training language models to follow instructions with human feedback (2022)
+    source: "L. Ouyang, J. Wu, X. Jiang, et al., Training language models to follow instructions with human feedback, NeurIPS 2022"
     locator: Sec. 3.5 (supervised fine-tuning)
     url: https://arxiv.org/abs/2203.02155
   tags:
@@ -606,7 +606,7 @@
   validity: sigma is the logistic function.
   statement_latex: P(y_w\succ y_l\mid x)=\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big),\qquad \mathcal L(\phi)=-\mathbb E\ln\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big)
   reference:
-    source: L. Ouyang, J. Wu, X. Jiang, et al., Training language models to follow instructions with human feedback (2022)
+    source: "L. Ouyang, J. Wu, X. Jiang, et al., Training language models to follow instructions with human feedback, NeurIPS 2022"
     locator: Sec. 3.5, Eq. 1
     url: https://arxiv.org/abs/2203.02155
   tags:
@@ -708,7 +708,7 @@
     result: -bt/(1 + exp(bt*((a - ra) - (b - rb))))
   reference:
     source: R. Rafailov, A. Sharma, E. Mitchell, S. Ermon, C. D. Manning, C. Finn, Direct Preference Optimization (2023)
-    locator: Sec. 5.2
+    locator: "Sec. 4, 'What does the DPO update do?' (unnumbered display)"
     url: https://arxiv.org/abs/2305.18290
   tags:
   - transformers
@@ -787,9 +787,9 @@
         min: 0.1
         max: 2.0
   reference:
-    source: B. Jacob, S. Kligys, B. Chen, M. Zhu, M. Tang, A. Howard, H. Adam, D. Kalenichenko, Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference (2017)
-    locator: Sec. 2.1
-    url: https://arxiv.org/abs/1712.05877
+    source: "R. M. Gray and D. L. Neuhoff, Quantization, IEEE Trans. Inf. Theory 44 (1998) 2325-2383"
+    locator: "Sec. II.A (uniform quantizer, distortion approximately Delta^2/12)"
+    url: "https://doi.org/10.1109/18.720541"
   tags:
   - transformers
   - quantisation
@@ -811,7 +811,7 @@
   statement_latex: p_j(T)=\frac{\mathrm{e}^{z_j/T}}{\sum_l \mathrm{e}^{z_l/T}},\qquad H(T)=-\sum_j p_j\ln p_j
   reference:
     source: G. Hinton, O. Vinyals, J. Dean, Distilling the Knowledge in a Neural Network (2015)
-    locator: Eq. 1
+    locator: "Sec. 2, Eq. 1 (temperature softmax); entropy H(T) derived"
     url: https://arxiv.org/abs/1503.02531
   tags:
   - transformers
@@ -833,8 +833,8 @@
   validity: Ties at the cut-off need a rule.
   statement_latex: \tilde p_j=\begin{cases}p_j\big/\sum_{l\in S_k}p_l&j\in S_k\\0&j\notin S_k\end{cases},\qquad S_k=\text{the }k\text{ indices of largest }p_j
   reference:
-    source: A. Fan, M. Lewis, Y. Dauphin, Hierarchical Neural Story Generation (2018)
-    locator: Sec. 5 (top-k sampling)
+    source: "A. Fan, M. Lewis, Y. Dauphin, Hierarchical Neural Story Generation, ACL 2018"
+    locator: "Sec. 5.4 (Generation)"
     url: https://arxiv.org/abs/1805.04833
   tags:
   - transformers
@@ -877,8 +877,8 @@
   validity: Beam width B is a choice of the user.
   statement_latex: \text{keep the }B\text{ prefixes of highest score }\sum_{t}\ln p(y_t\mid y_{<t})\text{ at each step, extend each by every token, and keep the best }B\text{ again}
   reference:
-    source: I. Sutskever, O. Vinyals, Q. V. Le, Sequence to Sequence Learning with Neural Networks (2014)
-    locator: Sec. 3, decoding with a beam
+    source: "I. Sutskever, O. Vinyals, Q. V. Le, Sequence to Sequence Learning with Neural Networks, NeurIPS 2014"
+    locator: "Sec. 3.2 (Decoding and Rescoring)"
     url: https://arxiv.org/abs/1409.3215
   tags:
   - transformers
@@ -901,7 +901,7 @@
   statement_latex: \text{accept }x\sim q\text{ with probability }\min\!\Big(1,\frac{p(x)}{q(x)}\Big);\ \text{else resample from }\frac{(p-q)_+}{\sum_y(p(y)-q(y))_+}\ \Longrightarrow\ \Pr[\text{output}=x]=p(x)
   reference:
     source: Y. Leviathan, M. Kalman, Y. Matias, Fast Inference from Transformers via Speculative Decoding, ICML 2023
-    locator: Sec. 2.3, Theorem 3.5
+    locator: "Sec. 2.3; App. A.1 (correctness)"
     url: https://arxiv.org/abs/2211.17192
   tags:
   - transformers
@@ -925,7 +925,7 @@
   statement_latex: v=\frac1{|A|}\sum_{a\in A}x_a-\frac1{|B|}\sum_{b\in B}x_b,\qquad \hat v=\frac{v}{\lVert v\rVert}
   reference:
     source: A. Arditi, O. Obeso, A. Syed, D. Paleka, N. Panickssery, W. Gurnee, N. Nanda, Refusal in Language Models Is Mediated by a Single Direction (2024)
-    locator: Sec. 2 (methodology)
+    locator: "Sec. 2.3 (Extracting a refusal direction)"
     url: https://arxiv.org/abs/2406.11717
   tags:
   - transformers
@@ -947,8 +947,8 @@
   validity: Linear readout; replacement chosen by the user.
   statement_latex: x=\sum_i c_i,\qquad x^{(j)}=x-c_j+\tilde c_j\ \ (\tilde c_j=0\text{ zero ablation},\ \tilde c_j=\bar c_j\text{ mean ablation}),\qquad \Delta y=w^{\top}(\tilde c_j-c_j)
   reference:
-    source: 'N. Nanda, Mechanistic interpretability: ablation and patching, in Neel Nanda, Transformer circuits notes; and K. Wang et al., Interpretability in the Wild (2022)'
-    locator: Sec. 3 (ablation methods)
+    source: "K. Wang et al., Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small, ICLR 2023"
+    locator: "Sec. 2.1 (Circuits and Knockouts: zero and mean ablation)"
     url: https://arxiv.org/abs/2211.00593
   tags:
   - transformers
@@ -971,7 +971,7 @@
   statement_latex: x'=x-(x\cdot\hat v)\,\hat v=(I-\hat v\hat v^{\top})x,\qquad x'\cdot\hat v=0,\qquad P=\hat v\hat v^{\top}=\frac{vv^{\top}}{v\cdot v},\quad P^2=P
   reference:
     source: A. Arditi, O. Obeso, A. Syed, D. Paleka, N. Panickssery, W. Gurnee, N. Nanda, Refusal in Language Models Is Mediated by a Single Direction (2024)
-    locator: Sec. 2 (directional ablation)
+    locator: "Sec. 2.4 (Model interventions), applied in Sec. 3.1"
     url: https://arxiv.org/abs/2406.11717
   tags:
   - transformers
@@ -995,7 +995,7 @@
   statement_latex: W'=(I-\hat v\hat v^{\top})\,W,\qquad W'u=(I-\hat v\hat v^{\top})(Wu)\ \ \forall u,\qquad \hat v^{\top}W'=0
   reference:
     source: A. Arditi, O. Obeso, A. Syed, D. Paleka, N. Panickssery, W. Gurnee, N. Nanda, Refusal in Language Models Is Mediated by a Single Direction (2024)
-    locator: weight orthogonalisation section
+    locator: "Sec. 4.1 (Weight orthogonalization)"
     url: https://arxiv.org/abs/2406.11717
   tags:
   - transformers
@@ -1017,8 +1017,8 @@
   validity: A definition of an intervention, not a theorem.
   statement_latex: \text{effect}(c)=m\big(\text{run with the activation at }c\text{ taken from a second run}\big)-m\big(\text{unpatched run}\big)
   reference:
-    source: K. Meng, D. Bau, A. Andonian, Y. Belinkov, Locating and Editing Factual Associations in GPT (2022)
-    locator: Sec. 2 (causal tracing)
+    source: "K. Meng, D. Bau, A. Andonian, Y. Belinkov, Locating and Editing Factual Associations in GPT, NeurIPS 2022"
+    locator: "Sec. 2.1 (Causal Tracing of Factual Associations)"
     url: https://arxiv.org/abs/2202.05262
   tags:
   - transformers

@@ -16,7 +16,7 @@
   - chord above graph
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 3.1.1
+    locator: "section 3.1"
   notes: x and y are points of the domain of f, theta is the weight of the chord between them. The inequality says the graph lies below every chord.
 - id: opt.convex_first_order
   title: First-order condition for convexity
@@ -34,7 +34,7 @@
   - convexity gradient inequality
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 3.1.3
+    locator: "section 3.1"
   notes: grad f(x) is the gradient of f at x. A point x with grad f(x) = 0 is therefore a global minimiser of a differentiable convex f.
 - id: opt.convex_second_order
   title: Second-order condition for convexity
@@ -52,7 +52,7 @@
   - convex Hessian test
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 3.1.4
+    locator: "section 3.1"
   notes: nabla^2 f(x) is the Hessian matrix of second partial derivatives; A succeq 0 means all eigenvalues of the symmetric matrix A are nonnegative.
 - id: opt.quadratic_convexity
   title: Convexity of a quadratic function
@@ -71,7 +71,7 @@
   - least squares convex
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 3.1.4
+    locator: "section 3.1"
   notes: Q is a symmetric matrix, c a vector, d a constant. Least squares f(x)=||Ax-b||^2 has Q = 2 A^T A, which is always positive semidefinite.
 - id: opt.jensen
   title: Jensen's inequality
@@ -89,7 +89,7 @@
   - convex expectation bound
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 3.1.8
+    locator: "section 3.1"
   notes: X is a random variable, E[.] its expectation. For a discrete X with weights p_i it is f(sum p_i x_i) <= sum p_i f(x_i), the finite form of the definition of convexity.
 - id: opt.stationary_unconstrained
   title: First-order necessary condition for a minimum
@@ -145,7 +145,7 @@
   - method of Lagrange
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 5.5.3 and Nocedal and Wright theorem 12.1
+    locator: "section 5.5 and Nocedal and Wright theorem 12.1"
   notes: 'h_j(x)=0 are the equality constraints, nu_j their multipliers (signs are a convention: here the Lagrangian is f + sum nu_j h_j).'
 - id: opt.kkt_conditions
   title: Karush-Kuhn-Tucker conditions
@@ -165,7 +165,7 @@
   - primal dual feasibility
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 5.5.3
+    locator: "section 5.5"
   notes: g_i(x) <= 0 are inequality constraints with multipliers mu_i >= 0, h_j(x) = 0 equality constraints with multipliers nu_j. Complementary slackness mu_i g_i = 0 says a constraint with positive multiplier is active.
 - id: opt.licq
   title: Linear independence constraint qualification (LICQ)
@@ -221,7 +221,7 @@
   - lower bound on optimal value
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 5.2.2
+    locator: "section 5.2"
   notes: p* is the optimal primal value, d* the optimal dual value.
 - id: opt.slater
   title: Slater's condition and strong duality
@@ -240,7 +240,7 @@
   - strictly feasible point
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 5.2.3
+    locator: "section 5.2"
   notes: tilde x is a point strictly satisfying the nonlinear inequalities and satisfying the affine equalities; D is the domain of the problem.
 - id: opt.qp_dual
   title: Dual of a strictly convex quadratic program
@@ -258,7 +258,7 @@
   - dual of least squares with constraints
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 5.2.4 and exercise 5.1 style derivation
+    locator: "section 5.2"
   notes: A, b define the linear inequalities Ax <= b, mu >= 0 is their multiplier vector, and Q^{-1} the inverse of the positive definite matrix Q.
 - id: opt.gd_smooth_convex
   title: Gradient descent rate, L-smooth convex
@@ -277,7 +277,7 @@
   - sublinear convergence
   reference:
     source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
-    locator: theorem 2.1.14 and corollary 2.1.2
+    locator: "section 2.1 (Minimization of smooth functions)"
   notes: L is the Lipschitz constant of the gradient, x* a minimiser, f* = f(x*), k the number of steps taken.
 - id: opt.gd_strongly_convex
   title: Gradient descent rate, strongly convex
@@ -296,7 +296,7 @@
   - contraction factor
   reference:
     source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
-    locator: theorem 2.1.15
+    locator: "section 2.1 (strongly convex functions)"
   notes: m is the strong convexity parameter, L the smoothness constant, m/L the inverse condition number; lambda_i are eigenvalues of the quadratic's Hessian.
 - id: opt.newton_quadratic
   title: Quadratic convergence of Newton's method
@@ -334,7 +334,8 @@
   - learning rate decay conditions
   reference:
     source: Robbins and Monro, A Stochastic Approximation Method, Annals of Mathematical Statistics 22 (1951), doi:10.1214/aoms/1177729586
-    locator: section 2 (theorem 1)
+    locator: "section 3, theorems 1-2 (pp. 404-405)"
+    url: "https://doi.org/10.1214/aoms/1177729586"
   notes: eta_k is the learning rate at step k; g_k is the stochastic gradient. A constant step size violates the second condition and leaves a noise floor.
 - id: opt.nesterov
   title: Nesterov accelerated gradient
@@ -353,7 +354,7 @@
   - lookahead gradient
   reference:
     source: Nesterov, Lectures on Convex Optimization, 2nd ed. (Springer, 2018)
-    locator: section 2.2
+    locator: "section 2.2 (Optimal methods)"
   notes: y_k is the extrapolated point at which the gradient is evaluated; beta_k is the extrapolation weight.
 - id: opt.gd_quadratic_iterate
   title: 'Gradient descent on a quadratic: closed-form iterate'
@@ -371,7 +372,7 @@
   - error contraction factor
   reference:
     source: Boyd and Vandenberghe, Convex Optimization (Cambridge University Press, 2004)
-    locator: section 9.3.1 (quadratic example)
+    locator: "section 9.3"
   notes: q is the curvature, c the linear coefficient, t the step size.
   check:
     kind: derivative
@@ -432,7 +433,7 @@
   - joint entropy decomposition
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: theorem 2.5.1
+    locator: "section 2.5 (Chain rules for entropy)"
   notes: X_1..X_n are the variables; each term is the entropy of X_k given all the earlier ones.
 - id: info.binary_entropy_derivative
   title: Derivative of the binary entropy
@@ -489,7 +490,7 @@
   - log sum inequality
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: theorem 2.6.3 (information inequality)
+    locator: "section 2.6 (Jensen's inequality and its consequences)"
   notes: Equality means p(x) = q(x) for every x.
 - id: info.cross_entropy_decomposition
   title: Cross-entropy decomposition
@@ -508,7 +509,7 @@
   - cross entropy equals entropy plus KL
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: section 2.3 and MacKay section 2.6
+    locator: "sections 2.3 and 5.4 (coding with the wrong distribution)"
   notes: H(p, q) is the cross-entropy of q relative to p, H(p) the entropy of p.
 - id: info.js_divergence
   title: Jensen-Shannon divergence
@@ -526,8 +527,9 @@
   - JS divergence
   - mixture distribution
   reference:
-    source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: section 2.3 exercises and Lin (1991) IEEE Trans. Inf. Theory 37
+    source: "J. Lin, Divergence measures based on the Shannon entropy, IEEE Trans. Inf. Theory 37 (1991) 145-151"
+    locator: "pp. 145-151 (definition of the Jensen-Shannon divergence)"
+    url: "https://doi.org/10.1109/18.61115"
   notes: m is the equal-weight mixture of p and q.
 - id: info.mi_chain_rule
   title: Chain rule for I(X_1, ..., X_n; Y)
@@ -563,7 +565,7 @@
   - processing cannot increase information
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: theorem 2.8.1
+    locator: "section 2.8 (Data-processing inequality)"
   notes: Z may be any function (possibly random) of Y that does not look at X.
 - id: info.fano
   title: Fano's inequality
@@ -581,7 +583,7 @@
   - estimation error entropy
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: theorem 2.10.1
+    locator: "section 2.10 (Fano's inequality)"
   notes: P_e is the probability of error, |X| the alphabet size.
 - id: info.gaussian_entropy
   title: Differential entropy of a Gaussian
@@ -600,7 +602,7 @@
   - multivariate normal entropy
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: section 8.1 and theorem 8.6.5
+    locator: "sections 8.1, 8.4 and 8.6 (differential entropy)"
   notes: sigma^2 is the variance, Sigma the d by d covariance matrix, det Sigma its determinant, d the dimension.
 - id: info.max_entropy_uniform
   title: Entropy is maximised by the uniform distribution
@@ -618,5 +620,5 @@
   - entropy upper bound
   reference:
     source: Cover and Thomas, Elements of Information Theory, 2nd ed. (Wiley, 2006)
-    locator: theorem 2.6.4
+    locator: "section 2.6 (Jensen's inequality and its consequences)"
   notes: '|X| is the number of values X can take, u(x) = 1/|X|.'
