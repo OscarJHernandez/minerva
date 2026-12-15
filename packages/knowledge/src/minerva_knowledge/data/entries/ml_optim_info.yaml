@@ -43,7 +43,9 @@
   section: convexity
   verification: stated
   statement_latex: \nabla^2 f(x) \succeq 0\ \ \forall x\in\operatorname{dom}f \iff f\ \text{convex}
-  validity: f twice continuously differentiable on an open convex domain. Positive definite Hessian everywhere implies strict convexity, but strictly convex f can have a Hessian that is singular at isolated points (x^4 at 0).
+  validity: 'f is twice continuously differentiable on an open convex domain. A positive definite Hessian
+    everywhere implies strict convexity. The converse fails: x^4 is strictly convex but its Hessian is singular
+    at 0.'
   tags:
   - optimisation
   keywords:
@@ -135,7 +137,9 @@
   section: constraints
   verification: stated
   statement_latex: \min f(x)\ \text{s.t. } h_j(x)=0:\quad \nabla f(x^{*}) + \sum_{j}\nu_j\nabla h_j(x^{*}) = 0,\ \ h_j(x^{*})=0
-  validity: f and h_j continuously differentiable and the gradients of the h_j linearly independent at x* (a constraint qualification). The condition is necessary at a local minimiser; the multipliers nu_j are unique under that independence.
+  validity: f and the h_j are continuously differentiable, and the gradients of the h_j are linearly independent
+    at x* (a constraint qualification). The condition is necessary at a local minimiser. Under that independence
+    the multipliers nu_j are unique.
   tags:
   - optimisation
   keywords:
@@ -154,7 +158,9 @@
   section: constraints
   verification: stated
   statement_latex: \nabla f(x^{*}) + \sum_j \nu_j\nabla h_j(x^{*}) + \sum_i \mu_i\nabla g_i(x^{*}) = 0,\ \ g_i(x^{*})\le 0,\ h_j(x^{*})=0,\ \ \mu_i\ge 0,\ \ \mu_i g_i(x^{*})=0
-  validity: Problem min f(x) s.t. g_i(x) <= 0, h_j(x) = 0 with continuously differentiable functions. Necessary at a local minimiser when a constraint qualification holds (LICQ, or Slater for convex problems). For convex f and g_i and affine h_j they are also sufficient for a global minimum.
+  validity: 'Problem: min f(x) s.t. g_i(x) <= 0, h_j(x) = 0, with continuously differentiable functions.
+    The conditions are necessary at a local minimiser when a constraint qualification holds (LICQ, or Slater
+    for convex problems). For convex f and g_i and affine h_j they are also sufficient for a global minimum.'
   tags:
   - optimisation
   keywords:
@@ -229,8 +235,11 @@
   chapter: math.optimisation
   section: duality
   verification: stated
-  statement_latex: \exists\,\tilde x\in\operatorname{relint}\mathcal D:\ g_i(\tilde x)<0,\ A\tilde x=b\ \Longrightarrow\ d^{*}=p^{*}
-  validity: Convex problem min f(x) s.t. g_i(x) <= 0, Ax = b with f and g_i convex. A strictly feasible point (affine inequalities need only be feasible) gives zero duality gap, and the dual optimum is attained when d* is finite.
+  statement_latex: \exists\,\tilde x\in\operatorname{relint}\mathcal D:\ g_i(\tilde x)<0,\ A\tilde x=b\
+    \Longrightarrow\ d^{*}=p^{*}
+  validity: Convex problem min f(x) s.t. g_i(x) <= 0, Ax = b, with f and g_i convex. If a strictly feasible
+    point exists, the duality gap is zero, and the dual optimum is attained when d* is finite. Affine inequalities
+    need only be feasible.
   tags:
   - optimisation
   keywords:
@@ -266,8 +275,9 @@
   chapter: math.optimisation
   section: rates
   verification: stated
-  statement_latex: x_{k+1}=x_k-\tfrac1L\nabla f(x_k)\ \Rightarrow\ f(x_k)-f^{*}\le \frac{L\,\|x_0-x^{*}\|^{2}}{2k}
-  validity: f convex, differentiable and L-smooth (gradient L-Lipschitz). The same bound with step size t <= 1/L is f(x_k)-f* <= ||x0-x*||^2/(2 t k). The rate is O(1/k).
+  statement_latex: x_{k+1}=x_k-\tfrac1L\nabla f(x_k)\ \Rightarrow\ f(x_k)-f^{*}\le \frac{L\,\lVert x_0-x^{*}\rVert^{2}}{2k}
+  validity: f is convex, differentiable and L-smooth (its gradient is L-Lipschitz). The rate is O(1/k).
+    A step size t <= 1/L gives f(x_k) - f* <= ||x_0 - x*||^2 / (2 t k).
   tags:
   - optimisation
   keywords:
@@ -285,8 +295,11 @@
   chapter: math.optimisation
   section: rates
   verification: stated
-  statement_latex: '\|x_{k}-x^{*}\|^{2}\le \Bigl(1-\frac{m}{L}\Bigr)^{k}\|x_0-x^{*}\|^{2}\quad (t=1/L);\qquad \text{quadratic: } \rho=\max_i|1-t\lambda_i|'
-  validity: f m-strongly convex and L-smooth, step t = 1/L (the contraction factor is at most 1 - m/L; with t = 2/(m+L) it is (L-m)/(L+m)). Linear convergence. On a quadratic with Hessian eigenvalues lambda_i the iteration error contracts by rho per step, so it converges iff 0 < t < 2/lambda_max.
+  statement_latex: '\lVert x_{k}-x^{*}\rVert^{2}\le \Bigl(1-\frac{m}{L}\Bigr)^{k}\lVert x_0-x^{*}\rVert^{2}\quad
+    (t=1/L);\qquad \text{quadratic: } \rho=\max_i|1-t\lambda_i|'
+  validity: |-
+    f is m-strongly convex and L-smooth, with step t = 1/L. The contraction factor is at most 1 - m/L (with t = 2/(m + L) it is (L - m)/(L + m)), so convergence is linear.
+    On a quadratic with Hessian eigenvalues lambda_i, the error contracts by rho per step. It converges if and only if 0 < t < 2 / lambda_max.
   tags:
   - optimisation
   keywords:
@@ -304,8 +317,11 @@
   chapter: math.optimisation
   section: rates
   verification: stated
-  statement_latex: x_{k+1}=x_k-\nabla^2 f(x_k)^{-1}\nabla f(x_k),\qquad \|x_{k+1}-x^{*}\|\le C\,\|x_k-x^{*}\|^{2}
-  validity: 'f twice differentiable with Lipschitz Hessian near x*, Hessian at x* positive definite, and x_0 close enough to x*. Convergence is local only: from a distant start the iteration may diverge. On a quadratic function it converges in one step.'
+  statement_latex: x_{k+1}=x_k-\nabla^2 f(x_k)^{-1}\nabla f(x_k),\qquad \lVert x_{k+1}-x^{*}\rVert\le C\,\lVert
+    x_k-x^{*}\rVert^{2}
+  validity: 'f is twice differentiable with a Lipschitz Hessian near x*, the Hessian at x* is positive definite,
+    and x_0 is close enough to x*. Convergence is local: from a distant start the iteration may diverge.
+    On a quadratic function it converges in one step.'
   tags:
   - optimisation
   keywords:
@@ -324,7 +340,9 @@
   section: methods
   verification: stated
   statement_latex: \sum_{k=1}^{\infty}\eta_k=\infty,\qquad \sum_{k=1}^{\infty}\eta_k^{2}<\infty
-  validity: 'Step sizes eta_k > 0 for stochastic approximation x_{k+1} = x_k - eta_k g_k with an unbiased gradient estimate of bounded variance, under the regularity conditions of the original paper. The first condition lets the iterate travel any distance, the second damps the noise. Example: eta_k = 1/k.'
+  validity: 'Step sizes eta_k > 0 for stochastic approximation x_{k+1} = x_k - eta_k g_k, with an unbiased
+    gradient estimate of bounded variance, under the regularity conditions of the original paper. The first
+    condition lets the iterate travel any distance; the second damps the noise. Example: eta_k = 1/k.'
   tags:
   - optimisation
   keywords:
@@ -343,8 +361,11 @@
   chapter: math.optimisation
   section: methods
   verification: stated
-  statement_latex: y_k=x_k+\beta_k(x_k-x_{k-1}),\quad x_{k+1}=y_k-\tfrac1L\nabla f(y_k),\quad f(x_k)-f^{*}=O\!\left(\tfrac{L\|x_0-x^{*}\|^2}{k^{2}}\right)
-  validity: f convex and L-smooth, beta_k = (k-1)/(k+2) (one common choice). The O(1/k^2) rate matches the lower bound for first-order methods on this class; for m-strongly convex f the choice beta = (sqrt(L)-sqrt(m))/(sqrt(L)+sqrt(m)) gives linear convergence.
+  statement_latex: y_k=x_k+\beta_k(x_k-x_{k-1}),\quad x_{k+1}=y_k-\tfrac1L\nabla f(y_k),\quad f(x_k)-f^{*}=O\!\left(\frac{L\lVert
+    x_0-x^{*}\rVert^2}{k^{2}}\right)
+  validity: f is convex and L-smooth, with beta_k = (k - 1)/(k + 2) (one common choice). The O(1/k^2) rate
+    matches the lower bound for first-order methods on this class. For m-strongly convex f, beta = (sqrt(L)
+    - sqrt(m)) / (sqrt(L) + sqrt(m)) gives linear convergence.
   tags:
   - optimisation
   keywords:
@@ -362,8 +383,9 @@
   chapter: math.optimisation
   section: rates
   verification: symbolic
-  statement_latex: \frac{d}{dx}\Bigl[\tfrac12 q x^{2}+c x\Bigr] = q x + c
-  validity: One-variable instance of grad f = Qx + c. The gradient descent step is x - t(q x + c) = (1 - t q) x - t c, so the error to the minimiser -c/q is multiplied by (1 - t q) at each step.
+  statement_latex: \frac{\mathrm{d}}{\mathrm{d}x}\Bigl[\tfrac12 q x^{2}+c x\Bigr] = q x + c
+  validity: One-variable case of grad f = Qx + c. The gradient step is x - t(qx + c) = (1 - tq) x - tc,
+    so the error to the minimiser -c/q is multiplied by (1 - tq) at each step.
   tags:
   - optimisation
   keywords:
@@ -386,7 +408,9 @@
   section: entropy
   verification: stated
   statement_latex: H(X)=-\sum_{x}p(x)\log p(x)
-  validity: Discrete X with probability mass function p; terms with p(x)=0 count as zero. Base 2 gives bits, base e nats. H(X) >= 0, with equality iff X is deterministic, and H(X) <= log|X| with equality iff X is uniform.
+  validity: |-
+    X is discrete with probability mass function p. Terms with p(x) = 0 count as zero. Base 2 gives bits, base e gives nats.
+    H(X) >= 0, with equality if and only if X is deterministic. H(X) <= log|X|, with equality if and only if X is uniform.
   tags:
   - information theory
   keywords:
@@ -406,7 +430,9 @@
   section: entropy
   verification: stated
   statement_latex: H(X,Y)=-\sum_{x,y}p(x,y)\log p(x,y),\qquad H(Y\mid X)=\sum_x p(x)H(Y\mid X=x)=H(X,Y)-H(X)
-  validity: 'Discrete X and Y with joint mass function p(x,y). Conditioning never increases entropy on average: H(Y|X) <= H(Y), with equality iff X and Y are independent. H(Y|X) is not symmetric and generally H(Y|X) != H(X|Y).'
+  validity: 'X and Y are discrete with joint mass function p(x, y). Conditioning never increases entropy
+    on average: H(Y|X) <= H(Y), with equality if and only if X and Y are independent. H(Y|X) is not symmetric:
+    in general H(Y|X) != H(X|Y).'
   tags:
   - information theory
   keywords:
@@ -441,8 +467,9 @@
   chapter: math.information_theory
   section: entropy
   verification: stated
-  statement_latex: \frac{d}{dp}\bigl[-p\log p-(1-p)\log(1-p)\bigr]=\log\frac{1-p}{p}
-  validity: Natural logarithm, 0 < p < 1. The binary entropy H_b(p) is concave, symmetric about p = 1/2 where it is maximal (log 2), and its derivative is zero only at p = 1/2.
+  statement_latex: \frac{\mathrm{d}}{\mathrm{d}p}\bigl[-p\log p-(1-p)\log(1-p)\bigr]=\log\frac{1-p}{p}
+  validity: Natural logarithm, 0 < p < 1. The binary entropy H_b(p) is concave and symmetric about p = 1/2,
+    where it is maximal (log 2). Its derivative is zero only at p = 1/2.
   tags:
   - information theory
   keywords:
@@ -460,8 +487,10 @@
   chapter: math.information_theory
   section: divergence
   verification: stated
-  statement_latex: D_{\mathrm{KL}}(p\,\|\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}
-  validity: 'p and q are mass functions on the same finite set; terms with p(x)=0 count as zero, and the divergence is infinite when q(x)=0 for some x with p(x)>0. It is not symmetric and not a metric. Continuous case: the integral of p log(p/q) over densities.'
+  statement_latex: D_{\mathrm{KL}}(p\,\Vert\,q)=\sum_x p(x)\log\frac{p(x)}{q(x)}
+  validity: |-
+    p and q are mass functions on the same finite set. Terms with p(x) = 0 count as zero. The divergence is infinite if q(x) = 0 for some x with p(x) > 0. It is not symmetric and not a metric.
+    For densities, replace the sum by the integral of p log(p/q).
   tags:
   - information theory
   keywords:
@@ -499,7 +528,9 @@
   section: divergence
   verification: stated
   statement_latex: H(p,q)=-\sum_x p(x)\log q(x)=H(p)+D_{\mathrm{KL}}(p\,\|\,q)
-  validity: p and q mass functions on the same finite set, q(x) > 0 wherever p(x) > 0. Minimising cross-entropy over q with p fixed is therefore the same as minimising the KL divergence; the minimum is H(p), reached at q = p. This is the log loss of a classifier when p is the empirical label distribution.
+  validity: |-
+    p and q are mass functions on the same finite set, with q(x) > 0 wherever p(x) > 0. With p fixed, minimising cross-entropy over q is the same as minimising the KL divergence. The minimum is H(p), reached at q = p.
+    When p is the empirical label distribution, this is the log loss of a classifier.
   tags:
   - information theory
   keywords:
@@ -517,7 +548,8 @@
   chapter: math.information_theory
   section: divergence
   verification: stated
-  statement_latex: \mathrm{JS}(p,q)=\tfrac12 D_{\mathrm{KL}}(p\,\|\,m)+\tfrac12 D_{\mathrm{KL}}(q\,\|\,m),\quad m=\tfrac12(p+q)
+  statement_latex: \mathrm{JS}(p,q)=\tfrac12 D_{\mathrm{KL}}(p\,\Vert\,m)+\tfrac12 D_{\mathrm{KL}}(q\,\Vert\,m),\quad
+    m=\tfrac12(p+q)
   validity: p and q mass functions on the same set. Symmetric, finite even when supports differ, and bounded by log 2 (one bit in base 2); its square root is a metric.
   tags:
   - information theory
@@ -538,7 +570,8 @@
   section: mutual
   verification: stated
   statement_latex: I(X_1,\dots,X_n;Y)=\sum_{k=1}^{n}I(X_k;Y\mid X_{k-1},\dots,X_1)
-  validity: Discrete random variables. Conditional mutual information I(X;Y|Z) = H(X|Z) - H(X|Y,Z) is non-negative, but conditioning can raise or lower the information between X and Y (XOR example raises it).
+  validity: Discrete random variables. Conditional mutual information I(X;Y|Z) = H(X|Z) - H(X|Y,Z) is non-negative.
+    Conditioning can raise or lower the information between X and Y; the XOR example raises it.
   tags:
   - information theory
   keywords:
@@ -556,7 +589,9 @@
   section: inequalities
   verification: stated
   statement_latex: X\to Y\to Z\ \text{(Markov chain)}\ \Longrightarrow\ I(X;Z)\le I(X;Y)
-  validity: X, Y, Z form a Markov chain when Z is conditionally independent of X given Y. No processing of Y, deterministic or random, can add information about X. Equality holds iff X -> Z -> Y is also a chain.
+  validity: X, Y, Z form a Markov chain when Z is conditionally independent of X given Y. No processing
+    of Y, deterministic or random, can add information about X. Equality holds if and only if X -> Z ->
+    Y is also a chain.
   tags:
   - information theory
   keywords:
@@ -574,7 +609,9 @@
   section: inequalities
   verification: stated
   statement_latex: H(X\mid Y)\le H_b(P_e)+P_e\log(|\mathcal X|-1)
-  validity: X takes values in a finite set of size |X|; hat X = g(Y) is any estimator of X from Y and P_e = Pr(hat X != X). H_b is the binary entropy in the same log base. It lower-bounds the error probability of any decoder.
+  validity: X takes values in a finite set of size |X|. hat X = g(Y) is any estimator of X from Y, and P_e
+    = Pr(hat X != X). H_b is the binary entropy in the same log base. The inequality lower-bounds the error
+    probability of any decoder.
   tags:
   - information theory
   keywords:
@@ -591,8 +628,11 @@
   chapter: math.information_theory
   section: entropy
   verification: stated
-  statement_latex: h\bigl(\mathcal N(\mu,\sigma^{2})\bigr)=\tfrac12\log(2\pi e\sigma^{2}),\qquad h\bigl(\mathcal N(\mu,\Sigma)\bigr)=\tfrac12\log\bigl((2\pi e)^{d}\det\Sigma\bigr)
-  validity: Natural logarithm gives nats. Differential entropy can be negative and changes under a rescaling of the variable (h(aX) = h(X) + log|a|). Among densities on the real line with variance sigma^2 the Gaussian has the largest differential entropy.
+  statement_latex: h\bigl(\mathcal N(\mu,\sigma^{2})\bigr)=\tfrac12\log\bigl(2\pi\mathrm{e}\,\sigma^{2}\bigr),\qquad
+    h\bigl(\mathcal N(\mu,\Sigma)\bigr)=\tfrac12\log\bigl((2\pi\mathrm{e})^{d}\det\Sigma\bigr)
+  validity: 'The natural logarithm gives nats. Differential entropy can be negative and changes under rescaling:
+    h(aX) = h(X) + log|a|. Among densities on the real line with variance sigma^2, the Gaussian has the
+    largest differential entropy.'
   tags:
   - information theory
   keywords:
