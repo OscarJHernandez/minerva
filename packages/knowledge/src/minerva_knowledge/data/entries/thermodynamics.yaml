@@ -17,6 +17,7 @@
     - {name: n, meaning: amount of substance, unit: mol}
     - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
     - {name: T, meaning: thermodynamic temperature, unit: K}
+  reference: {source: "Clapeyron, Mémoire sur la puissance motrice de la chaleur, Journal de l'École Polytechnique 14 (1834)", locator: "pp. 153-190"}
   keywords: [ideal gas, pressure, volume, temperature]
 - id: thermo.boltzmann_entropy
   title: Boltzmann entropy
@@ -35,6 +36,7 @@
     - {name: S, meaning: entropy, unit: "kg*m**2/(s**2*K)"}
     - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
     - {name: W, meaning: number of microstates, unit: "1"}
+  reference: {source: "Boltzmann, Über die Beziehung zwischen dem zweiten Hauptsatze der mechanischen Wärmetheorie und der Wahrscheinlichkeitsrechnung, Sitzungsberichte der Akademie der Wissenschaften Wien 76 (1877)", locator: "pp. 373-435"}
   keywords: [entropy, boltzmann, statistical mechanics, microstates]
 - id: thermo.stefan_boltzmann
   title: Stefan–Boltzmann law
@@ -53,4 +55,5 @@
     - {name: j, meaning: radiant exitance, unit: "kg/s**3"}
     - {name: sigma, meaning: Stefan–Boltzmann constant, unit: "kg/(s**3*K**4)"}
     - {name: T, meaning: temperature, unit: K}
+  reference: {source: "Boltzmann, Ableitung des Stefan'schen Gesetzes, betreffend die Abhängigkeit der Wärmestrahlung von der Temperatur aus der electromagnetischen Lichttheorie, Annalen der Physik und Chemie 22 (1884)", locator: "pp. 291-294"}
   keywords: [black body, radiation, stefan, boltzmann]

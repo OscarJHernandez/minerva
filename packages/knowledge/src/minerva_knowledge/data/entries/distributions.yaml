@@ -189,7 +189,7 @@
     expression: '\nabla\cdot\left(\frac{\mathbf{r}}{r^{3}}\right)'
     coordinates: spherical
     target: '4\pi\delta^{(3)}(\mathbf r)'
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, the Dirac delta function (3D)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (the three-dimensional delta function)"}
   keywords: [divergence, coulomb field, point source, dirac delta, three dimensions, flux, 4 pi, singular field]
   notes: "Shrinking-sphere derivation: delete a ball of radius eps about the source, apply the divergence theorem on the punctured domain (the inner normal points toward the source), the flux density is C/eps^2, so the boundary term tends to 4 pi C phi(a). Minerva derives it for this kernel; it is not a general theory of multidimensional distributions."
 
@@ -207,7 +207,7 @@
     expression: '\nabla^{2}\frac{1}{r}'
     coordinates: spherical
     target: '-4\pi\delta^{(3)}(\mathbf r)'
-  reference: {source: "Jackson, Classical Electrodynamics", locator: "chapter 1, Poisson and Laplace equations"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§1.7 (Poisson and Laplace equations)"}
   keywords: [laplacian, newtonian potential, green function, one over r, fundamental solution, dirac delta, point source]
   notes: "Derived through the gradient: grad(1/r) = -r/r^3, whose distributional divergence is -4 pi delta^(3)."
 
@@ -254,7 +254,7 @@
     constants: [a_1, a_2, a_3]
     assumptions: {a_1: [real], a_2: [real], a_3: [real]}
     target: '4\pi\delta^{(3)}(\mathbf r-(a_1,a_2,a_3))'
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, the Dirac delta function (3D)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (the three-dimensional delta function)"}
   keywords: [translation, shifted source, point source, dirac delta, source position, divergence]
 
 - id: distributions.point_source_scaling
@@ -273,5 +273,5 @@
     constants: [C]
     assumptions: {C: [real]}
     target: '4\pi C\delta^{(3)}(\mathbf r)'
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, the Dirac delta function (3D)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (the three-dimensional delta function)"}
   keywords: [scaling, constant multiple, strength, coulomb field, point source, dirac delta]

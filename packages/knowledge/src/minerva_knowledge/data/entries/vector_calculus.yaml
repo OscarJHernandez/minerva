@@ -23,11 +23,7 @@
       fields: { f: scalar },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, second derivatives",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.7 (second derivatives)"}
   applies_to: ["vector:curl", "vector:grad"]
   keywords: [curl, gradient, irrotational, second derivative]
 
@@ -47,11 +43,7 @@
       fields: { A: vector },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, second derivatives",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.7 (second derivatives)"}
   applies_to: ["vector:div", "vector:curl"]
   keywords: [divergence, curl, solenoidal, second derivative]
 
@@ -71,11 +63,7 @@
       fields: { A: vector },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, second derivatives",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.7 (second derivatives)"}
   applies_to: ["vector:curl", "vector:grad", "vector:div", "vector:lap"]
   keywords: [curl, curl of a curl, laplacian, wave equation, vector laplacian]
 
@@ -95,11 +83,7 @@
       fields: { f: scalar },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, second derivatives",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.7 (second derivatives)"}
   applies_to: ["vector:lap", "vector:div", "vector:grad"]
   keywords: [laplacian, divergence, gradient]
 
@@ -120,11 +104,7 @@
       fields: { f: scalar, g: scalar },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to: ["vector:grad"]
   keywords: [gradient, product rule]
 
@@ -144,11 +124,7 @@
       fields: { f: scalar, A: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to: ["vector:div", "vector:grad"]
   keywords: [divergence, product rule]
 
@@ -168,11 +144,7 @@
       fields: { f: scalar, A: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to: ["vector:curl", "vector:grad", "vector:cross"]
   keywords: [curl, product rule]
 
@@ -192,11 +164,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to: ["vector:div", "vector:cross", "vector:curl"]
   keywords: [divergence, cross product, poynting]
 
@@ -216,11 +184,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to: ["vector:curl", "vector:cross", "vector:div", "vector:adv"]
   keywords: [curl, cross product, advective derivative]
 
@@ -240,11 +204,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to:
     ["vector:grad", "vector:dot", "vector:adv", "vector:cross", "vector:curl"]
   keywords: [gradient, dot product, advective derivative]
@@ -265,11 +225,7 @@
       fields: { A: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to:
     ["vector:grad", "vector:dot", "vector:adv", "vector:cross", "vector:curl"]
   keywords: [gradient, advective derivative, fluid]
@@ -290,11 +246,7 @@
       fields: { f: scalar, g: scalar },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, product rules",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 and §1.2.7 (product rules, second derivatives)"}
   applies_to: ["vector:lap", "vector:grad", "vector:dot"]
   keywords: [laplacian, product rule]
 
@@ -314,11 +266,7 @@
       fields: { A: vector, f: scalar },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, gradient",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.2 (the gradient)"}
   applies_to: ["vector:adv", "vector:grad", "vector:dot"]
   keywords: [directional derivative, advective derivative, gradient]
 
@@ -338,11 +286,7 @@
       fields: { f: scalar, g: scalar },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, gradient",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.2 (the gradient)"}
   applies_to: ["vector:grad"]
   keywords: [gradient, linearity, sum]
 
@@ -361,11 +305,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, divergence",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.4 (the divergence)"}
   applies_to: ["vector:div"]
   keywords: [divergence, linearity, sum]
 
@@ -384,11 +324,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, curl",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.5 (the curl)"}
   applies_to: ["vector:curl"]
   keywords: [curl, linearity, sum]
 
@@ -409,11 +345,7 @@
       fields: { A: vector },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 7, Maxwell's equations (derivation of the wave equation)",
-    }
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.41 (equality of mixed partial derivatives)"}
   applies_to: ["vector:curl", "vector:pd"]
   keywords: [time derivative, curl, mixed partial derivatives]
 
@@ -433,11 +365,7 @@
       fields: { A: vector },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 7, continuity equation",
-    }
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.41 (equality of mixed partial derivatives)"}
   applies_to: ["vector:div", "vector:pd"]
   keywords: [time derivative, divergence, mixed partial derivatives]
 
@@ -457,11 +385,7 @@
       fields: { f: scalar },
       requires: [c2],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 10, potentials",
-    }
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.41 (equality of mixed partial derivatives)"}
   applies_to: ["vector:grad", "vector:pd"]
   keywords: [time derivative, gradient, mixed partial derivatives]
 
@@ -481,11 +405,7 @@
       fields: { A: vector, B: vector, C: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, vector algebra",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.1.3 (triple products)"}
   applies_to: ["vector:cross"]
   keywords: [triple product, cross product, bac-cab]
 
@@ -504,11 +424,7 @@
       fields: { A: vector, B: vector, C: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, vector algebra",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.1.3 (triple products)"}
   applies_to: ["vector:dot", "vector:cross"]
   keywords: [triple product, cyclic, volume]
 
@@ -527,11 +443,7 @@
       fields: { A: vector, B: vector },
       requires: [],
     }
-  reference:
-    {
-      source: "Griffiths, Introduction to Electrodynamics",
-      locator: "chapter 1, vector algebra",
-    }
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.1.2 (vector algebra: component form)"}
   applies_to: ["vector:cross"]
   keywords: [cross product, antisymmetry]
 
@@ -544,11 +456,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ilm} = \delta_{jl}\delta_{km} - \delta_{jm}\delta_{kl}'
   validity: "Three dimensions; summation over the repeated index i."
-  reference:
-    {
-      source: "Arfken and Weber, Mathematical Methods for Physicists",
-      locator: "chapter 3, Levi-Civita symbol",
-    }
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, kronecker delta, contraction, epsilon-delta]
   notes: "Recorded as stated: the expression is index notation, which the vector engine does not read. The test suite checks it by enumerating the components."
 
@@ -560,11 +468,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ijl} = 2\,\delta_{kl}'
   validity: "Three dimensions; summation over the repeated indices i and j."
-  reference:
-    {
-      source: "Arfken and Weber, Mathematical Methods for Physicists",
-      locator: "chapter 3, Levi-Civita symbol",
-    }
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, kronecker delta, contraction]
   notes: "Recorded as stated; checked by enumerating the components in the test suite."
 
@@ -576,11 +480,7 @@
   verification: stated
   statement_latex: '\varepsilon_{ijk}\varepsilon_{ijk} = 6'
   validity: "Three dimensions; summation over all indices."
-  reference:
-    {
-      source: "Arfken and Weber, Mathematical Methods for Physicists",
-      locator: "chapter 3, Levi-Civita symbol",
-    }
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, contraction, trace]
   notes: "Recorded as stated; checked by enumerating the components in the test suite."
 
@@ -593,7 +493,7 @@
   verification: symbolic
   statement_latex: '\frac{\partial}{\partial t}(\mathbf{A}+\mathbf{B}) = \frac{\partial\mathbf{A}}{\partial t} + \frac{\partial\mathbf{B}}{\partial t}'
   check: {kind: vector_identity, lhs: "dt(A + B)", rhs: "dt(A) + dt(B)", fields: {A: vector, B: vector}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.3(a) (derivative of a sum, applied componentwise)"}
   applies_to: ["vector:pd"]
   keywords: [time derivative, linearity, sum]
 
@@ -605,7 +505,7 @@
   verification: symbolic
   statement_latex: '\frac{\partial}{\partial t}(f+g) = \frac{\partial f}{\partial t} + \frac{\partial g}{\partial t}'
   check: {kind: vector_identity, lhs: "dt(f + g)", rhs: "dt(f) + dt(g)", fields: {f: scalar, g: scalar}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.3(a) (derivative of a sum, applied componentwise)"}
   applies_to: ["vector:pd"]
   keywords: [time derivative, linearity, sum]
 
@@ -617,7 +517,7 @@
   verification: symbolic
   statement_latex: '\frac{\partial}{\partial t}(\mathbf{A}\cdot\mathbf{B}) = \frac{\partial\mathbf{A}}{\partial t}\cdot\mathbf{B} + \mathbf{A}\cdot\frac{\partial\mathbf{B}}{\partial t}'
   check: {kind: vector_identity, lhs: "dt(dot(A, B))", rhs: "dot(dt(A), B) + dot(A, dt(B))", fields: {A: vector, B: vector}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 8, Poynting's theorem"}
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.3(b) (product rule, applied componentwise)"}
   applies_to: ["vector:pd", "vector:dot"]
   keywords: [time derivative, product rule, dot product, energy]
 
@@ -629,7 +529,7 @@
   verification: symbolic
   statement_latex: '\frac{\partial}{\partial t}(f\mathbf{A}) = \frac{\partial f}{\partial t}\mathbf{A} + f\,\frac{\partial\mathbf{A}}{\partial t}'
   check: {kind: vector_identity, lhs: "dt(f*A)", rhs: "dt(f)*A + f*dt(A)", fields: {f: scalar, A: vector}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.3(b) (product rule, applied componentwise)"}
   applies_to: ["vector:pd"]
   keywords: [time derivative, product rule]
 
@@ -641,7 +541,7 @@
   verification: symbolic
   statement_latex: '\mathbf{A}\cdot(\mathbf{B}+\mathbf{C}) = \mathbf{A}\cdot\mathbf{B} + \mathbf{A}\cdot\mathbf{C}'
   check: {kind: vector_identity, lhs: "dot(A, B + C)", rhs: "dot(A, B) + dot(A, C)", fields: {A: vector, B: vector, C: vector}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, vector algebra"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.1.2 (vector algebra: component form)"}
   applies_to: ["vector:dot"]
   keywords: [dot product, distributive, bilinear]
 
@@ -653,7 +553,7 @@
   verification: symbolic
   statement_latex: '\mathbf{A}\times(\mathbf{B}+\mathbf{C}) = \mathbf{A}\times\mathbf{B} + \mathbf{A}\times\mathbf{C}'
   check: {kind: vector_identity, lhs: "cross(A, B + C)", rhs: "cross(A, B) + cross(A, C)", fields: {A: vector, B: vector, C: vector}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, vector algebra"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.1.2 (vector algebra: component form)"}
   applies_to: ["vector:cross"]
   keywords: [cross product, distributive, bilinear]
 
@@ -665,6 +565,6 @@
   verification: symbolic
   statement_latex: '\nabla^{2}(f+g) = \nabla^{2}f + \nabla^{2}g'
   check: {kind: vector_identity, lhs: "lap(f + g)", rhs: "lap(f) + lap(g)", fields: {f: scalar, g: scalar}, requires: []}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 1, second derivatives"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.7 (second derivatives)"}
   applies_to: ["vector:lap"]
   keywords: [laplacian, linearity, sum]

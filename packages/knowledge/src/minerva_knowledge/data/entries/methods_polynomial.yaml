@@ -13,6 +13,7 @@
     variable: x
     roots: ["(-b + sqrt(b**2 - 4*a*c))/(2*a)", "(-b - sqrt(b**2 - 4*a*c))/(2*a)"]
     params: {a: {min: 0.5, max: 2.0}, b: {min: -3.0, max: 3.0}, c: {min: -3.0, max: 3.0}}
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.8.1 (solution of quadratic equations)"}
   keywords: [quadratic, discriminant, roots, polynomial, solve]
 - id: method.poly.trigonometric_cubic
   title: Trigonometric solution of a cubic with three real roots
@@ -43,6 +44,7 @@
   applies_to: ["poly:degree:3", "poly:general-formula-exists"]
   validity: "Depressed cubic t³ + pt + q = 0; cube roots chosen so that uv = −p/3. May pass through complex numbers even when all roots are real."
   statement_latex: 't = u + v,\quad u^3,v^3 = -\frac{q}{2}\pm\sqrt{\frac{q^2}{4}+\frac{p^3}{27}},\quad uv=-\frac{p}{3}'
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.8.2 (solution of cubic equations)"}
   keywords: [cardano, cubic, depressed cubic, radicals, solve]
 - id: method.poly.ferrari
   title: Ferrari's method for the quartic
@@ -53,6 +55,7 @@
   applies_to: ["poly:degree:4", "poly:general-formula-exists"]
   validity: "Reduce to a depressed quartic, solve a resolvent cubic, then two quadratics."
   statement_latex: 'x^4+px^2+qx+r=0 \;\to\; \text{resolvent cubic } m^3+pm^2+\left(\tfrac{p^2}{4}-r\right)m-\tfrac{q^2}{8}=0'
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.8.3 (solution of quartic equations)"}
   keywords: [ferrari, quartic, resolvent cubic, radicals, solve]
 - id: method.poly.abel_ruffini
   title: Abel–Ruffini theorem
@@ -64,6 +67,7 @@
   validity: "General polynomial equations of degree five or higher over the rationals."
   statement_latex: '\text{No general formula in radicals exists for polynomial equations of degree}\ge 5'
   notes: "Specific equations of degree five or higher may still be solvable by radicals (see the Galois criterion); the theorem says no formula works for all of them."
+  reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§14.7 (insolvability of the quintic)"}
   keywords: [abel, ruffini, quintic, radicals, impossibility, solve]
 - id: method.poly.galois_criterion
   title: Galois's criterion for solvability by radicals
@@ -75,6 +79,7 @@
   validity: "Irreducible polynomial over the rationals."
   statement_latex: '\text{The roots of } f \text{ are expressible by radicals} \iff \operatorname{Gal}(f) \text{ is a solvable group}'
   notes: "For degree 5 the Galois group of an irreducible polynomial is a transitive subgroup of S5; S5 and A5 are not solvable."
+  reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§14.7 (solvable and radical extensions)"}
   keywords: [galois, solvable group, radicals, quintic, criterion]
 - id: method.poly.rational_root_theorem
   title: Rational root theorem
@@ -85,6 +90,7 @@
   applies_to: ["poly", "poly:numeric-roots"]
   validity: "Polynomial with integer coefficients a_n x^n + … + a_0, a_0 a_n ≠ 0."
   statement_latex: '\tfrac{p}{q}\text{ in lowest terms is a root} \;\Longrightarrow\; p \mid a_0 \ \text{and}\ q \mid a_n'
+  reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§9.4 (Proposition 11, the rational root test)"}
   keywords: [rational root, integer coefficients, factor, candidates]
 - id: method.poly.vieta
   title: Vieta's relations
@@ -96,6 +102,7 @@
   validity: "Polynomial a_n x^n + a_{n−1} x^{n−1} + … + a_0 with roots x_1, …, x_n counted with multiplicity."
   statement_latex: 'x_1+\dots+x_n=-\frac{a_{n-1}}{a_n},\qquad x_1x_2\cdots x_n=(-1)^n\frac{a_0}{a_n}'
   notes: "Minerva uses the first and last relation to verify the roots it reports."
+  reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§14.6 (elementary symmetric functions)"}
   keywords: [vieta, sum of roots, product of roots, coefficients]
 - id: method.poly.newton
   title: Newton's method for roots
@@ -106,6 +113,7 @@
   applies_to: ["poly:no-general-formula", "poly:not-solvable-by-radicals", "poly:numeric-roots", "solve:not-polynomial"]
   validity: "Differentiable f with f'(x_n) ≠ 0 near the root; converges quadratically from a close enough start. For all roots of a polynomial use the companion matrix or Durand–Kerner instead."
   statement_latex: 'x_{n+1}=x_n-\frac{f(x_n)}{f^{\prime}(x_n)}'
+  reference: {source: "Burden and Faires, Numerical Analysis, 9th ed. (Brooks/Cole, 2011)", locator: "§2.3 (Newton's method)"}
   keywords: [newton, raphson, numerical, root finding, iteration]
 - id: method.poly.companion_matrix
   title: Roots as eigenvalues of the companion matrix
@@ -116,4 +124,5 @@
   applies_to: ["poly:no-general-formula", "poly:not-solvable-by-radicals", "poly:numeric-roots"]
   validity: "Any polynomial with nonzero leading coefficient; accuracy depends on conditioning."
   statement_latex: 'C=\begin{pmatrix}0&&&-c_0\\1&0&&-c_1\\&\ddots&&\vdots\\&&1&-c_{n-1}\end{pmatrix},\quad \det(xI-C)=x^n+c_{n-1}x^{n-1}+\dots+c_0'
+  reference: {source: "Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge University Press, 2013)", locator: "§3.3 (the companion matrix)"}
   keywords: [companion matrix, eigenvalues, numerical, all roots]

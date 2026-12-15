@@ -19,5 +19,6 @@
   applies_to: ["green_function"]
   validity: "Operator -d^2/dx^2 on 0 < x < L, boundary conditions G(0, s) = G(L, s) = 0, convention -G_xx = delta(x - s) (so a source f gives u(x) = int G(x, s) f(s) ds with -u'' = f, u(0) = u(L) = 0)."
   statement_latex: 'G(x,s)=\frac{x_{<}\,(L-x_{>})}{L},\quad x_{<}=\min(x,s),\ x_{>}=\max(x,s),\quad G(x,s)=G(s,x),\quad \partial_{x}G\big|_{s^{-}}^{s^{+}}=-1'
+  reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "§10.1 (one-dimensional Green's functions)"}
   keywords: [green function, green's function, dirichlet, -y'', jump condition, symmetric green function, self-adjoint, wronskian, delta source, poisson equation 1d, point source on a string]
   notes: "Built from the homogeneous solutions u_1 = x (vanishes at 0) and u_2 = L - x (vanishes at L): G = u_1(x_<) u_2(x_>) / (a_2 W) with a_2 = -1 and W = u_1 u_2' - u_1' u_2 = -L. The derivative jump is 1/a_2 = -1 because the operator is written with the sign -d^2/dx^2; with the operator +d^2/dx^2 the sign of G flips. A homogeneous case with a nontrivial solution (for example Neumann ends, where y = 1) has no Green's function. Recorded as a derived result, not machine-checked here; the green_function tool checks any such function by quadrature."

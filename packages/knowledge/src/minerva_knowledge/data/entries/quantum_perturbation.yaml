@@ -38,7 +38,7 @@
   verification: stated
   statement_latex: 'c_f^{(1)}(t) = \frac{1}{i\hbar}\int_0^{t} \langle f|V(t^{\prime})|i\rangle\, \mathrm{e}^{i\omega_{fi}t^{\prime}}\,dt^{\prime}, \qquad \omega_{fi} = \frac{E_f-E_i}{\hbar}, \qquad P_{i\to f} = |c_f^{(1)}|^{2}'
   validity: "System in the eigenstate |i> of H0 at t = 0, f different from i, perturbation switched on at t = 0; valid while |c_f| is small."
-  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.6"}
+  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§5.6 and §5.7"}
   keywords: [time-dependent perturbation theory, transition probability, transition amplitude, first order amplitude, interaction picture, two-level, rabi]
 - id: qm.pert.fermi_golden_rule
   title: Fermi's golden rule

@@ -45,6 +45,10 @@ from .models import Entry
 TRIG = "math.trigonometry"
 HYP = "math.hyperbolic"
 ALG = "math.algebra"
+ASBOOK = (
+    "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)",
+    "§3.1 (elementary analytic methods: binomial formula and factoring)",
+)
 
 OUTPUT_FILES = {
     TRIG: "generated_trigonometry.yaml",
@@ -70,6 +74,7 @@ class Seed:
     keywords: tuple[str, ...] = ()
     validity: str = ""
     dlmf: str | None = None  # DLMF subsection that contains the formula, e.g. "4.21(iii)"
+    book: tuple[str, str] | None = None  # (source, locator) of a book when DLMF does not cover it
 
 
 def _tr8(expr: sp.Expr) -> sp.Expr:
@@ -146,6 +151,7 @@ SEEDS: tuple[Seed, ...] = (
         "tan(2*a)",
         transform="expand_trig",
         validity=FINITE,
+        dlmf="4.21",
         keywords=("tangent", "double angle", "multiple angle"),
     ),
     Seed(
@@ -222,6 +228,7 @@ SEEDS: tuple[Seed, ...] = (
         "sin(a)**3",
         rhs="3*sin(a)/4 - sin(3*a)/4",
         validity=ALL_A,
+        dlmf="4.21",
         keywords=("sine", "power reduction", "cube", "linearise"),
     ),
     Seed(
@@ -232,6 +239,7 @@ SEEDS: tuple[Seed, ...] = (
         "cos(a)**3",
         rhs="3*cos(a)/4 + cos(3*a)/4",
         validity=ALL_A,
+        dlmf="4.21",
         keywords=("cosine", "power reduction", "cube", "linearise"),
     ),
     Seed(
@@ -242,6 +250,7 @@ SEEDS: tuple[Seed, ...] = (
         "sin(a)**4",
         rhs="(3 - 4*cos(2*a) + cos(4*a))/8",
         validity=ALL_A,
+        dlmf="4.21",
         keywords=("sine", "power reduction", "fourth power", "linearise"),
     ),
     Seed(
@@ -252,6 +261,7 @@ SEEDS: tuple[Seed, ...] = (
         "cos(a)**4",
         rhs="(3 + 4*cos(2*a) + cos(4*a))/8",
         validity=ALL_A,
+        dlmf="4.21",
         keywords=("cosine", "power reduction", "fourth power", "linearise"),
     ),
     # --- hyperbolic functions ------------------------------------------------------------------
@@ -362,6 +372,7 @@ SEEDS: tuple[Seed, ...] = (
         "sinh(a)**2",
         rhs="(cosh(2*a) - 1)/2",
         validity=ALL_A,
+        dlmf="4.35",
         keywords=("sinh", "power reduction", "square", "linearise"),
     ),
     Seed(
@@ -372,6 +383,7 @@ SEEDS: tuple[Seed, ...] = (
         "cosh(a)**2",
         rhs="(cosh(2*a) + 1)/2",
         validity=ALL_A,
+        dlmf="4.35",
         keywords=("cosh", "power reduction", "square", "linearise"),
     ),
     # --- algebra -------------------------------------------------------------------------------
@@ -382,6 +394,7 @@ SEEDS: tuple[Seed, ...] = (
         "binomial",
         "(a + b)**3",
         transform="expand",
+        book=ASBOOK,
         keywords=("expand", "binomial", "cube", "sum"),
     ),
     Seed(
@@ -391,6 +404,7 @@ SEEDS: tuple[Seed, ...] = (
         "binomial",
         "(a - b)**3",
         transform="expand",
+        book=ASBOOK,
         keywords=("expand", "binomial", "cube", "difference"),
     ),
     Seed(
@@ -400,6 +414,7 @@ SEEDS: tuple[Seed, ...] = (
         "binomial",
         "(a + b)**4",
         transform="expand",
+        book=ASBOOK,
         keywords=("expand", "binomial", "fourth power", "sum"),
     ),
     Seed(
@@ -409,6 +424,7 @@ SEEDS: tuple[Seed, ...] = (
         "factoring",
         "a**4 - b**4",
         transform="factor",
+        book=ASBOOK,
         keywords=("factor", "fourth powers", "difference", "factorisation"),
     ),
 )
@@ -457,6 +473,8 @@ def _entry_data(
             "locator": f"§{seed.dlmf}",
             "url": f"https://dlmf.nist.gov/{seed.dlmf.split('(')[0]}",
         }
+    elif seed.book:
+        data["reference"] = {"source": seed.book[0], "locator": seed.book[1]}
     data["keywords"] = list(seed.keywords)
     data["provenance"] = "original"
     return data

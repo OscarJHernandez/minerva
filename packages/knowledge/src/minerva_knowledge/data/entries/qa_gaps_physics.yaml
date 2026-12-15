@@ -22,6 +22,7 @@
     - {name: g, meaning: gravitational acceleration, unit: "m/s**2"}
     - {name: r, meaning: inner radius of the tube, unit: m}
   tags: [surface tension, capillarity, fluids]
+  reference: {source: "Jurin, An account of some experiments shown before the Royal Society, with an enquiry into the cause of the ascent and suspension of water in capillary tubes, Philosophical Transactions 30 (1718)", locator: "pp. 739-747"}
   keywords: [Jurin's law, Jurin law, capillary rise, capillary tube, height of liquid in a capillary, surface tension, contact angle, meniscus, rise of water in a narrow tube, 2 gamma cos theta over rho g r]
   notes: "Balance of the vertical surface-tension force 2 pi r gamma cos(theta) against the weight rho g pi r^2 h of the raised column."
 - id: thermo.mayer_relation
@@ -43,6 +44,7 @@
     - {name: n, meaning: amount of substance, unit: mol}
     - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
   tags: [heat capacity, ideal gas, thermodynamics]
+  reference: {source: "Mayer, Bemerkungen über die Kräfte der unbelebten Natur, Annalen der Chemie und Pharmacie 42 (1842)", locator: "pp. 233-240"}
   keywords: [Mayer's relation, Mayer relation, Cp minus Cv, difference of heat capacities, heat capacity at constant pressure and constant volume, specific heats of an ideal gas, Cp - Cv = nR, adiabatic index]
   notes: "From dU = C_V dT and the first law at constant pressure: C_p dT = C_V dT + p dV with p dV = nR dT. The adiabatic index is gamma = C_p / C_V (thermo.adiabatic_ideal_gas)."
 - id: thermo.adiabatic_ideal_gas
@@ -86,6 +88,7 @@
     - {name: v, meaning: velocity of S' relative to S, unit: "m/s"}
     - {name: c, meaning: speed of light, unit: "m/s"}
   tags: [special relativity, velocity, Lorentz transformation]
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.4 (addition of velocities)"}
   keywords: [relativistic velocity addition, velocity addition formula, composition of velocities, addition of velocities, Einstein velocity addition, u prime equals u minus v over one minus u v over c squared, relativistic velocity transformation, speed of light is invariant]
   notes: "Differentiate x' = gamma (x - v t), t' = gamma (t - v x / c^2). In rapidities (u = c tanh a) velocities add as the rapidities do. For u = c the result is c in every frame."
 - id: rel.four_momentum_invariant
@@ -107,6 +110,7 @@
     - {name: m, meaning: rest mass, unit: kg}
     - {name: c, meaning: speed of light, unit: "m/s"}
   tags: [special relativity, four-vector, invariant mass]
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.5 (relativistic momentum and energy of a particle)"}
   keywords: [four-momentum, four momentum invariant, p dot p equals m squared c squared, invariant mass, Lorentz invariant, mass shell, energy momentum four vector, Mandelstam s, centre of mass energy squared, threshold energy]
   notes: "Same content as rel.energy_momentum written as a Lorentz scalar. For two particles the invariant s = (p1 + p2)^2 c^2 gives the centre-of-mass energy and the threshold for creating a heavier state."
 - id: mech.elastic_collision_energy_transfer
@@ -129,6 +133,7 @@
     - {name: m2, meaning: target mass, unit: kg}
     - {name: theta, meaning: scattering angle in the centre-of-mass frame, unit: "1"}
   tags: [collision, elastic, centre of mass]
+  reference: {source: "Landau and Lifshitz, Mechanics, 3rd ed. (Butterworth-Heinemann, 1976)", locator: "§17 (elastic collisions)"}
   keywords: [elastic collision energy transfer, energy transferred in an elastic collision, centre of mass frame collision, fraction of kinetic energy transferred, 4 m1 m2 over (m1 plus m2) squared, head-on elastic collision, scattering angle in the CM frame, momentum transfer in the center of mass frame]
   notes: "In the CM frame an elastic collision only rotates each momentum, leaving its size unchanged, so the relative speed is preserved. The target moves with speed V = m1 v / (m1 + m2) before in CM and V (rotated by theta*) after, giving a lab speed 2 V sin(theta*/2). The check is of units only."
 - id: em.statics.parallel_cylinders_capacitance

@@ -17,6 +17,7 @@
     - {name: q2, meaning: second charge, unit: "A*s"}
     - {name: epsilon0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
     - {name: r, meaning: separation, unit: m}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§2.1.2 (Coulomb's law)"}
   keywords: [coulomb, electrostatics, charge, force]
 - id: em.lorentz_force
   title: Lorentz force (collinear magnitude form)
@@ -37,6 +38,7 @@
     - {name: Ef, meaning: electric field, unit: "kg*m/(A*s**3)"}
     - {name: v, meaning: speed, unit: "m/s"}
     - {name: B, meaning: magnetic flux density, unit: "kg/(A*s**2)"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.1 (the Lorentz force law)"}
   keywords: [lorentz, electromagnetic force, field, charge]
 
 # ---------------------------------------------------------------------------- Maxwell's equations (SI)
@@ -60,7 +62,7 @@
     units: {E: "kg*m/(A*s**3)", rho: "A*s/m**3", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations)"}
   keywords: [maxwell, gauss, electric field, charge density, divergence]
   applies_to: ["em:maxwell", "vector:div"]
   notes: "A field equation to adopt as a premise; Minerva checks units only."
@@ -80,7 +82,7 @@
     fields: {E: vector}
     units: {E: "kg*m/(A*s**3)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 9, electromagnetic waves in vacuum"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.2.1 (the wave equation for E and B)"}
   keywords: [maxwell, gauss, vacuum, electric field]
   applies_to: ["em:maxwell", "vector:div"]
 
@@ -99,7 +101,7 @@
     fields: {B: vector}
     units: {B: "kg/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations)"}
   keywords: [maxwell, magnetic field, monopole, divergence]
   applies_to: ["em:maxwell", "vector:div"]
 
@@ -118,7 +120,7 @@
     fields: {E: vector, B: vector}
     units: {E: "kg*m/(A*s**3)", B: "kg/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations)"}
   keywords: [maxwell, faraday, induction, curl]
   applies_to: ["em:maxwell", "vector:curl", "vector:pd"]
 
@@ -138,7 +140,7 @@
     units: {B: "kg/(A*s**2)", J: "A/m**2", E: "kg*m/(A*s**3)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations)"}
   keywords: [maxwell, ampere, displacement current, curl]
   applies_to: ["em:maxwell", "vector:curl", "vector:pd"]
 
@@ -158,7 +160,7 @@
     units: {B: "kg/(A*s**2)", E: "kg*m/(A*s**3)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 9, electromagnetic waves in vacuum"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.2.1 (the wave equation for E and B)"}
   keywords: [maxwell, ampere, vacuum, displacement current]
   applies_to: ["em:maxwell", "vector:curl", "vector:pd"]
 
@@ -170,7 +172,7 @@
   verification: stated
   statement_latex: '\oint_S\mathbf{E}\cdot d\mathbf{S} = \frac{Q}{\varepsilon_0},\quad \oint_S\mathbf{B}\cdot d\mathbf{S} = 0,\quad \oint_C\mathbf{E}\cdot d\mathbf{l} = -\frac{d\Phi_B}{dt},\quad \oint_C\mathbf{B}\cdot d\mathbf{l} = \mu_0 I + \mu_0\varepsilon_0\frac{d\Phi_E}{dt}'
   validity: "Fixed surfaces and loops. Obtained from the differential forms by the divergence and Stokes theorems."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Maxwell's equations in matter and in integral form"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.5 (Maxwell's equations in matter)"}
   keywords: [maxwell, integral form, flux, circulation]
   notes: "Recorded as stated; the integral theorems themselves are a later part of Minerva."
 
@@ -190,7 +192,7 @@
     fields: {rho: scalar, J: vector}
     units: {rho: "A*s/m**3", J: "A/m**2"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, continuity equation"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.3 (currents; the continuity equation)"}
   keywords: [continuity, charge conservation, current density]
   applies_to: ["em:continuity", "vector:div", "vector:pd"]
 
@@ -210,7 +212,7 @@
     fields: {E: vector, phi: scalar, A: vector}
     units: {E: "kg*m/(A*s**3)", phi: "kg*m**2/(A*s**3)", A: "kg*m/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 10, potentials and fields"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.1 (scalar and vector potentials)"}
   keywords: [potential, scalar potential, vector potential, electric field]
   applies_to: ["em:potentials", "vector:grad", "vector:pd"]
 
@@ -229,7 +231,7 @@
     fields: {B: vector, A: vector}
     units: {B: "kg/(A*s**2)", A: "kg*m/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 10, potentials and fields"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.1 (scalar and vector potentials)"}
   keywords: [potential, vector potential, magnetic field]
   applies_to: ["em:potentials", "vector:curl"]
 
@@ -249,7 +251,7 @@
     units: {A: "kg*m/(A*s**2)", phi: "kg*m**2/(A*s**3)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 10, gauge transformations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
   keywords: [gauge, lorenz gauge, potentials]
   applies_to: ["em:gauge", "vector:div", "vector:pd"]
 
@@ -268,7 +270,7 @@
     fields: {A: vector}
     units: {A: "kg*m/(A*s**2)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 10, gauge transformations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
   keywords: [gauge, coulomb gauge, transverse]
   applies_to: ["em:gauge", "vector:div"]
 
@@ -280,7 +282,7 @@
   verification: stated
   statement_latex: "\\mathbf{A}' = \\mathbf{A} + \\nabla\\chi,\\quad \\varphi' = \\varphi - \\frac{\\partial\\chi}{\\partial t}\\quad\\Rightarrow\\quad \\mathbf{E}' = \\mathbf{E},\\ \\mathbf{B}' = \\mathbf{B}"
   validity: "chi twice continuously differentiable. The invariance of E and B is derived by Minerva (derivation gauge_invariance), not stated here."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 10, gauge transformations"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
   keywords: [gauge, transformation, invariance, potentials]
 
 # ---------------------------------------------------------------------------- energy and force
@@ -299,7 +301,7 @@
     fields: {F: vector, E: vector, v: vector, B: vector}
     units: {F: "kg*m/s**2", q: "A*s", E: "kg*m/(A*s**3)", v: "m/s", B: "kg/(A*s**2)"}
     constants: [q]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 5, Lorentz force law"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1.1 (the Lorentz force law)"}
   keywords: [lorentz, force, charge, magnetic force]
   applies_to: ["em:force", "vector:cross"]
 
@@ -318,7 +320,7 @@
     fields: {u: scalar, E: vector, B: vector}
     units: {u: "kg/(m*s**2)", E: "kg*m/(A*s**3)", B: "kg/(A*s**2)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 8, conservation laws"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§8.1 (conservation laws)"}
   keywords: [energy density, field energy, poynting]
   applies_to: ["em:energy"]
 
@@ -337,7 +339,7 @@
     fields: {S: vector, E: vector, B: vector}
     units: {S: "kg/s**3", E: "kg*m/(A*s**3)", B: "kg/(A*s**2)", mu0: "kg*m/(A**2*s**2)"}
     constants: [mu0]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 8, Poynting's theorem"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§8.1.2 (Poynting's theorem)"}
   keywords: [poynting, energy flux, radiation]
   applies_to: ["em:energy", "vector:cross"]
 
@@ -355,7 +357,7 @@
     rhs: "0"
     fields: {S: vector, u: scalar, J: vector, E: vector}
     units: {S: "kg/s**3", u: "kg/(m*s**2)", J: "A/m**2", E: "kg*m/(A*s**3)"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 8, Poynting's theorem"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§8.1.2 (Poynting's theorem)"}
   keywords: [poynting, energy conservation, field energy]
   applies_to: ["em:energy", "vector:div"]
 
@@ -375,7 +377,7 @@
     fields: {E: vector}
     units: {E: "kg*m/(A*s**3)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 9, electromagnetic waves in vacuum"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.2.1 (the wave equation for E and B)"}
   keywords: [wave equation, electromagnetic wave, speed of light, vacuum]
   applies_to: ["em:waves", "vector:lap", "vector:pd"]
 
@@ -394,7 +396,7 @@
     fields: {B: vector}
     units: {B: "kg/(A*s**2)", mu0: "kg*m/(A**2*s**2)", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [mu0, epsilon0]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 9, electromagnetic waves in vacuum"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.2.1 (the wave equation for E and B)"}
   keywords: [wave equation, electromagnetic wave, magnetic field, vacuum]
   applies_to: ["em:waves", "vector:lap", "vector:pd"]
 
@@ -415,7 +417,7 @@
     units: {D: "A*s/m**2", E: "kg*m/(A*s**3)", P: "A*s/m**2", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [epsilon0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 4, electric displacement"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§4.3.1 (the electric displacement)"}
   keywords: [displacement, polarisation, dielectric]
   applies_to: ["em:constitutive"]
 
@@ -435,7 +437,7 @@
     units: {H: "A/m", B: "kg/(A*s**2)", M: "A/m", mu0: "kg*m/(A**2*s**2)"}
     constants: [mu0]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 6, the auxiliary field H"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§6.3.1 (the auxiliary field H)"}
   keywords: [magnetising field, magnetisation, H field]
   applies_to: ["em:constitutive"]
 
@@ -455,7 +457,7 @@
     units: {D: "A*s/m**2", E: "kg*m/(A*s**3)", epsilon: "A**2*s**4/(kg*m**3)"}
     constants: [epsilon]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 4, linear dielectrics"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§4.4.1 (susceptibility, permittivity, dielectric constant)"}
   keywords: [linear dielectric, permittivity, constitutive relation]
   applies_to: ["em:constitutive"]
 
@@ -475,7 +477,7 @@
     units: {B: "kg/(A*s**2)", H: "A/m", mu: "kg*m/(A**2*s**2)"}
     constants: [mu]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 6, linear media"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§6.4.1 (magnetic susceptibility and permeability)"}
   keywords: [linear medium, permeability, constitutive relation]
   applies_to: ["em:constitutive"]
 
@@ -495,7 +497,7 @@
     units: {J: "A/m**2", E: "kg*m/(A*s**3)", sigma: "A**2*s**3/(kg*m**3)"}
     constants: [sigma]
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, Ohm's law"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.1 (Ohm's law)"}
   keywords: [ohm, conductivity, current density, constitutive relation]
   applies_to: ["em:constitutive"]
 
@@ -515,7 +517,7 @@
     fields: {phi: scalar, E: vector}
     units: {phi: "kg*m**2/(A*s**3)", E: "kg*m/(A*s**3)"}
     premise: true
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 2, electric potential"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§2.3 (electric potential)"}
   keywords: [electrostatics, potential, static]
   applies_to: ["em:statics", "vector:grad"]
 
@@ -534,7 +536,7 @@
     fields: {phi: scalar, rho: scalar}
     units: {phi: "kg*m**2/(A*s**3)", rho: "A*s/m**3", epsilon0: "A**2*s**4/(kg*m**3)"}
     constants: [epsilon0]
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 2, Poisson's equation"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§2.3.3 (Poisson's equation and Laplace's equation)"}
   keywords: [poisson, electrostatics, potential, charge density]
   applies_to: ["em:statics", "vector:lap"]
 
@@ -552,7 +554,7 @@
     rhs: "0"
     fields: {phi: scalar}
     units: {phi: "kg*m**2/(A*s**3)"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 3, Laplace's equation"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§3.1.1 (Laplace's equation: introduction)"}
   keywords: [laplace, electrostatics, potential, harmonic]
   applies_to: ["em:statics", "vector:lap"]
 
@@ -565,7 +567,7 @@
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\cdot(\mathbf{D}_2 - \mathbf{D}_1) = \sigma_f'
   validity: "At an interface with free surface charge density sigma_f; n points from medium 1 to medium 2."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, boundary conditions"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, surface charge, displacement]
   notes: "Recorded as stated; Minerva evaluates jumps of explicit fields across a plane, it does not derive interface conditions (a pillbox argument needs the integral theorems)."
 
@@ -577,7 +579,7 @@
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\times(\mathbf{E}_2 - \mathbf{E}_1) = \mathbf{0}'
   validity: "At any interface with fields that are not time-varying without bound."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, boundary conditions"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, tangential, electric field]
   notes: "Recorded as stated."
 
@@ -589,7 +591,7 @@
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\cdot(\mathbf{B}_2 - \mathbf{B}_1) = 0'
   validity: "At any interface."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, boundary conditions"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, normal, magnetic field]
   notes: "Recorded as stated."
 
@@ -601,7 +603,7 @@
   verification: stated
   statement_latex: '\hat{\mathbf{n}}\times(\mathbf{H}_2 - \mathbf{H}_1) = \mathbf{K}_f'
   validity: "At an interface with free surface current density K_f."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 7, boundary conditions"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, surface current, magnetising field]
   notes: "Recorded as stated."
 
@@ -620,7 +622,7 @@
     constants: [q, epsilon_0]
     assumptions: {epsilon_0: [positive]}
     target: '\frac{q}{\epsilon_0}\delta^{(3)}(\mathbf r)'
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "chapter 2, divergence of E and the delta function"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (3-D delta function), §2.2.1 (divergence of E)"}
   keywords: [gauss law, point charge, coulomb field, charge density, dirac delta, electrostatics, divergence of E]
   applies_to: ["em:statics", "vector:div", "distribution:point_source"]
   notes: "Derived from the Coulomb field, not adopted as a premise: the engine checks that the divergence of the field of a point charge is rho/epsilon_0 with rho = q delta^(3)."
@@ -644,6 +646,7 @@
     - {name: B, meaning: magnetic flux density of the uniform field, unit: "kg/(A*s**2)"}
     - {name: L, meaning: length of the rod, unit: m}
     - {name: v, meaning: speed of the rod, unit: "m/s"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
   keywords: [motional emf, electromotive force, induction, moving conductor, rod, magnetic field, lorentz force]
   notes: "Minerva checks the units only. For a rod rotating about one end see em.induction.rotating_rod_emf."
 
@@ -669,5 +672,6 @@
     - {name: omega, meaning: angular velocity of the rotating rod, unit: "1/s"}
     - {name: L, meaning: length of the rod, unit: m}
     - {name: r, meaning: distance of a segment from the pivot, unit: m}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
   keywords: [motional emf, rotating rod, rotating about one end, pivot, angular velocity, uniform magnetic field, faraday disc, homopolar generator, induction, electromotive force]
   notes: "Minerva checks the integral (the factor 1/2) by quadrature at sampled B, omega and L; that the emf is the line integral of (v × B) · dl is the premise, not checked. Units as in em.induction.motional_emf_rod with v = omega L / 2, the speed of the midpoint."

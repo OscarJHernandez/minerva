@@ -14,6 +14,7 @@
     upper: "theta"
     result: "4*a*sin(theta/2)"
     params: {a: {min: 0.5, max: 3.0}, theta: {min: 0.2, max: 3.0}}
+  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§2.2 (the brachistochrone example)"}
   keywords: [cycloid, cycloid arc length, cycloid parametrisation, brachistochrone curve, tautochrone curve, isochrone, rolling circle, arc length, intrinsic equation]
   notes: "The check integrates the speed of the parametrisation as written and compares it with 4a sin(theta/2) at sampled a and theta (numerical evidence, not a proof). The relation s^2 = 8 a y follows by squaring and using y = 2a sin^2(theta/2); that last step is algebra, not part of the numeric check."
 - id: mech.descent_time_functional
@@ -32,6 +33,7 @@
     upper: "X"
     result: "sqrt(2*X*(1 + m**2)/(g*m))"
     params: {m: {min: 0.3, max: 2.0}, g: {min: 1.0, max: 10.0}, X: {min: 0.5, max: 3.0}}
+  reference: {source: "Goldstein, Poole and Safko, Classical Mechanics, 3rd ed. (Addison-Wesley, 2002)", locator: "§2.2 (the brachistochrone example)"}
   keywords: [brachistochrone, descent time, time of descent, bead on a wire, curve of quickest descent, functional, energy conservation, speed from height, variational]
   notes: "The speed from energy conservation is v = sqrt(2 g y) and ds = sqrt(1 + y'^2) dx. The check is the straight-line instance only (the incline, whose time is sqrt(2 L / a) with a = g sin(alpha)); the functional for a general curve is the definition, not something this entry proves."
 - id: method.mech.beltrami_identity
@@ -43,6 +45,7 @@
   applies_to: ["variation"]
   validity: "Integrand L(y, y') with no explicit dependence on the independent variable x, y of class C^2 along a stationary path (Euler-Lagrange equation holds)."
   statement_latex: 'y^{\prime}\frac{\partial L}{\partial y^{\prime}}-L=\text{const}'
+  reference: {source: "Gelfand and Fomin, Calculus of Variations (Prentice-Hall, 1963)", locator: "Chapter 1 (elements of the theory)"}
   keywords: [beltrami identity, beltrami, first integral, energy integral, no explicit dependence, conserved quantity, euler lagrange, brachistochrone, hamiltonian, variational]
   notes: "Follows from d/dx (y' L_{y'} - L) = y' (d/dx L_{y'} - L_y) = 0 on solutions of the Euler-Lagrange equation. Recorded as a method, not machine-checked here; Minerva's variation tool reports first integrals with its own numerical check."
 - id: special.elliptic_k_definition
@@ -64,6 +67,7 @@
   verification: stated
   validity: "Point-mass simple pendulum, no damping, amplitude theta_0 with 0 < theta_0 < pi; K is the complete elliptic integral of the first kind with modulus k = sin(theta_0 / 2)."
   statement_latex: 'T=4\sqrt{\frac{L}{g}}\,K\!\left(\sin\frac{\theta_{0}}{2}\right)=2\pi\sqrt{\frac{L}{g}}\left(1+\frac{\theta_{0}^{2}}{16}+\cdots\right)'
+  reference: {source: "DLMF", locator: "§22.19(i)", url: "https://dlmf.nist.gov/22.19"}
   keywords: [pendulum, pendulum period, exact period, finite amplitude, large amplitude, elliptic integral, complete elliptic integral, anharmonic, isochronism, K(k)]
   notes: "Follows from energy conservation and the substitution sin(theta/2) = sin(theta_0/2) sin(phi). Recorded as a derived result, not machine-checked here (no elliptic function in the engine). The small-angle limit is mech.pendulum_period; the period depends on amplitude, so the pendulum is not isochronous."
 - id: int.abel_kernel
@@ -75,6 +79,7 @@
   validity: "h > 0."
   statement_latex: '\int_0^{h}\frac{dy}{\sqrt{y}\,\sqrt{h-y}}=\pi'
   check: {kind: integral, integrand: "1/(sqrt(y)*sqrt(h - y))", variable: y, lower: "0", upper: "h", result: "pi", params: {h: {min: 0.5, max: 4.0}}}
+  reference: {source: "DLMF", locator: "§5.12", url: "https://dlmf.nist.gov/5.12"}
   keywords: [abel, abel kernel, beta function, inversion, integrable singularity, B(1/2, 1/2), arcsine, order one-half endpoint singularity]
   notes: "Both ends are integrable singularities of order one half; the value is B(1/2, 1/2) = pi, independent of h."
 - id: method.integral.abel_equation

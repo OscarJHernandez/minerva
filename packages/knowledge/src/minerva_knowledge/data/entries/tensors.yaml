@@ -23,6 +23,7 @@
     input: "R(a,b,c,d) + R(b,a,c,d)"
     tensors: {R: {rank: 4, symmetry: riemann}}
     expected: "0"
+  reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, antisymmetry, tensor]
 - id: tensor.riemann_pair_exchange
   title: Riemann tensor pair exchange symmetry
@@ -36,6 +37,7 @@
     input: "R(a,b,c,d) - R(c,d,a,b)"
     tensors: {R: {rank: 4, symmetry: riemann}}
     expected: "0"
+  reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, pair exchange, tensor]
 - id: tensor.riemann_trace_first_pair
   title: Trace over the first pair of Riemann indices vanishes
@@ -49,6 +51,7 @@
     input: "R(a,-a,b,c)"
     tensors: {R: {rank: 4, symmetry: riemann}}
     expected: "0"
+  reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, trace, contraction, tensor]
 - id: tensor.first_bianchi
   title: First Bianchi identity
@@ -59,5 +62,5 @@
   statement_latex: 'R_{a[bcd]} = 0 \;\Longleftrightarrow\; R_{abcd} + R_{acdb} + R_{adbc} = 0'
   validity: "Torsion-free connection."
   notes: "Multi-term identity: recorded from the literature but not applied or machine-checked by Minerva's current tensor backend."
-  reference: {source: "Standard differential geometry texts", locator: "Riemann curvature tensor"}
+  reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [bianchi, riemann, cyclic identity, curvature]

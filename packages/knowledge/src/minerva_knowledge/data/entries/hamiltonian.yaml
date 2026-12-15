@@ -29,7 +29,7 @@
   verification: stated
   statement_latex: '\{F, G\} = \sum_i \left(\frac{\partial F}{\partial q_i}\frac{\partial G}{\partial p_i} - \frac{\partial F}{\partial p_i}\frac{\partial G}{\partial q_i}\right), \qquad \frac{dF}{dt} = \{F, H\} + \frac{\partial F}{\partial t}'
   validity: "Convention with {q, p} = 1; some texts use the opposite sign. A quantity F with no explicit time dependence is conserved when {F, H} = 0."
-  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.4"}
+  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.5"}
   keywords: [poisson bracket, conserved quantity, time evolution, bracket with the hamiltonian, constant of motion]
 - id: mech.poisson.fundamental
   title: Fundamental Poisson brackets
@@ -39,7 +39,7 @@
   verification: stated
   statement_latex: '\{q_i, q_j\} = 0, \qquad \{p_i, p_j\} = 0, \qquad \{q_i, p_j\} = \delta_{ij}'
   validity: "Canonical coordinates, convention {q, p} = 1."
-  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.4"}
+  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.5"}
   keywords: [fundamental poisson brackets, canonical brackets, q p bracket, delta ij, canonical coordinates]
 - id: mech.canonical.condition
   title: Condition for a canonical transformation
@@ -49,7 +49,7 @@
   verification: stated
   statement_latex: '\{Q_i, Q_j\} = 0, \quad \{P_i, P_j\} = 0, \quad \{Q_i, P_j\} = \delta_{ij}, \qquad\text{equivalently}\quad M^{T} J M = J, \quad J = \begin{pmatrix} 0 & I \\ -I & 0 \end{pmatrix}'
   validity: "Restricted transformation (Q, P)(q, p) with M its Jacobian; a map that scales the symplectic form by a constant c is canonical only up to a rescaling of the Hamiltonian."
-  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.4"}
+  reference: {source: "Goldstein, Classical Mechanics, 3rd ed.", locator: "§9.4 (symplectic approach) and §9.5 (Poisson bracket conditions)"}
   keywords: [canonical transformation, symplectic condition, symplectic matrix, new coordinates, Q P, is this map canonical]
 - id: mech.canonical.generating
   title: Generating functions F1 and F2 of a canonical transformation
