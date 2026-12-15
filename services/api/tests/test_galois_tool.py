@@ -82,3 +82,21 @@ def test_refusals_are_reasoned(ctx: ToolContext) -> None:
     assert out.status in {"parse_error", "unsupported"}
     out = execute("galois_group", {"latex": "x^3-1"}, ctx)
     assert out.status == "unsupported" and out.card.data["factors"]
+
+
+def test_the_model_reads_each_elements_action_and_the_stabilisers(ctx: ToolContext) -> None:
+    out = execute("galois_group", {"latex": "x^4-2"}, ctx)
+    assert out.status == "ok", out.for_model
+    text = out.for_model
+    assert "- (1 3 2 4) (order 4, odd): r_1 -> r_3, r_2 -> r_4, r_3 -> r_2, r_4 -> r_1" in text
+    assert "elements fixing r_1 (its stabiliser, order 2 = 8/4): e, (3 4)" in text
+    assert "3 x two 2-cycles (order 2, even" in text and "(4 even, 4 odd)" in text
+    # conjugate tests are told apart, and a transformed test says what it tested
+    assert "D4 = <(1 3 2 4), (1 2)>" in text and "tested after $y \\mapsto" in text
+
+
+def test_the_rule_forbids_composing_permutations_by_hand() -> None:
+    from minerva_api.agent.prompts import GROUP_RULES
+
+    rule = " ".join(GROUP_RULES["algebraic"])
+    assert "Never compose permutations" in rule and "stabiliser" in rule

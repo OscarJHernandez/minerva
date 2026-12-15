@@ -68,6 +68,8 @@ TSCHIRNHAUS: tuple[tuple[int, ...] | None, ...] = (
     (2, -3, 5),
 )
 
+MAX_LISTED = 24  # list every element of a subgroup up to this order
+
 Perm = tuple[int, ...]  # 0-based images: sigma[i] is the index r_i is sent to
 
 
@@ -93,6 +95,25 @@ class Subgroup(BaseModel):
     name_latex: str
     order: int
     generators: list[str] = Field(default_factory=list)  # cycle notation on the root numbers
+    elements: list[str] = Field(default_factory=list)  # every element, when the order is at most 24
+    inside_alternating: bool = False  # every element is an even permutation
+
+
+class CycleType(BaseModel):
+    """How many elements of the group have one cycle shape (counted by the tool, never by the model)."""
+
+    shape: str  # "identity", "2-cycle", "two 2-cycles", "3-cycle and 2-cycle", ...
+    count: int
+    order: int
+    even: bool
+    examples: list[str] = Field(default_factory=list)  # up to 4 elements of this shape
+
+
+class Stabilizer(BaseModel):
+    """The elements of the group that send one root to itself."""
+
+    root: str  # "r_1"
+    subgroup: Subgroup
 
 
 class Containment(BaseModel):
@@ -108,6 +129,9 @@ class Containment(BaseModel):
     value: str = ""  # theta_H at the numbered roots (30 digits)
     exact_value_latex: str | None = None  # the rational value when G is inside H
     tschirnhaus: str | None = None  # the transformation used to make the resolvent squarefree
+    tested_value: str | None = (
+        None  # with a transformation: the invariant at the transformed roots, the value actually tested
+    )
     contains_group: bool = False
 
 
@@ -183,6 +207,10 @@ class GaloisReport(BaseModel):
     generators: list[Element] = Field(default_factory=list)
     elements: list[Element] = Field(default_factory=list)
     stabilizer_of_r1: Subgroup | None = None
+    stabilizers: list[Stabilizer] = Field(default_factory=list)  # one per root
+    cycle_types: list[CycleType] = Field(default_factory=list)
+    even_elements: int | None = None
+    odd_elements: int | None = None
     complex_conjugation: Element | None = (
         None  # None when every root is real (it is then the identity)
     )
@@ -603,12 +631,57 @@ def _subgroup(elements: Iterable[Perm], n: int, name: str | None = None) -> Subg
     elems = frozenset(elements)
     latex = _group_name(elems, n, name)
     gens = _generators(elems, n)
+    ordered = sorted(elems, key=lambda a: (_order(a), cycle_text(a)))
     return Subgroup(
         name=_plain(latex),
         name_latex=latex,
         order=len(elems),
         generators=[cycle_text(g) for g in gens],
+        elements=[cycle_text(a) for a in ordered] if len(elems) <= MAX_LISTED else [],
+        inside_alternating=all(_even(a) for a in elems),
     )
+
+
+_COUNT_WORDS = {2: "two", 3: "three", 4: "four"}
+
+
+def cycle_shape(a: Perm) -> str:
+    """The cycle type in words: "identity", "3-cycle", "two 2-cycles", "3-cycle and 2-cycle"."""
+    seen: set[int] = set()
+    lengths: list[int] = []
+    for i in range(len(a)):
+        if i in seen:
+            continue
+        j, k = i, 0
+        while j not in seen:
+            seen.add(j)
+            j = a[j]
+            k += 1
+        if k > 1:
+            lengths.append(k)
+    if not lengths:
+        return "identity"
+    parts = []
+    for k in sorted(set(lengths), reverse=True):
+        c = lengths.count(k)
+        parts.append(f"{k}-cycle" if c == 1 else f"{_COUNT_WORDS.get(c, str(c))} {k}-cycles")
+    return " and ".join(parts)
+
+
+def _cycle_types(group: frozenset[Perm]) -> list[CycleType]:
+    shapes: dict[str, list[Perm]] = {}
+    for a in sorted(group, key=lambda a: (_order(a), cycle_text(a))):
+        shapes.setdefault(cycle_shape(a), []).append(a)
+    return [
+        CycleType(
+            shape=shape,
+            count=len(members),
+            order=_order(members[0]),
+            even=_even(members[0]),
+            examples=[cycle_text(a) for a in members[:4]],
+        )
+        for shape, members in shapes.items()
+    ]
 
 
 def _elements_of(pg: PermutationGroup, n: int) -> frozenset[Perm]:
@@ -633,6 +706,13 @@ def _structure(report: GaloisReport, group: frozenset[Perm], name: str, n: int) 
         gens = _generators(group, n)
         report.generators = [_element(g) for g in gens]
     report.stabilizer_of_r1 = _subgroup((a for a in group if a[0] == 0), n)
+    report.stabilizers = [
+        Stabilizer(root=f"r_{i + 1}", subgroup=_subgroup((a for a in group if a[i] == i), n))
+        for i in range(n)
+    ]
+    report.cycle_types = _cycle_types(group)
+    report.even_elements = sum(1 for a in group if _even(a))
+    report.odd_elements = len(group) - report.even_elements
     identity = frozenset({tuple(range(n))})
     if pg.is_solvable:
         chain = [_elements_of(s, n) for s in pg.composition_series()]
@@ -974,6 +1054,9 @@ def _test(
             else None
         )
         row.contains_group = bool(is_root)
+        if t is not None:
+            with mpmath.workdps(dps):
+                row.tested_value = _fmt(value)
         # the invariant at the untransformed roots: an algebraic integer, so an integer when G is inside H
         with mpmath.workdps(dps):
             plain = _value(orbit, num.roots(dps))
@@ -1049,7 +1132,13 @@ def _check_permutation(
         if n >= 2:
             out.discriminant_root_before = _fmt(_delta(roots))
             out.discriminant_root_after = _fmt(_delta(moved))
-    if out.in_group:
+    if len(group) == math.factorial(n):
+        out.message = (
+            f"The Galois group is the full symmetric group S_{n}, so every permutation of the roots is in it, this "
+            "one included. The only rational relations among the roots are the symmetric ones (the coefficients), "
+            "and every permutation keeps those."
+        )
+    elif out.in_group:
         out.message = (
             "This permutation is in the Galois group: it keeps every rational relation among the roots, including "
             "the group's own invariant (same value before and after)."

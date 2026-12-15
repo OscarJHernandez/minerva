@@ -630,7 +630,11 @@ Galois groups. The Galois group of a polynomial over Q (degree at most 5), wheth
    alone. Refer to the roots by the card's numbers r_1, r_2, ... and explain WHY using the card: the invariant
    relation the group keeps, the sign of the square root of the discriminant, the resolvents tested. When the
    user asks about one permutation ("what does swapping r_1 and r_2 do", "is (1 2 3) in the group"), call it
-   again with `permutation` in cycle notation. Word the result as numerical evidence, never proved.\
+   again with `permutation` in cycle notation. Never compose permutations, count elements, decide parity, find
+   a stabiliser or say one group lies inside another yourself: read each element's action on the roots, the
+   cycle-shape counts, the stabilisers and the tested subgroups from the card, and if the card does not show it,
+   say so. For the theory behind it (solvable groups, resolvents, the fundamental theorem) search the handbook
+   and cite the entry. Word the result as numerical evidence, never proved.\
 """,
     ),
     "limit": (

@@ -101,8 +101,70 @@
     "name": "C2",
     "name_latex": "C_2",
     "order": 2,
-    "generators": ["(2 3)"]
+    "generators": ["(2 3)"],
+    "elements": ["e", "(2 3)"],
+    "inside_alternating": false
   },
+  "stabilizers": [
+    {
+      "root": "r_1",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(2 3)"],
+        "elements": ["e", "(2 3)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_2",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 3)"],
+        "elements": ["e", "(1 3)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_3",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 2)"],
+        "elements": ["e", "(1 2)"],
+        "inside_alternating": false
+      }
+    }
+  ],
+  "cycle_types": [
+    {
+      "shape": "identity",
+      "count": 1,
+      "order": 1,
+      "even": true,
+      "examples": ["e"]
+    },
+    {
+      "shape": "2-cycle",
+      "count": 3,
+      "order": 2,
+      "even": false,
+      "examples": ["(1 2)", "(1 3)", "(2 3)"]
+    },
+    {
+      "shape": "3-cycle",
+      "count": 2,
+      "order": 3,
+      "even": true,
+      "examples": ["(1 2 3)", "(1 3 2)"]
+    }
+  ],
+  "even_elements": 3,
+  "odd_elements": 3,
   "complex_conjugation": {
     "cycles": "(2 3)",
     "cycles_latex": "(r_{2}\\,r_{3})",
@@ -115,19 +177,25 @@
       "name": "S3",
       "name_latex": "S_3",
       "order": 6,
-      "generators": ["(1 2 3)", "(1 2)"]
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
     },
     {
       "name": "C3",
       "name_latex": "C_3",
       "order": 3,
-      "generators": ["(1 2 3)"]
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
     },
     {
       "name": "1",
       "name_latex": "1",
       "order": 1,
-      "generators": []
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
     }
   ],
   "composition_factors": ["C_2", "C_3"],
@@ -136,19 +204,25 @@
       "name": "S3",
       "name_latex": "S_3",
       "order": 6,
-      "generators": ["(1 2 3)", "(1 2)"]
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
     },
     {
       "name": "C3",
       "name_latex": "C_3",
       "order": 3,
-      "generators": ["(1 2 3)"]
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
     },
     {
       "name": "1",
       "name_latex": "1",
       "order": 1,
-      "generators": []
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
     }
   ],
   "containments": [
@@ -157,7 +231,9 @@
         "name": "S3",
         "name_latex": "S_3",
         "order": 6,
-        "generators": ["(1 2 3)", "(1 2)"]
+        "generators": ["(1 2 3)", "(1 2)"],
+        "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": false
       },
       "invariant_latex": "r_{1} + r_{2} + r_{3}",
       "invariant_terms": 3,
@@ -166,6 +242,7 @@
       "value": "0.0",
       "exact_value_latex": "0",
       "tschirnhaus": null,
+      "tested_value": null,
       "contains_group": true
     },
     {
@@ -173,7 +250,9 @@
         "name": "A3",
         "name_latex": "A_3",
         "order": 3,
-        "generators": ["(1 2 3)"]
+        "generators": ["(1 2 3)"],
+        "elements": ["e", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": true
       },
       "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2}",
       "invariant_terms": 3,
@@ -182,6 +261,7 @@
       "value": "1.5 - 5.80947501931112532776889809967 i",
       "exact_value_latex": null,
       "tschirnhaus": null,
+      "tested_value": null,
       "contains_group": false
     }
   ],
@@ -190,7 +270,9 @@
       "name": "S3",
       "name_latex": "S_3",
       "order": 6,
-      "generators": ["(1 2 3)", "(1 2)"]
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
     },
     "invariant_latex": "r_{1} + r_{2} + r_{3}",
     "invariant_terms": 3,
@@ -199,6 +281,7 @@
     "value": "0.0",
     "exact_value_latex": "0",
     "tschirnhaus": null,
+    "tested_value": null,
     "contains_group": true
   },
   "permutation_check": {
@@ -211,7 +294,7 @@
     "value_after": "0.0",
     "discriminant_root_before": "11.6189500386222506555377961993 i",
     "discriminant_root_after": "-11.6189500386222506555377961993 i",
-    "message": "This permutation is in the Galois group: it keeps every rational relation among the roots, including the group's own invariant (same value before and after)."
+    "message": "The Galois group is the full symmetric group S_3, so every permutation of the roots is in it, this one included. The only rational relations among the roots are the symmetric ones (the coefficients), and every permutation keeps those."
   },
   "check": {
     "precisions": [60, 120],
@@ -228,5 +311,5 @@
   "notes": [],
   "features": ["galois", "galois:degree:3", "galois:group:S3"],
   "message": "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof.",
-  "duration_ms": 1207
+  "duration_ms": 0
 }

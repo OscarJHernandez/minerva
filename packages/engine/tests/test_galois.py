@@ -144,3 +144,69 @@ def test_wrong_twin_damaged_resolvent(monkeypatch: pytest.MonkeyPatch) -> None:
     for latex in ("x^3-3x+1", "x^4-2", "x^5-2"):
         r = galois_group_of(latex, None, None, LIMITS)
         assert r.status is not Status.OK, latex
+
+
+# The QA of 2026-12-15 found the model composing permutations itself and getting them wrong. These pin the facts the
+# tool now states so it never has to: what fixes a root, how many elements of each shape, which parity.
+
+
+def test_d4_stabilisers_and_cycle_shapes() -> None:
+    r = galois_group_of("x^4-2", None, None, LIMITS)
+    assert r.group_name == "D4"
+    stab = {s.root: s.subgroup for s in r.stabilizers}
+    # r_1, r_2 = -+2^(1/4); r_3, r_4 = +-i 2^(1/4): fixing r_1 leaves only swapping the non-real pair
+    assert stab["r_1"].order == 2 and stab["r_1"].elements == ["e", "(3 4)"]
+    assert stab["r_3"].elements == ["e", "(1 2)"]
+    shapes = {c.shape: (c.count, c.even) for c in r.cycle_types}
+    assert shapes == {
+        "identity": (1, True),
+        "2-cycle": (2, False),
+        "two 2-cycles": (3, True),  # three, not four
+        "4-cycle": (2, False),
+    }
+    assert (r.even_elements, r.odd_elements) == (4, 4)
+    m = {e.cycles: e.mapping for e in r.elements}
+    assert m["(1 3 2 4)"] == [3, 4, 2, 1]  # r_2 -> r_4, r_4 -> r_1
+
+
+def test_f20_has_odd_elements_and_is_not_inside_a5() -> None:
+    r = galois_group_of("x^5-2", None, None, LIMITS)
+    assert r.group_name == "F20"
+    shapes = {c.shape: (c.count, c.even) for c in r.cycle_types}
+    assert shapes["4-cycle"] == (10, False)
+    assert r.odd_elements == 10
+    f20 = [c for c in r.containments if c.subgroup.name == "F20"]
+    assert f20 and all(not c.subgroup.inside_alternating for c in f20)
+    a5 = galois_group_of("x^5+20x+16", None, None, LIMITS)
+    assert a5.group_name == "A5" and a5.odd_elements == 0
+    assert [c.subgroup.inside_alternating for c in a5.containments if c.subgroup.name == "A5"] == [
+        True
+    ]
+
+
+def test_a_transformed_test_reports_the_value_it_tested() -> None:
+    r = galois_group_of("x^4-2", None, None, LIMITS)
+    rows = [c for c in r.containments if c.tschirnhaus]
+    assert rows and all(c.tested_value for c in rows)
+    assert all(c.tested_value is None for c in r.containments if not c.tschirnhaus)
+
+
+def test_symmetric_group_permutation_message_names_no_invariant() -> None:
+    r = galois_group_of("x^5-x-1", None, "(1 2)", LIMITS)
+    assert r.permutation_check is not None and r.permutation_check.in_group
+    assert "full symmetric group" in r.permutation_check.message
+    assert "invariant" not in r.permutation_check.message
+
+
+@pytest.mark.parametrize(
+    ("a", "shape"),
+    [
+        ((0, 1, 2), "identity"),
+        ((1, 0, 2), "2-cycle"),
+        ((1, 0, 3, 2), "two 2-cycles"),
+        ((1, 2, 0, 4, 3), "3-cycle and 2-cycle"),
+        ((1, 2, 3, 4, 0), "5-cycle"),
+    ],
+)
+def test_cycle_shape_words(a: tuple[int, ...], shape: str) -> None:
+    assert galois.cycle_shape(a) == shape

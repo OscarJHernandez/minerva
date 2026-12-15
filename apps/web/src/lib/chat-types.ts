@@ -640,6 +640,18 @@ export interface GaloisSubgroup {
   name_latex: string;
   order: number;
   generators: string[];
+  /** Every element when the order is at most 24 (older cards: absent). */
+  elements?: string[];
+  inside_alternating?: boolean;
+}
+
+/** How many elements of the group have one cycle shape. */
+export interface GaloisCycleType {
+  shape: string;
+  count: number;
+  order: number;
+  even: boolean;
+  examples: string[];
 }
 
 /** One test "is the group inside H?": H's invariant, its resolvent and the invariant's value at the roots. */
@@ -652,6 +664,8 @@ export interface GaloisContainment {
   value: string;
   exact_value_latex: string | null;
   tschirnhaus: string | null;
+  /** With a transformation: the invariant at the transformed roots, the value actually tested. */
+  tested_value?: string | null;
   contains_group: boolean;
 }
 
@@ -717,6 +731,10 @@ export interface GaloisReport {
   generators: GaloisElement[];
   elements: GaloisElement[];
   stabilizer_of_r1: GaloisSubgroup | null;
+  stabilizers?: { root: string; subgroup: GaloisSubgroup }[];
+  cycle_types?: GaloisCycleType[];
+  even_elements?: number | null;
+  odd_elements?: number | null;
   complex_conjugation: GaloisElement | null;
   composition_series: GaloisSubgroup[];
   composition_factors: string[];
