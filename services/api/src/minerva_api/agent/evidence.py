@@ -27,6 +27,17 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "hypothesis_test": "numeric",  # finite statistic and independent reference under explicit premises
     "random_variable_transform": "numeric",  # candidate density compared with quadrature of the input density
+    "optimisation": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "information_theory": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "bayesian_computation": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "time_series": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "causal_inference": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "ranking": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "classifier": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "tree_ensemble": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "neural_network": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "transformer": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
+    "linear_algebra": "symbolic_zero",  # exact reconstruction (a symbolic zero) plus an independent mpmath route
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
     "green_function": "numeric",  # quadrature of u = int G f ds against L u = f, jump and symmetry checks

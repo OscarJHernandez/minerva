@@ -589,6 +589,20 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   missing is never "same" (exit status 3, not 0). A new kind of stored context the route reads must go into `turn_context`, into the
   report (`reportData`) and into `replay_trace.missing_context`.
 
+Machine-learning mathematics (`packages/engine/src/minerva_engine/mlmath/`, chat adapters in `agent/ml_tools.py`):
+eleven tools, `linear_algebra`, `optimisation`, `information_theory`, `bayesian_computation`, `time_series`,
+`causal_inference`, `ranking`, `classifier`, `tree_ensemble`, `neural_network` and `transformer`, in the tool groups
+`ml`, `bayes_time`, `causal`, `ranking`, `ml_models` and `transformer`, all drawn on the generic field-tool card.
+Each works on the user's explicit numbers (read exactly, never a binary float) and one `action`. Every convention
+(learning rate, prior, damping, gain, cutoff, kernel, number of steps, seed, causal graph, ...) is the user's: a missing
+one is a refusal naming it, never a default. The main route is exact arithmetic or a hand-written iteration, and a
+result is shown only if a check that shares no code with it agrees (mpmath at 60 digits, brute-force enumeration, a
+second algorithm, central differences of the original objective); numerical agreement is worded "checked
+numerically". Identification in `causal_inference` holds given the graph the user states, which is a premise and is
+never checked. Their handbook chapters are `math.<name>` for linear_algebra, optimisation, information_theory,
+bayesian_computation, time_series, causal_inference, ranking, classification, trees_ensembles, neural_networks
+and transformers (entries `ml_*.yaml`, level `stated` unless a checker covers them).
+
 The researcher tools `field_quantization`, `free_field_kernel`, `gaussian_functional` and
 `stochastic_process` use the sandboxed engine through the compute API and the chat loop.
 Keep conventions, source normalization, row conditions and checks on the returned card.

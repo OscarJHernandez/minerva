@@ -1,0 +1,366 @@
+# Causal inference: definitions, identification results and estimators, stated from the literature and
+# cited by locator only. Every entry is `stated` (recorded, never applied): the identifying assumptions
+# (ignorability, positivity, consistency, exclusion restriction, monotonicity, parallel trends) are
+# premises a user adopts, never facts Minerva checks. The `causal_inference` tool computes the finite
+# instances of these statements on a user's graph or table with its own independent checks.
+# Written from scratch; no source text is reproduced.
+- id: causal.sutva_consistency
+  title: Consistency and no interference (SUTVA)
+  kind: theorem
+  chapter: math.causal_inference
+  section: potential_outcomes
+  verification: stated
+  statement_latex: 'Y_i = Y_i(T_i) = T_i\,Y_i(1) + (1-T_i)\,Y_i(0),\qquad Y_i(\mathbf{t}) = Y_i(t_i)\ \text{for every assignment vector } \mathbf{t}\ \text{with } i\text{-th entry } t_i'
+  validity: "Binary treatment T_i in {0, 1} for unit i. Consistency: the outcome observed under the treatment a unit actually received is its potential outcome under that treatment. No interference: unit i's potential outcome does not depend on the treatments of the other units. Both are premises about the study, not facts a table can confirm."
+  reference:
+    source: "G. W. Imbens and D. B. Rubin, Causal Inference for Statistics, Social, and Biomedical Sciences, Cambridge University Press, 2015"
+    locator: "Ch. 1, Sec. 1.6 (SUTVA)"
+  keywords: [SUTVA, stable unit treatment value assumption, consistency, no interference, potential outcomes, observed outcome, switching equation]
+  tags: [causal inference, potential outcomes, assumption]
+  notes: "Y_i(1) and Y_i(0) are the outcomes unit i would show if treated or untreated. Only one of them is observed for each unit, which is the fundamental problem of causal inference. Consistency links the observed outcome Y_i to the potential outcomes. No interference says the label of unit j's treatment does not change unit i's outcome; spillovers, vaccination in a community and market equilibrium effects violate it. Together they let the table of potential outcomes be written with two columns per unit."
+- id: causal.ignorability
+  title: Ignorability (unconfoundedness, exchangeability)
+  kind: theorem
+  chapter: math.causal_inference
+  section: potential_outcomes
+  verification: stated
+  statement_latex: '\bigl(Y(0),\,Y(1)\bigr)\ \perp\!\!\!\perp\ T \mid X'
+  validity: "Treatment T and covariates X measured before treatment; conditional on X the assignment is independent of both potential outcomes. Unconditional ignorability is the same statement with X empty (a randomised experiment). It cannot be tested from the observed data: it is a premise."
+  reference:
+    source: "M. A. Hernan and J. M. Robins, Causal Inference: What If, Chapman & Hall/CRC, 2020"
+    locator: "Ch. 3, Sec. 3.2 (conditional exchangeability)"
+  keywords: [ignorability, unconfoundedness, exchangeability, no unmeasured confounding, conditional exchangeability, selection on observables, randomisation]
+  tags: [causal inference, assumption, identification]
+  notes: "Within each stratum of X the treated and the untreated are exchangeable: swapping their treatment labels would not change the distribution of their potential outcomes. Then E[Y(t) | X] = E[Y | T = t, X] when positivity also holds, which is what the adjustment formula uses. Imbens and Rubin call the same condition unconfoundedness. A weaker mean version, E[Y(t) | T, X] = E[Y(t) | X], suffices for averages."
+- id: causal.positivity
+  title: Positivity (overlap)
+  kind: theorem
+  chapter: math.causal_inference
+  section: potential_outcomes
+  verification: stated
+  statement_latex: '0 < P(T=1\mid X=x) < 1\quad\text{for every } x \text{ with } P(X=x)>0'
+  validity: "Covariates X discrete (for continuous X read the statement almost surely). Every stratum that occurs has both treated and untreated units. Violations are structural (a stratum can never be treated) or random (a stratum happens to have no treated unit in a finite sample)."
+  reference:
+    source: "M. A. Hernan and J. M. Robins, Causal Inference: What If, Chapman & Hall/CRC, 2020"
+    locator: "Ch. 3, Sec. 3.3 (positivity)"
+  keywords: [positivity, overlap, common support, experimental treatment assumption, propensity bounded away from 0 and 1, structural zero]
+  tags: [causal inference, assumption, identification]
+  notes: "Without positivity P(Y | T = t, X = x) is undefined in a stratum with no unit at T = t, so the adjustment formula and inverse-probability weights (which divide by the propensity) cannot be formed. Near violations make weights huge and estimates unstable even when the identity still holds."
+- id: causal.ate_att_atc
+  title: Average treatment effect and its versions on the treated and the untreated
+  kind: identity
+  chapter: math.causal_inference
+  section: potential_outcomes
+  verification: stated
+  statement_latex: '\mathrm{ATE}=E[Y(1)-Y(0)],\quad \mathrm{ATT}=E[Y(1)-Y(0)\mid T=1],\quad \mathrm{ATC}=E[Y(1)-Y(0)\mid T=0],\quad \mathrm{ATE}=\pi\,\mathrm{ATT}+(1-\pi)\,\mathrm{ATC},\ \ \pi=P(T=1)'
+  validity: "Potential outcomes with a finite mean, binary treatment, 0 < pi < 1. These are population (or finite-population) quantities, not estimators."
+  reference:
+    source: "G. W. Imbens and D. B. Rubin, Causal Inference for Statistics, Social, and Biomedical Sciences, Cambridge University Press, 2015"
+    locator: "Ch. 1 and Ch. 12 (average treatment effects, effects on subpopulations)"
+  keywords: [average treatment effect, ATE, ATT, ATC, effect on the treated, effect on the controls, estimand, population average]
+  tags: [causal inference, estimand, potential outcomes]
+  notes: "The ATE averages the individual effect Y(1) - Y(0) over everyone, the ATT over those who were treated and the ATC over those who were not. They coincide when the effect does not vary with treatment status, for example under a constant effect or a randomised experiment, and in general differ. The last identity is the law of total expectation over T."
+- id: causal.selection_bias_decomposition
+  title: Naive difference = effect on the treated + selection bias
+  kind: identity
+  chapter: math.causal_inference
+  section: potential_outcomes
+  verification: stated
+  statement_latex: 'E[Y\mid T=1]-E[Y\mid T=0]=\underbrace{E[Y(1)-Y(0)\mid T=1]}_{\mathrm{ATT}}+\underbrace{E[Y(0)\mid T=1]-E[Y(0)\mid T=0]}_{\text{selection bias}}'
+  validity: "Consistency (Y = Y(T)) and both treatment groups non-empty. An algebraic identity, no ignorability needed. The selection bias term is zero under unconditional ignorability, so a randomised experiment makes the naive difference equal to the ATT (and the ATE)."
+  reference:
+    source: "J. D. Angrist and J.-S. Pischke, Mostly Harmless Econometrics, Princeton University Press, 2009"
+    locator: "Ch. 2, Sec. 2.1 (the selection problem)"
+  keywords: [selection bias, naive difference, difference in means, baseline difference, confounding bias, treated versus untreated comparison]
+  tags: [causal inference, selection bias, identification]
+  notes: "Add and subtract E[Y(0) | T = 1] in the naive difference. The first part is the average effect among those who were treated; the second is how much the treated and the untreated would differ even with no treatment at all. A second form, naive = ATE + baseline bias + (1 - pi)(ATT - ATC), separates the heterogeneity of the effect."
+- id: causal.adjustment_formula
+  title: Adjustment (standardisation) formula
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: 'P\bigl(y\mid do(x)\bigr)=\sum_{z}P(y\mid x,z)\,P(z)'
+  validity: "Discrete Z. Z satisfies the back-door criterion relative to (X, Y) in the causal graph, or equivalently Y(x) is independent of X given Z (ignorability), and positivity P(x, z) > 0 holds for every z with P(z) > 0. The sum is over the values of Z that occur."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 3.3.1 (The back-door criterion)"
+  keywords: [adjustment formula, standardisation, back-door adjustment, g-formula, stratification, P(y | do(x)), covariate adjustment]
+  tags: [causal inference, identification, do-operator]
+  notes: "Condition on the covariates Z, compare treatment values within each stratum, and average the stratum-specific outcome distributions with the marginal weights P(z) of the whole population, not the weights P(z | x) of the treated group. Weighting by P(z | x) would give the ordinary conditional P(y | x). The result is an interventional distribution: what the outcome distribution would be if everyone's treatment were set to x."
+- id: causal.truncated_factorisation
+  title: Truncated factorisation (g-formula for a point intervention)
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: 'P\bigl(v_1,\dots,v_n\mid do(X=x)\bigr)=\prod_{i:\,V_i\neq X}P\bigl(v_i\mid \mathrm{pa}_i\bigr)\Big|_{X=x},\qquad P(v_1,\dots,v_n)=\prod_{i}P(v_i\mid \mathrm{pa}_i)'
+  validity: "A causal Bayesian network: the joint distribution factorises over the DAG into the parents' conditional distributions and each factor is a stable, autonomous mechanism that an intervention on another variable leaves unchanged. The intervention do(X = x) deletes the factor of X and fixes X at x."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Secs. 3.2.2-3.2.3 (interventions; truncated factorization)"
+  keywords: [truncated factorisation, manipulation theorem, g-formula, intervention distribution, causal Bayesian network, do operator, structural model]
+  tags: [causal inference, do-operator, graph]
+  notes: "Marginalising the truncated product over every variable except Y gives P(y | do(x)). It requires the user's causal model; with the observed joint alone the same quantity is not determined, which is why identification asks whether a graph allows it to be written in terms of the joint. When a back-door set Z exists the truncated product reduces to the adjustment formula."
+- id: causal.backdoor_criterion
+  title: Back-door criterion
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: '\text{(i) no node of } Z \text{ is a descendant of } X;\quad \text{(ii) } Z \text{ blocks every path between } X \text{ and } Y \text{ that contains an arrow into } X'
+  validity: "A DAG that is the user's causal graph, a treatment X and an outcome Y. A path is blocked by Z if it contains a non-collider in Z, or a collider such that neither it nor any of its descendants is in Z. Equivalently (ii) says X and Y are d-separated by Z in the graph with the arrows leaving X deleted. If Z satisfies the criterion the adjustment formula holds, given positivity."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 3.3.1 (The back-door criterion)"
+  keywords: [back-door criterion, backdoor, admissible set, sufficient adjustment set, confounder selection, minimal adjustment set, M-bias]
+  tags: [causal inference, graph, identification]
+  notes: "Paths with an arrow into X carry spurious association; paths that leave X along arrows carry the causal effect and must stay open. Condition (i) keeps Z from blocking causal paths or opening paths through descendants of X. Adjusting for every pre-treatment variable is not always valid: conditioning on a collider such as Z in X <- U1 -> Z <- U2 -> Y opens a path that was blocked."
+- id: causal.frontdoor_criterion
+  title: Front-door criterion and adjustment
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: 'P\bigl(y\mid do(x)\bigr)=\sum_{m}P(m\mid x)\sum_{x^{\prime}}P(y\mid x^{\prime},m)\,P(x^{\prime})'
+  validity: "A set M of mediators such that (i) M intercepts every directed path from X to Y, (ii) there is no unblocked back-door path from X to M, and (iii) every back-door path from M to Y is blocked by X. P(x, m) > 0 wherever the formula divides. The identification works even when X and Y share an unmeasured common cause."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 3.3.2 (The front-door criterion)"
+  keywords: [front-door criterion, front-door adjustment, mediator identification, unmeasured confounding, intercepts all directed paths, smoking tar cancer]
+  tags: [causal inference, graph, identification]
+  notes: "The effect of X on M is identified by (ii) as P(m | x); the effect of M on Y is identified by back-door adjustment for X by (iii), giving the inner sum over x'. Chaining the two effects over the values of M gives the formula. A direct arrow from X to Y, or an unmeasured cause of X and M, violates the conditions."
+- id: causal.do_calculus_rules
+  title: The three rules of do-calculus
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: '\begin{aligned}&\text{1.}\ P(y\mid do(x),z,w)=P(y\mid do(x),w)&&\text{if } (Y\perp Z\mid X,W)_{G_{\overline{X}}}\\&\text{2.}\ P(y\mid do(x),do(z),w)=P(y\mid do(x),z,w)&&\text{if } (Y\perp Z\mid X,W)_{G_{\overline{X}\underline{Z}}}\\&\text{3.}\ P(y\mid do(x),do(z),w)=P(y\mid do(x),w)&&\text{if } (Y\perp Z\mid X,W)_{G_{\overline{X}\,\overline{Z(W)}}}\end{aligned}'
+  validity: "A causal DAG G over disjoint sets X, Y, Z, W. G with an overline on X has all arrows into X deleted; with an underline on Z all arrows out of Z; Z(W) is the set of Z nodes that are not ancestors of any W node in G with the arrows into X deleted. Each rule is a statement about the user's graph, and the three rules are complete for identification of P(y | do(x)) from the observed joint."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 3.4.2 (inference rules); see also Biometrika 82 (1995) 669-688"
+    url: "https://doi.org/10.1093/biomet/82.4.669"
+  keywords: [do-calculus, rules of do-calculus, insertion deletion of observations, action observation exchange, identification algorithm, graph surgery]
+  tags: [causal inference, graph, do-operator]
+  notes: "Rule 1 inserts or deletes an observation, rule 2 exchanges an action do(z) for an observation z, and rule 3 inserts or deletes an action. The back-door and front-door formulas can each be derived by a short sequence of these rules. If no sequence removes every do operator, the effect is not identifiable from the observed distribution and the graph."
+- id: causal.d_separation
+  title: d-separation
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: '(X\perp\!\!\!\perp Y\mid Z)_G\iff\text{every path between } X \text{ and } Y \text{ is blocked by } Z;\qquad (X\perp\!\!\!\perp Y\mid Z)_G\Rightarrow X\perp\!\!\!\perp Y\mid Z\ \text{in every } P \text{ that factorises over } G'
+  validity: "A DAG G and disjoint node sets X, Y, Z. A path is blocked by Z when it has a non-collider (a chain i -> m -> j or a fork i <- m -> j) with m in Z, or a collider i -> m <- j such that neither m nor any descendant of m is in Z. Equivalent test: X and Y are disconnected in the moral graph of the smallest ancestral set containing X, Y and Z, after Z is removed. The converse (dependence for every open path) needs faithfulness."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 1.2.3 (The d-separation criterion)"
+  keywords: [d-separation, blocked path, conditional independence from a graph, collider, Bayes ball, moral graph, global Markov property]
+  tags: [causal inference, graph, conditional independence]
+  notes: "Conditioning on a chain or fork variable cuts the path it lies on; conditioning on a collider, or on a descendant of one, opens a path that was closed. The graphical criterion lists the independences implied by the factorisation; it says nothing about independences that hold only for special parameter values."
+- id: causal.collider_bias
+  title: Collider bias and selection bias
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: 'A\to C\leftarrow B:\quad A\perp\!\!\!\perp B,\qquad A\not\perp\!\!\!\perp B\mid C'
+  validity: "C is a common effect of A and B (or a descendant of one), and the analysis conditions on C by adjustment, restriction or selection of the sample. Faithfulness is needed for the conditional dependence to be non-zero; with it the association created is generally nonzero."
+  reference:
+    source: "M. A. Hernan and J. M. Robins, Causal Inference: What If, Chapman & Hall/CRC, 2020"
+    locator: "Ch. 8 (selection bias)"
+  keywords: [collider bias, selection bias, Berkson's paradox, conditioning on a common effect, explaining away, endogenous selection]
+  tags: [causal inference, graph, bias]
+  notes: "Two causes of the same outcome are independent in the population but become dependent among units with the same value of the outcome, because a low value of one cause makes a high value of the other more likely. Restricting a study to patients, to survivors or to responders conditions on such a collider. Adjusting for a post-treatment variable can therefore create bias that adjusting for a pre-treatment confounder removes."
+- id: causal.ipw_identity
+  title: Inverse-probability weighting (Horvitz-Thompson) identity
+  kind: theorem
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: 'E\!\left[\frac{T\,Y}{e(X)}\right]=E[Y(1)],\qquad E\!\left[\frac{(1-T)\,Y}{1-e(X)}\right]=E[Y(0)],\qquad e(X)=P(T=1\mid X)'
+  validity: "Consistency, ignorability given X and positivity 0 < e(X) < 1. The expectations are over the population (or, in a finite population with known propensities, over the assignment mechanism). The sample estimate averages T Y / e minus (1 - T) Y / (1 - e) over the n units."
+  reference:
+    source: "D. G. Horvitz and D. J. Thompson, A generalization of sampling without replacement from a finite universe, Journal of the American Statistical Association 47 (1952) 663-685"
+    locator: "the weighted estimator with inclusion probabilities"
+    url: "https://doi.org/10.1080/01621459.1952.10483446"
+  keywords: [inverse probability weighting, IPW, Horvitz-Thompson, propensity weighting, inverse propensity, importance weighting, unbiased]
+  tags: [causal inference, estimator, propensity score]
+  notes: "Weighting each treated unit by 1 / e(X) builds a pseudo-population in which every stratum of X is represented as if everyone had been treated, so the weighted mean estimates E[Y(1)]. For a finite population with fixed potential outcomes and known propensities the Horvitz-Thompson estimator is exactly unbiased over the randomness of the assignment. With estimated propensities it is no longer exactly unbiased and its variance depends on how close e(X) is to 0 or 1."
+- id: causal.hajek_estimator
+  title: Hajek (normalised IPW) estimator
+  kind: identity
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: '\hat\mu_1=\frac{\sum_i T_iY_i/e_i}{\sum_i T_i/e_i},\quad \hat\mu_0=\frac{\sum_i (1-T_i)Y_i/(1-e_i)}{\sum_i (1-T_i)/(1-e_i)},\quad \hat\tau=\hat\mu_1-\hat\mu_0'
+  validity: "At least one treated and one untreated unit, so both denominators are positive. A ratio of two weighted sums: consistent under the identification assumptions but, unlike Horvitz-Thompson, not exactly unbiased in finite samples."
+  reference:
+    source: "J. Lunceford and M. Davidian, Stratification and weighting via the propensity score in estimation of causal treatment effects: a comparative study, Statistics in Medicine 23 (2004) 2937-2960"
+    locator: "the weighted estimators compared there"
+    url: "https://doi.org/10.1002/sim.1903"
+  keywords: [Hajek estimator, normalised IPW, stabilised weights, self-normalised weighting, ratio estimator, weights sum to one]
+  tags: [causal inference, estimator, propensity score]
+  notes: "Dividing by the sum of the weights makes each group mean a weighted average of observed outcomes, so it stays inside their range and does not move when a constant is added to Y. This usually lowers variance when a few weights are large. Its small bias comes from the random denominator."
+- id: causal.aipw_double_robustness
+  title: Augmented IPW (doubly robust) estimator
+  kind: theorem
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: '\hat\tau_{\mathrm{AIPW}}=\frac1n\sum_{i=1}^n\Bigl[m_1(X_i)-m_0(X_i)+\frac{T_i\,(Y_i-m_1(X_i))}{e(X_i)}-\frac{(1-T_i)\,(Y_i-m_0(X_i))}{1-e(X_i)}\Bigr]'
+  validity: "Consistency, ignorability given X and positivity. m_t(x) is the user's model for E[Y | T = t, X = x] and e(x) the user's propensity model. The estimator is consistent for the ATE if either m_t or e is correctly specified (double robustness), and unbiased in the finite-population sense when the propensities are the true assignment probabilities, whatever m is. If m_t is exact the estimate equals the ATE for every assignment."
+  reference:
+    source: "J. M. Robins, A. Rotnitzky and L. P. Zhao, Estimation of regression coefficients when some regressors are not always observed, Journal of the American Statistical Association 89 (1994) 846-866"
+    locator: "the augmented inverse-probability-weighted estimating equations"
+    url: "https://doi.org/10.1080/01621459.1994.10476818"
+  keywords: [AIPW, augmented inverse probability weighting, doubly robust, double robustness, outcome model, propensity model, efficient influence function]
+  tags: [causal inference, estimator, double robustness]
+  notes: "The first part is the plug-in estimate from the outcome model; the second part adds an inverse-probability-weighted correction of its residuals. If the outcome model is right the residuals have mean zero given T and X and the correction does not matter; if the propensity is right the correction removes the outcome model's bias. Being wrong in both can be worse than either simple estimator."
+- id: causal.propensity_balancing
+  title: Propensity score balancing theorem
+  kind: theorem
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: 'X\perp\!\!\!\perp T\mid e(X),\qquad \bigl(Y(0),Y(1)\bigr)\perp\!\!\!\perp T\mid X\ \Longrightarrow\ \bigl(Y(0),Y(1)\bigr)\perp\!\!\!\perp T\mid e(X),\qquad e(X)=P(T=1\mid X)'
+  validity: "Binary treatment and 0 < e(x) < 1. The balancing property holds for the true propensity score; an estimated score balances covariates only to the extent the model is right. Ignorability given X is a premise; the theorem passes it to the scalar e(X) (strong ignorability)."
+  reference:
+    source: "P. R. Rosenbaum and D. B. Rubin, The central role of the propensity score in observational studies for causal effects, Biometrika 70 (1983) 41-55"
+    locator: "Thms. 1-3"
+    url: "https://doi.org/10.1093/biomet/70.1.41"
+  keywords: [propensity score, balancing score, Rosenbaum Rubin, strong ignorability, dimension reduction, stratification on the propensity score, covariate balance]
+  tags: [causal inference, propensity score, theorem]
+  notes: "Among units with the same propensity score the covariates have the same distribution in both treatment groups, so comparing treated and untreated within a propensity stratum controls for every covariate in X at once. The theorem reduces adjustment from a possibly high-dimensional X to a single number, but it does not remove unmeasured confounding."
+- id: causal.iv_wald
+  title: Wald estimator for a binary instrument
+  kind: identity
+  chapter: math.causal_inference
+  section: designs
+  verification: stated
+  statement_latex: '\beta_{\mathrm{IV}}=\frac{E[Y\mid Z=1]-E[Y\mid Z=0]}{E[D\mid Z=1]-E[D\mid Z=0]}=\frac{\mathrm{Cov}(Z,Y)}{\mathrm{Cov}(Z,D)}'
+  validity: "Binary instrument Z, binary treatment received D, outcome Y; E[D | Z = 1] differs from E[D | Z = 0] (the first stage is non-zero). As an arithmetic identity the two forms agree for every distribution. A causal reading needs independence of the instrument, the exclusion restriction and, for a local effect, monotonicity."
+  reference:
+    source: "J. D. Angrist and J.-S. Pischke, Mostly Harmless Econometrics, Princeton University Press, 2009"
+    locator: "Ch. 4, Sec. 4.1.2 (the Wald estimator)"
+  keywords: [Wald estimator, instrumental variable, IV estimator, intention to treat, first stage, reduced form, two stage least squares, ratio of differences]
+  tags: [causal inference, instrumental variable, estimator]
+  notes: "The numerator is the reduced form, the effect of the instrument on the outcome (intention to treat); the denominator is the first stage, the effect of the instrument on the treatment taken. Their ratio rescales the effect of the instrument into an effect per unit of treatment. A weak first stage makes the ratio unstable; a zero first stage makes it undefined."
+- id: causal.late_monotonicity
+  title: Local average treatment effect (Imbens-Angrist)
+  kind: theorem
+  chapter: math.causal_inference
+  section: designs
+  verification: stated
+  statement_latex: '\frac{E[Y\mid Z=1]-E[Y\mid Z=0]}{E[D\mid Z=1]-E[D\mid Z=0]}=E\bigl[Y(D{=}1)-Y(D{=}0)\mid D(1)>D(0)\bigr]=\text{the effect among compliers}'
+  validity: "Binary instrument Z and treatment D with potential treatments D(z) and potential outcomes Y(z, d). Premises: Z is independent of (D(0), D(1), Y(z, d)); the exclusion restriction Y(1, d) = Y(0, d); a non-zero first stage; monotonicity D(1) >= D(0) for every unit (no defiers). Compliers are the units with D(0) = 0 and D(1) = 1; the effect for always-takers and never-takers is not identified."
+  reference:
+    source: "G. W. Imbens and J. D. Angrist, Identification and estimation of local average treatment effects, Econometrica 62 (1994) 467-475"
+    locator: "Thm. 1"
+    url: "https://doi.org/10.2307/2951620"
+  keywords: [LATE, local average treatment effect, complier average causal effect, CACE, monotonicity, no defiers, exclusion restriction, principal strata, compliers]
+  tags: [causal inference, instrumental variable, theorem]
+  notes: "The instrument changes the treatment only for compliers, so the reduced form E[Y | Z = 1] - E[Y | Z = 0] equals the complier share times their mean effect, and the first stage equals the complier share. Dividing recovers the mean effect among compliers, a subgroup that cannot be identified unit by unit. It is not the ATE unless the effect is the same in every principal stratum."
+- id: causal.principal_strata_compliers
+  title: Principal strata and the complier share
+  kind: identity
+  chapter: math.causal_inference
+  section: designs
+  verification: stated
+  statement_latex: '\pi_c=E[D\mid Z=1]-E[D\mid Z=0],\qquad \pi_a=E[D\mid Z=0],\qquad \pi_n=1-E[D\mid Z=1]'
+  validity: "Binary instrument and treatment under independence and monotonicity (no defiers). The four strata by (D(0), D(1)) are compliers (0,1), always-takers (1,1), never-takers (0,0) and defiers (1,0); monotonicity sets the share of defiers to zero. The shares are the proportions of the population in each stratum."
+  reference:
+    source: "J. D. Angrist, G. W. Imbens and D. B. Rubin, Identification of causal effects using instrumental variables, Journal of the American Statistical Association 91 (1996) 444-455"
+    locator: "Sec. 3 (the four compliance types)"
+    url: "https://doi.org/10.1080/01621459.1996.10476902"
+  keywords: [principal stratification, complier share, always-takers, never-takers, defiers, compliance types, noncompliance, intention to treat]
+  tags: [causal inference, instrumental variable, principal strata]
+  notes: "With the instrument on, treated units are compliers and always-takers; with it off, treated units are only always-takers. Their difference is therefore the complier share, and the treated share without the instrument is the always-taker share. Without monotonicity defiers would enter the first stage with a negative sign and the identity fails."
+- id: causal.did
+  title: Difference in differences
+  kind: identity
+  chapter: math.causal_inference
+  section: designs
+  verification: stated
+  statement_latex: '\tau_{\mathrm{DiD}}=\bigl(\bar Y_{T,\mathrm{post}}-\bar Y_{T,\mathrm{pre}}\bigr)-\bigl(\bar Y_{C,\mathrm{post}}-\bar Y_{C,\mathrm{pre}}\bigr)=E[Y(1)-Y(0)\mid T=1,\mathrm{post}]\ \text{given parallel trends}'
+  validity: "Two groups (treated T and control C) observed before and after treatment, with the treatment applied to T only in the post period. Parallel trends: E[Y(0)_post - Y(0)_pre | T] = E[Y(0)_post - Y(0)_pre | C], so the control group's change is the treated group's counterfactual change. The estimate is then the effect on the treated in the post period. The arithmetic equals the interaction coefficient of a regression on group, period and their product."
+  reference:
+    source: "J. D. Angrist and J.-S. Pischke, Mostly Harmless Econometrics, Princeton University Press, 2009"
+    locator: "Ch. 5, Sec. 5.2 (differences-in-differences)"
+  keywords: [difference in differences, DiD, parallel trends, common trends, before and after, treated and control, interaction coefficient, natural experiment]
+  tags: [causal inference, quasi-experiment, estimator]
+  notes: "Subtracting the control group's change removes any shock that hits both groups equally; subtracting each group's own pre-period level removes permanent differences between them. The premise is about untreated outcomes and cannot be tested with two periods; extra pre-treatment periods allow only a plausibility check by looking for pre-trends."
+- id: causal.regression_discontinuity
+  title: Regression discontinuity design
+  kind: identity
+  chapter: math.causal_inference
+  section: designs
+  verification: stated
+  statement_latex: '\tau_{\mathrm{SRD}}=\lim_{x\downarrow c}E[Y\mid X=x]-\lim_{x\uparrow c}E[Y\mid X=x]=E[Y(1)-Y(0)\mid X=c],\qquad \tau_{\mathrm{FRD}}=\frac{\lim_{x\downarrow c}E[Y\mid X=x]-\lim_{x\uparrow c}E[Y\mid X=x]}{\lim_{x\downarrow c}E[D\mid X=x]-\lim_{x\uparrow c}E[D\mid X=x]}'
+  validity: "Treatment is assigned (sharp design) or its probability jumps (fuzzy design) when a running variable X crosses a known cutoff c. Premise: E[Y(0) | X = x] and E[Y(1) | X = x] are continuous at x = c, and units cannot precisely manipulate X around c. The estimand is local to the cutoff; the fuzzy ratio further needs the instrument premises for compliers at the cutoff."
+  reference:
+    source: "G. W. Imbens and T. Lemieux, Regression discontinuity designs: a guide to practice, Journal of Econometrics 142 (2008) 615-635"
+    locator: "Secs. 3-4 (sharp and fuzzy designs)"
+    url: "https://doi.org/10.1016/j.jeconom.2007.05.001"
+  keywords: [regression discontinuity, RDD, sharp RD, fuzzy RD, cutoff, running variable, forcing variable, local effect at the threshold]
+  tags: [causal inference, quasi-experiment, estimator]
+  notes: "Just below and just above the cutoff units are comparable except for treatment, so the jump in the mean outcome at c is the effect at the cutoff. The jump is estimated by local polynomial fits on each side; the result depends on the bandwidth and says nothing directly about units far from c."
+- id: causal.matching
+  title: Matching estimators
+  kind: method
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: '\hat\tau_{\mathrm{ATT}}=\frac1{n_1}\sum_{i:\,T_i=1}\Bigl(Y_i-\frac1{|\mathcal M(i)|}\sum_{j\in\mathcal M(i)}Y_j\Bigr)'
+  validity: "Each treated unit i is paired with a set M(i) of untreated units chosen to be close in the covariates or in the propensity score. The estimate targets the ATT and needs ignorability given the matching variables and overlap. Matching is a way to adjust, not a way to remove unmeasured confounding; exact matching is possible only for coarse discrete covariates."
+  reference:
+    source: "E. A. Stuart, Matching methods for causal inference: a review and a look forward, Statistical Science 25 (2010) 1-21"
+    locator: "Secs. 2-4 (matching and the bias-variance trade-off)"
+    url: "https://doi.org/10.1214/09-STS313"
+  keywords: [matching, nearest neighbour matching, propensity score matching, exact matching, caliper, covariate balance, matched pairs]
+  tags: [causal inference, estimator, matching]
+  notes: "The matched controls stand in for the treated units' missing untreated outcomes. Quality is judged by covariate balance after matching, not by the outcome. Matching on the full vector of covariates suffers the curse of dimensionality, so the propensity score or a distance on a few key covariates is used."
+- id: causal.simpsons_paradox
+  title: Simpson's paradox
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: 'P(y\mid x)>P(y\mid x^{\prime})\ \text{and}\ P(y\mid x,z)<P(y\mid x^{\prime},z)\ \text{for every } z\ \text{can both hold, since } P(y\mid x)=\sum_z P(y\mid x,z)\,P(z\mid x)'
+  validity: "A discrete Z and two treatment values with the weights P(z | x) differing between x and x'. The reversal is an arithmetic fact about weighted averages. Which of the two comparisons answers the causal question depends on the causal graph: stratify when Z is a confounder (it causes X and Y), do not when Z is a mediator or a collider."
+  reference:
+    source: "J. Pearl, Causality: Models, Reasoning, and Inference, 2nd ed., Cambridge University Press, 2009"
+    locator: "Sec. 6.1 (Simpson's paradox: an anatomy)"
+  keywords: [Simpson's paradox, reversal of association, aggregated versus stratified, lurking variable, confounding, weighted average, Yule-Simpson effect]
+  tags: [causal inference, paradox, confounding]
+  notes: "The overall rate is an average of the stratum rates weighted by how the strata are distributed within each treatment group. If one treatment is given more often in the strata with a better baseline, its overall rate can be higher although it is worse within every stratum. The data alone do not say which analysis is right; the graph does."
+- id: causal.mediation_nde_nie
+  title: Natural direct and indirect effects
+  kind: theorem
+  chapter: math.causal_inference
+  section: graphs
+  verification: stated
+  statement_latex: '\begin{aligned}\mathrm{TE}&=E[Y(1,M(1))-Y(0,M(0))]=\mathrm{NDE}+\mathrm{NIE}\\\mathrm{NDE}&=E[Y(1,M(0))-Y(0,M(0))],\qquad \mathrm{NIE}=E[Y(1,M(1))-Y(1,M(0))]\\\mathrm{NDE}&=\sum_c\sum_m\bigl[E(Y\mid a{=}1,m,c)-E(Y\mid a{=}0,m,c)\bigr]P(m\mid a{=}0,c)\,P(c)\end{aligned}'
+  validity: "Exposure A, mediator M, outcome Y and covariates C. The sum form needs four no-unmeasured-confounding premises: of the A-Y, M-Y and A-M relations given C, and no confounder of M and Y that is itself affected by A. The cross-world quantity Y(1, M(0)) is never observed for any unit, so the NDE needs these premises even in a randomised trial of A. NDE + NIE = TE holds by definition."
+  reference:
+    source: "T. J. VanderWeele, Explanation in Causal Inference: Methods for Mediation and Interaction, Oxford University Press, 2015"
+    locator: "Ch. 2 (definitions and identification of direct and indirect effects)"
+  keywords: [mediation, natural direct effect, natural indirect effect, total effect, controlled direct effect, mediator, cross-world counterfactual, path-specific effect]
+  tags: [causal inference, mediation, estimand]
+  notes: "The natural direct effect sets the exposure to its treated value while holding the mediator at the value it would take without treatment; the natural indirect effect keeps the exposure treated and moves the mediator from its untreated to its treated value. They add up to the total effect. The controlled direct effect fixes the mediator at one chosen value for everyone and is a different quantity."
+- id: causal.e_value
+  title: E-value for sensitivity to unmeasured confounding
+  kind: identity
+  chapter: math.causal_inference
+  section: estimators
+  verification: stated
+  statement_latex: 'E=\mathrm{RR}+\sqrt{\mathrm{RR}\,(\mathrm{RR}-1)}\quad(\mathrm{RR}\ge1),\qquad \mathrm{RR}\leftarrow 1/\mathrm{RR}\ \text{if}\ \mathrm{RR}<1'
+  validity: "An observed risk ratio RR (or an approximation such as an odds ratio for a rare outcome). The E-value is the minimum strength of association, on the risk-ratio scale, that an unmeasured confounder would need to have with both the treatment and the outcome, conditional on the measured covariates, to explain away the observed association. Applied to the confidence limit closest to 1 it gives the strength needed to move the interval to include the null; it is 1 if the interval already includes 1."
+  reference:
+    source: "T. J. VanderWeele and P. Ding, Sensitivity analysis in observational research: introducing the E-value, Annals of Internal Medicine 167 (2017) 268-274"
+    locator: "the E-value formula and its interpretation"
+    url: "https://doi.org/10.7326/M16-2607"
+  keywords: [E-value, sensitivity analysis, unmeasured confounding, how strong must a confounder be, risk ratio, robustness to confounding, observational study]
+  tags: [causal inference, sensitivity analysis, confounding]
+  notes: "A large E-value means only a very strong unmeasured confounder, associated with both treatment and outcome by a risk ratio of at least E, could account for the whole observed effect; a small one means weak confounding could. It does not say whether such a confounder exists, and it is not a bound on the bias in the sense of a confidence interval."

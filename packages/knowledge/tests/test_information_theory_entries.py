@@ -235,6 +235,10 @@ def test_retrieval(kb: KnowledgeBase, query: str, entry_id: str) -> None:
 
 
 def test_entries_are_stated_and_in_the_chapter(kb: KnowledgeBase) -> None:
-    mine = [e for e in kb.entries if e.id.startswith("info.")]
-    assert len(mine) == 12
-    assert all(e.verification == "stated" and e.chapter == "math.probability" for e in mine)
+    # The entries of information_theory.yaml; joint/conditional entropy, the chain rule and
+    # KL divergence live in ml_optim_info.yaml (chapter math.information_theory).
+    mine = [e for e in kb.entries if e.id.startswith("info.") and e.chapter == "math.probability"]
+    assert len(mine) == 9
+    assert all(e.verification == "stated" for e in mine)
+    shared = {"info.joint_conditional_entropy", "info.entropy_chain_rule", "info.kl_divergence"}
+    assert shared <= {e.id for e in kb.entries}

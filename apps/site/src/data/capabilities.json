@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 538,
+  "handbook_entries": 805,
   "groups": [
     {
       "id": "math",
@@ -20,6 +20,11 @@
       "id": "statistics",
       "title": "Statistics",
       "summary": "Sums, expectations, probability models, estimators, information and Bayesian updates, derived and checked rather than looked up."
+    },
+    {
+      "id": "machine-learning",
+      "title": "Machine-learning mathematics",
+      "summary": "Linear algebra, optimisation, information theory, Bayesian computation, time series, causal inference, ranking, classifiers, trees, neural networks and Transformers, worked on your own numbers and checked by a second route."
     },
     {
       "id": "interfaces",
@@ -18264,6 +18269,763 @@
             "Method: Identity at random matrices of the declared sizes (identity_check).",
             "Assumes: L is symmetric (from the entries).",
             "Numerically checked: both sides agree at random real matrices of the declared sizes. This is evidence for these declarations, not a proof."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-linear-algebra",
+      "title": "Eigen, spectral and singular value decompositions, factorisations and projections",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Exact eigenvalues and eigenvectors, the spectral theorem, SVD, QR, LU and Cholesky, orthogonal projections, least squares with optional ridge, PCA from a data matrix, Sherman-Morrison updates and matrix norms. Each result is rebuilt from its factors and compared at 60 digits.",
+      "limits": [
+        "Matrices up to 6 by 6 with exact entries. The PCA divisor and the ridge penalty are the user's choice and are never defaulted."
+      ],
+      "examples": [
+        {
+          "id": "ml-la-svd",
+          "title": "SVD of a 2 by 2 matrix, checked by reconstruction",
+          "op": "linear_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"svd\", \"matrix\": [[\"3\", \"0\"], [\"4\", \"5\"]]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Singular values (descending)",
+              "latex": "\\left[\\begin{matrix}3 \\sqrt{5} & \\sqrt{5}\\end{matrix}\\right]"
+            },
+            {
+              "label": "U (left singular vectors, thin)",
+              "latex": "\\left[\\begin{matrix}\\frac{\\sqrt{10}}{10} & - \\frac{3 \\sqrt{10}}{10}\\\\\\frac{3 \\sqrt{10}}{10} & \\frac{\\sqrt{10}}{10}\\end{matrix}\\right]"
+            },
+            {
+              "label": "V (right singular vectors, thin)",
+              "latex": "\\left[\\begin{matrix}\\frac{\\sqrt{2}}{2} & - \\frac{\\sqrt{2}}{2}\\\\\\frac{\\sqrt{2}}{2} & \\frac{\\sqrt{2}}{2}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Rank",
+              "latex": "2"
+            },
+            {
+              "label": "Pseudoinverse A^+ = V Sigma^{-1} U^T",
+              "latex": "\\left[\\begin{matrix}\\frac{1}{3} & 0\\\\- \\frac{4}{15} & \\frac{1}{5}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Condition number sigma_max / sigma_min (2-norm)",
+              "latex": "3"
+            }
+          ],
+          "checks": [
+            "U Sigma V^T = A exactly",
+            "U^T U = I and V^T V = I exactly",
+            "Singular values agree with an independent mpmath SVD at 60 digits",
+            "Moore-Penrose conditions A A^+ A = A and A^+ A A^+ = A^+, symmetric A A^+ and A^+ A"
+          ],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "ml-optimisation",
+      "title": "Convexity, Lagrange multipliers, KKT, duality and descent methods",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Gradient and Hessian, convexity tests, stationary points, Lagrange and KKT conditions, the dual of a quadratic program, and the user's number of gradient-descent or Newton steps.",
+      "limits": [
+        "Polynomial objectives in a few variables. Start points, step sizes and step counts are the user's."
+      ],
+      "examples": [
+        {
+          "id": "ml-opt-kkt",
+          "title": "KKT point of a quadratic with one inequality",
+          "op": "optimisation",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"kkt\", \"inequalities\": [\"1 - x - y\"], \"objective\": \"x**2 + y**2\", \"sense\": \"min\", \"variables\": [\"x\", \"y\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Candidate 1: x",
+              "latex": "\\left[\\begin{matrix}\\frac{1}{2}\\\\\\frac{1}{2}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Candidate 1: mu (inequality multipliers) (active set g_1)",
+              "latex": "\\left[\\begin{matrix}1\\end{matrix}\\right]"
+            },
+            {
+              "label": "Candidate 1: f(x)",
+              "latex": "\\frac{1}{2}"
+            },
+            {
+              "label": "Candidate 1: g(x) (each <= 0)",
+              "latex": "\\left[\\begin{matrix}0\\end{matrix}\\right]"
+            }
+          ],
+          "checks": [
+            "Each candidate satisfies stationarity, primal feasibility, dual feasibility and complementary slackness exactly",
+            "Independent recomputation at 100 digits: the Lagrangian's central-difference gradient vanishes and every constraint is satisfied (checked numerically)"
+          ],
+          "notes": [
+            "Convention: f is minimised; stationarity is grad f + sum lambda_i grad h_i + sum mu_j grad g_j = 0 with h_i = 0, g_j <= 0, mu_j >= 0, mu_j g_j = 0.",
+            "Candidate 1: LICQ holds (the gradients of the active constraints are independent). Second-order sufficient condition holds: the Lagrangian Hessian is positive definite on the tangent space, a strict local minimum of f.",
+            "2 active set(s) were tried; 1 candidate(s) are feasible with nonnegative multipliers, 1 solution(s) of the active-set equations were rejected for a wrong sign or an undefined value.",
+            "The problem is convex (constant positive semidefinite Hessians, affine equalities), so every candidate listed is a global minimiser of the function minimised, and all of them have the same f."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-information",
+      "title": "Entropy, cross-entropy, KL and mutual information",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Exact entropies, cross-entropy, Kullback-Leibler and Jensen-Shannon divergences, mutual information from a joint table, and the chain-rule relations between them.",
+      "limits": [
+        "Probabilities must be exact and sum to one. The logarithm base is the user's."
+      ],
+      "examples": [
+        {
+          "id": "ml-info-kl",
+          "title": "KL divergence in bits",
+          "op": "information_theory",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"kl\", \"base\": \"2\", \"p\": [\"1/2\", \"1/4\", \"1/4\"], \"q\": [\"1/3\", \"1/3\", \"1/3\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "KL(p || q) in base 2",
+              "latex": "- \\frac{3}{2} + \\frac{\\log{\\left(3 \\right)}}{\\log{\\left(2 \\right)}}"
+            },
+            {
+              "label": "KL as a decimal",
+              "latex": "0.0849625007211561814537389439478"
+            },
+            {
+              "label": "KL(q || p), the other direction",
+              "latex": "- \\frac{\\log{\\left(3 \\right)}}{\\log{\\left(2 \\right)}} + \\frac{5}{3}"
+            }
+          ],
+          "checks": [
+            "Independent mpmath summation of sum p log(p/q) at 60 digits agrees",
+            "Gibbs' inequality KL >= 0, with equality exactly when p = q (checked numerically)",
+            "Pinsker's inequality KL (in nats) >= half of the squared L1 distance holds (checked numerically)",
+            "KL(p || q) = H(p, q) - H(p) (exactly)",
+            "The reverse divergence KL(q || p) agrees with an independent mpmath sum at 60 digits"
+          ],
+          "notes": [
+            "KL is not symmetric and is not a distance."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-bayes-computation",
+      "title": "EM, variational inference and MCMC steps",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "One or more EM steps for a one-dimensional Gaussian mixture, coordinate-ascent variational updates, Metropolis-Hastings, Gibbs and HMC leapfrog steps, with the monotonicity, detailed-balance and reversibility checks on the given numbers.",
+      "limits": [
+        "Data, initial values, priors, proposals, step sizes and seeds are the user's. A simulation is labelled as one."
+      ],
+      "examples": [
+        {
+          "id": "ml-bc-em",
+          "title": "One EM step for a two-component mixture",
+          "op": "bayesian_computation",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"em_gmm1d\", \"data\": [\"0\", \"2\"], \"means\": [\"0\", \"2\"], \"steps\": 1, \"variances\": [\"1\", \"1\"], \"weights\": [\"1/2\", \"1/2\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Start: weights",
+              "latex": "\\left(0.5,\\ 0.5\\right)"
+            },
+            {
+              "label": "Start: means",
+              "latex": "\\left(0.0,\\ 2.0\\right)"
+            },
+            {
+              "label": "Start: variances",
+              "latex": "\\left(1.0,\\ 1.0\\right)"
+            },
+            {
+              "label": "Start: log-likelihood",
+              "latex": "-2.97031540544329110950767010301"
+            },
+            {
+              "label": "Step 1: responsibilities r_ik (rows: points, columns: components)",
+              "latex": "\\begin{bmatrix} 0.880797077977882444059729141302 & 0.119202922022117555940270858698 \\\\ 0.119202922022117555940270858698 & 0.880797077977882444059729141302 \\end{bmatrix}"
+            },
+            {
+              "label": "Step 1: weights",
+              "latex": "\\left(0.5,\\ 0.5\\right)"
+            },
+            {
+              "label": "Step 1: means",
+              "latex": "\\left(0.238405844044235111880541717395,\\ 1.7615941559557648881194582826\\right)"
+            },
+            {
+              "label": "Step 1: variances",
+              "latex": "\\left(0.419974341614026069394496739042,\\ 0.419974341614026069394496739042\\right)"
+            },
+            {
+              "label": "Step 1: log-likelihood",
+              "latex": "-2.43944115451009747708721177798"
+            }
+          ],
+          "checks": [
+            "The log-likelihood does not decrease at any step (EM monotonicity)",
+            "Each M-step is a stationary point of the expected complete-data log-likelihood (central differences at 60 digits)",
+            "The expected complete-data log-likelihood increases at every M-step",
+            "After each E-step, Q + entropy of the responsibilities equals the log-likelihood (the ELBO is tight)",
+            "An independent float64 iteration with scipy (log-sum-exp) agrees at every step"
+          ],
+          "notes": [
+            "Gaussian mixture p(x) = sum_k w_k N(x; mu_k, v_k) with v_k the variance; EM finds a stationary point of the likelihood from the given start, not necessarily the global maximum.",
+            "Values are computed at 60 digits and shown to 30."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-time-series",
+      "title": "Autocorrelation, ARMA models, spectral density and the Kalman filter",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Sample autocovariances, causality, invertibility, psi-weights and autocovariances of low-order ARMA models, spectral densities, Yule-Walker, and the Kalman filter with the RTS smoother.",
+      "limits": [
+        "ARMA orders up to 2; state-space dimensions up to 2 and up to 8 steps. Coefficients, noise variances and the autocovariance divisor are the user's."
+      ],
+      "examples": [
+        {
+          "id": "ml-ts-arma",
+          "title": "ARMA(1,1) autocovariances",
+          "op": "time_series",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"arma\", \"ar\": [\"1/2\"], \"ma\": [\"1/3\"], \"nlags\": 3, \"sigma2\": \"1\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "phi(z)",
+              "latex": "1 - \\frac{z}{2}"
+            },
+            {
+              "label": "theta(z)",
+              "latex": "\\frac{z}{3} + 1"
+            },
+            {
+              "label": "psi-weights psi_0, psi_1, ...",
+              "latex": "\\left[\\begin{matrix}1 & \\frac{5}{6} & \\frac{5}{12} & \\frac{5}{24} & \\frac{5}{48} & \\frac{5}{96} & \\frac{5}{192}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Autocovariances gamma(0..h)",
+              "latex": "\\left[\\begin{matrix}\\frac{52}{27} & \\frac{35}{27} & \\frac{35}{54} & \\frac{35}{108}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Autocorrelations rho(0..h)",
+              "latex": "\\left[\\begin{matrix}1 & \\frac{35}{52} & \\frac{35}{104} & \\frac{35}{208}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Smallest AR root modulus (60-digit numerical value)",
+              "latex": "2.0"
+            }
+          ],
+          "checks": [
+            "Autocovariances equal sigma^2 sum psi_j psi_(j+h), summed at 60 digits (mpmath)",
+            "Exact stationarity (Jury conditions) agrees with the numerical AR roots at 60 digits",
+            "Exact invertibility agrees with the numerical MA roots at 60 digits",
+            "gamma(0) = sigma^2 (1 + psi_1^2 + ...) is positive and |gamma(h)| <= gamma(0)",
+            "The Toeplitz matrix of gamma(0..h) is positive definite (leading minors)"
+          ],
+          "notes": [
+            "Convention: phi(B) X_t = theta(B) Z_t with phi(z) = 1 - phi_1 z - phi_2 z^2 and theta(z) = 1 + theta_1 z + theta_2 z^2; Z_t is white noise with variance sigma^2.",
+            "Causal (stationary): every root of phi(z) is outside the unit circle.",
+            "Invertible: every root of theta(z) is outside the unit circle."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-causal",
+      "title": "Causal graphs, adjustment and treatment-effect estimators",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "d-separation, back-door and front-door criteria, the adjustment formula, ATE, ATT and ATC from potential outcomes, IPW, AIPW, instrumental variables and difference in differences.",
+      "limits": [
+        "The graph and every identifying assumption are the user's premises; a result holds given them."
+      ],
+      "examples": [
+        {
+          "id": "ml-causal-backdoor",
+          "title": "Back-door check for one confounder",
+          "op": "causal_inference",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"backdoor\", \"edges\": [[\"Z\", \"X\"], [\"Z\", \"Y\"], [\"X\", \"Y\"]], \"x\": [\"X\"], \"y\": [\"Y\"], \"z\": [\"Z\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Back-door paths from X to Y",
+              "latex": "1"
+            },
+            {
+              "label": "Your set satisfies the back-door criterion (holds given the graph is the causal graph)",
+              "latex": "Z = \\{\\mathrm{Z}\\}"
+            },
+            {
+              "label": "Minimal adjustment set",
+              "latex": "\\{\\mathrm{Z}\\}"
+            },
+            {
+              "label": "Valid adjustment sets in all (among observed non-descendants of X)",
+              "latex": "1"
+            }
+          ],
+          "checks": [
+            "Path-based criterion agrees with d-separation after deleting X's outgoing edges, for every candidate set (2 sets)",
+            "The user's set gets the same verdict from the graph-surgery test",
+            "Every listed minimal set is valid and no proper subset of it is valid"
+          ],
+          "notes": [
+            "holds given the graph is the causal graph and the distribution factorises over it (your premise; Minerva does not check it)",
+            "Adjusting for a valid set identifies P(y | do(x)) only given positivity of every stratum of the set."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-ranking",
+      "title": "Ranking metrics, pairwise models, bandits and recommenders",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "DCG and NDCG, AUC as Mann-Whitney, Bradley-Terry by MM updates, Elo, Plackett-Luce, online SGD on pairwise data, LinUCB widths, UCB1, Thompson sampling, off-policy estimators, click models, PageRank, matrix factorisation and greedy top-k with a group cap.",
+      "limits": [
+        "Every convention (gain, cutoff, identifiability, learning rate, prior, damping, propensities) is the user's."
+      ],
+      "examples": [
+        {
+          "id": "ml-rank-bt",
+          "title": "Bradley-Terry strengths from a win matrix",
+          "op": "ranking",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"bradley_terry\", \"identifiability\": \"reference\", \"reference_item\": 0, \"steps\": 5, \"strengths\": [1, 1, 1], \"wins\": [[0, 3, 1], [1, 0, 2], [2, 1, 0]]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Log-likelihood at the starting strengths",
+              "latex": "- 10 \\log{\\left(2 \\right)}"
+            },
+            {
+              "label": "Log-likelihood at the starting strengths (decimal)",
+              "latex": "-6.93147180559945309417232121458"
+            },
+            {
+              "label": "Gradient d loglik / d ln p_i at the start",
+              "latex": "\\left[\\begin{matrix}\\frac{1}{2}\\\\- \\frac{1}{2}\\\\0\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 1: strengths (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.75\\\\0.875\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 1: log-likelihood (decimal)",
+              "latex": "-6.84445297258282623347853973178"
+            },
+            {
+              "label": "MM step 2: strengths (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.705319148936170212765957446809\\\\0.845663265306122448979591836735\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 2: log-likelihood (decimal)",
+              "latex": "-6.84040761133856922999304340548"
+            },
+            {
+              "label": "MM step 3: strengths (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.695881526469722079078526490209\\\\0.836667119988095452924427874899\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 3: log-likelihood (decimal)",
+              "latex": "-6.84017940183624155173821418357"
+            },
+            {
+              "label": "MM step 4: strengths (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.693677597868428439797676016858\\\\0.833780514218537823962990793436\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 4: log-likelihood (decimal)",
+              "latex": "-6.8401622712220144437872918767"
+            },
+            {
+              "label": "MM step 5: strengths (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.693117195459283116005622817777\\\\0.832849154989006342805272470036\\end{matrix}\\right]"
+            },
+            {
+              "label": "MM step 5: log-likelihood (decimal)",
+              "latex": "-6.84016071843071271698689092423"
+            },
+            {
+              "label": "MLE strengths by Newton's method (decimal)",
+              "latex": "\\left[\\begin{matrix}1.0\\\\0.692900519191144827884930064405\\\\0.832406462727882013579994192015\\end{matrix}\\right]"
+            },
+            {
+              "label": "Log-likelihood at the MLE (decimal)",
+              "latex": "-6.84016054820026244581617384685"
+            }
+          ],
+          "checks": [
+            "Strong connectivity agrees with Ford's partition condition checked over every split",
+            "The gradient agrees with central differences of the log-likelihood",
+            "The log-likelihood agrees with an mpmath recomputation",
+            "The log-likelihood never decreases along the MM iterations",
+            "The first MM steps agree with exact rational arithmetic",
+            "The gradient at the MLE is zero by central differences of the log-likelihood",
+            "The gradient formula is zero at the MLE",
+            "The MLE is a fixed point of the MM update (the two algorithms agree)"
+          ],
+          "notes": [
+            "Bradley-Terry: P(i beats j) = p_i / (p_i + p_j). The scale of p is not identified, so every strength below is normalised by your convention.",
+            "Ford's condition holds (the win graph is strongly connected), so the MLE exists and is unique up to scale."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-classifiers",
+      "title": "Classifiers, trees and neural networks",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Bayes classifier, naive Bayes, LDA and QDA, SVM duals, perceptron, kNN, classification metrics; tree splits, bagging, AdaBoost and gradient boosting with XGBoost gain; forward and backward passes, optimiser steps, initialisation and normalisation.",
+      "limits": [
+        "Loss matrices, smoothing, margins, k, impurity criteria, regularisation, learning rates and epsilons are the user's."
+      ],
+      "examples": [
+        {
+          "id": "ml-svm-dual",
+          "title": "Hard-margin SVM on four points",
+          "op": "classifier",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"svm_dual\", \"data\": [[\"1\", \"1\"], [\"2\", \"2\"], [\"0\", \"0\"], [\"-1\", \"0\"]], \"labels\": [\"1\", \"1\", \"-1\", \"-1\"], \"margin\": \"hard\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Dual coefficients alpha",
+              "latex": "\\left[\\begin{matrix}1\\\\0\\\\1\\\\0\\end{matrix}\\right]"
+            },
+            {
+              "label": "Weight vector w = sum alpha_i y_i x_i",
+              "latex": "\\left[\\begin{matrix}1\\\\1\\end{matrix}\\right]"
+            },
+            {
+              "label": "Bias b",
+              "latex": "-1"
+            },
+            {
+              "label": "Geometric margin 1 / ||w|| (distance from the boundary to the margin; full width is twice this)",
+              "latex": "\\frac{\\sqrt{2}}{2}"
+            },
+            {
+              "label": "Support vectors (row indices with alpha > 0)",
+              "latex": "\\{0, 2\\}"
+            },
+            {
+              "label": "Slack xi_i = max(0, 1 - y_i f(x_i))",
+              "latex": "\\left[\\begin{matrix}0\\\\0\\\\0\\\\0\\end{matrix}\\right]"
+            },
+            {
+              "label": "Dual objective sum alpha - (1/2) alpha^T Q alpha",
+              "latex": "1"
+            },
+            {
+              "label": "Primal objective ||w||^2 / 2",
+              "latex": "1"
+            }
+          ],
+          "checks": [
+            "Every KKT condition holds exactly (feasibility, stationarity of b, complementary slackness)",
+            "Primal objective equals dual objective exactly (zero duality gap)",
+            "The primal margin constraints y_i (w.x_i + b) >= 1 - xi_i hold",
+            "An independent SLSQP solve of the primal agrees with w, b and the objective to 1e-6 (objective 1e-8)"
+          ],
+          "notes": [
+            "Given the stated points and labels; hard margin needs the classes to be linearly separable."
+          ]
+        },
+        {
+          "id": "ml-xgboost-gain",
+          "title": "XGBoost leaf weights and split gain",
+          "op": "tree_ensemble",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"gradient_boosting\", \"gamma_penalty\": \"1/2\", \"leaves\": [\"0\", \"0\", \"1\", \"1\"], \"loss\": \"squared\", \"reg_lambda\": \"1\", \"scores\": [\"4\", \"4\", \"4\", \"4\"], \"split_pair\": [\"0\", \"1\"], \"targets\": [\"3\", \"5\", \"8\", \"10\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Gradient g_i = dL/dF at the current scores",
+              "latex": "\\left[\\begin{matrix}1\\\\-1\\\\-4\\\\-6\\end{matrix}\\right]"
+            },
+            {
+              "label": "Hessian h_i = d^2 L / dF^2",
+              "latex": "\\left[\\begin{matrix}1\\\\1\\\\1\\\\1\\end{matrix}\\right]"
+            },
+            {
+              "label": "Pseudo-residuals r_i = -g_i",
+              "latex": "\\left[\\begin{matrix}-1\\\\1\\\\4\\\\6\\end{matrix}\\right]"
+            },
+            {
+              "label": "Leaf 0: G = sum g, H = sum h",
+              "latex": "0,\\ 2"
+            },
+            {
+              "label": "Leaf 0: value -G / H (a Newton step; the mean residual for squared loss)",
+              "latex": "0"
+            },
+            {
+              "label": "Leaf 1: G = sum g, H = sum h",
+              "latex": "-10,\\ 2"
+            },
+            {
+              "label": "Leaf 1: value -G / H (a Newton step; the mean residual for squared loss)",
+              "latex": "5"
+            },
+            {
+              "label": "Leaf 0: XGBoost weight w* = -G / (H + lambda)",
+              "latex": "0"
+            },
+            {
+              "label": "Leaf 1: XGBoost weight w* = -G / (H + lambda)",
+              "latex": "\\frac{10}{3}"
+            },
+            {
+              "label": "Second-order objective value of this tree (with gamma per leaf)",
+              "latex": "- \\frac{47}{3}"
+            },
+            {
+              "label": "Gain of splitting into leaves 0 and 1: (1/2)[G_L^2/(H_L+lambda) + G_R^2/(H_R+lambda) - (G_L+G_R)^2/(H_L+H_R+lambda)] - gamma",
+              "latex": "\\frac{37}{6}"
+            }
+          ],
+          "checks": [
+            "Leaf 0: the true loss has zero derivative at the leaf value (exact)",
+            "Leaf 1: the true loss has zero derivative at the leaf value (exact)",
+            "Every gradient equals a central difference of the loss at 60 digits",
+            "Every Hessian equals a second difference of the loss at 60 digits",
+            "Leaf 0: the second-order objective G w + (H + lambda) w^2 / 2 has zero derivative at w* (exact)",
+            "Leaf 0: w* is a strict minimum (objective larger at w* +/- 1e-6)",
+            "Leaf 1: the second-order objective G w + (H + lambda) w^2 / 2 has zero derivative at w* (exact)",
+            "Leaf 1: w* is a strict minimum (objective larger at w* +/- 1e-6)",
+            "Gain equals the objective before minus after, each minimised directly (exact)"
+          ],
+          "notes": [
+            "Loss is 1/2 (y - F)^2 for squared (so h = 1).",
+            "Objective sum_j [-G_j^2 / (2 (H_j + lambda))] + gamma T for the leaves shown.",
+            "Gain > 0 means the split lowers the regularised objective; the user's gamma is the price of the extra leaf."
+          ]
+        },
+        {
+          "id": "ml-backprop",
+          "title": "Backpropagation through a two-layer network",
+          "op": "neural_network",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"forward_backward\", \"layers\": [{\"activation\": \"relu\", \"biases\": [\"0\", \"1/2\"], \"weights\": [[\"1\", \"-1\"], [\"2\", \"1\"]]}, {\"activation\": \"identity\", \"biases\": [\"-1\"], \"weights\": [[\"1\", \"2\"]]}], \"loss\": \"mse\", \"mse_scale\": \"half_sum\", \"x\": [\"1\", \"2\"], \"y\": [\"1\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Layer 1: pre-activation z",
+              "latex": "\\left[\\begin{matrix}-1\\\\\\frac{9}{2}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Layer 1: output a = relu(z)",
+              "latex": "\\left[\\begin{matrix}0\\\\\\frac{9}{2}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Layer 2: pre-activation z",
+              "latex": "\\left[\\begin{matrix}8\\end{matrix}\\right]"
+            },
+            {
+              "label": "Layer 2: output a = identity(z)",
+              "latex": "\\left[\\begin{matrix}8\\end{matrix}\\right]"
+            },
+            {
+              "label": "Loss",
+              "latex": "\\frac{49}{2}"
+            },
+            {
+              "label": "dL/dW1",
+              "latex": "\\left[\\begin{matrix}0 & 0\\\\14 & 28\\end{matrix}\\right]"
+            },
+            {
+              "label": "dL/db1",
+              "latex": "\\left[\\begin{matrix}0\\\\14\\end{matrix}\\right]"
+            },
+            {
+              "label": "dL/dW2",
+              "latex": "\\left[\\begin{matrix}0 & \\frac{63}{2}\\end{matrix}\\right]"
+            },
+            {
+              "label": "dL/db2",
+              "latex": "\\left[\\begin{matrix}7\\end{matrix}\\right]"
+            }
+          ],
+          "checks": [
+            "The loss recomputed by an mpmath forward pass at 60 digits agrees",
+            "Every gradient equals a central difference of the loss at 60 digits",
+            "Every gradient has the shape of its parameter"
+          ],
+          "notes": [
+            "One example; the loss is 1/2 sum (a - y)^2."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-transformers",
+      "title": "Transformer attention, counts, training losses and ablation",
+      "status": "available",
+      "group": "machine-learning",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Scaled dot-product attention with masks, positional encodings and RoPE, parameter, FLOP and KV-cache counts, sampling filters, SFT, reward-model, PPO and DPO losses, LoRA, and directional ablation and weight orthogonalisation on supplied vectors.",
+      "limits": [
+        "Only the user's numbers. Counts are estimates under stated conventions, not measurements."
+      ],
+      "examples": [
+        {
+          "id": "ml-attention",
+          "title": "Causal attention on two tokens",
+          "op": "transformer",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"attention\", \"causal\": true, \"k\": [[\"1\", \"0\"], [\"0\", \"1\"]], \"q\": [[\"1\", \"0\"], [\"0\", \"1\"]], \"scale_rule\": \"none\", \"v\": [[\"1\", \"2\"], [\"3\", \"4\"]]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Scale applied to q . k",
+              "latex": "1"
+            },
+            {
+              "label": "Scaled scores (masked entries are -infinity)",
+              "latex": "\\left[\\begin{matrix}1 & -\\infty\\\\0 & 1\\end{matrix}\\right]"
+            },
+            {
+              "label": "Softmax weights (exact)",
+              "latex": "\\left[\\begin{matrix}1 & 0\\\\\\frac{1}{1 + \\mathrm{e}} & \\frac{\\mathrm{e}}{1 + \\mathrm{e}}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Softmax weights (30 digits)",
+              "latex": "\\left[\\begin{matrix}1.0 & 0\\\\0.268941421369995120748840758178 & 0.731058578630004879251159241822\\end{matrix}\\right]"
+            },
+            {
+              "label": "Output = weights V (exact)",
+              "latex": "\\left[\\begin{matrix}1 & 2\\\\\\frac{1}{1 + \\mathrm{e}} + \\frac{3 \\mathrm{e}}{1 + \\mathrm{e}} & \\frac{2}{1 + \\mathrm{e}} + \\frac{4 \\mathrm{e}}{1 + \\mathrm{e}}\\end{matrix}\\right]"
+            },
+            {
+              "label": "Output (30 digits)",
+              "latex": "\\left[\\begin{matrix}1.0 & 2.0\\\\2.46211715726000975850231848364 & 3.46211715726000975850231848364\\end{matrix}\\right]"
+            }
+          ],
+          "checks": [
+            "Every weight row sums to 1 exactly",
+            "Masked entries are exactly 0",
+            "Weights and output agree with an independent mpmath recomputation at 60 digits"
+          ],
+          "notes": [
+            "Rows are positions (queries), columns are the positions attended to; softmax is taken along each row.",
+            "A causal mask is applied."
           ]
         }
       ]

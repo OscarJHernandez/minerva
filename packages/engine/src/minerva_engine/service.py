@@ -5,7 +5,9 @@ from __future__ import annotations
 import contextlib
 import re
 import time
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
+
+from pydantic import BaseModel
 
 from .algebraic import AlgebraicReport
 from .approx.models import ApproximationInput, ApproximationReport
@@ -37,6 +39,17 @@ from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
 from .limit import LimitInput, LimitResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDiagnostics, MatrixStage
+from .mlmath.bayes_computation import BayesianComputationInput, BayesianComputationResult
+from .mlmath.causal import CausalInferenceInput, CausalInferenceResult
+from .mlmath.classifiers import ClassifierInput, ClassifierResult
+from .mlmath.information import InformationInput, InformationResult
+from .mlmath.linear_algebra import LinearAlgebraInput, LinearAlgebraResult
+from .mlmath.neural import NeuralNetworkInput, NeuralNetworkResult
+from .mlmath.optimisation import OptimisationInput, OptimisationResult
+from .mlmath.ranking import RankingInput, RankingResult
+from .mlmath.time_series import TimeSeriesInput, TimeSeriesResult
+from .mlmath.transformer import TransformerInput, TransformerResult
+from .mlmath.trees import TreeEnsembleInput, TreeEnsembleResult
 from .models import (
     ExpressionInput,
     ExpressionInspection,
@@ -98,6 +111,8 @@ from .stats.transform import TransformInput
 from .unit_conversion import ConvertUnitsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
+
+_MlResult = TypeVar("_MlResult", bound=FieldToolReport)
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -408,6 +423,79 @@ class Engine:
                 duration_ms=int(ms),
             )
         result = HypothesisResult(**outcome.value)
+        result.duration_ms = int(ms)
+        return result
+
+    def _ml_tool(
+        self, operation: str, request: BaseModel, result_type: type[_MlResult]
+    ) -> _MlResult:
+        outcome, ms = self._run(operation, {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return result_type(
+                status=status,
+                action=getattr(request, "action", None),
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=int(ms),
+            )
+        result = result_type(**outcome.value)
+        result.duration_ms = int(ms)
+        return result
+
+    def optimisation(self, request: OptimisationInput) -> OptimisationResult:
+        """Optimisation: exact computations on explicit numbers, each independently checked (mlmath.optimisation)."""
+        return self._ml_tool("optimisation", request, OptimisationResult)
+
+    def information_theory(self, request: InformationInput) -> InformationResult:
+        """Information theory: exact computations on explicit numbers, each independently checked (mlmath.information)."""
+        return self._ml_tool("information_theory", request, InformationResult)
+
+    def bayesian_computation(self, request: BayesianComputationInput) -> BayesianComputationResult:
+        """Bayesian computation: exact computations on explicit numbers, each independently checked (mlmath.bayes_computation)."""
+        return self._ml_tool("bayesian_computation", request, BayesianComputationResult)
+
+    def time_series(self, request: TimeSeriesInput) -> TimeSeriesResult:
+        """Time series: exact computations on explicit numbers, each independently checked (mlmath.time_series)."""
+        return self._ml_tool("time_series", request, TimeSeriesResult)
+
+    def causal_inference(self, request: CausalInferenceInput) -> CausalInferenceResult:
+        """Causal inference: exact computations on explicit numbers, each independently checked (mlmath.causal)."""
+        return self._ml_tool("causal_inference", request, CausalInferenceResult)
+
+    def ranking(self, request: RankingInput) -> RankingResult:
+        """Ranking and recommenders: exact computations on explicit numbers, each independently checked (mlmath.ranking)."""
+        return self._ml_tool("ranking", request, RankingResult)
+
+    def classifier(self, request: ClassifierInput) -> ClassifierResult:
+        """Classifier: exact computations on explicit numbers, each independently checked (mlmath.classifiers)."""
+        return self._ml_tool("classifier", request, ClassifierResult)
+
+    def tree_ensemble(self, request: TreeEnsembleInput) -> TreeEnsembleResult:
+        """Trees and ensembles: exact computations on explicit numbers, each independently checked (mlmath.trees)."""
+        return self._ml_tool("tree_ensemble", request, TreeEnsembleResult)
+
+    def neural_network(self, request: NeuralNetworkInput) -> NeuralNetworkResult:
+        """Neural network: exact computations on explicit numbers, each independently checked (mlmath.neural)."""
+        return self._ml_tool("neural_network", request, NeuralNetworkResult)
+
+    def transformer(self, request: TransformerInput) -> TransformerResult:
+        """Transformer: exact computations on explicit numbers, each independently checked (mlmath.transformer)."""
+        return self._ml_tool("transformer", request, TransformerResult)
+
+    def linear_algebra(self, request: LinearAlgebraInput) -> LinearAlgebraResult:
+        """Decompositions, projections, least squares and PCA of explicit matrices, each independently checked."""
+        outcome, ms = self._run("linear_algebra", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return LinearAlgebraResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=int(ms),
+            )
+        result = LinearAlgebraResult(**outcome.value)
         result.duration_ms = int(ms)
         return result
 

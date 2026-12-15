@@ -228,7 +228,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.2.6 (product rules)"}
   applies_to:
     ["vector:grad", "vector:dot", "vector:adv", "vector:cross", "vector:curl"]
-  keywords: [gradient, advective derivative, fluid]
+  keywords: [gradient, advective derivative, fluid, velocity field, square of a vector field]
 
 - id: vector.laplacian_product
   title: Laplacian of a product

@@ -10,6 +10,12 @@ from minerva_engine import (
     Applicability,
     ApproximationInput,
     ApproximationReport,
+    BayesianComputationInput,
+    BayesianComputationResult,
+    CausalInferenceInput,
+    CausalInferenceResult,
+    ClassifierInput,
+    ClassifierResult,
     ComplexPlaneInput,
     ComplexPlaneResult,
     CurveMotionInput,
@@ -27,6 +33,8 @@ from minerva_engine import (
     GreenFunctionResult,
     HypothesisInput,
     HypothesisResult,
+    InformationInput,
+    InformationResult,
     IntegralTransformInput,
     IntegralTransformResult,
     IntegrateResult,
@@ -35,6 +43,8 @@ from minerva_engine import (
     LdaResult,
     LimitInput,
     LimitResult,
+    LinearAlgebraInput,
+    LinearAlgebraResult,
     LinearGaussianInput,
     LinearGaussianResult,
     LogisticRegressionInput,
@@ -43,6 +53,8 @@ from minerva_engine import (
     MatrixCalculusResult,
     MvnInput,
     MvnResult,
+    NeuralNetworkInput,
+    NeuralNetworkResult,
     OdeAnalysis,
     OdeAnalyzeInput,
     OdeInput,
@@ -50,9 +62,13 @@ from minerva_engine import (
     OdeNumericReport,
     OdeSolution,
     OdeSolveInput,
+    OptimisationInput,
+    OptimisationResult,
     PlotInput,
     PlotResult,
     PoissonCountsInput,
+    RankingInput,
+    RankingResult,
     SeriesResult,
     StatMechInput,
     StatMechResult,
@@ -66,6 +82,12 @@ from minerva_engine import (
     TelescopingResult,
     TensorInput,
     TensorResult,
+    TimeSeriesInput,
+    TimeSeriesResult,
+    TransformerInput,
+    TransformerResult,
+    TreeEnsembleInput,
+    TreeEnsembleResult,
     VariationInput,
     VariationReport,
     VectorInput,
@@ -1331,6 +1353,160 @@ def random_variable_transform(
     return _finish_field_compute(
         "random_variable_transform", engine.random_variable_transform(body), user
     )
+
+
+@router.post("/optimisation", response_model=OptimisationResult)
+def optimisation(
+    body: OptimisationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> OptimisationResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.optimisation(body)
+    _log("optimisation", result, user)
+    return result
+
+
+@router.post("/information-theory", response_model=InformationResult)
+def information_theory(
+    body: InformationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> InformationResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.information_theory(body)
+    _log("information_theory", result, user)
+    return result
+
+
+@router.post("/bayesian-computation", response_model=BayesianComputationResult)
+def bayesian_computation(
+    body: BayesianComputationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> BayesianComputationResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.bayesian_computation(body)
+    _log("bayesian_computation", result, user)
+    return result
+
+
+@router.post("/time-series", response_model=TimeSeriesResult)
+def time_series(
+    body: TimeSeriesInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> TimeSeriesResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.time_series(body)
+    _log("time_series", result, user)
+    return result
+
+
+@router.post("/causal-inference", response_model=CausalInferenceResult)
+def causal_inference(
+    body: CausalInferenceInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> CausalInferenceResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.causal_inference(body)
+    _log("causal_inference", result, user)
+    return result
+
+
+@router.post("/ranking", response_model=RankingResult)
+def ranking(
+    body: RankingInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> RankingResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.ranking(body)
+    _log("ranking", result, user)
+    return result
+
+
+@router.post("/classifier", response_model=ClassifierResult)
+def classifier(
+    body: ClassifierInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> ClassifierResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.classifier(body)
+    _log("classifier", result, user)
+    return result
+
+
+@router.post("/tree-ensemble", response_model=TreeEnsembleResult)
+def tree_ensemble(
+    body: TreeEnsembleInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> TreeEnsembleResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.tree_ensemble(body)
+    _log("tree_ensemble", result, user)
+    return result
+
+
+@router.post("/neural-network", response_model=NeuralNetworkResult)
+def neural_network(
+    body: NeuralNetworkInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> NeuralNetworkResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.neural_network(body)
+    _log("neural_network", result, user)
+    return result
+
+
+@router.post("/transformer", response_model=TransformerResult)
+def transformer(
+    body: TransformerInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> TransformerResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.transformer(body)
+    _log("transformer", result, user)
+    return result
+
+
+@router.post("/linear-algebra", response_model=LinearAlgebraResult)
+def linear_algebra(
+    body: LinearAlgebraInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> LinearAlgebraResult:
+    _guard(user, limiter, settings, max(len(entry) for row in body.matrix for entry in row))
+    result = engine.linear_algebra(body)
+    _log("linear_algebra", result, user)
+    return result
 
 
 @router.post("/logistic-regression", response_model=LogisticRegressionResult)

@@ -1,0 +1,1418 @@
+# Classification, trees and ensembles, and neural networks. Gradients and derivative identities are checked
+# symbolically on a concrete instance; definitions, theorems and conventions are `stated` (recorded, never
+# applied). Written from scratch; sources are cited by locator only and no text is reproduced.
+- id: cls.bayes_classifier_optimal
+  title: Bayes classifier minimises the expected 0-1 loss
+  kind: theorem
+  chapter: math.classification
+  section: decision
+  verification: stated
+  validity: Known joint distribution of (X, Y), finitely many classes, 0-1 loss. Ties may be broken arbitrarily.
+  statement_latex: f^{*}(x)=\arg\max_{c} P(Y=c\mid X=x),\qquad R^{*}=1-\mathbb{E}\Bigl[\max_{c}P(Y=c\mid
+    X)\Bigr]
+  tags:
+  - classification
+  - decision theory
+  keywords:
+  - Bayes classifier
+  - Bayes optimal classifier
+  - maximum a posteriori class
+  - MAP decision rule
+  - minimum error rule
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 2.4 (Statistical decision theory)"
+    2009): 
+  provenance: original
+- id: cls.bayes_risk_general_loss
+  title: Bayes decision under a loss matrix
+  kind: theorem
+  chapter: math.classification
+  section: decision
+  verification: stated
+  validity: L(a, c) is the loss of action a when the class is c. The loss matrix is the user's choice;
+    0-1 loss recovers the MAP rule.
+  statement_latex: a^{*}(x)=\arg\min_{a}\sum_{c}L(a,c)\,P(Y=c\mid x),\qquad R^{*}=\mathbb{E}\Bigl[\min_{a}\sum_{c}L(a,c)P(Y=c\mid
+    X)\Bigr]
+  tags:
+  - classification
+  - decision theory
+  keywords:
+  - Bayes risk
+  - expected loss
+  - loss matrix
+  - asymmetric loss
+  - minimum risk classifier
+  - cost-sensitive classification
+  reference:
+    source: Bishop, Pattern Recognition and Machine Learning (Springer, 2006)
+    locator: section 1.5.2
+  provenance: original
+- id: cls.bayes_error_two_class
+  title: Bayes error of two classes from the joint density
+  kind: identity
+  chapter: math.classification
+  section: decision
+  verification: stated
+  validity: Two classes with priors pi_0, pi_1 and class densities p_0, p_1 on the same space.
+  statement_latex: R^{*}=\int \min\bigl(\pi_{0}p_{0}(x),\ \pi_{1}p_{1}(x)\bigr)\,dx
+  tags:
+  - classification
+  - decision theory
+  keywords:
+  - Bayes error
+  - irreducible error
+  - overlap of class densities
+  - minimum probability of error
+  reference:
+    source: Bishop, Pattern Recognition and Machine Learning (Springer, 2006)
+    locator: section 1.5.1
+  provenance: original
+- id: cls.naive_bayes_factorisation
+  title: Naive Bayes factorisation
+  kind: equation
+  chapter: math.classification
+  section: generative
+  verification: stated
+  validity: 'Holds as a model assumption: the features are conditionally independent given the class.
+    The assumption is a premise, not something the data prove.'
+  statement_latex: P(Y=c\mid x)\ \propto\ P(Y=c)\prod_{j=1}^{d}P(x_{j}\mid Y=c)
+  tags:
+  - classification
+  - generative model
+  keywords:
+  - naive Bayes
+  - conditional independence of features
+  - naive Bayes classifier
+  - product of conditionals
+  reference:
+    source: 'Murphy, Probabilistic Machine Learning: An Introduction (MIT Press, 2022)'
+    locator: section 9.3
+  provenance: original
+- id: cls.naive_bayes_laplace
+  title: Additive smoothing of naive Bayes conditional probabilities
+  kind: equation
+  chapter: math.classification
+  section: generative
+  verification: stated
+  validity: alpha > 0 is a smoothing constant the user chooses (alpha = 1 is add-one smoothing); K_j is
+    the number of values feature j can take.
+  statement_latex: \hat P(x_{j}=v\mid c)=\frac{n_{c,j,v}+\alpha}{n_{c}+\alpha K_{j}}
+  tags:
+  - classification
+  - generative model
+  - smoothing
+  keywords:
+  - additive smoothing
+  - add-one smoothing
+  - pseudo-count
+  - zero counts
+  reference:
+    source: 'Murphy, Probabilistic Machine Learning: An Introduction (MIT Press, 2022)'
+    locator: "sections 4.6.2 (beta-binomial model) and 9.3 (naive Bayes)"
+  provenance: original
+- id: cls.lda_discriminant
+  title: Linear discriminant function
+  kind: equation
+  chapter: math.classification
+  section: generative
+  verification: stated
+  validity: Gaussian classes with a common covariance Sigma (positive definite). The class with the largest
+    delta_k is the MAP class; the boundaries are hyperplanes.
+  statement_latex: \delta_{k}(x)=x^{\top}\Sigma^{-1}\mu_{k}-\tfrac12\mu_{k}^{\top}\Sigma^{-1}\mu_{k}+\ln\pi_{k}
+  tags:
+  - classification
+  - generative model
+  - Gaussian
+  keywords:
+  - linear discriminant analysis
+  - LDA
+  - Gaussian discriminant
+  - common covariance
+  - linear decision boundary
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 4.3 (Linear discriminant analysis)"
+    2009): 
+  provenance: original
+- id: cls.qda_discriminant
+  title: Quadratic discriminant function
+  kind: equation
+  chapter: math.classification
+  section: generative
+  verification: stated
+  validity: Gaussian classes with a separate positive definite covariance Sigma_k per class; the boundaries
+    are quadrics.
+  statement_latex: \delta_{k}(x)=-\tfrac12\ln|\Sigma_{k}|-\tfrac12(x-\mu_{k})^{\top}\Sigma_{k}^{-1}(x-\mu_{k})+\ln\pi_{k}
+  tags:
+  - classification
+  - generative model
+  - Gaussian
+  keywords:
+  - quadratic discriminant analysis
+  - QDA
+  - class-specific covariance
+  - quadratic decision boundary
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 4.3 (Linear discriminant analysis: quadratic case)"
+    2009): 
+  provenance: original
+- id: cls.fisher_criterion
+  title: Fisher's linear discriminant criterion
+  kind: theorem
+  chapter: math.classification
+  section: generative
+  verification: stated
+  validity: Two classes, S_W the within-class scatter (invertible), S_B = (m_1 - m_0)(m_1 - m_0)^T. The
+    maximiser is unique up to a nonzero scale.
+  statement_latex: J(w)=\frac{w^{\top}S_{B}w}{w^{\top}S_{W}w},\qquad w^{*}\propto S_{W}^{-1}(m_{1}-m_{0})
+  tags:
+  - classification
+  - dimensionality reduction
+  keywords:
+  - Fisher discriminant
+  - Fisher criterion
+  - between-class scatter
+  - within-class scatter
+  - Rayleigh quotient
+  - FLD
+  reference:
+    source: Bishop, Pattern Recognition and Machine Learning (Springer, 2006)
+    locator: section 4.1.4
+  provenance: original
+- id: cls.logistic_posterior
+  title: Logistic regression as a discriminative model
+  kind: equation
+  chapter: math.classification
+  section: discriminative
+  verification: stated
+  validity: Binary labels and a linear log-odds. It models the posterior directly and makes no assumption
+    about the density of x. See ml.logistic_nll_logit_gradient for the gradient.
+  statement_latex: P(Y=1\mid x)=\sigma(w^{\top}x+b),\qquad \ln\frac{P(Y=1\mid x)}{P(Y=0\mid x)}=w^{\top}x+b
+  tags:
+  - classification
+  - logistic regression
+  keywords:
+  - logistic regression
+  - discriminative classifier
+  - log-odds linear
+  - sigmoid posterior
+  - logit model
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 4.4 (Logistic regression)"
+    2009): 
+  provenance: original
+- id: cls.lda_logistic_link
+  title: Gaussian classes with a common covariance give a logistic posterior
+  kind: theorem
+  chapter: math.classification
+  section: discriminative
+  verification: stated
+  validity: Two Gaussian classes with the same covariance. LDA and logistic regression then have the same
+    form of boundary; they differ in how the parameters are fitted.
+  statement_latex: \ln\frac{P(1\mid x)}{P(0\mid x)}=(\mu_{1}-\mu_{0})^{\top}\Sigma^{-1}x-\tfrac12(\mu_{1}+\mu_{0})^{\top}\Sigma^{-1}(\mu_{1}-\mu_{0})+\ln\frac{\pi_{1}}{\pi_{0}}
+  tags:
+  - classification
+  - logistic regression
+  - generative model
+  keywords:
+  - LDA versus logistic regression
+  - generative versus discriminative
+  - linear log-odds from Gaussians
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+      2009)
+    locator: section 4.4.5
+  provenance: original
+- id: cls.hinge_loss
+  title: Hinge loss
+  kind: equation
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: y in {-1, +1}. The loss is not differentiable at yf = 1, where every value in [-y, 0] (or
+    [0, -y]) is a subgradient.
+  statement_latex: \ell(y,f)=\max\bigl(0,\ 1-yf\bigr),\qquad \partial_{f}\ell=\begin{cases}-y & yf<1\\
+    0 & yf>1\end{cases}
+  tags:
+  - classification
+  - svm
+  - loss function
+  keywords:
+  - hinge loss
+  - SVM loss
+  - max margin loss
+  - subgradient of the hinge loss
+  - slack variable
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 12.3.2 (The SVM as a penalization method)"
+    2009): 
+  provenance: original
+- id: cls.svm_primal
+  title: Soft-margin SVM primal
+  kind: equation
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: y_i in {-1, +1}, C > 0 chosen by the user. The hard-margin problem is the case without slack
+    and exists only for separable data. The margin width is 2 / ||w||.
+  statement_latex: \min_{w,b,\xi}\ \tfrac12\|w\|^{2}+C\sum_{i}\xi_{i}\quad\text{s.t.}\quad y_{i}(w^{\top}x_{i}+b)\ge
+    1-\xi_{i},\ \xi_{i}\ge 0
+  tags:
+  - classification
+  - svm
+  - optimisation
+  keywords:
+  - support vector machine
+  - SVM primal
+  - soft margin
+  - hard margin
+  - maximum margin classifier
+  - slack
+  reference:
+    source: Cortes and Vapnik, Support-vector networks, Machine Learning 20 (1995)
+    locator: equations 2 to 5
+    url: https://doi.org/10.1007/BF00994018
+  provenance: original
+- id: cls.svm_dual
+  title: SVM dual
+  kind: equation
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: 'Same assumptions as the primal. Strong duality holds (a convex quadratic program with linear
+    constraints), so the optimal values coincide. Hard margin: drop the upper bound C.'
+  statement_latex: \max_{\alpha}\ \sum_{i}\alpha_{i}-\tfrac12\sum_{i,j}\alpha_{i}\alpha_{j}y_{i}y_{j}\,x_{i}^{\top}x_{j}\quad\text{s.t.}\quad
+    0\le\alpha_{i}\le C,\ \sum_{i}\alpha_{i}y_{i}=0
+  tags:
+  - classification
+  - svm
+  - optimisation
+  keywords:
+  - SVM dual
+  - SVM dual
+  - Lagrangian dual
+  - support vectors
+  - alpha coefficients
+  - strong duality
+  reference:
+    source: Cortes and Vapnik, Support-vector networks, Machine Learning 20 (1995)
+    locator: section 3
+    url: https://doi.org/10.1007/BF00994018
+  provenance: original
+- id: cls.svm_kkt
+  title: KKT conditions of the soft-margin SVM
+  kind: theorem
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: f(x) = w^T x + b. Complementary slackness splits the points into non-support, margin and bound
+    support vectors. These conditions are necessary and sufficient here (convex problem).
+  statement_latex: \alpha_{i}=0\Rightarrow y_{i}f(x_{i})\ge1,\quad 0<\alpha_{i}<C\Rightarrow y_{i}f(x_{i})=1,\quad
+    \alpha_{i}=C\Rightarrow y_{i}f(x_{i})\le1,\quad w=\sum_{i}\alpha_{i}y_{i}x_{i}
+  tags:
+  - classification
+  - svm
+  - optimisation
+  keywords:
+  - KKT conditions
+  - complementary slackness
+  - support vector
+  - margin support vector
+  - bound support vector
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+      2009)
+    locator: section 12.2.1
+  provenance: original
+- id: cls.representer_theorem
+  title: Representer theorem
+  kind: theorem
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: K a positive semidefinite kernel with reproducing kernel Hilbert space H, lambda > 0, a regulariser
+    that is a strictly increasing function of the RKHS norm; the loss is arbitrary.
+  statement_latex: f^{*}(x)=\sum_{i=1}^{n}\alpha_{i}K(x_{i},x)\quad\text{minimises}\quad \sum_{i}L(y_{i},f(x_{i}))+\lambda\|f\|_{\mathcal
+    H}^{2}
+  tags:
+  - classification
+  - kernels
+  - svm
+  keywords:
+  - representer theorem
+  - kernel expansion
+  - RKHS
+  - reproducing kernel Hilbert space
+  - kernel ridge regression solution
+  reference:
+    source: Schoelkopf, Herbrich and Smola, A generalized representer theorem, COLT 2001
+    locator: theorem 1
+    url: "https://doi.org/10.1007/3-540-44581-1_27"
+  provenance: original
+- id: cls.kernel_trick_mercer
+  title: Kernel trick and Mercer's condition
+  kind: theorem
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: K symmetric on a set X. Equivalence of an inner-product feature map and positive semidefiniteness
+    of all finite Gram matrices (Mercer for continuous K on a compact domain).
+  statement_latex: K(x,x')=\varphi(x)^{\top}\varphi(x')\iff \text{every Gram matrix }K_{ij}=K(x_{i},x_{j})\text{
+    is symmetric positive semidefinite}
+  tags:
+  - kernels
+  - svm
+  keywords:
+  - kernel trick
+  - Mercer's theorem
+  - positive semidefinite kernel
+  - Gram matrix
+  - feature map
+  - valid kernel
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+      2009)
+    locator: section 12.3.1
+  provenance: original
+- id: cls.kernel_polynomial_rbf
+  title: Polynomial and Gaussian (RBF) kernels
+  kind: equation
+  chapter: math.classification
+  section: svm
+  verification: stated
+  validity: c >= 0 and integer d >= 1 for the polynomial kernel, gamma > 0 for the RBF kernel; both are
+    positive semidefinite. The parameters are the user's choice.
+  statement_latex: K_{\text{poly}}(x,z)=(x^{\top}z+c)^{d},\qquad K_{\text{rbf}}(x,z)=\exp\bigl(-\gamma\|x-z\|^{2}\bigr)
+  tags:
+  - kernels
+  - svm
+  keywords:
+  - polynomial kernel
+  - RBF kernel
+  - Gaussian kernel
+  - squared exponential kernel
+  - kernel parameters
+  - gamma
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 12.3.1 (Computing the SVM for classification)"
+    2009): 
+  provenance: original
+- id: cls.perceptron_update
+  title: Perceptron update rule
+  kind: method
+  chapter: math.classification
+  section: discriminative
+  verification: stated
+  validity: y_i in {-1, +1}, eta > 0. A point exactly on the boundary (value 0) counts as a mistake in
+    this convention; other texts use a strict inequality, so state the convention.
+  statement_latex: \text{if }y_{i}(w^{\top}x_{i}+b)\le 0:\quad w\leftarrow w+\eta\,y_{i}x_{i},\quad b\leftarrow
+    b+\eta\,y_{i}
+  tags:
+  - classification
+  - perceptron
+  keywords:
+  - perceptron
+  - perceptron learning rule
+  - online linear classifier
+  - mistake-driven update
+  reference:
+    source: Bishop, Pattern Recognition and Machine Learning (Springer, 2006)
+    locator: section 4.1.7
+  provenance: original
+- id: cls.perceptron_novikoff
+  title: Perceptron mistake bound (Novikoff)
+  kind: theorem
+  chapter: math.classification
+  section: discriminative
+  verification: stated
+  validity: Data linearly separable by some w* through the origin with margin gamma > 0 (bias absorbed
+    as a constant coordinate), the perceptron started at w = 0.
+  statement_latex: \#\text{mistakes}\le\left(\frac{R}{\gamma}\right)^{2},\qquad R=\max_{i}\|x_{i}\|,\
+    \ \gamma=\min_{i}\frac{y_{i}(w^{*\top}x_{i})}{\|w^{*}\|}
+  tags:
+  - classification
+  - perceptron
+  keywords:
+  - Novikoff theorem
+  - perceptron convergence
+  - mistake bound
+  - perceptron convergence theorem
+  - margin and radius
+  reference:
+    source: Novikoff, On convergence proofs on perceptrons, Proc. Symp. Math. Theory of Automata 12 (1962)
+    locator: pages 615 to 622
+  provenance: original
+- id: cls.knn_cover_hart
+  title: Nearest-neighbour error bound (Cover and Hart)
+  kind: theorem
+  chapter: math.classification
+  section: discriminative
+  verification: stated
+  validity: Asymptotic statement for the 1-nearest-neighbour rule with a metric on a separable space and
+    the Bayes risk R*. It says nothing about finite n or the choice of k.
+  statement_latex: R^{*}\le R_{\mathrm{1NN}}\le 2R^{*}\bigl(1-R^{*}\bigr)\le 2R^{*}\quad(\text{two classes,
+    } n\to\infty)
+  tags:
+  - classification
+  - nearest neighbours
+  keywords:
+  - nearest neighbour
+  - Cover and Hart
+  - 1-NN error
+  - k-nearest neighbours
+  - asymptotic error of nearest neighbour
+  reference:
+    source: Cover and Hart, Nearest neighbor pattern classification, IEEE Trans. Inf. Theory 13 (1967)
+    locator: theorem 1
+    url: https://doi.org/10.1109/TIT.1967.1053964
+  provenance: original
+- id: cls.precision_recall_f1
+  title: Precision, recall and F1
+  kind: equation
+  chapter: math.classification
+  section: evaluation
+  verification: stated
+  validity: Binary confusion counts. Precision is undefined when TP + FP = 0 and recall when TP + FN =
+    0; F1 is undefined when both TP = 0 and FP + FN = 0.
+  statement_latex: P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad F_{1}=\frac{2PR}{P+R}=\frac{2TP}{2TP+FP+FN}
+  tags:
+  - classification
+  - evaluation
+  keywords:
+  - precision
+  - recall
+  - F1 score
+  - F-measure
+  - sensitivity
+  - harmonic mean of precision and recall
+  reference:
+    source: 'Murphy, Probabilistic Machine Learning: An Introduction (MIT Press, 2022)'
+    locator: "section 5.1.4 (Precision-recall curves)"
+  provenance: original
+- id: cls.matthews_correlation
+  title: Matthews correlation coefficient
+  kind: equation
+  chapter: math.classification
+  section: evaluation
+  verification: stated
+  validity: Binary confusion counts. Undefined when any of the four marginal sums is 0. It equals the
+    Pearson correlation of the predicted and true labels.
+  statement_latex: \mathrm{MCC}=\frac{TP\cdot TN-FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+  tags:
+  - classification
+  - evaluation
+  keywords:
+  - MCC
+  - Matthews correlation
+  - phi coefficient
+  - balanced classification metric
+  - confusion matrix summary
+  reference:
+    source: Matthews, Comparison of the predicted and observed secondary structure of T4 phage lysozyme,
+      Biochim. Biophys. Acta 405 (1975)
+    locator: pages 442 to 451
+  provenance: original
+- id: cls.brier_score
+  title: Brier score
+  kind: derivative
+  chapter: math.classification
+  section: evaluation
+  verification: symbolic
+  validity: 'Binary outcomes y_i in {0, 1} and predicted probabilities p_i in [0, 1]. It is a strictly
+    proper scoring rule: the expected score is minimised by the true probability.'
+  statement_latex: B=\frac1n\sum_{i}(p_{i}-y_{i})^{2},\qquad \frac{d}{dp}(p-y)^{2}=2(p-y)
+  check:
+    kind: derivative
+    function: (p - y)**2
+    variable: p
+    result: 2*(p - y)
+  tags:
+  - classification
+  - evaluation
+  - calibration
+  keywords:
+  - Brier score
+  - squared error of probabilities
+  - proper scoring rule
+  - probability forecast score
+  reference:
+    source: Brier, Verification of forecasts expressed in terms of probability, Monthly Weather Review
+      78 (1950)
+    locator: pages 1 to 3
+  provenance: original
+- id: cls.calibration_reliability
+  title: Calibration and reliability bins
+  kind: method
+  chapter: math.classification
+  section: evaluation
+  verification: stated
+  validity: Bins are the user's choice and change the estimate; the sum above is a summary of the gap
+    over those bins, not a property of the model alone.
+  statement_latex: '\text{calibrated: }P(Y=1\mid \hat p=q)=q\ \ \forall q;\qquad \widehat{\mathrm{ECE}}=\sum_{b}\frac{n_{b}}{n}\bigl|\overline{y}_{b}-\overline{p}_{b}\bigr|'
+  tags:
+  - classification
+  - evaluation
+  - calibration
+  keywords:
+  - calibration
+  - reliability diagram
+  - expected calibration error
+  - ECE
+  - calibration curve
+  - well-calibrated probabilities
+  reference:
+    source: Guo, Pleiss, Sun and Weinberger, On calibration of modern neural networks, ICML 2017
+    locator: section 2
+  provenance: original
+- id: tree.gini_impurity
+  title: Gini impurity
+  kind: derivative
+  chapter: math.trees_ensembles
+  section: trees
+  verification: symbolic
+  validity: Class proportions p_k in a node. The derivative is for two classes with p the proportion of
+    one class; the maximum 1/2 is at p = 1/2.
+  statement_latex: G=\sum_{k}p_{k}(1-p_{k})=1-\sum_{k}p_{k}^{2},\qquad \frac{d}{dp}\bigl(1-p^{2}-(1-p)^{2}\bigr)=2-4p
+  check:
+    kind: derivative
+    function: 1 - p**2 - (1 - p)**2
+    variable: p
+    result: 2 - 4*p
+  tags:
+  - trees
+  - impurity
+  keywords:
+  - Gini impurity
+  - Gini index
+  - node impurity
+  - CART split criterion
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 9.2.3 (Classification trees)"
+    2009): 
+  provenance: original
+- id: tree.entropy_impurity
+  title: Entropy impurity
+  kind: equation
+  chapter: math.trees_ensembles
+  section: trees
+  verification: stated
+  validity: Class proportions p_k with 0 ln 0 = 0. The logarithm base (2 for bits, e for nats) is the
+    user's choice and only scales H. The derivative is for two classes, natural logarithm, 0 < p < 1.
+  statement_latex: H=-\sum_{k}p_{k}\log p_{k},\qquad \frac{d}{dp}\bigl[-p\ln p-(1-p)\ln(1-p)\bigr]=\ln\frac{1-p}{p}
+  tags:
+  - trees
+  - impurity
+  - information theory
+  keywords:
+  - entropy
+  - node entropy
+  - cross-entropy impurity
+  - information
+  - impurity measure
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "section 9.2.3 (Classification trees)"
+    2009): 
+  provenance: original
+- id: tree.information_gain
+  title: Information gain of a split
+  kind: equation
+  chapter: math.trees_ensembles
+  section: trees
+  verification: stated
+  validity: I is the chosen impurity (Gini, entropy, misclassification or variance), n_L + n_R = n. For
+    entropy the decrease is the information gain; it is non-negative for a concave impurity.
+  statement_latex: \Delta=I(t)-\frac{n_{L}}{n}I(t_{L})-\frac{n_{R}}{n}I(t_{R})
+  tags:
+  - trees
+  - impurity
+  keywords:
+  - information gain
+  - impurity decrease
+  - split quality
+  - weighted child impurity
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+      2009)
+    locator: section 9.2.3
+  provenance: original
+- id: tree.cart_greedy_split
+  title: CART greedy split search
+  kind: method
+  chapter: math.trees_ensembles
+  section: trees
+  verification: stated
+  validity: 'Thresholds s are taken between consecutive distinct sorted feature values (midpoints here).
+    The search is greedy: it is optimal for one split, not for the whole tree. Ties are broken by a rule
+    the user must state.'
+  statement_latex: (j^{*},s^{*})=\arg\max_{j,s}\ \Delta(j,s),\qquad t_{L}=\{x_{j}\le s\},\ t_{R}=\{x_{j}>s\}
+  tags:
+  - trees
+  - cart
+  keywords:
+  - CART
+  - classification and regression trees
+  - greedy splitting
+  - recursive partitioning
+  - threshold search
+  reference:
+    source: Breiman, Friedman, Olshen and Stone, Classification and Regression Trees (Wadsworth, 1984)
+    locator: chapter 4
+  provenance: original
+- id: tree.regression_split_variance
+  title: Variance reduction for regression trees
+  kind: identity
+  chapter: math.trees_ensembles
+  section: trees
+  verification: stated
+  validity: Squared-error splits on any partition of a node t into t_L and t_R. The last term is the reduction
+    in sum of squares achieved by the split.
+  statement_latex: \sum_{i\in t}(y_{i}-\bar y_{t})^{2}=\sum_{i\in t_{L}}(y_{i}-\bar y_{L})^{2}+\sum_{i\in
+    t_{R}}(y_{i}-\bar y_{R})^{2}+\frac{n_{L}n_{R}}{n}\bigl(\bar y_{L}-\bar y_{R}\bigr)^{2}
+  tags:
+  - trees
+  - regression
+  keywords:
+  - variance reduction
+  - sum of squares decomposition
+  - regression tree split
+  - between-group sum of squares
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+      2009)
+    locator: section 9.2.2
+  provenance: original
+- id: tree.bagging_oob_fraction
+  title: Out-of-bag fraction of a bootstrap sample
+  kind: theorem
+  chapter: math.trees_ensembles
+  section: bagging
+  verification: stated
+  validity: A bootstrap sample of size n drawn uniformly with replacement from n rows. About 63.2% of
+    distinct rows enter each sample.
+  statement_latex: P(\text{row }i\notin\text{bootstrap})=\Bigl(1-\frac1n\Bigr)^{n}\ \xrightarrow{n\to\infty}\
+    \mathrm{e}^{-1}\approx0.368
+  tags:
+  - bagging
+  - bootstrap
+  keywords:
+  - out-of-bag
+  - OOB
+  - bootstrap sample
+  - '0.368'
+  - 36.8 percent
+  - 63.2 percent
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "sections 7.11 (Bootstrap methods) and 15.3.1 (Out of bag samples)"
+    2009): 
+  provenance: original
+- id: tree.bagging_variance
+  title: Variance of an average of correlated predictors
+  kind: identity
+  chapter: math.trees_ensembles
+  section: bagging
+  verification: stated
+  validity: B identically distributed predictors with common variance sigma^2 and common pairwise correlation
+    rho. Averaging cannot remove the rho sigma^2 term, which is why random forests decorrelate the trees.
+  statement_latex: \operatorname{Var}\Bigl(\frac1B\sum_{b=1}^{B}T_{b}\Bigr)=\rho\sigma^{2}+\frac{1-\rho}{B}\sigma^{2}
+  tags:
+  - bagging
+  - random forest
+  - variance
+  keywords:
+  - random forest variance
+  - bagging variance
+  - averaging correlated estimators
+  - decorrelating trees
+  - ensemble variance
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "sections 15.2 and 15.4.1 (Variance and the de-correlation effect)"
+    2009): 
+  provenance: original
+- id: tree.bagging_breiman
+  title: Bagging (bootstrap aggregation)
+  kind: method
+  chapter: math.trees_ensembles
+  section: bagging
+  verification: stated
+  validity: Each f^{*b} is fitted on a bootstrap sample of the training set. It reduces the variance of
+    unstable learners (trees); it does not reduce bias.
+  statement_latex: \hat f_{\mathrm{bag}}(x)=\frac1B\sum_{b=1}^{B}\hat f^{*b}(x)\quad(\text{regression}),\qquad
+    \text{majority vote of }\hat f^{*b}(x)\quad(\text{classification})
+  tags:
+  - bagging
+  - ensemble
+  keywords:
+  - bagging
+  - bootstrap aggregating
+  - model averaging
+  - majority vote of trees
+  reference:
+    source: Breiman, Bagging predictors, Machine Learning 24 (1996)
+    locator: section 2
+    url: https://doi.org/10.1007/BF00058655
+  provenance: original
+- id: tree.random_forest
+  title: Random forest
+  kind: method
+  chapter: math.trees_ensembles
+  section: bagging
+  verification: stated
+  validity: Trees grown without pruning. The subset size m is the user's choice (common defaults are about
+    p/3 for regression and sqrt(p) for classification, which are defaults, not theorems).
+  statement_latex: \hat f_{\mathrm{rf}}(x)=\frac1B\sum_{b}T_{b}(x;\Theta_{b}),\qquad \Theta_{b}:\ \text{bootstrap
+    sample and a random subset of } m\le p \text{ features at every split}
+  tags:
+  - bagging
+  - random forest
+  keywords:
+  - random forest
+  - random forests
+  - feature subsampling
+  - mtry
+  - decorrelated trees
+  reference:
+    source: Breiman, Random forests, Machine Learning 45 (2001)
+    locator: section 1 and 2
+    url: https://doi.org/10.1023/A:1010933404324
+  provenance: original
+- id: tree.adaboost_alpha
+  title: AdaBoost classifier weight
+  kind: derivative
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: symbolic
+  validity: Labels and weak predictions in {-1, +1}, weighted error eps_t strictly between 0 and 1 (a
+    learner no better than chance, eps >= 1/2, gets alpha <= 0 and is not accepted). Z' = 0 gives alpha.
+  statement_latex: \alpha_{t}=\frac12\ln\frac{1-\varepsilon_{t}}{\varepsilon_{t}},\qquad Z(\alpha)=\varepsilon
+    \mathrm{e}^{\alpha}+(1-\varepsilon)\mathrm{e}^{-\alpha},\ \ Z'(\alpha)=\varepsilon \mathrm{e}^{\alpha}-(1-\varepsilon)\mathrm{e}^{-\alpha}
+  check:
+    kind: derivative
+    function: eps*exp(a) + (1 - eps)*exp(-a)
+    variable: a
+    result: eps*exp(a) - (1 - eps)*exp(-a)
+  tags:
+  - boosting
+  - adaboost
+  keywords:
+  - AdaBoost
+  - AdaBoost alpha
+  - classifier weight
+  - weighted error
+  - boosting weight update
+  reference:
+    source: Freund and Schapire, A decision-theoretic generalization of on-line learning and an application
+      to boosting, J. Comput. Syst. Sci. 55 (1997)
+    locator: section 3
+    url: https://doi.org/10.1006/jcss.1997.1504
+  provenance: original
+- id: tree.adaboost_normaliser
+  title: AdaBoost normaliser at the optimal alpha
+  kind: identity
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: stated
+  validity: At alpha_t above. The weights are updated as D_{t+1}(i) = D_t(i) exp(-alpha_t y_i h_t(x_i))
+    / Z_t, which sum to one.
+  statement_latex: Z_{t}=2\sqrt{\varepsilon_{t}(1-\varepsilon_{t})}=\sqrt{1-4\gamma_{t}^{2}},\qquad \gamma_{t}=\tfrac12-\varepsilon_{t}
+  tags:
+  - boosting
+  - adaboost
+  keywords:
+  - AdaBoost normalisation
+  - Z_t
+  - weight normaliser
+  - edge of a weak learner
+  reference:
+    source: Freund and Schapire, A decision-theoretic generalization of on-line learning and an application
+      to boosting, J. Comput. Syst. Sci. 55 (1997)
+    locator: section 3
+    url: https://doi.org/10.1006/jcss.1997.1504
+  provenance: original
+- id: tree.adaboost_training_bound
+  title: AdaBoost training-error bound
+  kind: theorem
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: stated
+  validity: H = sign(F), F = sum_t alpha_t h_t, uniform initial weights, every weak learner with edge
+    gamma_t = 1/2 - eps_t. A tie F = 0 is counted as an error here.
+  statement_latex: \frac1n\sum_{i}\mathbf 1\{H(x_{i})\ne y_{i}\}\le\frac1n\sum_{i}\mathrm{e}^{-y_{i}F(x_{i})}=\prod_{t=1}^{T}Z_{t}\le\exp\Bigl(-2\sum_{t}\gamma_{t}^{2}\Bigr)
+  tags:
+  - boosting
+  - adaboost
+  keywords:
+  - AdaBoost training error
+  - exponential loss bound
+  - product of normalisers
+  - boosting convergence
+  reference:
+    source: Freund and Schapire, A decision-theoretic generalization of on-line learning and an application
+      to boosting, J. Comput. Syst. Sci. 55 (1997)
+    locator: theorem 6
+    url: https://doi.org/10.1006/jcss.1997.1504
+  provenance: original
+- id: tree.adaboost_forward_stagewise
+  title: AdaBoost as forward stagewise additive modelling
+  kind: theorem
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: stated
+  validity: Exponential loss, labels in {-1, +1}, G a {-1, +1} classifier and err_m its weighted error
+    under the weights exp(-y_i F_{m-1}(x_i)).
+  statement_latex: (\beta_{m},G_{m})=\arg\min_{\beta,G}\sum_{i}\mathrm{e}^{-y_{i}\bigl(F_{m-1}(x_{i})+\beta G(x_{i})\bigr)}\
+    \Longrightarrow\ \beta_{m}=\tfrac12\ln\frac{1-\mathrm{err}_{m}}{\mathrm{err}_{m}}
+  tags:
+  - boosting
+  - adaboost
+  keywords:
+  - forward stagewise
+  - additive model
+  - exponential loss
+  - AdaBoost is gradient boosting
+  - stagewise exponential loss minimisation
+  reference:
+    source: Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer,
+    locator: "sections 10.3 and 10.4 (Exponential loss and AdaBoost)"
+    2009): 
+  provenance: original
+- id: tree.gradient_boosting_pseudo_residual
+  title: Gradient boosting pseudo-residual
+  kind: derivative
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: symbolic
+  validity: Differentiable loss, one example. For squared error the pseudo-residual is the ordinary residual;
+    the base learner is then fitted to r by least squares.
+  statement_latex: r_{i}=-\left.\frac{\partial L(y_{i},F)}{\partial F}\right|_{F=F_{m-1}(x_{i})},\qquad
+    L=\tfrac12(y-F)^{2}\ \Rightarrow\ r=y-F
+  check:
+    kind: derivative
+    function: (y - F)**2/2
+    variable: F
+    result: F - y
+  tags:
+  - boosting
+  - gradient boosting
+  keywords:
+  - gradient boosting
+  - pseudo-residual
+  - negative gradient
+  - functional gradient descent
+  - gradient boosting machine
+  reference:
+    source: 'Friedman, Greedy function approximation: a gradient boosting machine, Ann. Statist. 29 (2001)'
+    locator: algorithm 1
+    url: https://doi.org/10.1214/aos/1013203451
+  provenance: original
+- id: tree.gradient_boosting_logistic
+  title: Gradient boosting with the logistic loss
+  kind: derivative
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: symbolic
+  validity: y in {0, 1} and F the log-odds. The pseudo-residual is y - sigma(F) and the Hessian is the
+    Bernoulli variance.
+  statement_latex: L(y,F)=\ln(1+\mathrm{e}^{F})-yF,\qquad \frac{\partial L}{\partial F}=\sigma(F)-y,\qquad \frac{\partial^{2}L}{\partial
+    F^{2}}=\sigma(F)\bigl(1-\sigma(F)\bigr)
+  check:
+    kind: derivative
+    function: log(1 + exp(F)) - y*F
+    variable: F
+    result: 1/(1 + exp(-F)) - y
+  tags:
+  - boosting
+  - gradient boosting
+  keywords:
+  - logistic loss boosting
+  - binomial deviance
+  - LogitBoost
+  - gradient and Hessian of the logistic loss
+  reference:
+    source: 'Friedman, Greedy function approximation: a gradient boosting machine, Ann. Statist. 29 (2001)'
+    locator: section 4.4
+    url: https://doi.org/10.1214/aos/1013203451
+  provenance: original
+- id: tree.xgboost_objective
+  title: XGBoost second-order objective
+  kind: equation
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: stated
+  validity: Second-order Taylor expansion of the loss at the current scores, g_i and h_i its first and
+    second derivatives, T leaves with weights w_j. gamma and lambda are the user's regularisation choices.
+  statement_latex: \mathcal L^{(t)}\approx\sum_{i}\Bigl[g_{i}f_{t}(x_{i})+\tfrac12h_{i}f_{t}(x_{i})^{2}\Bigr]+\gamma
+    T+\tfrac12\lambda\sum_{j}w_{j}^{2}
+  tags:
+  - boosting
+  - xgboost
+  keywords:
+  - XGBoost
+  - second order boosting
+  - regularised objective
+  - gradient and Hessian statistics
+  - tree complexity penalty
+  reference:
+    source: 'Chen and Guestrin, XGBoost: a scalable tree boosting system, KDD 2016'
+    locator: section 2.2
+    url: https://doi.org/10.1145/2939672.2939785
+  provenance: original
+- id: tree.xgboost_leaf_weight
+  title: XGBoost optimal leaf weight
+  kind: derivative
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: symbolic
+  validity: G and H are the sums of g_i and h_i over the leaf, H + lambda > 0 so the minimum is unique.
+  statement_latex: \frac{\partial}{\partial w}\Bigl[Gw+\tfrac12(H+\lambda)w^{2}\Bigr]=G+(H+\lambda)w=0\
+    \Rightarrow\ w^{*}=-\frac{G}{H+\lambda}
+  check:
+    kind: derivative
+    function: G*w + (H + lam)*w**2/2
+    variable: w
+    result: G + (H + lam)*w
+  tags:
+  - boosting
+  - xgboost
+  keywords:
+  - leaf weight
+  - XGBoost leaf value
+  - Newton step in a leaf
+  - optimal leaf output
+  reference:
+    source: 'Chen and Guestrin, XGBoost: a scalable tree boosting system, KDD 2016'
+    locator: equation 5
+    url: https://doi.org/10.1145/2939672.2939785
+  provenance: original
+- id: tree.xgboost_split_gain
+  title: XGBoost split gain
+  kind: equation
+  chapter: math.trees_ensembles
+  section: boosting
+  verification: stated
+  validity: Same G, H, lambda, gamma as the objective. A split is kept when the gain is positive; the
+    optimal objective of a tree with these leaves is -(1/2) sum G_j^2/(H_j + lambda) + gamma T.
+  statement_latex: \text{Gain}=\frac12\left[\frac{G_{L}^{2}}{H_{L}+\lambda}+\frac{G_{R}^{2}}{H_{R}+\lambda}-\frac{(G_{L}+G_{R})^{2}}{H_{L}+H_{R}+\lambda}\right]-\gamma
+  tags:
+  - boosting
+  - xgboost
+  keywords:
+  - split gain
+  - XGBoost gain
+  - similarity score
+  - structure score
+  - loss reduction of a split
+  reference:
+    source: 'Chen and Guestrin, XGBoost: a scalable tree boosting system, KDD 2016'
+    locator: equation 7
+    url: https://doi.org/10.1145/2939672.2939785
+  provenance: original
+- id: nn.backprop_chain_rule
+  title: Backpropagation recursion
+  kind: theorem
+  chapter: math.neural_networks
+  section: backprop
+  verification: stated
+  validity: Feed-forward network z^(l) = W^(l) a^(l-1) + b^(l), a^(l) = phi(z^(l)), one example; delta
+    is dL/dz. A non-differentiable activation (ReLU at 0) needs a stated convention for phi'.
+  statement_latex: \delta^{(l)}=\bigl(W^{(l+1)\top}\delta^{(l+1)}\bigr)\odot\phi'\bigl(z^{(l)}\bigr),\qquad
+    \frac{\partial L}{\partial W^{(l)}}=\delta^{(l)}a^{(l-1)\top},\ \ \frac{\partial L}{\partial b^{(l)}}=\delta^{(l)}
+  tags:
+  - neural networks
+  - backpropagation
+  keywords:
+  - backpropagation
+  - chain rule
+  - error signal
+  - delta rule
+  - reverse-mode differentiation
+  - backward pass
+  reference:
+    source: Rumelhart, Hinton and Williams, Learning representations by back-propagating errors, Nature
+      323 (1986)
+    locator: pages 533 to 536
+    url: https://doi.org/10.1038/323533a0
+  provenance: original
+- id: nn.two_layer_gradient
+  title: Gradient through one tanh unit
+  kind: derivative
+  chapter: math.neural_networks
+  section: backprop
+  verification: symbolic
+  validity: Scalar weights w and v, input x and target y; a worked instance of the chain rule.
+  statement_latex: L=\tfrac12\bigl(y-v\tanh(wx)\bigr)^{2}\ \Rightarrow\ \frac{\partial L}{\partial w}=-(y-v\tanh(wx))\,v\,\bigl(1-\tanh^{2}(wx)\bigr)\,x
+  check:
+    kind: derivative
+    function: (y - v*tanh(w*x))**2/2
+    variable: w
+    result: -(y - v*tanh(w*x))*v*(1 - tanh(w*x)**2)*x
+  tags:
+  - neural networks
+  - backpropagation
+  keywords:
+  - chain rule example
+  - gradient of a tanh unit
+  - backprop by hand
+  - scalar neural network gradient
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 6.5 (Back-propagation)"
+  provenance: original
+- id: nn.tanh_derivative
+  title: Derivative of tanh
+  kind: derivative
+  chapter: math.neural_networks
+  section: backprop
+  verification: symbolic
+  validity: Real z. The sigmoid analogue is ml.sigmoid_derivative.
+  statement_latex: \frac{d}{dz}\tanh z=1-\tanh^{2}z
+  check:
+    kind: derivative
+    function: tanh(z)
+    variable: z
+    result: 1 - tanh(z)**2
+  tags:
+  - neural networks
+  - activation function
+  keywords:
+  - tanh derivative
+  - hyperbolic tangent activation
+  - tanh gradient
+  - activation derivative
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 6.3 (Hidden units)"
+  provenance: original
+- id: nn.relu_derivative
+  title: ReLU and its derivative
+  kind: equation
+  chapter: math.neural_networks
+  section: backprop
+  verification: stated
+  validity: Undefined at z = 0. Frameworks choose a value in [0, 1] (usually 0); the choice is a convention
+    and any value in [0, 1] is a valid subgradient.
+  statement_latex: \operatorname{relu}(z)=\max(0,z),\qquad \operatorname{relu}'(z)=\begin{cases}0&z<0\\1&z>0\end{cases}
+  tags:
+  - neural networks
+  - activation function
+  keywords:
+  - ReLU
+  - rectified linear unit
+  - ReLU derivative
+  - subgradient at zero
+  - dead ReLU
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 6.3 (Hidden units)"
+  provenance: original
+- id: nn.mse_output_gradient
+  title: Squared-error output gradient
+  kind: derivative
+  chapter: math.neural_networks
+  section: backprop
+  verification: symbolic
+  validity: Identity output unit. Which scaling (one half of the sum, or the mean) is used changes every
+    gradient by a constant factor; state it.
+  statement_latex: L=\tfrac12(z-y)^{2}\ \Rightarrow\ \frac{\partial L}{\partial z}=z-y;\qquad L=\frac1n\sum(z_{i}-y_{i})^{2}\
+    \Rightarrow\ \frac{\partial L}{\partial z_{i}}=\frac2n(z_{i}-y_{i})
+  check:
+    kind: derivative
+    function: (z - y)**2/2
+    variable: z
+    result: z - y
+  tags:
+  - neural networks
+  - loss function
+  keywords:
+  - mean squared error gradient
+  - squared error loss
+  - regression output gradient
+  - half sum of squares
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 6.2 (Gradient-based learning)"
+  provenance: original
+- id: nn.xavier_init
+  title: Xavier (Glorot) initialisation
+  kind: equation
+  chapter: math.neural_networks
+  section: init
+  verification: stated
+  validity: Derived for linear (or tanh near zero) units to keep the variance of activations and of gradients
+    about equal; independent zero-mean weights and inputs. The uniform limit a satisfies a^2/3 = Var(w).
+  statement_latex: \operatorname{Var}(w)=\frac{2}{n_{\mathrm{in}}+n_{\mathrm{out}}},\qquad w\sim U\Bigl(-\sqrt{\tfrac{6}{n_{\mathrm{in}}+n_{\mathrm{out}}}},\
+    \sqrt{\tfrac{6}{n_{\mathrm{in}}+n_{\mathrm{out}}}}\Bigr)
+  tags:
+  - neural networks
+  - initialisation
+  keywords:
+  - Xavier initialisation
+  - Glorot initialisation
+  - variance preserving initialisation
+  - fan in fan out
+  - uniform limit
+  reference:
+    source: Glorot and Bengio, Understanding the difficulty of training deep feedforward neural networks,
+    locator: section 4.2
+    url: "https://proceedings.mlr.press/v9/glorot10a.html"
+    AISTATS 2010: 
+  provenance: original
+- id: nn.he_init
+  title: He (Kaiming) initialisation
+  kind: equation
+  chapter: math.neural_networks
+  section: init
+  verification: stated
+  validity: 'Zero-mean symmetric weights, independent of the inputs, ReLU units: the second moment of
+    relu(z) is half that of z for symmetric z, so the factor 2 restores unit gain.'
+  statement_latex: \operatorname{Var}(w)=\frac{2}{n_{\mathrm{in}}},\qquad \operatorname{Var}(z_{l})=n_{l}\operatorname{Var}(w_{l})\cdot\tfrac12\operatorname{Var}(z_{l-1})\
+    \text{for ReLU}
+  tags:
+  - neural networks
+  - initialisation
+  keywords:
+  - He initialisation
+  - Kaiming initialisation
+  - ReLU initialisation
+  - variance of ReLU layers
+  reference:
+    source: He, Zhang, Ren and Sun, Delving deep into rectifiers, arXiv:1502.01852 (2015)
+    locator: section 2.2
+    url: https://arxiv.org/abs/1502.01852
+  provenance: original
+- id: nn.sgd_momentum
+  title: SGD with momentum
+  kind: method
+  chapter: math.neural_networks
+  section: optimisers
+  verification: stated
+  validity: Convention with the learning rate outside the momentum buffer (others write v_t = beta v_{t-1} -
+    eta g_t, which differs from this one when eta changes). Start v_0 = 0.
+  statement_latex: v_{t}=\beta v_{t-1}+g_{t},\qquad \theta_{t}=\theta_{t-1}-\eta v_{t}
+  tags:
+  - neural networks
+  - optimiser
+  keywords:
+  - momentum
+  - heavy ball
+  - SGD with momentum
+  - momentum buffer
+  - exponential moving average of gradients
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 8.3 (Basic algorithms: momentum)"
+  provenance: original
+- id: nn.nesterov_momentum
+  title: Nesterov momentum
+  kind: method
+  chapter: math.neural_networks
+  section: optimisers
+  verification: stated
+  validity: Same convention as nn.sgd_momentum; the gradient is evaluated at the look-ahead point. Other
+    texts shift the parameters instead.
+  statement_latex: v_{t}=\beta v_{t-1}+\nabla L\bigl(\theta_{t-1}-\eta\beta v_{t-1}\bigr),\qquad \theta_{t}=\theta_{t-1}-\eta
+    v_{t}
+  tags:
+  - neural networks
+  - optimiser
+  keywords:
+  - Nesterov
+  - Nesterov accelerated gradient
+  - look-ahead gradient
+  - NAG
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 8.3 (Basic algorithms: Nesterov momentum)"
+  provenance: original
+- id: nn.rmsprop
+  title: RMSProp
+  kind: method
+  chapter: math.neural_networks
+  section: optimisers
+  verification: stated
+  validity: Elementwise operations, s_0 = 0. The placement of epsilon (inside or outside the square root)
+    is an implementation convention.
+  statement_latex: s_{t}=\beta s_{t-1}+(1-\beta)g_{t}^{2},\qquad \theta_{t}=\theta_{t-1}-\frac{\eta}{\sqrt{s_{t}}+\varepsilon}\,g_{t}
+  tags:
+  - neural networks
+  - optimiser
+  keywords:
+  - RMSProp
+  - root mean square propagation
+  - adaptive learning rate
+  - running average of squared gradients
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 8.5 (Algorithms with adaptive learning rates)"
+  provenance: original
+- id: nn.adam
+  title: Adam
+  kind: method
+  chapter: math.neural_networks
+  section: optimisers
+  verification: stated
+  validity: Elementwise, m_0 = v_0 = 0, step number t starting at 1. The bias correction 1 - beta^t removes
+    the shrinkage towards zero from the zero start.
+  statement_latex: m_{t}=\beta_{1}m_{t-1}+(1-\beta_{1})g_{t},\ \ v_{t}=\beta_{2}v_{t-1}+(1-\beta_{2})g_{t}^{2},\
+    \ \theta_{t}=\theta_{t-1}-\eta\frac{m_{t}/(1-\beta_{1}^{t})}{\sqrt{v_{t}/(1-\beta_{2}^{t})}+\varepsilon}
+  tags:
+  - neural networks
+  - optimiser
+  keywords:
+  - Adam
+  - Adam optimiser
+  - bias correction
+  - adaptive moment estimation
+  - first and second moment estimates
+  reference:
+    source: 'Kingma and Ba, Adam: a method for stochastic optimization, arXiv:1412.6980 (2014)'
+    locator: algorithm 1
+    url: https://arxiv.org/abs/1412.6980
+  provenance: original
+- id: nn.adam_bias_correction
+  title: Adam bias correction
+  kind: identity
+  chapter: math.neural_networks
+  section: optimisers
+  verification: stated
+  validity: Gradients with a constant mean E[g]; the sum of the geometric weights (1 - beta) beta^{t-i}
+    over i = 1..t is 1 - beta^t.
+  statement_latex: \mathbb E[m_{t}]=(1-\beta_{1}^{t})\,\mathbb E[g],\qquad \text{so}\quad \hat m_{t}=\frac{m_{t}}{1-\beta_{1}^{t}}\
+    \text{is unbiased for a stationary gradient mean}
+  tags:
+  - neural networks
+  - optimiser
+  keywords:
+  - bias-corrected moments
+  - 1 - beta^t
+  - initialisation bias
+  - zero initialised moment
+  reference:
+    source: 'Kingma and Ba, Adam: a method for stochastic optimization, arXiv:1412.6980 (2014)'
+    locator: section 3
+    url: https://arxiv.org/abs/1412.6980
+  provenance: original
+- id: nn.batch_norm
+  title: Batch normalisation
+  kind: equation
+  chapter: math.neural_networks
+  section: normalisation
+  verification: stated
+  validity: Per feature over a mini-batch of m examples; the biased (1/m) variance, epsilon > 0 chosen
+    by the user. At inference, running averages replace mu_B and sigma_B^2.
+  statement_latex: \hat x_{i}=\frac{x_{i}-\mu_{B}}{\sqrt{\sigma_{B}^{2}+\varepsilon}},\qquad y_{i}=\gamma\hat
+    x_{i}+\beta,\qquad \mu_{B}=\frac1m\sum x_{i},\ \sigma_{B}^{2}=\frac1m\sum(x_{i}-\mu_{B})^{2}
+  tags:
+  - neural networks
+  - normalisation
+  keywords:
+  - batch normalisation
+  - batch norm
+  - BN
+  - normalise over the mini-batch
+  - internal covariate shift
+  reference:
+    source: Ioffe and Szegedy, Batch normalization, arXiv:1502.03167 (2015)
+    locator: algorithm 1
+    url: https://arxiv.org/abs/1502.03167
+  provenance: original
+- id: nn.batch_norm_backward
+  title: Batch normalisation backward pass
+  kind: equation
+  chapter: math.neural_networks
+  section: normalisation
+  verification: stated
+  validity: Same setting as nn.batch_norm. The three terms are the direct path and the paths through the
+    batch mean and variance.
+  statement_latex: \frac{\partial L}{\partial x_{i}}=\frac{1}{m\sqrt{\sigma^{2}+\varepsilon}}\Bigl(m\,\delta_{i}-\sum_{j}\delta_{j}-\hat
+    x_{i}\sum_{j}\delta_{j}\hat x_{j}\Bigr),\qquad \delta_{i}=\gamma\frac{\partial L}{\partial y_{i}}
+  tags:
+  - neural networks
+  - normalisation
+  keywords:
+  - batch norm gradient
+  - batch normalisation backprop
+  - gradient through the batch statistics
+  reference:
+    source: Ioffe and Szegedy, Batch normalization, arXiv:1502.03167 (2015)
+    locator: section 3
+    url: https://arxiv.org/abs/1502.03167
+  provenance: original
+- id: nn.layer_norm
+  title: Layer normalisation
+  kind: equation
+  chapter: math.neural_networks
+  section: normalisation
+  verification: stated
+  validity: Statistics over the H features of one example, so training and inference behave identically
+    and the batch size does not matter.
+  statement_latex: \hat x_{k}=\frac{x_{k}-\mu}{\sqrt{\sigma^{2}+\varepsilon}},\quad y_{k}=\gamma_{k}\hat
+    x_{k}+\beta_{k},\quad \mu=\frac1H\sum_{k}x_{k},\ \sigma^{2}=\frac1H\sum_{k}(x_{k}-\mu)^{2}
+  tags:
+  - neural networks
+  - normalisation
+  keywords:
+  - layer normalisation
+  - layer norm
+  - normalise over features
+  - per-example normalisation
+  reference:
+    source: Ba, Kiros and Hinton, Layer normalization, arXiv:1607.06450 (2016)
+    locator: section 3
+    url: https://arxiv.org/abs/1607.06450
+  provenance: original
+- id: nn.dropout_scaling
+  title: Inverted dropout scaling
+  kind: identity
+  chapter: math.neural_networks
+  section: normalisation
+  verification: stated
+  validity: Drop probability p in [0, 1), independent masks. Scaling at training time by 1/(1 - p) leaves
+    the inference network unchanged.
+  statement_latex: \tilde a=\frac{m}{1-p}\odot a,\quad m_{k}\sim\mathrm{Bernoulli}(1-p)\ \Rightarrow\
+    \mathbb E[\tilde a]=a,\ \ \operatorname{Var}(\tilde a_{k})=\frac{p}{1-p}a_{k}^{2}
+  tags:
+  - neural networks
+  - regularisation
+  keywords:
+  - dropout
+  - inverted dropout
+  - dropout scaling
+  - keep probability
+  - dropout regularisation
+  reference:
+    source: Goodfellow, Bengio and Courville, Deep Learning (MIT Press, 2016)
+    locator: "section 7.12 (Dropout)"
+  provenance: original
+- id: nn.universal_approximation
+  title: Universal approximation theorem
+  kind: theorem
+  chapter: math.neural_networks
+  section: backprop
+  verification: stated
+  validity: 'K a compact subset of R^d and sigma a continuous non-polynomial activation (Cybenko for sigmoids,
+    Hornik and Leshno et al. in general). It is an existence statement: it gives no bound on N and no
+    way to find the weights.'
+  statement_latex: \forall f\in C(K),\ \forall\epsilon>0\ \exists\,N,\{v_{j},w_{j},b_{j}\}:\ \sup_{x\in
+    K}\Bigl|f(x)-\sum_{j=1}^{N}v_{j}\,\sigma(w_{j}^{\top}x+b_{j})\Bigr|<\epsilon
+  tags:
+  - neural networks
+  - approximation
+  keywords:
+  - universal approximation
+  - Cybenko theorem
+  - one hidden layer approximates any function
+  - approximation capacity
+  reference:
+    source: Cybenko, Approximation by superpositions of a sigmoidal function, Math. Control Signals Systems
+      2 (1989)
+    locator: theorem 2
+  provenance: original

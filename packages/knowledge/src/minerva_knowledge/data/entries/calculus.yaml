@@ -28,7 +28,7 @@
   statement_latex: '\frac{d}{dx}\arctan x = \frac{1}{1+x^2}'
   check: {kind: derivative, function: "arctan(x)", variable: x, result: "1/(1 + x**2)"}
   reference: {source: DLMF, locator: "§4.23", url: "https://dlmf.nist.gov/4.23"}
-  keywords: [derivative, arctangent, inverse tangent]
+  keywords: [derivative, arctangent, inverse tangent, arctan]
 - id: deriv.sinh
   title: Derivative of the hyperbolic sine
   kind: derivative

@@ -9,36 +9,6 @@
   validity: "X discrete with pmf p; the convention 0 log 0 = 0 is used. The base of the log sets the unit: ln gives nats, log2 gives bits. This is information-theoretic (Shannon) entropy, not thermodynamic entropy. Finite for finite alphabets; for countably infinite alphabets it can be infinite. H(X) = 0 iff X is deterministic."
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, entropy"}
   keywords: [shannon entropy, entropy, information entropy, bits, nats, uncertainty, discrete entropy]
-- id: info.joint_conditional_entropy
-  title: Joint and conditional Shannon entropy
-  kind: identity
-  chapter: math.probability
-  section: information
-  verification: stated
-  statement_latex: 'H(X,Y) = -\sum_{x,y} p(x,y)\log p(x,y), \qquad H(Y\mid X) = -\sum_{x,y} p(x,y)\log p(y\mid x) = \sum_x p(x) H(Y\mid X=x)'
-  validity: "Discrete X, Y with joint pmf p; 0 log 0 = 0; the conditional pmf is used only where p(x) > 0. Same logarithm base throughout. 0 <= H(Y|X) <= H(Y), with H(Y|X) = H(Y) iff X and Y are independent."
-  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, joint and conditional entropy"}
-  keywords: [conditional entropy, joint entropy, shannon entropy, equivocation, conditioning reduces entropy]
-- id: info.entropy_chain_rule
-  title: Chain rule for Shannon entropy
-  kind: identity
-  chapter: math.probability
-  section: information
-  verification: stated
-  statement_latex: 'H(X,Y) = H(X) + H(Y\mid X), \qquad H(X_1,\dots,X_n) = \sum_{i=1}^{n} H(X_i\mid X_1,\dots,X_{i-1})'
-  validity: "Discrete random variables with finite entropies (finite alphabets suffice); same log base throughout. Exact identity, no independence needed."
-  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, chain rules"}
-  keywords: [chain rule entropy, chain rule, joint entropy, conditional entropy, shannon entropy, entropy decomposition]
-- id: info.kl_divergence
-  title: Kullback-Leibler divergence (relative entropy)
-  kind: identity
-  chapter: math.probability
-  section: information
-  verification: stated
-  statement_latex: 'D(P\,\|\,Q) = \sum_{x} p(x)\log\frac{p(x)}{q(x)} \;\ge\; 0, \qquad D(P\,\|\,Q) = 0 \iff P = Q'
-  validity: "Discrete P, Q on a common alphabet with P absolutely continuous with respect to Q (q(x) = 0 implies p(x) = 0); otherwise D = +infinity. Convention 0 log(0/q) = 0. The inequality D >= 0 is Gibbs' inequality. D is not symmetric and does not satisfy the triangle inequality, so it is not a metric. The continuous version replaces sums by integrals of densities."
-  reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, relative entropy; Gibbs inequality"}
-  keywords: [kl divergence, kullback leibler, kullback-leibler divergence, relative entropy, gibbs inequality, information divergence, cross entropy]
 - id: info.mutual_information_nonnegative
   title: Nonnegativity of mutual information and independence
   kind: theorem

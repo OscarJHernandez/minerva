@@ -99,7 +99,115 @@
     - {id: symmetries, title: Index symmetries}
     - {id: riemann, title: Riemann tensor symmetries}
 - {id: math.transforms, book: mathematics, title: Integral transforms, planned: true}
-- {id: math.linear_algebra, book: mathematics, title: Linear algebra, planned: true}
+- id: math.linear_algebra
+  book: mathematics
+  title: Linear algebra
+  summary: Eigenvalues, the spectral theorem, the SVD, QR, LU and Cholesky factorisations, projections, least squares, PCA and low-rank updates.
+  sections:
+    - {id: eigen, title: Eigenvalues and eigenvectors}
+    - {id: spectral, title: Symmetric matrices and definiteness}
+    - {id: svd, title: Singular value decomposition}
+    - {id: factorisations, title: QR, LU and Cholesky}
+    - {id: projections, title: Projections and the four subspaces}
+    - {id: least_squares, title: Least squares and ridge}
+    - {id: pca, title: Principal component analysis}
+    - {id: updates, title: Low-rank updates and norms}
+- id: math.optimisation
+  book: mathematics
+  title: Optimisation
+  summary: Convexity, optimality conditions, Lagrange multipliers and KKT, duality, gradient and Newton methods and their convergence rates.
+  sections:
+    - {id: convexity, title: Convex sets and functions}
+    - {id: conditions, title: Optimality conditions}
+    - {id: constraints, title: Lagrange multipliers and KKT}
+    - {id: duality, title: Duality}
+    - {id: methods, title: Gradient, Newton and stochastic methods}
+    - {id: rates, title: Convergence rates}
+- id: math.information_theory
+  book: mathematics
+  title: Information theory
+  summary: Entropy, cross-entropy, KL divergence, mutual information and the inequalities that relate them.
+  sections:
+    - {id: entropy, title: Entropy}
+    - {id: divergence, title: Cross-entropy and divergences}
+    - {id: mutual, title: Mutual information}
+    - {id: inequalities, title: Information inequalities}
+- id: math.bayesian_computation
+  book: mathematics
+  title: Bayesian computation
+  summary: Expectation-maximisation, variational inference and Markov chain Monte Carlo (Metropolis-Hastings, Gibbs, Hamiltonian Monte Carlo).
+  sections:
+    - {id: em, title: Expectation-maximisation}
+    - {id: variational, title: Variational inference}
+    - {id: mcmc, title: Markov chain Monte Carlo}
+- id: math.time_series
+  book: mathematics
+  title: Time series
+  summary: Autocovariance, stationarity, ARMA models, spectral density and the Kalman filter and smoother.
+  sections:
+    - {id: autocovariance, title: Autocovariance and stationarity}
+    - {id: arma, title: AR, MA and ARMA models}
+    - {id: spectral, title: Spectral density}
+    - {id: state_space, title: Kalman filter and smoother}
+- id: math.causal_inference
+  book: mathematics
+  title: Causal inference
+  summary: Potential outcomes, causal graphs and d-separation, adjustment, instrumental variables, difference in differences and propensity weighting.
+  sections:
+    - {id: potential_outcomes, title: Potential outcomes}
+    - {id: graphs, title: Causal graphs and identification}
+    - {id: estimators, title: "Estimators: IPW, matching, doubly robust"}
+    - {id: designs, title: Instruments, regression discontinuity, difference in differences}
+- id: math.ranking
+  book: mathematics
+  title: Ranking and recommender systems
+  summary: Ranking metrics, pairwise and listwise models, online learning, bandits, off-policy evaluation, click models, PageRank and matrix factorisation.
+  sections:
+    - {id: metrics, title: Ranking metrics}
+    - {id: pairwise, title: Pairwise and listwise models}
+    - {id: online, title: Online learning and bandits}
+    - {id: off_policy, title: Off-policy evaluation}
+    - {id: clicks, title: Click models}
+    - {id: graph, title: PageRank and graph ranking}
+    - {id: factorisation, title: Matrix factorisation}
+- id: math.classification
+  book: mathematics
+  title: Classification
+  summary: Bayes-optimal decisions, naive Bayes, linear and quadratic discriminants, logistic regression, support vector machines, the perceptron, nearest neighbours and evaluation.
+  sections:
+    - {id: decision, title: Bayes-optimal decisions}
+    - {id: generative, title: Generative classifiers}
+    - {id: discriminative, title: Discriminative classifiers}
+    - {id: svm, title: Support vector machines}
+    - {id: evaluation, title: Evaluation and calibration}
+- id: math.trees_ensembles
+  book: mathematics
+  title: Trees and ensembles
+  summary: Impurity and split criteria, bagging and random forests, AdaBoost and gradient boosting, XGBoost's second-order objective.
+  sections:
+    - {id: trees, title: Decision trees}
+    - {id: bagging, title: Bagging and random forests}
+    - {id: boosting, title: Boosting}
+- id: math.neural_networks
+  book: mathematics
+  title: Neural networks
+  summary: Backpropagation, activations and losses, initialisation, optimisers and normalisation.
+  sections:
+    - {id: backprop, title: Backpropagation}
+    - {id: init, title: Initialisation}
+    - {id: optimisers, title: Optimisers}
+    - {id: normalisation, title: Normalisation and regularisation}
+- id: math.transformers
+  book: mathematics
+  title: Transformers
+  summary: Attention, positional encodings including RoPE, parameter and FLOP counts, pre- and post-training objectives (SFT, RLHF with PPO, DPO, LoRA), inference and ablation.
+  sections:
+    - {id: attention, title: Attention}
+    - {id: positional, title: Positional encodings}
+    - {id: architecture, title: Blocks, counts and scaling}
+    - {id: training, title: Pre-training and post-training}
+    - {id: inference, title: Inference and decoding}
+    - {id: interpretability, title: Ablation and directions}
 - id: math.vector_calculus
   book: mathematics
   title: Vector calculus

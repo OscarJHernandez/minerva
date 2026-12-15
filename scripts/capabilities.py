@@ -1647,6 +1647,44 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     return _example(spec, report.status.value, inputs, outputs, checks, report.conditions)
 
 
+ML_TOOLS = {
+    "linear_algebra": ("linear_algebra", "LinearAlgebraInput"),
+    "optimisation": ("optimisation", "OptimisationInput"),
+    "information_theory": ("information", "InformationInput"),
+    "bayesian_computation": ("bayes_computation", "BayesianComputationInput"),
+    "time_series": ("time_series", "TimeSeriesInput"),
+    "causal_inference": ("causal", "CausalInferenceInput"),
+    "ranking": ("ranking", "RankingInput"),
+    "classifier": ("classifiers", "ClassifierInput"),
+    "tree_ensemble": ("trees", "TreeEnsembleInput"),
+    "neural_network": ("neural", "NeuralNetworkInput"),
+    "transformer": ("transformer", "TransformerInput"),
+}
+
+
+def run_ml_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    """The machine-learning mathematics tools: one generic runner over the shared report shape."""
+    del kb
+    import importlib
+
+    module_name, input_name = ML_TOOLS[spec["op"]]
+    module = importlib.import_module(f"minerva_engine.mlmath.{module_name}")
+    request = spec["request"]
+    report = getattr(engine, spec["op"])(getattr(module, input_name)(**request))
+    if report.status.value != "ok":
+        raise ValueError(f"{spec['id']}: {report.status.value}, {report.message}")
+    inputs = [{"label": "Tool arguments", "source": json.dumps(request, sort_keys=True)}]
+    outputs = [
+        {
+            "label": row.label if not row.condition else f"{row.label} ({row.condition})",
+            "latex": row.latex,
+        }
+        for row in report.rows
+    ]
+    checks = [check.name for check in report.checks if check.passed]
+    return _example(spec, report.status.value, inputs, outputs, checks, report.conditions)
+
+
 def run_statmech(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = StatMechInput(**spec["request"])
@@ -3135,6 +3173,7 @@ RUNNERS = {
     "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,
+    **{op: run_ml_tool for op in ML_TOOLS},
     "solve": run_solve,
     "units": run_units,
     "lagrangian": run_lagrangian,
