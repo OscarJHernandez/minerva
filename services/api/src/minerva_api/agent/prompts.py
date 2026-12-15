@@ -648,9 +648,11 @@ Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n
     ),
     "transforms": (
         """\
-Abel equations, fractional integrals and derivatives (Riemann-Liouville, Caputo), Laplace transforms and
-   convolution: call `integral_transform`. The order, the lower terminal and the kind (riemann_liouville or caputo)
-   are the USER's: never invent, default or pick one, ask. Word a result as "checked numerically against the
+Abel equations, fractional integrals and derivatives (Riemann-Liouville, Caputo), Laplace and Fourier transforms
+   and convolution: call `integral_transform`. The order, the lower terminal, the kind (riemann_liouville or caputo)
+   and, for a Fourier action, the convention (unitary_angular, non_unitary_angular, ordinary_frequency)
+   are the USER's: never invent, default or pick one, ask. A delta, a step, a constant or a function that
+   does not decay has a distribution as its Fourier transform: the tool refuses it, say so. Word a result as "checked numerically against the
    defining integral", never proved. `candidate` is a result the USER wrote: never supply one yourself, never
    write the correct result in its place. A candidate check says agrees, disagrees or undecided and nothing
    else: never state, hint at or "correct" the right formula, and never call an agreeing candidate "proved".\
@@ -798,7 +800,7 @@ GROUP_ROUTER: dict[str, str] = {
     "quantum": "commutators, ladder operators, angular momentum, spin, Pauli matrices, Clebsch-Gordan coefficients: `quantum_operators`.",
     "numeric": "arithmetic and two-body decay kinematics on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
-    "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
+    "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace, Fourier and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`.",
     "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
@@ -828,7 +830,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers",
     "limit": "limits, Riemann sums",
-    "transforms": "Abel, fractional (RL, Caputo), Laplace, convolution",
+    "transforms": "Abel, fractional (RL, Caputo), Laplace, Fourier, convolution",
     "curves": "descent time, arc length, isochrony on a proposed curve",
     "exploration": "classic problems the user names: statements, graded hints, references and known solutions, shown as the user asks",
 }
@@ -908,7 +910,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "numeric": r"\btwo[- ]body decay\b|"
     "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
-    "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
+    "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|fourier[- ](?:sine |cosine )?transform|\\bfourier\\b.{0,20}\\bplancherel|inverse fourier|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",

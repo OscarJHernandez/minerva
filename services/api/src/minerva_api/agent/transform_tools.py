@@ -47,6 +47,9 @@ REASON_TEXT = {
     "too_few_points": "too few sample points could be evaluated",
     "unsupported_form": "this form is not supported",
     "resource_limit": "the computation ran out of time or size",
+    "convention_missing": "the Fourier convention is the user's to choose (unitary_angular, non_unitary_angular or ordinary_frequency)",
+    "distribution_input": "a delta, a step or a constant is a distribution, not a function with an ordinary Fourier transform",
+    "not_absolutely_integrable": "the input does not decay fast enough, so its Fourier transform is not an ordinary function and cannot be checked",
 }
 
 
@@ -60,10 +63,25 @@ class IntegralTransformArgs(BaseModel):
         "laplace",
         "inverse_laplace",
         "convolution",
+        "fourier",
+        "inverse_fourier",
+        "fourier_sine",
+        "fourier_cosine",
     ] = Field(
         description="abel_forward: y -> integral of f(u)/(y-u)^(1-order) from the lower terminal; abel_invert: "
         "solve that equation for f; fractional_integral / fractional_derivative: of the given function; laplace "
-        "and inverse_laplace; convolution of `latex` with `second`."
+        "and inverse_laplace; convolution of `latex` with `second`; fourier and inverse_fourier of an absolutely "
+        "integrable function (needs `convention`); fourier_sine / fourier_cosine: the one-sided transforms of a "
+        "function on x > 0 (need `convention`)."
+    )
+    convention: Literal["unitary_angular", "non_unitary_angular", "ordinary_frequency"] | None = (
+        Field(
+            default=None,
+            description="Fourier actions only. The USER's convention; never pick one, ask. unitary_angular: "
+            "F(k) = (2 pi)^(-1/2) int f e^{-ikx} dx (inverse with the same prefactor); non_unitary_angular: "
+            "F(k) = int f e^{-ikx} dx (inverse 1/(2 pi) int F e^{ikx} dk); ordinary_frequency: "
+            "F(xi) = int f e^{-2 pi i xi x} dx (inverse without prefactor). The result variable is then k or xi.",
+        )
     )
     latex: str = Field(
         max_length=MAX_INPUT,
@@ -185,6 +203,7 @@ def run_integral_transform(args: IntegralTransformArgs, ctx: ToolContext) -> Too
         lower=args.lower,
         second=args.second,
         kind=args.kind,
+        convention=args.convention,
         assumptions=args.assumptions,
         candidate=candidate,
     )

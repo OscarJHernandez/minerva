@@ -6306,9 +6306,13 @@ from .transform_tools import IntegralTransformArgs, run_integral_transform  # no
 TOOLS["integral_transform"] = Tool(
     "integral_transform",
     "Integral transforms of one function: the generalized Abel integral and its inversion, Riemann-Liouville "
-    "fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and "
-    "convolution. The ORDER, the LOWER TERMINAL and, for a non-integer derivative, the KIND (riemann_liouville "
-    "or caputo: they differ) are the USER's: never invent, default or pick one, ask. A result is shown only if "
+    "fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, "
+    "convolution, and the Fourier transform (fourier, inverse_fourier, fourier_sine, fourier_cosine) of an "
+    "absolutely integrable function, also checked against Plancherel's identity. The ORDER, the LOWER TERMINAL, "
+    "for a non-integer derivative the KIND (riemann_liouville or caputo: they differ) and, for a Fourier "
+    "action, the CONVENTION (unitary_angular, non_unitary_angular or ordinary_frequency) are the USER's: "
+    "never invent, default or pick one, ask. A delta, a step, a constant or sin(x) has no ordinary Fourier "
+    "transform (a distribution): the tool refuses it. A result is shown only if "
     "an independent numerical check of the DEFINING integral agrees: word it 'checked numerically', never "
     "'proved'. With `candidate` (a result the USER wrote) the tool only checks it and answers agrees, disagrees "
     "or undecided; it never gives the correct formula, and you never write or guess a candidate yourself. "
