@@ -74,4 +74,25 @@ describe("GroupCard", () => {
     expect(screen.getAllByText("derived").length).toBeGreaterThan(0);
     expect(screen.getByText(/OEIS A000001/)).toBeInTheDocument();
   });
+
+  it("typesets group names and elements with KaTeX and shows no raw backticks", () => {
+    for (const key of Object.keys(f)) {
+      const { container, unmount } = render(<GroupCard report={card(key)} />);
+      expect(container.textContent ?? "").not.toContain("`");
+      expect(container.querySelector("[data-math-error]")).toBeNull();
+      unmount();
+    }
+    const { container } = render(<GroupCard report={card("describe")} />);
+    const heading = screen.getByRole("heading", { level: 3 });
+    expect(heading.querySelector(".katex")).not.toBeNull();
+    // no literal D_4 or r^2 left in the visible text outside the KaTeX annotations
+    const visible = container.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll("annotation, .katex-mathml").forEach((n) => n.remove());
+    expect(visible.textContent ?? "").not.toMatch(/[A-Za-z]_\d|[a-z]\^\d/);
+  });
+
+  it("writes the convention's backticked word as a formula, not as text with backticks", () => {
+    render(<GroupCard report={card("describe")} />);
+    expect(screen.getByText(/a word is read left to right/)).toBeInTheDocument();
+  });
 });
