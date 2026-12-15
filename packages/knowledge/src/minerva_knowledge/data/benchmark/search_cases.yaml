@@ -115,3 +115,13 @@
 - {id: j_plus_matrix_element, query: "J plus matrix element sqrt j(j+1) - m(m+1)", expect: qm.ops.angular_momentum_matrix_elements, max_rank: 1}
 - {id: pauli_matrix_products, query: "product of two Pauli matrices", expect: qm.ops.pauli_product, max_rank: 1}
 - {id: clebsch_gordan_orthogonality_query, query: "Clebsch-Gordan coefficients orthogonality coupling two angular momenta", expect: qm.ops.clebsch_gordan_orthogonality, max_rank: 1}
+
+# --- Hamiltonian mechanics ---
+- {id: hamilton_equations_words, query: "Hamilton's equations of motion from the Hamiltonian", expect: mech.hamilton.equations, max_rank: 1}
+- {id: legendre_transform_lagrangian, query: "Legendre transform from the Lagrangian to the Hamiltonian", expect: mech.hamilton.legendre, max_rank: 1}
+- {id: poisson_bracket_conserved, query: "Poisson bracket with the Hamiltonian conserved quantity", expect: mech.poisson.definition, max_rank: 2}
+- {id: fundamental_brackets, query: "fundamental Poisson brackets of q and p", expect: mech.poisson.fundamental, max_rank: 1}
+- {id: canonical_map_condition, query: "is this map a canonical transformation symplectic condition", expect: mech.canonical.condition, max_rank: 1}
+- {id: generating_function_f2, query: "type 2 generating function new Hamiltonian K", expect: mech.canonical.generating, max_rank: 1}
+- {id: action_variable_frequency, query: "action variable and frequency of a libration", expect: mech.action_angle.definition, max_rank: 1}
+- {id: liouville_phase_volume, query: "Liouville theorem phase space volume preserved", expect: mech.liouville, max_rank: 1}

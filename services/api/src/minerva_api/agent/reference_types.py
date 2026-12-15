@@ -81,6 +81,14 @@ FIELD_POLICY: dict[tuple[str, str], tuple[Policy, str]] = {
         "unclassified",
         "reads an inequality, a relation that has no kind here; an equation is refused by the engine itself",
     ),
+    ("hamiltonian_mechanics", "hamiltonian"): (
+        "unclassified",
+        "H is read as an expression and an `=` is refused by the engine (reject_equation); the other actions take it as a premise",
+    ),
+    ("hamiltonian_mechanics", "lagrangian"): (
+        "unclassified",
+        "L is read as an expression and an `=` is refused by the engine (reject_equation)",
+    ),
     ("quantum_operators", "expression"): (
         "unclassified",
         "an operator polynomial in a closed notation; an `=` is refused by the quantum reader, not by a kind",

@@ -76,6 +76,7 @@ from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.quantum.operators import QuantumOperatorsInput
@@ -756,6 +757,19 @@ def markov_chain(
 ) -> FieldToolReport:
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("markov_chain", engine.markov_chain(body), user)
+
+
+@router.post("/hamiltonian-mechanics", response_model=FieldToolReport)
+def hamiltonian_mechanics(
+    body: HamiltonianInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Hamilton's equations, Legendre transforms, Poisson brackets, canonical maps and action-angle variables."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("hamiltonian_mechanics", engine.hamiltonian_mechanics(body), user)
 
 
 @router.post("/quantum-operators", response_model=FieldToolReport)

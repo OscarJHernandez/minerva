@@ -196,6 +196,13 @@ GROUP_RULES: dict[str, tuple[str, ...]] = {
     ),
     "mechanics": (
         """\
+For Hamilton's equations, a Legendre transform (L to H or back), a Poisson bracket, whether a map is a canonical
+   transformation (or what a generating function F1 to F4 gives) and action-angle variables, call
+   `hamiltonian_mechanics`. The Hamiltonian or Lagrangian, the map or generating function, the energy, the
+   parameter values and every coordinate and momentum name are the user's: ask, never pick them. State the
+   card's conventions ({q, p} = 1, J = (1/2 pi) closed integral of p dq, omega = dE/dJ). A singular Legendre
+   transform, a non-invertible generating function and an orbit that is not a closed libration are refused: say
+   so, never approximate. A frequency is checked numerically, not proved.
 A derivative with respect to time of a quantity that contains velocities (a momentum, an energy, a
    candidate constant) is the TOTAL derivative along a motion: call `time_derivative` with the coordinates
    (and the Lagrangian when the question is whether it is conserved). `differentiate` by t holds the
@@ -778,7 +785,7 @@ Physics in a step you state (a force along a path, an acceleration, a time from 
 GROUP_ROUTER: dict[str, str] = {
     "stochastic": "a linear Itô process, Ornstein-Uhlenbeck dynamics, free-space heat kernel or Fokker-Planck density/current: `stochastic_process`.",
     "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
-    "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
+    "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; Hamilton's equations, Legendre transform, Poisson brackets, canonical maps, action-angle: `hamiltonian_mechanics`; d/dt of a quantity along a motion: `time_derivative`.",
     "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
@@ -838,6 +845,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "quantum_fields": ("field_quantization", "gaussian_functional", "free_field_kernel"),
     "mechanics": (
         "analyze_lagrangian",
+        "hamiltonian_mechanics",
         "time_derivative",
         "integrate_motion",
         "expand_motion",
@@ -885,7 +893,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
-    "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
+    "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge|poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",

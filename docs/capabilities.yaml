@@ -1115,6 +1115,55 @@ capabilities:
           The two marked events are simultaneous in the lab. Measuring the distance in the ship frame
           requires a new pair of simultaneous readings on the worldlines.
 
+  - id: hamiltonian-mechanics
+    title: Hamilton's equations, Poisson brackets, canonical maps and action-angle variables
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Work on phase space with coordinates and momenta you name. Form Hamilton's equations; transform a
+      Lagrangian to a Hamiltonian and back; compute a Poisson bracket and test whether a quantity is conserved;
+      decide whether a map or a generating function F1 to F4 is a canonical transformation and give the new
+      Hamiltonian; compute the action variable J = (1/2 pi) closed integral p dq and the frequency omega = dE/dJ
+      of one degree of freedom. Every result is accepted only if an independent route agrees: finite differences of
+      H, a numerical solve of p = dL/dqdot, a finite-difference bracket or symplectic Jacobian, scipy flows in both
+      coordinate sets, or quadrature of the period and the action.
+    limits:
+      - The Hamiltonian or Lagrangian, the map or generating function, the energy, every parameter value and the names of the coordinates and momenta are the user's. None has a default.
+      - At most four coordinate-momentum pairs. A singular Legendre transform, a non-unique solve for the velocities and a generating function that cannot be inverted uniquely are refused with a reason.
+      - Action-angle needs one degree of freedom, a time-independent H even in p and numbers for every parameter and the energy. A libration is decided from the sign of E - V; a rotation only if the user says the coordinate is an angle with period 2 pi.
+      - A closed form for J(E) is shown only when the energy is declared positive and SymPy finds it and it agrees with quadrature; otherwise the value is numerical and labelled so.
+    examples:
+      - id: hamiltonian-canonical-swap
+        title: Is the swap Q = p, P = -x canonical?
+        op: hamiltonian_mechanics
+        request:
+          action: canonical_check
+          coordinates: [x]
+          momenta: [p]
+          new_coordinates_map: ["p"]
+          new_momenta_map: ["-x"]
+      - id: hamiltonian-non-canonical-scaling
+        title: Q = x, P = 2 p is not canonical
+        op: hamiltonian_mechanics
+        request:
+          action: canonical_check
+          coordinates: [x]
+          momenta: [p]
+          new_coordinates_map: ["x"]
+          new_momenta_map: ["2 p"]
+      - id: hamiltonian-oscillator-action
+        title: Action variable and frequency of an oscillator at given numbers
+        op: hamiltonian_mechanics
+        request:
+          action: action_angle
+          coordinates: [x]
+          momenta: [p]
+          hamiltonian: "p^2/(2 m) + k x^2/2"
+          energy: E
+          values: { m: "1", k: "4", E: "3" }
+          assumptions: { E: [positive], m: [positive], k: [positive] }
+
   - id: quantum-operators
     title: Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients
     status: available

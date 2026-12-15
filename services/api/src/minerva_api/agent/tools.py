@@ -5775,6 +5775,7 @@ def _declared_text_names(
 # of `SCALAR_TOOLS`, `NONCOMMUTATIVE_AWARE_TOOLS`, `MATRIX_ONLY_TOOLS` or here, with a reason
 # (`test_tool_matrix_classes.py`): the holes of A-009 were tools nobody had asked the question of.
 MATRIX_SAFE: dict[str, str] = {
+    "hamiltonian_mechanics": "coordinates, momenta and parameters are declared scalar symbols of one Hamiltonian system, differentiated and sampled as commuting numbers by design; a conversation's declared matrix named like a coordinate is not read as one",
     "markov_chain": "typed state names and a finite grid of exact numbers or declared-parameter formulas read by the engine; a declared matrix name cannot enter it",
     "quantum_operators": "operators are atoms of the tool's own closed notation (a conversation's matrix named x or a is not read as one) and scalars are declared by the call as positive symbols; nothing is sampled as a commuting number",
     "lda_collapsed": "finite token ID rows and rational concentration vectors are typed counts and priors, without scalar expressions or matrix algebra",

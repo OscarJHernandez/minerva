@@ -8,6 +8,9 @@ from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.hamiltonian import HamiltonianInput
+from minerva_engine.notation.names import clean_name
+from minerva_engine.notation.time_symbol import time_clash, time_clash_message
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stats.markov import MarkovInput
@@ -92,6 +95,48 @@ def run_quantum_operators(args: QuantumOperatorsInput, ctx: ToolContext) -> Tool
     return output
 
 
+def _time_clash_output(args: HamiltonianInput) -> ToolOutput | None:
+    """The typed, recoverable refusal when the time symbol is also a coordinate or a momentum."""
+    diagnostic = time_clash(
+        [clean_name(c) for c in args.coordinates],
+        clean_name(args.time),
+        also_used=[clean_name(p) for p in args.momenta],
+    )
+    if diagnostic is None:
+        return None
+    message = time_clash_message(diagnostic)
+    card = Card(
+        id=uuid.uuid4().hex[:8],
+        tool="hamiltonian_mechanics",
+        type="field_tool",
+        title="Hamiltonian mechanics",
+        data={
+            "status": "parse_error",
+            "message": message,
+            "diagnostic": diagnostic.model_dump(mode="json"),
+        },
+    )
+    out = ToolOutput(card, f"status=parse_error\n{message}", status="parse_error")
+    out.reason_code = diagnostic.code.value
+    return out
+
+
+def run_hamiltonian_mechanics(args: HamiltonianInput, ctx: ToolContext) -> ToolOutput:
+    refused = _time_clash_output(args)
+    if refused is not None:
+        return refused
+    output = _output(
+        "hamiltonian_mechanics", "Hamiltonian mechanics", ctx.engine.hamiltonian_mechanics(args)
+    )
+    if output.status == "ok":
+        exact = any(
+            (c if isinstance(c, str) else c["name"]).find("[symbolic zero]") >= 0
+            for c in output.card.data.get("checks", [])
+        )
+        output.card.data["verification"] = {"symbolic_zero": exact}
+    return output
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "markov_chain",
@@ -122,6 +167,23 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "frames if asked. Use symbolic c unless the user chose different units.",
         SpacetimeInput,
         run_spacetime_kinematics,
+    ),
+    Tool(
+        "hamiltonian_mechanics",
+        "Hamiltonian mechanics, each result checked by a second route. action=equations: Hamilton's equations "
+        "of H(q, p, t). action=legendre: Lagrangian to Hamiltonian or back (direction), refused when "
+        "d2L/dqdot2 is singular or the velocities are not unique. action=poisson_bracket: {f, g} (convention "
+        "{q, p} = 1), and with check_conserved and a hamiltonian whether f is conserved. action=canonical_check: "
+        "is the map (Q_i, P_i)(q, p, t) canonical (fundamental brackets and a finite-difference symplectic "
+        "check), or, with generating_type F1..F4, generating_function and the new names, derive the "
+        "transformation and the new Hamiltonian K = H + dF/dt. action=action_angle: one degree of freedom, "
+        "J = (1/2 pi) closed integral p dq and omega = dE/dJ at the energy; needs numbers for every parameter "
+        "and the energy in values; a rotation only if the user says the coordinate is an angle with period "
+        "2 pi (coordinate_is_angle). Coordinates and momenta are the user's names (equal-length lists, at "
+        "most 4 pairs). Declare positive symbols in assumptions for closed forms. Never invent the "
+        "Hamiltonian, the map, the energy, the parameter values or the convention: they are the user's.",
+        HamiltonianInput,
+        run_hamiltonian_mechanics,
     ),
     Tool(
         "quantum_operators",

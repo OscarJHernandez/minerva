@@ -22,6 +22,7 @@ from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
+from .hamiltonian import HamiltonianInput
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
@@ -551,6 +552,10 @@ class Engine:
     def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
         """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
         return self._field_report("quantum_operators", request)
+
+    def hamiltonian_mechanics(self, request: HamiltonianInput) -> FieldToolReport:
+        """Hamilton's equations, Legendre transforms, Poisson brackets, canonical maps, action-angle."""
+        return self._field_report("hamiltonian_mechanics", request)
 
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""
