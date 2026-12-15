@@ -4158,6 +4158,55 @@ capabilities:
           beta: [2, 1]
           predict_document: 0
 
+  - id: random-variable-transforms
+    title: Density of a transformed random variable
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Density of Y = g(X) for a continuous variable (or two outputs of two variables), of a sum or
+      difference of independent variables, and of an order statistic of an iid sample. Densities,
+      supports, the transform, n and k are the user's. Each result is numerically checked against
+      quadrature of the input density (normalisation and distribution function), never proved.
+    limits:
+      - Densities are numeric constants only; a free parameter is refused.
+      - Independence and iid are premises the user must state; discrete or mixed laws and more than two variables are refused.
+      - Transforms use ordinary functions and Abs; piecewise forms and inverses with branch artefacts are refused.
+    examples:
+      - id: square-of-uniform
+        title: Density of the square of a uniform variable
+        op: random_variable_transform
+        request:
+          action: change_of_variables
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          transform: ["x**2"]
+          outputs: [y]
+      - id: sum-of-uniforms
+        title: Sum of two independent uniforms (triangular density)
+        op: random_variable_transform
+        request:
+          action: sum_independent
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          second_variable: w
+          second_support: ["0", "1"]
+          second_density: "1"
+          independent: true
+      - id: uniform-order-statistic
+        title: Second smallest of five iid uniforms
+        op: random_variable_transform
+        request:
+          action: order_statistic
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          iid: true
+          n: 5
+          k: 2
+
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates
     status: available

@@ -80,6 +80,7 @@ from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
+from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
@@ -1175,6 +1176,20 @@ def hypothesis_test(
     result = engine.hypothesis_test(body)
     _log("hypothesis_test", result, user)
     return result
+
+
+@router.post("/random-variable-transform", response_model=FieldToolReport)
+def random_variable_transform(
+    body: TransformInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json(exclude_defaults=True)))
+    return _finish_field_compute(
+        "random_variable_transform", engine.random_variable_transform(body), user
+    )
 
 
 @router.post("/logistic-regression", response_model=LogisticRegressionResult)

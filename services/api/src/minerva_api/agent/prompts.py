@@ -457,6 +457,9 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    positive prior vectors. Its posterior mean rows condition on those assignments. Supply both held-out
    indices only for a requested one-token Gibbs conditional. It integrates out the simplex parameters
    given all other assignments and the held-out word. Never create missing assignments or priors.
+   Use `random_variable_transform` for the density of a function of one or two continuous variables, of a sum or
+   difference of independent ones, or of an order statistic. Densities, supports, `n` and `k` are the user's; set
+   `independent` or `iid` only on the user's word. The result is numerically checked, never proved.
    Use `poisson_counts` for the PGF or specific probabilities of a weighted total of Poisson counts.
    Pass all terms and the requested counts together, retain symbolic rates, and set independence only when
    the user stated it. Grouping into clusters does not establish a joint law or Poisson marginals.
@@ -763,7 +766,7 @@ GROUP_ROUTER: dict[str, str] = {
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
     "geometry": "index symmetries: `tensor_canonicalize` (indices written S(a,b)*A(-a,-b)).",
     "statmech": "partition functions, free energy, heat capacity, thermal averages, and fixed-entropy scaling: `statistical_mechanics`.",
-    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`.",
+    "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; density of Y = g(X), sums, differences and order statistics of the user's own densities: `random_variable_transform`.",
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
     "units": "units of an equation, or the unit of a quantity (name it in `unknown`): `check_units` (name a symbol E as En); dimensionless groups: `dimensional_analysis`.",
@@ -837,6 +840,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "logistic_regression",
         "lda_collapsed",
         "poisson_counts",
+        "random_variable_transform",
     ),
     "distributions": ("distribution",),
     "units": ("check_units", "dimensional_analysis"),
@@ -865,7 +869,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
     "statmech": "adiabatic demagnetization|adiabatic demagnetisation|fixed[- ]entropy|partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
-    "statistics": "\\bwilks\\b|gauss[- \\u2013\\u2014]markov|hypothesis test|statistical test|[ztf][- ]test|anova|ancova|welch|mann.whitney|wilcoxon|kruskal|friedman|mcnemar|shapiro|kolmogorov.smirnov|anderson.darling|levene|bartlett|spearman|breusch.pagan|ljung.box|wald test|permutation test|fisher.s exact|chi.squared|chi.square|pearson correlation|latent dirichlet allocation|collapsed gibbs|topic model|\\blda\\b|logistic[- ](?:regression|likelihood|score)|kalman|linear[- ]gaussian|bayesian linear regression|moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|"
+    "statistics": "change of variables|density of [xyz]\\b|convolution|sum of independent|order statistic|distribution of the (?:max|min)\\w*|\\bwilks\\b|gauss[- \\u2013\\u2014]markov|hypothesis test|statistical test|[ztf][- ]test|anova|ancova|welch|mann.whitney|wilcoxon|kruskal|friedman|mcnemar|shapiro|kolmogorov.smirnov|anderson.darling|levene|bartlett|spearman|breusch.pagan|ljung.box|wald test|permutation test|fisher.s exact|chi.squared|chi.square|pearson correlation|latent dirichlet allocation|collapsed gibbs|topic model|\\blda\\b|logistic[- ](?:regression|likelihood|score)|kalman|linear[- ]gaussian|bayesian linear regression|moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|"
     r"(?:\\prod(?:uct)?(?![a-z])|\bproduct\s*\()[^$\n]*?(?:\bexp\b|\be\s*\^)|"
     "product of (?:scalar )?exponentials|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson|binomial|bernoulli|gaussian",
     "distributions": "dirac|heaviside|step function|delta function|generali[sz]ed function|\\\\delta\\s*\\(",

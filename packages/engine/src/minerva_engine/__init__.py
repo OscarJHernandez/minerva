@@ -131,6 +131,7 @@ from .stats.models import (
 )
 from .stats.mvn_models import MvnCheck, MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput, PoissonTerm
+from .stats.transform import TransformInput
 from .textparse import parse_text
 from .variational import EndpointCondition, VariationInput, VariationReport
 from .vector import FieldDecl, VectorInput, VectorResult
@@ -278,6 +279,7 @@ __all__ = [
     "TensorSpec",
     "TimeEntry",
     "TransformChain",
+    "TransformInput",
     "TransformResult",
     "TransformStep",
     "TransformVerification",

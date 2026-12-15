@@ -83,6 +83,7 @@ from .stats.logistic_regression_models import LogisticRegressionInput, LogisticR
 from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, StatModelResult
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
+from .stats.transform import TransformInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
 
@@ -562,6 +563,10 @@ class Engine:
     def gaussian_functional(self, request: GaussianFunctionalInput) -> FieldToolReport:
         """Compute a finite Gaussian generating functional or its moments in the sandbox."""
         return self._field_report("gaussian_functional", request)
+
+    def random_variable_transform(self, request: TransformInput) -> FieldToolReport:
+        """Density of a transformed variable, a sum or an order statistic, checked numerically."""
+        return self._field_report("random_variable_transform", request)
 
     def free_field_kernel(self, request: FreeFieldKernelInput) -> FieldToolReport:
         """Compute a supported free-field vacuum kernel in the sandbox."""

@@ -1576,6 +1576,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.spacetime import SpacetimeInput
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
+    from minerva_engine.stats.transform import TransformInput
     from minerva_engine.stochastic_process import StochasticProcessInput
 
     request = spec["request"]
@@ -1593,6 +1594,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.hypothesis_test(HypothesisInput(**request))
     elif spec["op"] == "logistic_regression":
         report = engine.logistic_regression(LogisticRegressionInput(**request))
+    elif spec["op"] == "random_variable_transform":
+        report = engine.random_variable_transform(TransformInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -2968,6 +2971,7 @@ RUNNERS = {
     "expectation": run_expectation,
     "statistics": run_statistics,
     "poisson_counts": run_poisson_counts,
+    "random_variable_transform": run_field_tool,
     "lda_collapsed": run_lda,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
