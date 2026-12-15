@@ -136,6 +136,14 @@ class InputCode(StrEnum):
     # `complex_plane`, the one operation that reads them (`Builder(special_functions=True)`): elsewhere `\\zeta(z)`
     # would be the letter zeta times z, a verified answer about another expression, so it is refused.
     SPECIAL_FUNCTION_NOT_READ_HERE = "special_function_not_read_here"
+    # `dirac_algebra` (`qft/`): a gamma-matrix expression is read from a closed list of spellings only; anything else
+    # is refused with the spelling to use, a convention (signature, Clifford sign, epsilon sign) that the user must
+    # choose is a question and never defaulted, an index written in the wrong position or used three times is
+    # refused, and gamma5 outside four dimensions is a choice of scheme that Minerva never makes for the user.
+    GAMMA_NOTATION_UNREAD = "gamma_notation_unread"
+    CONVENTION_MISSING = "convention_missing"
+    INDEX_POSITION = "index_position"
+    GAMMA5_SCHEME = "gamma5_scheme"
     # `finite_domains` of `check_identity` / `check_inequality` (`finite_enumeration.py`): a variable's value list
     # that is not a short list of distinct exact numbers, more assignments than the cap, a table reference
     # `E_{uv}(a, b)` whose arguments are not integers or listed variables, and symbols left over after the
