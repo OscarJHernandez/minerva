@@ -11,6 +11,7 @@
     - {name: En, meaning: rest energy, unit: "kg*m**2/s**2"}
     - {name: m, meaning: mass, unit: kg}
     - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.5 (relativistic momentum and energy of a particle)"}
   keywords: [einstein, mass, energy, rest energy]
 - id: rel.energy_momentum
   title: Relativistic energy–momentum relation
@@ -29,6 +30,7 @@
     - {name: p, meaning: momentum magnitude, unit: "kg*m/s"}
     - {name: m, meaning: rest mass, unit: kg}
     - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.5 (relativistic momentum and energy of a particle)"}
   keywords: [energy, momentum, dispersion, mass shell]
 - id: rel.time_dilation
   title: Time dilation
@@ -44,6 +46,7 @@
     - {name: t0, meaning: proper time interval, unit: s}
     - {name: v, meaning: relative speed, unit: "m/s"}
     - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.3 (Lorentz transformations and basic kinematic results)"}
   keywords: [time dilation, lorentz factor, special relativity]
 - id: rel.einstein_field
   title: Einstein field equations
@@ -52,5 +55,6 @@
   section: special
   verification: stated
   statement_latex: 'G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}\,T_{\mu\nu}'
-  notes: "Recorded as stated; tensor field equations are beyond the current checkers."
+  notes: "G_{\\mu\\nu} is the Einstein tensor, g_{\\mu\\nu} the metric, T_{\\mu\\nu} the stress-energy tensor, Lambda the cosmological constant, G Newton's constant and c the speed of light."
+  reference: {source: "Carroll, Spacetime and Geometry (Addison-Wesley, 2004)", locator: "Chapter 4 (gravitation; Einstein's equation with a cosmological constant)"}
   keywords: [einstein, field equations, general relativity, curvature, stress-energy]

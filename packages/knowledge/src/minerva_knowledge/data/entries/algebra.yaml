@@ -6,6 +6,7 @@
   verification: symbolic
   rule: {id: alg.difference_of_squares, lhs: "a**2 - b**2", rhs: "(a - b)*(a + b)", variables: [a, b]}
   tags: [factoring]
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
   keywords: [factor, difference, squares, factorisation]
 - id: alg.binomial_square
   title: Square of a sum
@@ -15,6 +16,7 @@
   verification: symbolic
   rule: {id: alg.binomial_square, lhs: "(a + b)**2", rhs: "a**2 + 2*a*b + b**2", variables: [a, b]}
   tags: [expansion]
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
   keywords: [expand, binomial, square, sum]
 - id: alg.sum_of_cubes
   title: Sum of cubes
@@ -24,6 +26,7 @@
   verification: symbolic
   rule: {id: alg.sum_of_cubes, lhs: "a**3 + b**3", rhs: "(a + b)*(a**2 - a*b + b**2)", variables: [a, b]}
   tags: [factoring]
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
   keywords: [factor, cubes, sum]
 - id: alg.difference_of_cubes
   title: Difference of cubes
@@ -33,4 +36,5 @@
   verification: symbolic
   rule: {id: alg.difference_of_cubes, lhs: "a**3 - b**3", rhs: "(a - b)*(a**2 + a*b + b**2)", variables: [a, b]}
   tags: [factoring]
+  reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
   keywords: [factor, cubes, difference]

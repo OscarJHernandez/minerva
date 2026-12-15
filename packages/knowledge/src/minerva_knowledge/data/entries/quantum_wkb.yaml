@@ -9,7 +9,7 @@
   verification: stated
   statement_latex: '\oint p\,dx = 2\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = 2\pi\hbar\left(n + \tfrac12\right), \qquad \int_{x_1}^{x_2} p\,dx = \pi\hbar\,(n + \mu), \quad \mu = \tfrac12,\ \tfrac34,\ 1'
   validity: "One classically allowed interval between simple turning points; mu = 1/2 for two soft turning points, 3/4 with one hard wall, 1 with two hard walls (the infinite well is then exact). Asymptotic in hbar, best for large n."
-  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics (3rd ed.)", locator: "ch. 9"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.1"}
   keywords: [WKB, semiclassical, Bohr-Sommerfeld, quantization condition, Maslov index, turning point, action integral, energy levels, hard wall]
 - id: qm.wkb.tunneling
   title: WKB tunneling probability and the Gamow factor
@@ -19,7 +19,7 @@
   verification: stated
   statement_latex: 'T \approx \mathrm{e}^{-2\gamma}, \qquad \gamma = \frac{1}{\hbar}\int_{x_1}^{x_2}\sqrt{2m\,(V(x) - E)}\,dx'
   validity: "A single barrier between simple turning points x_1 < x_2 with E below the barrier and gamma large; this is the leading exponential order, the prefactor is not included. For the Coulomb barrier V = k/x the exponent is the Gamow factor."
-  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics (3rd ed.)", locator: "ch. 9"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.2"}
   keywords: [WKB, tunneling probability, transmission, barrier penetration, Gamow factor, turning point, semiclassical, exponent]
 - id: qm.wkb.connection_formulas
   title: WKB connection formulas at a simple turning point
@@ -29,5 +29,5 @@
   verification: stated
   statement_latex: '\frac{2}{\sqrt{p}}\cos\!\left(\frac1\hbar\int_x^{x_2} p\,dx^{\prime} - \frac\pi4\right) \longleftrightarrow \frac{1}{\sqrt{|p|}}\exp\!\left(-\frac1\hbar\int_{x_2}^{x} |p|\,dx^{\prime}\right)'
   validity: "Right turning point x_2 of the allowed region (E > V for x < x_2), linear potential near the turning point; the decaying exponential connects to the cosine, the growing one is not determined by it."
-  reference: {source: "Sakurai, Modern Quantum Mechanics", locator: "§2.4"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.3"}
   keywords: [WKB, connection formulas, turning point, semiclassical, Airy function, wavefunction, forbidden region]

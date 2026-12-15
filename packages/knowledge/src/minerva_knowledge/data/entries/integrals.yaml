@@ -14,6 +14,7 @@
     upper: "oo"
     result: "sqrt(pi/a)"
     params: {a: {min: 0.5, max: 3.0}}
+  reference: {source: "DLMF", locator: "§5.2(i) and §5.4(ii) (the integral for the gamma function and Gamma(1/2))", url: "https://dlmf.nist.gov/5.4"}
   keywords: [gaussian, integral, normal distribution, error function]
 - id: int.exp_decay
   title: Exponential decay integral
@@ -67,6 +68,7 @@
   verification: numeric
   statement_latex: '\int_{-\infty}^{\infty}\frac{dx}{1+x^2} = \pi'
   check: {kind: integral, integrand: "1/(1 + x**2)", variable: x, lower: "-oo", upper: "oo", result: "pi"}
+  reference: {source: "DLMF", locator: "§4.26", url: "https://dlmf.nist.gov/4.26"}
   keywords: [lorentzian, cauchy, integral, arctangent]
 - id: int.gamma_function
   title: Euler integral for the Gamma function
@@ -92,7 +94,7 @@
   chapter: math.integrals
   section: definite
   verification: numeric
-  validity: "a, b > 0 (checked here for a, b ≥ 1)."
+  validity: "a, b > 0 (also valid for complex a, b with positive real part)."
   statement_latex: '\int_0^1 x^{a-1}(1-x)^{b-1}\,dx = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}'
   check:
     kind: integral
@@ -112,4 +114,5 @@
   verification: numeric
   statement_latex: '\int_0^{\pi/2}\sin^2 x\,dx = \frac{\pi}{4}'
   check: {kind: integral, integrand: "sin(x)**2", variable: x, lower: "0", upper: "pi/2", result: "pi/4"}
+  reference: {source: "DLMF", locator: "§4.26", url: "https://dlmf.nist.gov/4.26"}
   keywords: [sine, square, integral, wallis]

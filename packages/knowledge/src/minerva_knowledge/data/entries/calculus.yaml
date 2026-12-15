@@ -58,6 +58,7 @@
   validity: "x ≠ 0 (x > 0 for non-integer n)."
   statement_latex: '\frac{d}{dx}x^n = n\,x^{n-1}'
   check: {kind: derivative, function: "x**n", variable: x, result: "n*x**(n - 1)"}
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapters 9 and 18 (derivatives; real powers)"}
   keywords: [derivative, power rule]
 - id: antideriv.arctan
   title: Antiderivative of 1/(1+x²)
@@ -98,6 +99,7 @@
   verification: symbolic
   statement_latex: '\int x\,\mathrm{e}^{x}\,dx = (x-1)\,\mathrm{e}^{x} + C'
   check: {kind: antiderivative, integrand: "x*exp(x)", antiderivative: "(x - 1)*exp(x)", variable: x}
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapter 19 (integration in elementary terms: integration by parts)"}
   keywords: [integral, integration by parts, exponential]
 - id: antideriv.log
   title: Antiderivative of the logarithm
@@ -107,6 +109,7 @@
   verification: symbolic
   statement_latex: '\int \ln x\,dx = x\ln x - x + C'
   check: {kind: antiderivative, integrand: "log(x)", antiderivative: "x*log(x) - x", variable: x}
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapter 19 (integration in elementary terms: integration by parts)"}
   keywords: [integral, logarithm, integration by parts]
 - id: antideriv.sin_squared
   title: Antiderivative of sin²
@@ -116,6 +119,7 @@
   verification: symbolic
   statement_latex: '\int \sin^2 x\,dx = \frac{x}{2} - \frac{\sin 2x}{4} + C'
   check: {kind: antiderivative, integrand: "sin(x)**2", antiderivative: "x/2 - sin(2*x)/4", variable: x}
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapter 19 (integration in elementary terms: integration by parts)"}
   keywords: [integral, sine, square, power reduction]
 - id: deriv.implicit_function
   title: Implicit function theorem (one equation)
@@ -125,6 +129,7 @@
   verification: stated
   statement_latex: 'F(x_0, y_0) = 0,\ \ \frac{\partial F}{\partial y}(x_0, y_0) \neq 0 \;\Rightarrow\; y = y(x)\ \text{near}\ x_0,\quad y''(x) = -\frac{\partial F / \partial x}{\partial F / \partial y}'
   validity: "F continuously differentiable near (x_0, y_0). If the partial derivative with respect to y is nonzero there, F(x, y) = 0 defines y as a unique continuously differentiable function of x near x_0, and implicit differentiation gives its derivative. A zero partial derivative does not prove that no such function exists: the theorem then says nothing."
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   keywords: [implicit function theorem, implicit differentiation, nonzero partial derivative, condition, local solvability]
   notes: "See deriv.implicit_function_2x2 for two equations in two unknowns."
 - id: deriv.implicit_function_2x2
@@ -135,4 +140,5 @@
   verification: stated
   statement_latex: '\frac{\partial(F,G)}{\partial(u,v)} = \begin{vmatrix} F_u & F_v \\ G_u & G_v \end{vmatrix} \neq 0 \;\Rightarrow\; \frac{\partial u}{\partial x} = -\frac{\partial(F,G)/\partial(x,v)}{\partial(F,G)/\partial(u,v)},\quad \frac{\partial v}{\partial x} = -\frac{\partial(F,G)/\partial(u,x)}{\partial(F,G)/\partial(u,v)}'
   validity: "F(x, y, u, v) = 0 and G(x, y, u, v) = 0 with F and G continuously differentiable near a point where both vanish. If the Jacobian determinant of (F, G) with respect to the unknowns (u, v) is nonzero at that point, the two equations define u(x, y) and v(x, y) uniquely near it, continuously differentiable; their partial derivatives follow from Cramer's rule applied to the differentiated equations (for y, replace x by y). A zero Jacobian does not prove that no solution functions exist: the theorem then says nothing. In general: n equations in n unknowns with an invertible Jacobian matrix."
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
   keywords: [implicit function theorem, jacobian, jacobian determinant, jacobian condition, nonzero determinant, two equations, cramer rule, implicit differentiation, partial derivatives, local solvability]

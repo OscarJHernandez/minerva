@@ -81,8 +81,7 @@
   validity: "One aligned quantitative covariate and k groups, with a linear common slope. Condition on the covariates. Errors are independent normal with common positive variance. Both nested designs are full rank and the full model has positive residual degrees of freedom and mean square. The upper F tail with k−1 and N−k−1 degrees of freedom is exact under this model."
   notes: "Least squares in each group intercept forces each group's residuals to sum to zero, reducing the slope equation to regression of within-group-centered responses on the centered covariate. Compare its residual squares RSS_1 against RSS_0 from a common intercept and slope. The enlarged projection removes k−1 additional orthogonal directions, independent of the remaining residual directions under the null, which gives the F ratio. This tests adjusted intercept differences, not slope heterogeneity, and extrapolation beyond covariate overlap can be misleading."
   keywords: [ANCOVA, parallel slopes, common slope, adjusted group means, nested models, partial F]
-  reference: {source: "Penn State STAT 502, Analysis of Variance and Design of Experiments", locator: "Lesson 9, ANCOVA in the GLM setting and Step 3: fit an equal slopes model", url: "https://online.stat.psu.edu/stat502/Lesson09"}
-
+  reference: {source: "Kutner, Nachtsheim, Neter and Li, Applied Linear Statistical Models, 5th ed. (McGraw-Hill, 2005)", locator: "Chapter 22 (analysis of covariance)"}
 - id: test.levene
   title: Median-centered Levene (Brown–Forsythe) test of group variances
   kind: equation

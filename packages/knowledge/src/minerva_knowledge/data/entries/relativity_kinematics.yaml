@@ -21,7 +21,7 @@
   statement_latex: '\Lambda(\mathbf{u})\,\Lambda(\mathbf{v}) = \Lambda(\mathbf{w})\,R, \qquad \cos\theta = \frac{(1 + \gamma + \gamma_u + \gamma_v)^2}{(1 + \gamma)(1 + \gamma_u)(1 + \gamma_v)} - 1, \quad \gamma = \gamma_u\gamma_v\,(1 + \mathbf{u}\cdot\mathbf{v})'
   validity: "c = 1, |u| < 1, |v| < 1. The composed velocity w is not u + v; the leftover R is a rotation about the direction u x v by theta, and theta = 0 exactly when u and v are collinear."
   notes: "Boosts do not form a group by themselves: composing two non-collinear boosts leaves a rotation (Thomas-Wigner, Wigner rotation). The sense of rotation depends on the order of the boosts."
-  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed.", locator: "§11.7"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§11.8 (Thomas precession and Wigner rotation)"}
   keywords: [thomas wigner rotation, wigner rotation, thomas precession, composition of boosts, noncollinear boosts]
 - id: rel.mandelstam_variables
   title: Mandelstam variables s, t, u of a 2 to 2 process
@@ -32,6 +32,7 @@
   statement_latex: 's = (p_1 + p_2)^2, \quad t = (p_1 - p_3)^2, \quad u = (p_1 - p_4)^2, \qquad s + t + u = m_1^2 + m_2^2 + m_3^2 + m_4^2'
   validity: "c = 1, p_1 + p_2 = p_3 + p_4, each p_i^2 = m_i^2 with the signature in which a timelike vector has positive square (the sign of every square flips in the other signature)."
   notes: "All three are Lorentz invariants; s is the squared total energy in the centre-of-momentum frame. The sum rule follows from momentum conservation and fails if momentum is not conserved."
+  reference: {source: "Particle Data Group (R. L. Workman et al.), Review of Particle Physics, Prog. Theor. Exp. Phys. 2022, 083C01", locator: "Kinematics review"}
   keywords: [mandelstam variables, s t u, invariant mass squared, centre of mass energy, momentum transfer, two to two scattering, sum rule]
 - id: rel.two_body_decay
   title: Momentum and energies in a two-body decay at rest
@@ -41,6 +42,7 @@
   verification: stated
   statement_latex: 'p^{*} = \frac{\sqrt{\bigl(M^2 - (m_1 + m_2)^2\bigr)\bigl(M^2 - (m_1 - m_2)^2\bigr)}}{2M}, \qquad E_1 = \frac{M^2 + m_1^2 - m_2^2}{2M}, \qquad E_2 = \frac{M^2 - m_1^2 + m_2^2}{2M}'
   validity: "c = 1, parent of mass M at rest, M >= m1 + m2. The daughters move back to back with equal and opposite momentum p*."
+  reference: {source: "Particle Data Group (R. L. Workman et al.), Review of Particle Physics, Prog. Theor. Exp. Phys. 2022, 083C01", locator: "Kinematics review"}
   keywords: [two body decay, decay momentum, rest frame, kallen function, daughter energies, kinematics, threshold]
 - id: rel.fixed_target_threshold
   title: Fixed-target threshold energy
@@ -50,6 +52,7 @@
   verification: stated
   statement_latex: 'E_{\mathrm{th}} = \frac{\bigl(\sum_f m_f\bigr)^2 - m_a^2 - m_t^2}{2 m_t}, \qquad T_{\mathrm{th}} = E_{\mathrm{th}} - m_a = \frac{\bigl(\sum_f m_f\bigr)^2 - (m_a + m_t)^2}{2 m_t}'
   validity: "c = 1, beam of mass m_a on a target of mass m_t at rest; at threshold every final particle of mass m_f is at rest in the centre-of-momentum frame, so s = (sum m_f)^2."
+  reference: {source: "Particle Data Group (R. L. Workman et al.), Review of Particle Physics, Prog. Theor. Exp. Phys. 2022, 083C01", locator: "Kinematics review"}
   keywords: [threshold energy, fixed target, antiproton production, reaction threshold, centre of mass energy, beam energy]
 - id: units.natural_units
   title: Natural units

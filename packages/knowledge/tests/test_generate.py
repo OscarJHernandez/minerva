@@ -84,7 +84,8 @@ def test_generated_entries_are_original_rules_without_copied_text(generated: Gen
             assert data["kind"] == "identity"
             assert data["rule"]["id"] == data["id"]
             if "reference" in data:
-                assert data["reference"]["source"] == "DLMF"
+                # DLMF where it covers the formula, otherwise a named book (algebra identities)
+                assert data["reference"]["source"]
                 assert data["reference"]["locator"].startswith("§")
 
 

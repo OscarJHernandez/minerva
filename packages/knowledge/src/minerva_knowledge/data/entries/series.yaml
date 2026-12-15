@@ -40,6 +40,7 @@
   validity: "|x| < 1."
   statement_latex: '\sum_{n=0}^{\infty}x^n = \frac{1}{1-x}'
   check: {kind: series, term: "x**n", index: n, lower: 0, upper: "oo", result: "1/(1 - x)", params: {x: {min: -0.9, max: 0.9}}}
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 3.26"}
   keywords: [geometric, series, convergence]
 - id: series.log1p
   title: Logarithm series
@@ -58,10 +59,10 @@
   chapter: math.series
   section: power
   verification: numeric
-  validity: "|x| ≤ 1 (checked here for |x| ≤ 0.9)."
+  validity: "|x| <= 1; the series converges slowly at x = +-1 and diverges for |x| > 1."
   statement_latex: '\arctan x = \sum_{n=0}^{\infty}\frac{(-1)^n x^{2n+1}}{2n+1}'
   check: {kind: series, term: "(-1)**n*x**(2*n + 1)/(2*n + 1)", index: n, lower: 0, upper: "oo", result: "arctan(x)", params: {x: {min: -0.9, max: 0.9}}}
-  reference: {source: DLMF, locator: "§4.19", url: "https://dlmf.nist.gov/4.19"}
+  reference: {source: "DLMF", locator: "§4.24", url: "https://dlmf.nist.gov/4.24"}
   keywords: [arctangent, maclaurin, series]
 - id: series.basel
   title: Basel problem
@@ -71,6 +72,7 @@
   verification: numeric
   statement_latex: '\sum_{n=1}^{\infty}\frac{1}{n^2} = \frac{\pi^2}{6}'
   check: {kind: series, term: "1/n**2", index: n, lower: 1, upper: "oo", result: "pi**2/6"}
+  reference: {source: "DLMF", locator: "§25.6", url: "https://dlmf.nist.gov/25.6"}
   keywords: [basel, zeta, euler, series]
 - id: series.taylor_theorem
   title: Taylor polynomial and the order of its remainder
@@ -81,5 +83,6 @@
   applies_to: ["series"]
   validity: "f analytic at x0 (complex differentiable on a disc around x0). The disc of convergence reaches the nearest singularity."
   statement_latex: 'f(x)=\sum_{k=0}^{N}\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k+O\!\left((x-x_0)^{N+1}\right),\qquad \frac{f^{(k)}(x_0)}{k!}=\frac{1}{2\pi\mathrm{i}}\oint\frac{f(z)}{(z-x_0)^{k+1}}\,dz'
-  notes: "Minerva's series tool checks a candidate polynomial two ways that do not differentiate: the contour-integral form of the coefficients, and the h^(N+1) decay of f(x0+h) minus the polynomial. A pole, branch point or |x| at x0 has no Taylor series and is reported as unsupported."
+  notes: "A pole, a branch point or an absolute value |x| at x0 means there is no Taylor series about x0. The remainder O((x-x0)^{N+1}) is only an order statement; it is not an error bound."
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 5.15 (Taylor's theorem)"}
   keywords: [taylor, maclaurin, series, remainder, cauchy integral, expansion, approximation]

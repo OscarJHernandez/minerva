@@ -11,6 +11,7 @@
     - {name: F, meaning: net force, unit: "kg*m/s**2"}
     - {name: m, meaning: mass, unit: kg}
     - {name: a, meaning: acceleration, unit: "m/s**2"}
+  reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§1.4 (Newton's first and second laws)"}
   keywords: [newton, force, mass, acceleration]
 - id: mech.kinetic_energy
   title: Kinetic energy
@@ -25,6 +26,7 @@
     - {name: T, meaning: kinetic energy, unit: "kg*m**2/s**2"}
     - {name: m, meaning: mass, unit: kg}
     - {name: v, meaning: speed, unit: "m/s"}
+  reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§4.1 (kinetic energy and work)"}
   keywords: [kinetic energy, mass, speed]
 - id: mech.gravitation
   title: Newtonian gravitation
@@ -45,6 +47,7 @@
     - {name: m1, meaning: first mass, unit: kg}
     - {name: m2, meaning: second mass, unit: kg}
     - {name: r, meaning: separation, unit: m}
+  reference: {source: "Newton, Philosophiae Naturalis Principia Mathematica (1687)", locator: "Book III, Proposition VII"}
   keywords: [gravity, newton, inverse square]
 - id: mech.pendulum_period
   title: Small-angle pendulum period
@@ -59,6 +62,7 @@
     - {name: T, meaning: period, unit: s}
     - {name: L, meaning: pendulum length, unit: m}
     - {name: g, meaning: gravitational acceleration, unit: "m/s**2"}
+  reference: {source: "DLMF", locator: "§22.19(i)", url: "https://dlmf.nist.gov/22.19"}
   keywords: [pendulum, period, oscillation]
 - id: mech.oscillator_frequency
   title: Harmonic oscillator angular frequency
@@ -72,4 +76,5 @@
     - {name: omega, meaning: angular frequency, unit: "1/s"}
     - {name: k, meaning: spring constant, unit: "kg/s**2"}
     - {name: m, meaning: mass, unit: kg}
+  reference: {source: "Taylor, Classical Mechanics (University Science Books, 2005)", locator: "§5.2 (simple harmonic motion)"}
   keywords: [harmonic oscillator, spring, frequency]
