@@ -34,7 +34,7 @@
   verification: stated
   statement_latex: '-\frac{\hbar^2}{2m}\frac{d^2\psi}{dx^2} + V(x)\,\psi = E\,\psi'
   validity: "Non-relativistic single particle."
-  notes: "Recorded as stated; derivatives are not yet supported by the dimensional checker."
+  notes: "psi(x) is the stationary wave function, V(x) the potential energy, m the particle mass and E the energy eigenvalue."
   reference: {source: "Griffiths, Introduction to Quantum Mechanics, 2nd ed. (Pearson, 2005)", locator: "§2.1 (stationary states)"}
   keywords: [schrodinger, wave function, eigenvalue, hamiltonian]
 - id: qm.heisenberg

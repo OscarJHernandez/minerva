@@ -458,8 +458,7 @@
   validity: "Three dimensions; summation over the repeated index i."
   reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, kronecker delta, contraction, epsilon-delta]
-  notes: "Recorded as stated: the expression is index notation, which the vector engine does not read. The test suite checks it by enumerating the components."
-
+  notes: "Index notation with the Levi-Civita symbol epsilon_{ijk} (+1 for even permutations of (1,2,3), -1 for odd, 0 otherwise) and the Kronecker delta delta_{ij} (1 if i = j, else 0). It can be verified by listing all index values."
 - id: vector.epsilon_two_contraction
   title: Contraction of two Levi-Civita symbols on two indices
   kind: identity
@@ -470,8 +469,7 @@
   validity: "Three dimensions; summation over the repeated indices i and j."
   reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, kronecker delta, contraction]
-  notes: "Recorded as stated; checked by enumerating the components in the test suite."
-
+  notes: "epsilon_{ijk} is the Levi-Civita symbol and delta_{kl} the Kronecker delta. Follows from vector.epsilon_delta by contracting a second index pair: delta_jj = 3, so the result is 3 delta_kl - delta_kl = 2 delta_kl."
 - id: vector.epsilon_full_contraction
   title: Full contraction of two Levi-Civita symbols
   kind: identity
@@ -482,9 +480,7 @@
   validity: "Three dimensions; summation over all indices."
   reference: {source: "Arfken, Weber and Harris, Mathematical Methods for Physicists, 7th ed. (Academic Press, 2013)", locator: "the Levi-Civita symbol and its contraction identities (see the index)"}
   keywords: [levi-civita, contraction, trace]
-  notes: "Recorded as stated; checked by enumerating the components in the test suite."
-
-# ---------------------------------------------------------------------------- used by the electromagnetic derivations
+  notes: "epsilon_{ijk} is the Levi-Civita symbol. The sum counts the six permutations of (1,2,3), each contributing (+-1)^2 = 1."
 - id: vector.time_sum_vector
   title: Time derivative of a sum of vectors
   kind: identity

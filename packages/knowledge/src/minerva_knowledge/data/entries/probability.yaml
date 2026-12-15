@@ -66,8 +66,7 @@
   validity: "m independent tests, each crossing its threshold (rejecting) with probability exactly alpha when its null hypothesis is true, and all null hypotheses true. The complement, that no test rejects, has probability (1 - alpha)^m by independence. Without independence only the union bound m alpha holds. Setting 1 - (1 - alpha_1)^m = alpha gives the Sidak per-test level alpha_1 = 1 - (1 - alpha)^(1/m), slightly above the Bonferroni level alpha/m. For small m alpha the probability is close to m alpha."
   reference: {source: "Lehmann and Romano, Testing Statistical Hypotheses, 3rd ed. (Springer, 2005)", locator: "Chapter 9 (multiple testing; Bonferroni procedure)"}
   keywords: [at least one, independent tests, false positive, familywise error rate, crosses threshold, complement rule, sidak correction, multiple testing, significance level]
-  notes: "Not machine-checked: the handbook's checkers cannot sample a probability over m independent events with symbolic m."
-
+  notes: "Each test rejects with probability alpha when its null hypothesis is true; independence gives the product form. This is an exact identity of probabilities with symbolic m, not a numerical result."
 - id: info.mutual_information
   title: Mutual information
   kind: equation

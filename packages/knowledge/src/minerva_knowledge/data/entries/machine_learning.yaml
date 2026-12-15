@@ -9,7 +9,7 @@
   chapter: math.machine_learning
   section: logistic
   verification: stated
-  validity: "z real. The inverse function is the logit, log(p/(1-p)) for 0 < p < 1."
+  validity: "z real. The inverse function is the logit, ln(p/(1-p)) for 0 < p < 1."
   statement_latex: '\sigma(z) = \frac{1}{1+\mathrm{e}^{-z}},\qquad \sigma(-z) = 1-\sigma(z),\qquad \sigma(z) = \frac{1}{2}\left(1+\tanh\frac{z}{2}\right)'
   tags: [machine learning, logistic regression, activation function]
   reference: {source: "Bishop, Pattern Recognition and Machine Learning (Springer, 2006)", locator: "§4.2 (the logistic sigmoid)"}
@@ -81,7 +81,7 @@
   chapter: math.machine_learning
   section: logistic
   verification: symbolic
-  validity: "Instance of ml.logistic_l2_gradient with n = 1 example (features x1, x2, label y), d = 2 weights (w1, w2) and the penalty (lam/2)(w1^2 + w2^2); the derivative in w1 is checked, with the negative log-likelihood written in its equivalent softplus form y ln(1+e^{-u}) + (1-y) ln(1+e^{u}), u = x1 w1 + x2 w2 (equal to -y ln sigma(u) - (1-y) ln(1-sigma(u))). Further examples add further terms x_i1 (sigma_i - y_i) by linearity of the derivative."
+  validity: "The case of ml.logistic_l2_gradient with one example (features x1, x2, label y), two weights (w1, w2) and the penalty (lambda/2)(w1^2 + w2^2). The negative log-likelihood is written in its equivalent softplus form y ln(1+e^{-u}) + (1-y) ln(1+e^{u}) with u = x1 w1 + x2 w2, which equals -y ln sigma(u) - (1-y) ln(1-sigma(u)). Further examples add further terms x_i1 (sigma_i - y_i) by linearity of the derivative."
   statement_latex: '\frac{\partial J}{\partial w_1} = x_{1}\bigl(\sigma(x_1w_1 + x_2w_2) - y\bigr) + \lambda w_1'
   check:
     kind: derivative
@@ -146,7 +146,7 @@
   tags: [machine learning, linear regression, regularisation, ridge penalty]
   reference: {source: "Hastie, Tibshirani and Friedman, The Elements of Statistical Learning, 2nd ed. (Springer, 2009)", locator: "§3.4.1 (ridge regression)"}
   keywords: [ridge regression, Tikhonov regularisation, L2 regularised least squares, normal equations, closed form solution, weight decay, X transpose X plus lambda I, regularised least squares]
-  notes: "Derivation: the gradient of the objective is -2X^T(y - Xw) + 2 lambda w; setting it to zero gives (X^T X + lambda I) w = X^T y, the regularised normal equations. The scalar instance is checked in ml.ridge_normal_equations_scalar. If the intercept is unpenalised, replace I by the identity with a zero in the intercept position."
+  notes: "Derivation: the gradient of the objective is -2X^T(y - Xw) + 2 lambda w; setting it to zero gives (X^T X + lambda I) w = X^T y, the regularised normal equations. The scalar case is ml.ridge_normal_equations_scalar. If the intercept is unpenalised, replace I by the identity with a zero in the intercept position."
 - id: ml.ridge_normal_equations_scalar
   title: Ridge normal equation, one weight and two examples
   kind: derivative
@@ -221,7 +221,7 @@
   chapter: math.machine_learning
   section: likelihood
   verification: stated
-  validity: "x_1..x_n independent N(mu, sigma^2), n >= 1. The variance estimate divides by n and is biased: E[sigma_hat^2] = (n-1)/n sigma^2; the unbiased version divides by n-1. Stationarity in mu and sigma^2 is checked on n = 3 in the two entries below."
+  validity: "x_1..x_n independent N(mu, sigma^2), n >= 1. The variance estimate divides by n and is biased: E[sigma_hat^2] = (n-1)/n sigma^2; the unbiased version divides by n-1. The stationarity conditions in mu and sigma^2 are the two entries ml.gaussian_score_mean and ml.gaussian_score_variance."
   statement_latex: '\ln L = -\frac{n}{2}\ln(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_i (x_i-\mu)^2,\qquad \hat\mu = \frac1n\sum_i x_i,\qquad \hat\sigma^2 = \frac1n\sum_i (x_i-\hat\mu)^2'
   tags: [machine learning, statistics, estimation]
   reference: {source: "Bishop, Pattern Recognition and Machine Learning (Springer, 2006)", locator: "§2.3.4 (maximum likelihood for the Gaussian)"}

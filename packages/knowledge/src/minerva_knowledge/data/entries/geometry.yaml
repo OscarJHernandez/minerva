@@ -10,7 +10,7 @@
   verification: stated
   statement_latex: '\Gamma^{\rho}{}_{\mu\nu}=\tfrac12\,g^{\rho\sigma}\left(\partial_\mu g_{\sigma\nu}+\partial_\nu g_{\sigma\mu}-\partial_\sigma g_{\mu\nu}\right)'
   validity: "A symmetric, non-degenerate metric g_{\\mu\\nu} that is differentiable in the coordinates. Nothing is assumed about its signature."
-  notes: "Minerva checks a result by metric compatibility and symmetry in the lower indices (numerically, with finite differences of the metric), which determine the connection uniquely."
+  notes: "The connection is fixed uniquely by two requirements: compatibility with the metric (the covariant derivative of g vanishes) and symmetry in the lower indices (no torsion). Here g^{\\rho\\sigma} is the inverse metric and \\partial_\\mu the partial derivative with respect to coordinate x^\\mu."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.1 (derivative operators and parallel transport; Theorem 3.1.1)"}
   keywords: [christoffel, levi-civita, connection, metric, coordinates]
 - id: geometry.compatibility
@@ -41,7 +41,7 @@
   verification: stated
   statement_latex: 'R^{\rho}{}_{\sigma\mu\nu}=\partial_\mu\Gamma^{\rho}{}_{\nu\sigma}-\partial_\nu\Gamma^{\rho}{}_{\mu\sigma}+\Gamma^{\rho}{}_{\mu\lambda}\Gamma^{\lambda}{}_{\nu\sigma}-\Gamma^{\rho}{}_{\nu\lambda}\Gamma^{\lambda}{}_{\mu\sigma}'
   validity: "This sign and index order is fixed: a sphere of radius a has positive scalar curvature 2/a^2. Texts that define the Riemann tensor with the opposite sign or another index order give differently signed components."
-  notes: "Minerva checks a result against the same tensor rebuilt from finite differences of the Christoffel symbols, against the symmetries below, and against the second-derivative formula for R_{abcd}."
+  notes: "The Riemann tensor R^\\rho{}_{\\sigma\\mu\\nu} measures how a vector changes when transported around an infinitesimal loop in the (\\mu, \\nu) plane. It obeys the symmetries listed in geometry.curvature_symmetries."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, curvature, convention, sign, christoffel]
 - id: geometry.curvature_symmetries
@@ -52,7 +52,7 @@
   verification: stated
   statement_latex: 'R_{\rho\sigma\mu\nu}=-R_{\sigma\rho\mu\nu}=-R_{\rho\sigma\nu\mu}=R_{\mu\nu\rho\sigma},\qquad R_{\rho[\sigma\mu\nu]}=0,\qquad \nabla_{[\lambda}R_{|\rho\sigma|\mu\nu]}=0'
   validity: "The Levi-Civita connection of a smooth metric."
-  notes: "Minerva checks all of these numerically for every Riemann tensor it returns, using finite differences of the result for the covariant derivative."
+  notes: "The first line gives the antisymmetry in each index pair and the symmetry under exchange of the two pairs; the second is the first Bianchi identity (cyclic sum over the last three indices, written with brackets for antisymmetrisation); the third is the second Bianchi identity. Square brackets denote antisymmetrisation over the enclosed indices, which are not summed."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [riemann, symmetries, bianchi, cyclic identity, curvature]
 - id: geometry.ricci_einstein
@@ -72,7 +72,7 @@
   section: curvature
   verification: stated
   statement_latex: '\nabla^{\mu}G_{\mu\nu}=0'
-  validity: "The Levi-Civita connection. Minerva checks it numerically on every Einstein tensor it returns; a tensor with the wrong trace term fails it."
+  validity: "The Levi-Civita connection. A tensor with the wrong trace term (for example G_{\\mu\\nu} with the factor of 1/2 missing) is not divergence-free, so this identity fixes the Einstein tensor."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature; the Bianchi identity and its contraction)"}
   keywords: [bianchi, einstein tensor, divergence, conservation]
 - id: geometry.geodesic
@@ -82,7 +82,7 @@
   section: geodesics
   verification: stated
   statement_latex: '\frac{d^2x^{\mu}}{d\lambda^2}+\Gamma^{\mu}{}_{\alpha\beta}\frac{dx^{\alpha}}{d\lambda}\frac{dx^{\beta}}{d\lambda}=0'
-  validity: "An affine parameter. The same equations are the Euler-Lagrange equations of L = (1/2) g_{\\mu\\nu} \\dot x^\\mu \\dot x^\\nu, which is how Minerva checks them; g_{\\mu\\nu}\\dot x^\\mu\\dot x^\\nu is then constant along the curve."
+  validity: "An affine parameter. The same equations are the Euler-Lagrange equations of L = (1/2) g_{\\mu\\nu} \\dot x^\\mu \\dot x^\\nu, and g_{\\mu\\nu}\\dot x^\\mu\\dot x^\\nu is then constant along the curve."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.3 (geodesics)"}
   keywords: [geodesic, euler-lagrange, affine parameter, christoffel]
 - id: geometry.sphere_curvature
@@ -92,6 +92,6 @@
   section: curvature
   verification: stated
   statement_latex: 'R_{\mu\nu}=\frac{n-1}{a^2}\,g_{\mu\nu},\qquad R=\frac{n(n-1)}{a^2},\qquad R_{\rho\sigma\mu\nu}R^{\rho\sigma\mu\nu}=\frac{2n(n-1)}{a^4}'
-  validity: "The sphere of radius a in n dimensions, in Minerva's sign convention."
+  validity: "The sphere of radius a in n dimensions, with the sign convention of geometry.riemann (positive scalar curvature for a sphere)."
   reference: {source: "Weinberg, Gravitation and Cosmology (Wiley, 1972)", locator: "§13.2 (maximally symmetric spaces)"}
   keywords: [sphere, constant curvature, ricci scalar, kretschmann]

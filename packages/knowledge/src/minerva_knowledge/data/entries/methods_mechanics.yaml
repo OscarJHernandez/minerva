@@ -7,7 +7,7 @@
   applies_to: ["lagrangian"]
   validity: "Lagrangian L(q, q̇, t) with generalised coordinates q_i; holonomic constraints already eliminated."
   statement_latex: '\frac{d}{dt}\frac{\partial L}{\partial \dot q_i}-\frac{\partial L}{\partial q_i}=0'
-  notes: "Minerva evaluates this symbolically with the total time derivative acting on q, q̇ and t."
+  notes: "L is the Lagrangian, q_i the generalised coordinates, and d/dt the total time derivative acting on q, its velocity and t. One equation holds for each coordinate."
   reference: {source: "Landau and Lifshitz, Mechanics, 3rd ed. (Butterworth-Heinemann, 1976)", locator: "§2 (the principle of least action)"}
   keywords: [euler lagrange, equations of motion, lagrangian, variational, action]
 - id: method.mech.euler_lagrange_higher_order
@@ -90,7 +90,7 @@
   applies_to: ["lagrangian:rotation", "lagrangian:cyclic", "lagrangian:time-independent", "lagrangian:no-symmetry-found"]
   validity: "A continuous transformation q_i → q_i + ε ξ_i(q, t) with δL = dF/dt."
   statement_latex: '\delta L=\frac{dF}{dt}\;\Longrightarrow\;Q=\sum_i p_i\,\xi_i-F\ \text{is conserved}'
-  notes: "Minerva searches cyclic coordinates, time translation and rotations of coordinate pairs (F = 0). Symmetries needing F ≠ 0 (such as Galilean boosts) and hidden symmetries (such as the Runge–Lenz vector) are not searched for here; the search for more constants of motion looks for them in a declared family."
+  notes: "Each continuous symmetry that changes L only by a total time derivative gives one conserved quantity Q. The simplest cases are a cyclic coordinate (momentum), time translation (energy) and rotation (angular momentum), all with F = 0. Symmetries needing F not equal to 0 (such as Galilean boosts) and hidden symmetries (such as the Runge-Lenz vector) need to be looked for separately."
   keywords: [noether, symmetry, conservation law, angular momentum, momentum]
 - id: method.mech.legendre_hamiltonian
   title: Legendre transform to the Hamiltonian
@@ -125,7 +125,7 @@
   applies_to: ["lagrangian:time-independent"]
   validity: "An equilibrium q0 (all accelerations vanish at q0, zero velocity) of a time-independent L with an invertible mass matrix. The expansion is local."
   statement_latex: '\ddot{u}=A\,u+B\,\dot{u}+O(|u,\dot u|^2),\qquad A=\frac{\partial \ddot q}{\partial q}\Big|_{q_0},\ B=\frac{\partial \ddot q}{\partial \dot q}\Big|_{q_0};\qquad B=0:\ \det(A+\omega^2 I)=0'
-  notes: "Minerva expands the accelerations in the deviations from the equilibrium and checks every expansion against a contour-integral estimate of its coefficients and the order of its remainder. For up to two coordinates without velocity-linear terms it gives the normal-mode frequencies, each checked by substitution. A negative ω² describes the linearised equations only; it is not a statement about the full motion."
+  notes: "Expand the accelerations in the deviations u from the equilibrium to first order; the matrices A and B are the Jacobians of the acceleration with respect to u and its velocity. For two coordinates without velocity-linear terms the normal-mode frequencies follow from the eigenvalues of A. A negative omega^2 describes the linearised equations only; it is not a statement about the full motion."
   reference: {source: "Landau and Lifshitz, Mechanics, 3rd ed. (Butterworth-Heinemann, 1976)", locator: "§23 (free oscillations of systems with several degrees of freedom)"}
   keywords: [small oscillations, linearisation, normal modes, equilibrium, perturbation, approximation, expansion, frequency]
 - id: method.mech.poincare_lindstedt
@@ -137,6 +137,6 @@
   applies_to: ["lagrangian:time-independent"]
   validity: "One degree of freedom, acceleration depending on the position only, small parameter ε with a linear oscillator at ε = 0 (ω0² > 0). The series is local in ε."
   statement_latex: '\ddot w+\omega_0^2 w=\sum_{j\ge1}\varepsilon^j G_j(w),\quad \tau=\omega t,\ \omega=\omega_0+\varepsilon\omega_1+\cdots,\quad w=w_0+\varepsilon w_1+\cdots;\ \text{choose }\omega_k\text{ so that the }\cos\tau\text{ term of each order vanishes}'
-  notes: "Minerva solves each order exactly on cosine polynomials, then puts the truncated solution into the unexpanded equation of motion and checks that its residual falls at order ε^(N+1). The optional comparison with the numerical solution is a measurement on the chosen span, not a bound. Damped or driven systems need multiple scales or averaging, which are not implemented."
+  notes: "Rescale time by the unknown frequency omega = omega_0 + epsilon omega_1 + ... and choose each omega_j so that no secular term (one growing in time) appears at order epsilon^j. The truncated solution is then accurate for times of order 1/epsilon or longer. Damped or driven systems need multiple scales or averaging instead."
   reference: {source: "Strogatz, Nonlinear Dynamics and Chaos, 2nd ed. (Westview, 2015)", locator: "§7.6 (regular perturbation theory; Poincare-Lindstedt method)"}
   keywords: [poincare lindstedt, perturbation theory, duffing, anharmonic oscillator, pendulum period, frequency shift, secular term, strained time, approximation]

@@ -18,7 +18,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:simplify", "matrix:exp", "matrix:noncommuting"]
-  validity: "Square matrices of the same size with AB = BA. Without commutation the identity fails in general, and Minerva never reorders or merges such factors."
+  validity: "Square matrices of the same size with AB = BA. Without commutation the identity fails in general, so factors must never be reordered or merged."
   statement_latex: 'AB=BA\;\Longrightarrow\; \mathrm{e}^{A}\mathrm{e}^{B}=\mathrm{e}^{A+B}=\mathrm{e}^{B}\mathrm{e}^{A}'
   reference: {source: "N. J. Higham, Functions of Matrices (SIAM, 2008)", locator: "Ch. 10"}
   keywords: [matrix exponential, commuting, product, baker campbell hausdorff, noncommuting]
@@ -51,7 +51,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:sylvester-form"]
-  validity: "Square matrices P and Q. The operator X -> PX + XQ is invertible exactly when no eigenvalue of P is the negative of an eigenvalue of Q. For explicit matrices Minerva decides this through the determinant of the Kronecker form."
+  validity: "Square matrices P and Q. The operator X -> PX + XQ is invertible exactly when no eigenvalue of P is the negative of an eigenvalue of Q. For explicit matrices this can be decided from the determinant of the Kronecker form (I tensor P + Q^T tensor I)."
   statement_latex: '\mathcal{S}(X)=PX+XQ\ \text{is invertible}\iff \sigma(P)\cap\sigma(-Q)=\varnothing'
   reference: {source: "R. Bhatia and P. Rosenthal, How and why to solve the operator equation AX - XB = Y (Bull. London Math. Soc. 29, 1997)", locator: "pp. 1-21"}
   keywords: [sylvester operator, spectrum, kronecker, unique solution]
@@ -106,7 +106,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:evolution"]
-  validity: "A(t1) A(t2) = A(t2) A(t1) for all times in the interval (it implies A A' = A' A). Without it U(t) is a time-ordered exponential, which Minerva does not give in closed form."
+  validity: "A(t1) A(t2) = A(t2) A(t1) for all times in the interval (it implies A A' = A' A). Without it U(t) is a time-ordered exponential, which has no closed form of this kind."
   statement_latex: '\frac{dU}{dt}=A(t)U,\;U(t_0)=I,\;[A(t_1),A(t_2)]=0\;\Longrightarrow\;U(t)=\exp\Big(\int_{t_0}^{t}A(\tau)\,d\tau\Big)'
   keywords: [evolution operator, time ordered exponential, commuting generator, magnus, dyson]
 - id: method.matrix.liouville

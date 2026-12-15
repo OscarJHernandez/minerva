@@ -101,7 +101,7 @@
   applies_to: ["poly", "poly:numeric-roots"]
   validity: "Polynomial a_n x^n + a_{n−1} x^{n−1} + … + a_0 with roots x_1, …, x_n counted with multiplicity."
   statement_latex: 'x_1+\dots+x_n=-\frac{a_{n-1}}{a_n},\qquad x_1x_2\cdots x_n=(-1)^n\frac{a_0}{a_n}'
-  notes: "Minerva uses the first and last relation to verify the roots it reports."
+  notes: "The first relation (sum of roots) and the last (product of roots) are the most useful quick checks of a computed set of roots."
   reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§14.6 (elementary symmetric functions)"}
   keywords: [vieta, sum of roots, product of roots, coefficients]
 - id: method.poly.newton

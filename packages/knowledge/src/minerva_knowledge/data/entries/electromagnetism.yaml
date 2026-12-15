@@ -65,8 +65,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.3 (Maxwell's equations)"}
   keywords: [maxwell, gauss, electric field, charge density, divergence]
   applies_to: ["em:maxwell", "vector:div"]
-  notes: "A field equation to adopt as a premise; Minerva checks units only."
-
+  notes: "A field equation, adopted as a premise rather than derived. rho is the total charge density (free plus bound) and epsilon_0 the vacuum permittivity."
 - id: em.maxwell.gauss_vacuum
   title: Gauss's law in vacuum (no charge)
   kind: equation
@@ -174,9 +173,7 @@
   validity: "Fixed surfaces and loops. Obtained from the differential forms by the divergence and Stokes theorems."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.5 (Maxwell's equations in matter)"}
   keywords: [maxwell, integral form, flux, circulation]
-  notes: "Recorded as stated; the integral theorems themselves are a later part of Minerva."
-
-# ---------------------------------------------------------------------------- charge conservation
+  notes: "Stated as recorded; each integral form follows from the differential form by the divergence theorem or Stokes' theorem."
 - id: em.continuity
   title: Continuity equation (charge conservation)
   kind: equation
@@ -281,7 +278,7 @@
   section: gauges
   verification: stated
   statement_latex: "\\mathbf{A}' = \\mathbf{A} + \\nabla\\chi,\\quad \\varphi' = \\varphi - \\frac{\\partial\\chi}{\\partial t}\\quad\\Rightarrow\\quad \\mathbf{E}' = \\mathbf{E},\\ \\mathbf{B}' = \\mathbf{B}"
-  validity: "chi twice continuously differentiable. The invariance of E and B is derived by Minerva (derivation gauge_invariance), not stated here."
+  validity: "chi twice continuously differentiable. The fields E and B are unchanged by the transformation, which is shown by substituting it into their definitions in terms of the potentials."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§10.1.2 (gauge transformations)"}
   keywords: [gauge, transformation, invariance, potentials]
 
@@ -350,7 +347,7 @@
   section: conservation
   verification: dimensional
   statement_latex: '\nabla\cdot\mathbf{S} + \frac{\partial u}{\partial t} + \mathbf{J}\cdot\mathbf{E} = 0'
-  validity: "A consequence of the Maxwell equations; derived by Minerva (derivation poynting) from the premises you supply."
+  validity: "A consequence of the Maxwell equations, obtained from Faraday's and the Ampere-Maxwell law together with the product rule for the divergence of E x B."
   check:
     kind: vector_equation
     lhs: "div(S) + dt(u) + dot(J, E)"
@@ -369,7 +366,7 @@
   section: waves
   verification: dimensional
   statement_latex: '\nabla^{2}\mathbf{E} - \mu_0\varepsilon_0\frac{\partial^{2}\mathbf{E}}{\partial t^{2}} = \mathbf{0}'
-  validity: "Derived by Minerva (derivation wave_equation_e) from Faraday's law, the Ampere-Maxwell law and Gauss's law in vacuum."
+  validity: "Follows from Faraday's law, the Ampere-Maxwell law and Gauss's law in vacuum (take the curl of Faraday's law)."
   check:
     kind: vector_equation
     lhs: "lap(E) - mu0*epsilon0*dt(dt(E))"
@@ -388,7 +385,7 @@
   section: waves
   verification: dimensional
   statement_latex: '\nabla^{2}\mathbf{B} - \mu_0\varepsilon_0\frac{\partial^{2}\mathbf{B}}{\partial t^{2}} = \mathbf{0}'
-  validity: "Derived by Minerva (derivation wave_equation_b) from the Ampere-Maxwell law, Faraday's law and Gauss's law for magnetism in vacuum."
+  validity: "Follows from the Ampere-Maxwell law, Faraday's law and Gauss's law for magnetism in vacuum (take the curl of the Ampere-Maxwell law)."
   check:
     kind: vector_equation
     lhs: "lap(B) - mu0*epsilon0*dt(dt(B))"
@@ -528,7 +525,7 @@
   section: statics
   verification: dimensional
   statement_latex: '\nabla^{2}\varphi = -\frac{\rho}{\varepsilon_0}'
-  validity: "Electrostatics. Derived by Minerva (derivation poisson) from Gauss's law and the electrostatic potential."
+  validity: "Electrostatics. Follows from Gauss's law with E = -grad phi."
   check:
     kind: vector_equation
     lhs: "lap(phi)"
@@ -547,7 +544,7 @@
   section: statics
   verification: dimensional
   statement_latex: '\nabla^{2}\varphi = 0'
-  validity: "Charge-free region, electrostatics. Derived by Minerva (derivation laplace)."
+  validity: "Charge-free region, electrostatics: Poisson's equation with rho = 0."
   check:
     kind: vector_equation
     lhs: "lap(phi)"
@@ -569,8 +566,7 @@
   validity: "At an interface with free surface charge density sigma_f; n points from medium 1 to medium 2."
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.3.6 (boundary conditions)"}
   keywords: [boundary condition, interface, surface charge, displacement]
-  notes: "Recorded as stated; Minerva evaluates jumps of explicit fields across a plane, it does not derive interface conditions (a pillbox argument needs the integral theorems)."
-
+  notes: "Stated as recorded. It follows from Gauss's law applied to a thin pillbox straddling the interface; sigma_f is the free surface charge density."
 - id: em.boundary.tangential_e
   title: Boundary condition on the tangential component of E
   kind: equation
@@ -625,9 +621,7 @@
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§1.5.3 (3-D delta function), §2.2.1 (divergence of E)"}
   keywords: [gauss law, point charge, coulomb field, charge density, dirac delta, electrostatics, divergence of E]
   applies_to: ["em:statics", "vector:div", "distribution:point_source"]
-  notes: "Derived from the Coulomb field, not adopted as a premise: the engine checks that the divergence of the field of a point charge is rho/epsilon_0 with rho = q delta^(3)."
-
-# ---------------------------------------------------------------------------- Motional emf
+  notes: "Derived from the Coulomb field rather than adopted as a premise: the divergence of the field of a point charge is rho/epsilon_0 with rho = q delta^(3), in the sense of distributions."
 - id: em.induction.motional_emf_rod
   title: Motional emf of a straight rod moving through a uniform magnetic field
   kind: equation
@@ -648,8 +642,7 @@
     - {name: v, meaning: speed of the rod, unit: "m/s"}
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
   keywords: [motional emf, electromotive force, induction, moving conductor, rod, magnetic field, lorentz force]
-  notes: "Minerva checks the units only. For a rod rotating about one end see em.induction.rotating_rod_emf."
-
+  notes: "For a rod rotating about one end see em.induction.rotating_rod_emf. Here B, v and the rod are mutually perpendicular, so the line integral of (v x B) . dl is simply B v L."
 - id: em.induction.rotating_rod_emf
   title: Motional emf of a rod rotating about one end in a uniform magnetic field
   kind: equation
@@ -674,4 +667,4 @@
     - {name: r, meaning: distance of a segment from the pivot, unit: m}
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.2 (motional emf)"}
   keywords: [motional emf, rotating rod, rotating about one end, pivot, angular velocity, uniform magnetic field, faraday disc, homopolar generator, induction, electromotive force]
-  notes: "Minerva checks the integral (the factor 1/2) by quadrature at sampled B, omega and L; that the emf is the line integral of (v × B) · dl is the premise, not checked. Units as in em.induction.motional_emf_rod with v = omega L / 2, the speed of the midpoint."
+  notes: "The emf is the line integral of (v x B) . dl along the rod: the segment at distance r moves at speed omega r, so the integral of B omega r dr from 0 to L is B omega L^2 / 2, the same as B L v with v = omega L / 2, the speed of the midpoint."

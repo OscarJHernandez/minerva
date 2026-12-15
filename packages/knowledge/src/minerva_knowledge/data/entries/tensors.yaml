@@ -61,6 +61,6 @@
   verification: stated
   statement_latex: 'R_{a[bcd]} = 0 \;\Longleftrightarrow\; R_{abcd} + R_{acdb} + R_{adbc} = 0'
   validity: "Torsion-free connection."
-  notes: "Multi-term identity: recorded from the literature but not applied or machine-checked by Minerva's current tensor backend."
+  notes: "Multi-term identity. The bracket denotes antisymmetrisation over the enclosed indices b, c, d, which gives the cyclic sum on the right."
   reference: {source: "Wald, General Relativity (University of Chicago Press, 1984)", locator: "§3.2 (curvature)"}
   keywords: [bianchi, riemann, cyclic identity, curvature]

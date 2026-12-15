@@ -45,7 +45,7 @@
   section: delta
   verification: stated
   applies_to: ["f:diracdelta"]
-  validity: "g continuously differentiable with isolated simple zeros. Not applied by Minerva (only polynomial arguments are supported); recorded because the polynomial case above is a special case."
+  validity: "g continuously differentiable with isolated simple zeros. Recorded for completeness: the handbook applies only polynomial arguments, of which this is the general form."
   statement_latex: '\operatorname{DiracDelta}\left(g(x)\right) = \sum_i \frac{1}{|g^{\prime}(x_i)|}\operatorname{DiracDelta}(x - x_i)'
   reference: {source: DLMF, locator: "§1.16(iii)", url: "https://dlmf.nist.gov/1.16"}
   keywords: [dirac delta, composite argument, smooth function, simple zeros]
@@ -89,7 +89,7 @@
   section: delta
   verification: distributional
   applies_to: ["f:diracdelta", "distribution:integrate"]
-  validity: "f continuous at a and a strictly inside the limits (the value is 0 if it is outside). A delta exactly on a limit counts only under an explicit convention (half, include or exclude), which Minerva never chooses for you."
+  validity: "f continuous at a and a strictly inside the limits (the value is 0 if it is outside). A delta exactly on a limit counts only under an explicit convention (half, include or exclude), which has to be chosen by the reader."
   statement_latex: '\int_{p}^{q} f(x)\operatorname{DiracDelta}(x - a)\,dx = f(a), \quad p < a < q'
   check:
     kind: distribution
@@ -125,7 +125,7 @@
   section: step
   verification: distributional
   applies_to: ["f:heaviside", "distribution:differentiate"]
-  validity: "The derivative is the distributional one. The value of the step at the jump never matters to a distribution, so Minerva does not assign one."
+  validity: "The derivative is the distributional one. The value of the step at the jump never matters to a distribution, so none is assigned."
   statement_latex: '\frac{d}{dx}\operatorname{Heaviside}(x - a) = \operatorname{DiracDelta}(x - a)'
   check:
     kind: distribution

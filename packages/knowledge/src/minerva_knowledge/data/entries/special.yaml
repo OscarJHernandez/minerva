@@ -48,7 +48,7 @@
   statement_latex: 'K_{1/2}(z) = \sqrt{\frac{\pi}{2z}}\,\mathrm{e}^{-z}'
   reference: {source: DLMF, locator: "§10.39.2", url: "https://dlmf.nist.gov/10.39"}
   keywords: [bessel, modified bessel function, second kind, K, half-integer order, half integer order, exponential, closed form, besselk, spherical bessel]
-  notes: "Written K_{1/2}(z); in Minerva input use \\operatorname{K}_{1/2}(z) or besselk(1/2, z). The same closed form with the half-integer orders 3/2, 5/2, ... follows from the recurrence below."
+  notes: "Written K_{1/2}(z). The same closed form for the half-integer orders 3/2, 5/2, ... follows from the recurrence below."
 - id: special.bessel_k_integral
   title: Integral representation of the modified Bessel function K
   kind: integral
@@ -67,7 +67,7 @@
     params: {z: {min: 0.5, max: 3.0}, nu: {min: 0.25, max: 2.5}}
   reference: {source: DLMF, locator: "§10.32.9", url: "https://dlmf.nist.gov/10.32"}
   keywords: [bessel, modified bessel function, second kind, K, integral representation, cosh, besselk, hyperbolic cosine]
-  notes: "The numeric check integrates to t = 10, not to infinity: the integrand falls like exp(-z cosh t), below 1e-100000 there for every z and nu of the checked range, and quadrature to infinity of a double-exponentially decaying integrand does not finish."
+  notes: "The integrand falls off like exp(-z cosh t), so the integral converges very quickly and is already negligible by t = 10 for moderate z."
 - id: special.bessel_k_recurrence
   title: Recurrence of the modified Bessel function K in the order
   kind: identity

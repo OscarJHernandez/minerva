@@ -55,6 +55,6 @@
   section: special
   verification: stated
   statement_latex: 'G_{\mu\nu} + \Lambda g_{\mu\nu} = \frac{8\pi G}{c^4}\,T_{\mu\nu}'
-  notes: "Recorded as stated; tensor field equations are beyond the current checkers."
+  notes: "G_{\\mu\\nu} is the Einstein tensor, g_{\\mu\\nu} the metric, T_{\\mu\\nu} the stress-energy tensor, Lambda the cosmological constant, G Newton's constant and c the speed of light."
   reference: {source: "Carroll, Spacetime and Geometry (Addison-Wesley, 2004)", locator: "Chapter 4 (gravitation; Einstein's equation with a cosmological constant)"}
   keywords: [einstein, field equations, general relativity, curvature, stress-energy]
