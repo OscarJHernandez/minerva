@@ -272,6 +272,7 @@ class TowerStep(BaseModel):
     primitive_latex: str | None = None
     generator: str = ""  # the permutation sigma generating G_i / G_{i+1}
     lagrange: list[TowerLagrange] = Field(default_factory=list)
+    radical_name: str = ""  # "square root", "cube root", "5th root": what is adjoined for this factor
     needs_root_of_unity: bool = False
 
 

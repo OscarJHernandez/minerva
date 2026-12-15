@@ -689,7 +689,7 @@ def _quadratic(
             adjoin_latex=f"{_sub('\\delta', tag)} = {to_latex(sp.sqrt(sp.Integer(d)))}",
             resolvent_latex=f"\\ell = {names[0]} - {names[1]}",
             power_latex=f"\\ell^2 = ({names[0]} - {names[1]})^2 = {d}",
-            resolvent_value=_fmt(v[0] - v[1], 20),
+            resolvent_value=_fmt_exactish(v[0] - v[1], 20),
             power_value=str(d),
         )
     )
@@ -731,18 +731,24 @@ def _cubic(
     if data[lo][:5] != data[hi][:5]:
         raise _NotRecovered("the two precisions disagree")
     e1, e2, big_d, big_s, kk, l1, l2 = data[hi]
+    r_hi = t[hi]
     om = build.omega()
     sq = sp.sqrt(sp.Integer(-3 * big_d))
     a1 = sp.Rational(big_s, 2) + sp.Rational(kk, 2) * sq
     a2 = sp.Rational(big_s, 2) - sp.Rational(kk, 2) * sq
-    if not sp.sqrt(sp.Integer(big_d)).is_rational:  # sqrt(D) is a new quadratic irrationality
+    # A new square root is needed only if sqrt(D) is outside Q(omega) = Q(sqrt(-3)): that is, neither D nor -3D is
+    # a rational square. (For x^3 - 2, D = -108 and -3D = 324 = 18^2: omega already gives sqrt(D) = 6 sqrt(-3).)
+    if not sp.sqrt(sp.Integer(big_d)).is_rational and not sq.is_rational:
+        # The same resolvent the tower lists for this C_2 step: l_1 = theta - sigma(theta) = 2 theta, l_1^2 = 4D.
+        with mpmath.workdps(60):
+            ell2 = 2 * (r_hi[0] - r_hi[1]) * (r_hi[0] - r_hi[2]) * (r_hi[1] - r_hi[2])
         build.steps.append(
             RadicalStep(
                 kind="sqrt",
                 prime=2,
                 factor="C_2",
-                adjoin_latex=f"\\sqrt{{{-3 * big_d}}} = {to_latex(sq)}",
-                resolvent_latex="\\ell = ("
+                adjoin_latex=f"\\sqrt{{{4 * big_d}}} = {to_latex(sp.sqrt(sp.Integer(4 * big_d)))}",
+                resolvent_latex="\\ell = 2 ("
                 + names[0]
                 + " - "
                 + names[1]
@@ -755,8 +761,9 @@ def _cubic(
                 + " - "
                 + names[2]
                 + ")",
-                power_latex=f"\\ell^2 = {big_d}",
-                power_value=str(big_d),
+                power_latex=f"\\ell^2 = {4 * big_d}",
+                resolvent_value=_fmt_exactish(ell2, 20),
+                power_value=str(4 * big_d),
             )
         )
     first = abs(l1) ** 3 >= abs(l2) ** 3
@@ -780,8 +787,8 @@ def _cubic(
             adjoin_latex=f"{ell_name} = \\omega^m \\sqrt[3]{{{to_latex(radicand)}}}",
             resolvent_latex=f"{ell_name} = {resolvent}",
             power_latex=f"{ell_name}^3 = {to_latex(radicand)}",
-            resolvent_value=_fmt(ell_value, 20),
-            power_value=_fmt(ell_value**3, 20),
+            resolvent_value=_fmt_exactish(ell_value, 20),
+            power_value=_fmt_exactish(ell_value**3, 20),
         )
     )
     lower, upper = (ell, ellp) if first else (ellp, ell)  # l and l'
@@ -936,6 +943,35 @@ def build_radicals(
     return build, exprs
 
 
+def _part(x: mpmath.mpf, digits: int) -> str:
+    """A real number as an integer when it is one to working precision (never "0.0" or "54.0"), else rounded."""
+    k = int(mpmath.nint(x))
+    if abs(x - k) < mpmath.mpf(10) ** -(digits + 5) * max(1, abs(x)):
+        return str(k)
+    return str(mpmath.nstr(x, digits))
+
+
+def _fmt_exactish(z: mpmath.mpc, digits: int = 30) -> str:
+    """Like `_fmt`, but a part that is an integer is written as one: a resolvent that is exactly 0 or 54 is not "0.0"."""
+    re_, im = z.real, z.imag
+    tiny = mpmath.mpf(10) ** -(digits + 5) * max(1, abs(re_), abs(im))
+    if abs(im) < tiny:
+        return _part(re_, digits)
+    if abs(re_) < tiny:
+        return f"{'-' if im < 0 else ''}{_part(abs(im), digits)} i"
+    return f"{_part(re_, digits)} {'-' if im < 0 else '+'} {_part(abs(im), digits)} i"
+
+
+def radical_name(p: int) -> str:
+    """"square root", "cube root", "5th root", "11th root" for the radical of order p."""
+    if p == 2:
+        return "square root"
+    if p == 3:
+        return "cube root"
+    suffix = "th" if 10 <= p % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(p % 10, "th")
+    return f"{p}{suffix} root"
+
+
 def _tower(group: frozenset[Perm], n: int, num: _Numerics, a: int) -> list[TowerStep]:
     pg = PermutationGroup([Permutation(list(g), size=n) for g in sorted(group)])
     from .galois import _elements_of
@@ -958,6 +994,7 @@ def _tower(group: frozenset[Perm], n: int, num: _Numerics, a: int) -> list[Tower
             primitive_latex=theta.latex(),
             generator=cycle_text(sigma),
             needs_root_of_unity=p >= 3,
+            radical_name=radical_name(p),
         )
         index = len(group) // len(small)
         if index <= 12 and small != group:
@@ -972,7 +1009,7 @@ def _tower(group: frozenset[Perm], n: int, num: _Numerics, a: int) -> list[Tower
             zeta = mpmath.expjpi(mpmath.mpf(2) / p)
             for k in range(1, p):
                 ell = sum((zeta ** (j * k) * conj[j] for j in range(p)), mpmath.mpc(0))
-                step.lagrange.append(TowerLagrange(k=k, value=_fmt(ell), power=_fmt(ell**p)))
+                step.lagrange.append(TowerLagrange(k=k, value=_fmt_exactish(ell), power=_fmt_exactish(ell**p)))
         out.append(step)
     return out
 

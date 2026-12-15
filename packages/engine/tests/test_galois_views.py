@@ -145,3 +145,81 @@ def test_quintic_towers_never_claim_a_formula() -> None:
     assert d5.tower
     s5 = run("x^5-x-1", "radicals").radicals
     assert s5 is not None and not s5.solvable and not s5.formulas and s5.explanation
+
+
+def _num(text: str) -> mpmath.mpc:
+    """A displayed number ("-1.88 - 3.27 i", "20.78 i", "54") read back at working precision."""
+    t = text.replace(" i", "j").replace(" ", "")
+    return mpmath.mpc(complex(t))
+
+
+@pytest.mark.parametrize(
+    ("poly", "coeffs"),
+    [
+        ("x^3-2", (1, 0, 0, -2)),
+        ("x^3+3x+1", (1, 0, 3, 1)),
+        ("x^3-3x+1", (1, 0, -3, 1)),
+        ("x^3-x-1", (1, 0, -1, -1)),
+        ("x^3-3", (1, 0, 0, -3)),
+    ],
+)
+def test_cubic_radicals_card_numbers_agree_with_the_roots(
+    poly: str, coeffs: tuple[int, ...]
+) -> None:
+    """Every displayed resolvent value and power is recomputed from the numbered roots, and the powers agree."""
+    rad = run(poly, "radicals").radicals
+    assert rad is not None and rad.status == "ok"
+    with mpmath.workdps(40):
+        num = _Numerics(coeffs, 60)
+        r = num.roots(40)
+        om = (-1 + mpmath.sqrt(-3)) / 2
+        disc = (r[0] - r[1]) * (r[0] - r[2]) * (r[1] - r[2])
+        for st in rad.steps:
+            if st.kind == "sqrt":
+                assert abs(_num(st.resolvent_value) - 2 * disc) < 1e-12
+                assert abs(_num(st.resolvent_value) ** 2 - int(st.power_value)) < 1e-9
+                assert not sp.sqrt(sp.Integer(int(st.power_value))).is_rational
+            if st.kind == "cuberoot":
+                value = _num(st.resolvent_value)
+                forms = [r[0] + om * r[1] + om**2 * r[2], r[0] + om**2 * r[1] + om * r[2]]
+                assert min(abs(value - f) for f in forms) < 1e-12
+                assert abs(value**3 - _num(st.power_value)) < 1e-9
+        for t in rad.tower:
+            for x in t.lagrange:
+                assert abs(_num(x.value) ** t.prime - _num(x.power)) < 1e-9 * max(
+                    1, abs(_num(x.power))
+                )
+                for shown in (x.value, x.power):
+                    assert not shown.endswith(".0")
+            if t.prime == 2:
+                (x,) = t.lagrange
+                assert (
+                    abs(abs(_num(x.value)) - 2 * abs(disc)) < 1e-12
+                )  # l_1 = theta - sigma(theta) = 2 theta
+
+
+def test_x3_minus_2_has_no_redundant_square_root_step() -> None:
+    rad = run("x^3-2", "radicals").radicals
+    assert rad is not None
+    assert [s.kind for s in rad.steps] == [
+        "root_of_unity",
+        "cuberoot",
+    ]  # sqrt(-108) lies in Q(omega)
+    assert [t.radical_name for t in rad.tower] == ["square root", "cube root"]
+    (cube,) = [s for s in rad.steps if s.kind == "cuberoot"]
+    assert cube.power_value == "54"
+    zero = rad.tower[1].lagrange[0]
+    assert (zero.value, zero.power) == ("0", "0")
+
+
+def test_radical_names() -> None:
+    from minerva_engine.galois_views import radical_name
+
+    assert [radical_name(p) for p in (2, 3, 5, 7, 11, 13)] == [
+        "square root",
+        "cube root",
+        "5th root",
+        "7th root",
+        "11th root",
+        "13th root",
+    ]
