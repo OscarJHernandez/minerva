@@ -3037,6 +3037,82 @@ The Green's function G(x, s) of L y = a2 y'' + a1 y' + a0 y with two separated h
 - Checked numerically (evidence, not a proof): the homogeneous solutions are exact symbolic zeros of L y.
 - Causal: G = 0 for x < s; u(a) = u'(a) = 0.
 
+### Linear PDEs, Green's functions and characteristics
+
+*Available in:* chat, HTTP API.
+
+Green's functions of the heat, wave and Laplace equations in one to three dimensions (free space, a half-space by images with Dirichlet or Neumann conditions, a disc or ball by the Kelvin image, an interval or rectangle as a truncated eigenfunction series), the solution of the heat and wave equations on an interval and of the Laplace equation on a rectangle by separation of variables, and a linear first-order equation by the method of characteristics. Each result is shown only if checks that do not use the route that built it pass: the equation off the source by finite differences, the flux or the mass, the boundary conditions, causality, reciprocity, quadrature projections of the data, an ODE solved along each characteristic. The equation, dimension, domain, boundary condition, sign convention and every number are the user's and have no default.
+
+**Limits**
+
+- Every result is "checked numerically", never proved; truncation and initial-data errors of a series are measurements on sampled points, not bounds.
+- Constant coefficients only for heat, wave and Laplace; a coefficient of a first-order equation that contains u (a nonlinear equation), a system and any other domain are refused with a reason.
+- The interior Neumann problem of the Laplacian, which has no ordinary Green's function, is refused.
+
+#### Fundamental solution of the Laplacian in three dimensions, with the convention stated
+
+- **Tool arguments:** `{"action": "green", "dimension": 3, "domain": "free", "equation": "laplace", "sign": "delta"}`
+- **Status:** `ok`
+- **G:** $G = - \frac{1}{4 \pi r}$
+- **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
+- **Check:** lap G = 0 away from the source (finite differences) (worst 2.9e-32)
+- **Check:** the flux of grad G around the source equals the stated sign (worst 7.6e-17)
+- **Check:** G(x, xi) = G(xi, x) (worst 0.0)
+- **Check:** G -> 0 as |x| -> infinity (worst 1.0e-12)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+
+#### Heat kernel on a half-line with a Neumann end, by an image
+
+- **Tool arguments:** `{"action": "green", "boundary": "neumann", "diffusivity": "2", "dimension": 1, "domain": "half", "equation": "heat", "sign": "delta"}`
+- **Status:** `ok`
+- **G:** $G = \left(\frac{\sqrt{2} \mathrm{e}^{- \frac{r_{1}^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}} + \frac{\sqrt{2} \mathrm{e}^{- \frac{r^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}}\right) \operatorname{Heaviside}\left(t - \tau\right)$
+- **r = |x - xi|:** $r = \left|{x - \xi}\right|$
+- **r_1: the distance to the image point:** $r_{1} = \left|{x + \xi}\right|$
+- **Check:** G_t - D lap G = 0 for t > tau (finite differences) (worst 0.0)
+- **Check:** the integral of G over the domain equals the stated sign (conserved) (Gauss-Legendre quadrature) (worst 2.2e-17)
+- **Check:** G(x, xi; t) = G(xi, x; t) (worst 0.0)
+- **Check:** the neumann condition at sampled boundary points (worst 0.0)
+- **Check:** G = 0 for t < tau (the printed step factor)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+- theta is the Heaviside step: G = 0 for t < tau.
+
+#### Retarded Green's function of the wave equation in two dimensions
+
+- **Tool arguments:** `{"action": "green", "dimension": 2, "domain": "free", "equation": "wave", "sign": "delta", "wave_operator": "d_tt_minus_c2_laplacian", "wave_speed": "2"}`
+- **Status:** `ok`
+- **G (retarded):** $G = \frac{\operatorname{Heaviside}\left(- r + 2 t - 2 \tau\right)}{4 \pi \sqrt{- r^{2} + 4 \left(t - \tau\right)^{2}}}$
+- **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2}}$
+- **Check:** the spatial Fourier transform of G (radial quadrature, or the delta paired with the test function) solves y'' + c^2 k^2 y = 0 with y(0) = 0 and y'(0+) set by the operator (an independent ODE integration) (worst 9.8e-18)
+- **Check:** the support of G is the forward light cone r <= c (t - tau) (worst 0.0)
+- **Check:** G = 0 for t < tau (worst 0.0)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+
+#### Heat equation on [0, pi] with Dirichlet ends by separation of variables
+
+- **Tool arguments:** `{"action": "separate", "diffusivity": "1", "equation": "heat", "initial": "x(\\pi - x)", "left": "dirichlet", "length": "\\pi", "right": "dirichlet", "terms": 10}`
+- **Status:** `ok`
+- **Solution (series):** $u = \sum_{n=1}^{\infty} \frac{4 \left(1 - \left(-1\right)^{n}\right) \mathrm{e}^{- n^{2} t} \sin{\left(n x \right)}}{\pi n^{3}}$
+- **Eigenfunctions (n = 1, 2, ...):** $\phi_n(x) = \sin{\left(n x \right)},\quad k_n = n$
+- **Coefficient of the data:** $b_n = \frac{4 \left(1 - \left(-1\right)^{n}\right)}{\pi n^{3}}$
+- **Check:** each coefficient (modes 1 to 8) equals the projection of the data computed by quadrature (worst 6.8e-33)
+- **Check:** the truncated series satisfies the equation at sampled interior points (finite differences) (worst 0.0)
+- **Check:** the truncated series satisfies the boundary conditions (worst 8.9e-32)
+- Checked numerically (evidence, not a proof). SymPy proposed the coefficients; they were compared with quadrature projections of your data.
+- Near a jump of the data, or where the data break a boundary condition, the series converges slowly and overshoots (Gibbs); the measured error says how far the truncation is.
+
+#### A linear first-order equation by the method of characteristics
+
+- **Tool arguments:** `{"action": "characteristics", "initial": "x^2", "rate": "-1", "speed": "x"}`
+- **Status:** `ok`
+- **Solution:** $u(x, t) = x^{2} \mathrm{e}^{- 3 t}$
+- **Characteristic through \xi:** $x = \xi \mathrm{e}^{t}$
+- **Foot of the characteristic:** $\xi = x \mathrm{e}^{- t}$
+- **Check:** the candidate satisfies the equation at sampled points (finite differences) (worst 2.1e-32)
+- **Check:** the candidate equals the initial data at t = 0 (worst 0.0)
+- **Check:** the candidate agrees with a numerical integration along each characteristic from its foot (worst 7.66053886991358e-14)
+- Checked numerically at sampled points with x in [-1.5, 1.5] and t in [0.1, 1.0] (evidence, not a proof); points where the formula is undefined were skipped.
+- SymPy proposed the characteristics and the solution; the checks do not use them.
+
 ### Creative telescoping for integrals with a parameter
 
 *Available in:* workbench, chat, HTTP API.
@@ -3914,7 +3990,7 @@ Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from t
 
 *Available in:* chat, HTTP API.
 
-Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions), spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters, the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction. An exact route only proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit spinors and amplitudes at random on-shell points, or numerical integration agree.
+Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions), spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters, the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction, the scalar triangle C0 and box D0, the triangle tensor reduction, and the one-loop QED vertex with F_2(0) = alpha/(2 pi) computed from its Feynman-parameter integral. An exact route only proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit spinors and amplitudes at random on-shell points, or numerical integration agree.
 
 **Limits**
 
@@ -3923,6 +3999,7 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - Spinors, Fierz identities and amplitudes are implemented for +--- with the plus Clifford sign and -+++ with the minus sign.
 - Numerical agreement at random points is evidence, not a proof; d-dimensional results are tested at d = 2, 4, 6, 8 (matrices) or non-integer d (loops).
 - The Wick rotation is a premise (the i epsilon prescription), and scaleless integrals are set to zero.
+- C0, D0 and F_2 are given only below every threshold (Delta > 0 on the simplex); a massless propagator needs a regulator mass the user chooses, and F_1 of the vertex is not computed.
 
 #### The trace of four slashed momenta
 
@@ -3968,6 +4045,34 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - **Check:** numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference below 1e-10
 - The two numerical routes use p^2 < 0 and random positive masses so that every Delta(x) > 0; the symbolic reduction holds for any p^2 != 0.
 - d-dependence is exercised at d = 3.3 and 3.7 (the integrals are analytic in d); 4 - 2 epsilon follows by substitution.
+
+#### The scalar triangle C0 at a Euclidean point
+
+- **Tool arguments:** `{"action": "three_point", "clifford": "+", "invariants": ["-1", "-2", "1/2"], "loop_dimension": "4-2eps", "masses": ["1", "2", "3"], "signature": "+---"}`
+- **Status:** `ok`
+- **Definition (Denner's argument order C_0(s_01, s_12, s_02; m_0, ..., m_2) with s_ij = (q_i - q_j)^2; physical invariants (sigma times the values you gave: -1, -2, \frac{1}{2}); UV-finite, given at d = 4):** $C_0 = \frac{16\pi^2}{i}\int\frac{d^4 l}{(2\pi)^4}\,\frac{1}{D_0 D_1 D_2},\quad D_i = (l+q_i)^2 - m_i^2,\ q_0 = 0$
+- **Feynman-parameter form (x_0 = 1 - x_1 - x_2; valid where Delta > 0 on the whole simplex (the i0 prescription is not needed there)):** $C_0 = -\int_0^1 dx_1\int_0^{1-x_1} dx_2\,\frac{1}{\Delta},\qquad \Delta = x_{0} x_{1} - \frac{x_{0} x_{2}}{2} + x_{0} + 2 x_{1} x_{2} + 4 x_{1} + 9 x_{2}$
+- **Value (a number in the units of the masses you gave (mass^-2 for C_0, mass^-4 for D_0); checked numerically, Delta > 0 on the simplex was decided exactly):** $C_0 = -0.118905740518$
+- **Check:** symbolic: sum_i x_i D_i - [(l+R)^2 - Delta] expands to zero with every momentum written in four explicit components (R = sum x_i q_i, x_0 = 1 - the others)
+- **Check:** numerical: the representation (prefactor and Delta, by Gauss-Legendre on the simplex) against the Wick-rotated loop-momentum integral itself, by two-dimensional adaptive quadrature at two random collinear Euclidean configurations with random masses; worst relative difference below 1e-10
+- **Check:** numerical: the value by Gauss-Legendre product rules of two orders (Duffy map of the simplex) against adaptive QUADPACK quadrature in the plain parameters; worst relative difference below 1e-10
+- Normalisation (16 pi^2 / i) mu^(4-d) int d^dl/(2 pi)^d as for A_0 and B_0 (Denner); the Wick rotation is a premise of the momentum-space check, not checked.
+
+#### The one-loop QED vertex and the anomalous magnetic moment
+
+- **Tool arguments:** `{"action": "qed_vertex", "clifford": "+", "invariants": ["0"], "loop_dimension": "4-2eps", "masses": ["m"], "scalars": ["m"], "signature": "+---"}`
+- **Status:** `ok`
+- **Vertex (Feynman gauge, massless photon; Peskin and Schroeder's conventions (+---, {gamma, gamma} = +2g, vertex -i e gamma^mu, alpha = e^2/4 pi); Gamma^mu = gamma^mu F_1(q^2) + i sigma^{mu nu} q_nu F_2(q^2)/(2m)):** $\bar u(p')\,\delta\Gamma^\mu u(p) = -i e^2\!\int\!\frac{d^4k}{(2\pi)^4}\,\frac{\bar u(p')\gamma^\nu(\cancel{k}'+m)\gamma^\mu(\cancel{k}+m)\gamma_\nu u(p)}{((k-p)^2+i\varepsilon)(k'^2-m^2+i\varepsilon)(k^2-m^2+i\varepsilon)},\quad k' = k+q$
+- **Feynman parameters (x for k^2 - m^2, y for k'^2 - m^2, z for the photon, x + y + z = 1; Delta with p^2 = p'^2 = m^2):** $\Delta = -xy\,q^2 + (1-z)^2 m^2,\quad \ell = k + yq - zp$
+- **Numerator (Lambda^mu = gamma^nu (K'-slash + m) gamma^mu (K-slash + m) gamma_nu at l = 0, K = (1-x)p - y p', K' = -x p + (1-y) p'; read off with on-shell traces (the l^2 terms are proportional to gamma^mu and feed F_1 only)):** $\bar u'\Lambda^\mu u = \bar u'\left[G_1\gamma^\mu + G_2 (p+p')^\mu + G_3 q^\mu\right]u,\quad G_2 = - 2 m z \left(z - 1\right)$
+- **Prefactor (the Feynman-rule factors, the 2 of the three-propagator parametrisation and the master integral int d^4l/(2 pi)^4 (l^2 - Delta)^-3 = -i/(32 pi^2 Delta)):** $\delta\Gamma^\mu \supset - \frac{1}{4 \pi}\,\alpha\int dF\,\frac{\Lambda^\mu}{\Delta}$
+- **F_2 (the z integral done exactly; (p + p')^mu = 2m gamma^mu - i sigma^{mu nu} q_nu (Gordon) gives F_2 = (alpha/4 pi) int dF 2m G_2 / Delta; ultraviolet- and infrared-finite):** $F_2(q^2) = \frac{\alpha}{2\pi}\int_0^1 dt\,\frac{m^{2}}{m^{2} + q^{2} t^{2} - q^{2} t},\qquad x = (1-z)(1-t),\ y = (1-z)t$
+- **Anomalous magnetic moment (the Feynman-parameter integral done exactly by the computer algebra at q^2 = 0; g - 2 = 2 F_2(0)):** $F_2(0) = \frac{1}{2 \pi}\,\alpha$
+- **Check:** numerical: the prefactor with Lambda replaced by 1 against the Feynman-rule factors times the scalar triangle computed as a Wick-rotated loop-momentum integral (no Feynman parameters, no master formula); relative difference below 1e-10
+- **Check:** numerical: G_1, G_2, G_3 against a least-squares fit of ubar(p') Lambda^mu u(p) with explicit Dirac matrices and on-shell spinors, four random Feynman-parameter points and spacelike kinematics; worst relative difference below 1e-10
+- **Check:** numerical: F_2/alpha (the exact z integral, then the t integral) against adaptive quadrature of -2m G_2 / Delta times the prefactor over the simplex in the plain parameters, at q^2 = 0; worst relative difference below 1e-10
+- Feynman gauge and a massless photon; F_2 is gauge invariant and needs no infrared regulator. F_1 is infrared divergent with a massless photon and is not computed: a photon mass or another regulator would be your choice.
+- One loop, order alpha; the Wick rotation is a premise of the master formula and of the momentum-space check.
 
 ### Two-body decay in flight
 
@@ -5281,7 +5386,7 @@ Handbook entries state identities, integrals, series, special functions and phys
 
 - **Entry:** log.product: Logarithm of a product
 - **Status:** `verified`
-- **Statement:** $\log{\left(a b \right)} = \log{\left(a \right)} + \log{\left(b \right)}$
+- **Statement:** $\ln(ab) = \ln a + \ln b$
 - **Check:** verification level: symbolic
 - Validity: Both factors positive.
 - Source: DLMF §4.8
@@ -5292,8 +5397,8 @@ Handbook entries state identities, integrals, series, special functions and phys
 - **Status:** `stated`
 - **Statement:** $\left(\partial_\mu\partial^\mu + m^2\right)\phi(x) = 0$
 - **Check:** verification level: stated
-- Validity: Free scalar field, natural units (ħ = c = 1).
-- Source: Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995) §2.3 (the Klein-Gordon field)
+- Validity: Free scalar field. Natural units (ħ = c = 1).
+- Source: Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007) P&S §2.3; Srednicki ch. 3
 
 ## Statistics
 

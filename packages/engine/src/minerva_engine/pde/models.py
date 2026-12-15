@@ -51,7 +51,7 @@ class PdeInput(BaseModel):
     )
     equation: Equation | None = Field(
         default=None,
-        description="green and separate: heat u_t = D lap u, wave u_tt = c^2 lap u, laplace lap u = 0 (Poisson).",
+        description="green and separate: a name, not a formula (no LaTeX or text syntax): heat u_t = D lap u, wave u_tt = c^2 lap u, laplace lap u = 0 (Poisson).",
     )
     dimension: int | None = Field(
         default=None, ge=1, le=3, description="green: the space dimension 1, 2 or 3."

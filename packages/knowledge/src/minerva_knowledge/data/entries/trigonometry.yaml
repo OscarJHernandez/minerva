@@ -4,7 +4,6 @@
   chapter: math.trigonometry
   section: pythagorean
   verification: symbolic
-  statement_latex: '\sin^2 a + \cos^2 a = 1'
   validity: "All complex a."
   rule: {id: trig.pythagorean, lhs: "sin(a)**2 + cos(a)**2", rhs: "1", variables: [a]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
@@ -16,7 +15,6 @@
   chapter: math.trigonometry
   section: pythagorean
   verification: symbolic
-  statement_latex: '\tan^2 a + 1 = \sec^2 a'
   validity: "Where cos a ≠ 0."
   rule: {id: trig.tan_secant, lhs: "1 + tan(a)**2", rhs: "sec(a)**2", variables: [a]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
@@ -27,7 +25,6 @@
   chapter: math.trigonometry
   section: pythagorean
   verification: symbolic
-  statement_latex: '\cot^2 a + 1 = \csc^2 a'
   validity: "Where sin a ≠ 0."
   rule: {id: trig.cot_cosecant, lhs: "1 + cot(a)**2", rhs: "csc(a)**2", variables: [a]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
@@ -38,7 +35,6 @@
   chapter: math.trigonometry
   section: pythagorean
   verification: symbolic
-  statement_latex: '\tan a = \frac{\sin a}{\cos a}'
   validity: "Where cos a ≠ 0."
   rule: {id: trig.tan_ratio, lhs: "tan(a)", rhs: "sin(a)/cos(a)", variables: [a]}
   reference: {source: "DLMF", locator: "§4.14", url: "https://dlmf.nist.gov/4.14"}
@@ -49,7 +45,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\sin(a + b) = \sin a\cos b + \cos a\sin b'
   rule: {id: trig.sum_sin, lhs: "sin(a + b)", rhs: "sin(a)*cos(b) + cos(a)*sin(b)", variables: [a, b]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [sine, addition, angle sum, difference]
@@ -59,7 +54,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\cos(a + b) = \cos a\cos b - \sin a\sin b'
   rule: {id: trig.sum_cos, lhs: "cos(a + b)", rhs: "cos(a)*cos(b) - sin(a)*sin(b)", variables: [a, b]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, addition, angle sum, difference]
@@ -69,7 +63,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\tan(a + b) = \frac{\tan a + \tan b}{1 - \tan a\tan b}'
   validity: "Where all tangents are defined and tan a tan b ≠ 1."
   rule:
     id: trig.sum_tan
@@ -84,7 +77,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\sin 2a = 2\sin a\cos a'
   rule: {id: trig.double_sin, lhs: "sin(2*a)", rhs: "2*sin(a)*cos(a)", variables: [a]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [sine, double angle]
@@ -94,7 +86,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\cos 2a = \cos^2 a - \sin^2 a'
   rule: {id: trig.double_cos, lhs: "cos(2*a)", rhs: "cos(a)**2 - sin(a)**2", variables: [a]}
   reference: {source: DLMF, locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, double angle]
@@ -104,7 +95,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\cos 2a = 2\cos^2 a - 1'
   rule: {id: trig.double_cos_cos, lhs: "cos(2*a)", rhs: "2*cos(a)**2 - 1", variables: [a]}
   reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, double angle]
@@ -114,7 +104,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\cos 2a = 1 - 2\sin^2 a'
   rule: {id: trig.double_cos_sin, lhs: "cos(2*a)", rhs: "1 - 2*sin(a)**2", variables: [a]}
   reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, double angle]
@@ -124,7 +113,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\sin^2 a = \frac{1 - \cos 2a}{2}'
   rule: {id: trig.power_reduction_sin, lhs: "sin(a)**2", rhs: "(1 - cos(2*a))/2", variables: [a]}
   reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [sine, square, power reduction, half angle, integrate]
@@ -134,7 +122,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\cos^2 a = \frac{1 + \cos 2a}{2}'
   rule: {id: trig.power_reduction_cos, lhs: "cos(a)**2", rhs: "(1 + cos(2*a))/2", variables: [a]}
   reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, square, power reduction, half angle, integrate]
@@ -144,7 +131,6 @@
   chapter: math.trigonometry
   section: angle
   verification: symbolic
-  statement_latex: '\sin a\cos b = \frac{\sin(a + b) + \sin(a - b)}{2}'
   rule:
     id: trig.product_to_sum
     lhs: "sin(a)*cos(b)"
@@ -158,7 +144,6 @@
   chapter: math.trigonometry
   section: exponential
   verification: symbolic
-  statement_latex: '\mathrm{e}^{\mathrm{i}a} = \cos a + \mathrm{i}\sin a'
   validity: "All complex a."
   rule: {id: trig.euler, lhs: "exp(I*a)", rhs: "cos(a) + I*sin(a)", variables: [a]}
   reference: {source: DLMF, locator: "§4.14", url: "https://dlmf.nist.gov/4.14"}
@@ -169,7 +154,6 @@
   chapter: math.trigonometry
   section: exponential
   verification: symbolic
-  statement_latex: '\cos a = \frac{\mathrm{e}^{\mathrm{i}a} + \mathrm{e}^{-\mathrm{i}a}}{2}'
   rule: {id: trig.cos_exp, lhs: "cos(a)", rhs: "(exp(I*a) + exp(-I*a))/2", variables: [a]}
   reference: {source: DLMF, locator: "§4.14", url: "https://dlmf.nist.gov/4.14"}
   keywords: [cosine, exponential, complex, alternative representation]
@@ -179,7 +163,6 @@
   chapter: math.trigonometry
   section: exponential
   verification: numeric
-  statement_latex: '\sin a = \frac{\mathrm{e}^{\mathrm{i}a} - \mathrm{e}^{-\mathrm{i}a}}{2\mathrm{i}}'
   rule: {id: trig.sin_exp, lhs: "sin(a)", rhs: "(exp(I*a) - exp(-I*a))/(2*I)", variables: [a]}
   reference: {source: DLMF, locator: "§4.14", url: "https://dlmf.nist.gov/4.14"}
   keywords: [sine, exponential, complex, alternative representation]

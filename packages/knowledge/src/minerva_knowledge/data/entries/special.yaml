@@ -4,7 +4,6 @@
   chapter: math.special_functions
   section: gamma
   verification: symbolic
-  statement_latex: '\Gamma(a + 1) = a\,\Gamma(a)'
   validity: "Away from the poles of Γ."
   rule: {id: special.gamma_recurrence, lhs: "gamma(a + 1)", rhs: "a*gamma(a)", variables: [a]}
   reference: {source: DLMF, locator: "§5.5", url: "https://dlmf.nist.gov/5.5"}
@@ -15,7 +14,6 @@
   chapter: math.special_functions
   section: gamma
   verification: symbolic
-  statement_latex: '\Gamma(a)\,\Gamma(1 - a) = \frac{\pi}{\sin \pi a}'
   validity: "a not an integer."
   rule: {id: special.gamma_reflection, lhs: "gamma(a)*gamma(1 - a)", rhs: "pi/sin(pi*a)", variables: [a]}
   reference: {source: DLMF, locator: "§5.5", url: "https://dlmf.nist.gov/5.5"}
@@ -26,7 +24,6 @@
   chapter: math.special_functions
   section: gamma
   verification: symbolic
-  statement_latex: '\Gamma(a)\,\Gamma\left(a + \tfrac12\right) = 2^{1-2a}\sqrt{\pi}\,\Gamma(2a)'
   validity: "Away from the poles of Γ."
   rule:
     id: special.gamma_duplication

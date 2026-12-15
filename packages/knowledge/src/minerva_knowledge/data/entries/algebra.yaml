@@ -4,7 +4,6 @@
   chapter: math.algebra
   section: factoring
   verification: symbolic
-  statement_latex: 'a^2 - b^2 = (a - b)(a + b)'
   rule: {id: alg.difference_of_squares, lhs: "a**2 - b**2", rhs: "(a - b)*(a + b)", variables: [a, b]}
   tags: [factoring]
   reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
@@ -15,7 +14,6 @@
   chapter: math.algebra
   section: factoring
   verification: symbolic
-  statement_latex: '(a + b)^2 = a^2 + 2ab + b^2'
   rule: {id: alg.binomial_square, lhs: "(a + b)**2", rhs: "a**2 + 2*a*b + b**2", variables: [a, b]}
   tags: [expansion]
   reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
@@ -26,7 +24,6 @@
   chapter: math.algebra
   section: factoring
   verification: symbolic
-  statement_latex: 'a^3 + b^3 = (a + b)(a^2 - ab + b^2)'
   rule: {id: alg.sum_of_cubes, lhs: "a**3 + b**3", rhs: "(a + b)*(a**2 - a*b + b**2)", variables: [a, b]}
   tags: [factoring]
   reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
@@ -37,7 +34,6 @@
   chapter: math.algebra
   section: factoring
   verification: symbolic
-  statement_latex: 'a^3 - b^3 = (a - b)(a^2 + ab + b^2)'
   rule: {id: alg.difference_of_cubes, lhs: "a**3 - b**3", rhs: "(a - b)*(a**2 + a*b + b**2)", variables: [a, b]}
   tags: [factoring]
   reference: {source: "Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)", locator: "§3.1 (elementary analytic methods: binomial formula and factoring)"}
