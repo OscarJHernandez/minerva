@@ -598,10 +598,11 @@
               "method.poly.abel_ruffini"
             ],
             "result_sizes": [
-              1
+              2
             ],
             "retrieved": [
-              "method.poly.abel_ruffini"
+              "method.poly.abel_ruffini",
+              "galois.sn_not_solvable"
             ],
             "searched": true,
             "searches": 1,
@@ -717,9 +718,9 @@
               6
             ],
             "retrieved": [
+              "rel.velocity_addition",
               "vector.laplacian_scalar",
               "vector.adv_scalar",
-              "rel.velocity_addition",
               "vector.grad_square",
               "em.induction.rotating_rod_emf",
               "ml.ridge_normal_equations_scalar"
@@ -730,7 +731,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "vector.laplacian_scalar": [
+              "rel.velocity_addition": [
                 "formula",
                 "id"
               ]
@@ -1858,11 +1859,11 @@
             ],
             "retrieved": [
               "method.poly.abel_ruffini",
+              "galois.sn_not_solvable",
               "method.poly.galois_criterion",
+              "galois.transitive_subgroups_s5",
               "em.continuity",
-              "method.poly.ferrari",
-              "ml.logistic_nll_logit_gradient",
-              "distributions.delta_composite_smooth"
+              "galois.complex_conjugation"
             ],
             "searched": true,
             "searches": 1,
@@ -2484,7 +2485,7 @@
               "distributions.screened_coulomb_laplacian",
               "em.maxwell.gauss",
               "em.static.gauss_point_charge",
-              "method.mech.poincare_lindstedt"
+              "galois.group_of_polynomial"
             ],
             "searched": true,
             "searches": 1,
