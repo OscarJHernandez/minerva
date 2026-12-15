@@ -774,7 +774,11 @@ A mass released from rest on a curve the user proposes (descent or travel time, 
         """\
 For the Green's function of a linear second-order operator (boundary-value or causal) call
    `green_function`; the coefficients, ends and boundary conditions are the user's, ask; a zero mode means there
-   is none; word it as checked numerically, never proved.\
+   is none; word it as checked numerically, never proved. For the heat, wave or Laplace equation (a Green's
+   function, separation of variables) or a linear first-order PDE by characteristics call `pde`: the
+   dimension, domain, boundary condition, sign convention, wave-operator form, coefficients, number of terms
+   and data are the user's, ask; state the convention with the result; a measured truncation error is not a
+   bound.\
 """,
     ),
     "hamiltonian": (
@@ -924,7 +928,7 @@ GROUP_ROUTER: dict[str, str] = {
     "quantum_fields": "quadratic field modes, canonical quantization or Euclidean kernels: `field_quantization`; finite Gaussian generating functionals, connected correlators or Wick contractions: `gaussian_functional`; free-field vacuum kernels: `free_field_kernel`.",
     "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
     "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
-    "green": "the Green's function of a linear second-order operator: `green_function`.",
+    "green": "the Green's function of a linear second-order operator: `green_function`; heat, wave and Laplace PDEs, characteristics: `pde`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
@@ -963,7 +967,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "quantum_fields": "finite quadratic field modes, Euclidean kernels, bosonic and fermionic Gaussian generating functionals",
     "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
-    "green": "Green's functions",
+    "green": "Green's functions, PDEs",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
     "matrix": "matrices: noncommuting products, exponentials, derivatives, gradients, Jacobians and Hessians",
     "vector": "vector calculus and electromagnetism: grad, div, curl, coordinates, line/flux integrals, Maxwell-equation derivations",
@@ -1009,7 +1013,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
         "find_conserved_quantities",
     ),
     "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical"),
-    "green": ("green_function",),
+    "green": ("green_function", "pde"),
     "variation": ("variation",),
     "matrix": ("matrix_calculus",),
     "vector": ("vector_calculus", "electromagnetism"),
@@ -1059,7 +1063,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
-    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator",
+    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",

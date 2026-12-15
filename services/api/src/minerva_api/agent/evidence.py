@@ -40,6 +40,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "linear_algebra": "symbolic_zero",  # exact reconstruction (a symbolic zero) plus an independent mpmath route
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
+    "pde": "numeric",  # off-source residuals, flux, mass, boundary conditions, quadrature projections, ODE legs
     "green_function": "numeric",  # quadrature of u = int G f ds against L u = f, jump and symmetry checks
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
