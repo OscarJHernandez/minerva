@@ -143,15 +143,69 @@ MOMENT_MODELS: dict[str, Callable[[dict[str, Any]], tuple[Callable[[Any], Any], 
         ),
         ("cont", 0, mp.inf),
     ),
+    # Added with the eight extra families: densities written out here from their textbook
+    # definitions, never read from the engine's registry.
+    "exponential": lambda e: (
+        lambda x: e["lam"] * mp.exp(-e["lam"] * x),
+        ("cont", 0, mp.inf),
+    ),
+    "geometric": lambda e: (lambda k: e["p"] * (1 - e["p"]) ** (k - 1), ("disc", 1, 600)),
+    "negative_binomial": lambda e: (
+        lambda k: mp.binomial(k + e["r"] - 1, k) * e["p"] ** e["r"] * (1 - e["p"]) ** k,
+        ("disc", 0, 800),
+    ),
+    "lognormal": lambda e: (
+        lambda x: (
+            mp.exp(-((mp.log(x) - e["mu"]) ** 2) / (2 * e["sigma"] ** 2))
+            / (x * e["sigma"] * mp.sqrt(2 * mp.pi))
+        ),
+        (
+            "cont",
+            0,
+            mp.inf,
+            [mp.exp(e["mu"] - 3 * e["sigma"]), mp.exp(e["mu"]), mp.exp(e["mu"] + 3 * e["sigma"])],
+        ),
+    ),
+    "student_t": lambda e: (
+        lambda x: (
+            mp.gamma((e["nu"] + 1) / 2)
+            / (mp.sqrt(e["nu"] * mp.pi) * mp.gamma(e["nu"] / 2))
+            * (1 + x**2 / e["nu"]) ** (-(e["nu"] + 1) / 2)
+        ),
+        ("cont", -mp.inf, mp.inf),
+    ),
+    "chi_squared": lambda e: (
+        lambda x: (
+            x ** (e["k"] / 2 - 1) * mp.exp(-x / 2) / (2 ** (e["k"] / 2) * mp.gamma(e["k"] / 2))
+        ),
+        (
+            "cont",
+            0,
+            mp.inf,
+            [mp.mpf(10) ** -j for j in (60, 48, 36, 30, 24, 18, 12, 9, 6, 3)] + [1, 10, 100],
+        ),
+    ),
+    "weibull": lambda e: (
+        lambda x: (
+            e["k"] / e["lam"] * (x / e["lam"]) ** (e["k"] - 1) * mp.exp(-((x / e["lam"]) ** e["k"]))
+        ),
+        ("cont", 0, mp.inf, [mp.mpf(10) ** -6, mp.mpf(10) ** -3, e["lam"], 10 * e["lam"]]),
+    ),
+    "laplace": lambda e: (
+        lambda x: mp.exp(-abs(x - e["mu"]) / e["b"]) / (2 * e["b"]),
+        ("cont", -mp.inf, mp.inf, [e["mu"]]),
+    ),
 }
 
 
 def _expect(
     g: Callable[[Any], Any], density: Callable[[Any], Any], support: tuple[Any, ...]
 ) -> Any:
-    kind, lo, hi = support
+    kind, lo, hi, *rest = support
     if kind == "disc":
         return mp.fsum(g(k) * density(k) for k in range(lo, hi + 1))
+    if rest:  # breakpoints inside the support (a kink, a mode, a scale)
+        return mp.quad(lambda x: g(x) * density(x), [lo, *rest[0], hi])
     return mp.quad(lambda x: g(x) * density(x), [lo, hi] if lo != -mp.inf else [-mp.inf, 0, mp.inf])
 
 
@@ -175,7 +229,8 @@ def _numeric_moments(density: Callable[[Any], Any], support: tuple[Any, ...]) ->
 def test_family_moments_agree_with_quadrature(case: StatCase) -> None:
     family = case.request["family"]
     for env, _ in envs_of(case):
-        density, support = MOMENT_MODELS[family](env)
+        known = {k: evaluate(v, env) for k, v in case.request.get("parameters", {}).items()}
+        density, support = MOMENT_MODELS[family]({**env, **known})
         numeric = _numeric_moments(density, support)
         assert close(numeric["total"], mp.mpf(1), QUADRATURE), f"{family} does not normalise"
         for key, text in truth(case).items():
@@ -200,6 +255,16 @@ def _log_density(case: StatCase) -> Callable[[Any, dict[str, Any]], Any]:
         return lambda x, t: x * mp.log(t["p"]) + (1 - x) * mp.log(1 - t["p"])
     if family == "poisson":
         return lambda x, t: x * mp.log(t["lam"]) - t["lam"] - mp.loggamma(x + 1)
+    if family == "exponential":
+        return lambda x, t: mp.log(t["lam"]) - t["lam"] * x
+    if family == "geometric":
+        return lambda x, t: mp.log(t["p"]) + (x - 1) * mp.log(1 - t["p"])
+    if family == "weibull":
+        return lambda x, t: (
+            mp.log(t["k"] / t["lam"])
+            + (t["k"] - 1) * mp.log(x / t["lam"])
+            - (x / t["lam"]) ** t["k"]
+        )
     raise AssertionError(family)
 
 
@@ -259,6 +324,8 @@ def test_estimators_solve_the_score_equations(case: StatCase) -> None:
             continue
         if case.request["family"] == "poisson" and sum(env["x"]) == 0:
             continue
+        if case.request["family"] == "geometric" and all(x == 1 for x in env["x"]):
+            continue  # every trial a first-try success: the supremum p = 1 is on the boundary
         ll = _loglik(case, env)
         theta = {name: evaluate(text, env) for name, text in estimates.items()}
         wanted = case.request["estimate"]
@@ -338,6 +405,10 @@ def _fisher_numeric(case: StatCase, env: dict[str, Any]) -> mp.matrix:
                 info[a, b] = mp.quad(g, [-mp.inf, mu - 5, mu, mu + 5, mp.inf])
             elif family == "bernoulli":
                 info[a, b] = g(0) + g(1)
+            elif family in ("exponential", "weibull"):
+                info[a, b] = mp.quad(g, [0, theta.get("lam", 1), mp.inf])
+            elif family == "geometric":
+                info[a, b] = mp.fsum(g(k) for k in range(1, 800))
             else:
                 info[a, b] = mp.fsum(g(k) for k in range(0, 160))
     return info
@@ -386,11 +457,24 @@ def _kernel(
     unit = [mp.mpf("0.3"), mp.mpf("0.5"), mp.mpf("0.8")]
     if prior == "beta":
         density = _beta_pdf(hyper["alpha"], hyper["beta"])
-        successes, trials = (env["k"], env["n"]) if family == "binomial" else (sum(data), len(data))
+        if family == "geometric":  # one success per observation, sum(x) trials in all
+            successes, trials = len(data), sum(data)
+        elif family == "binomial":
+            successes, trials = env["k"], env["n"]
+        else:
+            successes, trials = sum(data), len(data)
         return (
             lambda t: density(t) * t**successes * (1 - t) ** (trials - successes),
             [0, 1],
             unit,
+        )
+    if prior == "gamma" and family == "exponential":
+        density = _gamma_pdf(hyper["alpha"], hyper["beta"])
+        total, count = sum(data), len(data)
+        return (
+            lambda t: density(t) * t**count * mp.exp(-total * t),
+            [0, mp.inf],
+            [mp.mpf("0.5"), mp.mpf(1), mp.mpf(3)],
         )
     if prior == "gamma":
         density = _gamma_pdf(hyper["alpha"], hyper["beta"])

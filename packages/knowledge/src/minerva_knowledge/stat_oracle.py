@@ -310,7 +310,7 @@ def close(a: Number, b: Number, tolerance: mp.mpf = TOLERANCE) -> bool:
 
 # --------------------------------------------------------------------------- drawing data
 
-_SCALAR = ("real", "positive", "unit", "bit", "count")
+_SCALAR = ("real", "positive", "unit", "bit", "count", "trial")
 
 
 def _scalar(kind: str, rng: random.Random) -> Fraction:
@@ -325,6 +325,8 @@ def _scalar(kind: str, rng: random.Random) -> Fraction:
             return Fraction(rng.randint(0, 1))
         case "count":
             return Fraction(rng.randint(0, 6))
+        case "trial":  # a number of trials up to the first success: 1, 2, ...
+            return Fraction(rng.randint(1, 6))
     raise OracleError(f"unknown variable kind {kind}")
 
 

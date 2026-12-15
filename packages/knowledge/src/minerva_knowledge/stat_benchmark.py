@@ -40,7 +40,16 @@ FORMAT = 1
 NOT_EXPRESSIBLE = "not_expressible"
 REJECTED = {"not_verified", "conditions_not_satisfied"}
 UNKNOWN_OPTION = {"extra_forbidden", "literal_error", "enum"}
-GROUPS = ("sums", "expectation", "families", "mle", "fisher", "posterior", "matrix")
+GROUPS = (
+    "sums",
+    "expectation",
+    "families",
+    "mle",
+    "fisher",
+    "posterior",
+    "asymptotics",
+    "matrix",
+)
 
 # operation -> (engine input model, Engine method)
 OPERATIONS: dict[str, tuple[str, str]] = {
@@ -265,6 +274,11 @@ def _outputs(result: Any) -> tuple[dict[str, str], dict[str, str], list[str], bo
         outputs.update({f"posterior:{k}": v for k, v in posterior.parameters.items()})
     for name, value in (getattr(result, "moments", None) or {}).items():
         outputs[f"moment:{name}"] = value
+    # named expressions of the estimation-theory actions (bound, natural parameter, ...), not of the
+    # likelihood and score actions, which are compared through their estimates
+    if getattr(result, "action", None) in ("cramer_rao", "delta_method", "exponential_family"):
+        for name, value in (getattr(result, "expressions", None) or {}).items():
+            outputs[f"expr:{name}"] = value
     derivative = getattr(result, "derivative", None)
     if derivative is not None:
         for key in ("constraint", "convention"):

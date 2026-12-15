@@ -502,14 +502,14 @@
   request: {family: bernoulli, parameters: {p: "3/2"}, action: moments}
   expect: {status: conditions_not_satisfied, reason: parameter_invalid}
 
-- id: family-weibull-unsupported
+- id: family-gumbel-unsupported
   group: families
   kind: unsupported
   operation: statistical_model
-  source: "Not in the starting set of families"
-  assumptions: {k: [positive], lam: [positive]}
+  source: "Not in the set of families (Weibull, Laplace, Student t and others are; the Gumbel law is not)"
+  assumptions: {mu: [real], beta: [positive]}
   vars: {}
-  request: {family: weibull, parameters: {k: k, lam: lam}, action: moments}
+  request: {family: gumbel, parameters: {mu: mu, beta: beta}, action: moments}
   expect: {status: unsupported, reason: unsupported_family}
 
 - id: family-check-gamma-mean-wrong
@@ -681,10 +681,10 @@
   group: mle
   kind: unsupported
   operation: statistical_model
-  source: "Not in the starting set of families"
+  source: "Not in the set of families"
   assumptions: {n: [integer, positive], x: [positive]}
   vars: {}
-  request: {family: weibull, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: mle}
+  request: {family: gumbel, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [mu], action: mle}
   expect: {status: unsupported, reason: unsupported_family}
 
 - id: mle-score-system-oversized
@@ -1405,3 +1405,573 @@
   vars: {}
   request: {family: normal, parameters: {sigma: "1"}, estimate: [mu], data: ["1", "2", "3", "4"], action: fisher_information}
   expect: {status: conditions_not_satisfied, reason: independence_not_declared}
+
+# ------------------------------------------------------------------ more families (statistics, part A1)
+# Sources are locators only: Casella & Berger, Statistical Inference 2e, "Table of common distributions"
+# (appendix A); Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1 and 2 (the chapters on
+# the lognormal, Weibull, Laplace and t laws). Every formula below is written by hand.
+
+- id: family-exponential-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, appendix (exponential with rate lam: mean 1/lam, variance 1/lam^2)"
+  assumptions: {lam: [positive]}
+  vars: {lam: positive}
+  request: {family: exponential, parameters: {lam: lam}, action: moments}
+  expect:
+    outputs: {"moment:mean": "1/lam", "moment:variance": "1/lam**2", "moment:second": "2/lam**2"}
+    evidence: identity
+
+- id: family-geometric-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, appendix (geometric on 1, 2, ...: mean 1/p, variance (1-p)/p^2)"
+  assumptions: {p: [positive]}
+  vars: {p: unit}
+  request: {family: geometric, parameters: {p: p}, action: moments}
+  expect:
+    outputs: {"moment:mean": "1/p", "moment:variance": "(1 - p)/p**2"}
+    evidence: conditional  # p < 1 cannot be declared: the constraint is a premise
+
+- id: family-negative-binomial-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, appendix (failures before the r-th success: mean r(1-p)/p, variance r(1-p)/p^2)"
+  assumptions: {r: [integer, positive], p: [positive]}
+  vars: {r: size, p: unit}
+  request: {family: negative_binomial, parameters: {r: r, p: p}, action: moments}
+  expect:
+    outputs: {"moment:mean": "r*(1 - p)/p", "moment:variance": "r*(1 - p)/p**2"}
+    evidence: conditional
+
+- id: family-lognormal-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 14 (lognormal: mean exp(mu + sigma^2/2), variance (exp(sigma^2) - 1) exp(2 mu + sigma^2))"
+  assumptions: {mu: [real], sigma: [positive]}
+  vars: {mu: real, sigma: positive}
+  request: {family: lognormal, parameters: {mu: mu, sigma: sigma}, action: moments}
+  expect:
+    outputs:
+      "moment:mean": "exp(mu + sigma**2/2)"
+      "moment:variance": "(exp(sigma**2) - 1)*exp(2*mu + sigma**2)"
+
+- id: family-student-t-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, appendix (Student t with nu degrees of freedom: mean 0 for nu > 1, variance nu/(nu - 2) for nu > 2)"
+  assumptions: {}
+  vars: {}
+  request: {family: student_t, parameters: {nu: "5"}, action: moments}
+  expect:
+    outputs: {"moment:mean": "0", "moment:variance": "5/3"}
+
+- id: family-chi-squared-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, appendix (chi-squared with k degrees of freedom: mean k, variance 2k)"
+  assumptions: {k: [positive]}
+  vars: {k: positive}
+  request: {family: chi_squared, parameters: {k: k}, action: moments}
+  expect:
+    outputs: {"moment:mean": "k", "moment:variance": "2*k"}
+
+- id: family-weibull-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 21 (Weibull: mean lam Gamma(1 + 1/k), variance lam^2 (Gamma(1 + 2/k) - Gamma(1 + 1/k)^2))"
+  assumptions: {k: [positive], lam: [positive]}
+  vars: {k: positive, lam: positive}
+  request: {family: weibull, parameters: {k: k, lam: lam}, action: moments}
+  expect:
+    outputs:
+      "moment:mean": "lam*gamma(1 + 1/k)"
+      "moment:variance": "lam**2*(gamma(1 + 2/k) - gamma(1 + 1/k)**2)"
+
+- id: family-laplace-moments
+  group: families
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 2, ch. 24 (Laplace: mean mu, variance 2 b^2)"
+  assumptions: {mu: [real], b: [positive]}
+  vars: {mu: real, b: positive}
+  request: {family: laplace, parameters: {mu: mu, b: b}, action: moments}
+  expect:
+    outputs: {"moment:mean": "mu", "moment:variance": "2*b**2"}
+
+- id: family-student-t-symbolic-df-refused
+  group: families
+  kind: unsupported
+  operation: statistical_model
+  source: "The variance of a Student t exists only for nu > 2, which the declarations (nu > 0) cannot establish"
+  assumptions: {nu: [positive]}
+  vars: {}
+  request: {family: student_t, parameters: {nu: nu}, action: moments}
+  expect: {status: conditions_not_satisfied, reason: convergence_not_established}
+
+- id: family-student-t-one-degree-has-no-mean
+  group: families
+  kind: unsupported
+  operation: statistical_model
+  source: "A Student t with nu = 1 is the Cauchy law: its mean does not exist"
+  assumptions: {}
+  vars: {}
+  request: {family: student_t, parameters: {nu: "1"}, action: moments}
+  expect: {status: conditions_not_satisfied, reason: convergence_not_established}
+
+- id: family-check-lognormal-mean-wrong
+  group: families
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "The lognormal mean is exp(mu + sigma^2/2); exp(mu + sigma^2) is its second moment's exponent"
+  assumptions: {mu: [real], sigma: [positive]}
+  vars: {mu: real, sigma: positive}
+  request: {family: lognormal, parameters: {mu: mu, sigma: sigma}, action: moments}
+  candidate: {"moment:mean": "exp(mu + sigma**2)"}
+  control: {"moment:mean": "exp(mu + sigma**2/2)"}
+
+- id: family-check-weibull-mean-wrong
+  group: families
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "The Weibull mean is lam Gamma(1 + 1/k), not lam Gamma(1/k)"
+  assumptions: {k: [positive], lam: [positive]}
+  vars: {k: positive, lam: positive}
+  request: {family: weibull, parameters: {k: k, lam: lam}, action: moments}
+  candidate: {"moment:mean": "lam*gamma(1/k)"}
+  control: {"moment:mean": "lam*gamma(1 + 1/k)"}
+
+- id: family-check-negative-binomial-variance-wrong
+  group: families
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "The failures-before-r-th-success variance is r(1-p)/p^2; r(1-p)/p is the mean"
+  assumptions: {r: [integer, positive], p: [positive]}
+  vars: {r: size, p: unit}
+  request: {family: negative_binomial, parameters: {r: r, p: p}, action: moments}
+  candidate: {"moment:variance": "r*(1 - p)/p"}
+  control: {"moment:variance": "r*(1 - p)/p**2"}
+
+- id: family-check-geometric-mean-wrong
+  group: families
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "On 1, 2, ... the geometric mean is 1/p; (1-p)/p is the mean of the version that counts failures"
+  assumptions: {p: [positive]}
+  vars: {p: unit}
+  request: {family: geometric, parameters: {p: p}, action: moments}
+  candidate: {"moment:mean": "(1 - p)/p"}
+  control: {"moment:mean": "1/p"}
+
+# ------------------------------------------------------------------ estimators, information, posteriors of the new families
+
+- id: mle-exponential-rate
+  group: mle
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, ch. 7 (exponential rate: 1 / sample mean)"
+  assumptions: {n: [integer, positive], x: [positive]}
+  vars: {n: size, x: vector_positive}
+  request: {family: exponential, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: mle}
+  expect:
+    outputs: {"estimate:lam": "n/Sum(x[i], (i, 1, n))"}
+    evidence: conditional
+    optimum: global
+
+- id: mle-geometric
+  group: mle
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, ch. 7 (geometric on 1, 2, ...: 1 / sample mean)"
+  assumptions: {n: [integer, positive], x: [positive, integer]}
+  vars: {n: size, x: vector_trial}
+  request: {family: geometric, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [p], action: mle}
+  expect:
+    outputs: {"estimate:p": "n/Sum(x[i], (i, 1, n))"}
+    evidence: conditional
+
+- id: mle-weibull-scale-with-known-shape-two
+  group: mle
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 21 (Weibull scale with known shape k: (sum x^k / n)^(1/k), here k = 2)"
+  assumptions: {n: [integer, positive], x: [positive]}
+  vars: {n: size, x: vector_positive}
+  request: {family: weibull, parameters: {k: "2"}, observation: x, sample_size: n, iid: true, estimate: [lam], action: mle}
+  expect:
+    outputs: {"estimate:lam": "sqrt(Sum(x[i]**2, (i, 1, n))/n)"}
+    evidence: conditional
+
+- id: mle-chi-squared-has-no-closed-form
+  group: mle
+  kind: unsupported
+  operation: statistical_model
+  source: "The score equation n log 2 + sum log x - n polygamma(0, k/2) = 0 has no closed-form root"
+  assumptions: {n: [integer, positive], x: [positive]}
+  vars: {}
+  request: {family: chi_squared, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [k], action: mle}
+  expect: {status: unsupported, reason: no_closed_form}
+
+- id: fisher-exponential
+  group: fisher
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, ch. 7 (exponential rate: I = 1/lam^2)"
+  assumptions: {lam: [positive]}
+  vars: {lam: positive}
+  request: {family: exponential, parameters: {}, estimate: [lam], action: fisher_information}
+  expect:
+    matrix: [["1/lam**2"]]
+
+- id: fisher-geometric
+  group: fisher
+  kind: supported
+  operation: statistical_model
+  source: "Lehmann & Casella, Theory of Point Estimation 2e, ch. 2 (geometric on 1, 2, ...: I = 1 / (p^2 (1 - p)))"
+  assumptions: {p: [positive]}
+  vars: {p: unit}
+  request: {family: geometric, parameters: {}, estimate: [p], action: fisher_information}
+  expect:
+    matrix: [["1/(p**2*(1 - p))"]]
+
+- id: fisher-weibull-scale-with-known-shape
+  group: fisher
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 21 (Weibull scale information k^2 / lam^2)"
+  assumptions: {k: [positive], lam: [positive]}
+  vars: {lam: positive}
+  request: {family: weibull, parameters: {k: "3"}, estimate: [lam], action: fisher_information}
+  expect:
+    matrix: [["9/lam**2"]]
+
+- id: fisher-student-t-degrees-of-freedom-no-closed-form
+  group: fisher
+  kind: unsupported
+  operation: statistical_model
+  source: "Its expectation needs E[log(1 + X^2/nu)] terms that are not derived here"
+  assumptions: {nu: [positive]}
+  vars: {}
+  request: {family: student_t, parameters: {}, estimate: [nu], action: fisher_information}
+  expect: {status: unsupported, reason: no_closed_form}
+
+- id: posterior-gamma-exponential
+  group: posterior
+  kind: supported
+  operation: statistical_model
+  source: "Gelman et al., Bayesian Data Analysis 3e, ch. 2 (exponential likelihood, gamma prior on the rate: shape alpha + n, rate beta + sum x)"
+  assumptions: {n: [integer, positive], x: [positive], alpha: [positive], beta: [positive]}
+  vars: {n: size, x: vector_positive, alpha: positive, beta: positive}
+  request: {family: exponential, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], prior: {family: gamma, parameters: {alpha: alpha, beta: beta}}, action: posterior}
+  expect:
+    labels: {"posterior:family": gamma}
+    outputs:
+      "posterior:alpha": "alpha + n"
+      "posterior:beta": "beta + Sum(x[i], (i, 1, n))"
+    evidence: conditional
+
+- id: posterior-beta-geometric
+  group: posterior
+  kind: supported
+  operation: statistical_model
+  source: "Gelman et al., Bayesian Data Analysis 3e, ch. 2 (geometric on 1, 2, ... is a negative binomial with r = 1: beta(alpha + n, beta + sum x - n))"
+  assumptions: {n: [integer, positive], x: [positive, integer], alpha: [positive], beta: [positive]}
+  vars: {n: size, x: vector_trial, alpha: positive, beta: positive}
+  request: {family: geometric, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [p], prior: {family: beta, parameters: {alpha: alpha, beta: beta}}, action: posterior}
+  expect:
+    labels: {"posterior:family": beta}
+    outputs:
+      "posterior:alpha": "alpha + n"
+      "posterior:beta": "beta + Sum(x[i], (i, 1, n)) - n"
+    evidence: conditional
+
+- id: posterior-weibull-scale-is-not-a-known-kernel
+  group: posterior
+  kind: unsupported
+  operation: statistical_model
+  source: "With shape 2 the posterior of the scale is a gamma law in 1/lam^2, which is not a family in the registry"
+  assumptions: {n: [integer, positive], x: [positive], alpha: [positive], beta: [positive]}
+  vars: {}
+  request: {family: weibull, parameters: {k: "2"}, observation: x, sample_size: n, iid: true, estimate: [lam], prior: {family: gamma, parameters: {alpha: alpha, beta: beta}}, action: posterior}
+  expect: {status: unsupported, reason: kernel_not_recognised}
+
+# ------------------------------------------------------------------ asymptotics: Cramér-Rao, exponential families, delta method
+
+- id: cramer-rao-poisson-mean
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 7.3 (Cramer-Rao: Var of an unbiased estimator of lam is at least lam / n; the sample mean attains it)"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: cramer_rao}
+  expect:
+    outputs: {"expr:cramer_rao_bound": "lam/n", "expr:fisher_information": "n/lam"}
+    evidence: conditional
+
+- id: cramer-rao-poisson-lam-squared
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 7.3 (bound for g(lam) = lam^2: g'(lam)^2 / (n I) = (2 lam)^2 lam / n)"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "lam**2", action: cramer_rao}
+  expect:
+    outputs: {"expr:cramer_rao_bound": "4*lam**3/n"}
+
+- id: cramer-rao-normal-variance-known-mean
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, ex. 7.3 (normal variance sigma^2 with known mean: bound 2 sigma^4 / n)"
+  assumptions: {n: [integer, positive], sigma: [positive], x: [real]}
+  vars: {n: size, sigma: positive}
+  request: {family: normal, parameters: {mu: "0"}, observation: x, sample_size: n, iid: true, estimate: [sigma], function: "sigma**2", action: cramer_rao}
+  expect:
+    outputs: {"expr:cramer_rao_bound": "2*sigma**4/n"}
+
+- id: cramer-rao-bernoulli-probability
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 7.3 (Bernoulli p: bound p (1 - p) / n)"
+  assumptions: {n: [integer, positive], p: [positive], x: [nonnegative, integer]}
+  vars: {n: size, p: unit}
+  request: {family: bernoulli, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [p], action: cramer_rao}
+  expect:
+    outputs: {"expr:cramer_rao_bound": "p*(1 - p)/n"}
+
+- id: cramer-rao-exponential-mean
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Lehmann & Casella, Theory of Point Estimation 2e, ch. 2 (mean 1/lam of an exponential: g' = -1/lam^2, bound 1 / (n lam^2))"
+  assumptions: {n: [integer, positive], lam: [positive], x: [positive]}
+  vars: {n: size, lam: positive}
+  request: {family: exponential, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "1/lam", action: cramer_rao}
+  expect:
+    outputs: {"expr:cramer_rao_bound": "1/(n*lam**2)"}
+
+- id: cramer-rao-uniform-is-not-regular
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 7.3 (a support that depends on theta violates the regularity conditions)"
+  assumptions: {n: [integer, positive], theta: [positive]}
+  vars: {}
+  request: {family: uniform_0_theta, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [theta], action: cramer_rao}
+  expect: {status: unsupported, reason: regularity_not_satisfied}
+
+- id: cramer-rao-needs-iid-for-several-observations
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "The information of n observations is n times that of one only if they are independent and identically distributed"
+  assumptions: {n: [integer, positive], lam: [positive]}
+  vars: {}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, estimate: [lam], action: cramer_rao}
+  expect: {status: conditions_not_satisfied, reason: independence_not_declared}
+
+- id: cramer-rao-constant-function-has-no-bound
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "g constant in the parameter: nothing to estimate"
+  assumptions: {n: [integer, positive], lam: [positive]}
+  vars: {}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "5", action: cramer_rao}
+  expect: {status: unsupported, reason: unsupported_form}
+
+- id: cramer-rao-check-poisson-bound-wrong
+  group: asymptotics
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "The Poisson bound is lam / n, not lam^2 / n (the variance of the sample mean divided by lam)"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: cramer_rao}
+  candidate: {bound: "lam**2/n"}
+  control: {bound: "lam/n"}
+
+- id: cramer-rao-check-forgot-chain-rule
+  group: asymptotics
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "For g(lam) = lam^2 the bound carries g'(lam)^2 = 4 lam^2; the bound of lam itself, lam / n, is not it"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "lam**2", action: cramer_rao}
+  candidate: {bound: "lam/n"}
+  control: {bound: "4*lam**3/n"}
+
+- id: exponential-family-poisson
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 3.4 (Poisson: h = 1/x!, eta = log lam, T = x, A = lam)"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive, x: vector_count}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: exponential_family}
+  expect:
+    outputs:
+      "expr:eta": "log(lam)"
+      "expr:A": "lam"
+      "expr:sufficient_statistic": "Sum(x[i], (i, 1, n))"
+    evidence: conditional
+
+- id: exponential-family-normal-mean
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 3.4 (normal mean with known sigma: eta = mu / sigma^2, T = x, A = mu^2 / (2 sigma^2))"
+  assumptions: {mu: [real], sigma: [positive]}
+  vars: {mu: real, sigma: positive}
+  request: {family: normal, parameters: {sigma: sigma}, estimate: [mu], action: exponential_family}
+  expect:
+    outputs: {"expr:eta": "mu/sigma**2", "expr:A": "mu**2/(2*sigma**2)"}
+
+- id: exponential-family-bernoulli
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 3.4 (Bernoulli: eta = log(p / (1 - p)), T = x, A = -log(1 - p))"
+  assumptions: {p: [positive]}
+  vars: {p: unit}
+  request: {family: bernoulli, parameters: {}, estimate: [p], action: exponential_family}
+  expect:
+    outputs: {"expr:eta": "log(p/(1 - p))", "expr:A": "-log(1 - p)"}
+
+- id: exponential-family-gamma-rate
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 3.4 (gamma with known shape alpha: eta = -beta, T = x, A = -alpha log beta)"
+  assumptions: {alpha: [positive], beta: [positive]}
+  vars: {alpha: positive, beta: positive}
+  request: {family: gamma, parameters: {alpha: alpha}, estimate: [beta], action: exponential_family}
+  expect:
+    outputs: {"expr:eta": "-beta", "expr:A": "-alpha*log(beta)"}
+
+- id: exponential-family-weibull-scale
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 21 (Weibull with known shape k = 2: T = x^2, eta = -1/lam^2, A = 2 log lam)"
+  assumptions: {lam: [positive]}
+  vars: {lam: positive}
+  request: {family: weibull, parameters: {k: "2"}, estimate: [lam], action: exponential_family}
+  expect:
+    outputs: {"expr:eta": "-1/lam**2", "expr:A": "2*log(lam)"}
+
+- id: exponential-family-cauchy-is-not
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "Lehmann & Casella, Theory of Point Estimation 2e, ch. 1 (the Cauchy location family is not an exponential family)"
+  assumptions: {loc: [real]}
+  vars: {}
+  request: {family: cauchy, parameters: {scale: "1"}, estimate: [loc], action: exponential_family}
+  expect: {status: unsupported, reason: not_exponential_family}
+
+- id: exponential-family-uniform-is-not
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 3.4 (a support depending on theta is not an exponential family)"
+  assumptions: {theta: [positive]}
+  vars: {}
+  request: {family: uniform_0_theta, parameters: {}, estimate: [theta], action: exponential_family}
+  expect: {status: unsupported, reason: not_exponential_family}
+
+- id: exponential-family-student-t-is-not
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "Lehmann & Casella, Theory of Point Estimation 2e, ch. 1 (the t family in its degrees of freedom is not exponential)"
+  assumptions: {nu: [positive]}
+  vars: {}
+  request: {family: student_t, parameters: {}, estimate: [nu], action: exponential_family}
+  expect: {status: unsupported, reason: not_exponential_family}
+
+- id: exponential-family-weibull-shape-is-not
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "Johnson, Kotz & Balakrishnan, Continuous Univariate Distributions 1, ch. 21 (Weibull with unknown shape is not exponential)"
+  assumptions: {k: [positive]}
+  vars: {}
+  request: {family: weibull, parameters: {lam: "1"}, estimate: [k], action: exponential_family}
+  expect: {status: unsupported, reason: not_exponential_family}
+
+- id: delta-method-poisson-exp-minus-lam
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 5.5 and 10.1 (delta method for P(X = 0) = exp(-lam): asymptotic variance lam exp(-2 lam) / n)"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "exp(-lam)", action: delta_method}
+  expect:
+    outputs: {"expr:asymptotic_variance": "lam*exp(-2*lam)/n"}
+    evidence: conditional
+
+- id: delta-method-bernoulli-logit
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 5.5 (delta method for the log-odds: asymptotic variance 1 / (n p (1 - p)))"
+  assumptions: {n: [integer, positive], p: [positive], x: [nonnegative, integer]}
+  vars: {n: size, p: unit}
+  request: {family: bernoulli, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [p], function: "log(p/(1 - p))", action: delta_method}
+  expect:
+    outputs: {"expr:asymptotic_variance": "1/(n*p*(1 - p))"}
+
+- id: delta-method-exponential-mean
+  group: asymptotics
+  kind: supported
+  operation: statistical_model
+  source: "Casella & Berger, Statistical Inference 2e, sec. 5.5 (mean 1/lam of the exponential: asymptotic variance 1 / (n lam^2))"
+  assumptions: {n: [integer, positive], lam: [positive], x: [positive]}
+  vars: {n: size, lam: positive}
+  request: {family: exponential, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "1/lam", action: delta_method}
+  expect:
+    outputs: {"expr:asymptotic_variance": "1/(n*lam**2)"}
+
+- id: delta-method-needs-the-users-function
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "g is the user's choice; it is never assumed"
+  assumptions: {n: [integer, positive], lam: [positive]}
+  vars: {}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], action: delta_method}
+  expect: {status: conditions_not_satisfied, reason: parameter_missing}
+
+- id: delta-method-needs-a-sample-size
+  group: asymptotics
+  kind: unsupported
+  operation: statistical_model
+  source: "The delta method is a statement about large n"
+  assumptions: {lam: [positive]}
+  vars: {}
+  request: {family: poisson, parameters: {}, observation: x, estimate: [lam], function: "exp(-lam)", action: delta_method}
+  expect: {status: parse_error, reason: sample_size_invalid}
+
+- id: delta-method-check-missing-square
+  group: asymptotics
+  kind: invalid_candidate
+  operation: statistical_model
+  source: "The delta method squares the derivative: lam exp(-2 lam) / n, not lam exp(-lam) / n"
+  assumptions: {n: [integer, positive], lam: [positive], x: [nonnegative, integer]}
+  vars: {n: size, lam: positive}
+  request: {family: poisson, parameters: {}, observation: x, sample_size: n, iid: true, estimate: [lam], function: "exp(-lam)", action: delta_method}
+  candidate: {bound: "lam*exp(-lam)/n"}
+  control: {bound: "lam*exp(-2*lam)/n"}
