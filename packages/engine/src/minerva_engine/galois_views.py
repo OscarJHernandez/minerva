@@ -963,7 +963,7 @@ def _fmt_exactish(z: mpmath.mpc, digits: int = 30) -> str:
 
 
 def radical_name(p: int) -> str:
-    """"square root", "cube root", "5th root", "11th root" for the radical of order p."""
+    """ "square root", "cube root", "5th root", "11th root" for the radical of order p."""
     if p == 2:
         return "square root"
     if p == 3:
@@ -1009,7 +1009,9 @@ def _tower(group: frozenset[Perm], n: int, num: _Numerics, a: int) -> list[Tower
             zeta = mpmath.expjpi(mpmath.mpf(2) / p)
             for k in range(1, p):
                 ell = sum((zeta ** (j * k) * conj[j] for j in range(p)), mpmath.mpc(0))
-                step.lagrange.append(TowerLagrange(k=k, value=_fmt_exactish(ell), power=_fmt_exactish(ell**p)))
+                step.lagrange.append(
+                    TowerLagrange(k=k, value=_fmt_exactish(ell), power=_fmt_exactish(ell**p))
+                )
         out.append(step)
     return out
 

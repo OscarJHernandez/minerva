@@ -35,7 +35,14 @@ def test_group_claim_is_unverified_with_reason(latex: str) -> None:
 
 @pytest.mark.parametrize(
     "latex",
-    [r"x/2 = y", r"C_1 + C_2 = 3", r"D_2 = 4\pi", r"F = G m / r^2", r"S_3 = 2 S_1 + 1", r"G/c^4 = 2"],
+    [
+        r"x/2 = y",
+        r"C_1 + C_2 = 3",
+        r"D_2 = 4\pi",
+        r"F = G m / r^2",
+        r"S_3 = 2 S_1 + 1",
+        r"G/c^4 = 2",
+    ],
 )
 def test_ordinary_algebra_is_not_swallowed(latex: str) -> None:
     assert not group_notation(latex)

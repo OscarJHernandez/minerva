@@ -237,6 +237,7 @@ def uses_vector_notation(latex: str) -> bool:
             return True
     return False
 
+
 # Group theory: a quotient `G/N`, a product `C_2 \times C_2`, an isomorphism `\cong`, `\mathrm{Gal}`... The permissive
 # parser reads `G/(C_2 \times C_2) = C_2` as numeric division of symbols; sampling that tests another statement, and
 # learning it as a definition would define G by it. Keyed on group structure, never on a lone name such as `D_2 = 4\pi`.
