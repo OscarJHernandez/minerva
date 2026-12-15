@@ -237,6 +237,34 @@ def uses_vector_notation(latex: str) -> bool:
             return True
     return False
 
+# Group theory: a quotient `G/N`, a product `C_2 \times C_2`, an isomorphism `\cong`, `\mathrm{Gal}`... The permissive
+# parser reads `G/(C_2 \times C_2) = C_2` as numeric division of symbols; sampling that tests another statement, and
+# learning it as a definition would define G by it. Keyed on group structure, never on a lone name such as `D_2 = 4\pi`.
+_GROUP_NAME = r"(?<![A-Za-z\\])[CZDSAVQ]_(?:\{[^{}]*\}|[A-Za-z0-9])"
+_GROUP_LETTER = r"(?<![A-Za-z\\])[GHNKQ](?![A-Za-z0-9_])"
+_GROUP_NOTATION = re.compile(
+    r"\\(?:cong|rtimes|ltimes|trianglelefteq|unlhd|lhd|trianglerighteq|unrhd|rhd)(?![A-Za-z])"
+    r"|\\(?:operatorname|mathrm|mathsf|text)\s*\{\s*(?:Gal|Aut|Sym|Alt|Inn|Out|Stab|Orb|Syl|Cent|GL|SL|PSL|PGL)\s*\}"
+    r"|\\mathbb\{Z\}\s*/"
+    r"|(?<![A-Za-z\\])Z\s*\(\s*[GHNK]\s*\)"
+    r"|\[\s*[A-Z]\s*:\s*[A-Z]\s*\]"
+    r"|\\frac\s*\{\s*[GH]\s*\}\s*\{\s*(?:[NHK]|[CZDSAVQ]_[^{}]*|\\\w+)\s*\}"
+    rf"|(?:{_GROUP_NAME}|{_GROUP_LETTER})\s*/\s*(?:\\left\s*)?(?:\([^()]*(?:{_GROUP_NAME})|{_GROUP_NAME}|[GHNK](?![A-Za-z0-9_]))"
+    rf"|{_GROUP_LETTER}\s*/\s*(?:\\left\s*)?\("
+    rf"|{_GROUP_NAME}\s*\\times\s*{_GROUP_NAME}"
+    rf"|{_GROUP_NAME}\s*\\times\s*\\mathbb"
+)
+_GROUP_DETAIL = (
+    "this uses group-theory notation (a quotient of groups, a product of groups, an isomorphism); Minerva would "
+    "read the quotient as division of numbers, so it is not tested unless a group_theory or galois_group "
+    "card produced it"
+)
+
+
+def group_notation(latex: str) -> bool:
+    """True if `latex` is written with group structure (a quotient `G/N`, `C_2 \\times C_2`, `\\cong`, `\\mathrm{Gal}`)."""
+    return bool(_GROUP_NOTATION.search(latex))
+
 
 def _norm(name: str) -> str:
     return name.replace("{", "").replace("}", "").replace(",", "")
@@ -596,8 +624,8 @@ class ClaimChecker:
     def learn(self, latex: str) -> None:
         """Remember `latex` if it is a definition. A later definition of a symbol replaces the earlier
         one; one that would define a symbol in terms of itself is ignored."""
-        if self._is_vector(latex):
-            return  # a vector statement is never a scalar definition
+        if self._is_vector(latex) or group_notation(latex):
+            return  # a vector or group statement is never a scalar definition
         self._remember_function(latex)
         if _BIG_O.search(latex) or applied_function_notation(latex):
             return  # read as a product, it would define a symbol by a statement about something else
@@ -710,6 +738,8 @@ class ClaimChecker:
                 # a plain derivative (`\partial` is also a vector-calculus command): say which it is
                 return ClaimCheck(status="unverified", kind="relation", detail=_LEIBNIZ_DETAIL)
             return ClaimCheck(status="unverified", kind="relation", detail=_VECTOR_DETAIL)
+        if group_notation(latex):
+            return ClaimCheck(status="unverified", kind="relation", detail=_GROUP_DETAIL)
         if mentions_name(_text(latex), self.matrices):
             return ClaimCheck(status="unverified", kind="relation", detail=_MATRIX_DETAIL)
         if _TRANSPOSE.search(latex):
