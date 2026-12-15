@@ -9,6 +9,9 @@ import type {
   GroupsReport,
 } from "@/lib/chat-types";
 import { StatusPill } from "../result-panel";
+import { GroupList, GroupMath, GroupProse } from "./group-text";
+import { Math as Plain } from "@minerva/ui/math";
+import { groupLatex, groupUnicode } from "@/lib/group-text";
 
 /** Four tints from the theme, cycled by coset number (no hard-coded colours). */
 const SHADES = ["bg-accent-soft", "bg-sunk", "bg-ok-soft", "bg-warn-soft"];
@@ -54,12 +57,16 @@ function SubTable({ rows, caption }: { rows: GroupSubRow[]; caption: string }) {
         <tbody>
           {rows.map((s) => (
             <tr key={s.id} className="border-t border-rule align-top">
-              <td className="pr-3 font-mono">{s.name}</td>
+              <td className="pr-3">
+                <GroupMath text={s.name} />
+              </td>
               <td className="pr-3">{s.order}</td>
               <td className="pr-3">{s.index}</td>
               <td className="pr-3">{s.conjugates}</td>
               <td className="pr-3">{s.normal ? "yes" : "no"}</td>
-              <td className="font-mono">{s.generators.join(", ") || "e"}</td>
+              <td>
+                <GroupList items={s.generators} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -78,7 +85,7 @@ function CayleyTable({ t }: { t: GroupTableSection }) {
             <th className="p-1 text-muted">*</th>
             {t.labels.map((l, j) => (
               <th key={j} className={`min-w-8 p-1 ${shadeOf(t.shade[j] ?? 0)}`}>
-                {l}
+                <GroupMath text={l} />
               </th>
             ))}
           </tr>
@@ -86,14 +93,16 @@ function CayleyTable({ t }: { t: GroupTableSection }) {
         <tbody>
           {t.rows.slice(0, n).map((row, i) => (
             <tr key={i}>
-              <th className={`p-1 ${shadeOf(t.shade[i] ?? 0)}`}>{t.labels[i]}</th>
+              <th className={`p-1 ${shadeOf(t.shade[i] ?? 0)}`}>
+                <GroupMath text={t.labels[i] ?? ""} />
+              </th>
               {row.map((v, j) => (
                 <td
                   key={j}
                   className={`border border-rule p-1 ${shadeOf(t.shade[v] ?? 0)}`}
                   title={`${t.labels[i]} then ${t.labels[j]}`}
                 >
-                  {t.labels[v]}
+                  <GroupMath text={t.labels[v] ?? ""} />
                 </td>
               ))}
             </tr>
@@ -178,7 +187,7 @@ function CayleyGraph({ g }: { g: GroupGraphSection }) {
               fontSize={9}
               className="fill-current font-mono"
             >
-              {nd.label}
+              {groupUnicode(nd.label)}
             </text>
           </g>
         ))}
@@ -186,7 +195,7 @@ function CayleyGraph({ g }: { g: GroupGraphSection }) {
       <ul className="mt-1 flex flex-wrap gap-x-4 text-xs">
         {g.generators.map((s, k) => (
           <li key={k} className={EDGE_TONES[k % EDGE_TONES.length]}>
-            <span className="font-mono">{s}</span>
+            <GroupMath text={s} />
             {g.edges.some((e) => e.generator === k && e.directed) ? " (arrows)" : " (plain edges)"}
           </li>
         ))}
@@ -217,8 +226,12 @@ function Hom({ h }: { h: GroupHomSection }) {
                 {h.invariants.map((r, i) => (
                   <tr key={i} className="border-t border-rule align-top">
                     <td className="pr-3">{r.name}</td>
-                    <td className="pr-3 font-mono">{r.group}</td>
-                    <td className="font-mono">{r.target}</td>
+                    <td className="pr-3">
+                      <GroupProse text={r.group} />
+                    </td>
+                    <td>
+                      <GroupProse text={r.target} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -226,8 +239,12 @@ function Hom({ h }: { h: GroupHomSection }) {
           </Scroll>
         )}
         {h.mapping.length > 0 && (
-          <p className="mt-2 font-mono text-xs">
-            {h.mapping.map((m) => `${m.source} ↦ ${m.target}`).join(",  ")}
+          <p className="mt-2 inline-flex flex-wrap gap-x-3 text-xs">
+            {h.mapping.map((m, i) => (
+              <span key={i} className="whitespace-nowrap">
+                <GroupMath text={m.source} /> ↦ <GroupMath text={m.target} />
+              </span>
+            ))}
           </p>
         )}
       </>
@@ -237,30 +254,31 @@ function Hom({ h }: { h: GroupHomSection }) {
     return (
       <>
         <p className="font-medium">Not a homomorphism</p>
-        <p className="mt-1">{h.failing_detail}</p>
+        <p className="mt-1">
+          <GroupProse text={h.failing_detail} />
+        </p>
       </>
     );
   }
   return (
     <>
       <p>
-        Kernel: <span className="font-mono">{h.kernel?.name}</span> (order {h.kernel?.order}).
-        Image: <span className="font-mono">{h.image?.name}</span> (order {h.image?.order}).
-        Injective: {yesNo(h.injective)}. Surjective: {yesNo(h.surjective)}.
+        Kernel: <GroupMath text={h.kernel?.name ?? ""} /> (order {h.kernel?.order}). Image:{" "}
+        <GroupMath text={h.image?.name ?? ""} /> (order {h.image?.order}). Injective:{" "}
+        {yesNo(h.injective)}. Surjective: {yesNo(h.surjective)}.
       </p>
       <p className="mt-1">
-        First isomorphism theorem: G/ker is <span className="font-mono">{h.quotient_name}</span>,
-        the image is <span className="font-mono">{h.image_name}</span> (
-        {h.first_iso_ok ? "equal" : "differ"}).
+        First isomorphism theorem: G/ker is <GroupMath text={h.quotient_name} />, the image is{" "}
+        <GroupMath text={h.image_name} /> ({h.first_iso_ok ? "equal" : "differ"}).
       </p>
       {h.kernel_cosets.length > 0 && (
         <ul className="mt-1 text-xs">
           {h.kernel_cosets.map((c, i) => (
-            <li key={i} className="font-mono">
+            <li key={i}>
               {"{"}
-              {c.coset.slice(0, 12).join(", ")}
+              <GroupList items={c.coset.slice(0, 12)} />
               {c.coset.length > 12 ? ", ..." : ""}
-              {"}"} {"↦"} {c.image}
+              {"}"} {"↦"} <GroupMath text={c.image} />
             </li>
           ))}
         </ul>
@@ -273,8 +291,8 @@ function ActionPanel({ a }: { a: GroupActionSection }) {
   return (
     <>
       <p>
-        {a.description}: {a.orbit_count} orbit{a.orbit_count === 1 ? "" : "s"}, |G| ={" "}
-        {a.group_order}.
+        <GroupProse text={a.description} />: {a.orbit_count} orbit{a.orbit_count === 1 ? "" : "s"},
+        |G| = {a.group_order}.
       </p>
       <Scroll>
         <table className="mt-2 w-full text-left text-xs">
@@ -289,7 +307,9 @@ function ActionPanel({ a }: { a: GroupActionSection }) {
           <tbody>
             {a.orbits.slice(0, 24).map((o, i) => (
               <tr key={i} className="border-t border-rule align-top">
-                <td className="pr-3 font-mono">{o.representative}</td>
+                <td className="pr-3">
+                  <GroupMath text={o.representative} />
+                </td>
                 <td className="pr-3">{o.size}</td>
                 <td className="pr-3">{o.stabiliser_order}</td>
                 <td>
@@ -315,9 +335,13 @@ function ActionPanel({ a }: { a: GroupActionSection }) {
             <tbody>
               {a.fixed_by_class.map((f, i) => (
                 <tr key={i} className="border-t border-rule align-top">
-                  <td className="pr-3 font-mono">{f.representative}</td>
+                  <td className="pr-3">
+                    <GroupMath text={f.representative} />
+                  </td>
                   <td className="pr-3">{f.class_size}</td>
-                  <td className="pr-3 font-mono">{f.cycle_type}</td>
+                  <td className="pr-3">
+                    <GroupMath text={f.cycle_type} />
+                  </td>
                   <td className="pr-3">{f.fixed_points}</td>
                   {a.burnside && <td>{f.colourings}</td>}
                 </tr>
@@ -339,7 +363,11 @@ function ActionPanel({ a }: { a: GroupActionSection }) {
           </span>
         </p>
       )}
-      {a.note && <p className="mt-1 text-muted">{a.note}</p>}
+      {a.note && (
+        <p className="mt-1 text-muted">
+          <GroupProse text={a.note} />
+        </p>
+      )}
     </>
   );
 }
@@ -355,9 +383,9 @@ function SylowList({ primes }: { primes: GroupSylowPrime[] }) {
           {"}"}, actual n<sub>{p.p}</sub> = {p.count},{" "}
           {p.normal ? "normal (the only one)" : "not normal"}.
           {p.generators.length > 0 && (
-            <span className="font-mono text-xs">
+            <span className="text-xs">
               {" "}
-              A Sylow {p.p}-subgroup: {p.generators.join(", ")}
+              A Sylow {p.p}-subgroup: <GroupList items={p.generators} />
             </span>
           )}
         </li>
@@ -372,7 +400,9 @@ function OrderPanel({ o }: { o: GroupOrderSection }) {
       <p>
         Order {o.n} = {o.factorisation}: {o.number_of_groups} group
         {o.number_of_groups === 1 ? "" : "s"} up to isomorphism ({o.abelian_count} abelian).{" "}
-        <span className="text-muted">{o.number_source}</span>
+        <span className="text-muted">
+          <GroupProse text={o.number_source} />
+        </span>
       </p>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
         {o.steps.map((s, i) => (
@@ -382,12 +412,13 @@ function OrderPanel({ o }: { o: GroupOrderSection }) {
             >
               {s.kind}
             </span>
-            {s.text}
+            <GroupProse text={s.text} />
           </li>
         ))}
       </ol>
       <p className="mt-2 font-medium">
-        {o.conclusion} <span className="font-normal text-muted">({o.conclusion_kind})</span>
+        <GroupProse text={o.conclusion} />{" "}
+        <span className="font-normal text-muted">({o.conclusion_kind})</span>
       </p>
     </>
   );
@@ -408,14 +439,29 @@ export function GroupCard({ report }: { report: GroupsReport }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-serif text-xl">
-          {report.group ? `Group ${report.group.name}` : "Finite groups"}
-          {report.target ? ` and ${report.target.name}` : ""}
+          {report.group ? (
+            <>
+              Group <GroupMath text={report.group.name} />
+            </>
+          ) : (
+            "Finite groups"
+          )}
+          {report.target && (
+            <>
+              {" "}
+              and <GroupMath text={report.target.name} />
+            </>
+          )}
         </h3>
         <StatusPill status={report.status} okLabel="Checked by exhaustive computation" />
       </div>
-      <p className="mt-2 text-sm text-muted">{report.message}</p>
+      <p className="mt-2 text-sm text-muted">
+        <GroupProse text={report.message} />
+      </p>
       {report.group?.convention && (
-        <p className="mt-1 text-xs text-muted">{report.group.convention}</p>
+        <p className="mt-1 text-xs text-muted">
+          <GroupProse text={report.group.convention} />
+        </p>
       )}
 
       {d && (
@@ -442,7 +488,9 @@ export function GroupCard({ report }: { report: GroupsReport }) {
                     <tr key={i} className="border-t border-rule align-top">
                       <td className="pr-3">{c.size}</td>
                       <td className="pr-3">{c.order}</td>
-                      <td className="font-mono">{c.members.join(", ")}</td>
+                      <td>
+                        <GroupList items={c.members} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -452,10 +500,8 @@ export function GroupCard({ report }: { report: GroupsReport }) {
           {d.center && (
             <Section title="Centre and derived subgroup">
               <p>
-                Centre: <span className="font-mono">{d.center.name}</span> (order {d.center.order}
-                ). Derived subgroup: <span className="font-mono">
-                  {d.derived?.name}
-                </span> (order {d.derived?.order}).
+                Centre: <GroupMath text={d.center.name} /> (order {d.center.order}). Derived
+                subgroup: <GroupMath text={d.derived?.name ?? ""} /> (order {d.derived?.order}).
               </p>
             </Section>
           )}
@@ -466,14 +512,18 @@ export function GroupCard({ report }: { report: GroupsReport }) {
               <SubTable rows={d.subgroup_classes} caption="Subgroups up to conjugacy" />
             </Section>
           )}
-          {d.subgroups_note && <p className="mt-2 text-xs text-muted">{d.subgroups_note}</p>}
+          {d.subgroups_note && (
+            <p className="mt-2 text-xs text-muted">
+              <GroupProse text={d.subgroups_note} />
+            </p>
+          )}
           {d.quotients.length > 0 && (
             <Section title="Quotients by normal subgroups">
               <ul>
                 {d.quotients.map((q) => (
                   <li key={q.normal_id}>
-                    G / <span className="font-mono">{q.normal_name}</span> ={" "}
-                    <span className="font-mono">{q.quotient_name}</span> (order {q.quotient_order})
+                    G / <GroupMath text={q.normal_name} /> = <GroupMath text={q.quotient_name} />{" "}
+                    (order {q.quotient_order})
                   </li>
                 ))}
               </ul>
@@ -481,7 +531,9 @@ export function GroupCard({ report }: { report: GroupsReport }) {
           )}
           {d.composition_factors.length > 0 && (
             <Section title="Composition factors">
-              <p className="font-mono">{d.composition_factors.join(", ")}</p>
+              <p>
+                <GroupList items={d.composition_factors} />
+              </p>
             </Section>
           )}
         </>
@@ -491,28 +543,34 @@ export function GroupCard({ report }: { report: GroupsReport }) {
         <>
           <Section title="Subgroup">
             <p>
-              <span className="font-mono">{s.subgroup.name}</span>, order {s.subgroup.order}, index{" "}
-              {s.subgroup.index}:{" "}
-              <span className="font-mono">{s.subgroup.elements.join(", ")}</span>
+              <GroupMath text={s.subgroup.name} />, order {s.subgroup.order}, index{" "}
+              {s.subgroup.index}: <GroupList items={s.subgroup.elements} />
             </p>
             <p className="mt-1 font-medium">{s.normal ? "Normal" : "Not normal"}</p>
             {s.witness && (
-              <p className="font-mono text-xs">
-                g = {s.witness.g}, h = {s.witness.h}: g h g⁻¹ = {s.witness.conjugate} is not in H
+              <p className="text-xs">
+                <Plain
+                  latex={`g = ${groupLatex(s.witness.g) ?? s.witness.g},\\ h = ${groupLatex(s.witness.h) ?? s.witness.h}:\\ g h g^{-1} = ${groupLatex(s.witness.conjugate) ?? s.witness.conjugate}`}
+                />{" "}
+                is not in H
               </p>
             )}
-            {s.conjugation_note && <p className="text-xs text-muted">{s.conjugation_note}</p>}
+            {s.conjugation_note && (
+              <p className="text-xs text-muted">
+                <GroupProse text={s.conjugation_note} />
+              </p>
+            )}
           </Section>
           <Section title="Left cosets g H and right cosets H g">
-            <ul className="font-mono text-xs">
+            <ul className="text-xs">
               {s.left_cosets.map((c, i) => (
                 <li key={i}>
                   {"{"}
-                  {c.join(", ")}
+                  <GroupList items={c} />
                   {"}"}
                   {"  |  "}
                   {"{"}
-                  {(s.right_cosets[i] ?? []).join(", ")}
+                  <GroupList items={s.right_cosets[i] ?? []} />
                   {"}"}
                 </li>
               ))}
@@ -521,8 +579,7 @@ export function GroupCard({ report }: { report: GroupsReport }) {
           {s.quotient && (
             <Section title="Quotient group">
               <p>
-                G / H = <span className="font-mono">{s.quotient.name}</span>, order{" "}
-                {s.quotient.order}
+                G / H = <GroupMath text={s.quotient.name} />, order {s.quotient.order}
               </p>
             </Section>
           )}
@@ -532,13 +589,21 @@ export function GroupCard({ report }: { report: GroupsReport }) {
       {report.table && (
         <Section title="Cayley table (row element, then column element)">
           <CayleyTable t={report.table} />
-          {report.table.note && <p className="mt-1 text-xs text-muted">{report.table.note}</p>}
+          {report.table.note && (
+            <p className="mt-1 text-xs text-muted">
+              <GroupProse text={report.table.note} />
+            </p>
+          )}
         </Section>
       )}
       {report.graph && (
         <Section title="Cayley graph">
           <CayleyGraph g={report.graph} />
-          {report.graph.note && <p className="mt-1 text-xs text-muted">{report.graph.note}</p>}
+          {report.graph.note && (
+            <p className="mt-1 text-xs text-muted">
+              <GroupProse text={report.graph.note} />
+            </p>
+          )}
         </Section>
       )}
       {report.hom && (
