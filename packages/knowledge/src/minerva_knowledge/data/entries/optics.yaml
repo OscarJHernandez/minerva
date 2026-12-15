@@ -34,7 +34,7 @@
     rhs: "1"
     variables: [n1, n2]
     conditions: [{variable: n1, assumption: positive}, {variable: n2, assumption: positive}]
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 9.3.2"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.3.2 (reflection at normal incidence)"}
   keywords: [fresnel equations, reflection coefficient, transmission coefficient, reflectance, normal incidence, glass surface reflection, index mismatch]
   notes: "The check is R + T = 1 with R and T as written; it does not derive r and t."
 - id: optics.brewster_angle
@@ -51,7 +51,7 @@
     variable: s
     roots: ["n2/sqrt(n1**2 + n2**2)", "-n2/sqrt(n1**2 + n2**2)"]
     params: {n1: {min: 1.0, max: 1.5}, n2: {min: 1.7, max: 2.6}}
-  reference: {source: "Griffiths, Introduction to Electrodynamics (4th ed.)", locator: "section 9.3.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.3.3 (oblique incidence; Brewster's angle)"}
   keywords: [brewster angle, polarising angle, brewster's angle, p-polarised light, reflection polarization, no reflection of p light]
   notes: "Minerva checks, at sampled indices, that sin(theta_B) = n2 / sqrt(n1^2 + n2^2), the same angle as tan(theta_B) = n2 / n1, solves the squared condition n2 cos(theta_B) = n1 cos(theta_t) after Snell's law; the quartic in the check was derived by hand from that condition. The unsquared sign condition and the amplitude formula for p-polarisation are not checked."
 - id: optics.diffraction.single_slit

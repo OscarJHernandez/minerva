@@ -6,7 +6,7 @@
   verification: stated
   statement_latex: '\operatorname{tr}\left(\gamma^\mu\gamma^\nu\right) = 4 g^{\mu\nu}'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. Four-component representation, tr 1 = 4."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 5 (trace identities)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §5.1, App. A.3 (traces); Srednicki ch. 47"}
   keywords: [trace, gamma matrices, dirac algebra]
 - id: qft.trace_four_gammas
   title: Trace of four gamma matrices
@@ -16,7 +16,7 @@
   verification: stated
   statement_latex: '\operatorname{tr}\left(\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\right) = 4\left(g^{\mu\nu}g^{\rho\sigma} - g^{\mu\rho}g^{\nu\sigma} + g^{\mu\sigma}g^{\nu\rho}\right)'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. The trace of an odd number of gamma matrices is zero."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 5 (trace identities)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §5.1, App. A.3 (traces); Srednicki ch. 47"}
   keywords: [trace, gamma matrices, four gammas, dirac algebra]
 - id: qft.gamma_contraction_d
   title: Contraction of gamma matrices in d dimensions
@@ -26,11 +26,12 @@
   verification: stated
   statement_latex: '\gamma^\mu\gamma^\nu\gamma_\mu = -(d-2)\,\gamma^\nu,\qquad \gamma^\mu\gamma_\mu = d'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. g^μ_μ = d in dimensional regularisation."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 7 (dimensional regularization)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S App. A.3, §7.5 (d dimensions); Srednicki ch. 47"}
   keywords: [contraction, gamma matrices, dimension, dimensional regularization]
 - id: qft.gamma5_trace
   title: Trace of gamma-5 with four gamma matrices
   kind: equation
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §5.1, App. A.3 (traces); Srednicki ch. 47"}
   chapter: physics.qft
   section: dirac_algebra
   verification: stated
@@ -45,11 +46,12 @@
   verification: stated
   statement_latex: '\sum_s u^s(p)\bar{u}^s(p) = \cancel{p} + m,\qquad \sum_s v^s(p)\bar{v}^s(p) = \cancel{p} - m'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. p^2 = m^2."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 3 (spin sums)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §3.3; Srednicki ch. 46"}
   keywords: [spin sum, completeness, dirac spinor, u, v]
 - id: qft.fierz_scalar_vector
   title: Fierz rearrangement of the S, V, T, A, P basis
   kind: equation
+  reference: {source: "M. Fierz, Zur Fermischen Theorie des beta-Zerfalls, Zeitschrift fur Physik 104 (1937)", locator: "pp. 553-565"}
   chapter: physics.qft
   section: spin_sums
   verification: stated
@@ -64,11 +66,12 @@
   verification: stated
   statement_latex: '\frac{1}{4}\sum_{\text{spins}}\left|\mathcal{M}\right|^2 = 32\pi^2\alpha^2\,\frac{t^2 + u^2}{s^2}'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. Single photon exchange with e² = 4πα, electron and muon masses neglected; averaged over the electron and positron spins."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 5 (e+ e- to mu+ mu-)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.1 (e+e- to mu+mu-)"}
   keywords: [ee to mumu, qed, squared amplitude, mandelstam]
 - id: qft.mandelstam_sum
   title: Sum of the Mandelstam variables
   kind: equation
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.4 (crossing symmetry; s, t, u)"}
   chapter: physics.qft
   section: tree_level
   verification: stated
@@ -83,7 +86,7 @@
   verification: stated
   statement_latex: '\overline{\left|\mathcal{M}\right|^2}_{e\mu\to e\mu}(s,t,u) = \overline{\left|\mathcal{M}\right|^2}_{\mathrm{e}^+\mathrm{e}^-\to\mu^+\mu^-}(t,u,s),\qquad \overline{\left|\mathcal{M}\right|^2}_{\mathrm{e}^+\mathrm{e}^-\to\gamma\gamma}(s,t,u) = -\overline{\left|\mathcal{M}\right|^2}_{e\gamma\to e\gamma}(t,s,u)'
   validity: "Signature (+,-,-,-), natural units. Each averaged squared amplitude is the spin-averaged one for its own initial state, so the average factor is redone, not carried over; the overall sign is fixed by the fermions moved between the initial and final state."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 5 (crossing symmetry)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.4 (crossing symmetry)"}
   keywords: [crossing, squared amplitude, mandelstam]
 - id: qft.ward_identity
   title: Ward identity for an external photon
@@ -93,7 +96,7 @@
   verification: stated
   statement_latex: 'k_\mu\,\mathcal{M}^\mu = 0'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. The amplitude with the photon polarisation vector removed, for external on-shell fermions."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 5 (Ward identity)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§5.5 (Compton scattering) and §7.4 (Ward-Takahashi identity)"}
   keywords: [ward identity, gauge invariance, photon, polarisation]
 - id: qft.feynman_parameters
   title: Feynman parameters
@@ -103,7 +106,7 @@
   verification: stated
   statement_latex: '\frac{1}{A_1\cdots A_n} = (n-1)!\int_0^1 \mathrm{d}x_1\cdots\mathrm{d}x_n\,\delta\!\left(1-\sum_i x_i\right)\frac{1}{\left(\sum_i x_i A_i\right)^n}'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. The denominators are non-zero on the integration domain."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 6 (Feynman parameters)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §6.3, App. A.4; Srednicki ch. 14"}
   keywords: [feynman parameters, denominator, loop integral]
 - id: qft.master_integral
   title: One-loop master integral in d dimensions
@@ -113,11 +116,12 @@
   verification: stated
   statement_latex: '\int\frac{\mathrm{d}^d\ell}{(2\pi)^d}\frac{(\ell^2)^a}{\left(\ell^2-\Delta\right)^n} = \frac{\mathrm{i}(-1)^{a+n}}{(4\pi)^{d/2}}\frac{\Gamma(a+d/2)\,\Gamma(n-a-d/2)}{\Gamma(d/2)\,\Gamma(n)}\Delta^{d/2+a-n}'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. Delta > 0; the Wick rotation is a premise of the formula."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "Chapter 7 (dimensional regularization)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §7.5, App. A.4; Srednicki ch. 14"}
   keywords: [wick rotation, loop integral, master formula, dimensional regularization]
 - id: qft.tadpole_a0
   title: Scalar tadpole integral A0
   kind: equation
+  reference: {source: "G. 't Hooft and M. Veltman, Scalar one-loop integrals, Nuclear Physics B153 (1979)", locator: "pp. 365-401", url: "https://doi.org/10.1016/0550-3213(79)90605-9"}
   chapter: physics.qft
   section: loops
   verification: stated
@@ -127,6 +131,7 @@
 - id: qft.bubble_b0
   title: Scalar bubble integral B0
   kind: equation
+  reference: {source: "G. 't Hooft and M. Veltman, Scalar one-loop integrals, Nuclear Physics B153 (1979)", locator: "pp. 365-401", url: "https://doi.org/10.1016/0550-3213(79)90605-9"}
   chapter: physics.qft
   section: loops
   verification: stated
@@ -136,6 +141,7 @@
 - id: qft.pv_b1
   title: Passarino–Veltman coefficient B1
   kind: equation
+  reference: {source: "G. Passarino and M. Veltman, One-loop corrections for e+e- annihilation into mu+mu- in the Weinberg model, Nuclear Physics B160 (1979)", locator: "pp. 151-207", url: "https://doi.org/10.1016/0550-3213(79)90234-7"}
   chapter: physics.qft
   section: loops
   verification: stated
@@ -145,6 +151,7 @@
 - id: qft.pv_b00
   title: Passarino–Veltman coefficient B00
   kind: equation
+  reference: {source: "G. Passarino and M. Veltman, One-loop corrections for e+e- annihilation into mu+mu- in the Weinberg model, Nuclear Physics B160 (1979)", locator: "pp. 151-207", url: "https://doi.org/10.1016/0550-3213(79)90234-7"}
   chapter: physics.qft
   section: loops
   verification: stated

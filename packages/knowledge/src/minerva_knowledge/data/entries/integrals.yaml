@@ -14,11 +14,12 @@
     upper: "oo"
     result: "sqrt(pi/a)"
     params: {a: {min: 0.5, max: 3.0}}
-  reference: {source: "DLMF", locator: "§5.2(i) and §5.4(ii) (the integral for the gamma function and Gamma(1/2))", url: "https://dlmf.nist.gov/5.4"}
+  reference: {source: "DLMF", locator: "§5.2(i) (Euler's integral) and §5.4(i) (Gamma(1/2))", url: "https://dlmf.nist.gov/5.4"}
   keywords: [gaussian, integral, normal distribution, error function]
 - id: int.exp_decay
   title: Exponential decay integral
   kind: integral
+  reference: {source: "DLMF", locator: "§1.14(iii) (Laplace transform)", url: "https://dlmf.nist.gov/1.14"}
   chapter: math.integrals
   section: definite
   verification: numeric
@@ -29,6 +30,7 @@
 - id: int.laplace_cos
   title: Laplace transform of the cosine
   kind: integral
+  reference: {source: "DLMF", locator: "§1.14(iii) (Laplace transform)", url: "https://dlmf.nist.gov/1.14"}
   chapter: math.integrals
   section: definite
   verification: numeric
@@ -46,6 +48,7 @@
 - id: int.laplace_sin
   title: Laplace transform of the sine
   kind: integral
+  reference: {source: "DLMF", locator: "§1.14(iii) (Laplace transform)", url: "https://dlmf.nist.gov/1.14"}
   chapter: math.integrals
   section: definite
   verification: numeric

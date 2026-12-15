@@ -7,7 +7,7 @@
   verification: stated
   statement_latex: 'H(s) = -\sum_{(i,j)\in E} J_{ij}\, s_i s_j - \sum_{i\in V} h_i s_i,\quad s_i\in\{-1,+1\},\quad Z = \sum_{s\in\{\pm1\}^{|V|}} \mathrm{e}^{-\beta H(s)}'
   validity: "Finite graph G = (V, E), each edge counted once, with arbitrary real couplings J_ij and fields h_i; the sum has 2^|V| terms. A definition, valid for any graph (loops and multiple edges only change the coupling bookkeeping)."
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   keywords: [ising model, ising model on a graph, partition function, spin glass, ferromagnet, coupling, ising hamiltonian]
 - id: statmech.lattice.potts_hamiltonian
   title: Potts model on a graph, Hamiltonian and partition function
@@ -17,7 +17,7 @@
   verification: stated
   statement_latex: 'H(\sigma) = -J\sum_{(i,j)\in E}\delta_{\sigma_i\sigma_j},\quad \sigma_i\in\{1,\dots,q\},\quad Z = \sum_{\sigma\in\{1,\dots,q\}^{|V|}} \mathrm{e}^{-\beta H(\sigma)}'
   validity: "Finite graph G = (V, E), uniform coupling J, integer q >= 2 states per vertex and no external field; the sum has q^|V| terms. A definition; q = 2 reproduces the Ising model."
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   keywords: [potts model, q-state potts model, potts hamiltonian, kronecker delta, graph partition function, clock model]
 - id: statmech.lattice.ising_as_potts_q2
   title: Ising model as the two-state Potts model
@@ -27,7 +27,7 @@
   verification: stated
   statement_latex: 'Z_{\mathrm{Ising}}(\beta,J) = \mathrm{e}^{-\beta J |E|}\, Z_{\mathrm{Potts}}(q=2,\beta,2J),\quad s_i s_j = 2\delta_{\sigma_i\sigma_j} - 1'
   validity: "Exact for any finite graph with uniform coupling J and zero field (h = 0), identifying s_i = +1 with sigma_i = 1 and s_i = -1 with sigma_i = 2. The coupling of the two-state model is 2J, and the factor e^{-beta J |E|} is a constant shift of the energy."
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   keywords: [two state potts, q=2 equivalence, coupling 2J, spin mapping]
 - id: statmech.lattice.ising_high_temperature_expansion
   title: Ising high-temperature (loop) expansion on a graph
@@ -37,7 +37,7 @@
   verification: stated
   statement_latex: 'Z = 2^{|V|}\cosh(\beta J)^{|E|}\sum_{A\subseteq E,\ A\ \mathrm{even}} \tanh(\beta J)^{|A|}'
   validity: "Exact for any finite graph, uniform coupling J and zero field. The sum runs over even subgraphs A (edge sets in which every vertex has even degree, including the empty set). It follows from e^{beta J s s'} = cosh(beta J)(1 + s s' tanh(beta J)); summing over all edge subsets instead is wrong."
-  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics"}
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   keywords: [high temperature expansion, loop expansion, even subgraphs, tanh expansion, ising model, closed polygons, van der waerden]
 - id: statmech.lattice.potts_random_cluster
   title: Fortuin-Kasteleyn random-cluster representation of the Potts model
@@ -47,11 +47,12 @@
   verification: stated
   statement_latex: 'Z_{\mathrm{Potts}}(q,\beta,J) = \sum_{A\subseteq E}\left(\mathrm{e}^{\beta J}-1\right)^{|A|} q^{k(A)}'
   validity: "Exact for any finite graph, uniform J and integer q >= 2 (the right side extends to real q, which defines the random-cluster model). k(A) is the number of connected components of the graph (V, A), counting every isolated vertex as a component. Dropping the isolated vertices from k(A) gives a different, wrong sum."
-  reference: {source: "Grimmett, The Random-Cluster Model"}
+  reference: {source: "Grimmett, The Random-Cluster Model (Springer, 2006)", locator: "Chapter 1 (Potts model and random-cluster model)"}
   keywords: [random cluster, random cluster model, fortuin kasteleyn, fk representation, edwards sokal, potts model, percolation, connected components]
 - id: statmech.lattice.potts_tree_partition_function
   title: Potts model on a tree
   kind: identity
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
@@ -61,6 +62,7 @@
 - id: statmech.lattice.ising_tree_partition_function
   title: Ising model on a tree or open chain, partition function
   kind: identity
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
@@ -70,6 +72,7 @@
 - id: statmech.lattice.ising_tree_correlation
   title: Ising spin correlation on a tree or open chain
   kind: identity
+  reference: {source: "Baxter, Exactly Solved Models in Statistical Mechanics (Academic Press, 1982)", locator: "Chapters 1 and 12 (Ising and Potts models)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
@@ -79,6 +82,7 @@
 - id: statmech.lattice.curie_weiss_mean_field
   title: Mean-field (Curie-Weiss) self-consistency for the Ising model
   kind: equation
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "Chapters 11 and 12 (mean-field theory of the Ising model)"}
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
@@ -93,5 +97,5 @@
   verification: stated
   statement_latex: '\sinh\!\left(\frac{2J}{k_B T_c}\right) = 1\ \Longleftrightarrow\ \frac{k_B T_c}{J} = \frac{2}{\ln\!\left(1+\sqrt{2}\right)} \approx 2.2692'
   validity: "Exact for the isotropic nearest-neighbour ferromagnetic Ising model (J > 0) on the infinite square lattice at zero field, in the thermodynamic limit. Mean-field theory gives k_B T_c / J = 4 instead."
-  reference: {source: "Onsager, Phys. Rev. 65, 117 (1944)"}
+  reference: {source: "Onsager, Crystal statistics I: a two-dimensional model with an order-disorder transition, Physical Review 65 (1944)", locator: "pp. 117-149", url: "https://doi.org/10.1103/PhysRev.65.117"}
   keywords: [onsager critical temperature, onsager solution, two dimensional ising, square lattice ising, critical point, phase transition, kramers wannier]

@@ -1,6 +1,7 @@
 - id: tensor.symmetric_antisymmetric
   title: Symmetric–antisymmetric contraction vanishes
   kind: symmetry
+  reference: {source: "Dummit and Foote, Abstract Algebra, 3rd ed. (Wiley, 2004)", locator: "§11.5 (symmetric and exterior algebras)"}
   chapter: math.tensors
   section: symmetries
   verification: structural

@@ -9,7 +9,7 @@
   verification: stated
   statement_latex: '\oint p\,dx = 2\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = 2\pi\hbar\left(n + \tfrac12\right), \qquad \int_{x_1}^{x_2} p\,dx = \pi\hbar\,(n + \mu), \quad \mu = \tfrac12,\ \tfrac34,\ 1'
   validity: "One classically allowed interval between simple turning points; mu = 1/2 for two soft turning points, 3/4 with one hard wall, 1 with two hard walls (the infinite well is then exact). Asymptotic in hbar, best for large n."
-  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.1"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.3 (connection formulas; the quantization condition)"}
   keywords: [WKB, semiclassical, Bohr-Sommerfeld, quantization condition, Maslov index, turning point, action integral, energy levels, hard wall]
 - id: qm.wkb.tunneling
   title: WKB tunneling probability and the Gamow factor

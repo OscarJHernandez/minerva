@@ -3,6 +3,7 @@
 - id: thermo.maxwell_relations
   title: "Maxwell relations"
   kind: theorem
+  reference: {source: "Callen, Thermodynamics and an Introduction to Thermostatistics, 2nd ed. (Wiley, 1985)", locator: "Chapter 7 (Maxwell relations)"}
   chapter: physics.thermodynamics
   section: relations
   verification: stated
@@ -135,6 +136,7 @@
 - id: thermo.debye_integral
   title: "Integral behind the Debye T-cubed law"
   kind: integral
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics, 2nd ed. (W. H. Freeman, 1980)", locator: "Ch. 4 (Debye theory of lattice heat capacity)"}
   chapter: physics.thermodynamics
   section: solids
   verification: numeric

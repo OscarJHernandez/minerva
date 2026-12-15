@@ -7,7 +7,7 @@
   verification: stated
   statement_latex: '\mathcal{E} = \oint \left(\mathbf{v}\times\mathbf{B}\right)\cdot d\mathbf{l}'
   validity: "Static magnetic field (no induced electric field); v is the velocity of each element dl of the conductor; non-relativistic. The loop integral is taken along the conductor and the emf is the work per unit charge done along the loop."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [motional emf, v cross b, moving conductor, line integral emf, emf in a moving wire]
 - id: em.induction.flux_rule
   title: Flux rule for the emf of a moving or changing circuit
@@ -17,7 +17,7 @@
   verification: stated
   statement_latex: '\mathcal{E} = -\frac{d\Phi}{dt},\qquad \Phi = \int_{S}\mathbf{B}\cdot d\mathbf{a}'
   validity: "Thin-wire loop whose identifiable material elements move with the circuit, so that the surface S follows the loop. The orientation of the loop and of da are tied by the right-hand rule. It can fail or mislead when the current path changes by sliding contacts or switching (for example a homopolar generator, where the flux through the circuit does not change but there is an emf); then compute the emf from the Lorentz force on the charges, with v the velocity of the material."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [flux rule, faraday's law, magnetic flux, induction, emf equals minus rate of change of flux, universal flux rule]
 - id: em.induction.rotating_coil
   title: Emf of a coil rotating in a uniform magnetic field
@@ -39,7 +39,7 @@
     - {name: A, meaning: area of one turn, unit: "m**2"}
     - {name: omega, meaning: angular speed, unit: "1/s"}
     - {name: t, meaning: time, unit: s}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [rotating coil emf, ac generator, alternator, sinusoidal emf, rotating loop, generator emf]
 - id: em.induction.rod_retarding_force
   title: Braking of a sliding rod in a resistive circuit
@@ -60,7 +60,7 @@
     - {name: l, meaning: rod length, unit: m}
     - {name: v, meaning: rod speed, unit: "m/s"}
     - {name: R, meaning: circuit resistance, unit: "kg*m**2/(A**2*s**3)"}
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [magnetic braking, eddy current drag, retarding force, induced current force, sliding rod force, lenz force]
 - id: em.induction.rod_velocity_decay
   title: Exponential velocity decay of a sliding rod (magnetic damping)
@@ -70,7 +70,7 @@
   verification: stated
   statement_latex: 'm\frac{dv}{dt} = -\frac{B^{2}l^{2}}{R}\,v\;\Longrightarrow\; v(t) = v_{0}\exp\!\left(-\frac{B^{2}l^{2}\,t}{m R}\right)'
   validity: "Rod of mass m released with speed v0 on frictionless rails in a uniform static B, no external force and no source in the circuit, constant resistance R, self-inductance neglected. Time constant m R / (B^2 l^2). Exact within these assumptions."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [exponential decay, magnetic damping, sliding rod velocity, rod on rails, time constant, eddy current braking]
 - id: em.induction.power_balance
   title: Power balance of a sliding rod (mechanical power equals Joule heating)
@@ -80,7 +80,7 @@
   verification: stated
   statement_latex: 'F\,v = \frac{B^{2}l^{2}v^{2}}{R} = \frac{\mathcal{E}^{2}}{R} = I^{2}R,\qquad \mathcal{E}=Blv,\; I=\mathcal{E}/R'
   validity: "Same assumptions as the retarding-force entry: constant resistance, self-inductance neglected, steady state of the quasi-static circuit. F is the force a pulling agent applies to hold the rod at constant speed v, and the whole mechanical power is dissipated as heat."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.1.3"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.1.3 (motional emf)"}
   keywords: [power balance, joule heating, energy conservation, motional emf power, rod power dissipation, mechanical power]
 - id: em.induction.lenz_law
   title: Lenz's law (sign convention of induced emf)
@@ -90,5 +90,5 @@
   verification: stated
   statement_latex: '\mathcal{E} = -\frac{d\Phi}{dt}\quad(\text{induced field opposes the change in }\Phi)'
   validity: "Qualitative rule that fixes the sign in the flux rule: the induced current flows so that its own magnetic flux opposes the change of the flux through the loop. Loop orientation and da follow the right-hand rule; self-inductance can delay but not reverse the sense of the effect."
-  reference: {source: "Griffiths, Introduction to Electrodynamics", locator: "section 7.2.1"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§7.2.1 (Faraday's law; Lenz's law)"}
   keywords: [lenz's law, lenz law, minus sign, opposes change, direction of induced current, induced current direction]

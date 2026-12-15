@@ -6,7 +6,7 @@
   verification: stated
   statement_latex: '\left(\partial_\mu\partial^\mu + m^2\right)\phi(x) = 0'
   validity: "Free scalar field, natural units (ħ = c = 1)."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§2.3 (the Klein-Gordon field)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §2.3; Srednicki ch. 3"}
   keywords: [klein-gordon, scalar field, free field, wave equation]
 - id: qft.dirac
   title: Dirac equation
@@ -16,5 +16,5 @@
   verification: stated
   statement_latex: '\left(\mathrm{i}\gamma^\mu\partial_\mu - m\right)\psi(x) = 0'
   validity: "Free spin-1/2 field, natural units (ħ = c = 1)."
-  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§3.2 (the Dirac equation)"}
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §3.2; Srednicki ch. 36"}
   keywords: [dirac, spinor, fermion, gamma matrices]

@@ -22,7 +22,7 @@
     - {name: g, meaning: gravitational acceleration, unit: "m/s**2"}
     - {name: h1, meaning: height of point 1, unit: "m"}
     - {name: h2, meaning: height of point 2, unit: "m"}
-  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics (2nd ed.)", locator: "section 5"}
+  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§5 (Bernoulli's equation)"}
   keywords: [bernoulli equation, bernoulli principle, streamline pressure, venturi effect, pitot tube, dynamic pressure, energy conservation in a flowing fluid]
   notes: "Minerva checks that every term is a pressure."
 - id: fluids.poiseuille
@@ -44,12 +44,13 @@
     - {name: dP, meaning: pressure drop along the pipe, unit: "kg/(m*s**2)"}
     - {name: mu, meaning: dynamic viscosity, unit: "kg/(m*s)"}
     - {name: L, meaning: pipe length, unit: "m"}
-  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics (2nd ed.)"}
+  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§17 (flow in a pipe)"}
   keywords: [poiseuille flow, hagen poiseuille, pipe flow rate, laminar flow in a tube, viscous flow in a pipe, blood flow resistance, fourth power of radius]
   notes: "Minerva checks the units only."
 - id: fluids.reynolds_number
   title: "Reynolds number"
   kind: equation
+  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§19 (the law of similarity)"}
   chapter: physics.fluids
   section: flows
   verification: dimensional
@@ -86,6 +87,6 @@
     - {name: mu, meaning: dynamic viscosity, unit: "kg/(m*s)"}
     - {name: R, meaning: sphere radius, unit: "m"}
     - {name: v, meaning: speed relative to the fluid, unit: "m/s"}
-  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics (2nd ed.)"}
+  reference: {source: "L. D. Landau and E. M. Lifshitz, Fluid Mechanics, 2nd ed. (Pergamon, 1987)", locator: "§20 (flow with small Reynolds numbers)"}
   keywords: [stokes drag, stokes law, terminal velocity, settling velocity, creeping flow, viscous drag on a sphere, falling sphere in a viscous fluid]
   notes: "Minerva checks the units of the drag force only."

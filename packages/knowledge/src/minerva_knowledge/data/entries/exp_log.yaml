@@ -61,6 +61,7 @@
 - id: radical.sqrt_square_abs
   title: Square root of a square (real)
   kind: identity
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapter 1 (absolute value and square roots)"}
   chapter: math.exp_log
   section: radicals
   verification: symbolic
@@ -75,6 +76,7 @@
 - id: radical.sqrt_square_nonneg
   title: Square root of a square (non-negative)
   kind: identity
+  reference: {source: "Spivak, Calculus, 4th ed. (Publish or Perish, 2008)", locator: "Chapter 1 (absolute value and square roots)"}
   chapter: math.exp_log
   section: radicals
   verification: symbolic

@@ -50,6 +50,7 @@
 - id: thermo.adiabatic_ideal_gas
   title: Reversible adiabatic process of an ideal gas
   kind: equation
+  reference: {source: "Callen, Thermodynamics and an Introduction to Thermostatistics, 2nd ed. (Wiley, 1985)", locator: "Chapter 3 (the ideal gas; adiabats)"}
   chapter: physics.thermodynamics
   section: gases
   verification: dimensional
@@ -139,6 +140,7 @@
 - id: em.statics.parallel_cylinders_capacitance
   title: Capacitance of two parallel cylinders
   kind: equation
+  reference: {source: "Landau and Lifshitz, Electrodynamics of Continuous Media, 2nd ed. (Pergamon, 1984)", locator: "Chapter I (electrostatics of conductors)"}
   chapter: physics.electromagnetism
   section: statics
   verification: dimensional
@@ -161,6 +163,7 @@
 - id: geometry.apollonius_circle
   title: Apollonius circle (locus of a fixed distance ratio)
   kind: theorem
+  reference: {source: "R. A. Johnson, Advanced Euclidean Geometry (Dover, 1960)", locator: "circle of Apollonius (see the index)"}
   chapter: math.plane_geometry
   section: loci
   verification: stated

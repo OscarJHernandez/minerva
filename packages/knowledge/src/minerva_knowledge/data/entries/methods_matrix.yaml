@@ -102,6 +102,7 @@
 - id: method.matrix.evolution_commuting
   title: Evolution operator of a generator that commutes with itself
   kind: method
+  reference: {source: "C. Chicone, Ordinary Differential Equations with Applications, 2nd ed. (Springer, 2006)", locator: "Chapter 2 (linear systems)"}
   chapter: math.methods
   section: matrix
   verification: stated
@@ -112,6 +113,7 @@
 - id: method.matrix.liouville
   title: Determinant of the evolution operator (Liouville's formula)
   kind: method
+  reference: {source: "C. Chicone, Ordinary Differential Equations with Applications, 2nd ed. (Springer, 2006)", locator: "pp. 152-153 (Liouville's formula)"}
   chapter: math.methods
   section: matrix
   verification: stated
