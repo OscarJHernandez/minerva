@@ -1270,7 +1270,7 @@ capabilities:
     limits:
       - The limiting cases are the user's (or the physics the user names); the tool never invents one.
       - A limit the verified limit machinery cannot decide is reported as not decided, never as a pass.
-      - Scalar formulas only: matrices, vectors, derivatives and integrals are not read.
+      - "Scalar formulas only: matrices, vectors, derivatives and integrals are not read."
     examples:
       - id: formula-relativistic-energy
         title: Relativistic energy at small momentum

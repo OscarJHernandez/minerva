@@ -219,10 +219,6 @@ PREFIXES: dict[str, int] = {
     "a": -18, "z": -21, "y": -24, "r": -27, "q": -30,
 }  # fmt: skip
 
-AFFINE = {
-    "degC": (Fraction(273_15, 100), Fraction(1)),
-    "degF": (Fraction(45967, 100) * Fraction(5, 9), Fraction(5, 9)),
-}
 # absolute value in K = scale * value + offset
 _AFFINE_SPEC = {
     "degC": (Fraction(1), Fraction(27315, 100)),
