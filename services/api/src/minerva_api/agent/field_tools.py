@@ -69,6 +69,8 @@ def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutp
 
 def run_markov_chain(args: MarkovInput, ctx: ToolContext) -> ToolOutput:
     return _output("markov_chain", "Markov chain", ctx.engine.markov_chain(args))
+
+
 # Actions whose every check is an exact (symbolic or rational) zero test, not a numerical comparison.
 _EXACT_QUANTUM = {
     ("commutator", "canonical"),

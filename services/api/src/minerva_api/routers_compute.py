@@ -81,8 +81,8 @@ from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
-from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stats.markov import MarkovInput
+from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
