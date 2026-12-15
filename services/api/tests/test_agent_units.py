@@ -293,6 +293,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "free_field_kernel",
             "spacetime_kinematics",
             "quantum_operators",
+            "quantum_perturbation",
             "poisson_counts",
             "markov_chain",
             "lda_collapsed",

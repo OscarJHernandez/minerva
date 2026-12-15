@@ -9,6 +9,7 @@ from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
+from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stochastic_process import StochasticProcessInput
@@ -92,6 +93,12 @@ def run_quantum_operators(args: QuantumOperatorsInput, ctx: ToolContext) -> Tool
     return output
 
 
+def run_quantum_perturbation(args: QuantumPerturbationInput, ctx: ToolContext) -> ToolOutput:
+    return _output(
+        "quantum_perturbation", "Perturbation theory", ctx.engine.quantum_perturbation(args)
+    )
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "markov_chain",
@@ -142,6 +149,23 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "are refused.",
         QuantumOperatorsInput,
         run_quantum_operators,
+    ),
+    Tool(
+        "quantum_perturbation",
+        "Perturbation theory for H = H0 + lambda V, each result checked against the exact spectrum or the full "
+        "Schroedinger equation by numerical diagonalisation or integration. The USER gives the unperturbed system "
+        "and V and the level: never invent them. basis=matrix: `h0` (diagonal) and `v` (Hermitian), at most 12x12, "
+        "entries in plain text with I the imaginary unit and scalars declared in `scalars`; `level` is the 1-based row. "
+        "basis=oscillator: `mass`, `omega` and `potential` (a polynomial in x, p, a, a^\\dagger), level n = 0, 1, ...; "
+        "basis=square_well: `mass`, `width` and `potential` V(x) a polynomial in x, level n = 1, 2, ... (second order is "
+        "an infinite sum given as a number, so `values` for every scalar is required). action=nondegenerate: "
+        "E^(1), E^(2) and the first-order state of a non-degenerate level (a degenerate one is refused: use "
+        "degenerate). action=degenerate (matrix only): first-order splitting and the good states. "
+        "action=time_dependent: first-order transition amplitude and probability for V(t) (matrix entries in t; for "
+        "the oscillator `envelope` f(t)), levels `initial` and `final`, `duration`, and `values` for every scalar "
+        "including hbar. Fermi's golden rule is not offered. The series is formal; nothing says it converges.",
+        QuantumPerturbationInput,
+        run_quantum_perturbation,
     ),
     Tool(
         "stochastic_process",

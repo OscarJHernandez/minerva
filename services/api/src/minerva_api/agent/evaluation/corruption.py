@@ -68,6 +68,7 @@ EXEMPT: dict[str, str] = {
     "linear_gaussian": "nested grids of exact numbers, read as integers, decimals or fractions and refused as parse_error for a damaged entry (test_linear_gaussian.py)",
     "random_variable_transform": "densities and transforms are text-syntax entries with numeric constants; damaged ones are refused by the engine (test_random_variable_transform.py)",
     "markov_chain": "state names and a grid of exact numbers or declared-parameter formulas read by the engine's own reader, refused with a typed status when damaged (test_markov.py); no formula string for the corruption suite",
+    "quantum_perturbation": "plain-text entries of its own closed grammar and declared scalars; wrong twins and refusals are in test_quantum_perturbation.py, and it has no LaTeX formula field for the corruption suite",
     "quantum_operators": "operator notation of its own closed grammar (x, p, a, J, sigma) and exact spins; refusals and wrong twins are in test_quantum.py, and it has no LaTeX formula field for the corruption suite",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",

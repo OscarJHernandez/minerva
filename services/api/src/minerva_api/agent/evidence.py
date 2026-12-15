@@ -32,6 +32,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
+    "quantum_perturbation": "numeric",  # numerical diagonalisation or integration of the full problem
     "quantum_operators": "numeric",  # a second route per action; exact ones also report a symbolic zero (see run_quantum_operators)
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
