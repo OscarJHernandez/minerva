@@ -294,6 +294,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "spacetime_kinematics",
             "poisson_counts",
             "lda_collapsed",
+            "random_variable_transform",
         }
     )
     for tool in TOOLS.values():

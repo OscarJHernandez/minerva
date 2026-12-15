@@ -66,6 +66,7 @@ EXEMPT: dict[str, str] = {
     "hypothesis_test": "finite numeric samples or counts only; schema and negative cases tested in test_hypothesis_api.py",
     "logistic_regression": "explicit grid of exact numeric entries and binary data; the engine refuses damaged entries (test_logistic_regression.py)",
     "linear_gaussian": "nested grids of exact numbers, read as integers, decimals or fractions and refused as parse_error for a damaged entry (test_linear_gaussian.py)",
+    "random_variable_transform": "densities and transforms are text-syntax entries with numeric constants; damaged ones are refused by the engine (test_random_variable_transform.py)",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",
     "complex_plane": "no benchmark case yet; its formula field `expression` goes through the same transport cleaning and parser as `plot`, and the contour, window and point are typed numbers read by the engine's strict reader, refused with a typed reason (`contour_invalid`, `window_invalid`, `point_invalid`) when damaged, never read as another contour (packages/engine/tests/test_complex_plane.py)",

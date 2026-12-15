@@ -5787,6 +5787,7 @@ MATRIX_SAFE: dict[str, str] = {
     "complex_plane": "every symbol other than the variable must have a number (the engine refuses others as `not_numeric`) and `run_complex_plane` refuses a declared matrix or vector by name, so a matrix is never sampled as a number",
     "plot": "every symbol other than the plotted variable must have a number (the engine refuses others as `not_numeric`) and `run_plot` refuses a declared matrix or vector by name, so a matrix is never sampled as a number; a family is typed by its own schema",
     "hypothesis_test": "bounded numeric observations, counts and sampling premises; no expression input",
+    "random_variable_transform": "own typed schema with numeric constants only; the engine refuses any free symbol",
     "logistic_regression": "explicit scalar entries in a finite numeric design, with separate coefficient names",
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a bivariate Normal typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
@@ -6521,3 +6522,19 @@ TOOLS["approximation"] = Tool(
 from .field_tools import FIELD_TOOLS  # noqa: E402
 
 TOOLS.update((tool.name, tool) for tool in FIELD_TOOLS)
+
+
+from minerva_engine import TransformInput  # noqa: E402
+
+from .rv_transform_tools import run_random_variable_transform  # noqa: E402
+
+TOOLS["random_variable_transform"] = Tool(
+    "random_variable_transform",
+    "Density of a function of continuous random variables: change_of_variables (Y = g(X), or two outputs from "
+    "two variables), sum_independent, difference, order_statistic. Densities (numeric constants only, text "
+    "syntax), supports, transforms, n and k are the USER's: never invent them. Set independent or iid only when "
+    "the user said so. The density is numerically checked against quadrature (normalisation and CDF), never "
+    "proved. Discrete or mixed laws and more than two variables are refused.",
+    TransformInput,
+    run_random_variable_transform,
+)
