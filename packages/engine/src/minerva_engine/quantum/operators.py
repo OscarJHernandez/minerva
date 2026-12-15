@@ -76,7 +76,8 @@ class QuantumOperatorsInput(BaseModel):
         | None
     ) = None
     expression: Text | None = Field(
-        default=None, description="f(a, a^dagger, x, p) for the oscillator, a polynomial"
+        default=None,
+        description="f(a, a^dagger, x, p) for the oscillator, a polynomial in the tool's operator syntax (plain text such as a^dagger a + x^2, the same notation as `first`)",
     )
     n: Text | None = Field(
         default=None, description="Ket label: a non-negative integer or the symbol n"

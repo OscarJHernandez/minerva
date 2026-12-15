@@ -14,12 +14,12 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | --- | --- |
 | Turns that looked something up or carry a spec | 30 (30 searched) |
 | Relevant entry in the search results | 22/30 (73.3% [56, 86] Wilson 95%) |
-| Reciprocal rank of the first relevant entry (mean) | 0.594 |
+| Reciprocal rank of the first relevant entry (mean) | 0.586 |
 | Share of relevant entries retrieved (mean) | 71.7% |
-| Reply used a relevant entry, of the turns that had one in context | 16/22 (72.7%) |
-| ... by a strong rule (formula or later call) | 16 |
-| Retrieved but ignored | 6 |
-| Retrieved, used and faithful | 16/30 (53.3% [36, 70] Wilson 95%) |
+| Reply used a relevant entry, of the turns that had one in context | 15/22 (68.2%) |
+| ... by a strong rule (formula or later call) | 15 |
+| Retrieved but ignored | 7 |
+| Retrieved, used and faithful | 15/30 (50.0% [33, 67] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
 | Formulas in the replies | 28: 28 sourced, 0 unchecked, 0 contradicted |
 | Attributed to the handbook, and not its statement | 0 of 0 |
@@ -31,7 +31,7 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | misspelt | 2 | 2 | 2 [34, 100]% |
 | notation | 6 | 2 | 0 [0, 39]% |
 | paraphrase | 6 | 2 | 2 [10, 70]% |
-| question | 8 | 8 | 6 [41, 93]% |
+| question | 8 | 8 | 5 [31, 86]% |
 
 ## Retriever `hybrid-hashing`
 
@@ -44,12 +44,12 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | Measure | Value |
 | --- | --- |
 | Turns that looked something up or carry a spec | 30 (30 searched) |
-| Relevant entry in the search results | 23/30 (76.7% [59, 88] Wilson 95%) |
-| Reciprocal rank of the first relevant entry (mean) | 0.668 |
-| Share of relevant entries retrieved (mean) | 76.7% |
-| Reply used a relevant entry, of the turns that had one in context | 18/23 (78.3%) |
+| Relevant entry in the search results | 22/30 (73.3% [56, 86] Wilson 95%) |
+| Reciprocal rank of the first relevant entry (mean) | 0.650 |
+| Share of relevant entries retrieved (mean) | 73.3% |
+| Reply used a relevant entry, of the turns that had one in context | 18/22 (81.8%) |
 | ... by a strong rule (formula or later call) | 18 |
-| Retrieved but ignored | 5 |
+| Retrieved but ignored | 4 |
 | Retrieved, used and faithful | 18/30 (60.0% [42, 75] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
 | Formulas in the replies | 28: 28 sourced, 0 unchecked, 0 contradicted |
@@ -61,7 +61,7 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | keyword | 8 | 8 | 6 [41, 93]% |
 | misspelt | 2 | 2 | 2 [34, 100]% |
 | notation | 6 | 2 | 1 [3, 56]% |
-| paraphrase | 6 | 3 | 2 [10, 70]% |
+| paraphrase | 6 | 2 | 2 [10, 70]% |
 | question | 8 | 8 | 7 [53, 98]% |
 
 ## `fts5` against `hybrid-hashing`, paired by case
@@ -70,20 +70,19 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 
 | Measure | Baseline | New | Change | Verdict |
 | --- | --- | --- | --- | --- |
-| relevant entry retrieved | 73.3% | 76.7% | +3.3 points [+0.0, +10.0] | no detectable difference |
-| reciprocal rank of the first relevant entry | 59.4% | 66.8% | +7.3 points [+1.1, +15.1] | better |
-| share of relevant entries retrieved | 71.7% | 76.7% | +5.0 points [+0.0, +13.3] | no detectable difference |
-| reply used a relevant entry | 53.3% | 60.0% | +6.7 points [+0.0, +16.7] | no detectable difference |
+| relevant entry retrieved | 73.3% | 73.3% | +0.0 points [+0.0, +0.0] | no detectable difference |
+| reciprocal rank of the first relevant entry | 58.6% | 65.0% | +6.4 points [+0.6, +13.3] | better |
+| share of relevant entries retrieved | 71.7% | 73.3% | +1.7 points [+0.0, +5.0] | no detectable difference |
+| reply used a relevant entry | 50.0% | 60.0% | +10.0 points [+0.0, +20.0] | no detectable difference |
 | no contradicted or misattributed formula | 100.0% | 100.0% | +0.0 points [+0.0, +0.0] | no detectable difference |
-| retrieved, used and faithful | 53.3% | 60.0% | +6.7 points [+0.0, +16.7] | no detectable difference |
+| retrieved, used and faithful | 50.0% | 60.0% | +10.0 points [+0.0, +20.0] | no detectable difference |
 
-Exact McNemar on "retrieved, used and faithful": 2 gained, 0 lost, p = 0.500 (no detectable difference).
+Exact McNemar on "retrieved, used and faithful": 3 gained, 0 lost, p = 0.250 (no detectable difference).
 
 Cases whose outcome differs:
 
-- `gr-q206` (keyword): fts5 rank 6, grounded False; hybrid-hashing rank 5, grounded False
 - `gr-q176` (keyword): fts5 rank 3, grounded False; hybrid-hashing rank 2, grounded False
-- `gr-q307` (question): fts5 rank 4, grounded False; hybrid-hashing rank 1, grounded True
+- `gr-q307` (question): fts5 rank 2, grounded False; hybrid-hashing rank 1, grounded True
+- `gr-q421` (question): fts5 rank 2, grounded False; hybrid-hashing rank 1, grounded True
 - `gr-q154` (notation): fts5 rank 4, grounded False; hybrid-hashing rank 1, grounded True
-- `gr-q770` (paraphrase): fts5 rank None, grounded False; hybrid-hashing rank 2, grounded False
 

@@ -74,7 +74,7 @@ class DiracAlgebraInput(BaseModel):
     expression: Text | None = Field(
         default=None,
         description=(
-            r"trace, contract: a Dirac string, e.g. \gamma^\mu \slashed{p} \gamma^\nu \slashed{q}; free indices upper, "
+            r"trace, contract: a Dirac string in LaTeX syntax, e.g. \gamma^\mu \slashed{p} \gamma^\nu \slashed{q}; free indices upper, "
             r"a summed index once upper and once lower (\gamma^\mu ... \gamma_\mu); \slashed{p}, pslash, \gamma^5."
         ),
     )
