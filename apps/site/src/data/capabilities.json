@@ -4156,19 +4156,19 @@
               "latex": "\\frac{\\hbar \\omega}{2}"
             },
             {
-              "label": "E_{0}^{(1)} (coefficient of lambda: <n|V|n>)",
+              "label": "E_{0}^{(1)} (coefficient of varepsilon: <n|V|n>)",
               "latex": "\\frac{3 g \\hbar^{2}}{4 m^{2} \\omega^{2}}"
             },
             {
-              "label": "E_{0}^{(2)} (coefficient of lambda^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m))",
+              "label": "E_{0}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m))",
               "latex": "- \\frac{21 g^{2} \\hbar^{3}}{8 m^{4} \\omega^{5}}"
             },
             {
               "label": "E_{0} (through second order)",
-              "latex": "\\frac{\\hbar \\omega}{2} + \\lambda\\left(\\frac{3 g \\hbar^{2}}{4 m^{2} \\omega^{2}}\\right) + \\lambda^{2}\\left(- \\frac{21 g^{2} \\hbar^{3}}{8 m^{4} \\omega^{5}}\\right) + O(\\lambda^{3})"
+              "latex": "\\frac{\\hbar \\omega}{2} + \\varepsilon\\left(\\frac{3 g \\hbar^{2}}{4 m^{2} \\omega^{2}}\\right) + \\varepsilon^{2}\\left(- \\frac{21 g^{2} \\hbar^{3}}{8 m^{4} \\omega^{5}}\\right) + O(\\varepsilon^{3})"
             },
             {
-              "label": "\\left|0^{(1)}\\right\\rangle (coefficient of lambda, with <n|n^(1)> = 0 (intermediate normalisation))",
+              "label": "\\left|0^{(1)}\\right\\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (intermediate normalisation))",
               "latex": " - \\frac{3 \\sqrt{2} g \\hbar}{4 m^{2} \\omega^{3}}\\,\\left|2\\right\\rangle - \\frac{\\sqrt{6} g \\hbar}{8 m^{2} \\omega^{3}}\\,\\left|4\\right\\rangle"
             }
           ],
@@ -4179,7 +4179,7 @@
             "at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 4.65e-05, 9.31e-05, 0.000186 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)"
           ],
           "notes": [
-            "H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.",
+            "H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.",
             "The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.",
             "The energies E_m - E_n in the denominators are nonzero for the symbols as declared; at the stated or sampled values they were checked to be."
           ]
@@ -4206,7 +4206,7 @@
               "latex": "\\left[\\begin{matrix}0 & g\\\\g & 0\\end{matrix}\\right]"
             },
             {
-              "label": "E^{(1)}_{1} (first-order correction (coefficient of lambda))",
+              "label": "E^{(1)}_{1} (first-order correction (coefficient of varepsilon))",
               "latex": "- g"
             },
             {
@@ -4214,7 +4214,7 @@
               "latex": " - \\frac{\\sqrt{2}}{2}\\,\\left|1\\right\\rangle + \\frac{\\sqrt{2}}{2}\\,\\left|2\\right\\rangle"
             },
             {
-              "label": "E^{(1)}_{2} (first-order correction (coefficient of lambda))",
+              "label": "E^{(1)}_{2} (first-order correction (coefficient of varepsilon))",
               "latex": "g"
             },
             {
@@ -4231,7 +4231,7 @@
             "at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)"
           ],
           "notes": [
-            "H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.",
+            "H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.",
             "The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.",
             "Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues."
           ]
@@ -4535,20 +4535,20 @@
           "assumptions": null,
           "outputs": [
             {
-              "label": "Definitions (physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00)",
-              "latex": "\\frac{16\\pi^2}{i}\\mu^{4-d}\\!\\int\\!\\frac{d^dl}{(2\\pi)^d}\\frac{\\{1,\\ l^\\mu,\\ l^\\mu l^\\nu\\}}{(l^2-m_0^2)((l+p)^2-m_1^2)} = \\{B_0,\\ p^\\mu B_1,\\ g^{\\mu\\nu}B_{00}+p^\\mu p^\\nu B_{11}\\}"
+              "label": "Definitions (physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00; m_a = m is your first mass and m_b = M your second (a, b are slots, not your names); a momentum-squared name such as p2 prints as p^2 only when no mass has that base name)",
+              "latex": "\\frac{16\\pi^2}{i}\\mu^{4-d}\\!\\int\\!\\frac{d^dl}{(2\\pi)^d}\\frac{\\{1,\\ l^\\mu,\\ l^\\mu l^\\nu\\}}{(l^2-m_a^2)((l+p)^2-m_b^2)} = \\{B_0,\\ p^\\mu B_1,\\ g^{\\mu\\nu}B_{00}+p^\\mu p^\\nu B_{11}\\}"
             },
             {
               "label": "B_1 (p^2 here is the physical p^2 = sigma * your p^2)",
-              "latex": "B_1 = \\frac{A_0(m_0) - A_0(m_1) - B_0 \\left(- M^{2} + m^{2} + p_{2}\\right)}{2 p_{2}}"
+              "latex": "B_1 = \\frac{A_0(m) - A_0(M) - B_0 \\left(- M^{2} + m^{2} + p^{2}\\right)}{2 p^{2}}"
             },
             {
               "label": "B_00 (d = dimension; in the user's signature the coefficient of g^(mu nu) is B_00)",
-              "latex": "B_{00} = \\frac{2 p_{2} \\left(A_0(m_1) + 2 B_0 m^{2}\\right) - \\left(- A_0(m_0) + A_0(m_1) + B_0 \\left(- M^{2} + m^{2} + p_{2}\\right)\\right) \\left(- M^{2} + m^{2} + p_{2}\\right)}{4 p_{2} \\left(d - 1\\right)}"
+              "latex": "B_{00} = \\frac{2 p^{2} \\left(A_0(M) + 2 B_0 m^{2}\\right) - \\left(- A_0(m) + A_0(M) + B_0 \\left(- M^{2} + m^{2} + p^{2}\\right)\\right) \\left(- M^{2} + m^{2} + p^{2}\\right)}{4 p^{2} \\left(d - 1\\right)}"
             },
             {
               "label": "B_11",
-              "latex": "B_{11} = \\frac{d \\left(- A_0(m_0) + A_0(m_1) + B_0 \\left(- M^{2} + m^{2} + p_{2}\\right)\\right) \\left(- M^{2} + m^{2} + p_{2}\\right) - 2 p_{2} \\left(- A_0(m_1) \\left(d - 2\\right) + 2 B_0 m^{2}\\right)}{4 p_{2}^{2} \\left(d - 1\\right)}"
+              "latex": "B_{11} = \\frac{d \\left(- A_0(m) + A_0(M) + B_0 \\left(- M^{2} + m^{2} + p^{2}\\right)\\right) \\left(- M^{2} + m^{2} + p^{2}\\right) - 2 p^{2} \\left(- A_0(M) \\left(d - 2\\right) + 2 B_0 m^{2}\\right)}{4 \\left(p^{2}\\right)^{2} \\left(d - 1\\right)}"
             }
           ],
           "checks": [

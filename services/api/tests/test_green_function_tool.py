@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
+from minerva_api.agent.prompts import GROUP_TOOLS
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
 from minerva_api.agent.toolsets import CORE_TOOLS, group_of, groups_in_text
 from minerva_engine import Engine

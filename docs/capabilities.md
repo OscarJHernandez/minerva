@@ -3808,15 +3808,15 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **Tool arguments:** `{"action": "nondegenerate", "basis": "oscillator", "level": 0, "mass": "m", "omega": "omega", "potential": "g x^4", "scalars": ["m", "omega", "g"]}`
 - **Status:** `ok`
 - **E_{0}^{(0)} (the unperturbed energy):** $\frac{\hbar \omega}{2}$
-- **E_{0}^{(1)} (coefficient of lambda: <n|V|n>):** $\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}$
-- **E_{0}^{(2)} (coefficient of lambda^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}$
-- **E_{0} (through second order):** $\frac{\hbar \omega}{2} + \lambda\left(\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}\right) + \lambda^{2}\left(- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}\right) + O(\lambda^{3})$
-- **\left|0^{(1)}\right\rangle (coefficient of lambda, with <n|n^(1)> = 0 (intermediate normalisation)):** $ - \frac{3 \sqrt{2} g \hbar}{4 m^{2} \omega^{3}}\,\left|2\right\rangle - \frac{\sqrt{6} g \hbar}{8 m^{2} \omega^{3}}\,\left|4\right\rangle$
+- **E_{0}^{(1)} (coefficient of varepsilon: <n|V|n>):** $\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}$
+- **E_{0}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}$
+- **E_{0} (through second order):** $\frac{\hbar \omega}{2} + \varepsilon\left(\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}\right) + \varepsilon^{2}\left(- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}\right) + O(\varepsilon^{3})$
+- **\left|0^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (intermediate normalisation)):** $ - \frac{3 \sqrt{2} g \hbar}{4 m^{2} \omega^{3}}\,\left|2\right\rangle - \frac{\sqrt{6} g \hbar}{8 m^{2} \omega^{3}}\,\left|4\right\rangle$
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.98 against 0.98 and the second-order coefficient -1.4228144 against -1.4228148
 - **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 7.99e-05, 0.00016, 0.00032 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.61749309 against 0.61749309 and the second-order coefficient -1.5398556 against -1.5398562
 - **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 4.65e-05, 9.31e-05, 0.000186 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
-- H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
 - The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
 - The energies E_m - E_n in the denominators are nonzero for the symbols as declared; at the stated or sampled values they were checked to be.
 
@@ -3826,9 +3826,9 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **Status:** `ok`
 - **E_D^{(0)} (the degenerate level of the states 1, 2):** $1$
 - **W = \langle i|V|j\rangle (V restricted to the degenerate subspace (states 1, 2)):** $\left[\begin{matrix}0 & g\\g & 0\end{matrix}\right]$
-- **E^{(1)}_{1} (first-order correction (coefficient of lambda)):** $- g$
+- **E^{(1)}_{1} (first-order correction (coefficient of varepsilon)):** $- g$
 - **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $ - \frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
-- **E^{(1)}_{2} (first-order correction (coefficient of lambda)):** $g$
+- **E^{(1)}_{2} (first-order correction (coefficient of varepsilon)):** $g$
 - **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
 - **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]
 - **Check:** at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
@@ -3836,7 +3836,7 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]
 - **Check:** at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
 - **Check:** at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
-- H = H0 + lambda V with H0 diagonal in the stated basis; the series is formal (an asymptotic expansion): convergence is not claimed.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
 - The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
 - Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues.
 
@@ -3960,10 +3960,10 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 
 - **Tool arguments:** `{"action": "passarino_veltman", "clifford": "+", "masses": ["m", "M"], "momentum_squared": "p2", "scalars": ["m", "M", "p2"], "signature": "+---"}`
 - **Status:** `ok`
-- **Definitions (physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00):** $\frac{16\pi^2}{i}\mu^{4-d}\!\int\!\frac{d^dl}{(2\pi)^d}\frac{\{1,\ l^\mu,\ l^\mu l^\nu\}}{(l^2-m_0^2)((l+p)^2-m_1^2)} = \{B_0,\ p^\mu B_1,\ g^{\mu\nu}B_{00}+p^\mu p^\nu B_{11}\}$
-- **B_1 (p^2 here is the physical p^2 = sigma * your p^2):** $B_1 = \frac{A_0(m_0) - A_0(m_1) - B_0 \left(- M^{2} + m^{2} + p_{2}\right)}{2 p_{2}}$
-- **B_00 (d = dimension; in the user's signature the coefficient of g^(mu nu) is B_00):** $B_{00} = \frac{2 p_{2} \left(A_0(m_1) + 2 B_0 m^{2}\right) - \left(- A_0(m_0) + A_0(m_1) + B_0 \left(- M^{2} + m^{2} + p_{2}\right)\right) \left(- M^{2} + m^{2} + p_{2}\right)}{4 p_{2} \left(d - 1\right)}$
-- **B_11:** $B_{11} = \frac{d \left(- A_0(m_0) + A_0(m_1) + B_0 \left(- M^{2} + m^{2} + p_{2}\right)\right) \left(- M^{2} + m^{2} + p_{2}\right) - 2 p_{2} \left(- A_0(m_1) \left(d - 2\right) + 2 B_0 m^{2}\right)}{4 p_{2}^{2} \left(d - 1\right)}$
+- **Definitions (physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00; m_a = m is your first mass and m_b = M your second (a, b are slots, not your names); a momentum-squared name such as p2 prints as p^2 only when no mass has that base name):** $\frac{16\pi^2}{i}\mu^{4-d}\!\int\!\frac{d^dl}{(2\pi)^d}\frac{\{1,\ l^\mu,\ l^\mu l^\nu\}}{(l^2-m_a^2)((l+p)^2-m_b^2)} = \{B_0,\ p^\mu B_1,\ g^{\mu\nu}B_{00}+p^\mu p^\nu B_{11}\}$
+- **B_1 (p^2 here is the physical p^2 = sigma * your p^2):** $B_1 = \frac{A_0(m) - A_0(M) - B_0 \left(- M^{2} + m^{2} + p^{2}\right)}{2 p^{2}}$
+- **B_00 (d = dimension; in the user's signature the coefficient of g^(mu nu) is B_00):** $B_{00} = \frac{2 p^{2} \left(A_0(M) + 2 B_0 m^{2}\right) - \left(- A_0(m) + A_0(M) + B_0 \left(- M^{2} + m^{2} + p^{2}\right)\right) \left(- M^{2} + m^{2} + p^{2}\right)}{4 p^{2} \left(d - 1\right)}$
+- **B_11:** $B_{11} = \frac{d \left(- A_0(m) + A_0(M) + B_0 \left(- M^{2} + m^{2} + p^{2}\right)\right) \left(- M^{2} + m^{2} + p^{2}\right) - 2 p^{2} \left(- A_0(M) \left(d - 2\right) + 2 B_0 m^{2}\right)}{4 \left(p^{2}\right)^{2} \left(d - 1\right)}$
 - **Check:** symbolic: g_{mu nu} B^{mu nu} = d B_00 + p^2 B_11 equals A_0(m_1) + m_0^2 B_0 (l^2 = (l^2 - m_0^2) + m_0^2), and p_mu B^mu = p^2 B_1 equals (A_0(m_0) - A_0(m_1) - (p^2+m_0^2-m_1^2) B_0)/2, as exact identities in d
 - **Check:** numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference below 1e-10
 - The two numerical routes use p^2 < 0 and random positive masses so that every Delta(x) > 0; the symbolic reduction holds for any p^2 != 0.
