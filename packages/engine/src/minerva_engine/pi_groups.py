@@ -308,12 +308,30 @@ def _nullspace(matrix: sp.Matrix) -> list[sp.Matrix]:
     return list(matrix.nullspace())
 
 
-def _read_quantities(specs: list[QuantitySpec]) -> tuple[list[QuantityReading], list[Dim]]:
+def _read_unit_extended(text: str) -> Dim:
+    """`read_unit`, then the conversion table (eV, cm, erg, ...) by dimension only; the original refusal stands."""
+    try:
+        return read_unit(text)
+    except MinervaMathError as first:
+        from .unit_conversion import UnitRefusal, unit_dimension
+
+        try:
+            return unit_dimension(text)
+        except (UnitRefusal, MinervaMathError):
+            raise first from None
+
+
+def _read_quantities(
+    specs: list[QuantitySpec], extended: bool = False
+) -> tuple[list[QuantityReading], list[Dim]]:
     readings: list[QuantityReading] = []
     dims: list[Dim] = []
     for spec in specs:
         try:
-            d = read_unit(spec.unit) if spec.unit is not None else read_kind(spec.kind or "")
+            if spec.unit is not None:
+                d = _read_unit_extended(spec.unit) if extended else read_unit(spec.unit)
+            else:
+                d = read_kind(spec.kind or "")
         except MinervaMathError as exc:
             raise type(exc)(f"{spec.name}: {exc}") from exc
         dims.append(d)
@@ -858,7 +876,7 @@ def check_units(
     if sides is None:
         return fail(Status.PARSE_ERROR, "Write an equation with an = sign.")
     try:
-        readings, dims = _read_quantities(quantities)
+        readings, dims = _read_quantities(quantities, extended=True)
         # Every described name may stand inside E[...], Var(...), Cov(..., ...) or SD(...).
         moments = [n for n in [*names, *unknown] if n not in RESERVED_NAMES]
         parsed = [
