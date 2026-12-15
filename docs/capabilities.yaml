@@ -1327,7 +1327,13 @@ capabilities:
       - id: four-vectors-antiproton-threshold
         title: Threshold energy of p p to p p p pbar
         op: four_vectors
-        request: { action: threshold, beam_mass: "1", target_mass: "1", final_masses: ["1", "1", "1", "1"] }
+        request:
+          {
+            action: threshold,
+            beam_mass: "1",
+            target_mass: "1",
+            final_masses: ["1", "1", "1", "1"],
+          }
       - id: four-vectors-decay
         title: Two-body decay momenta
         op: four_vectors
@@ -1382,7 +1388,7 @@ capabilities:
           action: time_dependent
           basis: matrix
           scalars: [g, w, T]
-          values: {hbar: "1", g: "1/20", w: "2", T: "3"}
+          values: { hbar: "1", g: "1/20", w: "2", T: "3" }
           initial: 1
           final: 2
           duration: T
@@ -1440,7 +1446,7 @@ capabilities:
           hbar: hbar
           energy: En
           domain: ["0", "4"]
-          values: {V0: "2", m: "1", En: "1", hbar: "1"}
+          values: { V0: "2", m: "1", En: "1", hbar: "1" }
 
   - id: dirac-algebra
     title: Dirac algebra, tree-level QED and one-loop integrals
@@ -3427,9 +3433,9 @@ capabilities:
           a0: "0"
           lower: "0"
           upper: "L"
-          left: {kind: dirichlet}
-          right: {kind: dirichlet}
-          assumptions: {L: [positive]}
+          left: { kind: dirichlet }
+          right: { kind: dirichlet }
+          assumptions: { L: [positive] }
       - id: green-function-causal-oscillator
         title: The causal Green's function of y'' + w^2 y
         op: green_function
@@ -3439,7 +3445,7 @@ capabilities:
           a1: "0"
           a0: "\\omega^2"
           lower: "0"
-          assumptions: {omega: [positive]}
+          assumptions: { omega: [positive] }
 
   - id: curve-motion
     title: Motion from rest along a proposed curve
@@ -4865,8 +4871,8 @@ capabilities:
             - ["1-p", "p"]
             - ["q", "1-q"]
           parameters:
-            p: {low: "0", high: "1"}
-            q: {low: "0", high: "1"}
+            p: { low: "0", high: "1" }
+            q: { low: "0", high: "1" }
 
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates
