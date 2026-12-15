@@ -764,6 +764,7 @@ export interface GaloisRadicalStep {
 }
 
 export interface GaloisTowerStep {
+  radical_name?: string;
   factor: string;
   prime: number;
   group_before: GaloisSubgroup;

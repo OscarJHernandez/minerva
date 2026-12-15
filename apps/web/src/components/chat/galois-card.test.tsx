@@ -93,17 +93,36 @@ describe("GaloisCard", () => {
     expect(errors.filter((e) => String(e).includes("same key"))).toHaveLength(0);
   });
 
-  it("shows the correspondence as a table of subgroups with minimal polynomials, no controls", () => {
+  it("shows the correspondence as stacked blocks with the minimal polynomials, no controls", () => {
     const report = correspondenceFixture as unknown as GaloisReport;
     const { container } = render(<GaloisCard report={report} />);
     const view = container.querySelector('[data-view="correspondence"]');
     expect(view).not.toBeNull();
-    // the ten subgroups of D4, every row with its index
-    expect(view?.querySelectorAll("tbody tr")).toHaveLength(10);
+    // no table to push the point of the view off a phone screen
+    expect(view?.querySelector("table")).toBeNull();
+    // the ten subgroups of D4, each with its primitive element and minimal polynomial labelled
+    expect(view?.querySelectorAll("[data-subgroup]")).toHaveLength(10);
+    expect(screen.getAllByText("Primitive element")).toHaveLength(10);
+    expect(screen.getAllByText("Minimal polynomial")).toHaveLength(10);
+    // a minimal polynomial is typeset (KaTeX), in a box that scrolls instead of clipping the card
+    const poly = report.correspondence?.rows.find((r) => r.minimal_polynomial_latex);
+    expect(poly).toBeDefined();
+    const block = view?.querySelector(`[data-subgroup="${poly?.id}"]`);
+    expect(block?.querySelectorAll(".katex").length).toBeGreaterThan(1);
+    expect(block?.querySelector(".overflow-x-auto")).not.toBeNull();
     expect(screen.getAllByText(/10 subgroups/).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/A normal subgroup has a fixed field that is Galois/),
     ).toBeInTheDocument();
+  });
+
+  it("lists every maximal inclusion as its own item", () => {
+    const report = correspondenceFixture as unknown as GaloisReport;
+    const { container } = render(<GaloisCard report={report} />);
+    const view = container.querySelector('[data-view="correspondence"]');
+    const items = view?.querySelectorAll("ul.flex > li") ?? [];
+    expect(items).toHaveLength(report.correspondence?.edges.length ?? -1);
+    expect(items.length).toBeGreaterThan(0);
   });
 
   it("shows the Frobenius shares and the skipped primes", () => {
@@ -121,6 +140,8 @@ describe("GaloisCard", () => {
     const view = container.querySelector('[data-view="radicals"]');
     expect(view).not.toBeNull();
     expect(screen.getAllByText(/checked numerically, not proved/).length).toBeGreaterThan(0);
+    // long formulas scroll inside their own box rather than clipping the card
+    expect(view?.querySelectorAll(".overflow-x-auto").length).toBeGreaterThan(0);
   });
 
   it("says plainly that a solvable quintic has a tower but no formula", () => {
