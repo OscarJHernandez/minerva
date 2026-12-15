@@ -6,7 +6,12 @@
   section: information
   verification: stated
   statement_latex: 'H(X) = -\sum_{x} p(x) \log p(x) \;\ge\; 0'
-  validity: "X discrete with pmf p; the convention 0 log 0 = 0 is used. The base of the log sets the unit: ln gives nats, log2 gives bits. This is information-theoretic (Shannon) entropy, not thermodynamic entropy. Finite for finite alphabets; for countably infinite alphabets it can be infinite. H(X) = 0 iff X is deterministic."
+  validity: |-
+    X is discrete with pmf p, and 0 log 0 = 0.
+    The base of the log sets the unit: ln gives nats, log2 gives bits.
+    This is Shannon entropy, not thermodynamic entropy.
+    It is finite on a finite alphabet and can be infinite on a countably infinite one.
+    H(X) = 0 exactly when X is deterministic.
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, entropy"}
   keywords: [shannon entropy, entropy, information entropy, bits, nats, uncertainty, discrete entropy]
 - id: info.mutual_information_nonnegative
@@ -16,7 +21,11 @@
   section: information
   verification: stated
   statement_latex: 'I(X;Y) \ge 0, \qquad I(X;Y) = 0 \iff X \text{ and } Y \text{ are independent}'
-  validity: "Follows from Gibbs' inequality applied to P_XY and P_X times P_Y. Holds for discrete and continuous variables (with the definition by densities or product measure). Zero mutual information is equivalent to independence, unlike zero correlation, which only rules out linear dependence. For discrete variables with finite entropies it gives H(Y|X) <= H(Y)."
+  validity: |-
+    Holds for discrete and continuous variables, with I defined through densities or the product measure.
+    It follows from Gibbs' inequality applied to P_XY and P_X x P_Y.
+    Zero mutual information is equivalent to independence. Zero correlation only rules out linear dependence.
+    For discrete variables with finite entropies it gives H(Y|X) <= H(Y).
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, information inequality"}
   keywords: [independence, zero mutual information, gibbs inequality, conditioning reduces entropy, nonnegative]
 - id: info.mutual_information_chain_rule
@@ -26,7 +35,10 @@
   section: information
   verification: stated
   statement_latex: 'I(X;Y,Z) = I(X;Y) + I(X;Z\mid Y), \qquad I(X;Z\mid Y) = \sum_{x,y,z} p(x,y,z)\log\frac{p(x,z\mid y)}{p(x\mid y)\,p(z\mid y)}'
-  validity: "Discrete random variables with all the terms finite; same log base throughout. Exact identity with no independence assumption. The conditional term I(X;Z|Y) is nonnegative but can be larger or smaller than I(X;Z)."
+  validity: |-
+    X, Y, Z are discrete with all terms finite, and one log base is used throughout.
+    The identity is exact and needs no independence assumption.
+    I(X;Z|Y) is nonnegative and can be larger or smaller than I(X;Z).
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, chain rules"}
   keywords: [chain rule, conditional mutual information]
 - id: info.data_processing_inequality
@@ -36,7 +48,11 @@
   section: information
   verification: stated
   statement_latex: 'X \to Y \to Z \text{ Markov} \;\Longrightarrow\; I(X;Z) \le I(X;Y) \text{ and } I(X;Z) \le I(Y;Z)'
-  validity: "X -> Y -> Z is a Markov chain: Z is conditionally independent of X given Y, so Z = f(Y, independent noise). Discrete variables with finite mutual informations (also true in general). Processing Y cannot create information about X. Equality in the first bound holds iff I(X;Y|Z) = 0."
+  validity: |-
+    X -> Y -> Z is a Markov chain: Z is conditionally independent of X given Y.
+    The variables are discrete with finite mutual informations (the result also holds in general).
+    Processing Y cannot create information about X.
+    Equality in the first bound holds exactly when I(X;Y|Z) = 0.
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 2, data-processing inequality"}
   keywords: [data processing inequality, markov chain, information loss, processing cannot increase information]
 - id: info.differential_entropy_gaussian
@@ -46,7 +62,12 @@
   section: information
   verification: stated
   statement_latex: 'h(X) = \tfrac12\ln\!\bigl(2\pi\mathrm{e}\,\sigma^{2}\bigr) \;\; (X\sim\mathcal N(\mu,\sigma^2)), \qquad h(\mathbf X) = \tfrac12\ln\!\bigl((2\pi\mathrm{e})^{n}\det\Sigma\bigr) \;\; (\mathbf X\sim\mathcal N(\boldsymbol\mu,\Sigma))'
-  validity: "Differential entropy in nats (ln); in bits use log2. sigma > 0 and Sigma symmetric positive definite. Differential entropy can be negative and changes under rescaling (h(aX) = h(X) + ln|a|), so it is not a limit of Shannon entropy and has no operational meaning as an absolute uncertainty; only differences and mutual information are reparametrisation-free. The Gaussian maximises h among densities with a given covariance."
+  validity: |-
+    Entropy is in nats (ln); use log2 for bits.
+    sigma > 0, and Sigma is symmetric positive definite.
+    Differential entropy can be negative and changes under rescaling: h(aX) = h(X) + ln|a|.
+    So it is not a limit of Shannon entropy and is not an absolute measure of uncertainty. Differences and mutual information are unaffected by reparametrisation.
+    Among densities with a given covariance, the Gaussian maximises h.
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy"}
   keywords: [differential entropy, gaussian entropy, normal distribution entropy, multivariate gaussian entropy, entropy of normal]
 - id: info.mutual_information_bivariate_gaussian
@@ -56,7 +77,11 @@
   section: information
   verification: stated
   statement_latex: 'I(X;Y) = -\tfrac12\ln\!\bigl(1-\rho^{2}\bigr)'
-  validity: "(X, Y) jointly Gaussian with correlation coefficient rho and |rho| < 1; result in nats (divide by ln 2 for bits). It depends only on rho, not on the means or variances. For |rho| = 1 the joint law is singular and the mutual information is infinite. Holds for jointly Gaussian variables only."
+  validity: |-
+    (X, Y) is jointly Gaussian with correlation rho and |rho| < 1. The result is in nats; divide by ln 2 for bits.
+    It depends only on rho, not on the means or variances.
+    For |rho| = 1 the joint law is singular and the mutual information is infinite.
+    Holds for jointly Gaussian variables only.
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8"}
   keywords: [mutual information gaussian, gaussian mutual information, correlation, bivariate normal, information and correlation]
 - id: info.mutual_information_gaussian_vector
@@ -75,7 +100,11 @@
   chapter: math.probability
   section: information
   verification: stated
-  statement_latex: 'I\bigl(f(X);g(Y)\bigr) = I(X;Y) \text{ for invertible } f, g, \quad\text{whereas}\quad h\bigl(f(X)\bigr) = h(X) + \mathbb E\ln|\operatorname{d}f(X)/\operatorname{d}x|'
-  validity: "Continuous variables, f and g smooth bijections (measurable invertible maps in general) with nonvanishing Jacobian, and I(X;Y) well defined. The mutual information does not change, but the differential entropy shifts by the expected log-Jacobian, which is why differential entropy is not invariant. Non-invertible maps can only lower I (data processing inequality)."
+  statement_latex: I\bigl(f(X);g(Y)\bigr) = I(X;Y)\ \text{ for invertible } f, g, \qquad\text{whereas}\qquad
+    h\bigl(f(X)\bigr) = h(X) + \mathbb E\ln\left\lvert\frac{\mathrm{d}f}{\mathrm{d}x}(X)\right\rvert
+  validity: |-
+    X, Y are continuous, and f, g are smooth bijections with nonvanishing Jacobian (measurable invertible maps in general). I(X;Y) is well defined.
+    Mutual information does not change. Differential entropy shifts by the expected log-Jacobian, so it is not invariant.
+    Non-invertible maps can only lower I (data processing inequality).
   reference: {source: "Cover and Thomas, Elements of Information Theory, 2nd ed.", locator: "chapter 8, differential entropy; chapter 2, data-processing inequality"}
   keywords: [mutual information invariance, reparametrisation, change of variables, differential entropy, invertible transformation]

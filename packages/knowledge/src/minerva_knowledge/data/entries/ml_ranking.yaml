@@ -330,17 +330,14 @@
   section: pairwise
   verification: stated
   validity: "Log weights theta_i, one observed ordering pi of all n items, S_r = {pi(r), ..., pi(n)} the items still available at stage r."
-  statement_latex: \frac{\partial \ln\Pr(\pi)}{\partial\theta_k}=\mathbf 1[k\ \text{is placed}]-\sum_{r:\,k\in
-    S_r}\frac{\mathrm{e}^{\theta_k}}{\sum_{s\in S_r}\mathrm{e}^{\theta_s}}
+  statement_latex: '\frac{\partial \ln\Pr(\pi)}{\partial\theta_k}=\mathbf 1[k\ \text{is placed}]-\sum_{r:\,k\in S_r}\frac{e^{\theta_k}}{\sum_{s\in S_r}\mathrm{e}^{\theta_s}}'
   reference:
     source: "D. R. Hunter, MM algorithms for generalized Bradley-Terry models, Annals of Statistics 32 (2004)"
     locator: "Section 5"
     url: "https://doi.org/10.1214/aos/1079120141"
   tags: [ranking, permutation model, gradient]
   keywords: [Plackett-Luce gradient, listwise gradient, score function, expected placements, observed minus expected]
-  notes: |-
-    Each stage r is a softmax choice among the remaining items. Its derivative is the indicator of the chosen item minus its probability.
-    Summing over stages, an item's gradient is its one observed placement minus its expected number of placements over the stages in which it was still available.
+  notes: "Each stage r is a softmax choice among the remaining items, whose derivative is the indicator of the chosen item minus its probability. Summing over stages, an item's gradient is its one observed placement minus its expected number of placements across the stages in which it was still available."
 - id: rank.ranknet_loss
   title: RankNet pairwise loss and its gradient
   kind: derivative
