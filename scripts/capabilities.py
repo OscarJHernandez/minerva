@@ -1574,6 +1574,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
     from minerva_engine.hypothesis.common import HypothesisInput
     from minerva_engine.quantum.operators import QuantumOperatorsInput
+    from minerva_engine.quantum.wkb import WkbInput
     from minerva_engine.spacetime import SpacetimeInput
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
@@ -1586,6 +1587,8 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.field_quantization(FieldQuantizationInput(**request))
     elif spec["op"] == "spacetime_kinematics":
         report = engine.spacetime_kinematics(SpacetimeInput(**request))
+    elif spec["op"] == "wkb":
+        report = engine.wkb(WkbInput(**request))
     elif spec["op"] == "quantum_operators":
         report = engine.quantum_operators(QuantumOperatorsInput(**request))
     elif spec["op"] == "free_field_kernel":
@@ -2998,6 +3001,7 @@ RUNNERS = {
     "free_field_kernel": run_field_tool,
     "spacetime_kinematics": run_field_tool,
     "quantum_operators": run_field_tool,
+    "wkb": run_field_tool,
     "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,

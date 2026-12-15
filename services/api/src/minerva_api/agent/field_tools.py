@@ -9,6 +9,7 @@ from minerva_engine.field_report import FieldToolReport
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
+from minerva_engine.quantum.wkb import WkbInput
 from minerva_engine.spacetime import SpacetimeInput
 from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stochastic_process import StochasticProcessInput
@@ -92,6 +93,14 @@ def run_quantum_operators(args: QuantumOperatorsInput, ctx: ToolContext) -> Tool
     return output
 
 
+def run_wkb(args: WkbInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("wkb", "WKB", ctx.engine.wkb(args))
+    if output.status == "ok":
+        # Quadrature and spectrum comparisons are numerical; only the wavefunction residual has a symbolic zero.
+        output.card.data["verification"] = {"symbolic_zero": args.action == "wavefunction"}
+    return output
+
+
 FIELD_TOOLS: tuple[Tool, ...] = (
     Tool(
         "markov_chain",
@@ -142,6 +151,25 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "are refused.",
         QuantumOperatorsInput,
         run_quantum_operators,
+    ),
+    Tool(
+        "wkb",
+        "WKB (semiclassical) analysis of a one-dimensional potential V(x), each result checked by an "
+        "independent route. The USER supplies the potential (text or LaTeX), the mass `mass`, `hbar` (symbolic "
+        "or a number), the energy for tunneling and wavefunction, the levels for quantization and any numbers "
+        "in `values`; never invent them. action=quantization: Bohr-Sommerfeld integral p dx = (n + mu) pi hbar; "
+        "`hard_walls` (0, 1 or 2 finite ends of `domain` that are infinite walls) is required and sets mu = "
+        "1/2, 3/4, 1; gives a closed form E_n when the action inverts (oscillator, |x|, power laws), otherwise "
+        "numbers at the user's values; checked by quadrature of the action at E_n and by a finite-difference "
+        "spectrum (a measurement of the error, shrinking with n, never a bound). action=tunneling: exponent "
+        "2/hbar int sqrt(2m(V-E)) dx and T ~ exp(-exponent) (Gamow factor) of a single barrier; checked by two "
+        "quadratures and an exact transfer-matrix transmission; leading exponential order, prefactor not "
+        "included. action=wavefunction with `region` allowed or forbidden: the WKB form, the connection "
+        "formulas as conditions and the residual proportional to hbar^2 (symbolic zero plus numerical "
+        "differentiation). Refused: several wells or barriers, degenerate turning points, energies above the "
+        "barrier or below the well, thin barriers where the exponent is not large.",
+        WkbInput,
+        run_wkb,
     ),
     Tool(
         "stochastic_process",
