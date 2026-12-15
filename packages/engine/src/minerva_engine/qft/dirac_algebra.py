@@ -37,6 +37,10 @@ Action = Literal[
     "feynman_parameters",
     "loop_integral",
     "passarino_veltman",
+    "three_point",
+    "four_point",
+    "triangle_reduction",
+    "qed_vertex",
 ]
 
 
@@ -108,6 +112,16 @@ class DiracAlgebraInput(BaseModel):
         default=None, description="p^2 in the user's signature, a declared scalar name or a number"
     )
     loop_dimension: Literal["d", "4-2eps"] | None = None
+    invariants: list[Text] = Field(
+        default_factory=list,
+        max_length=6,
+        description="External invariants in the user's signature, Denner's order: C_0 takes p1^2, (p2-p1)^2, p2^2; "
+        "D_0 takes p1^2, (p2-p1)^2, (p3-p2)^2, p3^2, p2^2, (p3-p1)^2. A number, a declared name or k times a declared "
+        "name squared (-2, s, 4 m^2). qed_vertex takes one: q^2.",
+    )
+    tensor_rank: Literal[1, 2] | None = Field(
+        default=None, description="triangle_reduction: 1 or 2"
+    )
 
 
 # ------------------------------------------------------------------------------------------ helpers
@@ -390,6 +404,17 @@ def _loop(name: str) -> Any:
     return run
 
 
+def _module(module: str, name: str) -> Any:
+    def run(args: DiracAlgebraInput) -> Outcome:
+        import importlib
+
+        mod = importlib.import_module(f"{__package__}.{module}")
+        out: Outcome = getattr(mod, name)(args)
+        return out
+
+    return run
+
+
 def _actions() -> dict[str, Any]:
     acts: dict[str, Any] = {
         "trace": _trace,
@@ -402,6 +427,10 @@ def _actions() -> dict[str, Any]:
         "feynman_parameters": _loop("feynman_parameters"),
         "loop_integral": _loop("loop_integral"),
         "passarino_veltman": _loop("passarino_veltman"),
+        "three_point": _module("triangle", "three_point"),
+        "four_point": _module("triangle", "four_point"),
+        "triangle_reduction": _module("triangle", "triangle_reduction"),
+        "qed_vertex": _module("vertex", "qed_vertex"),
     }
     return acts
 

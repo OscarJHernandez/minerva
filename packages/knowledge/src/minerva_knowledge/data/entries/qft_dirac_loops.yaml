@@ -158,3 +158,53 @@
   statement_latex: 'B_{00} = \frac{A_0(m_1) + 2m_0^2 B_0 + \left(p^2 + m_0^2 - m_1^2\right)B_1}{2(d-1)}'
   validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units. B^{μν} = g^{μν} B_00 + p^μ p^ν B_11; p² ≠ 0."
   keywords: [passarino-veltman, tensor reduction, B00]
+- id: qft.scalar_c0
+  title: Scalar three-point integral C0
+  kind: equation
+  chapter: physics.qft
+  section: loops
+  verification: stated
+  statement_latex: 'C_0\left(s_{01},s_{12},s_{02};m_0,m_1,m_2\right) = -\int_0^1\mathrm{d}x_0\,\mathrm{d}x_1\,\mathrm{d}x_2\,\delta\!\left(1-\sum_i x_i\right)\frac{1}{\sum_i x_i m_i^2 - \sum_{i<j} x_i x_j s_{ij}}'
+  validity: "Signature (+,-,-,-), natural units, d = 4 (the integral is finite). Normalisation (16π²/i) μ^{4-d} ∫ d^dℓ/(2π)^d over three propagators (q_i² - m_i²) with s_ij = (q_i - q_j)²; the denominator is positive on the whole simplex (below every threshold)."
+  reference: {source: "G. 't Hooft and M. Veltman, Nucl. Phys. B153 (1979) 365", locator: "scalar three-point function"}
+  keywords: [scalar triangle, C0, three-point function, one-loop integral, feynman parameters]
+- id: qft.scalar_d0
+  title: Scalar four-point integral D0
+  kind: equation
+  chapter: physics.qft
+  section: loops
+  verification: stated
+  statement_latex: 'D_0 = \int_0^1\mathrm{d}^4x\,\delta\!\left(1-\sum_i x_i\right)\frac{1}{\left(\sum_i x_i m_i^2 - \sum_{i<j} x_i x_j s_{ij}\right)^2}'
+  validity: "Signature (+,-,-,-), natural units, d = 4 (the integral is finite). Same normalisation as C0 over four propagators, s_ij = (q_i - q_j)²; the denominator is positive on the whole simplex (below every threshold)."
+  reference: {source: "G. 't Hooft and M. Veltman, Nucl. Phys. B153 (1979) 365", locator: "scalar four-point function"}
+  keywords: [scalar box, D0, four-point function, one-loop integral, feynman parameters]
+- id: qft.pv_triangle_rank1
+  title: Passarino–Veltman reduction of the rank-1 triangle
+  kind: equation
+  chapter: physics.qft
+  section: loops
+  verification: stated
+  statement_latex: '\begin{pmatrix} 2p_1^2 & 2p_1\cdot p_2 \\ 2p_1\cdot p_2 & 2p_2^2 \end{pmatrix}\begin{pmatrix} C_1 \\ C_2 \end{pmatrix} = \begin{pmatrix} B_0^{(1)} - B_0^{(0)} - f_1 C_0 \\ B_0^{(2)} - B_0^{(0)} - f_2 C_0 \end{pmatrix},\quad f_k = p_k^2 - m_k^2 + m_0^2'
+  validity: "Signature (+,-,-,-), natural units. C^μ = p_1^μ C_1 + p_2^μ C_2 for propagators (ℓ² - m_0²), ((ℓ+p_1)² - m_1²), ((ℓ+p_2)² - m_2²); B_0^{(k)} is the bubble left when propagator k is removed from the triangle; the Gram determinant p_1² p_2² - (p_1·p_2)² is non-zero."
+  reference: {source: "A. Denner, Fortschr. Phys. 41 (1993) 307", locator: "tensor integral reduction (Passarino–Veltman)"}
+  keywords: [passarino-veltman, tensor reduction, triangle, C1, C2, gram determinant]
+- id: qft.qed_vertex_f2
+  title: One-loop QED vertex form factor F2
+  kind: equation
+  chapter: physics.qft
+  section: loops
+  verification: stated
+  statement_latex: 'F_2(q^2) = \frac{\alpha}{2\pi}\int_0^1\mathrm{d}x\,\mathrm{d}y\,\mathrm{d}z\,\delta(x+y+z-1)\frac{2m^2 z(1-z)}{m^2(1-z)^2 - xyq^2}'
+  validity: "Signature (+,-,-,-), {γ^μ,γ^ν} = 2g^{μν}, natural units, Feynman gauge, massless photon. Γ^μ = γ^μ F_1(q²) + iσ^{μν}q_ν F_2(q²)/(2m) between on-shell spinors; q² < 4m². F_2 is ultraviolet and infrared finite."
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§6.3"}
+  keywords: [vertex correction, form factor, F2, magnetic moment, qed, feynman parameters]
+- id: qft.schwinger_term
+  title: Schwinger's one-loop anomalous magnetic moment
+  kind: equation
+  chapter: physics.qft
+  section: loops
+  verification: stated
+  statement_latex: 'a = \frac{g-2}{2} = F_2(0) = \frac{\alpha}{2\pi}'
+  validity: "Signature (+,-,-,-), natural units; one-loop QED, lowest order in α, the electron's own mass in the loop."
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "§6.3"}
+  keywords: [anomalous magnetic moment, g-2, schwinger, qed]

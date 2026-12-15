@@ -1460,7 +1460,9 @@ capabilities:
       Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions),
       spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of
       e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters,
-      the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction. An exact route only
+      the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction, the scalar triangle C0 and
+      box D0, the triangle tensor reduction, and the one-loop QED vertex with F_2(0) = alpha/(2 pi) computed from its
+      Feynman-parameter integral. An exact route only
       proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit
       spinors and amplitudes at random on-shell points, or numerical integration agree.
     limits:
@@ -1469,6 +1471,7 @@ capabilities:
       - Spinors, Fierz identities and amplitudes are implemented for +--- with the plus Clifford sign and -+++ with the minus sign.
       - Numerical agreement at random points is evidence, not a proof; d-dimensional results are tested at d = 2, 4, 6, 8 (matrices) or non-integer d (loops).
       - The Wick rotation is a premise (the i epsilon prescription), and scaleless integrals are set to zero.
+      - C0, D0 and F_2 are given only below every threshold (Delta > 0 on the simplex); a massless propagator needs a regulator mass the user chooses, and F_1 of the vertex is not computed.
     examples:
       - id: dirac-trace-four-slashes
         title: The trace of four slashed momenta
@@ -1510,6 +1513,27 @@ capabilities:
           scalars: [m, M, p2]
           masses: [m, M]
           momentum_squared: p2
+      - id: dirac-scalar-triangle
+        title: The scalar triangle C0 at a Euclidean point
+        op: dirac_algebra
+        request:
+          action: three_point
+          signature: "+---"
+          clifford: "+"
+          loop_dimension: 4-2eps
+          masses: ["1", "2", "3"]
+          invariants: ["-1", "-2", "1/2"]
+      - id: dirac-qed-vertex
+        title: The one-loop QED vertex and the anomalous magnetic moment
+        op: dirac_algebra
+        request:
+          action: qed_vertex
+          signature: "+---"
+          clifford: "+"
+          loop_dimension: 4-2eps
+          scalars: [m]
+          masses: [m]
+          invariants: ["0"]
 
   - id: two-body-decay
     title: Two-body decay in flight
