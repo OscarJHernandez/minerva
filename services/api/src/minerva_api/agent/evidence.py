@@ -33,6 +33,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
     "quantum_perturbation": "numeric",  # numerical diagonalisation or integration of the full problem
+    "wkb": "numeric",  # quadrature, finite-difference spectrum and transfer matrix; only the wavefunction residual is a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
     "hamiltonian_mechanics": "numeric",  # a second numerical route per action; canonical maps and conservation also report an exact bracket / symbolic zero (see run_hamiltonian_mechanics)
     "quantum_operators": "numeric",  # a second route per action; exact ones also report a symbolic zero (see run_quantum_operators)

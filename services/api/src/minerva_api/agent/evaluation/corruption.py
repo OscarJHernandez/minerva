@@ -74,6 +74,7 @@ EXEMPT: dict[str, str] = {
     "check_formula": "composes check_units and the verified limit tool, whose inputs the corruption suite already covers; its own refusals and wrong twins are in test_formula_check.py",
     "four_vectors": "exact numbers and mass symbols of its own closed grammar; refusals and wrong twins are in test_four_vectors.py, and it has no LaTeX formula field for the corruption suite",
     "quantum_operators": "operator notation of its own closed grammar (x, p, a, J, sigma) and exact spins; refusals and wrong twins are in test_quantum.py, and it has no LaTeX formula field for the corruption suite",
+    "wkb": "potential V(x) in the strict text or LaTeX reader and typed numbers; damaged input is refused with a typed parse_error and every verdict has a wrong twin in packages/engine/tests/test_wkb.py",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",
     "green_function": "coefficients, ends and conditions are short formulas of the user's own operator, read by the engine's strict parser (a damaged one is a typed parse_error, test_green_function_tool.py); no benchmark reference call yet",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",

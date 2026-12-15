@@ -71,6 +71,7 @@ from .pi_groups import (
     DimensionalReport,
     QuantitySpec,
     UnitsCheckReport,
+from .quantum.wkb import WkbInput
 )
 from .plot.models import PlotInput, PlotResult
 from .point_evidence import PointEvidence
@@ -588,6 +589,10 @@ class Engine:
     def quantum_perturbation(self, request: QuantumPerturbationInput) -> FieldToolReport:
         """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked numerically."""
         return self._field_report("quantum_perturbation", request)
+
+    def wkb(self, request: WkbInput) -> FieldToolReport:
+        """WKB quantization, tunneling exponent and wavefunction in one dimension, checked."""
+        return self._field_report("wkb", request)
 
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""

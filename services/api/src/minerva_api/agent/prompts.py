@@ -713,7 +713,11 @@ For perturbation theory (first and second-order energy corrections, degenerate s
    probability under V(t)) call `quantum_perturbation`. H0, V, the level, the values of the scalars, the time
    and the duration are the user's: ask, never pick them. Say that the series is formal and the check is
    numerical (diagonalisation at small lambda), and that a degenerate level needs the degenerate action. The
-   second-order sum of an infinite well is a number with its truncation; Fermi's golden rule is not offered.\
+   second-order sum of an infinite well is a number with its truncation; Fermi's golden rule is not offered.
+   For semiclassical questions (WKB, Bohr-Sommerfeld levels, tunneling probability, Gamow factor, turning
+   points, connection formulas) call `wkb`: the potential, mass, hbar, energy and `hard_walls` (0, 1 or 2,
+   which sets the Maslov index 1/2, 3/4, 1) are the user's, never defaulted. Say the tunneling result is the
+   leading exponential order without the prefactor and the level errors are a measurement, not a bound.\
 """,
     ),
     "relativity": (
@@ -823,7 +827,7 @@ GROUP_ROUTER: dict[str, str] = {
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
     "relativity": "Lorentz boosts, inertial clocks and simultaneous distances: `spacetime_kinematics`; boosts in three dimensions, Wigner rotation, invariants, decays and thresholds: `four_vectors`.",
-    "quantum": "commutators, ladder operators, angular momentum, spin, Pauli matrices, Clebsch-Gordan coefficients: `quantum_operators`; perturbation theory, energy corrections, degenerate splitting, transition probabilities: `quantum_perturbation`.",
+    "quantum": "commutators, ladder operators, angular momentum, spin, Pauli matrices, Clebsch-Gordan coefficients: `quantum_operators`; perturbation theory, energy corrections, degenerate splitting, transition probabilities: `quantum_perturbation`; WKB levels, tunneling exponents and wavefunctions: `wkb`.",
     "numeric": "arithmetic and two-body decay kinematics on given data: `evaluate_numeric`.",
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace, Fourier and convolution integrals: `integral_transform`.",
@@ -852,7 +856,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "recurrence": "linear recurrences with constant or polynomial coefficients",
     "reduction": "Routh reduction (remove cyclic coordinates by holding their momenta fixed) and the radial effective potential of geodesics",
     "relativity": "collinear Lorentz boosts, equal-time distances and three-dimensional four-vector kinematics",
-    "quantum": "quantum mechanics: operator commutators, ladder operators, angular momentum, spin, Clebsch-Gordan coefficients",
+    "quantum": "quantum mechanics: operator commutators, ladder operators, angular momentum, spin, Clebsch-Gordan coefficients, WKB",
     "numeric": "exact arithmetic on given data (means, fits, distances), a numerical root in a bracket",
     "algebraic": "minimal polynomials of algebraic numbers",
     "limit": "limits, Riemann sums",
@@ -903,7 +907,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "complex": ("complex_plane",),
     "plot": ("plot",),
     "relativity": ("spacetime_kinematics", "four_vectors"),
-    "quantum": ("quantum_operators", "quantum_perturbation"),
+    "quantum": ("quantum_operators", "quantum_perturbation", "wkb"),
     "numeric": ("evaluate_numeric",),
     "limit": ("limit",),
     "transforms": ("integral_transform",),
@@ -933,7 +937,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|two-body decay",
-    "quantum": r"commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b",
+    "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b",
     "numeric": r"\btwo[- ]body decay\b|"
     "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",

@@ -85,6 +85,7 @@ from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
+from minerva_engine.quantum.wkb import WkbInput
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stats.markov import MarkovInput
@@ -841,6 +842,19 @@ def quantum_perturbation(
     """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked against the full problem."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("quantum_perturbation", engine.quantum_perturbation(body), user)
+
+
+@router.post("/wkb", response_model=FieldToolReport)
+def wkb(
+    body: WkbInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """WKB quantization, tunneling exponent and wavefunction of a one-dimensional potential, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("wkb", engine.wkb(body), user)
 
 
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)

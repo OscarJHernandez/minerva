@@ -16,7 +16,7 @@ def ctx() -> ToolContext:
 
 
 def test_group_is_discoverable() -> None:
-    assert GROUP_TOOLS["quantum"] == ("quantum_operators", "quantum_perturbation")
+    assert GROUP_TOOLS["quantum"] == ("quantum_operators", "quantum_perturbation", "wkb")
     for text in (
         "commutator [x, p]",
         "Clebsch-Gordan coefficients of two spins",

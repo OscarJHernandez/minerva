@@ -180,6 +180,7 @@
 - id: physics.quantum
   book: physics
   title: Quantum mechanics
+    - {id: semiclassical, title: Semiclassical (WKB) approximation}
   sections:
     - {id: basics, title: Fundamental relations}
     - {id: perturbation, title: Perturbation theory}

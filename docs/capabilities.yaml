@@ -1180,7 +1180,7 @@ capabilities:
       - The commutation relations, the spin, the axis, the angle, the mass and the frequency are the user's. None has a default.
       - Operators outside x, p, a, a-dagger, J, S, L and sigma, non-polynomial functions of operators and spins above 4 are refused.
       - Polynomials have total degree at most 8 in a commutator. A commutator under the angular-momentum relation is checked on spins 1/2 to 2, which is faithful for degree below 2j + 1.
-      - Perturbation theory is the separate quantum-perturbation entry. The WKB approximation is a separate tool.
+      - Perturbation theory is the separate quantum-perturbation entry. WKB is the tool `wkb`.
     examples:
       - id: quantum-commutator-xp
         title: Commutator of an oscillator Hamiltonian with x p
@@ -1385,6 +1385,59 @@ capabilities:
           duration: T
           h0: [["0", "0"], ["0", "w"]]
           v: [["0", "g"], ["g", "0"]]
+
+  - id: wkb
+    title: WKB quantization, tunneling and wavefunctions of a one-dimensional potential
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from the action integral with
+      the Maslov index set by the number of hard walls (1/2, 3/4, 1), in closed form when the action inverts and
+      numerically otherwise; the WKB tunneling exponent and Gamow factor of one barrier; the WKB wavefunction in
+      an allowed or forbidden region with the connection formulas stated as conditions. Each level or exponent is
+      accepted only if quadrature of the action agrees, and is then compared with an independent finite-difference
+      spectrum or an exact transfer-matrix transmission. The wavefunction residual is shown to be proportional to
+      hbar squared by a symbolic zero test.
+    limits:
+      - The potential, the mass, hbar, the energy, the levels and the number of hard walls are the user's. None has a default.
+      - Level errors against the finite-difference spectrum are a measurement that shrinks with n, never a bound.
+      - The tunneling result is the leading exponential order; the prefactor is not part of the claim. Barriers whose exponent is below 3 are refused.
+      - Several wells or barriers, degenerate turning points, energies above the barrier and unbounded wells are refused.
+    examples:
+      - id: wkb-oscillator-levels
+        title: Bohr-Sommerfeld levels of the harmonic oscillator in closed form
+        op: wkb
+        request:
+          action: quantization
+          potential: "m*omega^2*x^2/2"
+          symbols: [m, omega]
+          mass: m
+          hbar: hbar
+          hard_walls: 0
+          levels: [0, 1, 2]
+      - id: wkb-linear-potential-numerics
+        title: Levels of the potential |x| against a finite-difference spectrum
+        op: wkb
+        request:
+          action: quantization
+          potential: "Abs(x)"
+          mass: "1"
+          hbar: "1"
+          hard_walls: 0
+          levels: [0, 1, 2, 3]
+      - id: wkb-square-barrier-tunneling
+        title: Tunneling exponent of a square barrier against the exact transmission
+        op: wkb
+        request:
+          action: tunneling
+          potential: V0
+          symbols: [V0, m, En]
+          mass: m
+          hbar: hbar
+          energy: En
+          domain: ["0", "4"]
+          values: {V0: "2", m: "1", En: "1", hbar: "1"}
 
   - id: two-body-decay
     title: Two-body decay in flight
