@@ -80,7 +80,10 @@ def build() -> list[dict[str, object]]:
     pool = [
         q
         for q in data.subset("heldout")
-        if int(q.id[1:]) <= LAST_QUERY and q.id not in COVERED_LATER and (g := data.qrels.get(q.id)) and 3 in g.values()
+        if int(q.id[1:]) <= LAST_QUERY
+        and q.id not in COVERED_LATER
+        and (g := data.qrels.get(q.id))
+        and 3 in g.values()
     ]
     rng.shuffle(pool)
     taken: set[str] = set()
