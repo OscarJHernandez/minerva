@@ -6201,7 +6201,11 @@ TOOLS["hypothesis_test"] = Tool(
     "Derive a classical hypothesis test from supplied data. Read test.<test> with get_entry "
     "for its first-principles derivation, assumptions, null law and scope. For a finite example "
     "provide the samples or counts and confirm the stated premises only on the user's word. "
-    "Report the reference law and tail convention. A p-value is conditional on the null.",
+    "Report the reference law and tail convention. A p-value is conditional on the null. "
+    "Other actions: multiple_testing (Holm or Benjamini-Hochberg on the user's p-values and alpha), "
+    "power and sample_size (z or t, one or two samples, from the user's effect size, alpha and n or target "
+    "power), confidence_interval (mean_z, mean_t, wilson, clopper_pearson at the user's level). "
+    "Alpha, level, effect size, power and sample size are the user's: ask, never choose them.",
     HypothesisInput,
     run_hypothesis_test,
 )

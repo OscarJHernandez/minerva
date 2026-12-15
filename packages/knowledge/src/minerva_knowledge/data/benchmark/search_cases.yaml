@@ -97,3 +97,6 @@
 
 - {id: wilks_constrained_likelihood_proof, query: "Wilks theorem likelihood ratio constrained maximum null tangent space", expect: test.likelihood_ratio, max_rank: 1}
 - {id: gauss_markov_blue_proof, query: "Gauss Markov theorem ordinary least squares best linear unbiased estimator covariance", expect: prob.gauss_markov_blue, max_rank: 1}
+- {id: holm_step_down, query: "Holm step-down procedure", expect: test.holm, max_rank: 1}
+- {id: benjamini_hochberg_fdr, query: "Benjamini Hochberg false discovery rate", expect: test.benjamini_hochberg, max_rank: 1}
+- {id: z_test_power_sample_size, query: "power and sample size of a z-test", expect: test.z_power, max_rank: 1}

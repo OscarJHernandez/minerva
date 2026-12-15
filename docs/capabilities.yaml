@@ -4051,6 +4051,27 @@ capabilities:
           trials: 10
           null_value: 0.5
           assumptions_confirmed: true
+      - id: sample-size-two-sample-t
+        title: Smallest group size for a stated power
+        op: hypothesis_test
+        request:
+          action: sample_size
+          family: t
+          design: two_sample
+          tails: two_sided
+          effect_size: "0.5"
+          alpha: "0.05"
+          target_power: "0.8"
+          assumptions_confirmed: true
+      - id: holm-adjusted-p-values
+        title: Holm adjustment of three supplied p-values
+        op: hypothesis_test
+        request:
+          action: multiple_testing
+          method: holm
+          p_values: ["0.011", "0.02", "0.9"]
+          alpha: "0.05"
+          assumptions_confirmed: true
       - id: ljung-box-weighted-correlations
         title: Combine two lagged correlations in an ordered series
         op: hypothesis_test

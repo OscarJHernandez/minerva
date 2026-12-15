@@ -589,4 +589,4 @@ _TESTS = {
 
 def run(q: HypothesisInput) -> Calculation:
     """Run the selected fit or correlation calculation."""
-    return _TESTS[q.test](q)
+    return _TESTS[q.test or ""](q)
