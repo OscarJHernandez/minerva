@@ -4855,7 +4855,7 @@ capabilities:
       - id: ml-la-svd
         title: SVD of a 2 by 2 matrix, checked by reconstruction
         op: linear_algebra
-        request: {"action": "svd", "matrix": [["3", "0"], ["4", "5"]]}
+        request: { "action": "svd", "matrix": [["3", "0"], ["4", "5"]] }
 
   - id: ml-optimisation
     title: Convexity, Lagrange multipliers, KKT, duality and descent methods
@@ -4869,7 +4869,14 @@ capabilities:
       - id: ml-opt-kkt
         title: KKT point of a quadratic with one inequality
         op: optimisation
-        request: {"action": "kkt", "objective": "x**2 + y**2", "variables": ["x", "y"], "sense": "min", "inequalities": ["1 - x - y"]}
+        request:
+          {
+            "action": "kkt",
+            "objective": "x**2 + y**2",
+            "variables": ["x", "y"],
+            "sense": "min",
+            "inequalities": ["1 - x - y"],
+          }
 
   - id: ml-information
     title: Entropy, cross-entropy, KL and mutual information
@@ -4883,7 +4890,8 @@ capabilities:
       - id: ml-info-kl
         title: KL divergence in bits
         op: information_theory
-        request: {"action": "kl", "base": "2", "p": ["1/2", "1/4", "1/4"], "q": ["1/3", "1/3", "1/3"]}
+        request:
+          { "action": "kl", "base": "2", "p": ["1/2", "1/4", "1/4"], "q": ["1/3", "1/3", "1/3"] }
 
   - id: ml-bayes-computation
     title: EM, variational inference and MCMC steps
@@ -4897,7 +4905,15 @@ capabilities:
       - id: ml-bc-em
         title: One EM step for a two-component mixture
         op: bayesian_computation
-        request: {"action": "em_gmm1d", "data": ["0", "2"], "weights": ["1/2", "1/2"], "means": ["0", "2"], "variances": ["1", "1"], "steps": 1}
+        request:
+          {
+            "action": "em_gmm1d",
+            "data": ["0", "2"],
+            "weights": ["1/2", "1/2"],
+            "means": ["0", "2"],
+            "variances": ["1", "1"],
+            "steps": 1,
+          }
 
   - id: ml-time-series
     title: Autocorrelation, ARMA models, spectral density and the Kalman filter
@@ -4911,7 +4927,7 @@ capabilities:
       - id: ml-ts-arma
         title: ARMA(1,1) autocovariances
         op: time_series
-        request: {"action": "arma", "ar": ["1/2"], "ma": ["1/3"], "sigma2": "1", "nlags": 3}
+        request: { "action": "arma", "ar": ["1/2"], "ma": ["1/3"], "sigma2": "1", "nlags": 3 }
 
   - id: ml-causal
     title: Causal graphs, adjustment and treatment-effect estimators
@@ -4925,7 +4941,14 @@ capabilities:
       - id: ml-causal-backdoor
         title: Back-door check for one confounder
         op: causal_inference
-        request: {"action": "backdoor", "edges": [["Z", "X"], ["Z", "Y"], ["X", "Y"]], "x": ["X"], "y": ["Y"], "z": ["Z"]}
+        request:
+          {
+            "action": "backdoor",
+            "edges": [["Z", "X"], ["Z", "Y"], ["X", "Y"]],
+            "x": ["X"],
+            "y": ["Y"],
+            "z": ["Z"],
+          }
 
   - id: ml-ranking
     title: Ranking metrics, pairwise models, bandits and recommenders
@@ -4939,7 +4962,15 @@ capabilities:
       - id: ml-rank-bt
         title: Bradley-Terry strengths from a win matrix
         op: ranking
-        request: {"action": "bradley_terry", "wins": [[0, 3, 1], [1, 0, 2], [2, 1, 0]], "identifiability": "reference", "reference_item": 0, "strengths": [1, 1, 1], "steps": 5}
+        request:
+          {
+            "action": "bradley_terry",
+            "wins": [[0, 3, 1], [1, 0, 2], [2, 1, 0]],
+            "identifiability": "reference",
+            "reference_item": 0,
+            "strengths": [1, 1, 1],
+            "steps": 5,
+          }
 
   - id: ml-classifiers
     title: Classifiers, trees and neural networks
@@ -4953,15 +4984,47 @@ capabilities:
       - id: ml-svm-dual
         title: Hard-margin SVM on four points
         op: classifier
-        request: {"action": "svm_dual", "margin": "hard", "data": [["1", "1"], ["2", "2"], ["0", "0"], ["-1", "0"]], "labels": ["1", "1", "-1", "-1"]}
+        request:
+          {
+            "action": "svm_dual",
+            "margin": "hard",
+            "data": [["1", "1"], ["2", "2"], ["0", "0"], ["-1", "0"]],
+            "labels": ["1", "1", "-1", "-1"],
+          }
       - id: ml-xgboost-gain
         title: XGBoost leaf weights and split gain
         op: tree_ensemble
-        request: {"action": "gradient_boosting", "loss": "squared", "targets": ["3", "5", "8", "10"], "scores": ["4", "4", "4", "4"], "leaves": ["0", "0", "1", "1"], "reg_lambda": "1", "gamma_penalty": "1/2", "split_pair": ["0", "1"]}
+        request:
+          {
+            "action": "gradient_boosting",
+            "loss": "squared",
+            "targets": ["3", "5", "8", "10"],
+            "scores": ["4", "4", "4", "4"],
+            "leaves": ["0", "0", "1", "1"],
+            "reg_lambda": "1",
+            "gamma_penalty": "1/2",
+            "split_pair": ["0", "1"],
+          }
       - id: ml-backprop
         title: Backpropagation through a two-layer network
         op: neural_network
-        request: {"action": "forward_backward", "layers": [{"weights": [["1", "-1"], ["2", "1"]], "biases": ["0", "1/2"], "activation": "relu"}, {"weights": [["1", "2"]], "biases": ["-1"], "activation": "identity"}], "x": ["1", "2"], "y": ["1"], "loss": "mse", "mse_scale": "half_sum"}
+        request:
+          {
+            "action": "forward_backward",
+            "layers":
+              [
+                {
+                  "weights": [["1", "-1"], ["2", "1"]],
+                  "biases": ["0", "1/2"],
+                  "activation": "relu",
+                },
+                { "weights": [["1", "2"]], "biases": ["-1"], "activation": "identity" },
+              ],
+            "x": ["1", "2"],
+            "y": ["1"],
+            "loss": "mse",
+            "mse_scale": "half_sum",
+          }
 
   - id: ml-transformers
     title: Transformer attention, counts, training losses and ablation
@@ -4975,7 +5038,15 @@ capabilities:
       - id: ml-attention
         title: Causal attention on two tokens
         op: transformer
-        request: {"action": "attention", "q": [["1", "0"], ["0", "1"]], "k": [["1", "0"], ["0", "1"]], "v": [["1", "2"], ["3", "4"]], "scale_rule": "none", "causal": true}
+        request:
+          {
+            "action": "attention",
+            "q": [["1", "0"], ["0", "1"]],
+            "k": [["1", "0"], ["0", "1"]],
+            "v": [["1", "2"], ["3", "4"]],
+            "scale_rule": "none",
+            "causal": true,
+          }
 
   - id: cadabra
     title: Cadabra integration
