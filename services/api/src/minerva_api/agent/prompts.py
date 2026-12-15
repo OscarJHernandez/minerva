@@ -637,6 +637,20 @@ Galois groups. The Galois group of a polynomial over Q (degree at most 5), wheth
    and cite the entry. Word the result as numerical evidence, never proved.\
 """,
     ),
+    "groups": (
+        """\
+Finite groups. A question about a named finite group (S_4, A_5, D_4, C_6, Q8, V4, a product), its subgroups,
+   normal subgroups, quotients, centre, orbits, Burnside counts, Sylow subgroups or "which groups have order n":
+   call `group_theory` and explain its card; never list subgroups, decide normality, name a quotient, count
+   orbits or say how many groups there are from memory. D_n is the symmetry group of the n-gon (order 2n) unless
+   the user says otherwise; the card states the convention. A subgroup, a map or a colouring count is the user's:
+   never invent one. Read every product from the card (a b means first a, then b); never compose permutations
+   yourself. A not-isomorphic verdict comes with the invariant that differs: quote it. The `order` action says,
+   for each step, whether it was derived (a theorem applied, named) or looked up (the count of groups, OEIS
+   A000001): say which. Word results as "checked by exhaustive computation", never as proved in general; for
+   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.\
+""",
+    ),
     "limit": (
         """\
 Limits ("the limit of ... as x tends to ...", an asymptotic claim as s -> 0 or n -> infinity, the limit of a
@@ -790,6 +804,7 @@ GROUP_ROUTER: dict[str, str] = {
     "limit": "the limit of an expression or of a Riemann sum (as x tends to a point or infinity): `limit`.",
     "transforms": "Abel, fractional (Riemann-Liouville, Caputo), Laplace and convolution integrals: `integral_transform`.",
     "curves": "descent time, arc length or isochrony of a user's curve for a mass released from rest: `curve_motion`.",
+    "groups": "finite groups of order <= 720: subgroups, quotients, homomorphisms, orbits and Burnside counts, Sylow subgroups, groups of order n: `group_theory`.",
     "algebraic": "minimal polynomial of an algebraic number: `minimal_polynomial`; Galois group of a polynomial (degree <= 5), solvability by radicals, permutations of its roots: `galois_group`.",
     "exploration": "a classic problem the user names (tautochrone, brachistochrone, catenary, minimal surface, Bertrand, Hamilton-Jacobi, optimal control...): `classic_problem`.",
 }
@@ -858,6 +873,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial", "galois_group"),
+    "groups": ("group_theory",),
     "complex": ("complex_plane",),
     "plot": ("plot",),
     "relativity": ("spacetime_kinematics",),
@@ -896,6 +912,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
+    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 

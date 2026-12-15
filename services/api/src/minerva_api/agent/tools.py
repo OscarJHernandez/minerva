@@ -5783,6 +5783,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "group_theory": "finite groups of order at most 720 given by name or permutation generators: the engine reads a closed list of notations and refuses any other symbol, so a declared matrix or vector name is refused, never treated as a group",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
     "complex_plane": "every symbol other than the variable must have a number (the engine refuses others as `not_numeric`) and `run_complex_plane` refuses a declared matrix or vector by name, so a matrix is never sampled as a number",
@@ -6289,6 +6290,23 @@ TOOLS["galois_group"] = Tool(
     "a Galois group, a solvability verdict or a composition series without it.",
     GaloisArgs,
     run_galois_group,
+)
+
+
+from .group_tools import GroupArgs, run_group_theory  # noqa: E402
+
+TOOLS["group_theory"] = Tool(
+    "group_theory",
+    "Finite groups of order at most 720 (S_n for n <= 6, A_n, D_n, C_n, Q8, V4, direct products, or permutation "
+    "generators), every claim checked by exhaustive computation and a second route. Actions: describe (orders, "
+    "classes, centre, subgroups, normal subgroups, quotients, composition series), subgroup (cosets, normality "
+    "with a witness, quotient), cayley_table, cayley_graph, homomorphism (isomorphic or not, or the user's map "
+    "checked with kernel, image and the first isomorphism theorem), action (orbits, stabilisers, Burnside "
+    "counts for necklaces and the cube), sylow, and order (the groups of a given order n <= 60, derived or "
+    "looked up and labelled so). Never compose permutations, count subgroups, decide normality or identify a "
+    "quotient without it. It is checked by exhaustive computation, never a proof for all groups.",
+    GroupArgs,
+    run_group_theory,
 )
 
 

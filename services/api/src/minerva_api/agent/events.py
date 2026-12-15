@@ -54,6 +54,7 @@ class Card(BaseModel):
         "numeric",
         "algebraic",
         "galois",
+        "group",
         "limit",
         "problem",
         "integral_transform",

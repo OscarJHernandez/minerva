@@ -1122,6 +1122,10 @@ LIST_NOT_YET_NUMBERED: frozenset[str] = frozenset()
 # Card types that are deliberately not numbered, each with the reason a test pins. Not a gap: a number would
 # present something that is not a displayed equation, or a numerical approximation, as a result to refer to.
 EXCLUDED_WITH_REASON: dict[str, str] = {
+    "group": (
+        "a finite group, its tables and its counts, each checked by exhaustive computation: nothing on the card is a "
+        "displayed equation, so nothing is numbered and there is no `@rN`"
+    ),
     "galois": (
         "a group, its elements and its evidence (roots as decimals, resolvent tests): no formula on it is a verified "
         "result; the polynomial and the invariant relation are the user's input and a test's evidence, so nothing is "
