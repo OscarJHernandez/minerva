@@ -21,10 +21,11 @@ import numpy as np
 import sympy as sp
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
-from ..errors import LimitError, MinervaMathError
+from ..errors import LimitError, MinervaMathError, ParseError
 from ..field_report import FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
+from ..notation.refusals import BARE_E_MESSAGE, message_diagnostic, without_format_hint
 
 MAX_STATES = 12
 MAX_STEPS = 10**6
@@ -74,7 +75,8 @@ class _Refuse(Exception):
 
 
 def _refuse(status: Status, message: str) -> FieldToolReport:
-    return FieldToolReport(status=status, message=message)
+    diagnostic = message_diagnostic(message) if status is Status.PARSE_ERROR else None
+    return FieldToolReport(status=status, message=message, diagnostic=diagnostic)
 
 
 # ---------------------------------------------------------------- reading the input
@@ -147,7 +149,7 @@ class _Chain:
         if not self.symbols:
             raise _Refuse(
                 Status.PARSE_ERROR,
-                f"Entry ({self.names[i]}, {self.names[j]}) is not an integer, decimal or fraction, "
+                f"Entry ({self.names[i]}, {self.names[j]}) = {text!r} is not an integer, decimal or fraction, "
                 "and no parameters were declared.",
             )
         from ..ops import parse_expression
@@ -160,9 +162,10 @@ class _Chain:
                 limits,
             )
         except (MinervaMathError, ValueError) as exc:
+            shown = without_format_hint(exc) if isinstance(exc, ParseError) else exc
             raise _Refuse(
                 Status.PARSE_ERROR,
-                f"Entry ({self.names[i]}, {self.names[j]}) could not be read: {exc}",
+                f"Entry ({self.names[i]}, {self.names[j]}) could not be read: {shown}",
             ) from exc
         extra = {s.name for s in expr.free_symbols} - set(self.symbols)
         if extra:
@@ -170,7 +173,8 @@ class _Chain:
                 Status.PARSE_ERROR,
                 f"Entry ({self.names[i]}, {self.names[j]}) uses undeclared symbols: "
                 + ", ".join(sorted(extra))
-                + ". Declare each parameter with an open interval.",
+                + ". Declare each parameter with an open interval."
+                + (f" {BARE_E_MESSAGE}." if "e" in extra else ""),
             )
         expr = expr.xreplace({s: self.symbols[s.name] for s in expr.free_symbols})
         if expr.has(sp.I) or not expr.is_rational_function(*self.symbols.values()):

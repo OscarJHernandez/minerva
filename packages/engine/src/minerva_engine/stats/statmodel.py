@@ -17,6 +17,7 @@ from ..distributions.models import Condition
 from ..errors import LimitError, MinervaMathError, ParseError, RangeNotProvable, UnsupportedInput
 from ..latexprint import to_latex, to_text
 from ..models import ExpressionInput, Limits, Status
+from ..notation.refusals import exception_diagnostic, message_diagnostic
 from ..ops import parse_expression
 from . import asymptotics, fisher, generating, mle, posterior
 from . import moments as mom
@@ -45,14 +46,42 @@ MULTIVARIATE_NAMES = frozenset(
 )
 
 
+# Refusals of a value the call can respell (a family, a parameter, a sample size): typed, so two different mistakes
+# are two different failures for the agent's failure budget.
+_INPUT_REASONS = frozenset(
+    {
+        "unsupported_family",
+        "parameter_missing",
+        "parameter_invalid",
+        "sample_size_invalid",
+        "sample_size_conflict",
+        "no_observations",
+        "observation_outside_support",
+    }
+)
+
+
 def _fail(
-    data: StatModelInput, status: Status, reason: StatReason | None, message: str, started: float
+    data: StatModelInput,
+    status: Status,
+    reason: StatReason | None,
+    message: str,
+    started: float,
+    cause: Exception | None = None,
 ) -> StatModelResult:
+    typed = status is Status.PARSE_ERROR or reason in _INPUT_REASONS
     return StatModelResult(
         status=status,
         action=data.action,
         reason=reason,
         message=message,
+        diagnostic=(
+            exception_diagnostic(cause)
+            if typed and isinstance(cause, ParseError) and cause.code is not None
+            else message_diagnostic(message, reason=reason)
+            if typed
+            else None
+        ),
         duration_ms=(time.monotonic() - started) * 1000,
     )
 
@@ -175,7 +204,7 @@ def stat_model(data: StatModelInput, limits: Limits) -> StatModelResult:
     except UnsupportedInput as exc:
         return _fail(data, Status.UNSUPPORTED, "unsupported_form", str(exc), started)
     except ParseError as exc:
-        return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started)
+        return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started, exc)
     except MinervaMathError as exc:
         return _fail(data, Status.PARSE_ERROR, "parse_error", str(exc), started)
     _premise_unestablished_constraints(result, reading)

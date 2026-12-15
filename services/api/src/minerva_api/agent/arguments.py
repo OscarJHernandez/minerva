@@ -42,7 +42,8 @@ import math
 import re
 import types
 from collections.abc import Mapping
-from typing import Any, Union, get_args, get_origin
+from decimal import Decimal
+from typing import Annotated, Any, Union, get_args, get_origin
 
 from minerva_engine.notation.models import Normalization, NormalizationKind
 from minerva_engine.pi_groups import plain_quantity_name
@@ -419,13 +420,40 @@ def _kind_wrapper(
         )
 
 
+def _plain_number(value: float) -> str:
+    """A number written as text without an exponent (`1e-05` is `0.00001`): the digits the model sent, no more."""
+    if isinstance(value, int):
+        return str(value)
+    return format(Decimal(repr(value)), "f")
+
+
+def _bare(annotation: Any) -> Any:
+    """`Annotated[X, ...]` -> `X` and `X | None` -> `X`, recursively."""
+    while True:
+        if get_origin(annotation) is Annotated:
+            annotation = get_args(annotation)[0]
+            continue
+        inner = _unwrap(annotation)
+        if inner is annotation:
+            return annotation
+        annotation = inner
+
+
 def _stringify(annotation: Any, value: Any) -> tuple[Any, bool]:
     """`value` with every number put where the schema wants text (a list of text, a model's text field),
-    and whether anything changed. Numbers stay numbers wherever the schema takes a number."""
-    annotation = _unwrap(annotation)
+    and whether anything changed. Numbers stay numbers wherever the schema takes a number (and an integer where
+    the schema takes an integer or text, as the Markov matrix does)."""
+    annotation = _bare(annotation)
+    if get_origin(annotation) in (Union, types.UnionType):
+        options = [_bare(a) for a in get_args(annotation) if a is not type(None)]
+        if str in options and isinstance(value, float) and not isinstance(value, bool):
+            return _plain_number(value), True
+        if str in options and isinstance(value, int) and not isinstance(value, bool):
+            return (value, False) if int in options else (str(value), True)
+        return value, False
     if annotation is str:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return str(value), True
+            return _plain_number(value), True
         return value, False
     if get_origin(annotation) is list and isinstance(value, list):
         (inner,) = get_args(annotation)

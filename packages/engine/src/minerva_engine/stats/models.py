@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from ..distributions.models import Condition
 from ..indexed.models import SumStep
 from ..models import ExpressionInput, Status
+from ..notation.models import InputDiagnostic
 
 ExpectationAction = Literal["expand", "to_moments", "check"]
 ExpectationReason = Literal[
@@ -234,4 +235,5 @@ class StatModelResult(BaseModel):
     conditions: list[Condition] = Field(default_factory=list)
     evidence: Literal["identity", "conditional"] | None = None
     message: str = ""
+    diagnostic: InputDiagnostic | None = None
     duration_ms: float = 0.0

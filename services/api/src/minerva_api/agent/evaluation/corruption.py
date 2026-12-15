@@ -39,7 +39,14 @@ from minerva_engine.notation.names import spell_as_command
 from minerva_engine.notation.transport import DAMAGE, control_escapes
 
 from ..arguments import repair_arguments
-from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, map_names, prepare_arguments
+from ..mathinput import (
+    CLEANED_FIELDS_OF,
+    MATH_FIELDS,
+    MATH_LIST_FIELDS,
+    _syntax,
+    map_names,
+    prepare_arguments,
+)
 from ..tools import ToolContext, ToolOutput, execute
 from .cases import load_suite
 
@@ -94,12 +101,14 @@ _VELOCITY = re.compile(r"\b([A-Za-z][A-Za-z0-9]*)_dot\b")
 _LATEX_DOT = re.compile(r"\\dot\{([A-Za-z]+)\}")
 
 
-def _map_fields(arguments: Arguments, change: Callable[[str, str], str | None]) -> Arguments | None:
+def _map_fields(
+    arguments: Arguments, change: Callable[[str, str], str | None], tool: str = ""
+) -> Arguments | None:
     """A copy of `arguments` with `change(field, text)` applied to each mathematical string; None if no field
     changed (the corruption does not apply to this call)."""
     out = copy.deepcopy(arguments)
     changed = False
-    for key in MATH_FIELDS:
+    for key in (*MATH_FIELDS, *CLEANED_FIELDS_OF.get(tool, ())):
         if isinstance(out.get(key), str):
             new = change(key, out[key])
             if new is not None and new != out[key]:
@@ -115,7 +124,7 @@ def _map_fields(arguments: Arguments, change: Callable[[str, str], str | None]) 
 def _damage(name: str) -> Operator:
     def apply(tool: str, arguments: Arguments) -> Arguments | None:
         function = DAMAGE[name]
-        return _map_fields(arguments, lambda _key, text: function(text))
+        return _map_fields(arguments, lambda _key, text: function(text), tool)
 
     return apply
 

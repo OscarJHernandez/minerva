@@ -23,9 +23,12 @@ from functools import cache
 
 import sympy as sp
 
+from ..errors import ParseError
 from ..field_report import FieldToolCheck, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Status
+from ..notation.models import InputDiagnostic
+from ..notation.refusals import BARE_E_MESSAGE, refusal_diagnostic
 
 HBAR = sp.Symbol("hbar", positive=True)
 I = sp.I  # noqa: E741
@@ -44,15 +47,41 @@ ANGULAR_LETTERS = ("J", "S", "L")
 class Refusal(Exception):
     """A typed refusal: a status, a short closed reason and a message that is safe to show."""
 
-    def __init__(self, status: Status, reason: str, message: str) -> None:
+    def __init__(
+        self,
+        status: Status,
+        reason: str,
+        message: str,
+        diagnostic: InputDiagnostic | None = None,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.reason = reason
         self.message = message
+        self.diagnostic = diagnostic
 
 
-def refuse(reason: str, message: str, status: Status = Status.UNSUPPORTED) -> Refusal:
-    return Refusal(status, reason, f"{message} (reason: {reason})")
+# Refusals that are not `parse_error` but say what to respell (a name that is neither an operator nor declared).
+_TYPED_REASONS = frozenset({"unknown_operator"})
+
+
+def refuse(
+    reason: str,
+    message: str,
+    status: Status = Status.UNSUPPORTED,
+    *,
+    field: str = "",
+    parse_error: ParseError | None = None,
+) -> Refusal:
+    """A typed refusal. A refused input (`parse_error`) carries a diagnostic: the parser's own code when it gave
+    one, else a code of the reason with the names the message puts in backticks."""
+    full = f"{message} (reason: {reason})"
+    diagnostic = (
+        refusal_diagnostic(reason, message, field=field, parse_error=parse_error)
+        if status is Status.PARSE_ERROR or reason in _TYPED_REASONS
+        else None
+    )
+    return Refusal(status, reason, full, diagnostic)
 
 
 # ---------------------------------------------------------------------------------------------- scalars
@@ -387,6 +416,8 @@ class _Reader:
             return self._angular(base, sub, dag)
         if base == "sigma":
             return self._pauli(sub, dag)
+        if base == "e" and sub is None and dag is None:
+            raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR)
         raise refuse(
             "unknown_operator",
             f"`{token}` is not a supported operator or a declared scalar; list scalar names in `scalars`",

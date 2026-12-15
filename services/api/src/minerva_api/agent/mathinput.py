@@ -35,6 +35,23 @@ from minerva_engine.notation.transport import (
 # Every argument that carries mathematics as one string, in every tool (the single list: references
 # `@rN`/`@eN`, the scalar-tool guard, hints, dropped-assumption notes and transport cleaning all read it).
 MATH_FIELDS = ("latex", "expression", "equation", "lagrangian", "hamiltonian", "integrand")
+# Formula arguments of the physics and probability tools that are cleaned like the fields above but are NOT in the
+# list above: the list above is read by reference resolution (`@rN`), the scalar-tool guard and the evidence rules,
+# which these tools do not take part in (`wkb`'s `potential`, the densities of `random_variable_transform`).
+CLEANED_FIELDS_OF: dict[str, tuple[str, ...]] = {
+    "wkb": ("potential",),
+    "quantum_perturbation": ("potential",),
+    "random_variable_transform": ("density", "second_density"),
+}
+CLEANED_FIELDS = tuple(dict.fromkeys(f for fields in CLEANED_FIELDS_OF.values() for f in fields))
+# Lists of such strings, cleaned only for the tool that has them (`transform` and `inverse` name other things
+# elsewhere).
+CLEANED_LIST_FIELDS: dict[str, tuple[str, ...]] = {
+    "random_variable_transform": ("transform", "inverse"),
+}
+# Bare-name arguments of single tools that hold a name or a number: `\\hbar` is the word hbar and `\\omega` the
+# name omega (the closed reading of `names.read_command_name`); a number or an expression is left alone.
+CLEANED_NAME_FIELDS: dict[str, tuple[str, ...]] = {"wkb": ("hbar", "mass", "energy")}
 # Arguments that are lists of such strings.
 MATH_LIST_FIELDS = ("equations", "roots")
 # Lists of strings that are formulas only in the differential-equation tools (`conditions` of another tool is a
@@ -84,9 +101,16 @@ FORMAT_DESCRIPTION = (
 
 # Tools that read `format: auto` by default, and tools whose expression field is text syntax by nature.
 AUTO_TOOLS = frozenset(
-    {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities"}
+    {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities", "wkb"}
 )
-TEXT_TOOLS = frozenset({"tensor_canonicalize", "field_quantization"})
+TEXT_TOOLS = frozenset(
+    {
+        "tensor_canonicalize",
+        "field_quantization",
+        "random_variable_transform",
+        "quantum_perturbation",
+    }
+)
 _ASSIGNED = {"lagrangian": "L", "hamiltonian": "H"}
 
 
@@ -170,7 +194,7 @@ def prepare_arguments(
     """
     out = dict(arguments)
     notes: list[Normalization] = []
-    for key in MATH_FIELDS:
+    for key in (*MATH_FIELDS, *CLEANED_FIELDS_OF.get(tool, ())):
         value = arguments.get(key)
         if isinstance(value, str):
             out[key], found = _prepare_text(tool, arguments, key, value)
@@ -178,6 +202,7 @@ def prepare_arguments(
     list_fields = (
         (*MATH_LIST_FIELDS, *ODE_MATH_LIST_FIELDS) if tool.startswith("ode_") else MATH_LIST_FIELDS
     )
+    list_fields = (*list_fields, *CLEANED_LIST_FIELDS.get(tool, ()))
     for key in list_fields:
         values = arguments.get(key)
         if isinstance(values, list) and all(isinstance(v, str) for v in values):
@@ -189,6 +214,14 @@ def prepare_arguments(
             out[key] = cleaned
     out, name_notes = _clean_names(out)
     notes.extend(name_notes)
+    for key in CLEANED_NAME_FIELDS.get(tool, ()):
+        value = out.get(key)
+        if isinstance(value, str):
+            restored, _ = restore_control_escapes(value)
+            name = read_command_name(restored)
+            if name is not None and name != value:
+                out[key] = name
+                notes.append(_name_note(value, name))
     return (out if notes else arguments), tuple(dict.fromkeys(notes))
 
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import itertools
+import keyword
 import re
 from collections.abc import Iterable
 from typing import Any
@@ -42,6 +43,16 @@ from .notation.models import InputCode, Normalization
 from .notation.transport import read_braced_exponents
 
 _MAX_AST_DEPTH = 100
+
+# Python reserved words that are ordinary names in mathematics (`lambda` above all). ast would refuse them as
+# syntax, so they are renamed before parsing and read back as plain symbols; operators and constants stay syntax.
+_KEYWORD_SYNTAX = frozenset({"and", "or", "not", "if", "else", "True", "False", "None", "in", "is"})
+_KEYWORD = re.compile(
+    r"(?<![A-Za-z0-9_.\\])("
+    + "|".join(sorted(set(keyword.kwlist) - _KEYWORD_SYNTAX, key=len, reverse=True))
+    + r")(?![A-Za-z0-9_(])"
+)
+_KEYWORD_SUFFIX = "_kw__"
 
 
 def parse_text(
@@ -80,7 +91,10 @@ def parse_text(
     builder.latex_plain_constants = False  # in text syntax E and I are the constants
     if denominators is not None:
         builder.denominators = denominators
-    source = read_braced_exponents(text.strip())[0].replace("^", "**")
+    source = _KEYWORD.sub(
+        lambda m: m.group(1) + _KEYWORD_SUFFIX,
+        read_braced_exponents(text.strip())[0].replace("^", "**"),
+    )
     try:
         tree = ast.parse(source, mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
@@ -235,9 +249,10 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
         return b.decimal(written if written else repr(value))
 
     if isinstance(node, ast.Name):
-        if node.id in CONSTANTS:
-            return CONSTANTS[node.id]
-        return b.symbol(node.id)
+        name = node.id.removesuffix(_KEYWORD_SUFFIX)
+        if name in CONSTANTS:
+            return CONSTANTS[name]
+        return b.symbol(name)
 
     if isinstance(node, ast.UnaryOp):
         operand = _convert(node.operand, b, d)
