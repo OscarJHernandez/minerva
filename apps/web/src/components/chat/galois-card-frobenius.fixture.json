@@ -1,0 +1,313 @@
+{
+  "status": "ok",
+  "variable": "x",
+  "polynomial_latex": "x^{3} - 3 x + 1",
+  "degree": 3,
+  "irreducible": true,
+  "factors": [],
+  "scaled_latex": null,
+  "scale": 1,
+  "discriminant": "81",
+  "discriminant_square": true,
+  "discriminant_root_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{2} - r_{3})",
+  "cubic_resolvent_latex": null,
+  "cubic_resolvent_factors_latex": null,
+  "roots": [
+    {
+      "label": "r_1",
+      "value": "-1.87938524157181676810821855465",
+      "real": true
+    },
+    {
+      "label": "r_2",
+      "value": "0.347296355333860697703433253539",
+      "real": true
+    },
+    {
+      "label": "r_3",
+      "value": "1.53208888623795607040478530111",
+      "real": true
+    }
+  ],
+  "group_name": "A3",
+  "group_name_latex": "A_3",
+  "order": 3,
+  "abelian": true,
+  "cyclic": true,
+  "solvable": true,
+  "transitive": true,
+  "splitting_field_degree": 3,
+  "generators": [
+    {
+      "cycles": "(1 2 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{3})",
+      "mapping": [2, 3, 1],
+      "order": 3,
+      "even": true
+    }
+  ],
+  "elements": [
+    {
+      "cycles": "e",
+      "cycles_latex": "e",
+      "mapping": [1, 2, 3],
+      "order": 1,
+      "even": true
+    },
+    {
+      "cycles": "(1 2 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{3})",
+      "mapping": [2, 3, 1],
+      "order": 3,
+      "even": true
+    },
+    {
+      "cycles": "(1 3 2)",
+      "cycles_latex": "(r_{1}\\,r_{3}\\,r_{2})",
+      "mapping": [3, 1, 2],
+      "order": 3,
+      "even": true
+    }
+  ],
+  "stabilizer_of_r1": {
+    "name": "1",
+    "name_latex": "1",
+    "order": 1,
+    "generators": [],
+    "elements": ["e"],
+    "inside_alternating": true
+  },
+  "stabilizers": [
+    {
+      "root": "r_1",
+      "subgroup": {
+        "name": "1",
+        "name_latex": "1",
+        "order": 1,
+        "generators": [],
+        "elements": ["e"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_2",
+      "subgroup": {
+        "name": "1",
+        "name_latex": "1",
+        "order": 1,
+        "generators": [],
+        "elements": ["e"],
+        "inside_alternating": true
+      }
+    },
+    {
+      "root": "r_3",
+      "subgroup": {
+        "name": "1",
+        "name_latex": "1",
+        "order": 1,
+        "generators": [],
+        "elements": ["e"],
+        "inside_alternating": true
+      }
+    }
+  ],
+  "cycle_types": [
+    {
+      "shape": "identity",
+      "count": 1,
+      "order": 1,
+      "even": true,
+      "examples": ["e"]
+    },
+    {
+      "shape": "3-cycle",
+      "count": 2,
+      "order": 3,
+      "even": true,
+      "examples": ["(1 2 3)", "(1 3 2)"]
+    }
+  ],
+  "even_elements": 3,
+  "odd_elements": 0,
+  "complex_conjugation": null,
+  "composition_series": [
+    {
+      "name": "A3",
+      "name_latex": "A_3",
+      "order": 3,
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "composition_factors": ["C_3"],
+  "derived_series": [
+    {
+      "name": "A3",
+      "name_latex": "A_3",
+      "order": 3,
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "containments": [
+    {
+      "subgroup": {
+        "name": "S3",
+        "name_latex": "S_3",
+        "order": 6,
+        "generators": ["(1 2 3)", "(1 2)"],
+        "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} + r_{2} + r_{3}",
+      "invariant_terms": 3,
+      "resolvent_degree": 1,
+      "resolvent_latex": null,
+      "value": "0.0",
+      "exact_value_latex": "0",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "A3",
+        "name_latex": "A_3",
+        "order": 3,
+        "generators": ["(1 2 3)"],
+        "elements": ["e", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2}",
+      "invariant_terms": 3,
+      "resolvent_degree": 2,
+      "resolvent_latex": "y^{2} - 3 y - 18",
+      "value": "6.0",
+      "exact_value_latex": "6",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    }
+  ],
+  "witness": {
+    "subgroup": {
+      "name": "A3",
+      "name_latex": "A_3",
+      "order": 3,
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
+    },
+    "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2}",
+    "invariant_terms": 3,
+    "resolvent_degree": 2,
+    "resolvent_latex": "y^{2} - 3 y - 18",
+    "value": "6.0",
+    "exact_value_latex": "6",
+    "tschirnhaus": null,
+    "tested_value": null,
+    "contains_group": true
+  },
+  "permutation_check": null,
+  "view": "frobenius",
+  "correspondence": null,
+  "frobenius": {
+    "status": "ok",
+    "primes_used": 300,
+    "last_prime": 1993,
+    "shapes": [
+      {
+        "shape": "3-cycle",
+        "count": 205,
+        "observed_fraction": 0.6833,
+        "group_fraction": 0.6667,
+        "in_group": true
+      },
+      {
+        "shape": "identity",
+        "count": 95,
+        "observed_fraction": 0.3167,
+        "group_fraction": 0.3333,
+        "in_group": true
+      }
+    ],
+    "first_primes": [
+      {
+        "prime": 2,
+        "degrees": [3],
+        "shape": "3-cycle",
+        "factorization": "(x^3 + x + 1)"
+      },
+      {
+        "prime": 5,
+        "degrees": [3],
+        "shape": "3-cycle",
+        "factorization": "(x^3 + 2*x + 1)"
+      },
+      {
+        "prime": 7,
+        "degrees": [3],
+        "shape": "3-cycle",
+        "factorization": "(x^3 - 3*x + 1)"
+      },
+      {
+        "prime": 11,
+        "degrees": [3],
+        "shape": "3-cycle",
+        "factorization": "(x^3 - 3*x + 1)"
+      },
+      {
+        "prime": 13,
+        "degrees": [3],
+        "shape": "3-cycle",
+        "factorization": "(x^3 - 3*x + 1)"
+      },
+      {
+        "prime": 17,
+        "degrees": [1, 1, 1],
+        "shape": "identity",
+        "factorization": "(x + 3) * (x + 4) * (x - 7)"
+      }
+    ],
+    "ramified": [3],
+    "max_deviation": 0.0167,
+    "shapes_outside_group": [],
+    "message": "Every pattern over 300 primes is the cycle shape of an element of the group. The proportions are compared with the group's; that agreement is statistical (Chebotarev), a measurement and not a proof."
+  },
+  "radicals": null,
+  "check": {
+    "precisions": [60, 120],
+    "max_rounding_error": "6.2e-120",
+    "roots_agree": true,
+    "resolvents_agree": true,
+    "group_is_tested_subgroup": true,
+    "discriminant_criterion": true,
+    "second_algorithm": "agrees",
+    "second_algorithm_name": "A_3",
+    "symbolic_zero": null,
+    "passed": true
+  },
+  "notes": [],
+  "features": ["galois", "galois:degree:3", "galois:group:A3"],
+  "message": "The Galois group is A3 (order 3), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Every pattern over 300 primes is the cycle shape of an element of the group. The proportions are compared with the group's; that agreement is statistical (Chebotarev), a measurement and not a proof.",
+  "duration_ms": 0
+}

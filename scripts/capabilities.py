@@ -2749,7 +2749,9 @@ def run_plot(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[st
 
 def run_galois(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
-    r = engine.galois(spec["input"], spec.get("variable"), spec.get("permutation"))
+    r = engine.galois(
+        spec["input"], spec.get("variable"), spec.get("permutation"), spec.get("view", "group")
+    )
     inputs = [{"label": "Polynomial", "source": spec["input"], "syntax": "latex"}]
     if spec.get("permutation"):
         inputs.append({"label": "Permutation", "source": spec["permutation"], "syntax": "text"})
@@ -2776,6 +2778,30 @@ def run_galois(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
                 f"roots and resolvents at {r.check.precisions} digits; discriminant criterion "
                 f"{r.check.discriminant_criterion}; second algorithm {r.check.second_algorithm.replace('_', ' ')}"
             )
+    if r.correspondence is not None:
+        for row in r.correspondence.rows:
+            if row.minimal_polynomial_latex:
+                outputs.append(
+                    {
+                        "label": f"Fixed field of {row.subgroup.name} (index {row.index}), minimal polynomial",
+                        "latex": row.minimal_polynomial_latex,
+                    }
+                )
+        notes.append(f"{r.correspondence.total_subgroups} subgroups")
+    if r.frobenius is not None:
+        f = r.frobenius
+        notes.append(
+            f"{f.primes_used} primes up to {f.last_prime}; "
+            + "; ".join(
+                f"{s.shape}: observed {s.observed_fraction:.3f}, group {s.group_fraction:.3f}"
+                for s in f.shapes
+            )
+        )
+        checks.append(f"every factorisation pattern is a cycle shape of the group ({f.status})")
+    if r.radicals is not None:
+        for fm in r.radicals.formulas:
+            outputs.append({"label": f"Root {fm.label}", "latex": fm.latex})
+        checks.append("each formula equals its numbered root at 60 and 120 digits")
     notes.extend([r.message, *r.notes])
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 

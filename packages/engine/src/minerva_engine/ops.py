@@ -270,6 +270,7 @@ def op_galois(payload: dict[str, Any]) -> dict[str, Any]:
         payload.get("variable"),
         payload.get("permutation"),
         Limits(**payload["limits"]),
+        str(payload.get("view") or "group"),
     )
     return report.model_dump(mode="json")
 

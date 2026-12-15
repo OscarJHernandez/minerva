@@ -1,0 +1,456 @@
+{
+  "status": "ok",
+  "variable": "x",
+  "polynomial_latex": "x^{3} + 3 x + 1",
+  "degree": 3,
+  "irreducible": true,
+  "factors": [],
+  "scaled_latex": null,
+  "scale": 1,
+  "discriminant": "-135",
+  "discriminant_square": false,
+  "discriminant_root_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{2} - r_{3})",
+  "cubic_resolvent_latex": null,
+  "cubic_resolvent_factors_latex": null,
+  "roots": [
+    {
+      "label": "r_1",
+      "value": "-0.322185354626085592911470710704",
+      "real": true
+    },
+    {
+      "label": "r_2",
+      "value": "0.161092677313042796455735355352 + 1.75438095978372166095183060459 i",
+      "real": false
+    },
+    {
+      "label": "r_3",
+      "value": "0.161092677313042796455735355352 - 1.75438095978372166095183060459 i",
+      "real": false
+    }
+  ],
+  "group_name": "S3",
+  "group_name_latex": "S_3",
+  "order": 6,
+  "abelian": false,
+  "cyclic": false,
+  "solvable": true,
+  "transitive": true,
+  "splitting_field_degree": 6,
+  "generators": [
+    {
+      "cycles": "(1 2 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{3})",
+      "mapping": [2, 3, 1],
+      "order": 3,
+      "even": true
+    },
+    {
+      "cycles": "(1 2)",
+      "cycles_latex": "(r_{1}\\,r_{2})",
+      "mapping": [2, 1, 3],
+      "order": 2,
+      "even": false
+    }
+  ],
+  "elements": [
+    {
+      "cycles": "e",
+      "cycles_latex": "e",
+      "mapping": [1, 2, 3],
+      "order": 1,
+      "even": true
+    },
+    {
+      "cycles": "(1 2)",
+      "cycles_latex": "(r_{1}\\,r_{2})",
+      "mapping": [2, 1, 3],
+      "order": 2,
+      "even": false
+    },
+    {
+      "cycles": "(1 3)",
+      "cycles_latex": "(r_{1}\\,r_{3})",
+      "mapping": [3, 2, 1],
+      "order": 2,
+      "even": false
+    },
+    {
+      "cycles": "(2 3)",
+      "cycles_latex": "(r_{2}\\,r_{3})",
+      "mapping": [1, 3, 2],
+      "order": 2,
+      "even": false
+    },
+    {
+      "cycles": "(1 2 3)",
+      "cycles_latex": "(r_{1}\\,r_{2}\\,r_{3})",
+      "mapping": [2, 3, 1],
+      "order": 3,
+      "even": true
+    },
+    {
+      "cycles": "(1 3 2)",
+      "cycles_latex": "(r_{1}\\,r_{3}\\,r_{2})",
+      "mapping": [3, 1, 2],
+      "order": 3,
+      "even": true
+    }
+  ],
+  "stabilizer_of_r1": {
+    "name": "C2",
+    "name_latex": "C_2",
+    "order": 2,
+    "generators": ["(2 3)"],
+    "elements": ["e", "(2 3)"],
+    "inside_alternating": false
+  },
+  "stabilizers": [
+    {
+      "root": "r_1",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(2 3)"],
+        "elements": ["e", "(2 3)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_2",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 3)"],
+        "elements": ["e", "(1 3)"],
+        "inside_alternating": false
+      }
+    },
+    {
+      "root": "r_3",
+      "subgroup": {
+        "name": "C2",
+        "name_latex": "C_2",
+        "order": 2,
+        "generators": ["(1 2)"],
+        "elements": ["e", "(1 2)"],
+        "inside_alternating": false
+      }
+    }
+  ],
+  "cycle_types": [
+    {
+      "shape": "identity",
+      "count": 1,
+      "order": 1,
+      "even": true,
+      "examples": ["e"]
+    },
+    {
+      "shape": "2-cycle",
+      "count": 3,
+      "order": 2,
+      "even": false,
+      "examples": ["(1 2)", "(1 3)", "(2 3)"]
+    },
+    {
+      "shape": "3-cycle",
+      "count": 2,
+      "order": 3,
+      "even": true,
+      "examples": ["(1 2 3)", "(1 3 2)"]
+    }
+  ],
+  "even_elements": 3,
+  "odd_elements": 3,
+  "complex_conjugation": {
+    "cycles": "(2 3)",
+    "cycles_latex": "(r_{2}\\,r_{3})",
+    "mapping": [1, 3, 2],
+    "order": 2,
+    "even": false
+  },
+  "composition_series": [
+    {
+      "name": "S3",
+      "name_latex": "S_3",
+      "order": 6,
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
+    },
+    {
+      "name": "C3",
+      "name_latex": "C_3",
+      "order": 3,
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "composition_factors": ["C_2", "C_3"],
+  "derived_series": [
+    {
+      "name": "S3",
+      "name_latex": "S_3",
+      "order": 6,
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
+    },
+    {
+      "name": "C3",
+      "name_latex": "C_3",
+      "order": 3,
+      "generators": ["(1 2 3)"],
+      "elements": ["e", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": true
+    },
+    {
+      "name": "1",
+      "name_latex": "1",
+      "order": 1,
+      "generators": [],
+      "elements": ["e"],
+      "inside_alternating": true
+    }
+  ],
+  "containments": [
+    {
+      "subgroup": {
+        "name": "S3",
+        "name_latex": "S_3",
+        "order": 6,
+        "generators": ["(1 2 3)", "(1 2)"],
+        "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": false
+      },
+      "invariant_latex": "r_{1} + r_{2} + r_{3}",
+      "invariant_terms": 3,
+      "resolvent_degree": 1,
+      "resolvent_latex": null,
+      "value": "0.0",
+      "exact_value_latex": "0",
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": true
+    },
+    {
+      "subgroup": {
+        "name": "A3",
+        "name_latex": "A_3",
+        "order": 3,
+        "generators": ["(1 2 3)"],
+        "elements": ["e", "(1 2 3)", "(1 3 2)"],
+        "inside_alternating": true
+      },
+      "invariant_latex": "r_{1}^{2} r_{3} + r_{1} r_{2}^{2} + r_{2} r_{3}^{2}",
+      "invariant_terms": 3,
+      "resolvent_degree": 2,
+      "resolvent_latex": "y^{2} - 3 y + 36",
+      "value": "1.5 - 5.80947501931112532776889809967 i",
+      "exact_value_latex": null,
+      "tschirnhaus": null,
+      "tested_value": null,
+      "contains_group": false
+    }
+  ],
+  "witness": {
+    "subgroup": {
+      "name": "S3",
+      "name_latex": "S_3",
+      "order": 6,
+      "generators": ["(1 2 3)", "(1 2)"],
+      "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+      "inside_alternating": false
+    },
+    "invariant_latex": "r_{1} + r_{2} + r_{3}",
+    "invariant_terms": 3,
+    "resolvent_degree": 1,
+    "resolvent_latex": null,
+    "value": "0.0",
+    "exact_value_latex": "0",
+    "tschirnhaus": null,
+    "tested_value": null,
+    "contains_group": true
+  },
+  "permutation_check": null,
+  "view": "radicals",
+  "correspondence": null,
+  "frobenius": null,
+  "radicals": {
+    "status": "ok",
+    "solvable": true,
+    "tower": [
+      {
+        "factor": "C_2",
+        "prime": 2,
+        "group_before": {
+          "name": "S3",
+          "name_latex": "S_3",
+          "order": 6,
+          "generators": ["(1 2 3)", "(1 2)"],
+          "elements": ["e", "(1 2)", "(1 3)", "(2 3)", "(1 2 3)", "(1 3 2)"],
+          "inside_alternating": false
+        },
+        "group_after": {
+          "name": "C3",
+          "name_latex": "C_3",
+          "order": 3,
+          "generators": ["(1 2 3)"],
+          "elements": ["e", "(1 2 3)", "(1 3 2)"],
+          "inside_alternating": true
+        },
+        "field_degree_before": 1,
+        "field_degree_after": 2,
+        "field_polynomial_latex": "X^{2} + 135",
+        "primitive_latex": "(r_{1} - r_{2}) (r_{1} - r_{3}) (r_{2} - r_{3})",
+        "generator": "(2 3)",
+        "lagrange": [
+          {
+            "k": 1,
+            "value": "23.2379000772445013110755923987 i",
+            "power": "-540.0"
+          }
+        ],
+        "needs_root_of_unity": false
+      },
+      {
+        "factor": "C_3",
+        "prime": 3,
+        "group_before": {
+          "name": "C3",
+          "name_latex": "C_3",
+          "order": 3,
+          "generators": ["(1 2 3)"],
+          "elements": ["e", "(1 2 3)", "(1 3 2)"],
+          "inside_alternating": true
+        },
+        "group_after": {
+          "name": "1",
+          "name_latex": "1",
+          "order": 1,
+          "generators": [],
+          "elements": ["e"],
+          "inside_alternating": true
+        },
+        "field_degree_before": 2,
+        "field_degree_after": 6,
+        "field_polynomial_latex": "X^{6} - 3 X^{5} + 33 X^{4} - 61 X^{3} + 33 X^{2} - 3 X + 1",
+        "primitive_latex": "r_{3}",
+        "generator": "(1 2 3)",
+        "lagrange": [
+          {
+            "k": 1,
+            "value": "1.76097749505799276495002595783 - 3.05010249242581499168318671431 i",
+            "power": "-43.6869176962471609015238445279"
+          },
+          {
+            "k": 2,
+            "value": "-1.27769946311886437558281989177 - 2.21304038692534999117230509946 i",
+            "power": "16.6869176962471609015238445279"
+          }
+        ],
+        "needs_root_of_unity": true
+      }
+    ],
+    "steps": [
+      {
+        "kind": "root_of_unity",
+        "prime": 3,
+        "factor": "cyclotomic: not a composition factor of G",
+        "adjoin_latex": "\\omega = \\frac{-1 + \\sqrt{-3}}{2}",
+        "resolvent_latex": null,
+        "power_latex": "\\omega^3 = 1",
+        "resolvent_value": "",
+        "power_value": ""
+      },
+      {
+        "kind": "sqrt",
+        "prime": 2,
+        "factor": "C_2",
+        "adjoin_latex": "\\sqrt{405} = 9 \\sqrt{5}",
+        "resolvent_latex": "\\ell = (r_1 - r_2)(r_1 - r_3)(r_2 - r_3)",
+        "power_latex": "\\ell^2 = -135",
+        "resolvent_value": "",
+        "power_value": "-135"
+      },
+      {
+        "kind": "cuberoot",
+        "prime": 3,
+        "factor": "C_3",
+        "adjoin_latex": "\\ell = \\omega^m \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}",
+        "resolvent_latex": "\\ell = r_1 + \\omega r_2 + \\omega^2 r_3",
+        "power_latex": "\\ell^3 = - \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}",
+        "resolvent_value": "-3.5219549901159855299",
+        "power_value": "-43.686917696247160902"
+      }
+    ],
+    "definitions": [
+      {
+        "name_latex": "\\omega",
+        "latex": "- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}"
+      },
+      {
+        "name_latex": "\\ell",
+        "latex": "\\omega \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}"
+      },
+      {
+        "name_latex": "\\ell'",
+        "latex": "- \\frac{9}{\\ell}"
+      }
+    ],
+    "formulas": [
+      {
+        "label": "r_{1}",
+        "latex": "r_{1} = \\frac{\\ell}{3} + \\frac{\\ell'}{3}",
+        "full_latex": "r_{1} = \\frac{\\left(- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}\\right) \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}}{3} - \\frac{3}{\\left(- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}\\right) \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}}",
+        "verified_digits": [60, 120]
+      },
+      {
+        "label": "r_{2}",
+        "latex": "r_{2} = \\frac{\\ell \\omega^{2}}{3} + \\frac{\\ell' \\omega}{3}",
+        "full_latex": "r_{2} = - \\frac{3}{\\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}} + \\frac{\\left(- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}\\right)^{3} \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}}{3}",
+        "verified_digits": [60, 120]
+      },
+      {
+        "label": "r_{3}",
+        "latex": "r_{3} = \\frac{\\ell \\omega}{3} + \\frac{\\ell' \\omega^{2}}{3}",
+        "full_latex": "r_{3} = \\frac{\\left(- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}\\right)^{2} \\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}}{3} - \\frac{3 \\left(- \\frac{1}{2} + \\frac{\\sqrt{3} \\mathrm{i}}{2}\\right)}{\\sqrt[3]{- \\frac{27 \\sqrt{5}}{2} - \\frac{27}{2}}}",
+        "verified_digits": [60, 120]
+      }
+    ],
+    "scale_note": null,
+    "explicit": true,
+    "explicit_reason": "",
+    "explanation": null,
+    "branch_note": "Square roots and cube roots are principal values (a cube root of a complex number has argument in (-pi/3, pi/3]); omega = (-1 + sqrt(-3)) / 2.",
+    "message": "Each root is given by radicals built from integers recovered by rounding at two precisions; every formula equals its numbered root at 60 and 120 digits (checked numerically, not proved)."
+  },
+  "check": {
+    "precisions": [60, 120],
+    "max_rounding_error": "3.11e-61",
+    "roots_agree": true,
+    "resolvents_agree": true,
+    "group_is_tested_subgroup": true,
+    "discriminant_criterion": true,
+    "second_algorithm": "agrees",
+    "second_algorithm_name": "S_3",
+    "symbolic_zero": null,
+    "passed": true
+  },
+  "notes": [],
+  "features": ["galois", "galois:degree:3", "galois:group:S3"],
+  "message": "The Galois group is S3 (order 6), shown acting on the numbered roots. It was found by testing every transitive subgroup with an integer resolvent and checked by a second algorithm and the discriminant criterion: computed numerically at two precisions, not a symbolic proof. Each root is given by radicals built from integers recovered by rounding at two precisions; every formula equals its numbered root at 60 and 120 digits (checked numerically, not proved).",
+  "duration_ms": 0
+}

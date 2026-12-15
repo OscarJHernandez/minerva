@@ -1,6 +1,12 @@
 import { CopyMath as Math } from "@/components/copyable-math";
 import { Math as Plain } from "@minerva/ui/math";
-import type { GaloisElement, GaloisReport } from "@/lib/chat-types";
+import type {
+  GaloisCorrespondence,
+  GaloisElement,
+  GaloisFrobenius,
+  GaloisRadicals,
+  GaloisReport,
+} from "@/lib/chat-types";
 import { StatusPill } from "../result-panel";
 
 /** Above this order the card lists generators, not every element. */
@@ -40,6 +46,230 @@ function ElementRow({ e }: { e: GaloisElement }) {
         <MappingPieces mapping={e.mapping} />
       </td>
     </tr>
+  );
+}
+
+/** Subgroup generators in cycle notation, never broken across lines. */
+function Generators({ generators }: { generators: string[] }) {
+  if (generators.length === 0) return <span className="text-muted">identity</span>;
+  return (
+    <span className="inline-flex flex-wrap gap-x-2">
+      {generators.map((g) => (
+        <span key={g} className="whitespace-nowrap font-mono text-xs">
+          {g}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The Galois correspondence: each subgroup H with the minimal polynomial of a primitive element of its fixed field. */
+function CorrespondenceView({ c }: { c: GaloisCorrespondence }) {
+  const label = new Map(c.rows.map((r) => [r.id, r.subgroup.name_latex]));
+  return (
+    <div className="mt-4" data-view="correspondence">
+      <h4 className="text-xs font-medium text-muted">
+        Subgroups and their fixed fields ({c.total_subgroups} subgroups
+        {c.up_to_conjugacy ? ", listed up to conjugacy" : ""})
+      </h4>
+      <div className="mt-1 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="pr-3 font-medium">H</th>
+              <th className="pr-3 font-medium">Order</th>
+              <th className="pr-3 font-medium">Index</th>
+              <th className="pr-3 font-medium">Normal</th>
+              <th className="pr-3 font-medium">Generators</th>
+              <th className="pr-3 font-medium">Primitive element</th>
+              <th className="font-medium">Minimal polynomial</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.rows.map((r) => (
+              <tr key={r.id} className="border-t border-rule align-top">
+                <td className="pr-3">
+                  <Math latex={r.subgroup.name_latex} />
+                  {r.conjugates > 1 && (
+                    <span className="text-xs text-muted"> ({r.conjugates} conjugates)</span>
+                  )}
+                </td>
+                <td className="pr-3 text-muted">{r.subgroup.order}</td>
+                <td className="pr-3 text-muted">{r.index}</td>
+                <td className="pr-3 text-muted">{r.normal ? "yes" : "no"}</td>
+                <td className="pr-3">
+                  <Generators generators={r.subgroup.generators} />
+                </td>
+                <td className="pr-3">
+                  {r.primitive_latex ? (
+                    <div className="max-w-[18rem] overflow-x-auto">
+                      <Plain latex={`\\theta = ${r.primitive_latex}`} />
+                    </div>
+                  ) : (
+                    <span className="text-muted">{r.index === 1 ? "—" : "not shown"}</span>
+                  )}
+                  {r.primitive_value && (
+                    <div className="font-mono text-xs text-muted">≈ {r.primitive_value}</div>
+                  )}
+                </td>
+                <td>
+                  {r.status === "verified" && r.minimal_polynomial_latex ? (
+                    <Math latex={r.minimal_polynomial_latex} />
+                  ) : r.status === "verified" ? (
+                    <span className="text-muted">{r.reason || "Q"}</span>
+                  ) : (
+                    <span className="text-xs text-muted">
+                      {r.status === "not_computed" ? "not computed" : "not verified"}: {r.reason}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {c.edges.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Maximal inclusions:{" "}
+          {c.edges.map(([a, b], i) => (
+            <span key={`${a}-${b}`} className="whitespace-nowrap">
+              {i > 0 && ", "}
+              <Plain latex={`${label.get(a ?? 0) ?? a} \\supset ${label.get(b ?? 0) ?? b}`} />
+            </span>
+          ))}
+          . A normal subgroup has a fixed field that is Galois over Q.
+        </p>
+      )}
+      {c.notes.length > 0 && (
+        <ul className="mt-1 list-disc pl-5 text-xs text-muted">
+          {c.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
+
+/** Factoring modulo primes against the cycle shapes of the group (Dedekind, Chebotarev). */
+function FrobeniusView({ f }: { f: GaloisFrobenius }) {
+  return (
+    <div className="mt-4" data-view="frobenius">
+      <h4 className="text-xs font-medium text-muted">
+        Factorisation modulo {f.primes_used} primes (up to {f.last_prime})
+      </h4>
+      <div className="mt-1 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="pr-3 font-medium">Cycle shape</th>
+              <th className="pr-3 font-medium">Primes</th>
+              <th className="pr-3 font-medium">Observed</th>
+              <th className="font-medium">In the group</th>
+            </tr>
+          </thead>
+          <tbody>
+            {f.shapes.map((s) => (
+              <tr key={s.shape} className="border-t border-rule">
+                <td className="pr-3">{s.shape}</td>
+                <td className="pr-3 text-muted">{s.count}</td>
+                <td className="pr-3 text-muted">{pct(s.observed_fraction)}</td>
+                <td className="text-muted">
+                  {s.in_group ? pct(s.group_fraction) : "not a shape of the group"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Largest gap between observed and group share: {pct(f.max_deviation)} (a measurement, not a
+        bound). Primes skipped because they divide the discriminant or the leading coefficient:{" "}
+        {f.ramified.length > 0 ? f.ramified.join(", ") : "none"}.
+      </p>
+      {f.first_primes.length > 0 && (
+        <ul className="mt-2 font-mono text-xs">
+          {f.first_primes.map((p) => (
+            <li key={p.prime} className="whitespace-normal">
+              p = {p.prime}: {p.factorization}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The tower of radical extensions and the explicit root formulas the engine verified (or why there are none). */
+function RadicalsView({ r }: { r: GaloisRadicals }) {
+  return (
+    <div className="mt-4" data-view="radicals">
+      <h4 className="text-xs font-medium text-muted">Roots by radicals</h4>
+      {r.explanation && <p className="mt-1 text-sm">{r.explanation}</p>}
+      {r.tower.length > 0 && (
+        <ol className="mt-2 list-decimal pl-5 text-sm">
+          {r.tower.map((t, i) => (
+            <li key={i}>
+              Adjoin a {t.prime}-th root for the factor <Math latex={t.factor} />:{" "}
+              <Math latex={t.group_before.name_latex} /> ▷ <Math latex={t.group_after.name_latex} />
+              , degree {t.field_degree_before} → {t.field_degree_after}
+              {t.lagrange.length > 0 && (
+                <span className="block font-mono text-xs text-muted">
+                  {t.lagrange.map((l) => `ℓ${l.k}^${t.prime} = ${l.power}`).join("; ")}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {r.steps.length > 0 && (
+        <ul className="mt-2 list-disc pl-5 text-sm">
+          {r.steps.map((st, i) => (
+            <li key={i}>
+              <Math latex={st.adjoin_latex} />
+              {st.resolvent_latex && (
+                <>
+                  , from <Math latex={st.resolvent_latex} />
+                </>
+              )}
+              {st.power_latex && (
+                <>
+                  , with <Math latex={st.power_latex} />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.definitions.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm">
+          {r.definitions.map((d, i) => (
+            <li key={i} className="overflow-x-auto">
+              <Math latex={`${d.name_latex} = ${d.latex}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.formulas.length > 0 && (
+        <div className="mt-2 space-y-1 text-sm">
+          {r.formulas.map((f) => (
+            <div key={f.label} className="overflow-x-auto">
+              <Math latex={f.latex} />
+            </div>
+          ))}
+          <p className="text-xs text-muted">
+            Each formula equals its numbered root at {r.formulas[0]?.verified_digits.join(" and ")}{" "}
+            digits (checked numerically, not proved).
+          </p>
+        </div>
+      )}
+      {!r.explicit && r.explicit_reason && (
+        <p className="mt-2 text-xs text-muted">No explicit formula is shown: {r.explicit_reason}</p>
+      )}
+      {r.branch_note && <p className="mt-1 text-xs text-muted">{r.branch_note}</p>}
+    </div>
   );
 }
 
@@ -299,6 +529,9 @@ export function GaloisCard({ report }: { report: GaloisReport }) {
           . Numerical evidence, not a symbolic proof.
         </p>
       )}
+      {report.correspondence && <CorrespondenceView c={report.correspondence} />}
+      {report.frobenius && <FrobeniusView f={report.frobenius} />}
+      {report.radicals && <RadicalsView r={report.radicals} />}
       {report.notes.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-xs text-muted">
           {report.notes.map((n, i) => (

@@ -918,6 +918,27 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `unsupported` with each factor's group; degree 6 or more is `unsupported`. Wrong twins (a wrong second algorithm, a
   damaged resolvent) are in `packages/engine/tests/test_galois.py`. The model never names a group or a solvability
   verdict without the tool. Handbook: `methods_galois.yaml` (stated entries).
+  Three optional views (`view` of `GaloisArgs`, `Engine.galois`, `galois_views.py`; the model sets one ONLY when the user asks
+  about that topic, the default `group` is unchanged, the card has no buttons) add to the same report, all numerical evidence,
+  nothing numbered, no `@rN`. `correspondence`: every subgroup H of G (up to conjugacy, at most 20 rows, with class size,
+  index, normality, generators and the inclusion edges) with a primitive element theta_H of its fixed field, a polynomial in the
+  numbered roots whose stabiliser in G is exactly H (the discriminant root, orbit sums, weighted power sums, then generic
+  weighted polynomials, all deterministic), and its minimal polynomial over Q: the product over coset representatives,
+  rounded to integers at two precisions on the scaled roots and then unscaled, shown only if its degree is the index, it
+  vanishes at every conjugate, is squarefree and irreducible (factored for index at most 12, otherwise by the transitive
+  orbit and said so); otherwise the row is `not_verified` with no polynomial, and an index above 24 is `not_computed` (theta and
+  its value stay). Pin: x^3+3x+1, H = A3 gives (r1-r2)(r1-r3)(r2-r3), X^2+135. `frobenius`: about 300 primes not dividing the
+  discriminant or leading coefficient, factored modulo p and tallied by cycle shape against the group's shares (Dedekind: a
+  pattern that no element of G has makes the whole result `not_verified`, no group shown; Chebotarev is statistical and the
+  largest deviation is a measurement, never a bound); ramified primes are skipped and listed. `radicals`: for a solvable
+  group the composition-series tower with Lagrange resolvents from the numbered roots (zeta_p, l_k^p), and for degrees 2 to 4
+  explicit root formulas built stage by stage (quadratic formula; Cardano with the branch chosen numerically; quartic through
+  the cubic resolvent) whose integers are recovered by rounding at two precisions; a formula is shown only if every stage
+  evaluates to the numbered root at 60 and 120 digits (`verify_formulas`, branches stated, a fully written-out form only if it
+  reads back), "checked numerically", never proved. A solvable quintic (C5, D5, F20) gets the tower and numerical l_k^5 but no
+  formula and says why; A5 and S5 get an explanation that no radical formula exists. Wrong twins (a damaged minimal
+  polynomial, a group that is too small for the Frobenius patterns, a wrong radical branch) are in
+  `packages/engine/tests/test_galois_views.py`.
 - Certified point enclosures (`certified.py`, python-flint / Arb, evidence class `certified_enclosure`, phase 1): a SymPy tree
   of a closed whitelist (exact rationals, `+ - * /`, integer and rational powers, `sqrt exp log sin cos tan atan sinh cosh tanh
   gamma erf pi E I`; decimals are the rational they spell, never a float) is lowered to an Arb ball at an EXACT point, precision

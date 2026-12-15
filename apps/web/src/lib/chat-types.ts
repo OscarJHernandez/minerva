@@ -705,7 +705,103 @@ export interface GaloisFactor {
   solvable?: boolean | null;
 }
 
+export interface GaloisFixedField {
+  id: number;
+  subgroup: GaloisSubgroup;
+  index: number;
+  conjugates: number;
+  normal: boolean;
+  fixed_field_galois: boolean;
+  quotient_order: number | null;
+  primitive_kind: string;
+  primitive_latex: string | null;
+  primitive_terms: number;
+  primitive_value: string;
+  minimal_polynomial_latex: string | null;
+  minimal_polynomial_degree: number | null;
+  irreducible_check: string;
+  status: "verified" | "not_verified" | "not_computed";
+  reason: string;
+}
+
+export interface GaloisCorrespondence {
+  total_subgroups: number;
+  up_to_conjugacy: boolean;
+  rows: GaloisFixedField[];
+  edges: number[][];
+  notes: string[];
+}
+
+export interface GaloisFrobeniusShape {
+  shape: string;
+  count: number;
+  observed_fraction: number;
+  group_fraction: number;
+  in_group: boolean;
+}
+
+export interface GaloisFrobenius {
+  status: "ok" | "not_verified";
+  primes_used: number;
+  last_prime: number;
+  shapes: GaloisFrobeniusShape[];
+  first_primes: { prime: number; degrees: number[]; shape: string; factorization: string }[];
+  ramified: number[];
+  max_deviation: number;
+  shapes_outside_group: string[];
+  message: string;
+}
+
+export interface GaloisRadicalStep {
+  kind: string;
+  prime: number;
+  factor: string;
+  adjoin_latex: string;
+  resolvent_latex: string | null;
+  power_latex: string | null;
+  resolvent_value: string;
+  power_value: string;
+}
+
+export interface GaloisTowerStep {
+  factor: string;
+  prime: number;
+  group_before: GaloisSubgroup;
+  group_after: GaloisSubgroup;
+  field_degree_before: number;
+  field_degree_after: number;
+  field_polynomial_latex: string | null;
+  primitive_latex: string | null;
+  generator: string;
+  lagrange: { k: number; value: string; power: string }[];
+  needs_root_of_unity: boolean;
+}
+
+export interface GaloisRadicals {
+  status: "ok" | "unsupported" | "not_verified";
+  solvable: boolean;
+  tower: GaloisTowerStep[];
+  steps: GaloisRadicalStep[];
+  definitions: { name_latex: string; latex: string }[];
+  formulas: {
+    label: string;
+    latex: string;
+    full_latex: string | null;
+    verified_digits: number[];
+  }[];
+  scale_note: string | null;
+  explicit: boolean;
+  explicit_reason: string;
+  explanation: string | null;
+  branch_note: string;
+  message: string;
+}
+
 export interface GaloisReport {
+  view?: "group" | "correspondence" | "frobenius" | "radicals";
+  correspondence?: GaloisCorrespondence | null;
+  frobenius?: GaloisFrobenius | null;
+  radicals?: GaloisRadicals | null;
   status: Status;
   variable: string;
   polynomial_latex: string | null;

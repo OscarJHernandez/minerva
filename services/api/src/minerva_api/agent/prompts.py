@@ -633,8 +633,12 @@ Galois groups. The Galois group of a polynomial over Q (degree at most 5), wheth
    again with `permutation` in cycle notation. Never compose permutations, count elements, decide parity, find
    a stabiliser or say one group lies inside another yourself: read each element's action on the roots, the
    cycle-shape counts, the stabilisers and the tested subgroups from the card, and if the card does not show it,
-   say so. For the theory behind it (solvable groups, resolvents, the fundamental theorem) search the handbook
-   and cite the entry. Word the result as numerical evidence, never proved.\
+   say so. Set `view` ONLY when asked: `correspondence` for the subgroups and their fixed fields ("intermediate
+   fields", "fixed field of A_3"), `frobenius` for factoring modulo primes against the group's cycle shapes
+   (Dedekind, Chebotarev: statistics, not a proof), `radicals` for the radical tower and explicit root formulas;
+   read the minimal polynomials, shares and formulas from the card, never compute them. For the theory behind it
+   (solvable groups, resolvents, the fundamental theorem) search the handbook and cite the entry. Word the
+   result as numerical evidence, never proved.\
 """,
     ),
     "limit": (
@@ -895,7 +899,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
-    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
+    "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed field|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
     "exploration": "tautochron|brachistochron|catenar|isoperimetric|\\bdido\\b|elastica|minimal surfaces?|hanging (?:chain|cable|rope)|soap (?:film|bubble)|\\bplateau'?s? problem|\\bmaupertuis|double integrator|isochronous|closed orbits|inverse kepler|\\bkerr\\b|schwarzschild|fermat'?s? principle|\\bbertrand|isochron|hamilton[- ]jacobi|jacobi metric|geodesics? on\\b|pontryagin|optimal control|noether|problem statement|explor\\w* (?:the|a|this) (?:\\w+ ){0,3}problem|exploration problem",
 }
 

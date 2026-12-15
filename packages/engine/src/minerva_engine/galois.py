@@ -177,6 +177,131 @@ class FactorGroup(BaseModel):
     solvable: bool | None = None
 
 
+# ------------------------------------------------------------------------------------------ views
+
+
+class FixedFieldRow(BaseModel):
+    """One subgroup H of G and the fixed field K^H of the Galois correspondence."""
+
+    id: int
+    subgroup: Subgroup
+    index: int  # [G : H] = [K^H : Q]
+    conjugates: int = (
+        1  # subgroups conjugate to this one in G (all have the same fixed-field polynomial)
+    )
+    normal: bool = False
+    fixed_field_galois: bool = False  # K^H / Q is Galois exactly when H is normal
+    quotient_order: int | None = None  # |G/H| for a normal H
+    primitive_kind: str = "orbit_sum"  # rational | discriminant_root | orbit_sum
+    primitive_latex: str | None = None  # theta_H in the numbered roots (None: too long or Q itself)
+    primitive_terms: int = 0
+    primitive_value: str = ""  # theta_H at the roots, in the unscaled roots r_i
+    minimal_polynomial_latex: str | None = None  # of theta_H over Q, degree = index
+    minimal_polynomial_degree: int | None = None
+    irreducible_check: str = "not_run"  # factored | orbit | not_run
+    status: str = "verified"  # verified | not_verified | not_computed
+    reason: str = ""
+
+
+class Correspondence(BaseModel):
+    total_subgroups: int
+    up_to_conjugacy: bool
+    rows: list[FixedFieldRow] = Field(default_factory=list)
+    edges: list[list[int]] = Field(default_factory=list)  # [id of H, id of K]: K is maximal in H
+    notes: list[str] = Field(default_factory=list)
+
+
+class FrobeniusShape(BaseModel):
+    shape: str  # the cycle shape in words
+    count: int  # primes with this factorisation pattern
+    observed_fraction: float
+    group_fraction: float
+    in_group: bool  # a cycle shape of some element of G
+
+
+class FrobeniusPrime(BaseModel):
+    prime: int
+    degrees: list[int] = Field(default_factory=list)
+    shape: str = ""
+    factorization: str = ""
+
+
+class Frobenius(BaseModel):
+    status: str = "ok"  # ok | not_verified
+    primes_used: int = 0
+    last_prime: int = 0
+    shapes: list[FrobeniusShape] = Field(default_factory=list)
+    first_primes: list[FrobeniusPrime] = Field(default_factory=list)
+    ramified: list[int] = Field(
+        default_factory=list
+    )  # primes skipped: they divide the discriminant or the leading coefficient
+    max_deviation: float = 0.0  # a measurement, never a bound
+    shapes_outside_group: list[str] = Field(default_factory=list)
+    message: str = ""
+
+
+class RadicalStep(BaseModel):
+    kind: str  # sqrt | cuberoot | root_of_unity
+    prime: int  # order of the radical
+    factor: str  # the composition factor it corresponds to ("C_2"), or a note for a root of unity
+    adjoin_latex: str
+    resolvent_latex: str | None = None
+    power_latex: str | None = (
+        None  # the resolvent to the power p, exactly, in the field built so far
+    )
+    resolvent_value: str = ""
+    power_value: str = ""
+
+
+class TowerLagrange(BaseModel):
+    k: int
+    value: str  # l_k, 30 digits
+    power: str  # l_k^p, 30 digits
+
+
+class TowerStep(BaseModel):
+    factor: str  # "C_5"
+    prime: int
+    group_before: Subgroup
+    group_after: Subgroup
+    field_degree_before: int  # [K_i : Q]
+    field_degree_after: int
+    field_polynomial_latex: str | None = (
+        None  # minimal polynomial of a primitive element of K_{i+1}
+    )
+    primitive_latex: str | None = None
+    generator: str = ""  # the permutation sigma generating G_i / G_{i+1}
+    lagrange: list[TowerLagrange] = Field(default_factory=list)
+    needs_root_of_unity: bool = False
+
+
+class RootFormula(BaseModel):
+    label: str
+    latex: str  # in terms of the named quantities of `definitions`
+    full_latex: str | None = None  # with every quantity written out (degrees 2 and 3, when short)
+    verified_digits: list[int] = Field(default_factory=list)
+
+
+class RadicalDefinition(BaseModel):
+    name_latex: str
+    latex: str
+
+
+class Radicals(BaseModel):
+    status: str = "ok"  # ok | unsupported | not_verified
+    solvable: bool = False
+    tower: list[TowerStep] = Field(default_factory=list)
+    steps: list[RadicalStep] = Field(default_factory=list)
+    definitions: list[RadicalDefinition] = Field(default_factory=list)
+    formulas: list[RootFormula] = Field(default_factory=list)
+    scale_note: str | None = None
+    explicit: bool = False
+    explicit_reason: str = ""
+    explanation: str | None = None
+    branch_note: str = ""
+    message: str = ""
+
+
 class GaloisReport(BaseModel):
     status: Status
     variable: str = "x"
@@ -220,6 +345,10 @@ class GaloisReport(BaseModel):
     containments: list[Containment] = Field(default_factory=list)
     witness: Containment | None = None  # the group's own invariant: what every element keeps
     permutation_check: PermutationCheck | None = None
+    view: str = "group"
+    correspondence: Correspondence | None = None
+    frobenius: Frobenius | None = None
+    radicals: Radicals | None = None
     check: GaloisCheck | None = None
     notes: list[str] = Field(default_factory=list)
     features: list[str] = Field(default_factory=list)
@@ -602,7 +731,7 @@ def _group_name(elements: frozenset[Perm], n: int, transitive_name: str | None =
     if order == 10:
         return "D_5"
     if order == 12:
-        return "A_4" if 6 not in orders else "S_3 \\times C_2"
+        return "A_4" if 6 not in orders else "D_6"
     if order == 20:
         return "F_{20}"
     if order == 24:
@@ -659,6 +788,11 @@ def cycle_shape(a: Perm) -> str:
             k += 1
         if k > 1:
             lengths.append(k)
+    return shape_of_lengths(lengths)
+
+
+def shape_of_lengths(lengths: list[int]) -> str:
+    """The cycle shape in words from the lengths (> 1) of the cycles."""
     if not lengths:
         return "identity"
     parts = []
@@ -781,7 +915,11 @@ def _read(source: str, variable: str | None, limits: Limits) -> tuple[sp.Poly, s
 
 
 def galois_group_of(
-    source: str, variable: str | None, permutation: str | None, limits: Limits
+    source: str,
+    variable: str | None,
+    permutation: str | None,
+    limits: Limits,
+    view: str = "group",
 ) -> GaloisReport:
     try:
         poly, x, latex = _read(source, variable, limits)
@@ -815,7 +953,7 @@ def galois_group_of(
                 "features": ["galois:degree-too-high"],
             }
         )
-    return _irreducible(base, poly, x, permutation)
+    return _irreducible(base, poly, x, permutation, view)
 
 
 def _reducible(
@@ -850,7 +988,11 @@ def _reducible(
 
 
 def _irreducible(
-    report: GaloisReport, poly: sp.Poly, x: sp.Symbol, permutation: str | None
+    report: GaloisReport,
+    poly: sp.Poly,
+    x: sp.Symbol,
+    permutation: str | None,
+    view: str = "group",
 ) -> GaloisReport:
     n = poly.degree()
     _, prim = poly.clear_denoms()
@@ -1002,6 +1144,10 @@ def _irreducible(
         + (" and the discriminant criterion" if n >= 3 else "")
         + ": computed numerically at two precisions, not a symbolic proof."
     )
+    if view != "group":
+        from .galois_views import apply_view
+
+        return apply_view(report, view, poly, group, num, a, n)
     return report
 
 

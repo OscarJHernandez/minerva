@@ -100,3 +100,55 @@ def test_the_rule_forbids_composing_permutations_by_hand() -> None:
 
     rule = " ".join(GROUP_RULES["algebraic"])
     assert "Never compose permutations" in rule and "stabiliser" in rule
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "what is the fixed field of A_3 for x^3+3x+1?",
+        "how does x^5-x-1 factor modulo p? Frobenius elements",
+        "state the Galois correspondence for x^4-2",
+        "is Chebotarev consistent here",
+        "Dedekind's theorem for this polynomial",
+        "can the roots be written by radicals?",
+    ],
+)
+def test_the_view_phrasings_load_the_group(text: str) -> None:
+    assert "algebraic" in groups_in_text(text)
+
+
+def test_the_view_argument_is_only_for_the_asked_topic() -> None:
+    props = TOOLS["galois_group"].schema()["function"]["parameters"]["properties"]
+    assert props["view"]["enum"] == ["group", "correspondence", "frobenius", "radicals"]
+    assert "ONLY when the user asks" in props["view"]["description"]
+    assert "never set otherwise" in props["view"]["description"]
+    assert "view" not in TOOLS["galois_group"].schema()["function"]["parameters"]["required"]
+
+
+def test_the_correspondence_view_is_read_from_the_card(ctx: ToolContext) -> None:
+    out = execute("galois_group", {"latex": "x^3+3x+1", "view": "correspondence"}, ctx)
+    assert out.status == "ok", out.for_model
+    assert out.card.data["view"] == "correspondence"
+    assert "X^{2} + 135" in out.for_model and "never compute" in out.for_model
+    assert out.known_latex == []
+
+
+def test_the_frobenius_view_text(ctx: ToolContext) -> None:
+    out = execute("galois_group", {"latex": "x^3-3x+1", "view": "frobenius"}, ctx)
+    assert out.status == "ok", out.for_model
+    assert "Chebotarev" in out.for_model and "measurement, not a bound" in out.for_model
+    assert out.card.data["frobenius"]["status"] == "ok"
+
+
+def test_the_radicals_view_text(ctx: ToolContext) -> None:
+    out = execute("galois_group", {"latex": "x^3+3x+1", "view": "radicals"}, ctx)
+    assert out.status == "ok", out.for_model
+    assert "r_{1} =" in out.for_model and "60, 120" in out.for_model
+    quintic = execute("galois_group", {"latex": "x^5-x-1", "view": "radicals"}, ctx)
+    assert "explanation:" in quintic.for_model
+
+
+def test_the_default_view_is_unchanged(ctx: ToolContext) -> None:
+    out = execute("galois_group", {"latex": "x^3+3x+1"}, ctx)
+    assert out.card.data["view"] == "group" and out.card.data["correspondence"] is None
+    assert "Galois correspondence" not in out.for_model

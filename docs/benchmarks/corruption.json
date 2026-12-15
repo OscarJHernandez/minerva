@@ -1,5 +1,5 @@
 {
-  "applied": 1189,
+  "applied": 1202,
   "by_operator": {
     "derivative:joined": {
       "diagnosed": 0,
@@ -68,7 +68,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 119,
+      "same_after_cleaning": 122,
       "untyped_failure": 0
     },
     "shape:json_as_string": {
@@ -117,7 +117,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 157,
+      "same_after_cleaning": 160,
       "untyped_failure": 0
     },
     "transport:control_escape": {
@@ -131,7 +131,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 157,
+      "same_after_cleaning": 160,
       "untyped_failure": 0
     },
     "transport:doubled_backslash": {
@@ -145,7 +145,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 94,
+      "same_after_cleaning": 97,
       "untyped_failure": 0
     },
     "transport:trailing_period": {
@@ -159,7 +159,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 118,
+      "same_after_cleaning": 119,
       "untyped_failure": 0
     }
   },
@@ -280,7 +280,7 @@
       "diagnosed": 0,
       "different_verified_result": 0,
       "same": 0,
-      "same_after_cleaning": 4,
+      "same_after_cleaning": 17,
       "untyped_failure": 0
     },
     "gaussian_functional": {
@@ -484,43 +484,43 @@
   "format": 1,
   "mode": "pr",
   "not_applicable": {
-    "derivative:joined": 201,
-    "derivative:latex_letter_run": 194,
-    "derivative:leibniz": 201,
-    "derivative:spaced": 201,
-    "derivative:upper": 201,
-    "names:control_escape": 197,
-    "names:latex_greek": 197,
-    "shape:assignment_prefix": 184,
-    "shape:flat_entries": 206,
+    "derivative:joined": 204,
+    "derivative:latex_letter_run": 197,
+    "derivative:leibniz": 204,
+    "derivative:spaced": 204,
+    "derivative:upper": 204,
+    "names:control_escape": 200,
+    "names:latex_greek": 200,
+    "shape:assignment_prefix": 187,
+    "shape:flat_entries": 209,
     "shape:formula_alias": 88,
-    "shape:json_as_string": 89,
-    "shape:kind_wrapped": 197,
-    "shape:list_as_string": 155,
-    "shape:number_as_string": 197,
-    "shape:redundant_size": 206,
-    "syntax:braced_exponent": 201,
-    "syntax:identity_symbol": 207,
-    "syntax:matrix_latex": 207,
-    "syntax:transpose_attribute": 207,
-    "syntax:transpose_notation": 207,
+    "shape:json_as_string": 92,
+    "shape:kind_wrapped": 200,
+    "shape:list_as_string": 158,
+    "shape:number_as_string": 200,
+    "shape:redundant_size": 209,
+    "syntax:braced_exponent": 204,
+    "syntax:identity_symbol": 210,
+    "syntax:matrix_latex": 210,
+    "syntax:transpose_attribute": 210,
+    "syntax:transpose_notation": 210,
     "transport:code_fence": 50,
-    "transport:control_escape": 147,
+    "transport:control_escape": 150,
     "transport:dollar_wrapper": 50,
-    "transport:doubled_backslash": 93,
+    "transport:doubled_backslash": 96,
     "transport:markdown_escape": 113,
-    "transport:trailing_period": 82,
-    "transport:unicode_look_alikes": 89
+    "transport:trailing_period": 85,
+    "transport:unicode_look_alikes": 91
   },
-  "recovered_without_a_model_call": 1175,
-  "recovery_rate": 0.9882,
-  "references": 207,
+  "recovered_without_a_model_call": 1188,
+  "recovery_rate": 0.9884,
+  "references": 210,
   "tools_covered": 49,
   "totals": {
     "diagnosed": 14,
     "different_verified_result": 0,
     "same": 17,
-    "same_after_cleaning": 1158,
+    "same_after_cleaning": 1171,
     "untyped_failure": 0
   }
 }

@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { GaloisReport } from "@/lib/chat-types";
 import d4fixture from "./galois-card-d4.fixture.json";
 import fixture from "./galois-card.fixture.json";
+import correspondenceFixture from "./galois-card-correspondence.fixture.json";
+import frobeniusFixture from "./galois-card-frobenius.fixture.json";
+import radicalsFixture from "./galois-card-radicals.fixture.json";
+import quinticFixture from "./galois-card-radicals-quintic.fixture.json";
 import { GaloisCard } from "./galois-card";
 
 // x^3 + 3x + 1 with the permutation (2 3), as the engine returns it.
@@ -87,5 +91,41 @@ describe("GaloisCard", () => {
       console.error = original;
     }
     expect(errors.filter((e) => String(e).includes("same key"))).toHaveLength(0);
+  });
+
+  it("shows the correspondence as a table of subgroups with minimal polynomials, no controls", () => {
+    const report = correspondenceFixture as unknown as GaloisReport;
+    const { container } = render(<GaloisCard report={report} />);
+    const view = container.querySelector('[data-view="correspondence"]');
+    expect(view).not.toBeNull();
+    // the ten subgroups of D4, every row with its index
+    expect(view?.querySelectorAll("tbody tr")).toHaveLength(10);
+    expect(screen.getAllByText(/10 subgroups/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/A normal subgroup has a fixed field that is Galois/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the Frobenius shares and the skipped primes", () => {
+    const report = frobeniusFixture as unknown as GaloisReport;
+    const { container } = render(<GaloisCard report={report} />);
+    const view = container.querySelector('[data-view="frobenius"]');
+    expect(view?.querySelectorAll("tbody tr")).toHaveLength(2);
+    expect(screen.getByText(/a measurement, not a bound/)).toBeInTheDocument();
+    expect(screen.getByText(/Primes skipped because they divide/)).toBeInTheDocument();
+  });
+
+  it("shows verified radical formulas for a cubic", () => {
+    const report = radicalsFixture as unknown as GaloisReport;
+    const { container } = render(<GaloisCard report={report} />);
+    const view = container.querySelector('[data-view="radicals"]');
+    expect(view).not.toBeNull();
+    expect(screen.getAllByText(/checked numerically, not proved/).length).toBeGreaterThan(0);
+  });
+
+  it("says plainly that a solvable quintic has a tower but no formula", () => {
+    const report = quinticFixture as unknown as GaloisReport;
+    render(<GaloisCard report={report} />);
+    expect(screen.getByText(/No explicit formula is shown/)).toBeInTheDocument();
   });
 });

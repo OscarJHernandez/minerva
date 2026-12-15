@@ -1186,11 +1186,17 @@ class Engine:
         polynomial: str,
         variable: str | None = None,
         permutation: str | None = None,
+        view: str = "group",
     ) -> GaloisReport:
         """Galois group over Q of a polynomial of degree at most 5, with its roots, sandboxed."""
         outcome, ms = self._run(
             "galois",
-            {"polynomial": polynomial, "variable": variable, "permutation": permutation},
+            {
+                "polynomial": polynomial,
+                "variable": variable,
+                "permutation": permutation,
+                "view": view,
+            },
         )
         if outcome.outcome is not Outcome.OK or outcome.value is None:
             status, message = self._failure_status(outcome.outcome)
