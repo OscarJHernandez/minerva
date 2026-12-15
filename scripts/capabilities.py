@@ -1570,6 +1570,8 @@ _READING_WORDS = {
 def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     from minerva_engine.field_quantization import FieldQuantizationInput
+    from minerva_engine.formula_check import FormulaCheckInput
+    from minerva_engine.four_vectors import FourVectorsInput
     from minerva_engine.free_field_kernel import FreeFieldKernelInput
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
     from minerva_engine.hypothesis.common import HypothesisInput
@@ -1580,6 +1582,7 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
     from minerva_engine.stats.markov import MarkovInput
     from minerva_engine.stats.transform import TransformInput
     from minerva_engine.stochastic_process import StochasticProcessInput
+    from minerva_engine.unit_conversion import ConvertUnitsInput
 
     request = spec["request"]
     if spec["op"] == "field_quantization":
@@ -1588,6 +1591,12 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.spacetime_kinematics(SpacetimeInput(**request))
     elif spec["op"] == "quantum_operators":
         report = engine.quantum_operators(QuantumOperatorsInput(**request))
+    elif spec["op"] == "convert_units":
+        report = engine.convert_units(ConvertUnitsInput(**request))
+    elif spec["op"] == "check_formula":
+        report = engine.check_formula(FormulaCheckInput(**request))
+    elif spec["op"] == "four_vectors":
+        report = engine.four_vectors(FourVectorsInput(**request))
     elif spec["op"] == "free_field_kernel":
         report = engine.free_field_kernel(FreeFieldKernelInput(**request))
     elif spec["op"] == "gaussian_functional":
@@ -2998,6 +3007,9 @@ RUNNERS = {
     "free_field_kernel": run_field_tool,
     "spacetime_kinematics": run_field_tool,
     "quantum_operators": run_field_tool,
+    "convert_units": run_field_tool,
+    "check_formula": run_field_tool,
+    "four_vectors": run_field_tool,
     "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,

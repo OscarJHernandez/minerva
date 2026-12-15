@@ -115,3 +115,10 @@
 - {id: j_plus_matrix_element, query: "J plus matrix element sqrt j(j+1) - m(m+1)", expect: qm.ops.angular_momentum_matrix_elements, max_rank: 1}
 - {id: pauli_matrix_products, query: "product of two Pauli matrices", expect: qm.ops.pauli_product, max_rank: 1}
 - {id: clebsch_gordan_orthogonality_query, query: "Clebsch-Gordan coefficients orthogonality coupling two angular momenta", expect: qm.ops.clebsch_gordan_orthogonality, max_rank: 1}
+# --- relativity kinematics and natural units ---
+- {id: general_lorentz_boost_arbitrary_velocity, query: "general Lorentz boost with an arbitrary velocity direction", expect: rel.general_boost, max_rank: 2}
+- {id: wigner_rotation_two_boosts, query: "Thomas-Wigner rotation from two non-collinear boosts", expect: rel.thomas_wigner_rotation, max_rank: 1}
+- {id: mandelstam_s_t_u, query: "Mandelstam variables s t u sum of masses squared", expect: rel.mandelstam_variables, max_rank: 1}
+- {id: two_body_decay_momentum, query: "momentum of daughters in a two-body decay at rest", expect: rel.two_body_decay, max_rank: 1}
+- {id: antiproton_threshold_fixed_target, query: "threshold energy for a fixed target reaction", expect: rel.fixed_target_threshold, max_rank: 1}
+- {id: natural_units_gev_inverse, query: "natural units hbar equals c equals 1 convert GeV inverse to metres", expect: units.natural_units, max_rank: 1}

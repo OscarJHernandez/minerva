@@ -1,0 +1,64 @@
+# Three-dimensional special-relativity kinematics and natural units. Statements are literature records (`stated`, never
+# applied); the `four_vectors` and `convert_units` tools verify the same relations by a second route when they compute
+# with them (docs/units-and-limits.md, docs/relativity-4vectors.md). Conventions are part of every statement.
+- id: rel.general_boost
+  title: General Lorentz boost with an arbitrary velocity
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: 'x^{0\prime} = \gamma\,(x^0 - \boldsymbol{\beta}\cdot\mathbf{x}), \qquad \mathbf{x}^{\prime} = \mathbf{x} + \frac{\gamma - 1}{\beta^2}\,(\boldsymbol{\beta}\cdot\mathbf{x})\,\boldsymbol{\beta} - \gamma\,\boldsymbol{\beta}\,x^0'
+  validity: "c = 1, x^0 = ct. The primed frame moves with velocity beta relative to the unprimed one, |beta| < 1, gamma = (1 - beta^2)^(-1/2). Lambda^T eta Lambda = eta holds in either signature."
+  notes: "Components along beta transform like the 1+1 boost, components perpendicular to beta are unchanged. The result of a boost is not the same as a rotation followed by a boost along x unless the rotation is the one that aligns beta."
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed.", locator: "§11.3"}
+  keywords: [lorentz boost, general boost, arbitrary velocity, boost matrix, lorentz transformation, three dimensions, four-vector]
+- id: rel.thomas_wigner_rotation
+  title: Thomas-Wigner rotation of two non-collinear boosts
+  kind: theorem
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: '\Lambda(\mathbf{u})\,\Lambda(\mathbf{v}) = \Lambda(\mathbf{w})\,R, \qquad \cos\theta = \frac{(1 + \gamma + \gamma_u + \gamma_v)^2}{(1 + \gamma)(1 + \gamma_u)(1 + \gamma_v)} - 1, \quad \gamma = \gamma_u\gamma_v\,(1 + \mathbf{u}\cdot\mathbf{v})'
+  validity: "c = 1, |u| < 1, |v| < 1. The composed velocity w is not u + v; the leftover R is a rotation about the direction u x v by theta, and theta = 0 exactly when u and v are collinear."
+  notes: "Boosts do not form a group by themselves: composing two non-collinear boosts leaves a rotation (Thomas-Wigner, Wigner rotation). The sense of rotation depends on the order of the boosts."
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed.", locator: "§11.7"}
+  keywords: [thomas wigner rotation, wigner rotation, thomas precession, composition of boosts, noncollinear boosts]
+- id: rel.mandelstam_variables
+  title: Mandelstam variables s, t, u of a 2 to 2 process
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: 's = (p_1 + p_2)^2, \quad t = (p_1 - p_3)^2, \quad u = (p_1 - p_4)^2, \qquad s + t + u = m_1^2 + m_2^2 + m_3^2 + m_4^2'
+  validity: "c = 1, p_1 + p_2 = p_3 + p_4, each p_i^2 = m_i^2 with the signature in which a timelike vector has positive square (the sign of every square flips in the other signature)."
+  notes: "All three are Lorentz invariants; s is the squared total energy in the centre-of-momentum frame. The sum rule follows from momentum conservation and fails if momentum is not conserved."
+  keywords: [mandelstam variables, s t u, invariant mass squared, centre of mass energy, momentum transfer, two to two scattering, sum rule]
+- id: rel.two_body_decay
+  title: Momentum and energies in a two-body decay at rest
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: 'p^{*} = \frac{\sqrt{\bigl(M^2 - (m_1 + m_2)^2\bigr)\bigl(M^2 - (m_1 - m_2)^2\bigr)}}{2M}, \qquad E_1 = \frac{M^2 + m_1^2 - m_2^2}{2M}, \qquad E_2 = \frac{M^2 - m_1^2 + m_2^2}{2M}'
+  validity: "c = 1, parent of mass M at rest, M >= m1 + m2. The daughters move back to back with equal and opposite momentum p*."
+  keywords: [two body decay, decay momentum, rest frame, kallen function, daughter energies, kinematics, threshold]
+- id: rel.fixed_target_threshold
+  title: Fixed-target threshold energy
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: 'E_{\mathrm{th}} = \frac{\bigl(\sum_f m_f\bigr)^2 - m_a^2 - m_t^2}{2 m_t}, \qquad T_{\mathrm{th}} = E_{\mathrm{th}} - m_a = \frac{\bigl(\sum_f m_f\bigr)^2 - (m_a + m_t)^2}{2 m_t}'
+  validity: "c = 1, beam of mass m_a on a target of mass m_t at rest; at threshold every final particle of mass m_f is at rest in the centre-of-momentum frame, so s = (sum m_f)^2."
+  keywords: [threshold energy, fixed target, antiproton production, reaction threshold, centre of mass energy, beam energy]
+- id: units.natural_units
+  title: Natural units
+  kind: equation
+  chapter: physics.relativity
+  section: special
+  verification: stated
+  statement_latex: '\hbar = c = 1 \;\Rightarrow\; [\text{length}] = [\text{time}] = [\text{energy}]^{-1}, \quad [\text{mass}] = [\text{momentum}] = [\text{energy}], \qquad 1\ \mathrm{GeV}^{-1} = \hbar c / (1\ \mathrm{GeV})'
+  validity: "A convention the user chooses (optionally also k_B = 1, and for electromagnetism either Heaviside-Lorentz, eps_0 = 1, or Gaussian, 4 pi eps_0 = 1). Conversion back to SI restores the constants as the unique powers that give the right dimension."
+  notes: "hbar c = 197.3269804 MeV fm (hbar and c are exact in SI since 2019 through h and the second and metre definitions)."
+  reference: {source: "M. E. Peskin and D. V. Schroeder, An Introduction to Quantum Field Theory", locator: "Notations and Conventions"}
+  keywords: [natural units, hbar equals c equals one, planck units, gev inverse, restore constants, heaviside lorentz units, gaussian units, convert natural units]

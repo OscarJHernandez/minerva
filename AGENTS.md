@@ -767,7 +767,19 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.
-  Units are coherent SI only (no conversion).
+  `dimensional_analysis` takes coherent SI only; `check_units` (and `check_formula` through it) also reads the closed table of
+  `unit_conversion.py` (eV, cm, erg, gauss, ...), converting only to SI dimensions, so `read_unit("cm")` stays refused. `convert_units`
+  (`unit_conversion.py`, group `units`) converts with exact table factors and shows a number only if a rebuild from each unit's
+  definition agrees at 60 digits; natural units (`hbar`, `c`, `k_B`, Gaussian or Heaviside-Lorentz) and absolute-versus-difference
+  for degC/degF are the USER's choice with no default (refused until stated), an unknown unit is refused with close names, and a
+  conversion through eps0 says it uses the measured CODATA value. `check_formula` (`formula_check.py`) composes `check_units` with the
+  verified `limit` tool on stated limiting cases (a non-constant expected form is compared by the limit of
+  `(formula - expected)/(expected - e0)`, which must be 0); it names the failing case, a case the limit tool cannot decide is
+  never a pass, and it only ever says "consistent with the stated units and limits", never "correct". `four_vectors`
+  (`four_vectors.py`, group `relativity`) is 3-D special relativity with c = 1 and the signature (`+---` / `-+++`) chosen by the user:
+  general boost, composition with the Wigner-Thomas rotation read from the matrix product (never collinear addition), products,
+  invariant mass, Mandelstam s, t, u (momentum conservation checked first), two-body decay and fixed-target thresholds; wrong
+  twins in `test_four_vectors.py`. See `docs/units-and-limits.md` and `docs/relativity-4vectors.md`.
   `check_units` takes `unknown` (at most 4 names, no entry in `quantities`) to find a unit: `dimension_solver.py`
   treats a dimension as an exponent vector affine in the unknowns' vectors (products and rational powers are linear),
   every sum, function argument and the two sides give linear equations solved exactly over the rationals, and the
