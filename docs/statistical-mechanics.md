@@ -136,8 +136,30 @@ shown.
 | --- | --- | --- | --- |
 | `high_temperature` | Taylor series of ln Z in beta about 0 to order N, and U from it | `check_series` (Cauchy-integral coefficients, remainder falling at the claimed order) and the enumerated ln Z at beta, beta/2, beta/4 | Z is not finite and positive at beta = 0 (an oscillator, a density of states): `singular_expansion_point` |
 | `low_temperature` | ground level plus the first Boltzmann corrections of the excited levels; the limits U to E0 and S to k_B ln g_0 are measured | relative error within `2 (1 + sum g_j/g_0) e^(-beta gap)` and falling, at beta times the gap = 3, 6, 12 | the order of the levels is not decided from the assumptions: `ordering_not_decided` |
-| `stirling` | ln N! replaced by `N ln N - N + 1/2 ln(2 pi N)`; F and S re-derived; the leading form of an ideal gas is Sackur-Tetrode | `N times the error` tends to 1/12 at N = 100, 1000, 10000, and the enumerated ln Z differs from the substituted one by exactly the Stirling error | there is no ln N! (no indistinguishable copies): `nothing_to_approximate` |
+| `stirling` | ln N! replaced by `N ln N - N + 1/2 ln(2 pi N)`; F and S re-derived; the leading form of an ideal gas is Sackur-Tetrode | `N times the error` tends to 1/12 at N = 100, 1000, 10000, and the enumerated ln Z differs from the substituted one by exactly the Stirling error | there is no ln N! (`copies_count` missing, or copies declared distinguishable): `nothing_to_approximate`, and the message says which |
 | `thermodynamic_limit` | free energy and energy per site of a chain from the dominant transfer-matrix eigenvalue | brute-force `F_N/N` for N = 2 ... 12 equals the limit plus `-(1/(beta N)) ln(1 + sum (lambda_i/lambda_max)^N)` | the length is not a symbol N, or the dominant eigenvalue is not decided |
+
+### Quantum-gas expansions
+
+`sommerfeld`, `fugacity` and `bec` take the **power-law density of states of one internal state**, `A*En**a`
+(a `density_of_states` system from 0 to `oo`, `a > -1` rational, `A` a positive symbol or number; a constant
+density is `a = 0`, two dimensions), the **degeneracy** (`degeneracy`, a positive integer: 2 for spin 1/2),
+the number density `n` (`number_density`, for `sommerfeld` and `bec`) and, for `fugacity`, `gas_statistics`
+(`bose` or `fermi`). None has a default: a missing one is a typed refusal that names it
+(`invalid_degeneracy`, `assumptions_insufficient`). The expansions are proposed by SymPy and decided by mpmath
+quadrature of the exact integrals at 40 digits, "checked numerically", never proved; the error tables are
+measurements.
+
+| Method | Result | Checked by |
+| --- | --- | --- |
+| `sommerfeld` (`order` 2 or 4) | `E_F` from `n`, then `mu(T)`, `U(T)` and `C_V(T)` as series in `kT/E_F` (3-D spin 1/2: `mu = E_F[1 - (pi^2/12)(kT/E_F)^2]`, `C_V/N = (pi^2/2) k (kT/E_F)`) | the Fermi-sea integral for `E_F`; the exact Fermi-Dirac integrals for `mu` (density equation), `U` and `C_V` (`dU/dT` at fixed `n`), with the error falling like `(kT/E_F)^(order+2)` (`order+1` for `C_V`). A coefficient off by 1e-6, `pi^2/6` for `pi^2/12`, or a dropped term fails |
+| `fugacity` (`order` 1 to 4) | density and pressure series in the fugacity `z` (polylogarithms), the inverse series `z(nu)`, and the virial form of `P/(n k T)` (second coefficient `-+2^(-5/2)` in 3-D) | `mpmath.polylog` and quadrature of the pressure integral against the truncated series, error falling at the claimed order; the inverse series by substitution |
+| `bec` (Bose, `a > 0`) | `k T_c = (n/(g A Gamma(a+1) zeta(a+1)))^(1/(a+1))`, condensate fraction `1 - (T/T_c)^(a+1)`, `mu -> 0` at `T_c` (3-D: `k T_c = (2 pi hbar^2/m)(n/zeta(3/2))^(2/3)`) | quadrature of the Bose integral at `mu = 0` against the density; the excited-state count below `T_c`; a numerical solution for `mu(T)` just above `T_c` confirmed by quadrature |
+
+`sommerfeld` is refused for bosons and `bec` for fermions (`ensemble_mismatch`). `bec` with `a <= 0` is a
+statement and not a number: the Bose integral at `mu = 0` diverges, so there is no condensation transition
+(`divergent`; two dimensions). The expansions describe the ideal gas only: no interaction, no finite-size
+correction.
 
 Perron-Frobenius justifies the chain: the transfer matrix has positive entries, so its largest eigenvalue is
 simple and strictly dominant, and the free energy per site is analytic in beta (no phase transition at finite

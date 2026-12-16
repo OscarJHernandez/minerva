@@ -1844,6 +1844,10 @@ the fermion sign from loops and open-line matching. It evaluates no propagator o
   not a bound), its claimed order is a deciding check, and it is `asymptotic`; `high_temperature` is verified with
   `check_series` and refused where ln Z is not analytic at beta = 0, `low_temperature` needs a decided level order,
   `stirling` needs an indistinguishable-copies ln N!, `thermodynamic_limit` needs a chain with a symbolic length.
+  Quantum gases (`quantum_gas.py`, methods `sommerfeld`, `fugacity`, `bec` of `approximate`): a power-law density of
+  states `A En^a` per internal state, `degeneracy`, `number_density` and `gas_statistics` are the USER's with no default
+  (typed refusals); results are shown only if mpmath quadrature of the exact Fermi-Dirac or Bose integrals agrees with the
+  truncated series at the claimed order, "checked numerically"; BEC with `a <= 0` is a `divergent` refusal.
   The chain's transfer matrix is verified against brute-force enumeration of every configuration (at most 14 sites).
   Sample points are generic (never exactly zero): closed forms from eigenvalues and derivatives are 0/0 at special
   points. Not supported yet (reported by `analyze`, never guessed): saddle-point and Laplace methods, Legendre

@@ -1895,6 +1895,52 @@ capabilities:
           method: stirling
         note: >-
           The result is asymptotic, never exact: its error table shows N times the error of ln N! approaching 1/12.
+      - id: fermi-gas-sommerfeld
+        title: Sommerfeld expansion of a three-dimensional spin-1/2 Fermi gas
+        op: statmech
+        request:
+          system:
+            kind: density_of_states
+            variable: En
+            density: "(1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2)"
+            lower: "0"
+            upper: oo
+          assumptions: { m: [positive], hbar: [positive], n: [positive] }
+          action: approximate
+          method: sommerfeld
+          degeneracy: "2"
+          number_density: n
+          order: 2
+        note: >-
+          E_F, mu(T), U(T) and C_V(T) are checked numerically against the exact Fermi-Dirac integrals, with the
+          error falling like (kT/E_F)^4. The degeneracy and the density are yours to give.
+      - id: bose-condensation-temperature
+        title: Condensation temperature of a three-dimensional Bose gas
+        op: statmech
+        request:
+          system:
+            kind: density_of_states
+            variable: En
+            density: "(1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2)"
+            lower: "0"
+            upper: oo
+          assumptions: { m: [positive], hbar: [positive], n: [positive] }
+          action: approximate
+          method: bec
+          gas_statistics: bose
+          degeneracy: "1"
+          number_density: n
+      - id: no-condensation-in-two-dimensions-declined
+        title: A constant density of states has no condensation transition
+        op: statmech
+        request:
+          system: { kind: density_of_states, variable: En, density: A, lower: "0", upper: oo }
+          assumptions: { A: [positive], n: [positive] }
+          action: approximate
+          method: bec
+          gas_statistics: bose
+          degeneracy: "1"
+          number_density: n
       - id: expansion-at-a-singular-point-declined
         title: An expansion where ln Z is not analytic is declined
         op: statmech

@@ -377,6 +377,78 @@
       "outcome": "refused_as_expected"
     },
     {
+      "id": "sommerfeld-3d-spin-half",
+      "category": "quantum gases",
+      "source": "E_F, pi^2/12 chemical-potential term and pi^2/2 heat capacity of the 3-D spin-1/2 Fermi gas",
+      "expected": "correct",
+      "reason": null,
+      "outcome": "correct"
+    },
+    {
+      "id": "fugacity-bose-second-virial",
+      "category": "quantum gases",
+      "source": "second virial coefficient of the ideal Bose gas, -2^(-5/2)",
+      "expected": "correct",
+      "reason": null,
+      "outcome": "correct"
+    },
+    {
+      "id": "fugacity-fermi-second-virial",
+      "category": "quantum gases",
+      "source": "second virial coefficient of the ideal Fermi gas, +2^(-5/2)",
+      "expected": "correct",
+      "reason": null,
+      "outcome": "correct"
+    },
+    {
+      "id": "bec-3d-critical-temperature",
+      "category": "quantum gases",
+      "source": "k T_c = (n / (g A Gamma(3/2) zeta(3/2)))^(2/3), the 3-D zeta(3/2) formula",
+      "expected": "correct",
+      "reason": null,
+      "outcome": "correct"
+    },
+    {
+      "id": "sommerfeld-needs-the-degeneracy",
+      "category": "quantum gases",
+      "source": "the number of internal states is the user's choice",
+      "expected": "refused",
+      "reason": "invalid_degeneracy",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "fugacity-needs-the-statistics",
+      "category": "quantum gases",
+      "source": "Bose or Fermi is the user's choice",
+      "expected": "refused",
+      "reason": "assumptions_insufficient",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "bec-needs-bosons",
+      "category": "quantum gases",
+      "source": "fermions do not condense",
+      "expected": "refused",
+      "reason": "ensemble_mismatch",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "bec-absent-in-two-dimensions",
+      "category": "quantum gases",
+      "source": "a constant density of states (2-D) has a divergent Bose integral at mu = 0: no transition",
+      "expected": "refused",
+      "reason": "divergent",
+      "outcome": "refused_as_expected"
+    },
+    {
+      "id": "stirling-names-the-copies-it-needs",
+      "category": "Stirling approximation",
+      "source": "the refusal says copies_count is the missing input",
+      "expected": "refused",
+      "reason": "nothing_to_approximate",
+      "outcome": "refused_as_expected"
+    },
+    {
       "id": "complex-energy",
       "category": "invalid and divergent partition functions",
       "source": "an energy must be provably real",
