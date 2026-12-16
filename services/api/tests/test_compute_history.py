@@ -259,12 +259,13 @@ def test_tensor_endpoint(authed: TestClient) -> None:
 
 
 def test_resource_limit_surfaces_as_status() -> None:
-    app = build_app(compute_timeout_seconds=2.0)
+    # A short limit: at 2 s a fast runner's SymPy fallback sometimes finished the large input in time ("unchanged").
+    # The expression is far too large for 0.5 s anywhere, and "x + y" below needs about 0.1 s.
+    app = build_app(compute_timeout_seconds=0.5)
     with TestClient(app) as c:
         register(c)
         body = c.post(
             "/v1/compute/simplify",
-            # four factors: a fast runner finished the two-factor version inside 2 s ("unchanged")
             json={"input": "(x+1)**9000*(y+1)**9000*(z+1)**9000*(w+1)**9000 - 1", "format": "text"},
         ).json()
         assert body["status"] == "resource_limit"
