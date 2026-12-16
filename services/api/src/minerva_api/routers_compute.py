@@ -104,10 +104,10 @@ from minerva_engine.formula_check import FormulaCheckInput
 from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
-from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput

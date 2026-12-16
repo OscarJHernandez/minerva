@@ -117,13 +117,22 @@ def test_yukawa_self_energy_and_vertex_correction_counts():
 
 def test_fermion_vacuum_loops_carry_minus_one_per_loop():
     rows = diagrams(YUK, [], {"g": 2})
-    signs = sorted(("sign -" in x["condition"], "closed fermion loops" in x["condition"]) for x in rows)
+    signs = sorted(
+        ("sign -" in x["condition"], "closed fermion loops" in x["condition"]) for x in rows
+    )
     assert ("sign -" in rows[0]["condition"]) != ("sign -" in rows[1]["condition"])
     assert len(signs) == 2
 
 
 def test_count_action_totals_match_double_factorial():
-    r = run(PHI4, action="count", external=["phi"] * 2, order={"lambda": 2}, select="all", amputated=False)
+    r = run(
+        PHI4,
+        action="count",
+        external=["phi"] * 2,
+        order={"lambda": 2},
+        select="all",
+        amputated=False,
+    )
     assert r["status"] == "ok"
     assert r["rows"][-1]["latex"] == "945"  # 9!!
     assert sum(int(x["latex"]) for x in r["rows"][:-1]) == 945
@@ -131,9 +140,23 @@ def test_count_action_totals_match_double_factorial():
 
 def test_refusals():
     assert run(PHI4, action="diagrams")["status"] == "parse_error"
-    r = run(PHI4, action="diagrams", external=["phi"] * 2, order={"lambda": 1}, select="one_particle_irreducible", amputated=False)
+    r = run(
+        PHI4,
+        action="diagrams",
+        external=["phi"] * 2,
+        order={"lambda": 1},
+        select="one_particle_irreducible",
+        amputated=False,
+    )
     assert r["status"] == "conditions_not_satisfied"
-    r = run(PHI4, action="diagrams", external=["phi"] * 8, order={"lambda": 2}, select="all", amputated=False)
+    r = run(
+        PHI4,
+        action="diagrams",
+        external=["phi"] * 8,
+        order={"lambda": 2},
+        select="all",
+        amputated=False,
+    )
     assert r["status"] == "resource_limit"
     bad = dict(PHI4, interaction=[r"-\frac{\kappa}{4!}\phi^4"])
     assert run(bad, action="vertices")["status"] == "parse_error"

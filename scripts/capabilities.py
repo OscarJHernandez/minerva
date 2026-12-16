@@ -2931,7 +2931,9 @@ def run_lie_algebra(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
     del kb
     from minerva_engine.lie import LieAlgebraInput
 
-    request = LieAlgebraInput(**{k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")})
+    request = LieAlgebraInput(
+        **{k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    )
     r = engine.lie_algebra(request)
     inputs = [
         {
@@ -2946,7 +2948,10 @@ def run_lie_algebra(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> 
     if r.status.value == "ok":
         outputs.append({"label": "Result", "text": r.message})
         outputs += [
-            {"label": row.label, "text": f"{row.latex}" + (f" ({row.condition})" if row.condition else "")}
+            {
+                "label": row.label,
+                "text": f"{row.latex}" + (f" ({row.condition})" if row.condition else ""),
+            }
             for row in r.rows[:3]
         ]
         checks += [c if isinstance(c, str) else c.name for c in r.checks]
