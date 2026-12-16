@@ -962,6 +962,16 @@ the fermion sign from loops and open-line matching. It evaluates no propagator o
   k^m is at most 200000, else labelled unconfirmed. The tool is not referenceable (no `@rN`), nothing on the card is numbered
   (`EXCLUDED_WITH_REASON["group"]`), the evidence class is `numeric`, and handbook entries `groups.*` in
   `methods_groups.yaml` are `stated`. Wrong twins: `packages/engine/tests/test_groups.py`, `services/api/tests/test_group_tool.py`.
+- Character tables (`groups/characters.py`, actions `character_table` and `decompose` of `group_theory`): classes, exact irreducible
+  characters (cyclotomic values), degrees and Frobenius-Schur indicators for at most 40 classes (`resource_limit` above). The Burnside-Dixon
+  eigenproblem only proposes; a table is shown only if exact row and column orthogonality, the regular character, the linear-character
+  count (SymPy's derived subgroup) and the indicators (a direct count of `g^2 = e`) agree. `decompose` of a permutation character or of
+  the user's values must give non-negative integers, else "not a character". Wrong twins: `test_group_characters.py`. `docs/lie-algebras.md`.
+- Lie algebra irreps (`lie.py`, operation and tool `lie_algebra`, in the group `groups`, generic `field_tool` card): su(N) (N <= 6),
+  so(5..11), sp(4..10), irreps named by dimension, Dynkin labels or spin, no default and no guess among ambiguous dimensions. Weyl
+  dimension, Casimir and Klimyk only propose; a result needs Freudenthal's weight multiset (exact convolution against the constituents'),
+  the Weyl character formula at random points, the index sum rule and the Casimir read from the weights. Normalisation is stated on the card.
+  Wrong twins (a multiplicity, a Casimir off by 2): `test_lie_algebra.py`. No branching rules.
 - Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
   over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
   numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one

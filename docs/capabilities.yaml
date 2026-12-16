@@ -3358,6 +3358,29 @@ capabilities:
         op: groups
         action: order
         n: 15
+      - id: group-character-table
+        title: Q8 has the same character table as D4, but a quaternionic irrep (Frobenius-Schur indicator -1)
+        op: groups
+        action: character_table
+        group: Q8
+      - id: group-decompose
+        title: The permutation representation of S3 on three points is the trivial plus the 2-dimensional irrep
+        op: groups
+        action: decompose
+        group: S3
+        representation: natural
+      - id: lie-su3-product
+        title: In su(3), 8 x 8 = 27 + 10 + 10bar + 2 x 8 + 1, with weights and characters recomputed
+        op: lie_algebra
+        action: tensor_product
+        algebra: su(3)
+        irreps: ["8", "8"]
+      - id: lie-su3-irrep
+        title: The 3 of su(3) has Casimir 4/3 and Dynkin index 1/2 (tr T^a T^b = delta/2)
+        op: lie_algebra
+        action: irrep
+        algebra: su(3)
+        irreps: ["3"]
 
   - id: limits
     title: Limits

@@ -267,6 +267,50 @@ class CheckRow(BaseModel):
     detail: str = ""
 
 
+class CharClassRow(BaseModel):
+    representative: str
+    cycles: str
+    size: int
+    order: int
+    centraliser_order: int
+
+
+class CharacterRow(BaseModel):
+    name: str  # "chi_1" ...
+    degree: int
+    values: list[str] = Field(
+        default_factory=list
+    )  # LaTeX, one per class in the order of `classes`
+    indicator: int  # Frobenius-Schur: 1 real, 0 complex, -1 quaternionic
+    kind: str  # "real", "complex" or "quaternionic"
+
+
+class DecompositionRow(BaseModel):
+    character: str
+    degree: int
+    multiplicity: str
+
+
+class DecompositionSection(BaseModel):
+    source: str  # what was decomposed
+    dimension: int
+    values: list[int] = Field(default_factory=list)  # the character's value at each class
+    is_character: bool = True
+    rows: list[DecompositionRow] = Field(default_factory=list)  # nonzero inner products
+    orbits: int | None = (
+        None  # for a permutation representation: the orbit count, checked independently
+    )
+
+
+class CharacterSection(BaseModel):
+    classes: list[CharClassRow] = Field(default_factory=list)
+    characters: list[CharacterRow] = Field(default_factory=list)
+    linear_characters: int = 0
+    square_roots_of_identity: int = 0  # solutions of g^2 = e, counted independently
+    decomposition: DecompositionSection | None = None
+    note: str = ""
+
+
 class GroupsReport(BaseModel):
     status: Status
     action: str = ""
@@ -280,6 +324,7 @@ class GroupsReport(BaseModel):
     hom: HomSection | None = None
     action_section: ActionSection | None = None
     sylow: SylowSection | None = None
+    characters: CharacterSection | None = None
     order_section: OrderSection | None = None
     checks: list[CheckRow] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
