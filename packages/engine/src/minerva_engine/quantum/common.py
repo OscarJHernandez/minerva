@@ -72,12 +72,16 @@ def refuse(
     *,
     field: str = "",
     parse_error: ParseError | None = None,
+    symbols: list[str] | None = None,
 ) -> Refusal:
     """A typed refusal. A refused input (`parse_error`) carries a diagnostic: the parser's own code when it gave
-    one, else a code of the reason with the names the message puts in backticks."""
+    one, else a code of the reason with the names the message puts in backticks (or `symbols`, the user's names
+    the refusal is about, when the message has other words in backticks)."""
     full = f"{message} (reason: {reason})"
     diagnostic = (
-        refusal_diagnostic(reason, message, field=field, parse_error=parse_error)
+        refusal_diagnostic(
+            reason, message, field=field, parse_error=parse_error, symbols=symbols
+        )
         if status is Status.PARSE_ERROR or reason in _TYPED_REASONS
         else None
     )

@@ -428,3 +428,97 @@ def test_infinite_end_that_does_not_confine_stays_a_typed_refusal() -> None:
                 domain=["0", "banana"],
             )
         )
+
+
+# ------------------------------------------------------------------ symbolic domain end, diagnostics (QA seed 1216)
+
+
+def _box(**kw):
+    args = {
+        "action": "quantization",
+        "potential": "0",
+        "domain": ["0", "L"],
+        "hard_walls": 2,
+        "mass": "m",
+        "hbar": "hbar",
+        "symbols": ["L", "m"],
+        "levels": [0, 1, 2, 3],
+    }
+    return run(**(args | kw))
+
+
+def test_box_with_a_symbolic_wall_gives_the_hand_derived_levels():
+    r = _box()
+    assert r.status == Status.OK
+    row = next(x for x in r.rows if x.label == "E_n")
+    # E_n = pi^2 hbar^2 (n + 1)^2 / (2 m L^2) for two hard walls (Maslov index 1)
+    assert row.latex == r"E_{n} = \frac{\pi^{2} \hbar^{2} \left(n + 1\right)^{2}}{2 L^{2} m}"
+    assert r.checks and all(c.passed for c in r.checks)
+    # with the user's numbers the levels are numerical and checked as well: n = 0 gives pi^2/2 at L = m = hbar = 1
+    r = _box(values={"L": "1", "m": "1", "hbar": "1"})
+    assert r.status == Status.OK and all(c.passed for c in r.checks)
+    e0 = next(x for x in r.rows if x.label.startswith("E_0"))
+    assert e0.latex == "E_{0} = 4.9348022"
+
+
+def test_symbolic_wall_wrong_twin_is_rejected_by_the_numeric_route():
+    # the same closed form with n instead of n + 1 (Maslov index 1/2 written for two hard walls) must fail the check
+    problem = W.read_problem(WkbInput(**{
+        "action": "quantization", "potential": "0", "domain": ["0", "L"], "hard_walls": 2,
+        "mass": "m", "hbar": "hbar", "symbols": ["L", "m"],
+    }))
+    n = sp.Symbol("n", nonnegative=True, integer=True)
+    subs = W.sample_sets(problem, 1)[0]
+    ctx = W.build_ctx(problem, subs, False)
+    right = W.closed_form_levels(problem, 2, n, W.MU[2], subs)
+    wrong = right.subs(n, n - 1) if right is not None else None
+    assert right is not None and wrong is not None
+    ns = [1, 2, 3]
+    good = [float(right.xreplace({**subs, n: k})) for k in ns]
+    bad = [float(wrong.xreplace({**subs, n: k})) for k in ns]
+    assert all(c.passed for c in W.verify_levels(ctx, W.MU[2], ns, good, tol=1e-12, walls=(True, True))[0])
+    assert not all(c.passed for c in W.verify_levels(ctx, W.MU[2], ns, bad, tol=1e-12, walls=(True, True))[0])
+
+
+def test_undeclared_names_are_reported_together_with_their_field():
+    r = _box(symbols=["L"], energy="En")
+    assert r.status == Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.code.value == "undeclared_symbol"
+    assert r.diagnostic.field == "mass" and r.diagnostic.symbols == ["m", "En"]
+    r = _box(symbols=["L", "m"], energy="En")
+    assert r.diagnostic is not None
+    assert r.diagnostic.field == "energy" and r.diagnostic.symbols == ["En"]
+    r = _box(symbols=["m"])  # the wall `L` is not declared
+    assert r.diagnostic is not None
+    assert r.diagnostic.field == "domain" and r.diagnostic.symbols == ["L"]
+
+
+def test_a_symbolic_wall_elsewhere_than_quantization_is_a_clean_refusal():
+    r = run(
+        action="tunneling",
+        potential="V0",
+        domain=["0", "L"],
+        mass="m",
+        hbar="hbar",
+        energy="En",
+        symbols=["V0", "L", "m", "En"],
+    )
+    assert r.status == Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.field == "domain" and r.diagnostic.symbols == ["L"]
+
+
+def test_value_diagnostics_name_only_the_users_names():
+    r = _box(values={"L": "1", "m": "1", "hbar": "1", "q": "2"})
+    assert r.diagnostic is not None
+    assert r.diagnostic.field == "values" and r.diagnostic.symbols == ["q"]
+    r = _box(values={"L": "abc", "m": "1", "hbar": "1"})
+    assert r.status == Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.field == "values"
+    assert "number_expected" not in r.diagnostic.symbols
+
+
+def test_an_unordered_or_unsigned_symbolic_wall_is_refused():
+    # [L, 0] with L positive is not an interval lo < hi
+    r = _box(domain=["L", "0"])
+    assert r.status == Status.PARSE_ERROR and r.diagnostic is not None
+    assert r.diagnostic.field == "domain"
