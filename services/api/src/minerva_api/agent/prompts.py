@@ -419,7 +419,8 @@ For reversible adiabatic temperature changes or comparisons of fixed entropy and
    refused. Quantum matrices are never assumed to commute: a response relation beyond the first derivative is
    refused for operators that do not commute with H. An approximation (`approximate`) is not an identity:
    repeat its assumptions, expansion parameter, order and validity from the result, call it asymptotic, never
-   exact, and give the measured error table rather than a bound.\
+   exact, and give the measured error table rather than a bound. Gas expansions (`sommerfeld`, `fugacity`, `bec`) take
+   the user's density of states, degeneracy and n; never pick one.\
 """,
     ),
     "statistics": (

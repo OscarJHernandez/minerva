@@ -68,6 +68,47 @@ B, EPS, KB = 0.7, 1.3, 2.0
 X = B * EPS
 
 
+def _gas_rhs(r: StatMechResult, name: str, **values: float) -> float:
+    """The right side of a quantum-gas result (`name = rhs` or `name ~ rhs`) at numbers."""
+    q = next(q for q in r.quantities if q.name == name)
+    rhs = q.text.split("~", 1)[1] if "~" in q.text else q.text.split("=", 1)[1]
+    # the parser has no zeta: its one value here is the number the formula must contain
+    rhs = rhs.replace("zeta(3/2)", f"({float(mp.zeta(1.5))!r})")
+    expr = parse_text(rhs.strip())
+    subs = {s: values[s.name] for s in expr.free_symbols if s.name in values}
+    return float(expr.subs(subs).evalf(30))
+
+
+def _sommerfeld_3d(r: StatMechResult) -> tuple[bool, str]:
+    a_, n_, kt = 1.0, 1.0, 0.07  # A = 1, n = 1, degeneracy 2, a = 1/2; k_B T = 0.07
+    ef = (1.5 * n_ / (2 * a_)) ** (2 / 3)  # E_F = ((a+1) n / (g A))^(1/(a+1))
+    x = kt / ef
+    kw = {"A": a_, "n": n_, "T": kt, "k_B": 1.0, "E_F": ef}
+    return agrees(
+        [
+            ("E_F", _gas_rhs(r, "E_F", **kw), ef),
+            ("mu", _gas_rhs(r, "mu_series", **kw), ef * (1 - math.pi**2 / 12 * x**2)),
+            ("U/V", _gas_rhs(r, "U_series", **kw), ef * n_ * (0.6 + math.pi**2 / 4 * x**2)),
+            ("C_V/V", _gas_rhs(r, "CV_series", **kw), math.pi**2 / 2 * n_ * x),
+        ]
+    )
+
+
+def _virial(sign: int) -> Judge:
+    def judge(r: StatMechResult) -> tuple[bool, str]:
+        got = _gas_rhs(r, "virial", nu=1.0) - 1  # the nu coefficient of P/(n k T)
+        return agrees([("second virial coefficient", got, sign * 2 ** (-2.5))])
+
+    return judge
+
+
+def _bec_3d(r: StatMechResult) -> tuple[bool, str]:
+    kw = {"A": 1.0, "n": 1.0, "k_B": 1.0}
+    d = 1.0  # degeneracy 1, A = 1: D = 1
+    tc = (1.0 / (d * float(mp.gamma(1.5)) * float(mp.zeta(1.5)))) ** (2 / 3)
+    return agrees([("k T_c", _gas_rhs(r, "T_c", **kw), tc)])
+
+
 def _two_level(r: StatMechResult) -> tuple[bool, str]:
     z = 1 + math.exp(-X)
     u = EPS * math.exp(-X) / z
@@ -433,6 +474,17 @@ THREE = {
         {"energy": "1/2", "degeneracy": "3"},
         {"energy": "2", "degeneracy": "2"},
     ],
+}
+
+GAS_DOS: dict[str, Any] = {
+    "system": {
+        "kind": "density_of_states",
+        "variable": "En",
+        "density": "A*En**(1/2)",
+        "lower": "0",
+        "upper": "oo",
+    },
+    "assumptions": {"A": ["positive"], "n": ["positive"]},
 }
 
 CASES: list[Case] = [
@@ -1073,6 +1125,123 @@ CASES: list[Case] = [
         },
         "refused",
         "assumptions_insufficient",
+    ),
+    Case(
+        "sommerfeld-3d-spin-half",
+        "quantum gases",
+        "E_F, pi^2/12 chemical-potential term and pi^2/2 heat capacity of the 3-D spin-1/2 Fermi gas",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "sommerfeld",
+            "degeneracy": "2",
+            "number_density": "n",
+            "order": 2,
+        },
+        judge=_sommerfeld_3d,
+    ),
+    Case(
+        "fugacity-bose-second-virial",
+        "quantum gases",
+        "second virial coefficient of the ideal Bose gas, -2^(-5/2)",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "fugacity",
+            "gas_statistics": "bose",
+            "degeneracy": "1",
+            "order": 2,
+        },
+        judge=_virial(-1),
+    ),
+    Case(
+        "fugacity-fermi-second-virial",
+        "quantum gases",
+        "second virial coefficient of the ideal Fermi gas, +2^(-5/2)",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "fugacity",
+            "gas_statistics": "fermi",
+            "degeneracy": "1",
+            "order": 2,
+        },
+        judge=_virial(1),
+    ),
+    Case(
+        "bec-3d-critical-temperature",
+        "quantum gases",
+        "k T_c = (n / (g A Gamma(3/2) zeta(3/2)))^(2/3), the 3-D zeta(3/2) formula",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "bec",
+            "gas_statistics": "bose",
+            "degeneracy": "1",
+            "number_density": "n",
+        },
+        judge=_bec_3d,
+    ),
+    Case(
+        "sommerfeld-needs-the-degeneracy",
+        "quantum gases",
+        "the number of internal states is the user's choice",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "sommerfeld",
+            "number_density": "n",
+            "order": 2,
+        },
+        "refused",
+        "invalid_degeneracy",
+    ),
+    Case(
+        "fugacity-needs-the-statistics",
+        "quantum gases",
+        "Bose or Fermi is the user's choice",
+        {**GAS_DOS, "action": "approximate", "method": "fugacity", "degeneracy": "1", "order": 2},
+        "refused",
+        "assumptions_insufficient",
+    ),
+    Case(
+        "bec-needs-bosons",
+        "quantum gases",
+        "fermions do not condense",
+        {
+            **GAS_DOS,
+            "action": "approximate",
+            "method": "bec",
+            "gas_statistics": "fermi",
+            "degeneracy": "1",
+            "number_density": "n",
+        },
+        "refused",
+        "ensemble_mismatch",
+    ),
+    Case(
+        "bec-absent-in-two-dimensions",
+        "quantum gases",
+        "a constant density of states (2-D) has a divergent Bose integral at mu = 0: no transition",
+        {
+            **GAS_DOS,
+            "system": {**GAS_DOS["system"], "density": "A"},
+            "action": "approximate",
+            "method": "bec",
+            "gas_statistics": "bose",
+            "degeneracy": "1",
+            "number_density": "n",
+        },
+        "refused",
+        "divergent",
+    ),
+    Case(
+        "stirling-names-the-copies-it-needs",
+        "Stirling approximation",
+        "the refusal says copies_count is the missing input",
+        {"system": TWO, "assumptions": POS_EPS, "action": "approximate", "method": "stirling"},
+        "refused",
+        "nothing_to_approximate",
     ),
     Case(
         "complex-energy",

@@ -173,8 +173,19 @@ class StatMechArgs(BaseModel):
         description="For action approximate: high_temperature (Taylor series of ln Z in beta, "
         "needs ln Z analytic at beta = 0), low_temperature (levels with a decided order), stirling "
         "(needs N indistinguishable copies, whose ln N! it replaces) or thermodynamic_limit (a chain "
-        "with a symbolic length N). `order` is the order of the expansion.",
+        "with a symbolic length N). Quantum gases: sommerfeld (Fermi), fugacity (Bose or Fermi), bec "
+        "(Bose); give system density_of_states `A*En**a`, `degeneracy`, `gas_statistics`, and "
+        "`number_density` (sommerfeld, bec). `order` is the order of the expansion.",
     )
+    degeneracy: str | None = Field(
+        default=None,
+        max_length=32,
+        description="Gas methods: internal states per level, the user's.",
+    )
+    number_density: str | None = Field(
+        default=None, max_length=64, description="Gas methods: n, the user's."
+    )
+    gas_statistics: Literal["bose", "fermi"] | None = Field(default=None)
     observable: str = Field(default="E", max_length=32)
     statistic: Statistic = "mean"
     order: int = Field(default=1, ge=1, le=4)
@@ -210,6 +221,9 @@ def build_request(args: StatMechArgs, answers: dict[str, Any]) -> StatMechInput:
         observable=args.observable,
         statistic=args.statistic,
         order=args.order,
+        degeneracy=args.degeneracy,
+        number_density=args.number_density,
+        gas_statistics=args.gas_statistics,
         other_observable=args.other_observable,
         coupling=args.coupling.model_dump() if args.coupling else None,
         values=dict(answers.get("values") or {}),

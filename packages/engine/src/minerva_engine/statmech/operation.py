@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import time
 
+from ..distributions.models import Condition
 from ..errors import LimitError, MinervaMathError, UnsupportedInput
 from ..models import Limits, Status
 from .analyze import NOT_SUPPORTED, suggest
@@ -21,6 +22,7 @@ from .canonical import (
     probability_checks,
 )
 from .models import (
+    Approximation,
     LevelProbability,
     Reason,
     Stage,
@@ -31,6 +33,8 @@ from .models import (
     StatMechResult,
     StatMechVerification,
     StatQuantity,
+    StatStep,
+    StatTable,
 )
 from .numeric import evaluate
 from .oracle import MIN_POINTS, Oracle, sample_points
@@ -71,6 +75,7 @@ _DECIDING = frozenset(
         "spectral_decomposition",
         "series_check",
         "residual_order",
+        "quadrature",
     }
 )
 
@@ -130,6 +135,10 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             raise Refusal(
                 "unsupported_system", "analyze one canonical spectrum without copy counting"
             )
+        from .quantum_gas import GAS_METHODS
+
+        if request.action == "approximate" and request.method in GAS_METHODS:
+            return _gas_result(request, limits, deadline, trace, diag)
         problem = build_problem(request, limits)
         trace.mark("parse")
         stage = "build"
@@ -197,50 +206,19 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
             steps, quantities, conditions = expectation(problem, request, deadline)
         trace.mark("symbolic")
         stage = "verify"
-        if time.monotonic() > deadline:
-            raise Refusal("resource_limit", "the derivation took too long")
-        checks = [c for q in quantities for c in q.checks]
-        deciding = [c for c in checks if c.name in _DECIDING]
-        failed = [c for c in deciding if c.passed is not True]
-        verification = StatMechVerification(
-            points_checked=min((c.points for c in deciding), default=0),
-            points_agreed=min((c.agreed for c in deciding), default=0),
-            symbolic_zero=_symbolic(checks),
-            passed=not failed and bool(deciding),
-            note="numerical agreement is evidence, not a proof"
-            + ("; symbolic zero found for some subjects" if _symbolic(checks) else ""),
-        )
-        diag.points_checked = verification.points_checked
-        diag.points_agreed = verification.points_agreed
-        exact_counts = (
-            request.action in {"evaluate", "approximate"} or request.ensemble == "microcanonical"
-        )
-        if failed or verification.points_checked < (1 if exact_counts else MIN_POINTS):
-            trace.mark("verify", "failed", "verification_failed")
-            return _failure(
-                request,
-                "verification_failed",
-                "A result did not agree with the independent numerical evaluation, so nothing is shown.",
-                trace,
-                diag,
-            )
-        trace.mark("verify")
-        notes.append("Every result above agreed with an independent numerical evaluation.")
-        return StatMechResult(
-            status=Status.OK,
-            action=request.action,
-            ensemble=request.ensemble,
-            state_variables=[s.name for s in problem.state_variables],
-            steps=steps,
-            quantities=quantities,
-            level_probabilities=level_probabilities,
-            conditions=conditions,
-            table=table,
-            approximation=approximation,
-            verification=verification,
-            diagnostics=_diagnostics(diag, trace),
-            notes=notes,
-            message="Verified against an independent numerical evaluation.",
+        return _verified(
+            request,
+            deadline,
+            trace,
+            diag,
+            steps,
+            quantities,
+            conditions,
+            approximation,
+            [s.name for s in problem.state_variables],
+            notes,
+            level_probabilities,
+            table,
         )
     except Refusal as exc:
         trace.mark(stage, "failed", exc.reason)
@@ -254,6 +232,96 @@ def statmech(request: StatMechInput, limits: Limits) -> StatMechResult:
     except MinervaMathError as exc:
         trace.mark(stage, "failed", "parse_error")
         return _failure(request, "parse_error", str(exc), trace, diag)
+
+
+def _verified(
+    request: StatMechInput,
+    deadline: float,
+    trace: _Trace,
+    diag: StatMechDiagnostics,
+    steps: list[StatStep],
+    quantities: list[StatQuantity],
+    conditions: list[Condition],
+    approximation: Approximation | None,
+    state_variables: list[str],
+    notes: list[str],
+    level_probabilities: list[LevelProbability],
+    table: StatTable | None,
+) -> StatMechResult:
+    if time.monotonic() > deadline:
+        raise Refusal("resource_limit", "the derivation took too long")
+    checks = [c for q in quantities for c in q.checks]
+    deciding = [c for c in checks if c.name in _DECIDING]
+    failed = [c for c in deciding if c.passed is not True]
+    verification = StatMechVerification(
+        points_checked=min((c.points for c in deciding), default=0),
+        points_agreed=min((c.agreed for c in deciding), default=0),
+        symbolic_zero=_symbolic(checks),
+        passed=not failed and bool(deciding),
+        note="numerical agreement is evidence, not a proof"
+        + ("; symbolic zero found for some subjects" if _symbolic(checks) else ""),
+    )
+    diag.points_checked = verification.points_checked
+    diag.points_agreed = verification.points_agreed
+    exact_counts = (
+        request.action in {"evaluate", "approximate"} or request.ensemble == "microcanonical"
+    )
+    if failed or verification.points_checked < (1 if exact_counts else MIN_POINTS):
+        trace.mark("verify", "failed", "verification_failed")
+        return _failure(
+            request,
+            "verification_failed",
+            "A result did not agree with the independent numerical evaluation, so nothing is shown.",
+            trace,
+            diag,
+        )
+    trace.mark("verify")
+    notes.append("Every result above agreed with an independent numerical evaluation.")
+    return StatMechResult(
+        status=Status.OK,
+        action=request.action,
+        ensemble=request.ensemble,
+        state_variables=state_variables,
+        steps=steps,
+        quantities=quantities,
+        level_probabilities=level_probabilities,
+        conditions=conditions,
+        table=table,
+        approximation=approximation,
+        verification=verification,
+        diagnostics=_diagnostics(diag, trace),
+        notes=notes,
+        message="Verified against an independent numerical evaluation.",
+    )
+
+
+def _gas_result(
+    request: StatMechInput,
+    limits: Limits,
+    deadline: float,
+    trace: _Trace,
+    diag: StatMechDiagnostics,
+) -> StatMechResult:
+    """Quantum-gas expansions (Sommerfeld, fugacity, condensation): no partition function is built."""
+    from .quantum_gas import gas_method
+
+    trace.mark("parse")
+    steps, quantities, conditions, approximation = gas_method(request, limits)
+    trace.mark("symbolic")
+    return _verified(
+        request,
+        deadline,
+        trace,
+        diag,
+        steps,
+        quantities,
+        conditions,
+        approximation,
+        [],
+        [],
+        [],
+        None,
+    )
 
 
 def _symbolic(checks: list[StatCheck]) -> bool | None:

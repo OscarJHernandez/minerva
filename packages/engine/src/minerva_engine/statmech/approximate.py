@@ -402,11 +402,19 @@ def stirling(
     problem: Problem, request: StatMechInput, deadline: float
 ) -> tuple[list[StatStep], list[StatQuantity], list[Condition], Approximation]:
     n = problem.copies_count
-    if n is None or not problem.identical:
+    if n is None:
         raise Refusal(
             "nothing_to_approximate",
-            "Stirling's approximation applies to ln N!, which appears when N indistinguishable "
-            "copies are divided by N!; there is none in this result",
+            "Stirling's approximation needs the copies that produce ln N!: give copies_count N "
+            "(an integer, positive symbol) with the system of ONE copy (an ideal gas particle, or "
+            "one level of energy 0 to look at ln N! alone); whether they are indistinguishable is "
+            "then your choice, asked on the card",
+        )
+    if not problem.identical:
+        raise Refusal(
+            "nothing_to_approximate",
+            "the copies were declared distinguishable, so Z carries no 1/N! and there is no ln N! "
+            "to approximate; Stirling applies to indistinguishable copies (the Gibbs counting)",
         )
     canon = make_canonical(problem)
     b, kB = problem.beta, problem.k_B
@@ -685,7 +693,7 @@ def approximate(
     if method is None:
         raise Refusal(
             "parse_error",
-            "name the method: high_temperature, low_temperature, stirling or thermodynamic_limit",
+            "name the method: high_temperature, low_temperature, stirling, thermodynamic_limit, sommerfeld, fugacity or bec",
         )
     runners = {
         "high_temperature": high_temperature,
@@ -693,4 +701,8 @@ def approximate(
         "stirling": stirling,
         "thermodynamic_limit": thermodynamic_limit,
     }
+    if method not in runners:
+        raise Refusal(
+            "parse_error", f"{method} is a quantum-gas method: it takes a density_of_states system"
+        )
     return runners[method](problem, request, deadline)
