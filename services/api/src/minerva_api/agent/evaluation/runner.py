@@ -20,6 +20,7 @@ from ..tools import ToolContext
 from ..turn_context import HISTORY_MESSAGES, declarations_of, turn_context
 from .cases import EvalCase
 from .grounding import catalog_of, measure
+from .hybrid import HybridPlan
 from .score import CaseResult, FailureClass, Observation, combine, score_case
 
 ProgressFn = Callable[[CaseResult], None]
@@ -53,6 +54,8 @@ async def observe(
     params: EffectiveParams | None = None,
     routing: bool = False,
     on_visible_event: Callable[[str, Mapping[str, Any]], None] | None = None,
+    semantic_tools: bool = False,
+    hybrid: HybridPlan | None = None,
 ) -> Observation:
     """Drive one turn and record what happened. Never raises: a crashed turn is an observation too.
 
@@ -75,10 +78,20 @@ async def observe(
     # mutable fields (`matrices`, `matrix_sources`, `notation`, `numeric`, `statmech_answers`) are shared with the
     # caller's context. Only whole fields of the copy are assigned (`apply_to`); never edit one of those in place.
     ctx = replace(ctx)
+    started = time.monotonic()
+    if hybrid is not None:
+        if semantic_tools or params is None or params.toolset != "auto":
+            raise ValueError("hybrid retrieval requires auto without LSA-only augmentation")
+        turn.prior_groups = hybrid.augment(turn.prior_groups, case.prompt)
+    if semantic_tools:
+        from .discovery import augment
+
+        if params is None or params.toolset != "auto":
+            raise ValueError("semantic tool evaluation requires automatic tool groups")
+        turn.prior_groups = augment(turn.prior_groups, case.prompt)
     turn.apply_to(ctx)
     history = turn.history
-    obs = Observation()
-    started = time.monotonic()
+    obs = Observation(toolset=params.toolset if params else "all")
 
     async def drive() -> None:
         async for event in run_agent(
@@ -135,12 +148,23 @@ async def run_case(
     params: EffectiveParams | None = None,
     on_turn: TurnFn | None = None,
     routing: bool = False,
+    semantic_tools: bool = False,
+    hybrid: HybridPlan | None = None,
 ) -> CaseResult:
     """One case: its first turn, then each follow-up turn answered live on top of the earlier answers.
 
     A conversation that cannot continue (the earlier turn produced no answer) ends there and fails.
     """
-    obs = await observe(llm, case, ctx, limits, params=params, routing=routing)
+    obs = await observe(
+        llm,
+        case,
+        ctx,
+        limits,
+        params=params,
+        routing=routing,
+        semantic_tools=semantic_tools,
+        hybrid=hybrid,
+    )
     results = [score_case(case, obs, repeat)]
     catalog = catalog_of(ctx.kb)
     results[0].grounding = measure(obs.final, obs.calls, catalog, case.grounding)
@@ -156,7 +180,15 @@ async def run_case(
         stored += _stored(previous_prompt, previous.final)
         turn_case = turn.as_case(case, number)
         previous = await observe(
-            llm, turn_case, ctx, limits, stored=stored, params=params, routing=routing
+            llm,
+            turn_case,
+            ctx,
+            limits,
+            stored=stored,
+            params=params,
+            routing=routing,
+            semantic_tools=semantic_tools,
+            hybrid=hybrid,
         )
         previous_prompt = turn_case.prompt
         results.append(score_case(turn_case, previous, repeat))
@@ -181,13 +213,17 @@ async def run_suite(
     params: EffectiveParams | None = None,
     on_turn: TurnFn | None = None,
     routing: bool = False,
+    semantic_tools: bool = False,
+    hybrid: HybridPlan | None = None,
 ) -> list[CaseResult]:
     """Every case `repeats` times; results come back in case order, then repeat order."""
     gate = asyncio.Semaphore(max(1, parallel))
 
     async def one(case: EvalCase, repeat: int) -> CaseResult:
         async with gate:
-            result = await run_case(llm, ctx, case, limits, repeat, params, on_turn, routing)
+            result = await run_case(
+                llm, ctx, case, limits, repeat, params, on_turn, routing, semantic_tools, hybrid
+            )
         if on_result is not None:
             on_result(result)
         return result

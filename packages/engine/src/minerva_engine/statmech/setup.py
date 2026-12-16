@@ -146,7 +146,9 @@ def build_problem(request: StatMechInput, limits: Limits) -> Problem:
             )
         return expr
 
-    beta, T, k_B = symbol(request.beta), symbol(request.T), symbol(request.k_B)
+    # The default name is a plain identifier, even when level expressions use LaTeX.
+    beta_name = r"\beta" if request.format == "latex" and request.beta == "beta" else request.beta
+    beta, T, k_B = symbol(beta_name), symbol(request.T), symbol(request.k_B)
     params = [symbol(p) for p in request.parameters]
     if request.action == "scale_entropy" and request.energy_scale:
         scale = symbol(request.energy_scale)

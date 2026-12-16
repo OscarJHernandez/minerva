@@ -251,7 +251,8 @@
   section: likelihood
   verification: stated
   validity: |-
-    x_1, ..., x_n are independent N(mu, sigma^2) with n >= 1. The variance estimate divides by n and is biased: E[sigma_hat^2] = (n - 1)/n sigma^2. The unbiased version divides by n - 1.
+    For independent N(mu, sigma^2) observations with sigma^2 > 0, the displayed joint MLE requires at least two distinct observed values. If all observations coincide (including n = 1), the likelihood is unbounded as the variance tends to zero at the common mean. No positive variance maximizes it.
+    For n >= 2 the variance estimate divides by n and has expectation (n - 1)/n times sigma^2. The unbiased version divides by n - 1.
     The stationarity conditions in mu and sigma^2 are the entries ml.gaussian_score_mean and ml.gaussian_score_variance.
   statement_latex: '\ln L = -\frac{n}{2}\ln(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_i (x_i-\mu)^2,\qquad \hat\mu = \frac1n\sum_i x_i,\qquad \hat\sigma^2 = \frac1n\sum_i (x_i-\hat\mu)^2'
   tags: [machine learning, statistics, estimation]

@@ -939,7 +939,21 @@ def complex_plane_text(text: str, context: RouteContext = NO_CONTEXT) -> Route |
     )
 
 
+def oriented_si_law(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    from .integral_laws import read_law
+
+    if not context.user_messages or context.user_messages[-1] != text or read_law(text) is None:
+        return None
+    return Route(
+        "electromagnetism",
+        {"action": "integral_law"},
+        reason="oriented_si_law",
+        answers=frozenset({"ok", "conditions_not_satisfied"}),
+    )
+
+
 RULES: tuple[Rule, ...] = (
+    oriented_si_law,
     hypothesis_derivation,
     joint_normal_posterior,
     lagrangian_equations,

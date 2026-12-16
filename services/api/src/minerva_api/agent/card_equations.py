@@ -915,7 +915,7 @@ VECTOR_NOT_NUMBERED = {
     "substitute": "holds only given the user's premises",
     "apply": "an implication from an equation the user supplied",
     "em_derive": "rests on premises the user adopted; Minerva never checks them",
-    "em_compute": "numerical electrostatics: an approximation checked against a second method",
+    "em_compute": "electromagnetic computation with its own premises, units and checks",
     "integrate": "a value, often a numerical approximation, and theorems whose hypotheses are only scanned",
     "identities": "a list of identities that could be applied, none of them applied",
 }

@@ -1,7 +1,27 @@
 # Roadmap
 
-Milestone 1 (this repository state) is a verified vertical slice. Items below are planned, not built.
-Ordering favours correctness infrastructure before breadth.
+Minerva is a research assistant. A successful response answers the requested question, identifies
+the assumptions on which it depends and lets the researcher inspect or reproduce the calculation.
+See the [capability catalog](capabilities.md) for current limits.
+
+## Research priorities
+
+[Research reliability and tool discovery](reliability/tool-discovery.md) records the current
+coverage, reproducible checks and open questions.
+
+- **P0 · Evidence and evaluation integrity.** The scorer now checks arguments and card on the same
+  call and reports unsupported verification language separately. The source audit distinguishes
+  missing citations from independently reviewed claims. Continue reviewing the remaining statements
+  against their cited editions and checking complete replies for wrong quantities, signs and domains.
+- **P1 · Research context and EM.** Explicit scope labels, a fresh evidence context after a declared
+  premise change, and four oriented SI cases are available. Next, broaden the geometry and material
+  cases using independent checks. Track dependencies so changed premises can invalidate only affected
+  results. Keep assumptions and stopping points visible.
+- **P2 · Tool discovery.** Every tool has a reference call and every specialist has an additional
+  paraphrase. The rankers disagree across prompt styles and the compact local selector failed all
+  out-of-scope controls. Keep the current production selector. Use the [paired Qwen 4 trial](reliability/hybrid-answers.md)
+  to identify failures in the [combined shortlist](reliability/tool-fusion.md). Replicate with
+  independent requests, repeated seeds, negative controls and online selector latency before rollout.
 
 ## Done in milestone 1
 
@@ -10,7 +30,7 @@ Ordering favours correctness infrastructure before breadth.
 - FTS5 retrieval; FastAPI service; accounts and private history
 - Workspace, handbook browser, static landing page; Docker Compose; CI; Helm chart draft
 
-## Next
+## Domain backlog
 
 1. **Handbook breadth** (see `handbook-outline.md`): transforms (Fourier, Laplace), linear algebra, vector
    calculus, differential equations, more probability (distribution tables, generating functions), group theory; physics chapters in depth. Tooling to import

@@ -145,6 +145,7 @@ class ToolContext:
     # The USER's messages of this conversation, oldest first (set by the chat route; None: not a chat
     # turn). The loop reads them to decide whether the user handed the choice of numbers to the assistant.
     user_messages: Sequence[str] | None = None
+    retired_results: int = 0
     # Set by the loop for the model's own calls only, never by the model and never by the card form
     # (which posts the user's numbers): whether the user handed the numbers over, and every number the
     # user wrote. `user_numbers is None` means the numbers came from the user.
@@ -640,17 +641,18 @@ class VectorCalculusArgs(BaseModel):
 class ElectromagnetismArgs(BaseModel):
     """Arguments of `electromagnetism`."""
 
-    action: Literal["setup", "derive", "field", "multipole", "boundary_value", "check_solution"] = (
-        Field(
-            description="setup: list the derivations Minerva can carry out, the field equations (premises) each "
-            "needs, and the field equations of the handbook the user may adopt. derive: carry one out. "
-            "field: potential and electric field of point charges and/or a charge density at a point. "
-            "multipole: monopole, dipole and quadrupole moments of point charges with a measured far-field "
-            "check. boundary_value: Laplace or Poisson on a rectangle with Dirichlet data (a numerical "
-            "approximation, shown only if two methods agree). check_solution: does a candidate potential "
-            "satisfy Poisson's equation and the stated face values. All positions, charges, sizes and "
-            "values come from the USER; never choose them. Units: k_e = 1/(4 pi epsilon_0). Cartesian only."
-        )
+    action: Literal[
+        "setup", "derive", "field", "multipole", "boundary_value", "check_solution", "integral_law"
+    ] = Field(
+        description="integral_law: read an oriented SI law from the user verbatim (Gauss, Ampere, Faraday or Gauss_D). "
+        "Pass only action. setup: list the derivations Minerva can carry out, the field equations (premises) each "
+        "needs, and the field equations of the handbook the user may adopt. derive: carry one out. "
+        "field: potential and electric field of point charges and/or a charge density at a point. "
+        "multipole: monopole, dipole and quadrupole moments of point charges with a measured far-field "
+        "check. boundary_value: Laplace or Poisson on a rectangle with Dirichlet data (a numerical "
+        "approximation, shown only if two methods agree). check_solution: does a candidate potential "
+        "satisfy Poisson's equation and the stated face values. All positions, charges, sizes and "
+        "values come from the USER; never choose them. Units: k_e = 1/(4 pi epsilon_0). Cartesian only."
     )
     derivation: str | None = Field(
         default=None,
@@ -715,7 +717,7 @@ class ElectromagnetismArgs(BaseModel):
         "check_solution: the source in laplacian(phi) = -source.",
     )
     sample_points: list[tuple[str, str]] = Field(
-        default_factory=list, max_length=8, description="boundary_value: interior points to report."
+        default_factory=list, max_length=6, description="boundary_value: interior points to report."
     )
     potential: str | None = Field(
         default=None, max_length=300, description="check_solution: candidate phi(x, y, z)."
@@ -2304,9 +2306,13 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     log_vector(result)  # status, reason, counters: never a field name or an expression
     card = Card(
         id=uuid.uuid4().hex[:8],
-        tool="vector_calculus",
+        tool="electromagnetism"
+        if request.action in ("em_compute", "em_derive")
+        else "vector_calculus",
         type="vector",
-        title="Vector calculus",
+        title="Electromagnetism"
+        if request.action in ("em_compute", "em_derive")
+        else "Vector calculus",
         data={
             "result": result.model_dump(mode="json"),
             # the whole problem (without the handbook rules), so a follow-up can resend it
@@ -2498,10 +2504,15 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             )
     if result.input_latex:
         known.append(result.input_latex)
-    lines.append(
-        "to compute more about THESE fields call vector_calculus again with the same coordinates, "
-        "fields, constants and premises."
-    )
+    if request.action == "em_compute":
+        lines.append(
+            "Keep the requested sign, orientation and units. For changed inputs rerun electromagnetism."
+        )
+    else:
+        lines.append(
+            "to compute more about THESE fields call vector_calculus again with the same coordinates, "
+            "fields, constants and premises."
+        )
     quoted: list[tuple[str, str]] = []
     if result.evidence == "conditional":
         # a result that holds only given the user's premises is shown, never marked as verified
@@ -2510,6 +2521,8 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             if result.derivation == "radial_weak_form"
             else "holds only given the premises you supplied"
         )
+        if result.given:
+            condition += " (" + "; ".join(result.given) + ")"
         quoted = [(x, condition) for x in known]
         known = []
     return ToolOutput(
@@ -2520,6 +2533,16 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
 def run_electromagnetism(args: ElectromagnetismArgs, ctx: ToolContext) -> ToolOutput:
     from minerva_engine.vector.em import PLANNED, TEMPLATES, describe
 
+    if args.action == "integral_law":
+        from .integral_laws import LAW_GUIDE, read_law
+
+        problem = read_law(ctx.user_messages[-1] if ctx.user_messages else "")
+        if problem is None or args.model_fields_set != {"action"}:
+            return _error("electromagnetism", LAW_GUIDE, "invalid_arguments", arguments_valid=False)
+        request = VectorInput(
+            expression="", format="text", coordinates="cartesian", action="em_compute", em=problem
+        )
+        return _vector_output(ctx.engine.vector_calculus(request), request)
     if args.action == "setup":
         options = premise_options(ctx.kb)
         entries = [ctx.kb.get(o.id) for o in options]
@@ -2550,6 +2573,9 @@ def run_electromagnetism(args: ElectromagnetismArgs, ctx: ToolContext) -> ToolOu
             "adoptable field equations (premise_ids): "
             + "; ".join(f"{o.id} = {o.equation}" for o in options)
         )
+        from .integral_laws import LAW_GUIDE
+
+        lines.append("For oriented SI applications use integral_law. " + LAW_GUIDE)
         lines.append("not available yet: " + "; ".join(PLANNED))
         return ToolOutput(card, "\n".join(lines), [], "ok")
     if args.action != "derive":

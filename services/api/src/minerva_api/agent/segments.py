@@ -30,6 +30,8 @@ _SPACING = re.compile(
     r"\\(?:left|right|quad|qquad|thinspace|medspace|thickspace|limits|nolimits)(?![A-Za-z])|\\[,;:>! ]"
 )
 _ALIASES = (
+    # Fraction style only. Preserve command boundaries and escaped backslashes.
+    (re.compile(r"(?<!\\)\\[dt]frac(?![A-Za-z])"), r"\\frac"),
     (re.compile(r"\\exponentialE(?![A-Za-z])"), r"\\mathrm{e}"),
     (re.compile(r"\\imaginaryI(?![A-Za-z])"), r"\\mathrm{i}"),
     # The trace and the determinant: `\\mathrm{tr}`, `\\text{Tr}`, `\\operatorname{Tr}` are `\\operatorname{tr}`, and

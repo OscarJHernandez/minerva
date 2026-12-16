@@ -1,0 +1,396 @@
+{
+  "config": {
+    "signals": [
+      "bm25",
+      "lsa",
+      "minilm",
+      "keyword",
+      "model"
+    ],
+    "weights": [
+      0.5,
+      0.5,
+      1,
+      0.5,
+      1
+    ],
+    "gate": [
+      0,
+      0.5
+    ],
+    "weight_candidates": 108,
+    "gate_candidates": 42,
+    "primary_comparison": "fusion vs minilm, first rank, combined evaluation positives"
+  },
+  "encoder": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "inputs_sha256": "e9c4ada5ae6020c4cbf6b635476e59ab7c05683f00ef577c697f3eaf7fc2e1be",
+  "votes_sha256": "b5df8603a973041330f7355db3f2f6c87b65ed9f66394f0f3267afb9b904f07c",
+  "core_audit": {
+    "bm25": {
+      "top1": {
+        "hits": 5,
+        "n": 13,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ]
+      },
+      "top3": {
+        "hits": 6,
+        "n": 13,
+        "wilson95": [
+          0.2321,
+          0.7086
+        ]
+      },
+      "mrr": 0.4705,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 1,
+        "exact_two_sided_p": 0.21875
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 5,
+        "n": 13,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ]
+      },
+      "top3": {
+        "hits": 7,
+        "n": 13,
+        "wilson95": [
+          0.2914,
+          0.7679
+        ]
+      },
+      "mrr": 0.4936,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 1,
+        "exact_two_sided_p": 0.21875
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 5,
+        "n": 13,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ]
+      },
+      "top3": {
+        "hits": 10,
+        "n": 13,
+        "wilson95": [
+          0.4974,
+          0.9182
+        ]
+      },
+      "mrr": 0.5705,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 1,
+        "exact_two_sided_p": 0.21875
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 11,
+        "n": 13,
+        "wilson95": [
+          0.5777,
+          0.9567
+        ]
+      },
+      "top3": {
+        "hits": 11,
+        "n": 13,
+        "wilson95": [
+          0.5777,
+          0.9567
+        ]
+      },
+      "mrr": 0.8462,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 2,
+        "exact_two_sided_p": 0.5
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "top3": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "mrr": 0.7533,
+      "fusion_vs_this": {
+        "wins": 1,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "top3": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "mrr": 0.8077
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "top3": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "mrr": 0.8045,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "top3": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "mrr": 0.8103,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 11,
+        "n": 13,
+        "wilson95": [
+          0.5777,
+          0.9567
+        ]
+      },
+      "top3": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "mrr": 0.8905,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 2,
+        "exact_two_sided_p": 0.5
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "top3": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "mrr": 0.8077,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 8,
+        "n": 13,
+        "wilson95": [
+          0.3552,
+          0.8229
+        ]
+      },
+      "top3": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "mrr": 0.6778,
+      "fusion_vs_this": {
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "misses": [
+      [
+        3,
+        [
+          "simplify"
+        ],
+        [
+          "complex_plane",
+          "simplify",
+          "solve_recurrence"
+        ]
+      ],
+      [
+        4,
+        [
+          "find_identities"
+        ],
+        [
+          "search_handbook",
+          "find_identities",
+          "simplify"
+        ]
+      ],
+      [
+        5,
+        [
+          "isolate_variable"
+        ],
+        [
+          "rewrite_part",
+          "check_identity",
+          "isolate_variable"
+        ]
+      ],
+      [
+        12,
+        [
+          "rewrite_part"
+        ],
+        [
+          "simplify",
+          "load_tools",
+          "solve_polynomial"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "core": {
+        "n": 13,
+        "minilm": 5,
+        "fusion": 9
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 5,
+        "n": 13,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 5,
+        "n": 5,
+        "wilson95": [
+          0.5655,
+          1
+        ]
+      },
+      "selected": {
+        "hits": 5,
+        "n": 13,
+        "wilson95": [
+          0.1771,
+          0.6448
+        ]
+      },
+      "negative_abstention": {
+        "hits": 8,
+        "n": 12,
+        "wilson95": [
+          0.3906,
+          0.8619
+        ]
+      },
+      "false_activations": [
+        [
+          15,
+          "hypothesis_test"
+        ],
+        [
+          18,
+          "logistic_regression"
+        ],
+        [
+          21,
+          "classifier"
+        ],
+        [
+          25,
+          "linear_algebra"
+        ]
+      ],
+      "wrong_suggestions": []
+    }
+  }
+}

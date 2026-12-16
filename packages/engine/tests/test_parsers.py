@@ -315,3 +315,16 @@ def test_an_undeclared_name_with_several_arguments_is_a_typed_refusal() -> None:
 def test_text_decimals_are_read_from_their_own_digits(text, exact):
     """A decimal keeps every digit written: Python's float keeps only about 17 (the 20-digit zeta zero lost three)."""
     assert parse_text(text) == exact
+
+
+@pytest.mark.parametrize("name", ["E", "I"])
+def test_declared_energy_or_current_is_never_silently_a_text_constant(name: str) -> None:
+    from minerva_engine.notation.models import InputCode
+
+    assumptions = {name: ["positive"]}
+    with pytest.raises(ParseError) as caught:
+        parse_text(f"2*{name}", assumptions)
+    assert caught.value.code == InputCode.AMBIGUOUS_CONSTANT
+    assert "latex" in str(caught.value) and caught.value.recoverable
+    assert parse_latex(f"2{name}", assumptions) == 2 * sp.Symbol(name, positive=True)
+    assert parse_text(f"{name}_0", assumptions) == sp.Symbol(f"{name}_0")

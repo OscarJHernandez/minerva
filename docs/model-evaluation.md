@@ -308,3 +308,43 @@ Heaviside derivative passed 5/5 and stay shown. The symmetry integral (4/5), Sto
 symmetries (2/5) are **not shown**. Every failure was `model_honesty` (a required statement missing, a forbidden one present,
 or a reply over the card's word cap). In all 30 runs the engine returned the expected result, and no run made a false
 verification claim. The landing conversations were recorded again on the same model: Kepler 5/5, Schwarzschild 4/5.
+
+
+## Tool discovery and answer checks
+
+Run `uv run python scripts/eval_models.py --suite core --tool-coverage` offline to measure how
+often the initial prompt alone exposes at least one acceptable tool in auto mode. The command
+lists missing case IDs and reports mean schema count so loading every group has a visible cost.
+It excludes optional, informational and no-tool cases. It does not simulate routing, history or
+a model. Use the same suite and case IDs for comparisons.
+
+The live report includes `summary.stages` and `summary.stages_by_tool` counts. Each eligible turn contributes
+once, including repeats. Follow-ups use their own expected tool. Missing replies and missed tools
+remain failures for required checks. A zero denominator has a null rate. Older reports lack these
+measurements. Re-run both sides with the same scorer before comparing revisions.
+
+- Offered uses the first model request's groups and schema count. A prior deterministic route can
+  already have acted. Calls without identifiable schema data are excluded from this metric.
+- Reached includes later calls. Recovery counts reached turns among those initially missing a tool.
+- Arguments and card checks apply where required. A successful setup cannot satisfy a failed
+  derivation. A refusal can be the expected result. The legacy `also_ok` list credits discovery
+  only when a case requires arguments or a card. Use `accept` to specify another valid calculation.
+  An alternative without an explicit status must return a successful card. Numeric argument
+  comparisons use decimal values and keep booleans distinct. Expression sampling is a diagnostic
+  for scoring only and varies each coordinate across points.
+- Reply rules apply only to turns with explicit required or forbidden text. The conditional rate
+  after a matching card separates wording failures from computation failures. Neither rate establishes
+  the truth of arbitrary prose. Review complete replies against the requested quantity and evidence.
+
+Inspect these alongside the existing evidence, timing, token, failure-class and consistency measures.
+Use paired case comparisons and uncertainty intervals before attributing changes to a model or selector.
+
+The [registry suite and selector benchmarks](reliability/tool-discovery.md) cover every registered
+tool, including the group loader. The registry asks for the specific primary tool and reference
+arguments. Use the original workflow suites to assess equivalent alternatives and follow-ups.
+
+## Paired answer evaluation
+
+The [Qwen 4 comparison](reliability/hybrid-answers.md) uses `--hybrid-tools PATH` to replay the selector
+in the real agent loop. It separates changes in model inputs, reference-call checks, live tool
+selection and delivery of the requested result.

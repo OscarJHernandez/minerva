@@ -1017,6 +1017,7 @@ async def _run_turn(
         prior_restrictions,
         equations.items if equations is not None else None,
         prior_unverified,
+        retired_results=ctx.retired_results,
     )
     result_ids: dict[str, str] = {}  # card id -> the id of the verified result it is
     outputs: list[ToolOutput] = []
@@ -1064,6 +1065,10 @@ async def _run_turn(
     # Differential equations: when the analysis offers several methods and the user's message named
     # none, a solver call is refused and the model asks which one (`needs_user_choice`).
     user_text, replying = _latest_user_message(history)
+    # Prompt notes carry earlier scope and references. Only the current request
+    # supplies the operation and its premises for a deterministic route.
+    if ctx.user_messages and user_text.startswith(ctx.user_messages[-1] + "\n\n"):
+        user_text = ctx.user_messages[-1]
     cross_check = bounded_cross_check(user_text)
     method_named = names_a_method(user_text, replying=replying)
     # The user's messages of the whole conversation (the route passes them; the history window may have

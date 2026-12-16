@@ -124,6 +124,7 @@ class ResultStore:
         restrictions: Mapping[str, Sequence[str]] | None = None,
         equations: Mapping[int, Equation] | None = None,
         unverified: Mapping[str, Sequence[str]] | None = None,
+        retired_results: int = 0,
     ) -> ResultStore:
         store = cls(
             results=dict(prior or {}),
@@ -132,7 +133,7 @@ class ResultStore:
             unverified={k: list(v) for k, v in (unverified or {}).items()},
         )
         numbers = [int(k[1:]) for k in store.results if re.fullmatch(r"r\d+", k)]
-        store._next = max(numbers, default=0) + 1
+        store._next = max([retired_results, *numbers]) + 1
         return store
 
     def register(

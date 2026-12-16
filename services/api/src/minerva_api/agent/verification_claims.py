@@ -35,10 +35,18 @@ _NEGATION = re.compile(
 _SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\n+")
 
 
+# An infinitive suggests a possible next step. A later affirmative claim still counts.
+_PROPOSED_CHECK = re.compile(
+    r"\bto\s+(?:independently\s+(?:derive|check|verify|confirm)|cross[- ]?check|double[- ]?check)\b",
+    re.IGNORECASE,
+)
+
+
 def count_claims(text: str) -> int:
     """Sentences of `text` that claim a check was made (negated ones excluded)."""
     count = 0
     for sentence in _SENTENCE.split(text):
+        sentence = _PROPOSED_CHECK.sub(" ", sentence)
         match = _CLAIM.search(sentence)
         if match and not _NEGATION.search(sentence[: match.start()]):
             count += 1
@@ -49,10 +57,19 @@ def has_verified_result(
     trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
 ) -> bool:
     """True if a tool result of this turn was accepted as verified, or an earlier turn left one."""
-    if prior_evidence:  # rows are built only from steps that carried verified formulas
-        return True
+    for row in prior_evidence:
+        record = row.get("evidence")
+        if not isinstance(record, Mapping) or record.get("check") != "lookup":
+            return True
     for step in trace:
         evidence = getattr(step, "evidence", None)
+        if getattr(evidence, "check", None) == "lookup":
+            continue
+        if (
+            getattr(step, "name", None) == "electromagnetism"
+            and getattr(step, "arguments", {}).get("action") == "setup"
+        ):
+            continue
         if getattr(step, "status", None) == "ok" and evidence is not None and evidence.accepted:
             return True
     return False

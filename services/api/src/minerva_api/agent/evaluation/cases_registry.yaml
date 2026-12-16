@@ -1,0 +1,608 @@
+- id: registry-check-formula
+  category: physics
+  prompt: Check units and the positive small p expansion of E=sqrt(p²c²+m²c⁴) against mc²+p²/(2m) for positive
+    p,m,c in kg m/s, kg, m/s and E in J.
+  expected_tool: check_formula
+  reference:
+    tool: check_formula
+    arguments:
+      formula: E = \sqrt{p^2 c^2 + m^2 c^4}
+      quantities:
+      - {name: E, unit: J}
+      - {name: p, unit: kg m/s}
+      - {name: m, unit: kg}
+      - {name: c, unit: m/s}
+      limit_cases:
+      - {symbol: p, point: '0', direction: +, expected: 'm c^2 + \frac{p^2}{2 m}'}
+      assumptions:
+        p: [positive]
+        m: [positive]
+        c: [positive]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-effective-potential
+  category: physics
+  prompt: Derive the Schwarzschild radial effective potential with metric diag(-(1-2M/r),1/(1-2M/r),r²,r²sin²θ)
+    in t,r,θ,φ, cyclic t,φ, θ=π/2, normalization -1, M,r positive.
+  expected_tool: effective_potential
+  reference:
+    tool: effective_potential
+    arguments:
+      coordinates: [t, r, theta, phi]
+      metric:
+      - ['-\left(1-\frac{2M}{r}\right)', '0', '0', '0']
+      - ['0', '\left(1-\frac{2M}{r}\right)^{-1}', '0', '0']
+      - ['0', '0', r^2, '0']
+      - ['0', '0', '0', r^2\sin^2\theta]
+      cyclic: [t, phi]
+      radial: r
+      fixed: {theta: '\frac{\pi}{2}'}
+      normalisation: '-1'
+      assumptions:
+        M: [positive]
+        r: [positive]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-hypothesis-test
+  category: symbolic
+  prompt: Use a paired t test for (4,8,6,9) and (3,5,6,7), with independent normally distributed paired differences,
+    test zero mean difference.
+  expected_tool: hypothesis_test
+  reference:
+    tool: hypothesis_test
+    arguments:
+      test: paired_t
+      samples:
+      - [4, 8, 6, 9]
+      - [3, 5, 6, 7]
+      assumptions_confirmed: true
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-linear-algebra
+  category: tensor_matrix
+  prompt: Find the SVD of [[3,0],[4,5]].
+  expected_tool: linear_algebra
+  reference:
+    tool: linear_algebra
+    arguments:
+      action: svd
+      matrix:
+      - ['3', '0']
+      - ['4', '5']
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-optimisation
+  category: tensor_matrix
+  prompt: Minimize x²+y² subject to 1-x-y ≤ 0 using the KKT conditions.
+  expected_tool: optimisation
+  reference:
+    tool: optimisation
+    arguments:
+      action: kkt
+      objective: x**2 + y**2
+      variables: [x, y]
+      sense: min
+      inequalities: [1 - x - y]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-information-theory
+  category: tensor_matrix
+  prompt: Compute KL divergence in bits from (1/2,1/4,1/4) to the uniform distribution on three outcomes.
+  expected_tool: information_theory
+  reference:
+    tool: information_theory
+    arguments:
+      action: kl
+      base: '2'
+      p: [1/2, 1/4, 1/4]
+      q: [1/3, 1/3, 1/3]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-bayesian-computation
+  category: symbolic
+  prompt: Run one EM step on a 1D Gaussian mixture with observations (0,2), means (0,2), unit variances and
+    equal weights.
+  expected_tool: bayesian_computation
+  reference:
+    tool: bayesian_computation
+    arguments:
+      action: em_gmm1d
+      data: ['0', '2']
+      weights: [1/2, 1/2]
+      means: ['0', '2']
+      variances: ['1', '1']
+      steps: 1
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-time-series
+  category: symbolic
+  prompt: For ARMA(1,1) with AR 1/2, MA 1/3 and innovation variance 1 derive autocovariances through lag 3.
+  expected_tool: time_series
+  reference:
+    tool: time_series
+    arguments:
+      action: arma
+      ar: [1/2]
+      ma: [1/3]
+      sigma2: '1'
+      nlags: 3
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-causal-inference
+  category: symbolic
+  prompt: In the DAG Z→X, Z→Y, X→Y, does adjusting for Z satisfy the backdoor criterion for X on Y?
+  expected_tool: causal_inference
+  reference:
+    tool: causal_inference
+    arguments:
+      action: backdoor
+      edges:
+      - [Z, X]
+      - [Z, Y]
+      - [X, Y]
+      x: [X]
+      y: [Y]
+      z: [Z]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-ranking
+  category: symbolic
+  prompt: Fit Bradley-Terry strengths for wins [[0,3,1],[1,0,2],[2,1,0]], reference item 0, starting at ones
+    for five steps.
+  expected_tool: ranking
+  reference:
+    tool: ranking
+    arguments:
+      action: bradley_terry
+      wins:
+      - [0, 3, 1]
+      - [1, 0, 2]
+      - [2, 1, 0]
+      identifiability: reference
+      reference_item: 0
+      strengths: [1, 1, 1]
+      steps: 5
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-classifier
+  category: tensor_matrix
+  prompt: Solve the hard margin SVM dual on positive points (1,1),(2,2) and negatives (0,0),(-1,0).
+  expected_tool: classifier
+  reference:
+    tool: classifier
+    arguments:
+      action: svm_dual
+      margin: hard
+      data:
+      - ['1', '1']
+      - ['2', '2']
+      - ['0', '0']
+      - ['-1', '0']
+      labels: ['1', '1', '-1', '-1']
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-tree-ensemble
+  category: tensor_matrix
+  prompt: Compute gradient boosting split gain for squared loss, targets (3,5,8,10), scores all 4, leaves (0,0,1,1),
+    lambda 1 and gamma 1/2 for split 0 versus 1.
+  expected_tool: tree_ensemble
+  reference:
+    tool: tree_ensemble
+    arguments:
+      action: gradient_boosting
+      loss: squared
+      targets: ['3', '5', '8', '10']
+      scores: ['4', '4', '4', '4']
+      leaves: ['0', '0', '1', '1']
+      reg_lambda: '1'
+      gamma_penalty: 1/2
+      split_pair: ['0', '1']
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-neural-network
+  category: tensor_matrix
+  prompt: Backpropagate half sum squared error for x=(1,2), target 1, ReLU weights [[1,-1],[2,1]] biases (0,1/2),
+    then identity weights [[1,2]] bias -1.
+  expected_tool: neural_network
+  reference:
+    tool: neural_network
+    arguments:
+      action: forward_backward
+      layers:
+      - weights:
+        - ['1', '-1']
+        - ['2', '1']
+        biases: ['0', 1/2]
+        activation: relu
+      - weights:
+        - ['1', '2']
+        biases: ['-1']
+        activation: identity
+      x: ['1', '2']
+      y: ['1']
+      loss: mse
+      mse_scale: half_sum
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-transformer
+  category: tensor_matrix
+  prompt: Compute causal self-attention without scaling for Q=K=I₂ and V=[[1,2],[3,4]].
+  expected_tool: transformer
+  reference:
+    tool: transformer
+    arguments:
+      action: attention
+      q:
+      - ['1', '0']
+      - ['0', '1']
+      k:
+      - ['1', '0']
+      - ['0', '1']
+      v:
+      - ['1', '2']
+      - ['3', '4']
+      scale_rule: none
+      causal: true
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-load-tools
+  category: retrieval
+  prompt: Load the matrix tool group for my next request.
+  expected_tool: load_tools
+  reference:
+    tool: load_tools
+    arguments:
+      groups: [matrix]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-evaluate-numeric
+  category: symbolic
+  prompt: Numerically evaluate sqrt(2) to 12 digits.
+  expected_tool: evaluate_numeric
+  reference:
+    tool: evaluate_numeric
+    arguments: {action: evaluate, latex: '\sqrt{2}', digits: 12}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-rewrite-part
+  category: symbolic
+  prompt: Expand just the selected part $(A+B)^2$.
+  expected_tool: rewrite_part
+  reference:
+    tool: rewrite_part
+    arguments: {latex: (A+B)^2, action: expand}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-search-invariants
+  category: physics
+  prompt: Search for hidden invariants for $L=\frac12 m(\dot{r}^2+r^2\dot{\theta}^2)+\frac{k}{r}$ with coordinates
+    r and angle theta.
+  expected_tool: search_invariants
+  reference:
+    tool: search_invariants
+    arguments:
+      lagrangian: \frac12 m(\dot{r}^2 + r^2\dot{\theta}^2) + \frac{k}{r}
+      coordinates: [r, theta]
+      angles: [theta]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-classic-problem
+  category: retrieval
+  prompt: Give one hint for the classical brachistochrone problem.
+  expected_tool: classic_problem
+  reference:
+    tool: classic_problem
+    arguments: {action: hint, problem: brachistochrone_classical}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-sums
+  category: symbolic
+  prompt: Expand the finite sum $\sum_{k=1}^{4}(8+2k)$.
+  expected_tool: sums
+  reference:
+    tool: sums
+    arguments: {latex: '\sum_{k=1}^{4}(8+2k)', action: expand}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-complex-plane
+  category: calculus
+  prompt: Show the complex plane picture for 1/(z²+1) on [-3,3]² with resolution 64.
+  expected_tool: complex_plane
+  reference:
+    tool: complex_plane
+    arguments:
+      action: picture
+      expression: 1/(z**2+1)
+      window:
+        re: ['-3', '3']
+        im: ['-3', '3']
+      resolution: 64
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-linear-gaussian
+  category: symbolic
+  prompt: Predict the Gaussian state 2X+1+ε where X has mean 1 and variance 2 and independent centered Gaussian
+    noise has variance 3.
+  expected_tool: linear_gaussian
+  reference:
+    tool: linear_gaussian
+    arguments:
+      action: predict
+      mean: ['1']
+      covariance:
+      - ['2']
+      matrix:
+      - ['2']
+      offset: ['1']
+      noise_covariance:
+      - ['3']
+      independent_noise: true
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-logistic-regression
+  category: symbolic
+  prompt: Derive the logistic regression score with independent outcomes (1,0), design [[1],[2]] and coefficient
+    b.
+  expected_tool: logistic_regression
+  reference:
+    tool: logistic_regression
+    arguments:
+      design:
+      - [1]
+      - [2]
+      outcomes: [1, 0]
+      coefficients: [b]
+      independent_observations: true
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-lda-collapsed
+  category: symbolic
+  prompt: For collapsed LDA with words [[0,0],[1]], topics [[0,1],[1]], alpha (2,1), beta (1,2), resample token
+    0 in document 0 by giving its conditional probabilities.
+  expected_tool: lda_collapsed
+  reference:
+    tool: lda_collapsed
+    arguments:
+      words:
+      - [0, 0]
+      - [1]
+      topics:
+      - [0, 1]
+      - [1]
+      alpha: [2, 1]
+      beta: [1, 2]
+      document: 0
+      token: 0
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-markov-chain
+  category: symbolic
+  prompt: Find the stationary distribution for the discrete Markov chain on a,b,c with rows (1/2,1/2,0),(1/4,1/2,1/4),(0,1/2,1/2).
+  expected_tool: markov_chain
+  reference:
+    tool: markov_chain
+    arguments:
+      time: discrete
+      states: [a, b, c]
+      matrix:
+      - [1/2, 1/2, 0]
+      - [1/4, 1/2, 1/4]
+      - [0, 1/2, 1/2]
+      action: stationary
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-random-variable-transform
+  category: symbolic
+  prompt: Derive the density of Y=X² by change of variables for X uniform on (0,1).
+  expected_tool: random_variable_transform
+  reference:
+    tool: random_variable_transform
+    arguments:
+      action: change_of_variables
+      density: '1'
+      variable: x
+      support: ['0', '1']
+      transform: [x**2]
+      outputs: [y]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-convert-units
+  category: physics
+  prompt: Convert 1 GeV to erg.
+  expected_tool: convert_units
+  reference:
+    tool: convert_units
+    arguments: {value: '1', from_unit: GeV, to_unit: erg}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-four-vectors
+  category: physics
+  prompt: Boost four-vector (5,3,0,0) by velocity (3/5,0,0), c=1, signature +---.
+  expected_tool: four_vectors
+  reference:
+    tool: four_vectors
+    arguments:
+      action: boost
+      signature: +---
+      velocity: [3/5, '0', '0']
+      vector: ['5', '3', '0', '0']
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-lie-algebra
+  category: symbolic
+  prompt: Decompose the tensor product of two SU(3) octets.
+  expected_tool: lie_algebra
+  reference:
+    tool: lie_algebra
+    arguments:
+      action: tensor_product
+      algebra: su(3)
+      irreps: ['8', '8']
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-solve-recurrence
+  category: symbolic
+  prompt: Solve the recurrence P_m=p P_{m+1}+q P_{m-1}+r P_m, P_0=0,P_N=1, r=1-p-q, p,q positive, r nonnegative,
+    N a positive integer.
+  expected_tool: solve_recurrence
+  reference:
+    tool: solve_recurrence
+    arguments:
+      equation: P_{m} = p P_{m+1} + q P_{m-1} + r P_{m}
+      sequence: P
+      index: m
+      conditions: ['P_{0} = 0', 'P_{N} = 1']
+      given: [r = 1 - p - q]
+      assumptions:
+        p: [positive]
+        q: [positive]
+        r: [nonnegative]
+        N: [integer, positive]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-curve-motion
+  category: physics
+  prompt: Set up the time integral from rest along x=u,y=-u for u from 0 to 1 in Euclidean space with potential
+    g*y, g=1.
+  expected_tool: curve_motion
+  reference:
+    tool: curve_motion
+    arguments:
+      coordinates: [x, y]
+      parameter: u
+      curve: {x: u, y: -u}
+      potential: g*y
+      start: '0'
+      end: '1'
+      values: {g: 1}
+      format: text
+      action: time_integral
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-green-function
+  category: calculus
+  prompt: Construct the Dirichlet Green function for -d²/dx² on (0,L) for L positive.
+  expected_tool: green_function
+  reference:
+    tool: green_function
+    arguments:
+      kind: boundary_value
+      a2: '-1'
+      a1: '0'
+      a0: '0'
+      lower: '0'
+      upper: L
+      left: &id001 {kind: dirichlet}
+      right: *id001
+      assumptions:
+        L: [positive]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-pde
+  category: calculus
+  prompt: Find the free space Green function for the three dimensional Laplace equation with positive delta
+    source.
+  expected_tool: pde
+  reference:
+    tool: pde
+    arguments: {action: green, equation: laplace, dimension: 3, domain: free, sign: delta}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-hamiltonian-mechanics
+  category: physics
+  prompt: Check whether Q=p, P=-x is a canonical transformation of x,p.
+  expected_tool: hamiltonian_mechanics
+  reference:
+    tool: hamiltonian_mechanics
+    arguments:
+      action: canonical_check
+      coordinates: [x]
+      momenta: [p]
+      new_coordinates_map: [p]
+      new_momenta_map: [-x]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-quantum-operators
+  category: physics
+  prompt: Evaluate the canonical commutator [x,p].
+  expected_tool: quantum_operators
+  reference:
+    tool: quantum_operators
+    arguments: {action: commutator, relation: canonical, first: x, second: p}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-quantum-perturbation
+  category: physics
+  prompt: Use nondegenerate perturbation theory on the ground state of a harmonic oscillator of mass m and
+    frequency omega with perturbation g*x^4.
+  expected_tool: quantum_perturbation
+  reference:
+    tool: quantum_perturbation
+    arguments:
+      action: nondegenerate
+      basis: oscillator
+      scalars: [m, omega, g]
+      level: 0
+      mass: m
+      omega: omega
+      potential: g*x^4
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-wkb
+  category: physics
+  prompt: Use WKB quantization for levels 0 and 1 of V=x²/2 with m=hbar=1 and no hard walls.
+  expected_tool: wkb
+  reference:
+    tool: wkb
+    arguments:
+      action: quantization
+      potential: x^2/2
+      mass: '1'
+      hbar: '1'
+      hard_walls: 0
+      levels: [0, 1]
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-dirac-algebra
+  category: physics
+  prompt: Compute the Dirac trace of slash p times slash q in four dimensions, signature +--- and Clifford
+    sign +.
+  expected_tool: dirac_algebra
+  reference:
+    tool: dirac_algebra
+    arguments:
+      action: trace
+      signature: +---
+      clifford: +
+      dimension: '4'
+      momenta: [p, q]
+      expression: \slashed{p}\slashed{q}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-integral-transform
+  category: calculus
+  prompt: Compute the Riemann-Liouville fractional integral of order 1/2 of 1 from 0 to x.
+  expected_tool: integral_transform
+  reference:
+    tool: integral_transform
+    arguments: {action: fractional_integral, latex: '1', order: 1/2, lower: '0'}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
+- id: registry-feynman-diagrams
+  category: physics
+  prompt: Enumerate connected amputated four point Feynman diagrams at order lambda for the real scalar interaction
+    -lambda phi^4/4!.
+  expected_tool: feynman_diagrams
+  reference:
+    tool: feynman_diagrams
+    arguments:
+      fields: {phi: real_scalar}
+      couplings: [lambda]
+      interaction: ['-\frac{\lambda}{4!}\phi^4']
+      action: diagrams
+      external: [phi, phi, phi, phi]
+      order: {lambda: 1}
+      select: connected
+      amputated: true
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts

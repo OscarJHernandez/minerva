@@ -41,6 +41,7 @@ from .models import (
     EMComputation,
     EMItem,
     FieldProblem,
+    IntegralLawProblem,
     MultipoleProblem,
     VectorDiagnostics,
     VectorResult,
@@ -830,7 +831,11 @@ def run_em_compute(ctx: Context, result: VectorResult, diag: VectorDiagnostics) 
             "unsupported_expression",
         )
     diag.result_kind = "scalar"
-    if isinstance(problem, FieldProblem):
+    if isinstance(problem, IntegralLawProblem):
+        from .integral_laws import compute_law
+
+        compute_law(problem, result)
+    elif isinstance(problem, FieldProblem):
         _field(ctx, problem, result, diag)
     elif isinstance(problem, MultipoleProblem):
         _multipole(ctx, problem, result, diag)

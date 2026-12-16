@@ -331,36 +331,28 @@ For gradient, divergence, curl, Laplacian, dot and cross products, partial deriv
    between calls (this conversation does): resend them with every call, including follow-ups.\
 """,
         """\
-To rewrite an expression with a vector identity, call `vector_calculus` with action `identities` (it lists the
-   handbook identities that match, applies none), then `apply_identity` with the `rule_id` and the `path` of the part:
-   the tool checks the whole expression before and after and refuses a wrong rewrite. If several places match, show
-   the user the choices; never pick one. An identity that needs `c2` is blocked until the USER says the field is that
-   smooth. `derive` searches a chain to a target; "not found" means nothing within its bounds, never that no
-   derivation exists. A field equation (a Maxwell equation, a constitutive relation) is a PREMISE the user gives:
-   pass it in `premises` as `lhs = rhs`, use `substitute` or `derive`, and say the result holds only given it: it
-   is conditional, not an identity, and Minerva does not check that the premise is true. Never write a premise the
-   user did not state, and never present a conditional result as proved or as an unconditional identity.\
+For vector rewrites use `vector_calculus`, first `identities` to list matches, then `apply_identity`
+   with `rule_id` and `path` to check the whole rewrite. Ask the user to choose among multiple matches
+   and to supply any required `c2` smoothness. A failed `derive` search only excludes its bounded family.
+   Pass only user-stated field equations as `lhs = rhs` in `premises` for `substitute` or `derive`.
+   State which premises the result depends on. Minerva does not check their truth. Never present
+   a conditional result as proved or as an unconditional identity.\
 """,
         """\
-For derivations in electromagnetism (wave equation, charge conservation, Poynting's theorem, gauge invariance,
-   Poisson's and Laplace's equations) call `electromagnetism`: `setup` lists them with the field equations each
-   needs. Maxwell's equations and the other field equations are PREMISES the user adopts: ask which laws to use, pass
-   their ids in `premise_ids`, and never adopt one for them. The result is conditional on those premises: say which
-   ones it used, never call it an identity, a proof or unconditional, and say that Minerva does not check that
-   the premises are true. Only the gauge invariance of E and B needs no premise. The check on exact solutions is
-   consistency evidence, not a verification. Say so when a derivation is not available rather than improvising one:
-   use `vector_calculus` for a controlled derivation of the user's own.\
+Use `electromagnetism` for electrostatics and Maxwell derivations. Preserve signs, units, point,
+   region and orientation. For gauss, ampere, faraday or gauss_d SI requests pass only action
+   integral_law. On refusal ask for the exact form shown. For derivations use `setup` to list the
+   PREMISES. Ask which laws to adopt and pass only the user's choices in `premise_ids`. Only gauge
+   invariance of E and B needs none. Report conditional conclusions and name the unchecked premises.
+   Exact-solution checks give consistency evidence only. Disclose unavailable derivations and offer
+   `vector_calculus` for user-specified steps.\
 """,
         """\
-For line, flux and volume integrals of a field and for the gradient, divergence and Stokes theorems call
-   `vector_calculus` with action `integrate`. The DOMAIN is the user's: ask for the curve, the surface or the box,
-   and for the orientation of a surface (the order of its two parameters is its orientation); never invent a
-   surface, a boundary or a convention. The field needs explicit components (an abstract field cannot be
-   integrated). A theorem is reported as two separately computed sides: quote both, list its hypotheses as the
-   tool states them, and say that "checked" means a finite scan, never a proof that the field is smooth. A
-   value without a closed form is a numerical approximation: say so. If the tool refuses because the field has a
-   pole on the domain, say that the theorem does not apply there and offer what can be computed instead (the flux
-   through a surface that avoids the pole).\
+Use `vector_calculus` action `integrate` for line, flux and volume integrals and the gradient,
+   divergence and Stokes theorems. Require explicit field components and the user's curve, surface
+   or box and orientation (surface parameter order). Never invent boundaries or conventions.
+   Quote both computed sides and hypotheses. A finite scan cannot prove smoothness. Label numerical
+   approximations. A pole on the domain blocks the theorem. Offer flux on a surface avoiding it.\
 """,
         """\
 For the divergence of a field with a point source (the Coulomb field `\\mathbf r/r^3`, a point charge, or a screened Coulomb
@@ -1096,7 +1088,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
-    "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson(?! bracket)|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
+    "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|^(?:gauss|ampere|faraday|gauss_d) si:|(?:electric|magnetic) (?:field|potential)|grounded (?:edges?|sides?)|(?:edges?|sides?) (?:are |is )?grounded|poynting|gauge|flux|line integral|surface integral|poisson(?! bracket)|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
     "statmech": "adiabatic demagnetization|adiabatic demagnetisation|fixed[- ]entropy|partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states|transfer matrix|chemical potential|fermi (?:energy|level|gas|sea)|bose (?:gas|condensat)|\\bbec\\b|fugacity|sommerfeld|occupation numbers?",
     "statistics": "change of variables|density of [xyz]\\b|convolution|sum of independent|order statistic|distribution of the (?:max|min)\\w*|\\bwilks\\b|gauss[- \\u2013\\u2014]markov|hypothesis test|statistical test|[ztf][- ]test|anova|ancova|welch|mann.whitney|wilcoxon|kruskal|friedman|mcnemar|shapiro|kolmogorov.smirnov|anderson.darling|levene|bartlett|spearman|breusch.pagan|ljung.box|wald test|permutation test|fisher.s exact|chi.squared|chi.square|pearson correlation|markov|transition matrix|stationary distribution|absorbing|hitting time|generator matrix|latent dirichlet allocation|collapsed gibbs|topic model|\\blda\\b|logistic[- ](?:regression|likelihood|score)|kalman|linear[- ]gaussian|bayesian linear regression|moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|"

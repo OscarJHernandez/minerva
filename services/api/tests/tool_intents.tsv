@@ -1,0 +1,76 @@
+stochastic_process	What are the first two moments at time t of a particle with constant drift and Brownian noise?
+field_quantization	Quantize a quadratic field mode and give its canonical momentum and frequency.
+gaussian_functional	Obtain the fourth correlation by differentiating a bosonic source functional.
+free_field_kernel	Derive the retarded propagator of a massive scalar at fixed momentum.
+feynman_diagrams	Enumerate connected amputated graphs contributing to a quartic scalar four point amplitude at first order.
+analyze_lagrangian	Extract the equations governing motion from this kinetic minus potential energy expression.
+time_derivative	Take the derivative along a trajectory of m r² times angular velocity, allowing both factors to vary.
+integrate_motion	Simulate the pendulum trajectory from my Lagrangian and initial data over ten seconds.
+expand_motion	Truncate the pendulum equations of motion to cubic order in the angle.
+perturbation_solve	Calculate the leading shift in the oscillation frequency from a weak quartic potential.
+search_invariants	Search for a hidden constant quadratic in velocities in the planar Kepler system.
+find_conserved_quantities	Which momenta follow from the cyclic coordinates of this Lagrangian?
+ode_analyze	Classify the order and linearity of this initial value problem without solving it.
+ode_solve_symbolic	Obtain a closed form for y''+y=0 with y(0)=0 and y'(0)=1.
+ode_solve_numerical	Approximate the solution of this coupled first order system on a grid in time.
+variation	Give the stationarity condition for an action depending on acceleration.
+matrix_calculus	Reduce the product of exponentials under a stated commutation relation for square matrices.
+vector_calculus	Take the curl of a velocity field written in cylindrical components.
+electromagnetism	Derive a wave equation for the electric field in a source free vacuum.
+geometry	Compute the Ricci scalar for the metric of a round two sphere.
+tensor_canonicalize	Reduce this contracted index expression using the symmetry of its first two slots.
+statistical_mechanics	Find the canonical partition sum of a doubly degenerate excited level and one ground state.
+sums	Unroll the indexed total from k=1 to k=4 into individual terms.
+expectation	Express the variance of a sum using mixed moments without independence.
+statistical_model	Derive Fisher information for independent Poisson observations.
+multivariate_normal	Condition a bivariate Gaussian on its second component.
+linear_gaussian	Propagate state covariance through an affine map with independent Gaussian process noise.
+hypothesis_test	Adjust three p values for familywise error using Holm's method.
+logistic_regression	Obtain the likelihood gradient for binary responses under a logit link with a design matrix.
+lda_collapsed	Integrate out word and document proportions to update a single token's topic assignment.
+markov_chain	Which distribution is unchanged by repeated application of this stochastic transition matrix?
+poisson_counts	Derive the generating function for a weighted sum of independent Poisson arrivals.
+random_variable_transform	Find the density induced by squaring a uniform random variable.
+distribution	Evaluate the action of the derivative of a Dirac impulse against a smooth function.
+approximation	Keep only terms through fourth order in the small ratio of speed to light speed.
+check_units	Does each side of the proposed energy balance have the same dimensions?
+dimensional_analysis	Construct independent dimensionless groups from viscosity, density, length and speed.
+convert_units	Express a particle energy given in electron volts in joules.
+check_formula	Test my expression against both its physical dimensions and the zero momentum limit.
+check_identity	Is this equality true for every real value of x?
+check_inequality	Establish whether the logarithm lies below its tangent throughout the positive half line.
+check_equation_step	Did squaring both sides of my radical equation introduce extraneous roots?
+complex_plane	Compute the winding number of this contour around the origin.
+plot	Draw two real functions on a shared horizontal interval.
+solve_recurrence	Obtain a closed form for a sequence determined by the two preceding terms and initial values.
+linear_algebra	Factor a rectangular array into left and right singular vectors and singular values.
+optimisation	Find the multipliers and active constraints at the minimum of this convex quadratic.
+information_theory	How many bits of relative entropy separate these two categorical laws?
+bayesian_computation	Update component weights and means from posterior responsibilities for a one dimensional mixture.
+time_series	Derive lagged covariances of an autoregressive moving average model.
+causal_inference	Does conditioning on this covariate block every back door path between treatment and outcome?
+ranking	Infer item strengths from pairwise win counts with one item's strength fixed.
+classifier	Recover the maximum margin separating hyperplane from a labeled training set using dual variables.
+tree_ensemble	Compute the gain from splitting a boosted regression tree node under squared error.
+neural_network	Differentiate the loss through a hidden rectified layer to get each weight gradient.
+transformer	Calculate masked dot product attention from query, key and value arrays.
+minimal_polynomial	Which irreducible monic polynomial over the rationals annihilates this algebraic number?
+galois_group	Determine the automorphisms of the splitting field of a cubic over the rationals.
+group_theory	Enumerate normal subgroups of the symmetries of a square.
+lie_algebra	Decompose the product of two adjoint representations of SU(3).
+limit	What value does this quotient approach as x tends to zero from the left?
+integral_transform	Find the half order Riemann Liouville integral of a constant.
+curve_motion	Compare descent times from rest along two proposed tracks in a gravitational potential.
+green_function	Construct the inverse kernel for a second order boundary problem with zero endpoint values.
+pde	Find a fundamental solution of the Laplacian in three dimensional free space.
+hamiltonian_mechanics	Does this change of phase space variables preserve the Poisson brackets?
+routh_reduce	Eliminate a cyclic angle from my Lagrangian while holding its momentum fixed.
+effective_potential	Reduce an equatorial geodesic to a radial energy balance at fixed angular momentum.
+quantum_operators	Simplify the commutator of position and momentum in canonical order.
+quantum_perturbation	Find the first energy correction from a weak quartic interaction in the oscillator ground state.
+wkb	Estimate bound state levels from the semiclassical action between turning points.
+dirac_algebra	Evaluate the spinor trace of a string of gamma matrices.
+spacetime_kinematics	Find the simultaneous separation of two worldlines in a moving inertial frame.
+four_vectors	Boost this energy momentum tuple along a three dimensional velocity.
+evaluate_numeric	Report the decimal value of a scalar expression at my supplied parameter values.
+classic_problem	Give the first hint for the classical fastest descent problem.

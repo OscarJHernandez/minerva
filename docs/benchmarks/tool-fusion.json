@@ -1,0 +1,3117 @@
+{
+  "config": {
+    "signals": [
+      "bm25",
+      "lsa",
+      "minilm",
+      "keyword",
+      "model"
+    ],
+    "weights": [
+      0.5,
+      0.5,
+      1,
+      0.5,
+      1
+    ],
+    "gate": [
+      0,
+      0.5
+    ],
+    "weight_candidates": 108,
+    "gate_candidates": 42,
+    "primary_comparison": "fusion vs minilm, first rank, combined evaluation positives"
+  },
+  "encoder": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "inputs_sha256": "ea713f746181532fd36fe8e0fe415117b56e320c065ca4dca686c0fa4d110894",
+  "votes_sha256": "900fac06d0dad03059942e652731132b0a7bf3512a85d102ac2cba3562e7a5c9",
+  "development": {
+    "bm25": {
+      "top1": {
+        "hits": 124,
+        "n": 197,
+        "wilson95": [
+          0.5601,
+          0.6938
+        ]
+      },
+      "top3": {
+        "hits": 156,
+        "n": 197,
+        "wilson95": [
+          0.7299,
+          0.8427
+        ]
+      },
+      "mrr": 0.7162,
+      "fusion_vs_this": {
+        "wins": 51,
+        "losses": 6,
+        "exact_two_sided_p": 5.676193126635809e-10
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 103,
+        "n": 197,
+        "wilson95": [
+          0.4533,
+          0.5915
+        ]
+      },
+      "top3": {
+        "hits": 134,
+        "n": 197,
+        "wilson95": [
+          0.6122,
+          0.7414
+        ]
+      },
+      "mrr": 0.6182,
+      "fusion_vs_this": {
+        "wins": 72,
+        "losses": 6,
+        "exact_two_sided_p": 1.8493658649069896e-15
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 130,
+        "n": 197,
+        "wilson95": [
+          0.5913,
+          0.7224
+        ]
+      },
+      "top3": {
+        "hits": 172,
+        "n": 197,
+        "wilson95": [
+          0.8194,
+          0.9125
+        ]
+      },
+      "mrr": 0.7719,
+      "fusion_vs_this": {
+        "wins": 46,
+        "losses": 7,
+        "exact_two_sided_p": 4.003196174551249e-08
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 143,
+        "n": 197,
+        "wilson95": [
+          0.6597,
+          0.7834
+        ]
+      },
+      "top3": {
+        "hits": 143,
+        "n": 197,
+        "wilson95": [
+          0.6597,
+          0.7834
+        ]
+      },
+      "mrr": 0.7259,
+      "fusion_vs_this": {
+        "wins": 28,
+        "losses": 2,
+        "exact_two_sided_p": 8.67992639541626e-07
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 164,
+        "n": 197,
+        "wilson95": [
+          0.7741,
+          0.8782
+        ]
+      },
+      "top3": {
+        "hits": 187,
+        "n": 197,
+        "wilson95": [
+          0.9091,
+          0.9722
+        ]
+      },
+      "mrr": 0.8915,
+      "fusion_vs_this": {
+        "wins": 8,
+        "losses": 3,
+        "exact_two_sided_p": 0.2265625
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 169,
+        "n": 197,
+        "wilson95": [
+          0.8022,
+          0.8998
+        ]
+      },
+      "top3": {
+        "hits": 188,
+        "n": 197,
+        "wilson95": [
+          0.9155,
+          0.9758
+        ]
+      },
+      "mrr": 0.911
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 167,
+        "n": 197,
+        "wilson95": [
+          0.7909,
+          0.8912
+        ]
+      },
+      "top3": {
+        "hits": 187,
+        "n": 197,
+        "wilson95": [
+          0.9091,
+          0.9722
+        ]
+      },
+      "mrr": 0.903,
+      "fusion_vs_this": {
+        "wins": 4,
+        "losses": 2,
+        "exact_two_sided_p": 0.6875
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 167,
+        "n": 197,
+        "wilson95": [
+          0.7909,
+          0.8912
+        ]
+      },
+      "top3": {
+        "hits": 190,
+        "n": 197,
+        "wilson95": [
+          0.9285,
+          0.9827
+        ]
+      },
+      "mrr": 0.9061,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 3,
+        "exact_two_sided_p": 0.7265625
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 154,
+        "n": 197,
+        "wilson95": [
+          0.719,
+          0.8337
+        ]
+      },
+      "top3": {
+        "hits": 184,
+        "n": 197,
+        "wilson95": [
+          0.8904,
+          0.961
+        ]
+      },
+      "mrr": 0.8619,
+      "fusion_vs_this": {
+        "wins": 17,
+        "losses": 2,
+        "exact_two_sided_p": 0.000728607177734375
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 160,
+        "n": 197,
+        "wilson95": [
+          0.7519,
+          0.8606
+        ]
+      },
+      "top3": {
+        "hits": 187,
+        "n": 197,
+        "wilson95": [
+          0.9091,
+          0.9722
+        ]
+      },
+      "mrr": 0.8841,
+      "fusion_vs_this": {
+        "wins": 9,
+        "losses": 0,
+        "exact_two_sided_p": 0.00390625
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 151,
+        "n": 197,
+        "wilson95": [
+          0.7027,
+          0.8201
+        ]
+      },
+      "top3": {
+        "hits": 183,
+        "n": 197,
+        "wilson95": [
+          0.8843,
+          0.9572
+        ]
+      },
+      "mrr": 0.8478,
+      "fusion_vs_this": {
+        "wins": 25,
+        "losses": 7,
+        "exact_two_sided_p": 0.0021024015732109547
+      }
+    },
+    "primary": {
+      "groups": 37,
+      "delta": 0.198,
+      "cluster_bootstrap95": [
+        0.0769,
+        0.2925
+      ],
+      "group_swap_p": 0.00390625
+    },
+    "misses": [
+      [
+        5,
+        [
+          "analyze_lagrangian"
+        ],
+        [
+          "integrate_motion",
+          "perturbation_solve",
+          "find_conserved_quantities"
+        ]
+      ],
+      [
+        10,
+        [
+          "get_entry"
+        ],
+        [
+          "search_handbook",
+          "get_entry",
+          "check_equation_step"
+        ]
+      ],
+      [
+        34,
+        [
+          "variation"
+        ],
+        [
+          "analyze_lagrangian",
+          "variation",
+          "expand_motion"
+        ]
+      ],
+      [
+        50,
+        [
+          "check_formula"
+        ],
+        [
+          "check_units",
+          "check_formula",
+          "convert_units"
+        ]
+      ],
+      [
+        82,
+        [
+          "pde"
+        ],
+        [
+          "green_function",
+          "pde",
+          "stochastic_process"
+        ]
+      ],
+      [
+        93,
+        [
+          "find_identities",
+          "search_handbook",
+          "simplify"
+        ],
+        [
+          "check_identity",
+          "check_equation_step",
+          "check_inequality"
+        ]
+      ],
+      [
+        94,
+        [
+          "simplify"
+        ],
+        [
+          "substitute",
+          "find_identities",
+          "rewrite_part"
+        ]
+      ],
+      [
+        95,
+        [
+          "simplify"
+        ],
+        [
+          "expand_motion",
+          "series",
+          "rewrite_part"
+        ]
+      ],
+      [
+        112,
+        [
+          "integrate"
+        ],
+        [
+          "check_equation_step",
+          "integrate",
+          "substitute"
+        ]
+      ],
+      [
+        117,
+        [
+          "get_entry",
+          "search_handbook"
+        ],
+        [
+          "check_formula",
+          "search_handbook",
+          "solve_recurrence"
+        ]
+      ],
+      [
+        118,
+        [
+          "get_entry",
+          "search_handbook"
+        ],
+        [
+          "convert_units",
+          "find_conserved_quantities",
+          "ode_analyze"
+        ]
+      ],
+      [
+        119,
+        [
+          "find_identities",
+          "search_handbook",
+          "simplify"
+        ],
+        [
+          "sums",
+          "tree_ensemble",
+          "rewrite_part"
+        ]
+      ],
+      [
+        128,
+        [
+          "analyze_lagrangian"
+        ],
+        [
+          "find_conserved_quantities",
+          "analyze_lagrangian",
+          "search_invariants"
+        ]
+      ],
+      [
+        130,
+        [
+          "statistical_mechanics"
+        ],
+        [
+          "quantum_perturbation",
+          "statistical_mechanics",
+          "wkb"
+        ]
+      ],
+      [
+        134,
+        [
+          "statistical_mechanics"
+        ],
+        [
+          "quantum_operators",
+          "dirac_algebra",
+          "quantum_perturbation"
+        ]
+      ],
+      [
+        138,
+        [
+          "dimensional_analysis"
+        ],
+        [
+          "convert_units",
+          "check_units",
+          "dimensional_analysis"
+        ]
+      ],
+      [
+        147,
+        [
+          "isolate_variable"
+        ],
+        [
+          "solve_polynomial",
+          "ode_solve_symbolic",
+          "pde"
+        ]
+      ],
+      [
+        148,
+        [
+          "isolate_variable"
+        ],
+        [
+          "solve_polynomial",
+          "isolate_variable",
+          "creative_telescoping"
+        ]
+      ],
+      [
+        156,
+        [
+          "check_identity",
+          "find_identities",
+          "simplify"
+        ],
+        [
+          "check_equation_step",
+          "check_identity",
+          "differentiate"
+        ]
+      ],
+      [
+        163,
+        [
+          "check_identity",
+          "find_identities",
+          "search_handbook",
+          "simplify"
+        ],
+        [
+          "complex_plane",
+          "check_identity",
+          "check_inequality"
+        ]
+      ],
+      [
+        175,
+        [
+          "vector_calculus"
+        ],
+        [
+          "electromagnetism",
+          "vector_calculus",
+          "substitute"
+        ]
+      ],
+      [
+        178,
+        [
+          "electromagnetism"
+        ],
+        [
+          "pde",
+          "effective_potential",
+          "quantum_perturbation"
+        ]
+      ],
+      [
+        186,
+        [
+          "ode_analyze",
+          "ode_solve_symbolic"
+        ],
+        [
+          "series",
+          "ode_solve_symbolic",
+          "ode_analyze"
+        ]
+      ],
+      [
+        192,
+        [
+          "variation"
+        ],
+        [
+          "analyze_lagrangian",
+          "variation",
+          "integrate_motion"
+        ]
+      ],
+      [
+        193,
+        [
+          "approximation"
+        ],
+        [
+          "series",
+          "complex_plane",
+          "approximation"
+        ]
+      ],
+      [
+        199,
+        [
+          "vector_calculus"
+        ],
+        [
+          "distribution",
+          "vector_calculus",
+          "stochastic_process"
+        ]
+      ],
+      [
+        201,
+        [
+          "vector_calculus"
+        ],
+        [
+          "electromagnetism",
+          "vector_calculus",
+          "check_equation_step"
+        ]
+      ],
+      [
+        203,
+        [
+          "vector_calculus"
+        ],
+        [
+          "distribution",
+          "vector_calculus",
+          "electromagnetism"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "core": {
+        "n": 57,
+        "minilm": 31,
+        "fusion": 47
+      },
+      "mechanics": {
+        "n": 10,
+        "minilm": 7,
+        "fusion": 8
+      },
+      "limit": {
+        "n": 4,
+        "minilm": 4,
+        "fusion": 4
+      },
+      "geometry": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "matrix": {
+        "n": 5,
+        "minilm": 5,
+        "fusion": 5
+      },
+      "statmech": {
+        "n": 9,
+        "minilm": 5,
+        "fusion": 7
+      },
+      "units": {
+        "n": 6,
+        "minilm": 4,
+        "fusion": 4
+      },
+      "identity": {
+        "n": 13,
+        "minilm": 4,
+        "fusion": 11
+      },
+      "distributions": {
+        "n": 4,
+        "minilm": 3,
+        "fusion": 4
+      },
+      "statistics": {
+        "n": 11,
+        "minilm": 11,
+        "fusion": 11
+      },
+      "vector": {
+        "n": 22,
+        "minilm": 19,
+        "fusion": 17
+      },
+      "ode": {
+        "n": 6,
+        "minilm": 2,
+        "fusion": 5
+      },
+      "variation": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "approximation": {
+        "n": 6,
+        "minilm": 1,
+        "fusion": 5
+      },
+      "reduction": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 2
+      },
+      "plot": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "algebraic": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "groups": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "stochastic": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "quantum_fields": {
+        "n": 4,
+        "minilm": 4,
+        "fusion": 4
+      },
+      "relativity": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "ml": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "bayes_time": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "causal": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ranking": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml_models": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 3
+      },
+      "transformer": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "numeric": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "exploration": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "complex": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "recurrence": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "curves": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "green": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "hamiltonian": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "quantum": {
+        "n": 3,
+        "minilm": 2,
+        "fusion": 3
+      },
+      "qft": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "transforms": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 100,
+        "n": 197,
+        "wilson95": [
+          0.4383,
+          0.5766
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 100,
+        "n": 106,
+        "wilson95": [
+          0.882,
+          0.9738
+        ]
+      },
+      "selected": {
+        "hits": 106,
+        "n": 197,
+        "wilson95": [
+          0.4684,
+          0.6063
+        ]
+      },
+      "negative_abstention": {
+        "hits": 9,
+        "n": 13,
+        "wilson95": [
+          0.4237,
+          0.8732
+        ]
+      },
+      "false_activations": [
+        [
+          141,
+          "integrate"
+        ],
+        [
+          143,
+          "differentiate"
+        ],
+        [
+          168,
+          "statistical_model"
+        ],
+        [
+          183,
+          "ode_solve_numerical"
+        ]
+      ],
+      "wrong_suggestions": [
+        [
+          [
+            "analyze_lagrangian"
+          ],
+          "integrate_motion"
+        ],
+        [
+          [
+            "get_entry",
+            "search_handbook"
+          ],
+          "check_formula"
+        ],
+        [
+          [
+            "get_entry",
+            "search_handbook"
+          ],
+          "convert_units"
+        ],
+        [
+          [
+            "statistical_mechanics"
+          ],
+          "quantum_perturbation"
+        ],
+        [
+          [
+            "statistical_mechanics"
+          ],
+          "quantum_operators"
+        ],
+        [
+          [
+            "vector_calculus"
+          ],
+          "electromagnetism"
+        ]
+      ]
+    }
+  },
+  "transfer": {
+    "bm25": {
+      "top1": {
+        "hits": 23,
+        "n": 36,
+        "wilson95": [
+          0.4758,
+          0.7752
+        ]
+      },
+      "top3": {
+        "hits": 30,
+        "n": 36,
+        "wilson95": [
+          0.6811,
+          0.9213
+        ]
+      },
+      "mrr": 0.7222,
+      "fusion_vs_this": {
+        "wins": 12,
+        "losses": 1,
+        "exact_two_sided_p": 0.00341796875
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 19,
+        "n": 36,
+        "wilson95": [
+          0.3701,
+          0.6801
+        ]
+      },
+      "top3": {
+        "hits": 25,
+        "n": 36,
+        "wilson95": [
+          0.5314,
+          0.82
+        ]
+      },
+      "mrr": 0.6424,
+      "fusion_vs_this": {
+        "wins": 16,
+        "losses": 1,
+        "exact_two_sided_p": 0.000274658203125
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 25,
+        "n": 36,
+        "wilson95": [
+          0.5314,
+          0.82
+        ]
+      },
+      "top3": {
+        "hits": 33,
+        "n": 36,
+        "wilson95": [
+          0.7817,
+          0.9713
+        ]
+      },
+      "mrr": 0.8158,
+      "fusion_vs_this": {
+        "wins": 11,
+        "losses": 2,
+        "exact_two_sided_p": 0.0224609375
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 26,
+        "n": 36,
+        "wilson95": [
+          0.5601,
+          0.8415
+        ]
+      },
+      "top3": {
+        "hits": 26,
+        "n": 36,
+        "wilson95": [
+          0.5601,
+          0.8415
+        ]
+      },
+      "mrr": 0.7222,
+      "fusion_vs_this": {
+        "wins": 8,
+        "losses": 0,
+        "exact_two_sided_p": 0.0078125
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 34,
+        "n": 36,
+        "wilson95": [
+          0.8186,
+          0.9846
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9722,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 34,
+        "n": 36,
+        "wilson95": [
+          0.8186,
+          0.9846
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9722
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 32,
+        "n": 36,
+        "wilson95": [
+          0.7469,
+          0.9559
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9444,
+      "fusion_vs_this": {
+        "wins": 3,
+        "losses": 1,
+        "exact_two_sided_p": 0.625
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 33,
+        "n": 36,
+        "wilson95": [
+          0.7817,
+          0.9713
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9583,
+      "fusion_vs_this": {
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 32,
+        "n": 36,
+        "wilson95": [
+          0.7469,
+          0.9559
+        ]
+      },
+      "top3": {
+        "hits": 34,
+        "n": 36,
+        "wilson95": [
+          0.8186,
+          0.9846
+        ]
+      },
+      "mrr": 0.9267,
+      "fusion_vs_this": {
+        "wins": 2,
+        "losses": 0,
+        "exact_two_sided_p": 0.5
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 34,
+        "n": 36,
+        "wilson95": [
+          0.8186,
+          0.9846
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9722,
+      "fusion_vs_this": {
+        "wins": 1,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 34,
+        "n": 36,
+        "wilson95": [
+          0.8186,
+          0.9846
+        ]
+      },
+      "top3": {
+        "hits": 36,
+        "n": 36,
+        "wilson95": [
+          0.9036,
+          1
+        ]
+      },
+      "mrr": 0.9722,
+      "fusion_vs_this": {
+        "wins": 1,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "primary": {
+      "groups": 36,
+      "delta": 0.25,
+      "cluster_bootstrap95": [
+        0.0833,
+        0.4167
+      ],
+      "group_swap_p": 0.0224609375
+    },
+    "misses": [
+      [
+        1,
+        [
+          "stochastic_process"
+        ],
+        [
+          "markov_chain",
+          "stochastic_process",
+          "time_series"
+        ]
+      ],
+      [
+        29,
+        [
+          "pde"
+        ],
+        [
+          "green_function",
+          "pde",
+          "integral_transform"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "stochastic": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 0
+      },
+      "quantum_fields": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "mechanics": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ode": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "variation": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "matrix": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "vector": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "geometry": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "statmech": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "statistics": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "distributions": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "approximation": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "units": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "identity": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "complex": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "plot": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "recurrence": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "bayes_time": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "causal": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "ranking": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml_models": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "transformer": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "algebraic": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "groups": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "limit": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "transforms": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "curves": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "green": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 0
+      },
+      "hamiltonian": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "reduction": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "quantum": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "qft": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "relativity": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "numeric": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "exploration": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 20,
+        "n": 36,
+        "wilson95": [
+          0.3958,
+          0.7046
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 20,
+        "n": 20,
+        "wilson95": [
+          0.8389,
+          1
+        ]
+      },
+      "selected": {
+        "hits": 20,
+        "n": 36,
+        "wilson95": [
+          0.3958,
+          0.7046
+        ]
+      },
+      "negative_abstention": {
+        "hits": 10,
+        "n": 12,
+        "wilson95": [
+          0.552,
+          0.953
+        ]
+      },
+      "false_activations": [
+        [
+          43,
+          "transformer"
+        ],
+        [
+          48,
+          "convert_units"
+        ]
+      ],
+      "wrong_suggestions": []
+    }
+  },
+  "paraphrases": {
+    "bm25": {
+      "top1": {
+        "hits": 40,
+        "n": 76,
+        "wilson95": [
+          0.4155,
+          0.6346
+        ]
+      },
+      "top3": {
+        "hits": 59,
+        "n": 76,
+        "wilson95": [
+          0.6707,
+          0.8554
+        ]
+      },
+      "mrr": 0.6659,
+      "fusion_vs_this": {
+        "wins": 31,
+        "losses": 2,
+        "exact_two_sided_p": 1.3085082173347473e-07
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 38,
+        "n": 76,
+        "wilson95": [
+          0.3903,
+          0.6097
+        ]
+      },
+      "top3": {
+        "hits": 50,
+        "n": 76,
+        "wilson95": [
+          0.546,
+          0.7546
+        ]
+      },
+      "mrr": 0.6056,
+      "fusion_vs_this": {
+        "wins": 32,
+        "losses": 1,
+        "exact_two_sided_p": 7.916241884231567e-09
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 55,
+        "n": 76,
+        "wilson95": [
+          0.6142,
+          0.8116
+        ]
+      },
+      "top3": {
+        "hits": 66,
+        "n": 76,
+        "wilson95": [
+          0.7745,
+          0.9269
+        ]
+      },
+      "mrr": 0.8156,
+      "fusion_vs_this": {
+        "wins": 17,
+        "losses": 3,
+        "exact_two_sided_p": 0.0025768280029296875
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 60,
+        "n": 76,
+        "wilson95": [
+          0.685,
+          0.866
+        ]
+      },
+      "top3": {
+        "hits": 60,
+        "n": 76,
+        "wilson95": [
+          0.685,
+          0.866
+        ]
+      },
+      "mrr": 0.7895,
+      "fusion_vs_this": {
+        "wins": 12,
+        "losses": 3,
+        "exact_two_sided_p": 0.03515625
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 66,
+        "n": 76,
+        "wilson95": [
+          0.7745,
+          0.9269
+        ]
+      },
+      "top3": {
+        "hits": 75,
+        "n": 76,
+        "wilson95": [
+          0.9292,
+          0.9977
+        ]
+      },
+      "mrr": 0.9247,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 2,
+        "exact_two_sided_p": 0.453125
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 69,
+        "n": 76,
+        "wilson95": [
+          0.8219,
+          0.9547
+        ]
+      },
+      "top3": {
+        "hits": 75,
+        "n": 76,
+        "wilson95": [
+          0.9292,
+          0.9977
+        ]
+      },
+      "mrr": 0.9496
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 69,
+        "n": 76,
+        "wilson95": [
+          0.8219,
+          0.9547
+        ]
+      },
+      "top3": {
+        "hits": 76,
+        "n": 76,
+        "wilson95": [
+          0.9519,
+          1
+        ]
+      },
+      "mrr": 0.9496,
+      "fusion_vs_this": {
+        "wins": 2,
+        "losses": 2,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 72,
+        "n": 76,
+        "wilson95": [
+          0.8723,
+          0.9793
+        ]
+      },
+      "top3": {
+        "hits": 76,
+        "n": 76,
+        "wilson95": [
+          0.9519,
+          1
+        ]
+      },
+      "mrr": 0.9715,
+      "fusion_vs_this": {
+        "wins": 1,
+        "losses": 4,
+        "exact_two_sided_p": 0.375
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 64,
+        "n": 76,
+        "wilson95": [
+          0.744,
+          0.9073
+        ]
+      },
+      "top3": {
+        "hits": 72,
+        "n": 76,
+        "wilson95": [
+          0.8723,
+          0.9793
+        ]
+      },
+      "mrr": 0.8927,
+      "fusion_vs_this": {
+        "wins": 7,
+        "losses": 2,
+        "exact_two_sided_p": 0.1796875
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 66,
+        "n": 76,
+        "wilson95": [
+          0.7745,
+          0.9269
+        ]
+      },
+      "top3": {
+        "hits": 75,
+        "n": 76,
+        "wilson95": [
+          0.9292,
+          0.9977
+        ]
+      },
+      "mrr": 0.9276,
+      "fusion_vs_this": {
+        "wins": 3,
+        "losses": 0,
+        "exact_two_sided_p": 0.25
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 59,
+        "n": 76,
+        "wilson95": [
+          0.6707,
+          0.8554
+        ]
+      },
+      "top3": {
+        "hits": 70,
+        "n": 76,
+        "wilson95": [
+          0.8383,
+          0.9633
+        ]
+      },
+      "mrr": 0.8582,
+      "fusion_vs_this": {
+        "wins": 12,
+        "losses": 2,
+        "exact_two_sided_p": 0.012939453125
+      }
+    },
+    "primary": {
+      "groups": 36,
+      "delta": 0.1842,
+      "cluster_bootstrap95": [
+        0.0656,
+        0.3012
+      ],
+      "group_swap_p": 0.01641845703125
+    },
+    "misses": [
+      [
+        12,
+        [
+          "find_conserved_quantities"
+        ],
+        [
+          "analyze_lagrangian",
+          "find_conserved_quantities",
+          "routh_reduce"
+        ]
+      ],
+      [
+        17,
+        [
+          "matrix_calculus"
+        ],
+        [
+          "quantum_operators",
+          "matrix_calculus",
+          "sums"
+        ]
+      ],
+      [
+        40,
+        [
+          "check_identity"
+        ],
+        [
+          "check_inequality",
+          "check_identity",
+          "check_equation_step"
+        ]
+      ],
+      [
+        41,
+        [
+          "check_inequality"
+        ],
+        [
+          "check_equation_step",
+          "check_inequality",
+          "galois_group"
+        ]
+      ],
+      [
+        49,
+        [
+          "bayesian_computation"
+        ],
+        [
+          "lda_collapsed",
+          "bayesian_computation",
+          "statistical_model"
+        ]
+      ],
+      [
+        52,
+        [
+          "ranking"
+        ],
+        [
+          "classifier",
+          "lda_collapsed",
+          "statistical_model"
+        ]
+      ],
+      [
+        53,
+        [
+          "classifier"
+        ],
+        [
+          "lda_collapsed",
+          "classifier",
+          "random_variable_transform"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "stochastic": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "quantum_fields": {
+        "n": 4,
+        "minilm": 3,
+        "fusion": 4
+      },
+      "mechanics": {
+        "n": 7,
+        "minilm": 4,
+        "fusion": 6
+      },
+      "ode": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 3
+      },
+      "variation": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "matrix": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 0
+      },
+      "vector": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 2
+      },
+      "geometry": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "statmech": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "statistics": {
+        "n": 11,
+        "minilm": 9,
+        "fusion": 11
+      },
+      "distributions": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "approximation": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "units": {
+        "n": 4,
+        "minilm": 3,
+        "fusion": 4
+      },
+      "identity": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "complex": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "plot": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "recurrence": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "bayes_time": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 1
+      },
+      "causal": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ranking": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 0
+      },
+      "ml_models": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 2
+      },
+      "transformer": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "algebraic": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "groups": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "limit": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "transforms": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "curves": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "green": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "hamiltonian": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "reduction": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "quantum": {
+        "n": 3,
+        "minilm": 0,
+        "fusion": 3
+      },
+      "qft": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "relativity": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "numeric": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "exploration": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 39,
+        "n": 76,
+        "wilson95": [
+          0.4029,
+          0.6222
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 39,
+        "n": 39,
+        "wilson95": [
+          0.9103,
+          1
+        ]
+      },
+      "selected": {
+        "hits": 39,
+        "n": 76,
+        "wilson95": [
+          0.4029,
+          0.6222
+        ]
+      },
+      "negative_abstention": null,
+      "false_activations": [],
+      "wrong_suggestions": []
+    }
+  },
+  "challenge": {
+    "bm25": {
+      "top1": {
+        "hits": 35,
+        "n": 48,
+        "wilson95": [
+          0.59,
+          0.8343
+        ]
+      },
+      "top3": {
+        "hits": 43,
+        "n": 48,
+        "wilson95": [
+          0.7783,
+          0.9547
+        ]
+      },
+      "mrr": 0.8301,
+      "fusion_vs_this": {
+        "wins": 11,
+        "losses": 2,
+        "exact_two_sided_p": 0.0224609375
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 30,
+        "n": 48,
+        "wilson95": [
+          0.4836,
+          0.7478
+        ]
+      },
+      "top3": {
+        "hits": 37,
+        "n": 48,
+        "wilson95": [
+          0.6346,
+          0.8669
+        ]
+      },
+      "mrr": 0.6999,
+      "fusion_vs_this": {
+        "wins": 15,
+        "losses": 1,
+        "exact_two_sided_p": 0.000518798828125
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 35,
+        "n": 48,
+        "wilson95": [
+          0.59,
+          0.8343
+        ]
+      },
+      "top3": {
+        "hits": 44,
+        "n": 48,
+        "wilson95": [
+          0.8045,
+          0.9671
+        ]
+      },
+      "mrr": 0.8262,
+      "fusion_vs_this": {
+        "wins": 10,
+        "losses": 1,
+        "exact_two_sided_p": 0.01171875
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 33,
+        "n": 48,
+        "wilson95": [
+          0.5467,
+          0.8005
+        ]
+      },
+      "top3": {
+        "hits": 33,
+        "n": 48,
+        "wilson95": [
+          0.5467,
+          0.8005
+        ]
+      },
+      "mrr": 0.6875,
+      "fusion_vs_this": {
+        "wins": 12,
+        "losses": 1,
+        "exact_two_sided_p": 0.00341796875
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 44,
+        "n": 48,
+        "wilson95": [
+          0.8045,
+          0.9671
+        ]
+      },
+      "top3": {
+        "hits": 48,
+        "n": 48,
+        "wilson95": [
+          0.9259,
+          1.0
+        ]
+      },
+      "mrr": 0.9549,
+      "fusion_vs_this": {
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 44,
+        "n": 48,
+        "wilson95": [
+          0.8045,
+          0.9671
+        ]
+      },
+      "top3": {
+        "hits": 48,
+        "n": 48,
+        "wilson95": [
+          0.9259,
+          1.0
+        ]
+      },
+      "mrr": 0.9549
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 42,
+        "n": 48,
+        "wilson95": [
+          0.753,
+          0.9414
+        ]
+      },
+      "top3": {
+        "hits": 47,
+        "n": 48,
+        "wilson95": [
+          0.891,
+          0.9963
+        ]
+      },
+      "mrr": 0.9323,
+      "fusion_vs_this": {
+        "wins": 2,
+        "losses": 0,
+        "exact_two_sided_p": 0.5
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 43,
+        "n": 48,
+        "wilson95": [
+          0.7783,
+          0.9547
+        ]
+      },
+      "top3": {
+        "hits": 48,
+        "n": 48,
+        "wilson95": [
+          0.9259,
+          1.0
+        ]
+      },
+      "mrr": 0.9479,
+      "fusion_vs_this": {
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 39,
+        "n": 48,
+        "wilson95": [
+          0.6806,
+          0.8981
+        ]
+      },
+      "top3": {
+        "hits": 46,
+        "n": 48,
+        "wilson95": [
+          0.8602,
+          0.9885
+        ]
+      },
+      "mrr": 0.8896,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 0,
+        "exact_two_sided_p": 0.0625
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 42,
+        "n": 48,
+        "wilson95": [
+          0.753,
+          0.9414
+        ]
+      },
+      "top3": {
+        "hits": 48,
+        "n": 48,
+        "wilson95": [
+          0.9259,
+          1.0
+        ]
+      },
+      "mrr": 0.9375,
+      "fusion_vs_this": {
+        "wins": 3,
+        "losses": 1,
+        "exact_two_sided_p": 0.625
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 42,
+        "n": 48,
+        "wilson95": [
+          0.753,
+          0.9414
+        ]
+      },
+      "top3": {
+        "hits": 46,
+        "n": 48,
+        "wilson95": [
+          0.8602,
+          0.9885
+        ]
+      },
+      "mrr": 0.9162,
+      "fusion_vs_this": {
+        "wins": 3,
+        "losses": 1,
+        "exact_two_sided_p": 0.625
+      }
+    },
+    "primary": {
+      "groups": 23,
+      "delta": 0.1875,
+      "cluster_bootstrap95": [
+        0.0638,
+        0.3235
+      ],
+      "group_swap_p": 0.03125
+    },
+    "misses": [
+      [
+        5,
+        [
+          "lie_algebra"
+        ],
+        [
+          "matrix_calculus",
+          "lie_algebra",
+          "quantum_operators"
+        ]
+      ],
+      [
+        8,
+        [
+          "minimal_polynomial"
+        ],
+        [
+          "solve_polynomial",
+          "minimal_polynomial",
+          "galois_group"
+        ]
+      ],
+      [
+        14,
+        [
+          "matrix_calculus"
+        ],
+        [
+          "differentiate",
+          "matrix_calculus",
+          "vector_calculus"
+        ]
+      ],
+      [
+        36,
+        [
+          "statistical_mechanics"
+        ],
+        [
+          "poisson_counts",
+          "lda_collapsed",
+          "statistical_mechanics"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "groups": {
+        "n": 6,
+        "minilm": 4,
+        "fusion": 5
+      },
+      "algebraic": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml_models": {
+        "n": 5,
+        "minilm": 3,
+        "fusion": 5
+      },
+      "transformer": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 2
+      },
+      "matrix": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 0
+      },
+      "ml": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "statistics": {
+        "n": 10,
+        "minilm": 9,
+        "fusion": 10
+      },
+      "causal": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "bayes_time": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "vector": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 3
+      },
+      "statmech": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 0
+      },
+      "mechanics": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "relativity": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "quantum": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "hamiltonian": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "ode": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "green": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "limit": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "transforms": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      },
+      "complex": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "geometry": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "recurrence": {
+        "n": 1,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "approximation": {
+        "n": 1,
+        "minilm": 0,
+        "fusion": 1
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 17,
+        "n": 48,
+        "wilson95": [
+          0.2343,
+          0.4956
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 17,
+        "n": 17,
+        "wilson95": [
+          0.8157,
+          1
+        ]
+      },
+      "selected": {
+        "hits": 17,
+        "n": 48,
+        "wilson95": [
+          0.2343,
+          0.4956
+        ]
+      },
+      "negative_abstention": {
+        "hits": 13,
+        "n": 16,
+        "wilson95": [
+          0.5699,
+          0.9341
+        ]
+      },
+      "false_activations": [
+        [
+          56,
+          "neural_network"
+        ],
+        [
+          63,
+          "convert_units"
+        ],
+        [
+          64,
+          "causal_inference"
+        ]
+      ],
+      "wrong_suggestions": []
+    }
+  },
+  "evaluation": {
+    "bm25": {
+      "top1": {
+        "hits": 98,
+        "n": 160,
+        "wilson95": [
+          0.5352,
+          0.6845
+        ]
+      },
+      "top3": {
+        "hits": 132,
+        "n": 160,
+        "wilson95": [
+          0.7587,
+          0.8761
+        ]
+      },
+      "mrr": 0.7278,
+      "fusion_vs_this": {
+        "wins": 54,
+        "losses": 5,
+        "exact_two_sided_p": 1.9067358802971057e-11
+      }
+    },
+    "lsa": {
+      "top1": {
+        "hits": 87,
+        "n": 160,
+        "wilson95": [
+          0.4665,
+          0.619
+        ]
+      },
+      "top3": {
+        "hits": 112,
+        "n": 160,
+        "wilson95": [
+          0.625,
+          0.7656
+        ]
+      },
+      "mrr": 0.6422,
+      "fusion_vs_this": {
+        "wins": 63,
+        "losses": 3,
+        "exact_two_sided_p": 1.3002836654618655e-15
+      }
+    },
+    "minilm": {
+      "top1": {
+        "hits": 115,
+        "n": 160,
+        "wilson95": [
+          0.6446,
+          0.7827
+        ]
+      },
+      "top3": {
+        "hits": 143,
+        "n": 160,
+        "wilson95": [
+          0.8364,
+          0.9326
+        ]
+      },
+      "mrr": 0.8188,
+      "fusion_vs_this": {
+        "wins": 38,
+        "losses": 6,
+        "exact_two_sided_p": 9.430375484953402e-07
+      }
+    },
+    "model": {
+      "top1": {
+        "hits": 119,
+        "n": 160,
+        "wilson95": [
+          0.6709,
+          0.8051
+        ]
+      },
+      "top3": {
+        "hits": 119,
+        "n": 160,
+        "wilson95": [
+          0.6709,
+          0.8051
+        ]
+      },
+      "mrr": 0.7438,
+      "fusion_vs_this": {
+        "wins": 32,
+        "losses": 4,
+        "exact_two_sided_p": 1.941574737429619e-06
+      }
+    },
+    "equal": {
+      "top1": {
+        "hits": 144,
+        "n": 160,
+        "wilson95": [
+          0.8437,
+          0.9375
+        ]
+      },
+      "top3": {
+        "hits": 159,
+        "n": 160,
+        "wilson95": [
+          0.9655,
+          0.9989
+        ]
+      },
+      "mrr": 0.9444,
+      "fusion_vs_this": {
+        "wins": 5,
+        "losses": 2,
+        "exact_two_sided_p": 0.453125
+      }
+    },
+    "fusion": {
+      "top1": {
+        "hits": 147,
+        "n": 160,
+        "wilson95": [
+          0.866,
+          0.9519
+        ]
+      },
+      "top3": {
+        "hits": 159,
+        "n": 160,
+        "wilson95": [
+          0.9655,
+          0.9989
+        ]
+      },
+      "mrr": 0.9563
+    },
+    "without_bm25": {
+      "top1": {
+        "hits": 143,
+        "n": 160,
+        "wilson95": [
+          0.8364,
+          0.9326
+        ]
+      },
+      "top3": {
+        "hits": 159,
+        "n": 160,
+        "wilson95": [
+          0.9655,
+          0.9989
+        ]
+      },
+      "mrr": 0.9432,
+      "fusion_vs_this": {
+        "wins": 7,
+        "losses": 3,
+        "exact_two_sided_p": 0.34375
+      }
+    },
+    "without_lsa": {
+      "top1": {
+        "hits": 148,
+        "n": 160,
+        "wilson95": [
+          0.8735,
+          0.9566
+        ]
+      },
+      "top3": {
+        "hits": 160,
+        "n": 160,
+        "wilson95": [
+          0.9766,
+          1
+        ]
+      },
+      "mrr": 0.9615,
+      "fusion_vs_this": {
+        "wins": 4,
+        "losses": 5,
+        "exact_two_sided_p": 1.0
+      }
+    },
+    "without_minilm": {
+      "top1": {
+        "hits": 135,
+        "n": 160,
+        "wilson95": [
+          0.7795,
+          0.8919
+        ]
+      },
+      "top3": {
+        "hits": 152,
+        "n": 160,
+        "wilson95": [
+          0.9044,
+          0.9744
+        ]
+      },
+      "mrr": 0.8994,
+      "fusion_vs_this": {
+        "wins": 14,
+        "losses": 2,
+        "exact_two_sided_p": 0.004180908203125
+      }
+    },
+    "without_keyword": {
+      "top1": {
+        "hits": 142,
+        "n": 160,
+        "wilson95": [
+          0.8292,
+          0.9276
+        ]
+      },
+      "top3": {
+        "hits": 159,
+        "n": 160,
+        "wilson95": [
+          0.9655,
+          0.9989
+        ]
+      },
+      "mrr": 0.9406,
+      "fusion_vs_this": {
+        "wins": 7,
+        "losses": 2,
+        "exact_two_sided_p": 0.1796875
+      }
+    },
+    "without_model": {
+      "top1": {
+        "hits": 135,
+        "n": 160,
+        "wilson95": [
+          0.7795,
+          0.8919
+        ]
+      },
+      "top3": {
+        "hits": 152,
+        "n": 160,
+        "wilson95": [
+          0.9044,
+          0.9744
+        ]
+      },
+      "mrr": 0.9013,
+      "fusion_vs_this": {
+        "wins": 16,
+        "losses": 4,
+        "exact_two_sided_p": 0.01181793212890625
+      }
+    },
+    "primary": {
+      "groups": 36,
+      "delta": 0.2,
+      "cluster_bootstrap95": [
+        0.1123,
+        0.298
+      ],
+      "group_swap_p": 0.0003185272216796875
+    },
+    "misses": [
+      [
+        1,
+        [
+          "stochastic_process"
+        ],
+        [
+          "markov_chain",
+          "stochastic_process",
+          "time_series"
+        ]
+      ],
+      [
+        29,
+        [
+          "pde"
+        ],
+        [
+          "green_function",
+          "pde",
+          "integral_transform"
+        ]
+      ],
+      [
+        60,
+        [
+          "find_conserved_quantities"
+        ],
+        [
+          "analyze_lagrangian",
+          "find_conserved_quantities",
+          "routh_reduce"
+        ]
+      ],
+      [
+        65,
+        [
+          "matrix_calculus"
+        ],
+        [
+          "quantum_operators",
+          "matrix_calculus",
+          "sums"
+        ]
+      ],
+      [
+        88,
+        [
+          "check_identity"
+        ],
+        [
+          "check_inequality",
+          "check_identity",
+          "check_equation_step"
+        ]
+      ],
+      [
+        89,
+        [
+          "check_inequality"
+        ],
+        [
+          "check_equation_step",
+          "check_inequality",
+          "galois_group"
+        ]
+      ],
+      [
+        97,
+        [
+          "bayesian_computation"
+        ],
+        [
+          "lda_collapsed",
+          "bayesian_computation",
+          "statistical_model"
+        ]
+      ],
+      [
+        100,
+        [
+          "ranking"
+        ],
+        [
+          "classifier",
+          "lda_collapsed",
+          "statistical_model"
+        ]
+      ],
+      [
+        101,
+        [
+          "classifier"
+        ],
+        [
+          "lda_collapsed",
+          "classifier",
+          "random_variable_transform"
+        ]
+      ],
+      [
+        129,
+        [
+          "lie_algebra"
+        ],
+        [
+          "matrix_calculus",
+          "lie_algebra",
+          "quantum_operators"
+        ]
+      ],
+      [
+        132,
+        [
+          "minimal_polynomial"
+        ],
+        [
+          "solve_polynomial",
+          "minimal_polynomial",
+          "galois_group"
+        ]
+      ],
+      [
+        138,
+        [
+          "matrix_calculus"
+        ],
+        [
+          "differentiate",
+          "matrix_calculus",
+          "vector_calculus"
+        ]
+      ],
+      [
+        160,
+        [
+          "statistical_mechanics"
+        ],
+        [
+          "poisson_counts",
+          "lda_collapsed",
+          "statistical_mechanics"
+        ]
+      ]
+    ],
+    "top1_by_group": {
+      "stochastic": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 1
+      },
+      "quantum_fields": {
+        "n": 5,
+        "minilm": 4,
+        "fusion": 5
+      },
+      "mechanics": {
+        "n": 9,
+        "minilm": 6,
+        "fusion": 8
+      },
+      "ode": {
+        "n": 5,
+        "minilm": 3,
+        "fusion": 5
+      },
+      "variation": {
+        "n": 2,
+        "minilm": 0,
+        "fusion": 2
+      },
+      "matrix": {
+        "n": 3,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "vector": {
+        "n": 6,
+        "minilm": 2,
+        "fusion": 6
+      },
+      "geometry": {
+        "n": 4,
+        "minilm": 3,
+        "fusion": 4
+      },
+      "statmech": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 2
+      },
+      "statistics": {
+        "n": 22,
+        "minilm": 19,
+        "fusion": 22
+      },
+      "distributions": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "approximation": {
+        "n": 3,
+        "minilm": 0,
+        "fusion": 3
+      },
+      "units": {
+        "n": 5,
+        "minilm": 3,
+        "fusion": 5
+      },
+      "identity": {
+        "n": 4,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "complex": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "plot": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "recurrence": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "ml": {
+        "n": 7,
+        "minilm": 7,
+        "fusion": 7
+      },
+      "bayes_time": {
+        "n": 5,
+        "minilm": 5,
+        "fusion": 4
+      },
+      "causal": {
+        "n": 3,
+        "minilm": 2,
+        "fusion": 3
+      },
+      "ranking": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 1
+      },
+      "ml_models": {
+        "n": 9,
+        "minilm": 7,
+        "fusion": 8
+      },
+      "transformer": {
+        "n": 4,
+        "minilm": 2,
+        "fusion": 4
+      },
+      "algebraic": {
+        "n": 5,
+        "minilm": 4,
+        "fusion": 4
+      },
+      "groups": {
+        "n": 9,
+        "minilm": 7,
+        "fusion": 8
+      },
+      "limit": {
+        "n": 3,
+        "minilm": 2,
+        "fusion": 3
+      },
+      "transforms": {
+        "n": 3,
+        "minilm": 0,
+        "fusion": 3
+      },
+      "curves": {
+        "n": 2,
+        "minilm": 1,
+        "fusion": 2
+      },
+      "green": {
+        "n": 4,
+        "minilm": 4,
+        "fusion": 3
+      },
+      "hamiltonian": {
+        "n": 3,
+        "minilm": 2,
+        "fusion": 3
+      },
+      "reduction": {
+        "n": 3,
+        "minilm": 3,
+        "fusion": 3
+      },
+      "quantum": {
+        "n": 5,
+        "minilm": 2,
+        "fusion": 5
+      },
+      "qft": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "relativity": {
+        "n": 4,
+        "minilm": 4,
+        "fusion": 4
+      },
+      "numeric": {
+        "n": 2,
+        "minilm": 2,
+        "fusion": 2
+      },
+      "exploration": {
+        "n": 2,
+        "minilm": 0,
+        "fusion": 2
+      }
+    },
+    "guarded": {
+      "correct_all_positive": {
+        "hits": 76,
+        "n": 160,
+        "wilson95": [
+          0.3991,
+          0.5521
+        ]
+      },
+      "correct_when_selected": {
+        "hits": 76,
+        "n": 76,
+        "wilson95": [
+          0.9519,
+          1
+        ]
+      },
+      "selected": {
+        "hits": 76,
+        "n": 160,
+        "wilson95": [
+          0.3991,
+          0.5521
+        ]
+      },
+      "negative_abstention": {
+        "hits": 23,
+        "n": 28,
+        "wilson95": [
+          0.6441,
+          0.9212
+        ]
+      },
+      "false_activations": [
+        [
+          43,
+          "transformer"
+        ],
+        [
+          48,
+          "convert_units"
+        ],
+        [
+          180,
+          "neural_network"
+        ],
+        [
+          187,
+          "convert_units"
+        ],
+        [
+          188,
+          "causal_inference"
+        ]
+      ],
+      "wrong_suggestions": []
+    }
+  }
+}

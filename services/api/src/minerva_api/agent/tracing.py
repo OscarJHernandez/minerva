@@ -91,6 +91,7 @@ class RouteReason(StrEnum):
     TWO_BODY_DECAY = "two_body_decay"
     POINT_SOURCE_DIVERGENCE = "point_source_divergence"
     BOUNDED_CANONICAL_LEVELS = "bounded_canonical_levels"
+    ORIENTED_SI_LAW = "oriented_si_law"
     COMPLEX_PLANE_TEXT = "complex_plane_text"
     DECLINED = "not_verified_or_refused"
 

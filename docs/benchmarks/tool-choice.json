@@ -1,0 +1,1082 @@
+{
+  "model": "qwen3:4b",
+  "ollama_id_prefix": "359d7dd4bcda",
+  "registry_digest": "c49ccc438f1e",
+  "method": "Constrained label only. See docs/reliability/tool-discovery.md",
+  "registry": {
+    "correct": {
+      "hits": 72,
+      "n": 89,
+      "wilson95": [
+        0.7152,
+        0.8772
+      ]
+    },
+    "abstained": null,
+    "by_group": {
+      "algebraic": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "approximation": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "bayes_time": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "causal": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "complex": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "core_and_loader": {
+        "hits": 12,
+        "n": 13,
+        "wilson95": [
+          0.6669,
+          0.9863
+        ]
+      },
+      "curves": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "distributions": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "exploration": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "geometry": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "green": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "groups": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "hamiltonian": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "identity": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "limit": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "matrix": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "mechanics": {
+        "hits": 4,
+        "n": 7,
+        "wilson95": [
+          0.2505,
+          0.8418
+        ]
+      },
+      "ml": {
+        "hits": 2,
+        "n": 3,
+        "wilson95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "ml_models": {
+        "hits": 2,
+        "n": 3,
+        "wilson95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "numeric": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "ode": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "plot": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "qft": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "quantum": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "quantum_fields": {
+        "hits": 3,
+        "n": 4,
+        "wilson95": [
+          0.3006,
+          0.9544
+        ]
+      },
+      "ranking": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "recurrence": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "reduction": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "relativity": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "statistics": {
+        "hits": 10,
+        "n": 11,
+        "wilson95": [
+          0.6226,
+          0.9838
+        ]
+      },
+      "statmech": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "stochastic": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "transformer": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "transforms": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "units": {
+        "hits": 3,
+        "n": 4,
+        "wilson95": [
+          0.3006,
+          0.9544
+        ]
+      },
+      "variation": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "vector": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      }
+    },
+    "misses_by_row": {
+      "5": [
+        "analyze_lagrangian",
+        "integrate_motion"
+      ],
+      "10": [
+        "get_entry",
+        "search_handbook"
+      ],
+      "13": [
+        "matrix_calculus",
+        "solve_polynomial"
+      ],
+      "15": [
+        "perturbation_solve",
+        "ode_solve_symbolic"
+      ],
+      "24": [
+        "distribution",
+        "integrate"
+      ],
+      "34": [
+        "variation",
+        "analyze_lagrangian"
+      ],
+      "36": [
+        "time_derivative",
+        "differentiate"
+      ],
+      "41": [
+        "minimal_polynomial",
+        "solve_polynomial"
+      ],
+      "44": [
+        "stochastic_process",
+        "quantum_perturbation"
+      ],
+      "45": [
+        "field_quantization",
+        "hamiltonian_mechanics"
+      ],
+      "50": [
+        "check_formula",
+        "check_units"
+      ],
+      "54": [
+        "optimisation",
+        "solve_polynomial"
+      ],
+      "60": [
+        "classifier",
+        "solve_polynomial"
+      ],
+      "71": [
+        "linear_gaussian",
+        "multivariate_normal"
+      ],
+      "78": [
+        "lie_algebra",
+        "tensor_canonicalize"
+      ],
+      "82": [
+        "pde",
+        "green_function"
+      ],
+      "83": [
+        "hamiltonian_mechanics",
+        "check_equation_step"
+      ]
+    }
+  },
+  "paraphrases": {
+    "correct": {
+      "hits": 60,
+      "n": 76,
+      "wilson95": [
+        0.685,
+        0.866
+      ]
+    },
+    "abstained": null,
+    "by_group": {
+      "algebraic": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "approximation": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "bayes_time": {
+        "hits": 0,
+        "n": 2,
+        "wilson95": [
+          0,
+          0.6576
+        ]
+      },
+      "causal": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "complex": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "curves": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "distributions": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "exploration": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "geometry": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "green": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "groups": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "hamiltonian": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "identity": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "limit": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "matrix": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "mechanics": {
+        "hits": 5,
+        "n": 7,
+        "wilson95": [
+          0.3589,
+          0.9178
+        ]
+      },
+      "ml": {
+        "hits": 2,
+        "n": 3,
+        "wilson95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "ml_models": {
+        "hits": 2,
+        "n": 3,
+        "wilson95": [
+          0.2077,
+          0.9385
+        ]
+      },
+      "numeric": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "ode": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "plot": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "qft": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "quantum": {
+        "hits": 3,
+        "n": 3,
+        "wilson95": [
+          0.4385,
+          1
+        ]
+      },
+      "quantum_fields": {
+        "hits": 3,
+        "n": 4,
+        "wilson95": [
+          0.3006,
+          0.9544
+        ]
+      },
+      "ranking": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "recurrence": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "reduction": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "relativity": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "statistics": {
+        "hits": 10,
+        "n": 11,
+        "wilson95": [
+          0.6226,
+          0.9838
+        ]
+      },
+      "statmech": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "stochastic": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "transformer": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "transforms": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "units": {
+        "hits": 3,
+        "n": 4,
+        "wilson95": [
+          0.3006,
+          0.9544
+        ]
+      },
+      "variation": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "vector": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      }
+    },
+    "misses_by_row": {
+      "1": [
+        "stochastic_process",
+        "multivariate_normal"
+      ],
+      "5": [
+        "feynman_diagrams",
+        "wkb"
+      ],
+      "6": [
+        "analyze_lagrangian",
+        "curve_motion"
+      ],
+      "10": [
+        "perturbation_solve",
+        "wkb"
+      ],
+      "17": [
+        "matrix_calculus",
+        "quantum_operators"
+      ],
+      "25": [
+        "statistical_model",
+        "information_theory"
+      ],
+      "39": [
+        "check_formula",
+        "check_units"
+      ],
+      "43": [
+        "complex_plane",
+        "wkb"
+      ],
+      "46": [
+        "linear_algebra",
+        "tensor_canonicalize"
+      ],
+      "49": [
+        "bayesian_computation",
+        "lda_collapsed"
+      ],
+      "50": [
+        "time_series",
+        "search_handbook"
+      ],
+      "52": [
+        "ranking",
+        "statistical_model"
+      ],
+      "53": [
+        "classifier",
+        "lda_collapsed"
+      ],
+      "60": [
+        "lie_algebra",
+        "galois_group"
+      ],
+      "72": [
+        "dirac_algebra",
+        "wkb"
+      ],
+      "74": [
+        "four_vectors",
+        "spacetime_kinematics"
+      ]
+    }
+  },
+  "challenge": {
+    "correct": {
+      "hits": 33,
+      "n": 48,
+      "wilson95": [
+        0.5467,
+        0.8005
+      ]
+    },
+    "abstained": {
+      "hits": 0,
+      "n": 16,
+      "wilson95": [
+        0,
+        0.1936
+      ]
+    },
+    "by_group": {
+      "algebraic": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "approximation": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "bayes_time": {
+        "hits": 1,
+        "n": 2,
+        "wilson95": [
+          0.0945,
+          0.9055
+        ]
+      },
+      "causal": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "complex": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "geometry": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "green": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "groups": {
+        "hits": 6,
+        "n": 6,
+        "wilson95": [
+          0.6097,
+          1
+        ]
+      },
+      "hamiltonian": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "limit": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "matrix": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "mechanics": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "ml": {
+        "hits": 1,
+        "n": 3,
+        "wilson95": [
+          0.0615,
+          0.7923
+        ]
+      },
+      "ml_models": {
+        "hits": 5,
+        "n": 5,
+        "wilson95": [
+          0.5655,
+          1
+        ]
+      },
+      "ode": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "quantum": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "recurrence": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "relativity": {
+        "hits": 1,
+        "n": 1,
+        "wilson95": [
+          0.2065,
+          1
+        ]
+      },
+      "statistics": {
+        "hits": 7,
+        "n": 10,
+        "wilson95": [
+          0.3968,
+          0.8922
+        ]
+      },
+      "statmech": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "transformer": {
+        "hits": 2,
+        "n": 2,
+        "wilson95": [
+          0.3424,
+          1
+        ]
+      },
+      "transforms": {
+        "hits": 0,
+        "n": 1,
+        "wilson95": [
+          0,
+          0.7935
+        ]
+      },
+      "vector": {
+        "hits": 2,
+        "n": 3,
+        "wilson95": [
+          0.2077,
+          0.9385
+        ]
+      }
+    },
+    "misses_by_row": {
+      "8": [
+        "minimal_polynomial",
+        "solve_polynomial"
+      ],
+      "14": [
+        "matrix_calculus",
+        "differentiate"
+      ],
+      "15": [
+        "optimisation",
+        "differentiate"
+      ],
+      "19": [
+        "linear_algebra",
+        "minimal_polynomial"
+      ],
+      "21": [
+        "hypothesis_test",
+        "feynman_diagrams"
+      ],
+      "22": [
+        "statistical_model",
+        "information_theory"
+      ],
+      "30": [
+        "random_variable_transform",
+        "multivariate_normal"
+      ],
+      "32": [
+        "bayesian_computation",
+        "hypothesis_test"
+      ],
+      "35": [
+        "vector_calculus",
+        "integrate"
+      ],
+      "36": [
+        "statistical_mechanics",
+        "statistical_model"
+      ],
+      "37": [
+        "analyze_lagrangian",
+        "curve_motion"
+      ],
+      "39": [
+        "quantum_perturbation",
+        "perturbation_solve"
+      ],
+      "40": [
+        "hamiltonian_mechanics",
+        "quantum_operators"
+      ],
+      "44": [
+        "integral_transform",
+        "integrate"
+      ],
+      "46": [
+        "geometry",
+        "spacetime_kinematics"
+      ],
+      "49": [
+        "none",
+        "search_handbook"
+      ],
+      "50": [
+        "none",
+        "check_identity"
+      ],
+      "51": [
+        "none",
+        "search_handbook"
+      ],
+      "52": [
+        "none",
+        "check_units"
+      ],
+      "53": [
+        "none",
+        "search_handbook"
+      ],
+      "54": [
+        "none",
+        "rewrite_part"
+      ],
+      "55": [
+        "none",
+        "get_entry"
+      ],
+      "56": [
+        "none",
+        "check_inequality"
+      ],
+      "57": [
+        "none",
+        "search_handbook"
+      ],
+      "58": [
+        "none",
+        "get_entry"
+      ],
+      "59": [
+        "none",
+        "search_handbook"
+      ],
+      "60": [
+        "none",
+        "search_handbook"
+      ],
+      "61": [
+        "none",
+        "search_handbook"
+      ],
+      "62": [
+        "none",
+        "load_tools"
+      ],
+      "63": [
+        "none",
+        "convert_units"
+      ],
+      "64": [
+        "none",
+        "causal_inference"
+      ]
+    }
+  }
+}

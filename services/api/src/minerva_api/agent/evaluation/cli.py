@@ -36,7 +36,9 @@ from ..loop import AgentLimits, prompt_sha
 from ..openrouter import OpenRouterClient
 from ..params import EffectiveParams, ParamOverrides, defaults
 from ..tools import ToolContext
+from ..toolsets import groups_in_text, tool_names
 from .cases import SUITES, EvalCase, cases_digest, load_suite
+from .hybrid import HybridPlan
 from .matrix import matrix_report
 from .reference import check_alternatives, check_reference, check_scope
 from .report import build_document, compare, render_markdown
@@ -342,6 +344,8 @@ async def _evaluate_model(
             params=build_params(args),
             on_turn=writer,
             routing=args.routing,
+            semantic_tools=args.semantic_tools,
+            hybrid=args.hybrid,
         )
     return model, results
 
@@ -386,7 +390,7 @@ def _parser() -> argparse.ArgumentParser:
         "--suite",
         choices=SUITES,
         default="core",
-        help="core (cases.yaml), reliability (cases_reliability.yaml: live multi-turn, assumptions, "
+        help="registry (one primary call per tool), core (cases.yaml), reliability (cases_reliability.yaml: live multi-turn, assumptions, "
         "restrictions), all (core and reliability), or fields (opt-in field and stochastic cases)",
     )
     parser.add_argument("--cases", help="comma-separated case ids (default: all)")
@@ -460,6 +464,22 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--compare-only", nargs=2, metavar=("BASE.json", "NEW.json"), help="compare two saved runs"
     )
+    parser.add_argument(
+        "--tool-coverage",
+        action="store_true",
+        help="measure first-prompt auto tool coverage offline and exit",
+    )
+    parser.add_argument(
+        "--hybrid-tools",
+        type=Path,
+        metavar="OBSERVATIONS.json",
+        help="augment auto with frozen five-signal rankings from scripts/prepare_hybrid.py",
+    )
+    parser.add_argument(
+        "--semantic-tools",
+        action="store_true",
+        help="experimentally augment auto tool groups with local latent semantic ranking",
+    )
     parser.add_argument("--list", action="store_true", help="list the cases and exit")
     parser.add_argument(
         "--check-cases",
@@ -517,6 +537,45 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
+    args.hybrid = None
+    if args.hybrid_tools:
+        if args.semantic_tools or build_params(args).toolset != "auto":
+            parser.error("--hybrid-tools requires --toolset auto without --semantic-tools")
+        try:
+            args.hybrid = HybridPlan.load(
+                args.hybrid_tools, (t.prompt for c in cases for t in c.turns())
+            )
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            parser.error(f"failed to load hybrid observations: {exc}")
+    if args.tool_coverage:
+        eligible = [
+            c for c in cases if c.expects_tool and not c.tools_optional and not c.informational
+        ]
+        from .discovery import augment
+
+        offered = []
+        for c in eligible:
+            groups = groups_in_text(c.prompt)
+            if args.semantic_tools:
+                groups = augment(groups, c.prompt)
+            if args.hybrid:
+                groups = args.hybrid.augment(groups, c.prompt)
+            offered.append((c, tool_names(groups)))
+        selector = "Auto + LSA" if args.semantic_tools else "Auto"
+        if args.hybrid:
+            selector = "Auto + hybrid"
+        misses = [c for c, names in offered if not c.acceptable_tools.intersection(names)]
+        for c in misses:
+            print(f"miss {c.id} ({c.expected_tool})")
+        print(
+            f"{selector} tool coverage: {len(eligible) - len(misses)}/{len(eligible)} required first prompts"
+        )
+        if offered:
+            print(
+                f"Mean schemas offered: {sum(len(names) for _, names in offered) / len(offered):.1f}"
+            )
+        return 0
+
     if args.list:
         for case in cases:
             print(f"{case.category:<14} {case.id:<34} expects {case.expected_tool}")
@@ -559,7 +618,13 @@ def main(argv: list[str] | None = None) -> int:
     except RetrieverError as exc:
         parser.error(str(exc))
     ctx.kb.retriever = retriever  # for this run only; the process ends with it
+    if args.semantic_tools and build_params(args).toolset != "auto":
+        parser.error("--semantic-tools requires --toolset auto")
     meta = _meta(args, cases, limits, retriever_info)
+    meta["tool_discovery"] = "auto+lsa" if args.semantic_tools else build_params(args).toolset
+    if args.hybrid:
+        meta["tool_discovery"] = "auto+hybrid"
+        meta["hybrid_sha256"] = args.hybrid.fingerprint
     results: dict[str, list[CaseResult] | None] = {}
     identities: dict[str, dict[str, Any] | None] = {}
     for spec in specs:

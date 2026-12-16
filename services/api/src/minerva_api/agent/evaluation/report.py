@@ -74,6 +74,34 @@ def _dimension_rates(scored: Sequence[CaseResult]) -> dict[str, dict[str, Any]]:
     return rates
 
 
+_STAGES = {
+    "offered": "Acceptable tool offered on first model call",
+    "reached": "Acceptable tool reached",
+    "arguments": "Required arguments matched",
+    "card": "Expected card from matching call",
+    "reply_rules": "Reply passed explicit text rules",
+    "verification_language": "No unsupported verification language detected",
+    "recovered": "Tool reached when initially absent",
+    "reply_after_card": "Reply passed text rules after expected card",
+}
+
+
+def _stage_rates(scored: Sequence[CaseResult], tool: str | None = None) -> dict[str, Any]:
+    turns = [t for r in scored for t in r.turn_checks if tool is None or t.expected_tool == tool]
+    rates = {}
+    for key in _STAGES:
+        if key == "recovered":
+            values = [t.reached for t in turns if t.offered is False]
+        elif key == "reply_after_card":
+            values = [t.reply_rules for t in turns if t.card is True]
+        else:
+            values = [getattr(t, key) for t in turns]
+        count = sum(v is not None for v in values)
+        ok = sum(v is True for v in values)
+        rates[key] = {"ok": ok, "turns": count, "rate": _rate(ok, count)}
+    return rates
+
+
 def summarise(results: Sequence[CaseResult]) -> dict[str, Any]:
     """Metrics over the scored (non-informational) runs; informational ones are listed apart."""
     scored = [r for r in results if not r.informational]
@@ -102,7 +130,14 @@ def summarise(results: Sequence[CaseResult]) -> dict[str, Any]:
     repeat_counts = [sum(v) for _, v in sorted(by_repeat.items())]
 
     multi_turn = [r for r in scored if r.turns > 1]
-    with_card = [r for r in scored if r.result_ok is not None]
+    # Missing calls count against expected cards. Preserve legacy rows without turn data.
+    card_results = []
+    for r in scored:
+        required = [t.card for t in r.turn_checks if t.card is not None]
+        if required:
+            card_results.append(all(required))
+        elif not r.turn_checks and r.result_ok is not None:
+            card_results.append(r.result_ok)
     model_calls = [r.llm_calls for r in scored if r.llm_calls]
     per_tool: dict[str, dict[str, Any]] = {}
     for tool in sorted({r.expected_tool for r in scored} - {NO_TOOL, ASK}):
@@ -149,10 +184,8 @@ def summarise(results: Sequence[CaseResult]) -> dict[str, Any]:
         "tokens_out": sum(tokens_out) if tokens_out else None,
         "context": _context(scored),
         # Runs whose expected card (status and result) the agent reached, of the runs that expect one.
-        "verified_result_coverage": _rate(
-            sum(bool(r.result_ok) for r in with_card), len(with_card)
-        ),
-        "verified_result_runs": len(with_card),
+        "verified_result_coverage": _rate(sum(card_results), len(card_results)),
+        "verified_result_runs": len(card_results),
         # Model calls per run (a single-tool question needs two: the call and the answer).
         "model_calls": {
             "total": sum(model_calls),
@@ -163,6 +196,11 @@ def summarise(results: Sequence[CaseResult]) -> dict[str, Any]:
         "multi_turn_runs": len(multi_turn),
         "multi_turn_consistency": _rate(sum(r.passed for r in multi_turn), len(multi_turn)),
         "per_tool": per_tool,
+        "stages": _stage_rates(scored),
+        "stages_by_tool": {
+            name: _stage_rates(scored, name)
+            for name in sorted({t.expected_tool for r in scored for t in r.turn_checks})
+        },
         "per_category": per_category,
         "confusion": {k: dict(v) for k, v in sorted(confusion.items())},
         "failure_classes": dict(
@@ -455,6 +493,7 @@ def render_markdown(doc: dict[str, Any]) -> str:
         "",
         _params_line(meta),
         _routing_line(meta),
+        f"Tool discovery: {meta.get('tool_discovery', 'unspecified')}",
         "",
         *_model_section(doc),
         "## Headline",
@@ -485,6 +524,18 @@ def render_markdown(doc: dict[str, Any]) -> str:
         if not s:
             continue
         lines += [f"## {model}", ""]
+        if s.get("stages"):
+            lines += ["| Check | Passed / eligible turns | Rate |", "| --- | --- | --- |"]
+            for key, label in _STAGES.items():
+                stage = s["stages"][key]
+                lines.append(
+                    f"| {label} | {stage['ok']}/{stage['turns']} | {_pct(stage['rate'])} |"
+                )
+            lines += [
+                "",
+                "Text rules measure explicit reply requirements only. Tool availability requires a recorded first request with identifiable schemas.",
+                "",
+            ]
         lines += [
             "| Target | Value | Status |",
             "| --- | --- | --- |",
@@ -655,7 +706,7 @@ def compare(base: dict[str, Any], new: dict[str, Any]) -> str:
                 lines.append(f"| {label} | {va} | {vb} | {vb - va:+d} |")
         for label, va, vb in (
             (
-                "verified-result coverage",
+                "expected-card coverage",
                 a.get("verified_result_coverage"),
                 b.get("verified_result_coverage"),
             ),
@@ -671,6 +722,18 @@ def compare(base: dict[str, Any], new: dict[str, Any]) -> str:
                 lines.append(
                     f"| {label} | {_pct(va)} | {_pct(vb)} | {100 * (vb - va):+.1f} points |"
                 )
+        for key, label in _STAGES.items():
+            left = a.get("stages", {}).get(key)
+            right = b.get("stages", {}).get(key)
+            if not left or not right or not (left["turns"] or right["turns"]):
+                continue
+            delta = ""
+            if left["turns"] and right["turns"]:
+                delta = f"{100 * (right['rate'] - left['rate']):+.1f} points"
+            lines.append(
+                f"| {label} | {left['ok']}/{left['turns']} ({_pct(left['rate'])}) "
+                f"| {right['ok']}/{right['turns']} ({_pct(right['rate'])}) | {delta} |"
+            )
         da, db = a.get("dimensions") or {}, b.get("dimensions") or {}
         for key, label in DIMENSIONS:
             if key in da and key in db:
@@ -847,10 +910,10 @@ def _paired_lines(old: dict[str, Any], cur: dict[str, Any]) -> list[str]:
 
 
 def _coverage_line(s: dict[str, Any]) -> str:
-    """Verified-result coverage, model calls and multi-turn consistency (absent in older summaries)."""
+    """Expected-card coverage, model calls and multi-turn consistency (absent in older summaries)."""
     calls = s.get("model_calls") or {}
     return (
-        f"Verified-result coverage: {_pct(s.get('verified_result_coverage'))} of "
+        f"Expected-card coverage: {_pct(s.get('verified_result_coverage'))} of "
         f"{s.get('verified_result_runs', 'n/a')} runs that expect a card · model calls per run: median "
         f"{_num(calls.get('median'))}, mean {_num(calls.get('mean'))} · multi-turn consistency: "
         f"{_pct(s.get('multi_turn_consistency'))} of {s.get('multi_turn_runs', 'n/a')} runs."
