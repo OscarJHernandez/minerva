@@ -155,6 +155,7 @@ from .verification_claims import (
     unbacked_claims,
     unchecked_formula_claims,
     uncompared_claims,
+    uncompared_gamma_verdicts,
 )
 
 
@@ -2515,6 +2516,7 @@ async def _run_turn(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
     debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
+    debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)

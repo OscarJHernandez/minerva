@@ -43,7 +43,9 @@ Action = Literal[
     "qed_vertex",
     "equivalent",
     "bilinear",
+    "bilinear_decompose",
     "two_loop",
+    "counterterm",
 ]
 
 
@@ -154,6 +156,23 @@ class DiracAlgebraInput(BaseModel):
         default_factory=list,
         max_length=4,
         description="bilinear: user combinations of declared momenta, e.g. 'q = p_f - p_i'.",
+    )
+    scheme: Literal["MS", "MSbar"] | None = Field(
+        default=None,
+        description="counterterm: MS (the pole in epsilon only) or MSbar (the pole with -gamma_E + ln 4 pi). The user's choice; no default.",
+    )
+    interaction: Text | None = Field(
+        default=None,
+        description=r"counterterm: the interaction term of the real scalar Lagrangian as the user wrote it, e.g. -\frac{\lambda}{4!}\phi^4 (normalisation required; the coupling and the mass in scalars, the mass in masses, loop_dimension 4-2eps).",
+    )
+    structures: list[Text] = Field(
+        default_factory=list,
+        max_length=6,
+        description=(
+            r"bilinear_decompose: the allowed structures, each a full bilinear with the spinors of `expression`, "
+            r"e.g. \bar{u}(p_f)\gamma^\mu\gamma^5 u(p_i); the coefficient factors such as 1/(2m) are written in "
+            "them and the fitted coefficients are constants."
+        ),
     )
     two_loop_kind: Literal["sunset", "vacuum", "tadpole_product", "bubble_product"] | None = Field(
         default=None,
@@ -474,7 +493,9 @@ def _actions() -> dict[str, Any]:
         "qed_vertex": _module("vertex", "qed_vertex"),
         "equivalent": _module("equivalence", "equivalent"),
         "bilinear": _module("bilinear", "bilinear"),
+        "bilinear_decompose": _module("bilinear", "bilinear_decompose"),
         "two_loop": _module("twoloop", "two_loop"),
+        "counterterm": _module("counterterm", "counterterm"),
     }
     return acts
 

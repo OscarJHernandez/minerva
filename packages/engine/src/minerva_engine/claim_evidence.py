@@ -56,6 +56,10 @@ from .verify import verify_equal
 _MAX_OPS = 400
 # Roles whose left side is a name for a quantity (rule 3).
 NAMED_ROLES = frozenset({"conserved", "momentum"})
+# Roles whose left-side name is the tool's own, so a different expression under it is reported (`mismatch`): the
+# conserved quantities above and the base quantities of a verified statistical-mechanics result (`Xi`, `Z`, `U`...).
+# Rule 3 (`named_quantity`, the name is the model's) stays for NAMED_ROLES only.
+MISMATCH_ROLES = NAMED_ROLES | {"statmech_quantity"}
 
 
 class ClaimEvidence(BaseModel):
@@ -221,7 +225,7 @@ class EvidenceIndex:
             if not a.is_Symbol or a.name.endswith(("_dot", "_ddot")) or a in b.free_symbols:
                 continue
             for item, c, d in reversed(self.items):
-                if item.role not in NAMED_ROLES or not c.is_Symbol or c != a:
+                if item.role not in MISMATCH_ROLES or not c.is_Symbol or c != a:
                     continue
                 found = find_counterexample(
                     b, d, budget=Budget(points=40, seconds=1.0), kinds=("random", "special")

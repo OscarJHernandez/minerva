@@ -89,13 +89,31 @@ def _unread(what: str) -> Exception:
         "bilinear_notation_unread",
         f"cannot read '{what}' in the bilinear; read are \\bar{{u}}(p_f) [ ... ] u(p_i) (or v), \\gamma^\\mu, "
         r"\gamma^0..\gamma^3, \gamma^5, \sigma^{\mu\nu}, \slashed{q}, q^\mu, q_\nu, \frac{a}{b}, numbers, declared "
-        "scalars, i, + - and parentheses or brackets; a primed name is written p_f or p_prime",
+        "scalars, i, + - and parentheses or brackets; sigma^{mu nu} may also be written "
+        r"\frac{i}{2}[\gamma^\mu,\gamma^\nu]; a primed momentum is written p', p^{\prime}, p_prime or p_f",
         Status.PARSE_ERROR,
         code=InputCode.GAMMA_NOTATION_UNREAD,
         field="expression",
         symbols=[what[:40]],
         recoverable=True,
     )
+
+
+_COMMUTATOR = re.compile(
+    r"(?:\\frac\s*\{\s*i\s*\}\s*\{\s*2\s*\}|\(\s*i\s*/\s*2\s*\))\s*"
+    rf"(?:\\left\s*)?\[\s*\\gamma\s*\^\s*\{{?\s*({_IDX})\s*\}}?\s*,\s*"
+    rf"\\gamma\s*\^\s*\{{?\s*({_IDX})\s*\}}?\s*(?:\\right\s*)?\]"
+)
+_PRIME = re.compile(
+    r"([A-Za-z][A-Za-z0-9]*(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]+)?)\s*\^\s*\{?\s*\\prime\s*\}?"
+)
+
+
+def closed_spellings(text: str) -> str:
+    """Two spellings read by closed rules (nothing else is rewritten): ``(i/2)[gamma^a, gamma^b]`` is
+    ``sigma^{ab}`` (the definition the result states), and ``p^{\\prime}`` is the primed momentum ``p'``."""
+    text = _COMMUTATOR.sub(lambda m: "\\sigma^{" + m.group(1) + m.group(2) + "}", text)
+    return _PRIME.sub(lambda m: m.group(1) + "'", text)
 
 
 def canon(raw: str) -> str:
@@ -551,7 +569,7 @@ class Side:
 
 
 def parse_side(text: str, names: set[str], scalars: dict[str, sp.Symbol], field_name: str) -> Side:
-    p = _Parser(text, names, scalars)
+    p = _Parser(closed_spellings(text), names, scalars)
     top = p.group(top=True)
     if p.i != len(p.toks):
         raise _unread(p.toks[p.i][1])
@@ -686,6 +704,15 @@ def _bilinear_diff(
     return worst[0], max(n, mp.mpf("1e-300")), worst[1], worst[2]
 
 
+def _with_masses(args: Any) -> list[str]:
+    """The declared scalars plus the spinor masses: `electron_mass` (and `muon_mass`) need not be listed twice."""
+    names = list(args.scalars)
+    for mn in (args.electron_mass, args.muon_mass):
+        if mn and mn not in names:
+            names.append(mn)
+    return names
+
+
 def bilinear(args: Any) -> Outcome:
     missing = [
         n
@@ -718,7 +745,7 @@ def bilinear(args: Any) -> Outcome:
         )
     from .dirac_algebra import _scalars  # the same reserved-name rule as the other actions
 
-    sc = _scalars(args.scalars)
+    sc = _scalars(_with_masses(args))
     declared = {canon(m) for m in args.momenta}
     defs = parse_definitions(list(args.definitions), declared)
     names = declared | set(defs)
@@ -755,18 +782,6 @@ def bilinear(args: Any) -> Outcome:
             "the two spinors need different momenta (a forward matrix element has no q)",
             Status.UNSUPPORTED,
         )
-    mass_names = [args.electron_mass] + ([args.muon_mass] if args.muon_mass else [])
-    for mn in mass_names:
-        if mn not in sc:
-            raise refuse_q(
-                "undeclared_scalar",
-                f"the mass '{mn}' is not in scalars; declare it",
-                Status.PARSE_ERROR,
-                code=InputCode.UNDECLARED_SYMBOL,
-                field="electron_mass",
-                symbols=[mn],
-                recoverable=True,
-            )
     fl = {x[0] for x in left.group.free}
     fr = {x[0] for x in right.group.free}
     if fl != fr:
@@ -971,4 +986,322 @@ def _eval_point(
         return _bilinear_diff(left, right, ctx, names, (mf, mi), sign, c, free)
 
 
-__all__ = ["bilinear", "np"]
+# ------------------------------------------------------------------------------------------ decomposition
+
+SOLVE_POINTS = 4
+FRESH_POINTS = 3
+DENOMINATOR_LIMIT = 1000
+
+
+def _side_matrix(
+    side: Side,
+    ctx: Ctx,
+    names: tuple[str, str],
+    masses: tuple[mp.mpf, mp.mpf],
+    sign: int,
+    c: int,
+    free: dict[str, int],
+) -> Mat:
+    ctx.assign.clear()
+    ctx.assign.update(free)
+    m = side.group.ev(ctx)
+    u, _ = _projectors(ctx.gam, ctx.eta, c, ctx.mom[names[1]], masses[1], sign)
+    _, ub = _projectors(ctx.gam, ctx.eta, c, ctx.mom[names[0]], masses[0], sign)
+    return ub @ m @ u
+
+
+def _point_mats(
+    sides: list[Side],
+    gam: list[Mat],
+    g5: Mat,
+    eta: list[int],
+    c: int,
+    sign: int,
+    pvec: dict[str, list[Fraction]],
+    defs: dict[str, dict[str, Fraction]],
+    vals: dict[sp.Symbol, Fraction],
+    names: tuple[str, str],
+    masses: tuple[Fraction, Fraction],
+    free: dict[str, int],
+    dps: int,
+) -> list[Mat]:
+    with mp.workdps(dps):
+        mom = {n: [exactmat.frac_mp(x) for x in v] for n, v in pvec.items()}
+        for name, combo in defs.items():
+            mom[name] = [
+                sum(
+                    (exactmat.frac_mp(coef) * mom[ref][mu] for ref, coef in combo.items()),
+                    mp.mpf(0),
+                )
+                for mu in range(4)
+            ]
+        ctx = Ctx(gam, g5, eta, mom, dict(vals))
+        mf, mi = (exactmat.frac_mp(x) for x in masses)
+        return [_side_matrix(sd, ctx, names, (mf, mi), sign, c, free) for sd in sides]
+
+
+def _frac_text(z: Fraction) -> str:
+    return str(z.numerator) if z.denominator == 1 else rf"\frac{{{z.numerator}}}{{{z.denominator}}}"
+
+
+def _coef_text(re_: Fraction, im_: Fraction) -> str:
+    if im_ == 0:
+        return _frac_text(re_)
+    if re_ == 0:
+        return "i" if im_ == 1 else "-i" if im_ == -1 else f"{_frac_text(im_)} i"
+    return f"\\left({_frac_text(re_)} + {_frac_text(im_)} i\\right)"
+
+
+def bilinear_decompose(args: Any) -> Outcome:
+    """Write the user's bilinear as constants times the structures the user allows, or say no fit."""
+    missing = [
+        n
+        for n, v in (
+            ("signature", args.signature),
+            ("clifford", args.clifford),
+            ("expression", args.expression),
+            ("electron_mass", args.electron_mass),
+        )
+        if v is None
+    ]
+    if not args.momenta:
+        missing.append("momenta")
+    if not args.structures:
+        missing.append("structures")
+    if missing:
+        raise refuse_missing(
+            "bilinear_decompose",
+            missing,
+            detail="the bilinear `expression` \\bar{u}(p_f) Gamma u(p_i), the allowed `structures` (each a full "
+            "bilinear with the same spinors, coefficient factors such as 1/(2m) written in it), the declared "
+            "momenta and the spinor mass (`electron_mass`)",
+            suggestions={"signature": ["+---", "-+++"], "clifford": ["+", "-"]},
+        )
+    conv = need_conventions(args.signature, args.clifford)
+    if conv.kappa != 1:
+        raise refuse_q(
+            "clifford_signature_combination",
+            "spinor bilinears are implemented where p-slash squared is +m^2 on shell, i.e. +--- with "
+            "{gamma,gamma}=+2g or -+++ with {gamma,gamma}=-2g",
+            Status.UNSUPPORTED,
+        )
+    from .dirac_algebra import _scalars
+
+    sc = _scalars(_with_masses(args))
+    declared = {canon(m) for m in args.momenta}
+    defs = parse_definitions(list(args.definitions), declared)
+    names = declared | set(defs)
+    target = parse_side(args.expression, names, sc, "expression")
+    structs = [parse_side(t, names, sc, f"structures[{k}]") for k, t in enumerate(args.structures)]
+    for k, sd in enumerate(structs):
+        if sd.bar != target.bar or sd.spin != target.spin:
+            raise refuse_q(
+                "bilinear_spinors_differ",
+                f"structures[{k}] must use the same spinors as `expression`",
+                Status.PARSE_ERROR,
+                field=f"structures[{k}]",
+            )
+        if {x[0] for x in sd.group.free} != {x[0] for x in target.group.free}:
+            raise refuse_q(
+                "free_indices_differ",
+                f"structures[{k}] has different free indices from `expression`",
+                Status.PARSE_ERROR,
+                code=InputCode.INDEX_POSITION,
+                field=f"structures[{k}]",
+            )
+    kind_b, pf = target.bar
+    kind_s, pi = target.spin
+    if kind_b != kind_s:
+        raise refuse_q(
+            "bilinear_spinor_kind",
+            "\\bar{u} goes with u and \\bar{v} with v (mixed bilinears are not read)",
+            Status.UNSUPPORTED,
+        )
+    for nm in (pf, pi):
+        if nm not in declared:
+            raise refuse_q(
+                "undeclared_momentum",
+                f"the spinor momentum '{nm}' must be a declared momentum, not a combination",
+                Status.PARSE_ERROR,
+                code=InputCode.UNDECLARED_DEPENDENT,
+                field="momenta",
+                symbols=[nm],
+                recoverable=True,
+            )
+    if pf == pi:
+        raise refuse_q(
+            "bilinear_same_momentum",
+            "the two spinors need different momenta (a forward matrix element has no q)",
+            Status.UNSUPPORTED,
+        )
+    if any(pos != "u" for _, pos in target.group.free):
+        raise refuse_q(
+            "free_index_lower",
+            "write free indices upper",
+            Status.PARSE_ERROR,
+            code=InputCode.INDEX_POSITION,
+        )
+    free_names = sorted({x[0] for x in target.group.free})
+    sign = 1 if kind_s == "u" else -1
+    mi_name, mf_name = args.electron_mass, args.muon_mass or args.electron_mass
+    eta = [conv.sigma * (1 if mu == 0 else -1) for mu in range(4)]
+    sides = [target, *structs]
+    k_n = len(structs)
+
+    def points(rep: str, count: int, base: int, dps: int, one_free: bool = False) -> Any:
+        gam = exactmat.gamma_mats(conv, rep)
+        g5 = exactmat.gamma5_mat(gam)
+        for k in range(count):
+            rng = random.Random(base + 17 * k + (3 if rep == "weyl" else 0))  # noqa: S311
+            vals = {s: exactmat.rational_value(rng) for s in sc.values()}
+            mi, mf = vals[sc[mi_name]], vals[sc[mf_name]]
+            pvec = {pi: exactmat.onshell_momentum(rng, mi), pf: exactmat.onshell_momentum(rng, mf)}
+            for fv in itertools.product(range(4), repeat=len(free_names)):
+                free = dict(zip(free_names, fv, strict=True))
+                yield _point_mats(
+                    sides,
+                    gam,
+                    g5,
+                    eta,
+                    conv.c,
+                    sign,
+                    pvec,
+                    defs,
+                    vals,
+                    (pf, pi),
+                    (mf, mi),
+                    free,
+                    dps,
+                )
+                if one_free:
+                    break
+
+    out = Outcome(exact=False)
+    with mp.workdps(50):
+        a_rows: list[list[Any]] = []
+        b_vec: list[Any] = []
+        for mats in points("dirac", SOLVE_POINTS, 700, 50):
+            flat = [m.flatten() for m in mats]
+            for e in range(16):
+                a_rows.append([flat[1 + k][e] for k in range(k_n)])
+                b_vec.append(flat[0][e])
+        a_mat = mp.matrix(a_rows)
+        b_mat = mp.matrix(b_vec)
+        scale = max([abs(x) for x in a_vec_iter(a_rows)] + [abs(x) for x in b_vec] + [mp.mpf(1)])
+        sv = mp.svd_c(a_mat, compute_uv=False)
+        if min(sv) < mp.mpf("1e-20") * max(sv):
+            raise refuse_q(
+                "structures_dependent",
+                "the allowed structures are linearly dependent on shell (one is a combination of the others), "
+                "so the coefficients would not be unique: remove one",
+                Status.UNSUPPORTED,
+            )
+        ah = a_mat.H
+        sol = mp.lu_solve(ah * a_mat, ah * b_mat)
+        resid = a_mat * sol - b_mat
+        if max(abs(x) for x in resid) > mp.mpf("1e-30") * scale:
+            raise refuse_q(
+                "no_fit",
+                "no fit: the bilinear is not a combination, with constant coefficients, of the allowed "
+                f"structures at the {SOLVE_POINTS} on-shell points tried (every spin pair, every value of a "
+                "free index); nothing partial is shown",
+                Status.UNSUPPORTED,
+            )
+        coefs: list[tuple[Fraction, Fraction]] = []
+        for x in sol:
+            parts: list[Fraction] = []
+            for v in (x.real, x.imag):
+                fr = Fraction(mp.nstr(v, 40)).limit_denominator(DENOMINATOR_LIMIT)
+                if abs(v - mp.mpf(fr.numerator) / fr.denominator) > mp.mpf("1e-25"):
+                    raise refuse_q(
+                        "coefficient_not_rational",
+                        "a coefficient is not a rational (or Gaussian rational) number with denominator at "
+                        f"most {DENOMINATOR_LIMIT}; nothing partial is shown",
+                        Status.UNSUPPORTED,
+                    )
+                parts.append(fr)
+            coefs.append((parts[0], parts[1]))
+
+    def residual(
+        dps: int, rep: str, count: int, base: int, one_free: bool
+    ) -> tuple[mp.mpf, mp.mpf]:
+        worst, size = mp.mpf(0), mp.mpf("1e-300")
+        with mp.workdps(dps):
+            cm = [
+                mp.mpc(mp.mpf(r.numerator) / r.denominator, mp.mpf(i.numerator) / i.denominator)
+                for r, i in coefs
+            ]
+            for mats in points(rep, count, base, dps, one_free):
+                diff = mats[0] - sum((cm[k] * mats[1 + k] for k in range(k_n)), exactmat.zeros())
+                worst = max(worst, exactmat.max_abs(diff))
+                size = max(
+                    size, exactmat.max_abs(mats[0]), *(exactmat.max_abs(m) for m in mats[1:])
+                )
+        return worst, size
+
+    ok40 = True
+    for rep in exactmat.REPS:
+        w, n = residual(40, rep, FRESH_POINTS, 4100, False)
+        ok40 = ok40 and w <= mp.mpf("1e-30") * n
+    w80, n80 = residual(80, "dirac", 1, 8100, True)
+    ok80 = w80 <= mp.mpf("1e-70") * n80
+
+    terms = []
+    for (r, i), text in zip(coefs, args.structures, strict=True):
+        if i == 0 and r == 0:
+            continue
+        ct = _coef_text(r, i)
+        terms.append(
+            text if ct == "1" else f"-{text}" if ct == "-1" else f"{ct}\\left({text}\\right)"
+        )
+    rhs = " + ".join(terms).replace("+ -", "- ") or "0"
+    out.rows.append(
+        FieldToolRow(
+            label="Decomposition",
+            latex=f"{args.expression} = {rhs}",
+            condition="constant coefficients fixed by explicit on-shell spinors, then checked at fresh points",
+        )
+    )
+    for k, ((r, i), text) in enumerate(zip(coefs, args.structures, strict=True), start=1):
+        out.rows.append(
+            FieldToolRow(
+                label=f"Coefficient {k}",
+                latex=f"c_{{{k}}} = {_coef_text(r, i)}",
+                condition=f"of {text}",
+            )
+        )
+    out.checks.append(
+        FieldToolCheck(
+            name=(
+                f"route 1 (fit): the 16 spin pairs at {SOLVE_POINTS} exact rational on-shell points and every value "
+                "of a free index, solved at 50 digits, residual below 1e-30, coefficients rational"
+            ),
+            passed=True,
+        )
+    )
+    out.checks.append(
+        FieldToolCheck(
+            name=(
+                f"route 2 (fresh points): {FRESH_POINTS} new on-shell kinematic points in each of two "
+                "gamma-matrix representations, residual below 1e-30 relative at 40 digits and one point at 80"
+            ),
+            passed=ok40 and ok80,
+        )
+    )
+    out.message = "decomposed: the bilinear is the combination shown, on every spin pair at every point checked."
+    out.conditions.append(
+        f"Spinors satisfy (c p-slash - {'' if sign == 1 else '-'}m) w = 0 with c = {'+1' if conv.c == 1 else '-1'}; "
+        "sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; "
+        f"metric {conv.signature}; momentum combinations as the user defined them ({'; '.join(args.definitions) or 'none'}), "
+        "so the sign of q = p' - p is the user's; coefficients are numbers, not form factors; evidence at these points, "
+        "not a proof for all momenta."
+    )
+    return out
+
+
+def a_vec_iter(rows: list[list[Any]]) -> Any:
+    for r in rows:
+        yield from r
+
+
+__all__ = ["bilinear", "bilinear_decompose", "np"]

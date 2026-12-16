@@ -37,6 +37,8 @@ from .events import Card
 from .statmech_conventions import read_conventions
 from .tools import ToolContext, ToolOutput
 
+STATMECH_QUANTITY_ROLE = "statmech_quantity"
+
 
 class AgentClassical(BaseModel):
     """A classical Hamiltonian of one copy. The phase-space cell is the user's choice (not here)."""
@@ -241,6 +243,29 @@ def _head(result: StatMechResult) -> str:
     return "; ".join(parts) + ". "
 
 
+def _quantity_equations(result: StatMechResult) -> list[str]:
+    """`SYMBOL = formula` for each exact base quantity of an accepted result whose every check passed, so a reply
+    that restates `Z = ...`, `\\ln \\Xi = ...` or the user's own label of a partial (`C = ...`) is marked checked
+    (QA 2026-12-16). Never from a refused result, an undecided or failed check, or a non-exact kind."""
+    from .card_equations import statmech_symbol
+
+    if result.status.value != "ok":
+        return []
+    out: list[str] = []
+    for q in result.quantities:
+        if not q.latex or q.result_kind != "exact" or not q.checks:
+            continue
+        if not all(c.passed is True for c in q.checks):
+            continue
+        data = q.model_dump(mode="json")
+        symbol = statmech_symbol(data)
+        if symbol is None and q.variable is not None and q.name:
+            symbol = q.name  # the user's own label of a partial derivative
+        if symbol:
+            out.append(f"{symbol} = {q.latex}")
+    return out
+
+
 def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutput:
     answers = dict(ctx.statmech_answers)
     typed = read_conventions(ctx.user_messages)
@@ -314,6 +339,8 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
     inputs = [{"input_latex": s.latex} for s in result.steps if s.name == "levels" and s.latex]
     known: list[str] = [q.latex for q in result.quantities if q.latex]
+    equations = _quantity_equations(result)
+    known += equations
     known += [row.probability_latex for row in result.level_probabilities]
     known += [
         row.fixed_temperature_zero_scale_latex
@@ -335,4 +362,8 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
             "inputs": inputs,
         },
     )
-    return ToolOutput(card, "\n".join(lines), known, result.status.value)
+    output = ToolOutput(card, "\n".join(lines), known, result.status.value)
+    # `Xi = ...` is the tool's own name for a quantity: a reply that reuses it with an expression that provably
+    # differs is told so (claim_evidence's "mismatch"), never called false
+    output.formula_roles = {eq: STATMECH_QUANTITY_ROLE for eq in equations}
+    return output

@@ -59,3 +59,20 @@ def test_tool_card_and_model_text(ctx: ToolContext) -> None:
 def test_refusal_is_not_a_result(ctx: ToolContext) -> None:
     out = execute("lie_algebra", {"action": "irrep", "algebra": "su(3)", "irreps": ["15"]}, ctx)
     assert out.status == "parse_error"
+
+
+def test_verified_rows_are_known_latex(ctx: ToolContext) -> None:
+    out = execute(
+        "lie_algebra", {"action": "tensor_product", "algebra": "su(3)", "irreps": ["3", "3"]}, ctx
+    )
+    assert out.status == "ok"
+    assert any("\\oplus" in f and "=" in f for f in out.known_latex)
+    assert "1" not in out.known_latex  # a bare multiplicity is not a formula
+    irrep = execute("lie_algebra", {"action": "irrep", "algebra": "su(3)", "irreps": ["8"]}, ctx)
+    assert irrep.status == "ok"
+    assert any(f.startswith("C_2(") and f.endswith("= 3") for f in irrep.known_latex)
+
+
+def test_refused_lie_result_lists_nothing(ctx: ToolContext) -> None:
+    out = execute("lie_algebra", {"action": "irrep", "algebra": "su(3)", "irreps": ["15"]}, ctx)
+    assert out.status != "ok" and out.known_latex == [] and out.quoted_latex == []

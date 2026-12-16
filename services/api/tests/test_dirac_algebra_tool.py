@@ -230,3 +230,23 @@ def test_equivalent_bilinear_and_two_loop_through_the_tool(ctx: ToolContext) -> 
         ctx,
     )
     assert good.status == "ok" and len(good.known_latex) == 1 and "=" in good.known_latex[0]
+
+
+def test_gordon_decomposition_is_known_latex_and_no_fit_lists_nothing(ctx: ToolContext) -> None:
+    base = {
+        "action": "bilinear_decompose",
+        **CONV,
+        "momenta": ["p_f", "p_i"],
+        "electron_mass": "m",
+        "definitions": ["q = p_f - p_i", "P = p_f + p_i"],
+        "expression": r"\bar{u}(p_f)\gamma^\mu u(p_i)",
+    }
+    structures = [
+        r"\bar{u}(p_f)\frac{P^\mu}{2m}u(p_i)",
+        r"\bar{u}(p_f)\frac{i\sigma^{\mu\nu}q_\nu}{2m}u(p_i)",
+    ]
+    good = execute("dirac_algebra", {**base, "structures": structures}, ctx)
+    assert good.status == "ok" and len(good.known_latex) == 1
+    assert good.known_latex[0].startswith(base["expression"] + " = ")
+    bad = execute("dirac_algebra", {**base, "structures": structures[:1]}, ctx)
+    assert bad.status != "ok" and bad.known_latex == []

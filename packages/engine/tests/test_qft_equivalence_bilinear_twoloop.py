@@ -108,10 +108,14 @@ def test_two_loop_refusals(kw: dict[str, object]) -> None:
     assert run(**TL, **kw).status != "ok"
 
 
-def test_an_undeclared_mass_in_a_bilinear_says_to_declare_it() -> None:
-    """QA 2026-12-16: `m` missing from scalars was refused as unreadable notation, four times."""
+def test_the_spinor_mass_is_declared_by_electron_mass_but_other_names_are_not() -> None:
+    """QA 2026-12-16: `m` missing from scalars was refused four times; now `electron_mass` declares it, and a
+    different undeclared name in the formula is still refused with the way to declare it."""
     no_scalars = {**BIL, "scalars": []}
-    r = run(**no_scalars, expression=VEC, other=_gordon("+"))
-    assert r.status != "ok"
-    assert "`scalars`" in r.message and "electron_mass" in r.message
-    assert r.diagnostic is not None and r.diagnostic.recoverable and r.diagnostic.symbols == ["m"]
+    ok = run(**no_scalars, expression=VEC, other=_gordon("+"))
+    assert ok.status == "ok" and ok.message.startswith("holds")
+    wrong = run(**no_scalars, expression=VEC, other=_gordon("+").replace("2m", "2M"))
+    assert wrong.status != "ok"
+    assert "`scalars`" in wrong.message
+    assert wrong.diagnostic is not None and wrong.diagnostic.recoverable
+    assert wrong.diagnostic.symbols == ["M"]

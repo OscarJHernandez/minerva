@@ -4165,6 +4165,17 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - **Check:** numerical: both sides as explicit spinor bilinears, 24 (representation, momenta, free-index) points with exact rational on-shell momenta, all 16 pairs of spinors from the spanning set (columns of c p-slash + m); the sides agree to 40 digits and the first point at 80
 - Spinors satisfy (c p-slash - m) w = 0 with c = +1; sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; metric +---; a bilinear is \bar{w}(p_f) Gamma w(p_i) with \bar{w} = w^dagger gamma^0.
 
+#### The axial bilinear written in the allowed structures (an axial Gordon decomposition)
+
+- **Tool arguments:** `{"action": "bilinear_decompose", "clifford": "+", "definitions": ["q = p_f - p_i", "P = p_f + p_i"], "electron_mass": "m", "expression": "\\bar{u}(p_f)\\gamma^\\mu\\gamma^5 u(p_i)", "momenta": ["p_f", "p_i"], "signature": "+---", "structures": ["\\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i)", "\\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i)"]}`
+- **Status:** `ok`
+- **Decomposition (constant coefficients fixed by explicit on-shell spinors, then checked at fresh points):** $\bar{u}(p_f)\gamma^\mu\gamma^5 u(p_i) = \bar{u}(p_f)\frac{q^\mu\gamma^5}{2m}u(p_i) + \bar{u}(p_f)\frac{i\sigma^{\mu\nu}P_\nu\gamma^5}{2m}u(p_i)$
+- **Coefficient 1 (of \bar{u}(p_f)\frac{q^\mu\gamma^5}{2m}u(p_i)):** $c_{1} = 1$
+- **Coefficient 2 (of \bar{u}(p_f)\frac{i\sigma^{\mu\nu}P_\nu\gamma^5}{2m}u(p_i)):** $c_{2} = 1$
+- **Check:** route 1 (fit): the 16 spin pairs at 4 exact rational on-shell points and every value of a free index, solved at 50 digits, residual below 1e-30, coefficients rational
+- **Check:** route 2 (fresh points): 3 new on-shell kinematic points in each of two gamma-matrix representations, residual below 1e-30 relative at 40 digits and one point at 80
+- Spinors satisfy (c p-slash - m) w = 0 with c = +1; sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; metric +---; momentum combinations as the user defined them (q = p_f - p_i; P = p_f + p_i), so the sign of q = p' - p is the user's; coefficients are numbers, not form factors; evidence at these points, not a proof for all momenta.
+
 #### The massless two-loop sunset at spacelike p^2 (a single 1/epsilon pole)
 
 - **Tool arguments:** `{"action": "two_loop", "loop_dimension": "4-2eps", "momentum_squared": "-3", "signature": "+---", "two_loop_kind": "sunset"}`
@@ -4176,6 +4187,21 @@ Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices
 - **Check:** numerical: the expansion equals the closed form up to terms that fall like epsilon (1e-3 and 1e-4, 30 digits; remainder 1.2e-07)
 - **Check:** symbolic: the Laurent series starts at 1/epsilon^1 (a single pole only; the Gamma functions of the closed form give 1)
 - In your signature (+---) the Minkowski integral with the usual i0 prescription equals i^2 (-(+1))^3 = +1 times this Euclidean integral; the Wick rotation of both loop momenta is a premise. Dimensional regularisation: scaleless integrals are zero.
+
+#### One-loop MS counterterms of lambda phi^4 theory, with 1/(16 pi^2) kept
+
+- **Tool arguments:** `{"action": "counterterm", "interaction": "-\\frac{\\lambda}{4!}\\phi^4", "loop_dimension": "4-2eps", "masses": ["m"], "scalars": ["lambda", "m"], "scheme": "MS", "signature": "+---"}`
+- **Status:** `ok`
+- **Mass counterterm (MS) (d = 4 - 2 epsilon; cancels the pole of the one-loop tadpole self-energy; 1/(16 pi^2) kept):** $\delta m^2 = \frac{\lambda m^{2}}{32 \pi^{2}}\,\frac{1}{\epsilon}$
+- **Coupling counterterm (MS) (cancels the pole of the three one-loop bubbles (s, t and u channels) of the four-point function):** $\delta \lambda = \frac{3 \lambda^{2}}{32 \pi^{2}}\,\frac{1}{\epsilon}$
+- **Field-strength counterterm (MS) (the one-loop two-point function is the momentum-independent tadpole):** $\delta Z = 0$
+- **Check:** enumeration: one-loop 1PI two-point diagrams 1 (tadpole, symmetry factor 2) and four-point diagrams 3 (bubbles, symmetry factors 2, 2, 2), by the automorphism count of feynman_diagrams
+- **Check:** the two-point diagram has one vertex and a self-loop, so its value does not depend on the external momentum and has no p^2-dependent pole: delta Z = 0
+- **Check:** numerical: the shown delta m^2 cancels the pole of the one-loop tadpole self-energy, with the tadpole integral evaluated by momentum-space quadrature at epsilon = 0.1 ... 0.0016 and extrapolated to epsilon = 0 (relative difference 4.3e-13)
+- **Check:** numerical: the shown coupling counterterm cancels the pole of the three one-loop bubbles, with the bubble integral by momentum-space quadrature at zero momentum and by its Feynman-parameter integral at a spacelike momentum, extrapolated in epsilon (relative differences 1.2e-16, 4.7e-15)
+- Vertex factor -i g with g = \lambda read from your interaction term; real scalar, d = 4 - 2 epsilon; the counterterms are the pole parts only (no mu dependence) and each cancels the pole of its one-loop 1PI function.
+- Scheme MS: delta = (coefficient)/epsilon.
+- One loop only: the 1/(16 pi^2) is part of the counterterm (an A_0 or B_0 carries it outside).
 
 ### Two-body decay in flight
 

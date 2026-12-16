@@ -570,3 +570,42 @@ def test_a_declared_d_or_a_matrix_is_never_read_as_an_operator() -> None:
     d_symbol = DERIVATIVE.model_copy(update={"expression_latex": r"d T"})
     (result,) = runo([r"\frac{d}{dT}\left(dT\right) = d"], [d_symbol])
     assert result.status != "supported"
+
+
+# --- A statistical-mechanics quantity restated under the tool's own name (QA 2026-12-16: a Fermi Xi with swapped signs) ---
+
+XI = (
+    r"\Xi = \left(1 + \mathrm{e}^{- \beta \left(\epsilon - \mu\right)}\right) "
+    r"\left(1 + \mathrm{e}^{- \beta \left(2 \epsilon - \mu\right)}\right)"
+)
+XI_EVIDENCE = [ClaimEvidence(latex=XI, source="r1", role="statmech_quantity")]
+
+
+def test_the_right_xi_is_supported() -> None:
+    (result,) = run(
+        [
+            r"\Xi = (1 + \mathrm{e}^{-\beta(\epsilon-\mu)})(1 + \mathrm{e}^{-\beta(2\epsilon-\mu)})",
+        ],
+        XI_EVIDENCE,
+    )
+    assert result.status == "supported" and result.evidence_rule == "same_left_side"
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        r"\Xi = (1 + \mathrm{e}^{-\beta\mu})(1 + \mathrm{e}^{\beta(\epsilon-\mu)})",  # the swapped signs of the QA reply
+        r"\Xi = (1 + \mathrm{e}^{\beta(\epsilon-\mu)})(1 + \mathrm{e}^{-\beta(2\epsilon-\mu)})",
+        r"\Xi = (1 + 1.000001 \mathrm{e}^{-\beta(\epsilon-\mu)})(1 + \mathrm{e}^{-\beta(2\epsilon-\mu)})",
+    ],
+)
+def test_a_wrong_xi_is_a_mismatch_and_never_supported(wrong: str) -> None:
+    (result,) = run([wrong], XI_EVIDENCE)
+    assert result.status == "unverified" and result.evidence_rule == "mismatch"
+    assert result.evidence_source == "r1"
+
+
+def test_a_statmech_name_is_never_the_models_own_label() -> None:
+    # rule 3 (the name is the model's) is for conserved quantities only: `Y = <the Xi expression>` is not linked
+    (result,) = run([XI.replace(r"\Xi", "Y")], XI_EVIDENCE)
+    assert result.status != "supported"

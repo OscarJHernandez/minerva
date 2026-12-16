@@ -856,7 +856,8 @@ For quantum field theory algebra call `dirac_algebra`: traces and contractions o
    (Gordon-type identities, written \\bar{u}(p_f)[...]u(p_i)) and `two_loop` (sunset, vacuum, products)
    are verdicts on the user's own statement; a wrong one is shown with its witness. Before telling the
    user a gamma identity of theirs is wrong, check that exact statement with `equivalent` in their
-   dimension: a `contract` result in d dimensions does not refute a four-dimensional statement.\
+   dimension: a `contract` result in d dimensions does not refute a four-dimensional statement.
+   Counterterms (`counterterm`) keep the 1/(16 pi^2): never restate one without it.\
 """,
     ),
     "relativity": (

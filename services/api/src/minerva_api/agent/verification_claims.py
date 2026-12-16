@@ -150,3 +150,62 @@ def uncompared_claims(texts: Iterable[str], trace: Iterable[Any]) -> int:
     if not verdicts or "confirmed" in verdicts:
         return 0
     return sum(count_affirmations(t) for t in texts)
+
+
+# A gamma-matrix identity the user states (QA 2026-12-16: a correct four-dimensional identity of theirs was called
+# "not right" after a `contract` in d dimensions, never checked with `equivalent`). The user's own message only.
+_GAMMA_EQUATION = re.compile(r"\\gamma|\\slashed|\\not\s*p", re.IGNORECASE)
+_WRONG = re.compile(
+    r"""\b(?:
+        (?:is|are|was)\s+(?:not|n't)\s+(?:right|correct|true|valid|an\s+identity)
+        | (?:isn't|aren't|wasn't)\s+(?:right|correct|true|valid|an\s+identity)
+        | not\s+(?:right|correct|valid)
+        | incorrect | wrong | false | mistaken
+        | (?:does|do|did)\s+not\s+hold | (?:doesn't|don't|didn't)\s+hold
+        | no,\s+(?:that|this|it)\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+GAMMA_VERDICT_TOOL_NOTE = (
+    "note: this is a result in the dimension of this call; a d-dimensional `contract` or `trace` does not refute a "
+    "statement the user made in four dimensions. Before telling the user their gamma identity is wrong, run "
+    "`equivalent` on their exact statement in their dimension."
+)
+
+
+def states_gamma_equation(text: str) -> bool:
+    """True if the user's message writes a gamma-matrix equation (a gamma and an `=`)."""
+    return "=" in text and _GAMMA_EQUATION.search(text) is not None
+
+
+def count_wrong_verdicts(text: str) -> int:
+    """Sentences of `text` that tell the user they are wrong (a closed word list; a negation just before a bare
+    "wrong", "incorrect" or "false" turns it round: "not wrong", "isn't incorrect")."""
+    count = 0
+    for sentence in _SENTENCE.split(text):
+        match = _WRONG.search(sentence)
+        if not match:
+            continue
+        word = match.group(0).lower()
+        if word in ("incorrect", "wrong", "false", "mistaken") and _NEGATION.search(
+            sentence[: match.start()]
+        ):
+            continue
+        count += 1
+    return count
+
+
+def uncompared_gamma_verdicts(user_text: str, texts: Iterable[str], trace: Iterable[Any]) -> int:
+    """Sentences that tell the user their gamma-matrix identity is wrong although no `dirac_algebra` call of this turn
+    compared that statement (`equivalent`) or a bilinear identity (`bilinear`). Counted only, never rewritten."""
+    if not states_gamma_equation(user_text):
+        return 0
+    for step in trace:
+        arguments = getattr(step, "arguments", None) or {}
+        if (
+            getattr(step, "name", None) == "dirac_algebra"
+            and arguments.get("action") in ("equivalent", "bilinear", "bilinear_decompose")
+            and getattr(step, "status", None) in ("ok", "not_verified")
+        ):
+            return 0
+    return sum(count_wrong_verdicts(t) for t in texts)

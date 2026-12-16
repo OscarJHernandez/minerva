@@ -4701,6 +4701,40 @@
           ]
         },
         {
+          "id": "dirac-axial-gordon-decompose",
+          "title": "The axial bilinear written in the allowed structures (an axial Gordon decomposition)",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"bilinear_decompose\", \"clifford\": \"+\", \"definitions\": [\"q = p_f - p_i\", \"P = p_f + p_i\"], \"electron_mass\": \"m\", \"expression\": \"\\\\bar{u}(p_f)\\\\gamma^\\\\mu\\\\gamma^5 u(p_i)\", \"momenta\": [\"p_f\", \"p_i\"], \"signature\": \"+---\", \"structures\": [\"\\\\bar{u}(p_f)\\\\frac{q^\\\\mu\\\\gamma^5}{2m}u(p_i)\", \"\\\\bar{u}(p_f)\\\\frac{i\\\\sigma^{\\\\mu\\\\nu}P_\\\\nu\\\\gamma^5}{2m}u(p_i)\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Decomposition (constant coefficients fixed by explicit on-shell spinors, then checked at fresh points)",
+              "latex": "\\bar{u}(p_f)\\gamma^\\mu\\gamma^5 u(p_i) = \\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i) + \\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i)"
+            },
+            {
+              "label": "Coefficient 1 (of \\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i))",
+              "latex": "c_{1} = 1"
+            },
+            {
+              "label": "Coefficient 2 (of \\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i))",
+              "latex": "c_{2} = 1"
+            }
+          ],
+          "checks": [
+            "route 1 (fit): the 16 spin pairs at 4 exact rational on-shell points and every value of a free index, solved at 50 digits, residual below 1e-30, coefficients rational",
+            "route 2 (fresh points): 3 new on-shell kinematic points in each of two gamma-matrix representations, residual below 1e-30 relative at 40 digits and one point at 80"
+          ],
+          "notes": [
+            "Spinors satisfy (c p-slash - m) w = 0 with c = +1; sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; metric +---; momentum combinations as the user defined them (q = p_f - p_i; P = p_f + p_i), so the sign of q = p' - p is the user's; coefficients are numbers, not form factors; evidence at these points, not a proof for all momenta."
+          ]
+        },
+        {
           "id": "dirac-massless-sunset",
           "title": "The massless two-loop sunset at spacelike p^2 (a single 1/epsilon pole)",
           "op": "dirac_algebra",
@@ -4733,6 +4767,44 @@
           ],
           "notes": [
             "In your signature (+---) the Minkowski integral with the usual i0 prescription equals i^2 (-(+1))^3 = +1 times this Euclidean integral; the Wick rotation of both loop momenta is a premise. Dimensional regularisation: scaleless integrals are zero."
+          ]
+        },
+        {
+          "id": "dirac-phi4-counterterms",
+          "title": "One-loop MS counterterms of lambda phi^4 theory, with 1/(16 pi^2) kept",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"counterterm\", \"interaction\": \"-\\\\frac{\\\\lambda}{4!}\\\\phi^4\", \"loop_dimension\": \"4-2eps\", \"masses\": [\"m\"], \"scalars\": [\"lambda\", \"m\"], \"scheme\": \"MS\", \"signature\": \"+---\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Mass counterterm (MS) (d = 4 - 2 epsilon; cancels the pole of the one-loop tadpole self-energy; 1/(16 pi^2) kept)",
+              "latex": "\\delta m^2 = \\frac{\\lambda m^{2}}{32 \\pi^{2}}\\,\\frac{1}{\\epsilon}"
+            },
+            {
+              "label": "Coupling counterterm (MS) (cancels the pole of the three one-loop bubbles (s, t and u channels) of the four-point function)",
+              "latex": "\\delta \\lambda = \\frac{3 \\lambda^{2}}{32 \\pi^{2}}\\,\\frac{1}{\\epsilon}"
+            },
+            {
+              "label": "Field-strength counterterm (MS) (the one-loop two-point function is the momentum-independent tadpole)",
+              "latex": "\\delta Z = 0"
+            }
+          ],
+          "checks": [
+            "enumeration: one-loop 1PI two-point diagrams 1 (tadpole, symmetry factor 2) and four-point diagrams 3 (bubbles, symmetry factors 2, 2, 2), by the automorphism count of feynman_diagrams",
+            "the two-point diagram has one vertex and a self-loop, so its value does not depend on the external momentum and has no p^2-dependent pole: delta Z = 0",
+            "numerical: the shown delta m^2 cancels the pole of the one-loop tadpole self-energy, with the tadpole integral evaluated by momentum-space quadrature at epsilon = 0.1 ... 0.0016 and extrapolated to epsilon = 0 (relative difference 4.3e-13)",
+            "numerical: the shown coupling counterterm cancels the pole of the three one-loop bubbles, with the bubble integral by momentum-space quadrature at zero momentum and by its Feynman-parameter integral at a spacelike momentum, extrapolated in epsilon (relative differences 1.2e-16, 4.7e-15)"
+          ],
+          "notes": [
+            "Vertex factor -i g with g = \\lambda read from your interaction term; real scalar, d = 4 - 2 epsilon; the counterterms are the pole parts only (no mu dependence) and each cancels the pole of its one-loop 1PI function.",
+            "Scheme MS: delta = (coefficient)/epsilon.",
+            "One loop only: the 1/(16 pi^2) is part of the counterterm (an A_0 or B_0 carries it outside)."
           ]
         }
       ]

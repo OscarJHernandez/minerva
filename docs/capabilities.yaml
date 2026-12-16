@@ -1558,6 +1558,20 @@ capabilities:
           definitions: ["q = p_f - p_i", "P = p_f + p_i"]
           expression: "\\bar{u}(p_f)\\gamma^\\mu u(p_i)"
           other: "\\bar{u}(p_f)\\left[\\frac{P^\\mu}{2m} + i\\sigma^{\\mu\\nu}\\frac{q_\\nu}{2m}\\right]u(p_i)"
+      - id: dirac-axial-gordon-decompose
+        title: The axial bilinear written in the allowed structures (an axial Gordon decomposition)
+        op: dirac_algebra
+        request:
+          action: bilinear_decompose
+          signature: "+---"
+          clifford: "+"
+          momenta: [p_f, p_i]
+          electron_mass: m
+          definitions: ["q = p_f - p_i", "P = p_f + p_i"]
+          expression: "\\bar{u}(p_f)\\gamma^\\mu\\gamma^5 u(p_i)"
+          structures:
+            - "\\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i)"
+            - "\\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i)"
       - id: dirac-massless-sunset
         title: The massless two-loop sunset at spacelike p^2 (a single 1/epsilon pole)
         op: dirac_algebra
@@ -1567,6 +1581,17 @@ capabilities:
           loop_dimension: 4-2eps
           two_loop_kind: sunset
           momentum_squared: "-3"
+      - id: dirac-phi4-counterterms
+        title: One-loop MS counterterms of lambda phi^4 theory, with 1/(16 pi^2) kept
+        op: dirac_algebra
+        request:
+          action: counterterm
+          signature: "+---"
+          loop_dimension: 4-2eps
+          scheme: MS
+          interaction: "-\\frac{\\lambda}{4!}\\phi^4"
+          scalars: [lambda, m]
+          masses: [m]
 
   - id: two-body-decay
     title: Two-body decay in flight

@@ -27,6 +27,7 @@ from minerva_engine.unit_conversion import ConvertUnitsInput
 
 from .events import Card
 from .tools import Tool, ToolContext, ToolOutput
+from .verification_claims import GAMMA_VERDICT_TOOL_NOTE, states_gamma_equation
 
 
 def _output(tool: str, title: str, result: FieldToolReport) -> ToolOutput:
@@ -231,6 +232,12 @@ def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
         # Every result is confirmed by explicit matrices, spinors, amplitudes or quadrature; none is a symbolic proof.
         output.card.data["verification"] = {"symbolic_zero": False}
         output.known_latex = _dirac_known_latex(args, output.card.data)
+        if (
+            args.action in ("contract", "trace")
+            and ctx.user_messages
+            and states_gamma_equation(ctx.user_messages[-1])
+        ):
+            output.for_model += "\n" + GAMMA_VERDICT_TOOL_NOTE
     return output
 
 
@@ -259,6 +266,8 @@ def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[st
     )
     if args.action in ("bilinear", "equivalent") and args.expression and args.other and verdict:
         return [f"{args.expression} = {args.other}"]
+    if args.action == "bilinear_decompose" and message.startswith("decomposed"):
+        return [str(r["latex"]) for r in rows if r.get("label") == "Decomposition"]
     return []
 
 
@@ -358,9 +367,16 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "witness; \\gamma^0..\\gamma^3 allowed). bilinear: the user's identity `expression` = `other` between "
         "\\bar{u}(p_f) [..] u(p_i) (or v) with \\sigma^{\\mu\\nu}, q^\\mu, q_\\nu, `definitions` such as "
         "'q = p_f - p_i', `electron_mass` (and `muon_mass` for the final spinor): holds or fails, checked on explicit "
-        "on-shell spinors. two_loop (`two_loop_kind` sunset or bubble_product with spacelike `momentum_squared`, "
+        "on-shell spinors; sigma^{mu nu} may be written \\frac{i}{2}[\\gamma^\\mu,\\gamma^\\nu] and a primed "
+        "momentum p' (declared as p_prime); the mass in `electron_mass` need not be repeated in `scalars`. "
+        "bilinear_decompose: write the user's bilinear `expression` as constants times the allowed `structures` "
+        "(full bilinears; factors such as 1/(2m) written in them), or no_fit; the result states q's sign "
+        "convention. two_loop (`two_loop_kind` sunset or bubble_product with spacelike `momentum_squared`, "
         "vacuum with masses (m,0,0), tadpole_product with two masses; `loop_dimension`): Euclidean Gamma-function "
-        "form and its expansion; massive sunsets are refused.",
+        "form and its expansion; massive sunsets are refused. counterterm: one-loop delta m^2, delta lambda "
+        "and delta Z of a real scalar phi^4 theory from the user's `interaction` term (normalisation theirs), "
+        "`scheme` MS or MSbar, loop_dimension 4-2eps, the mass in `masses` and the coupling and mass in "
+        "`scalars`; the 1/(16 pi^2) is part of the result.",
         DiracAlgebraInput,
         run_dirac_algebra,
     ),

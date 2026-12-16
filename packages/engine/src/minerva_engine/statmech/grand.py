@@ -329,6 +329,17 @@ def _equation(name: str, canon: GrandCanonical, expr: sp.Expr) -> str:
         "Var_N": rf"\frac{{1}}{{{b}^{{2}}}}\frac{{\partial^2 \ln \Xi}}{{\partial {mu}^{{2}}}}",
     }.get(name)
     shown = canon.latex(expr)
+    if name == "Xi":
+        # the product of per-level factors it was built from, so a reply has nothing to re-derive (QA 2026-12-16:
+        # the signs of a Fermi Xi were miscopied); the explicit form after it is the checked quantity
+        stat = canon.p.extra["statistics"]
+        x = rf"\mathrm{{e}}^{{-{b}(\varepsilon_i - {mu})}}"
+        product = {
+            "fermi": rf"\prod_i \left(1 + {x}\right)^{{g_i}}",
+            "bose": rf"\prod_i \left(1 - {x}\right)^{{-g_i}}",
+        }.get(stat)
+        if product is not None and len(canon.p.energies) <= 4:
+            return rf"\Xi = {product} = {shown}"
     return rf"{SYMBOL[name]} = {route} = {shown}" if route else rf"{SYMBOL[name]} = {shown}"
 
 

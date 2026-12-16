@@ -325,6 +325,9 @@ class TurnDebug(BaseModel):
     # Sentences of the reply that say a result was verified, cross-checked or computed independently while no
     # tool result in the conversation was (`verification_claims.py`). A count only; the reply is not changed.
     unbacked_verification_claims: int = 0
+    # Sentences that tell the user their gamma-matrix identity is wrong although no `equivalent` or `bilinear` call of
+    # the turn compared it (`verification_claims.uncompared_gamma_verdicts`). A count only; the reply is not changed.
+    uncompared_gamma_verdicts: int = 0
     claim_check: str | None = (
         None  # ok | none | timeout | error: why claims were or were not checked
     )
