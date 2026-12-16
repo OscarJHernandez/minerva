@@ -352,3 +352,60 @@ def test_verify_2d_rejects_scaled_density() -> None:
         T._verify_2d(f, g, lambda u, v: 0.5 * (1 + u / 10), margin, (0.0, 1.0), (0.0, 1.0))
     )
     assert math.isclose(1.0, 1.0)
+
+
+# ------------------------------------------------------------------ symbolic rates (declared positive)
+
+
+def _rates(engine: Engine, assumptions, **kw):
+    args = {
+        "action": "sum_independent",
+        "density": "lam*exp(-lam*x)",
+        "variable": "x",
+        "support": ["0", "oo"],
+        "second_variable": "y",
+        "second_density": "mu*exp(-mu*y)",
+        "second_support": ["0", "oo"],
+        "independent": True,
+        "outputs": ["z"],
+    } | kw
+    return _run(engine, assumptions=assumptions, **args)
+
+
+def test_sum_of_exponentials_with_symbolic_rates(engine: Engine) -> None:
+    r = _rates(engine, {"lam": ["positive"], "mu": ["positive"]})
+    assert r.status == Status.OK
+    general, special = r.rows[0], r.rows[1]
+    assert "lam - " in " ".join(r.conditions) and "neq 0" in " ".join(r.conditions)
+    assert special.label.startswith("Special case") and "lam^{2} z" in special.latex
+    # the general row has the lam - mu denominator of the hypoexponential density; its value is what the
+    # engine's own checks (distribution function against a double integral, at three sampled parameter sets) accepted
+    assert general.latex.startswith("f_{S}(z) = ") and "lam - \\mu" in general.latex
+    assert any("sampled positive parameter values" in c for c in r.checks)
+
+
+def test_symbolic_rates_need_a_declared_positive_parameter(engine: Engine) -> None:
+    # undeclared: refused, naming the parameters
+    r = _rates(engine, None)
+    assert r.status == Status.UNSUPPORTED and "lam" in r.message
+    # declared with another assumption, or none: typed refusal naming the symbol, never assumed
+    for assumptions in ({"lam": ["real"], "mu": ["positive"]}, {"lam": [], "mu": ["positive"]}):
+        r = _rates(engine, assumptions)
+        assert r.status == Status.PARSE_ERROR
+        assert r.diagnostic is not None
+        assert r.diagnostic.field == "assumptions" and r.diagnostic.symbols == ["lam"]
+    # one rate declared, the other left out
+    r = _rates(engine, {"lam": ["positive"]})
+    assert r.status == Status.UNSUPPORTED and "mu" in r.message
+
+
+def test_verify_sum_rejects_the_sign_flipped_hypoexponential() -> None:
+    lam, mu = sp.Rational(2), sp.Rational(3)
+    f1 = lambda t: float(lam * sp.exp(-lam * t))  # noqa: E731
+    f2 = lambda t: float(mu * sp.exp(-mu * t))  # noqa: E731
+    right = lam * mu * (sp.exp(-mu * s) - sp.exp(-lam * s)) / (lam - mu)
+    flipped = -right
+    assert _passes(T.verify_sum(f1, (0, math.inf), f2, (0, math.inf), [_p(0, sp.oo, right, s)], s))
+    assert not _passes(
+        T.verify_sum(f1, (0, math.inf), f2, (0, math.inf), [_p(0, sp.oo, flipped, s)], s)
+    )

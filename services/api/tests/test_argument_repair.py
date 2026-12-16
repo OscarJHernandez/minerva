@@ -448,3 +448,36 @@ def test_expectation_glyph_rule_only_matches_the_one_bracketed_operator(
     prepared, notes = prepare_arguments(tool, given)
     assert prepared is given
     assert not notes
+
+
+# --- an interval sent as one string, and numbers inside a map of text (QA seed 1216) ----------------------------
+RV_TRANSFORM = TOOLS["random_variable_transform"].args_model
+WKB = TOOLS["wkb"].args_model
+
+
+@pytest.mark.parametrize(
+    ("given", "ends"),
+    [("[0, oo]", ["0", "oo"]), ("(0, oo)", ["0", "oo"]), ("[-1, f(2, 3)]", ["-1", "f(2, 3)"])],
+)
+def test_an_interval_sent_as_one_string_becomes_the_pair(given: str, ends: list[str]) -> None:
+    base = {"action": "sum_independent", "density": "1", "variable": "x"}
+    repaired, notes = repair_arguments(RV_TRANSFORM, {**base, "support": given})
+    assert repaired["support"] == ends
+    assert notes and notes[0].kind.value == "shape" and notes[0].source.startswith("support:")
+
+
+@pytest.mark.parametrize("given", ["0, oo", "[0, ]", "[,1]"])
+def test_a_string_that_is_not_exactly_two_ends_is_not_guessed(given: str) -> None:
+    base = {"action": "sum_independent", "density": "1", "variable": "x"}
+    repaired, notes = repair_arguments(RV_TRANSFORM, {**base, "support": given})
+    assert repaired["support"] == given and not notes
+
+
+def test_numbers_in_a_map_of_text_become_text() -> None:
+    arguments = {"action": "quantization", "values": {"L": 1, "hbar": 1.5, "m": "2"}}
+    repaired, notes = repair_arguments(WKB, arguments)
+    assert repaired["values"] == {"L": "1", "hbar": "1.5", "m": "2"}
+    assert any(n.source.startswith("values:") for n in notes)
+    # a boolean is not a number, and a value that is already text is left alone
+    _, notes = repair_arguments(WKB, {"action": "quantization", "values": {"L": "1"}})
+    assert notes == ()
