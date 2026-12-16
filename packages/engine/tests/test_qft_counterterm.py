@@ -45,7 +45,7 @@ def test_ms_counterterms_keep_the_loop_factor() -> None:
 def test_msbar_adds_the_euler_constant_and_ln_4pi() -> None:
     report = run(scheme="MSbar")
     assert report.status is Status.OK
-    assert r"\gamma_E + \ln 4\pi" in latex(report, "Mass")
+    assert r"\gamma_E + \ln(4\pi)" in latex(report, "Mass")
     assert "32 \\pi^{2}" in latex(report, "Mass")
 
 

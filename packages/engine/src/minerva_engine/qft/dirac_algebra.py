@@ -8,6 +8,7 @@ statistics of a Fierz identity) are the user's and have no default. See ``docs/q
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
 import sympy as sp
@@ -25,6 +26,24 @@ from .notation import GREEK, canon_momentum, read_dirac
 
 Text = Annotated[str, Field(min_length=1, max_length=400)]
 Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,15}$")]
+_TEX_PRIME = re.compile(r"\s*\^\s*(?:\{\s*\\prime\s*\\prime\s*\}|\{?\s*\\prime\s*\}?)\s*$")
+
+
+def primed_name(raw: str) -> str:
+    """A declared momentum with one or two trailing primes as its internal name (``p'`` is ``p_prime``,
+    ``p_{f}''`` is ``p_f_prime_prime``); any other name is returned unchanged."""
+    text = raw.strip()
+    m = _TEX_PRIME.search(text)
+    if m:
+        text = text[: m.start()] + "'" * m.group(0).count("\\prime")
+    base = text.rstrip("'")
+    primes = len(text) - len(base)
+    if primes == 0 or primes > 2:
+        return raw
+    base = re.sub(r"^([A-Za-z][A-Za-z0-9]*)_\{([A-Za-z0-9]+)\}$", r"\1_\2", base)
+    return base + "_prime" * primes
+
+
 Signature = Literal["+---", "-+++"]
 Action = Literal[
     "trace",
@@ -89,7 +108,21 @@ class DiracAlgebraInput(BaseModel):
             )
         return v
 
-    momenta: list[Name] = Field(default_factory=list, max_length=8)
+    momenta: list[Name] = Field(
+        default_factory=list,
+        max_length=8,
+        description="Declared momenta, e.g. p, q, p_f; a primed momentum may be written p' or p'' (also p^{\\prime}).",
+    )
+
+    @field_validator("momenta", mode="before")
+    @classmethod
+    def _primed_momenta(cls, v: Any) -> Any:
+        """``p'`` (one or two primes, or ``p^{\\prime}``) is the momentum ``p_prime`` (``p_prime_prime``): the
+        name the gamma-expression and bilinear readers give ``p'`` in an expression."""
+        if not isinstance(v, list):
+            return v
+        return [primed_name(x) if isinstance(x, str) else x for x in v]
+
     scalars: list[Name] = Field(
         default_factory=list,
         max_length=8,
