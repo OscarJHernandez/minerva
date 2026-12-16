@@ -627,6 +627,12 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 user's own interaction terms (normalisation never assumed; external operators, order, selection and amputation have no
 default) and lists diagrams only if a second route agrees: automorphism-group symmetry factors, closed-form Wick totals and
 the fermion sign from loops and open-line matching. It evaluates no propagator or loop integral. Wrong twins: `test_feynman_diagrams.py`.
+`nuclear_forces` (`qft/nuclear/`, group `nuclear`, [docs/nuclear-forces.md](docs/nuclear-forces.md)) derives one- and
+two-pion exchange (NLO, NNLO with c_i; heavy-baryon, static) from the chiral Lagrangian. A closed form is shown only if the
+loop integrals of the diagrams built from the tool's own derived vertices agree with it (third q^2-derivative per coupling
+monomial, so the undetermined polynomial never decides); r-space forms are checked against the spectral integral, partial
+waves against explicit states, spin-isospin identities by exact 16 x 16 algebra. F is the 92 MeV constant, stated with the
+result. Do not loosen `tpe.TOLERANCE` (its tests include a 1e-6 coefficient error, the c_4 factor 2 and a wrong sign).
 `stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
 `stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
 no default. A result is shown only if central differences of the original function or Gaussian expectations by

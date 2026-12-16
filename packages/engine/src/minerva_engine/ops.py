@@ -1277,6 +1277,12 @@ def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_nuclear_forces(payload: dict[str, Any]) -> dict[str, Any]:
+    from .qft.nuclear import op_nuclear_forces as run
+
+    return run(payload)
+
+
 def op_feynman_diagrams(payload: dict[str, Any]) -> dict[str, Any]:
     from .qft.diagrams import op_feynman_diagrams as run
 
@@ -1414,6 +1420,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "field_quantization": op_field_quantization,
     "gaussian_functional": op_gaussian_functional,
     "feynman_diagrams": op_feynman_diagrams,
+    "nuclear_forces": op_nuclear_forces,
     "free_field_kernel": op_free_field_kernel,
     "approximation": op_approximation,
     "distribution": op_distribution,
