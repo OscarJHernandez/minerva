@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 import sympy as sp
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
@@ -67,8 +67,23 @@ class DiracAlgebraInput(BaseModel):
     )
     dimension: Literal["4", "d"] | None = Field(
         default=None,
-        description="trace, contract: 4, or d (symbolic, tr 1 = 4 kept). gamma5 needs 4. No default.",
+        description=(
+            "trace, contract: the dimension of the gamma algebra, 4 or d (symbolic, tr 1 = 4 kept). gamma5 needs 4. "
+            "No default. The loop regulator 4-2eps is NOT a value of this field: it is `loop_dimension`."
+        ),
     )
+
+    @field_validator("dimension", mode="before")
+    @classmethod
+    def _dimension_names_the_loop_field(cls, v: Any) -> Any:
+        if isinstance(v, str) and v not in ("4", "d"):
+            raise ValueError(
+                "`dimension` is the dimension of the gamma algebra and takes '4' or 'd' (symbolic) only; a "
+                "regulator such as 4-2eps is the user's choice of the loop dimension and goes in `loop_dimension` "
+                "('d' or '4-2eps') of the loop actions, not here"
+            )
+        return v
+
     momenta: list[Name] = Field(default_factory=list, max_length=8)
     scalars: list[Name] = Field(
         default_factory=list,
@@ -109,7 +124,9 @@ class DiracAlgebraInput(BaseModel):
     denominator_power: int | None = Field(default=None, ge=1, le=8)
     delta: Text | None = None
     momentum_squared: Text | None = Field(
-        default=None, description="p^2 in the user's signature, a declared scalar name or a number"
+        default=None,
+        description="loop_integral (bubble) and passarino_veltman only: p^2 in the user's signature, a declared "
+        "scalar name or a number. The C_0 / D_0 / vertex actions take `invariants` instead.",
     )
     loop_dimension: Literal["d", "4-2eps"] | None = None
     invariants: list[Text] = Field(
@@ -117,7 +134,8 @@ class DiracAlgebraInput(BaseModel):
         max_length=6,
         description="External invariants in the user's signature, Denner's order: C_0 takes p1^2, (p2-p1)^2, p2^2; "
         "D_0 takes p1^2, (p2-p1)^2, (p3-p2)^2, p3^2, p2^2, (p3-p1)^2. A number, a declared name or k times a declared "
-        "name squared (-2, s, 4 m^2). qed_vertex takes one: q^2.",
+        "name squared (-2, s, 4 m^2). qed_vertex takes one: q^2. The bubble and passarino_veltman take "
+        "`momentum_squared` instead.",
     )
     tensor_rank: Literal[1, 2] | None = Field(
         default=None, description="triangle_reduction: 1 or 2"

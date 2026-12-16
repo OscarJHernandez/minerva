@@ -40,8 +40,8 @@ from ..models import Status
 from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from ..report_numbers import small_error
-from .conventions import refuse_q
-from .loops import D, _convention, master_closed
+from .conventions import refuse_q, refuse_undeclared
+from .loops import D, _convention, master_closed, require
 
 _RESERVED = {"d", "i", "I", "e", "E"}
 _NUMBER = r"\d+(?:\.\d+)?(?:/\d+)?"
@@ -88,11 +88,14 @@ def _declared_name(name: str, declared: set[str], field: str) -> sp.Symbol:
     return sp.Symbol(name, positive=True)
 
 
-def read_mass(text: str, declared: set[str]) -> sp.Expr:
-    """A positive number or a declared name. A zero mass is refused: the regulator is the user's choice."""
+def read_mass(text: str, declared: set[str], *, allow_zero: bool = False) -> sp.Expr:
+    """A positive number or a declared name. A zero mass is read only where the caller decides the resulting
+    singularity (``classify_massless``, the triangle); elsewhere it is refused: the regulator is the user's choice."""
     t = text.replace(" ", "")
     if re.fullmatch(_NUMBER, t):
         val = _number(t)
+        if val == 0 and allow_zero:
+            return sp.Integer(0)
         if val == 0:
             raise refuse_q(
                 "massless_propagator_needs_regulator",
@@ -158,23 +161,49 @@ def _need_four(args: Any, what: str) -> None:
         )
 
 
-def read_kinematics(args: Any, n: int) -> tuple[list[sp.Expr], dict[tuple[int, int], sp.Expr], int]:
+def require_kinematics(
+    args: Any,
+    n: int,
+    action: str,
+    *,
+    need_loop_dimension: bool = True,
+    extra: list[tuple[str, bool]] | None = None,
+) -> None:
+    """Every missing argument and every undeclared scalar of a C_0 / D_0 call, in one refusal each."""
+    npairs = len(PAIRS[n])
+    spec = [("signature", args.signature is not None)]
+    if need_loop_dimension:
+        spec.append(("loop_dimension", args.loop_dimension is not None))
+    spec += [("masses", len(args.masses) == n), ("invariants", len(args.invariants) == npairs)]
+    spec += extra or []
+    order = ", ".join(f"(q_{i}-q_{j})^2" if i else f"q_{j}^2" for i, j in PAIRS[n])
+    alias = (
+        "this action takes the external momenta as `invariants` (not `momentum_squared`)"
+        if args.momentum_squared is not None and not args.invariants
+        else ""
+    )
+    require(
+        args,
+        action,
+        spec,
+        detail=f"{n} masses (m_0 ... m_{n - 1}) and {npairs} invariants in Denner's order: {order}, "
+        f"with q_0 = 0 and the propagators (l + q_i)^2 - m_i^2",
+        hint=alias,
+    )
+    refuse_undeclared(
+        [("masses", t) for t in args.masses] + [("invariants", t) for t in args.invariants],
+        set(args.scalars),
+    )
+
+
+def read_kinematics(
+    args: Any, n: int, *, allow_zero: bool = False
+) -> tuple[list[sp.Expr], dict[tuple[int, int], sp.Expr], int]:
     """Masses and the physical invariants s_ij (sigma times the user's values)."""
+    require_kinematics(args, n, NAMES[n])
     conv = _convention(args)
     declared = set(args.scalars)
-    npairs = len(PAIRS[n])
-    if len(args.masses) != n or len(args.invariants) != npairs:
-        order = ", ".join(f"(q_{i}-q_{j})^2" if i else f"q_{j}^2" for i, j in PAIRS[n])
-        raise refuse_q(
-            "missing_argument",
-            f"{NAMES[n]} needs {n} masses (m_0 ... m_{n - 1}) and {npairs} invariants in Denner's order: {order}, "
-            "with q_0 = 0 and the propagators (l + q_i)^2 - m_i^2",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="invariants" if len(args.masses) == n else "masses",
-            symbols=["masses", "invariants"],
-        )
-    masses = [read_mass(t, declared) for t in args.masses]
+    masses = [read_mass(t, declared, allow_zero=allow_zero) for t in args.masses]
     s = {
         pair: conv.sigma * read_invariant(t, declared)
         for pair, t in zip(PAIRS[n], args.invariants, strict=True)
@@ -248,6 +277,125 @@ def refuse_threshold(what: str) -> Exception:
         "are evaluated",
         Status.UNSUPPORTED,
     )
+
+
+def _refuse_infrared(why: str) -> Exception:
+    return refuse_q(
+        "massless_propagator_needs_regulator",
+        f"{why}: the Feynman-parameter integral then diverges (an infrared or collinear singularity), or its "
+        "finiteness is not decided here; give the massless line a small mass of your choice (for a photon, a photon "
+        "mass lambda declared in scalars) and take the limit yourself: no regulator is chosen here",
+        Status.UNSUPPORTED,
+        code=InputCode.CONVENTION_MISSING,
+        field="masses",
+        symbols=["masses"],
+    )
+
+
+def _other_zero_of_delta(masses: list[sp.Expr], s: dict[tuple[int, int], sp.Expr]) -> bool | None:
+    """Rational input with min Delta = 0: is there a zero of Delta other than a vertex? True / False, or None when a
+    face's stationary system is singular (undecided). A zero of the non-negative quadratic Delta in the relative
+    interior of a face is a stationary point of Delta restricted to that face, found by the exact Lagrange solve."""
+    n = len(masses)
+    a = [sp.Rational(m) ** 2 for m in masses]
+    h = sp.zeros(n, n)
+    for (i, j), v in s.items():
+        h[i, j] = h[j, i] = -sp.Rational(v)
+    for k in range(2, n + 1):
+        for face in itertools.combinations(range(n), k):
+            mat = sp.zeros(k + 1, k + 1)
+            rhs = sp.zeros(k + 1, 1)
+            for r, i in enumerate(face):
+                for c, j in enumerate(face):
+                    mat[r, c] = h[i, j]
+                mat[r, k] = -1
+                mat[k, r] = 1
+                rhs[r] = -a[i]
+            rhs[k] = 1
+            if mat.det() == 0:
+                return None
+            sol = mat.LUsolve(rhs)
+            xs = [sol[r] for r in range(k)]
+            if any(x <= 0 for x in xs):
+                continue
+            val = sum((xs[r] * a[i] for r, i in enumerate(face)), sp.S.Zero) + sum(
+                (xs[r] * xs[c] * h[face[r], face[c]] for r in range(k) for c in range(r + 1, k)),
+                sp.S.Zero,
+            )
+            if val == 0:
+                return True
+    return False
+
+
+def classify_massless(masses: list[sp.Expr], s: dict[tuple[int, int], sp.Expr]) -> list[int]:
+    """The indices of the massless propagators of a triangle, after deciding that the C_0 integral is FINITE.
+
+    With a_i = m_i^2 and Delta(x) = sum x_i a_i - sum_{i<j} x_i x_j s_ij on the simplex, C_0 = -int dx / Delta
+    (two free parameters). A massless line i makes the vertex x_i = 1 a zero of Delta; there Delta = sum_{j != i}
+    c_ij x_j + O(x^2) with c_ij = m_j^2 - s_ij. The integral is finite exactly when every zero of Delta is such a
+    vertex and every c_ij > 0 there (1/Delta ~ 1/r is integrable in two dimensions). A vanishing c_ij is a
+    soft/on-shell neighbour (both c zero: soft divergence; the 1/Delta then goes like 1/r^2) or, with two massless
+    lines meeting at a massless leg (s_ij = 0), a whole edge of zeros (collinear divergence); a threshold is a zero
+    inside a face. All of those, and anything undecided, are refused. Locator: 't Hooft and Veltman, Nucl. Phys.
+    B153 (1979) 365 (the scalar integrals and their singularities); Ellis and Zanderighi, JHEP 0902:002 (2008),
+    sect. 4 (the finite and divergent cases of the scalar triangle). The one-zero case with c_ij = 0 for a single j
+    is expected to be finite (logarithmic) but is left refused: its evaluation needs a quadrature this module does not have.
+    """
+    zeros = [i for i, m in enumerate(masses) if m == 0]
+    if not zeros:
+        return []
+    a = [m**2 for m in masses]
+    if len(zeros) > 1:
+        raise refuse_q(
+            "several_massless_propagators",
+            "more than one massless propagator is not evaluated here (each massless corner needs its own "
+            "quadrature, and two of them meeting at a massless leg is collinear divergent)",
+            Status.UNSUPPORTED,
+            code=InputCode.CONVENTION_MISSING,
+            field="masses",
+            symbols=["masses"],
+        )
+    sign_definite = all(v.is_nonpositive is True for v in s.values())
+    numeric = _is_numeric([*masses, *s.values()])
+    if not sign_definite:
+        if not numeric:
+            raise _refuse_infrared(
+                "with a massless propagator and symbolic kinematics that are not all spacelike (invariants <= 0), "
+                "whether Delta vanishes only at the massless corner is not decided"
+            )
+        if min_delta_exact(masses, s) < 0:
+            raise refuse_threshold("C_0")
+        if _other_zero_of_delta(masses, s) is not False:
+            raise _refuse_infrared(
+                "Delta also vanishes inside a face (a threshold or a collinear edge) or this is undecided"
+            )
+    i = zeros[0]
+    for j in range(len(masses)):
+        if j == i:
+            continue
+        pair = (min(i, j), max(i, j))
+        c = a[j] - s[pair]
+        if c.is_positive is not True:
+            raise _refuse_infrared(
+                "a neighbour of the massless line is on shell or the sign of m_j^2 - s_ij is not decided "
+                f"(massless line {i}, neighbour {j})"
+            )
+    return zeros
+
+
+def _swap_to_second(
+    m2: list[float], s: dict[tuple[int, int], float], i: int
+) -> tuple[list[float], dict[tuple[int, int], float]]:
+    """Relabel the propagators so index ``i`` becomes 1: the corner the Duffy map collapses, so that a 1/r
+    singularity at the massless corner is cancelled by the Jacobian and Gauss-Legendre converges exponentially."""
+    if i == 1:
+        return m2, s
+    perm = list(range(3))
+    perm[i], perm[1] = perm[1], perm[i]
+    full = {(a, b): v for (a, b), v in s.items()} | {(b, a): v for (a, b), v in s.items()}
+    m2p = [m2[perm[k]] for k in range(3)]
+    sp_ = {(a, b): full[(perm[a], perm[b])] for a, b in PAIRS[3]}
+    return m2p, sp_
 
 
 # ------------------------------------------------------------------------------------------ numerical integration
@@ -378,24 +526,38 @@ def check_value(
 # ------------------------------------------------------------------------------------------ closed form at p = 0
 
 
+_T = sp.Symbol("t", positive=True)
+
+
+def _f(x: sp.Expr, k: int = 0) -> sp.Expr:
+    """The k-th derivative of f(a) = a ln a at x (f(0) = 0 by continuity)."""
+    if k == 0:
+        return sp.S.Zero if x == 0 else x * sp.log(x)
+    return sp.diff(_T * sp.log(_T), _T, k).subs(_T, x)
+
+
+def _divided_difference(nodes: list[sp.Expr]) -> sp.Expr:
+    """f[a_0, ..., a_k] for f(a) = a ln a, with repeated nodes as derivatives (confluent divided differences)."""
+    k = len(nodes) - 1
+    if all(x == nodes[0] for x in nodes):
+        if nodes[0] == 0 and k > 0:
+            raise TypeError("internal: a repeated massless node is refused before this point")
+        return _f(nodes[0], k) / sp.factorial(k)
+    return sp.simplify(
+        (_divided_difference(nodes[1:]) - _divided_difference(nodes[:-1])) / (nodes[-1] - nodes[0])
+    )
+
+
 def zero_momentum_closed(masses: list[sp.Expr]) -> sp.Expr | None:
     """All invariants zero: Delta = sum x_i a_i, and by the Hermite-Genocchi formula the integral is a divided
-    difference: C_0 = -(a ln a)[a_0, a_1, a_2], D_0 = -(a ln a)[a_0, ..., a_3] (a_i = m_i^2). Given for all masses
-    equal or all distinct (as symbols or numbers); None otherwise."""
+    difference: C_0 = -(a ln a)[a_0, a_1, a_2], D_0 = -(a ln a)[a_0, ..., a_3] (a_i = m_i^2; equal masses are
+    confluent nodes, so the divided difference is a derivative, and a massless line is the node 0 with 0 ln 0 = 0).
+    Distinct symbols are taken as distinct values. None when a node is massless and repeated."""
     a = [m**2 for m in masses]
-    n = len(a)
-    if len(set(a)) == 1:
-        return sp.Integer(-1) / (2 * a[0]) if n == 3 else sp.Integer(1) / (6 * a[0] ** 2)
-    if len(set(a)) != n:
+    if sum(1 for x in a if x == 0) > 1:
         return None
-    total = sp.S.Zero
-    for i in range(n):
-        den = sp.S.One
-        for j in range(n):
-            if j != i:
-                den *= a[i] - a[j]
-        total += a[i] * sp.log(a[i]) / den
-    return -total
+    ordered = sorted(a, key=lambda x: (x != 0, sp.default_sort_key(x)))
+    return sp.simplify(-_divided_difference(ordered))
 
 
 # ------------------------------------------------------------------------------------------ exact Delta
@@ -451,8 +613,10 @@ def _invariant_text(n: int, s: dict[tuple[int, int], sp.Expr]) -> str:
 
 def scalar_npoint(args: Any, n: int) -> Outcome:
     what = NAMES[n]
+    require_kinematics(args, n, what)
     _need_four(args, what)
-    masses, s, sigma = read_kinematics(args, n)
+    masses, s, sigma = read_kinematics(args, n, allow_zero=(n == 3))
+    massless = classify_massless(masses, s) if n == 3 else []
     out = Outcome(exact=False)
     xs = list(sp.symbols(f"x_0:{n}", nonnegative=True))
     delta = sp.expand(delta_expr(xs, masses, s))
@@ -479,11 +643,18 @@ def scalar_npoint(args: Any, n: int) -> Outcome:
             "Feynman-parameter form",
             rf"{what} = {sign}{measure}\,{power},\qquad \Delta = {to_latex(delta)}",
             f"x_0 = 1 - {' - '.join(f'x_{i}' for i in range(1, n))}; valid where Delta > 0 on the whole simplex (the i0 "
-            "prescription is not needed there)",
+            "prescription is not needed there)"
+            + (
+                f"; the massless propagator (index {massless[0]}) makes Delta vanish at the corner x_{massless[0]} = 1 "
+                "only, linearly with positive coefficients (m_j^2 - s_ij > 0), so 1/Delta is integrable there and the "
+                "integral is finite (no infrared or collinear singularity)"
+                if massless
+                else ""
+            ),
         )
     )
     numeric = _is_numeric([*masses, *s.values()])
-    if numeric and min_delta_exact(masses, s) <= 0:
+    if not massless and numeric and min_delta_exact(masses, s) <= 0:
         raise refuse_threshold(what)
     # exact leg: Delta from explicit components
     out.checks.append(
@@ -504,6 +675,8 @@ def scalar_npoint(args: Any, n: int) -> Outcome:
     )
     if numeric:
         m2, sv = _num_kin(masses, s)
+        if massless:
+            m2, sv = _swap_to_second(m2, sv, massless[0])
         okv, err, val = check_value(n, m2, sv)
         out.rows.append(
             _row(
@@ -556,6 +729,10 @@ def scalar_npoint(args: Any, n: int) -> Outcome:
     return out
 
 
+def _equality_pattern(values: list[sp.Expr]) -> tuple[int, ...]:
+    return tuple(next(j for j, w in enumerate(values) if w == v) for v in values)
+
+
 def _check_closed(n: int, masses: list[sp.Expr], closed: sp.Expr) -> tuple[bool, float]:
     rng = np.random.default_rng(7)
     worst, ok = 0.0, True
@@ -563,10 +740,16 @@ def _check_closed(n: int, masses: list[sp.Expr], closed: sp.Expr) -> tuple[bool,
     for _ in range(2 if syms else 1):
         sub = {sy: sp.Rational(int(rng.integers(5, 25)), 10) for sy in syms}
         mv = [sp.Rational(m.subs(sub)) for m in masses]
-        if len({abs(v) for v in mv}) not in (1, n):
+        # the closed form takes different symbols as different values: compare only where that holds
+        if _equality_pattern([abs(v) for v in mv]) != _equality_pattern([m**2 for m in masses]):
             continue
         val = float(sp.N(closed.subs(sub), 30))
-        ref = param_value(n, [float(m) ** 2 for m in mv], {p: 0.0 for p in PAIRS[n]}, 60)
+        m2 = [float(m) ** 2 for m in mv]
+        sv = {p: 0.0 for p in PAIRS[n]}
+        zero = [i for i, v in enumerate(m2) if v == 0.0]
+        if zero and n == 3:
+            m2, sv = _swap_to_second(m2, sv, zero[0])
+        ref = param_value(n, m2, sv, 60)
         r = abs(val - ref) / max(abs(ref), 1e-300)
         worst, ok = max(worst, r), ok and r < REL
     return ok, worst
@@ -723,26 +906,12 @@ def triangle_pv_numeric(
 
 
 def triangle_reduction(args: Any) -> Outcome:
-    if args.tensor_rank is None:
-        raise refuse_q(
-            "missing_argument",
-            "tensor_rank is required: 1 (C_1, C_2) or 2 (C_00, C_11, C_12, C_22)",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="tensor_rank",
-            symbols=["tensor_rank"],
-            suggestions=["1", "2"],
-        )
-    if args.loop_dimension is None:
-        raise refuse_q(
-            "missing_argument",
-            "loop_dimension is required: d (the reduction is exact in d) or 4-2eps",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="loop_dimension",
-            symbols=["loop_dimension"],
-            suggestions=["d", "4-2eps"],
-        )
+    require_kinematics(
+        args,
+        3,
+        "triangle_reduction",
+        extra=[("tensor_rank", args.tensor_rank is not None)],
+    )
     rank = int(args.tensor_rank)
     masses, s, sigma = read_kinematics(args, 3)
     del sigma

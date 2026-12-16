@@ -129,3 +129,37 @@ def test_three_point_above_threshold_is_refused(ctx: ToolContext) -> None:
     )
     assert out.status == "unsupported"
     assert out.evidence is None or not out.evidence.accepted
+
+
+def test_n2_sequence_corrections_are_progress_not_a_stuck_loop(ctx: ToolContext) -> None:
+    """Each fixable refusal is recoverable with its own (code, symbols): the failure budget sees progress."""
+    from minerva_api.agent.recovery import failure_signature
+
+    base = {
+        "action": "passarino_veltman",
+        "signature": "+---",
+        "clifford": "+",
+        "masses": ["m", "m"],
+    }
+    first = execute("dirac_algebra", {**base, "invariants": ["0"]}, ctx)
+    second = execute("dirac_algebra", {**base, "momentum_squared": "2"}, ctx)
+    third = execute("dirac_algebra", {**base, "momentum_squared": "2", "scalars": ["m"]}, ctx)
+    sig1, sig2 = failure_signature(first), failure_signature(second)
+    assert sig1 == ("missing_argument", ("momentum_squared",))
+    assert sig2 == ("undeclared_symbol", ("m",))
+    assert third.status == "ok"
+
+
+def test_dimension_with_the_loop_regulator_names_the_right_field(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "trace",
+            "dimension": "4-2eps",
+            **CONV,
+            "momenta": ["p"],
+            "expression": "\\slashed{p}",
+        },
+        ctx,
+    )
+    assert out.status != "ok" and "loop_dimension" in out.for_model
