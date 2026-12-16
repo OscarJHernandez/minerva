@@ -80,6 +80,14 @@ class TransformInput(BaseModel):
         default=None,
         description="Optional two-variable inverse [x(u,v), y(u,v)]; otherwise SymPy must find exactly one.",
     )
+    assumptions: dict[str, list[str]] | None = Field(
+        default=None,
+        description=(
+            "sum_independent / difference only: densities may contain symbolic parameters (a rate lam); declare each "
+            'as {"lam": ["positive"]} (only `positive` is accepted; never assumed). The result is then checked at '
+            "sampled positive values."
+        ),
+    )
     independent: bool | None = Field(
         default=None,
         description="sum_independent / difference: true only if the USER stated that X and Y are independent.",
@@ -147,9 +155,44 @@ def _read(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.Expr:
     return sp.sympify(expr)
 
 
-def _read_fixed(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.Expr:
-    expr = _read(text, symbols, limits)
-    stray = expr.free_symbols - set(symbols)
+def _parameters(declared: dict[str, list[str]] | None) -> list[sp.Symbol]:
+    """The symbolic parameters the user declared (each positive; nothing else is accepted, nothing assumed)."""
+    params: list[sp.Symbol] = []
+    for name, facts in (declared or {}).items():
+        if not _NAME.fullmatch(name) or name in _RESERVED or name == "e":
+            raise _Refusal(
+                "parse_error",
+                f"`{name}` cannot be a parameter name (plain letters, not E, I, pi, oo, e).",
+                InputDiagnostic(
+                    code=InputCode.INPUT_NOT_ACCEPTED,
+                    field="assumptions",
+                    symbols=[name],
+                    suggestions=[],
+                    recoverable=True,
+                ),
+            )
+        if [f.strip().lower() for f in facts] != ["positive"]:
+            raise _Refusal(
+                "parse_error",
+                f"The parameter `{name}` needs the assumption [\"positive\"] (the only one supported; "
+                "it is never assumed).",
+                InputDiagnostic(
+                    code=InputCode.INPUT_NOT_ACCEPTED,
+                    field="assumptions",
+                    symbols=[name],
+                    suggestions=['{"%s": ["positive"]}' % name],
+                    recoverable=True,
+                ),
+            )
+        params.append(sp.Symbol(name, positive=True))
+    return params
+
+
+def _read_fixed(
+    text: str, symbols: Sequence[sp.Symbol], limits: Limits, params: Sequence[sp.Symbol] = ()
+) -> sp.Expr:
+    expr = _read(text, [*symbols, *params], limits)
+    stray = expr.free_symbols - set(symbols) - set(params)
     if any(sym.name == "e" for sym in stray):
         raise _Refusal(
             "parse_error",
@@ -164,11 +207,12 @@ def _read_fixed(text: str, symbols: Sequence[sp.Symbol], limits: Limits) -> sp.E
             ),
         )
     if stray:
+        names = ", ".join(sorted(s.name for s in stray))
         raise _Refusal(
             "unsupported",
-            "Every constant must be a number: give values for "
-            + ", ".join(sorted(s.name for s in stray))
-            + ".",
+            "Every constant must be a number, or a parameter declared in `assumptions` "
+            f'(for example {{"{sorted(s.name for s in stray)[0]}": ["positive"]}}): '
+            f"give a value or a declaration for {names}.",
         )
     return expr
 
@@ -589,7 +633,7 @@ def _interval_latex(lo: sp.Expr, hi: sp.Expr, var: sp.Symbol) -> str:
 
 
 def _marginal(
-    inp: TransformInput, limits: Limits
+    inp: TransformInput, limits: Limits, params: Sequence[sp.Symbol] = ()
 ) -> tuple[
     sp.Symbol, sp.Expr, tuple[sp.Expr, sp.Expr], sp.Symbol, sp.Expr, tuple[sp.Expr, sp.Expr]
 ]:
@@ -600,8 +644,10 @@ def _marginal(
     x, yv = _symbol(inp.variable), _symbol(inp.second_variable)
     if x == yv:
         raise _Refusal("parse_error", "X and Y need different names.")
-    fx = _read_fixed(inp.density, [x], limits)
-    fy = _read_fixed(inp.second_density, [yv], limits)
+    if {p.name for p in params} & {x.name, yv.name}:
+        raise _Refusal("parse_error", "A parameter needs a name different from X and Y.")
+    fx = _read_fixed(inp.density, [x], limits, params)
+    fy = _read_fixed(inp.second_density, [yv], limits, params)
     return x, fx, _bounds(inp.support, limits), yv, fy, _bounds(inp.second_support, limits)
 
 
@@ -684,6 +730,84 @@ def verify_sum(
     return checks
 
 
+_SAMPLE_VALUES = (
+    sp.Rational(7, 5),
+    sp.Rational(13, 4),
+    sp.Rational(9, 2),
+    sp.Rational(3, 5),
+    sp.Rational(11, 3),
+)
+
+
+def _sample_assignments(params: Sequence[sp.Symbol]) -> list[dict[sp.Symbol, sp.Rational]]:
+    """Three assignments of distinct positive rationals (so a restriction `lam != mu` holds at each)."""
+    out: list[dict[sp.Symbol, sp.Rational]] = []
+    for j in range(3):
+        chosen: dict[sp.Symbol, sp.Rational] = {}
+        for i, p in enumerate(params):
+            k = (2 * i + 3 * j) % len(_SAMPLE_VALUES)
+            while _SAMPLE_VALUES[k] in chosen.values():
+                k = (k + 1) % len(_SAMPLE_VALUES)
+            chosen[p] = _SAMPLE_VALUES[k]
+        out.append(chosen)
+    return out
+
+
+def _sum_candidate(
+    inp: TransformInput,
+    s: sp.Symbol,
+    x: sp.Symbol,
+    fx: sp.Expr,
+    sx: tuple[sp.Expr, sp.Expr],
+    yv: sp.Symbol,
+    fy: sp.Expr,
+    sy: tuple[sp.Expr, sp.Expr],
+) -> tuple[list[Piece], int, str]:
+    t = sp.Symbol("t_", real=True)
+    if inp.action == "difference":
+        # X - Y = X + (-Y); -Y has density f_Y(-t) on [-b, -a]
+        pieces = _sum_pieces(s, t, fx, x, sx, fy.subs(yv, -yv), yv, (-sy[1], -sy[0]))
+        return pieces, -1, "X - Y"
+    return _sum_pieces(s, t, fx, x, sx, fy, yv, sy), 1, "X + Y"
+
+
+def _verify_at(
+    values: dict[sp.Symbol, sp.Rational],
+    x: sp.Symbol,
+    fx: sp.Expr,
+    sx: tuple[sp.Expr, sp.Expr],
+    yv: sp.Symbol,
+    fy: sp.Expr,
+    sy: tuple[sp.Expr, sp.Expr],
+    pieces: Sequence[Piece],
+    s: sp.Symbol,
+    sign: int,
+) -> list[str] | str:
+    fx_num, fy_num = _numeric(fx.subs(values), [x]), _numeric(fy.subs(values), [yv])
+    _check_input_density(fx_num, _f(sx[0]), _f(sx[1]))
+    _check_input_density(fy_num, _f(sy[0]), _f(sy[1]))
+    at = [Piece(p.lo, p.hi, p.expr.subs(values)) for p in pieces]
+    return verify_sum(
+        fx_num, (_f(sx[0]), _f(sx[1])), fy_num, (_f(sy[0]), _f(sy[1])), at, s, sign
+    )
+
+
+def _restrictions(pieces: Sequence[Piece], s: sp.Symbol, params: Sequence[sp.Symbol]) -> list[sp.Expr]:
+    """Factors of the parameters alone that the pieces divide by (zero there: the formula is not defined)."""
+    found: list[sp.Expr] = []
+    for p in pieces:
+        denominator = sp.denom(sp.together(p.expr))
+        for factor, _ in sp.factor_list(denominator)[1]:
+            if (
+                factor.free_symbols
+                and factor.free_symbols <= set(params)
+                and factor.is_positive is not True
+                and factor not in found
+            ):
+                found.append(factor)
+    return found
+
+
 def _sum(inp: TransformInput, limits: Limits) -> dict[str, Any]:
     if inp.independent is not True:
         return _result(
@@ -693,31 +817,51 @@ def _sum(inp: TransformInput, limits: Limits) -> dict[str, Any]:
     if len(inp.outputs) != 1:
         raise _Refusal("parse_error", "Give one output name for the sum.")
     s = _symbol(inp.outputs[0])
-    x, fx, sx, yv, fy, sy = _marginal(inp, limits)
+    params = _parameters(inp.assumptions)
+    x, fx, sx, yv, fy, sy = _marginal(inp, limits, params)
     if s in (x, yv):
         raise _Refusal("parse_error", "The output needs its own name.")
-    fx_num, fy_num = _numeric(fx, [x]), _numeric(fy, [yv])
-    _check_input_density(fx_num, _f(sx[0]), _f(sx[1]))
-    _check_input_density(fy_num, _f(sy[0]), _f(sy[1]))
-    sign = 1
-    if inp.action == "difference":
-        # X - Y = X + (-Y); -Y has density f_Y(-t) on [-b, -a]
-        sign = -1
-        t = sp.Symbol("t_", real=True)
-        fy_eff = fy.subs(yv, -yv)
-        sy_eff = (-sy[1], -sy[0])
-        pieces = _sum_pieces(s, t, fx, x, sx, fy_eff, yv, sy_eff)
-        symbol_name = "X - Y"
+    conditions = ["Given that X and Y are independent (stated by the user; Minerva did not check it)."]
+    extra_rows: list[dict[str, Any]] = []
+    if not params:
+        fx_num, fy_num = _numeric(fx, [x]), _numeric(fy, [yv])
+        _check_input_density(fx_num, _f(sx[0]), _f(sx[1]))
+        _check_input_density(fy_num, _f(sy[0]), _f(sy[1]))
+        pieces, sign, symbol_name = _sum_candidate(inp, s, x, fx, sx, yv, fy, sy)
+        if not pieces:
+            raise _Refusal("unsupported", "The supports leave no overlap to integrate.")
+        verdict = verify_sum(
+            fx_num, (_f(sx[0]), _f(sx[1])), fy_num, (_f(sy[0]), _f(sy[1])), pieces, s, sign
+        )
     else:
-        t = sp.Symbol("t_", real=True)
-        pieces = _sum_pieces(s, t, fx, x, sx, fy, yv, sy)
-        symbol_name = "X + Y"
-    if not pieces:
-        raise _Refusal("unsupported", "The supports leave no overlap to integrate.")
-    pieces = [Piece(p.lo, p.hi, p.expr.subs(s, s)) for p in pieces]
-    verdict = verify_sum(
-        fx_num, (_f(sx[0]), _f(sx[1])), fy_num, (_f(sy[0]), _f(sy[1])), pieces, s, sign
-    )
+        pieces, sign, symbol_name = _sum_candidate(inp, s, x, fx, sx, yv, fy, sy)
+        if not pieces:
+            raise _Refusal("unsupported", "The supports leave no overlap to integrate.")
+        restrictions = _restrictions(pieces, s, params)
+        verdict = []
+        assignments = _sample_assignments(params)
+        for values in assignments:
+            one = _verify_at(values, x, fx, sx, yv, fy, sy, pieces, s, sign)
+            if isinstance(one, str):
+                verdict = one
+                break
+            verdict = one
+        if not isinstance(verdict, str):
+            where = "; ".join(
+                ", ".join(f"{to_latex(k)} = {v}" for k, v in a.items()) for a in assignments
+            )
+            verdict = [
+                *verdict,
+                f"Repeated at {len(assignments)} sampled positive parameter values ({where}), each with its own density checks.",
+            ]
+            if restrictions:
+                shown = ", ".join(f"{to_latex(r)} \\neq 0" for r in restrictions)
+                conditions.append(
+                    f"The formula holds where {shown}; the sampled values satisfy it."
+                )
+                extra_rows += _special_cases(
+                    inp, s, x, fx, sx, yv, fy, sy, params, restrictions, sign, symbol_name, conditions
+                )
     if isinstance(verdict, str):
         return _result(
             "not_verified",
@@ -734,15 +878,80 @@ def _sum(inp: TransformInput, limits: Limits) -> dict[str, Any]:
     return _result(
         "ok",
         f"Found the density of S = {symbol_name} and checked it numerically (not proved). It is zero outside the listed intervals.",
-        rows=rows,
+        rows=[*rows, *extra_rows],
         checks=[
             *verdict,
             "Both input densities integrate to 1 and are non-negative on their supports.",
         ],
-        conditions=[
-            "Given that X and Y are independent (stated by the user; Minerva did not check it)."
-        ],
+        conditions=conditions,
     )
+
+
+def _special_cases(
+    inp: TransformInput,
+    s: sp.Symbol,
+    x: sp.Symbol,
+    fx: sp.Expr,
+    sx: tuple[sp.Expr, sp.Expr],
+    yv: sp.Symbol,
+    fy: sp.Expr,
+    sy: tuple[sp.Expr, sp.Expr],
+    params: Sequence[sp.Symbol],
+    restrictions: Sequence[sp.Expr],
+    sign: int,
+    symbol_name: str,
+    conditions: list[str],
+) -> list[dict[str, Any]]:
+    """Where a denominator vanishes (lam = mu), redo the integral with that relation put in, and check it too."""
+    rows: list[dict[str, Any]] = []
+    for factor in restrictions:
+        target = sorted(factor.free_symbols, key=lambda p: p.name)[-1]
+        try:
+            roots = sp.solve(factor, target)
+        except (NotImplementedError, ValueError):
+            roots = []
+        if len(roots) != 1:
+            conditions.append(f"The case {to_latex(factor)} = 0 is not covered.")
+            continue
+        sub = {target: roots[0]}
+        label = f"{to_latex(factor)} = 0"
+        try:
+            pieces, _, _ = _sum_candidate(
+                inp, s, x, fx.subs(sub), sx, yv, fy.subs(sub), sy
+            )
+            rest = [p for p in params if p != target]
+            verified: list[str] | str = "no sampled values"
+            ok = bool(pieces)
+            for values in _sample_assignments(rest) if rest else [{}]:
+                verified = _verify_at(
+                    {**values, target: roots[0].subs(values)},
+                    x,
+                    fx,
+                    sx,
+                    yv,
+                    fy,
+                    sy,
+                    pieces,
+                    s,
+                    sign,
+                )
+                if isinstance(verified, str):
+                    ok = False
+                    break
+        except (_Refusal, sp.SympifyError, ArithmeticError, ValueError, TypeError, NotImplementedError):
+            ok = False
+        if not ok:
+            conditions.append(f"The case {label} is not covered (its density was not verified).")
+            continue
+        for p in pieces:
+            rows.append(
+                {
+                    "label": f"Special case {label}: density of {symbol_name} on {_interval_text(p.lo, p.hi, s)}",
+                    "latex": f"f_{{S}}({to_latex(s)}) = {to_latex(p.expr)}",
+                    "condition": _interval_latex(p.lo, p.hi, s),
+                }
+            )
+    return rows
 
 
 # ---------------------------------------------------------------- order statistics
