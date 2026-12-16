@@ -619,6 +619,10 @@ An exact finite-regulator calculation, a formal expansion through a fixed order 
 distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
 stochastic convention when extending these operations. The supported workflows and API examples
 are in [the field and stochastic research guide](docs/field-and-stochastic-research.md).
+`feynman_diagrams` (`qft/diagrams.py`, group `quantum_fields`, [docs/feynman-diagrams.md](docs/feynman-diagrams.md)) reads the
+user's own interaction terms (normalisation never assumed; external operators, order, selection and amputation have no
+default) and lists diagrams only if a second route agrees: automorphism-group symmetry factors, closed-form Wick totals and
+the fermion sign from loops and open-line matching. It evaluates no propagator or loop integral. Wrong twins: `test_feynman_diagrams.py`.
 
 ## Mathematical correctness (non-negotiable)
 

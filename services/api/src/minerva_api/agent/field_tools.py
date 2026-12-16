@@ -14,6 +14,7 @@ from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.models import Status
 from minerva_engine.notation.names import clean_name
 from minerva_engine.notation.time_symbol import time_clash, time_clash_message
+from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
@@ -63,6 +64,10 @@ def run_gaussian_functional(args: GaussianFunctionalInput, ctx: ToolContext) -> 
     return _output(
         "gaussian_functional", "Gaussian functional", ctx.engine.gaussian_functional(args)
     )
+
+
+def run_feynman_diagrams(args: FeynmanDiagramsInput, ctx: ToolContext) -> ToolOutput:
+    return _output("feynman_diagrams", "Feynman diagrams", ctx.engine.feynman_diagrams(args))
 
 
 def run_free_field_kernel(args: FreeFieldKernelInput, ctx: ToolContext) -> ToolOutput:
@@ -448,6 +453,16 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "and bar-psi indices. Bosonic perturbation takes monomial indices and order 1 or 2. State the finite-regulator scope.",
         GaussianFunctionalInput,
         run_gaussian_functional,
+    ),
+    Tool(
+        "feynman_diagrams",
+        "Guide perturbation theory of a real-scalar or Yukawa Lagrangian: Feynman rules (vertices), diagrams "
+        "with symmetry factors, loops and propagator counts, or Wick-contraction counts. Pass the user's own "
+        "interaction terms in LaTeX with their normalisation, the declared fields and couplings; for diagrams "
+        "and count also the external operators, the order in each coupling, select (connected, normalized, "
+        "all, one_particle_irreducible) and amputated: none has a default, ask. No loop integral is evaluated.",
+        FeynmanDiagramsInput,
+        run_feynman_diagrams,
     ),
     Tool(
         "free_field_kernel",
