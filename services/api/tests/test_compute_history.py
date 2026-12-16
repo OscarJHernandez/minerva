@@ -263,7 +263,9 @@ def test_resource_limit_surfaces_as_status() -> None:
     with TestClient(app) as c:
         register(c)
         body = c.post(
-            "/v1/compute/simplify", json={"input": "(x+1)**9000*(y+1)**9000 - 1", "format": "text"}
+            "/v1/compute/simplify",
+            # four factors: a fast runner finished the two-factor version inside 2 s ("unchanged")
+            json={"input": "(x+1)**9000*(y+1)**9000*(z+1)**9000*(w+1)**9000 - 1", "format": "text"},
         ).json()
         assert body["status"] == "resource_limit"
         # the server is still healthy afterwards
