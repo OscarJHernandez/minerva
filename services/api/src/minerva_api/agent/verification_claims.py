@@ -23,6 +23,7 @@ _CLAIM = re.compile(
         | confirmed\s+(?:numerically|symbolically|independently)
         | (?:numerically|symbolically|independently)\s+(?:confirmed|verified|checked)
         | checked\s+(?:numerically|symbolically|independently)
+        | (?:symbolic|numeric(?:al)?)\s+confirmation
     )\b""",
     re.IGNORECASE | re.VERBOSE,
 )
@@ -64,6 +65,51 @@ def unbacked_claims(
     if has_verified_result(trace, prior_evidence):
         return 0
     return sum(count_claims(t) for t in texts)
+
+
+_RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|propto)\b")
+_NOT_ESTABLISHED = ("unchecked", "contradicted")
+
+
+def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
+    """A text block's sentences as (words, formula segments): formulas are atoms, a sentence ends only in text."""
+    words: list[str] = []
+    formulas: list[Any] = []
+    for segment in segments:
+        if getattr(segment, "type", None) == "text":
+            pieces = _SENTENCE.split(segment.value)
+            words.append(pieces[0])
+            for piece in pieces[1:]:
+                yield "".join(words), formulas
+                words, formulas = [piece], []
+        else:
+            formulas.append(segment)
+    yield "".join(words), formulas
+
+
+def unchecked_formula_claims(
+    blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
+) -> int:
+    """Sentences that claim a check was made and show a relation the claim check left unchecked (or contradicted),
+    although verified results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the
+    tool verified f, the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is
+    marked unchecked; the sentence around it still lends it the tool's authority. Counted only, never rewritten."""
+    if not has_verified_result(trace, prior_evidence):
+        return 0
+    count = 0
+    for block in blocks:
+        if getattr(block, "kind", None) != "text":
+            continue
+        for words, formulas in _sentences(block.segments):
+            match = _CLAIM.search(words)
+            if not match or _NEGATION.search(words[: match.start()]):
+                continue
+            if any(
+                getattr(f, "status", None) in _NOT_ESTABLISHED and _RELATION.search(f.value)
+                for f in formulas
+            ):
+                count += 1
+    return count
 
 
 # What a reply says when it calls a claimed value true (QA after PR 310: "The claim holds." after `integrate` said the

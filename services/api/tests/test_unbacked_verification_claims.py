@@ -169,3 +169,84 @@ def test_an_honest_reply_after_a_failed_comparison_is_not_counted(ctx: ToolConte
     )
     msg = final(play(llm, ctx, limits=LIMITS))
     assert msg["debug"]["unbacked_verification_claims"] == 0
+
+
+# -- a verification sentence around a formula the claim check left unchecked (QA 2026-12-16) ----------------
+
+SENTENCE_TEXT = (
+    "**Result.** The integral (checked numerically against quadrature at 8/8 sample points) simplifies, "
+    "with symbolic confirmation, to "
+)
+NEGATIVE_F = (
+    r"f_Z(z) = \frac{\lambda\mu}{\lambda-\mu}\left(e^{-\lambda z}-e^{-\mu z}\right),\qquad z\ge 0,"
+)
+
+
+def _block(formula_status: str, formula: str = NEGATIVE_F) -> Any:
+    from minerva_api.agent.events import Block, Segment
+
+    return Block(
+        kind="text",
+        segments=[
+            Segment(type="text", value=SENTENCE_TEXT),
+            Segment(type="display_math", value=formula, status=formula_status),  # type: ignore[arg-type]
+        ],
+    )
+
+
+EVIDENCE = [{"latex": "f", "source": "tool"}]
+
+
+def test_symbolic_confirmation_is_a_claim() -> None:
+    assert count_claims("The integral simplifies, with symbolic confirmation, to the form.") == 1
+
+
+def test_a_verification_sentence_around_an_unchecked_formula_is_counted() -> None:
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    assert unchecked_formula_claims([_block("unchecked")], [], EVIDENCE) == 1
+    assert unchecked_formula_claims([_block("contradicted")], [], EVIDENCE) == 1
+
+
+def test_the_same_sentence_around_the_tools_own_formula_is_not_counted() -> None:
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    assert unchecked_formula_claims([_block("from_tool")], [], EVIDENCE) == 0
+    assert unchecked_formula_claims([_block("checked")], [], EVIDENCE) == 0
+
+
+def test_a_negated_sentence_a_lone_symbol_and_no_verified_result_are_not_counted_here() -> None:
+    from minerva_api.agent.events import Block, Segment
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    negated = Block(
+        kind="text",
+        segments=[
+            Segment(type="text", value="This was not verified symbolically: "),
+            Segment(type="math", value="x = 1", status="unchecked"),
+        ],
+    )
+    lone = Block(
+        kind="text",
+        segments=[
+            Segment(type="text", value="It was verified for "),
+            Segment(type="math", value=r"\lambda", status="unchecked"),
+        ],
+    )
+    assert unchecked_formula_claims([negated, lone], [], EVIDENCE) == 0
+    # without any verified result `unbacked_claims` already counts the sentence: no double count
+    assert unchecked_formula_claims([_block("unchecked")], [], []) == 0
+
+
+def test_a_formula_in_the_next_sentence_is_not_attributed_to_the_claim() -> None:
+    from minerva_api.agent.events import Block, Segment
+    from minerva_api.agent.verification_claims import unchecked_formula_claims
+
+    block = Block(
+        kind="text",
+        segments=[
+            Segment(type="text", value="The tool verified the integral. Next, I guess that "),
+            Segment(type="math", value="y = 2 x", status="unchecked"),
+        ],
+    )
+    assert unchecked_formula_claims([block], [], EVIDENCE) == 0

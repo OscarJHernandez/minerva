@@ -27,7 +27,9 @@ _KEYWORD = re.compile(
     r"\b(?:matri(?:x|ces)|operators?|noncommut\w*|non-commut\w*|(?:do|does|don't|not)\s+commute)\b",
     re.IGNORECASE,
 )
-_VECTOR_KEYWORD = re.compile(r"\b(?:vectors?|vector[- ]fields?)\b", re.IGNORECASE)
+_VECTOR_KEYWORD = re.compile(
+    r"\b(?:vectors?|vector[- ]fields?|four[- ]?momentum|four[- ]?momenta)\b", re.IGNORECASE
+)
 _SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\n+")
 _MATH = re.compile(r"\$\$(.+?)\$\$|\$(.+?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]", re.DOTALL)
 # A size such as 3x3 or n \times n must not make `n` or `N` a matrix name.

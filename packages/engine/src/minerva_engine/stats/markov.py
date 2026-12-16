@@ -470,6 +470,25 @@ def _entry_tex(value: Any, digits: int) -> str:
     return str(to_latex(e))
 
 
+def matrix_as_read_tex(data: MarkovInput) -> str:
+    """The user's matrix as typed, without computing anything: a number or fraction as LaTeX, any other entry (a
+    parameter expression) as its own text. For showing what a result was computed from."""
+    rows = []
+    for row in data.matrix:
+        cells = []
+        for raw in row:
+            text = str(raw).strip()
+            value = _plain(text)
+            if value is not None:
+                cells.append(_entry_tex(value, 24))
+            else:
+                safe = text.replace("\\", "").replace("{", "").replace("}", "").replace("$", "")
+                safe = safe.replace("_", r"\_").replace("^", r"\^{}").replace("%", r"\%")
+                cells.append(r"\text{" + safe + "}")
+        rows.append(" & ".join(cells))
+    return r"\begin{pmatrix}" + r" \\ ".join(rows) + r"\end{pmatrix}"
+
+
 def _denominator_conditions(chain: _Chain, values: list[Any]) -> list[str]:
     if not chain.symbolic:
         return []
@@ -1228,4 +1247,4 @@ def op_markov_chain(payload: dict[str, Any]) -> dict[str, Any]:
     return markov_chain(request, limits).model_dump(mode="json")
 
 
-__all__ = ["MarkovInput", "markov_chain", "op_markov_chain"]
+__all__ = ["MarkovInput", "markov_chain", "matrix_as_read_tex", "op_markov_chain"]

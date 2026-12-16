@@ -151,7 +151,11 @@ from .vector_summary import (
     electric_divergence_summary,
     referenced_electric_field,
 )
-from .verification_claims import unbacked_claims, uncompared_claims
+from .verification_claims import (
+    unbacked_claims,
+    unchecked_formula_claims,
+    uncompared_claims,
+)
 
 
 @dataclass
@@ -2503,6 +2507,7 @@ async def _run_turn(
     debug.unbacked_verification_claims = unbacked_claims(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
+    debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)
@@ -2684,6 +2689,30 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
                 and isinstance(decl.get("name"), str)
             ):
                 names.add(decl["name"])
+    return names
+
+
+def momentum_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
+    """Names a `dirac_algebra` call listed in `momenta` (a refused or failed call counts), in both spellings
+    the prose uses (`p1` and `p_1`). They are four-vectors: for the CLAIM CHECKER only (a claim about them is
+    left unverified, never sampled as scalars). Not part of `vector_names`: that one feeds tool refusals."""
+    names: set[str] = set()
+    for step in trace:
+        name = step.name if isinstance(step, TraceStep) else step.get("name")
+        arguments = step.arguments if isinstance(step, TraceStep) else step.get("arguments", {})
+        if name != "dirac_algebra" or not isinstance(arguments, dict):
+            continue
+        momenta = arguments.get("momenta")
+        for item in momenta if isinstance(momenta, list) else []:
+            if not isinstance(item, str):
+                continue
+            plain = item.strip().replace("{", "").replace("}", "")
+            if not re.fullmatch(r"[A-Za-z]+(?:_?\d+)?", plain):
+                continue
+            names.add(plain)
+            match = re.fullmatch(r"([A-Za-z]+)_?(\d+)", plain)
+            if match:
+                names |= {f"{match[1]}{match[2]}", f"{match[1]}_{match[2]}"}
     return names
 
 
@@ -2979,7 +3008,7 @@ async def check_model_claims(
         assumptions,
         list(prior_relations),
         sorted(matrices),
-        sorted(said_vectors | set(prior_vectors) | vector_names(trace)),
+        sorted(said_vectors | set(prior_vectors) | vector_names(trace) | momentum_names(trace)),
         claim_evidence(trace, prior_evidence),
         series_evidence(trace, prior_evidence),
         operation_evidence(trace, prior_evidence),

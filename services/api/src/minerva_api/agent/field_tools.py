@@ -5,12 +5,13 @@ from __future__ import annotations
 import uuid
 
 from minerva_engine.field_quantization import FieldQuantizationInput
-from minerva_engine.field_report import FieldToolReport
+from minerva_engine.field_report import FieldToolReport, FieldToolRow
 from minerva_engine.formula_check import FormulaCheckInput
 from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
+from minerva_engine.models import Status
 from minerva_engine.notation.names import clean_name
 from minerva_engine.notation.time_symbol import time_clash, time_clash_message
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
@@ -18,7 +19,7 @@ from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
 from minerva_engine.spacetime import SpacetimeInput
-from minerva_engine.stats.markov import MarkovInput
+from minerva_engine.stats.markov import MarkovInput, matrix_as_read_tex
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.unit_conversion import ConvertUnitsInput
 
@@ -77,7 +78,23 @@ def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutp
 
 
 def run_markov_chain(args: MarkovInput, ctx: ToolContext) -> ToolOutput:
-    return _output("markov_chain", "Markov chain", ctx.engine.markov_chain(args))
+    report = ctx.engine.markov_chain(args)
+    if report.status == Status.OK:
+        # The matrix as READ comes first, on the card and in the model's text, so a row the model mistyped (a jump the
+        # problem does not have) is visible next to every answer computed from it. Engine rows are unchanged.
+        kind = "Generator Q" if args.time == "continuous" else "Transition matrix P"
+        report = report.model_copy(
+            update={
+                "rows": [
+                    FieldToolRow(
+                        label=f"{kind} as read (rows and columns in the order {', '.join(args.states)})",
+                        latex=matrix_as_read_tex(args),
+                    ),
+                    *report.rows,
+                ]
+            }
+        )
+    return _output("markov_chain", "Markov chain", report)
 
 
 # Actions whose every check is an exact (symbolic or rational) zero test, not a numerical comparison.
