@@ -1050,6 +1050,28 @@ export interface GroupOrderSection {
   primes: GroupSylowPrime[];
 }
 
+export interface GroupCharacterSection {
+  classes: {
+    representative: string;
+    cycles: string;
+    size: number;
+    order: number;
+    centraliser_order: number;
+  }[];
+  characters: { name: string; degree: number; values: string[]; indicator: number; kind: string }[];
+  linear_characters: number;
+  square_roots_of_identity: number;
+  decomposition: {
+    source: string;
+    dimension: number;
+    values: number[];
+    is_character: boolean;
+    rows: { character: string; degree: number; multiplicity: string }[];
+    orbits: number | null;
+  } | null;
+  note: string;
+}
+
 export interface GroupsReport {
   status: Status;
   action: string;
@@ -1063,6 +1085,7 @@ export interface GroupsReport {
   hom: GroupHomSection | null;
   action_section: GroupActionSection | null;
   sylow: { order: number; primes: GroupSylowPrime[] } | null;
+  characters?: GroupCharacterSection | null;
   order_section: GroupOrderSection | null;
   checks: { name: string; passed: boolean; detail: string }[];
   notes: string[];

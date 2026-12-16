@@ -30,6 +30,8 @@ ACTIONS = (
     "action",
     "sylow",
     "order",
+    "character_table",
+    "decompose",
 )
 
 _STATUS = {
@@ -100,6 +102,8 @@ def _run(action: str, p: dict[str, object], base: GroupsReport) -> GroupsReport:
         base.message = _action_message(asec)
         return base
     g = parse_group(_need(_s(p, "group"), "a group"))
+    if action in ("character_table", "decompose"):
+        return _characters(g, action, p, base)
     base.group = group_info(g, identified=g.kind == "perm" and g.name.startswith("<"))
     if action == "describe":
         d, checks = describe_group(g)
@@ -154,6 +158,45 @@ def _run(action: str, p: dict[str, object], base: GroupsReport) -> GroupsReport:
             + g.name
             + ": "
             + "; ".join(f"n_{pr.p} = {pr.count}" for pr in ysec.primes)
+        )
+    return base
+
+
+def _characters(g: FinGroup, action: str, p: dict[str, object], base: GroupsReport) -> GroupsReport:
+    from . import characters
+
+    base.group = group_info(g)
+    vals = p.get("character_values")
+    values = [str(v) for v in vals] if isinstance(vals, list) and vals else None
+    perms = None
+    if action == "decompose" and values is None:
+        kind = (_s(p, "representation") or "natural").lower()
+        if kind == "regular":
+            perms = (
+                [tuple(g.tab.mul[x][y] for y in range(g.order)) for x in range(g.order)],
+                f"the regular representation of {g.name}",
+            )
+        elif kind in ("natural", "conjugation", "cosets"):
+            _, pp, _, desc = actions._action_perms(g, kind, _s(p, "subgroup"), None)
+            perms = (pp, f"the permutation representation: {desc}")
+        else:
+            raise GroupError(
+                "parse_error",
+                "representation is natural, regular, conjugation or cosets (or give character_values)",
+            )
+    sec, checks = characters.character_section(g, action, None, perms, values)
+    base.characters = sec
+    base.checks = [check_table(g), *checks]
+    n = len(sec.characters)
+    if action == "character_table":
+        degs = ", ".join(str(c.degree) for c in sec.characters)
+        base.message = f"Character table of {g.name}: {n} irreducible characters, degrees {degs}"
+    else:
+        d = sec.decomposition
+        base.message = (
+            f"{d.source if d else ''} decomposes into irreducibles"
+            if d is None or d.is_character
+            else "The given class function is not the character of any representation (a multiplicity is not a non-negative integer)"
         )
     return base
 

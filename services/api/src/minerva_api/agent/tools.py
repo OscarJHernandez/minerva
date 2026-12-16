@@ -6476,8 +6476,9 @@ TOOLS["group_theory"] = Tool(
     "classes, centre, subgroups, normal subgroups, quotients, composition series), subgroup (cosets, normality "
     "with a witness, quotient), cayley_table, cayley_graph, homomorphism (isomorphic or not, or the user's map "
     "checked with kernel, image and the first isomorphism theorem), action (orbits, stabilisers, Burnside "
-    "counts for necklaces and the cube), sylow, and order (the groups of a given order n <= 60, derived or "
-    "looked up and labelled so). Never compose permutations, count subgroups, decide normality or identify a "
+    "counts for necklaces and the cube), sylow, order (the groups of a given order n <= 60, derived or "
+    "looked up and labelled so), character_table (exact irreducible characters, Frobenius-Schur indicators) and "
+    "decompose (a permutation representation or the user's character into irreducibles). Never compose permutations, count subgroups, decide normality or identify a "
     "quotient without it. It is checked by exhaustive computation, never a proof for all groups.",
     GroupArgs,
     run_group_theory,
