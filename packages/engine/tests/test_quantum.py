@@ -227,7 +227,13 @@ def test_ladder_symbolic_fock_labels():
     assert r.status == Status.OK and r.rows[-1].latex == r"\sqrt{n + 1}"
     assert all(c.passed for c in r.checks)
     # zero off the one allowed label (wrong twins: a nonzero value there)
-    for expression, m in (("a", "n"), ("a", "n-2"), ("a", "n+1"), ("a^\\dagger", "n"), ("a^\\dagger", "n+2")):
+    for expression, m in (
+        ("a", "n"),
+        ("a", "n-2"),
+        ("a", "n+1"),
+        ("a^\\dagger", "n"),
+        ("a^\\dagger", "n+2"),
+    ):
         r = _element(expression, m)
         assert r.status == Status.OK and r.rows[-1].latex == "0", (expression, m)
         assert all(c.passed for c in r.checks)
@@ -248,11 +254,15 @@ def test_ladder_wrong_symbolic_label_value_is_rejected():
     n = ladder.N
     wrong = {-1: sp.sqrt(n + 1)}  # sqrt(n+1) where sqrt(n) belongs
     m_value = n - 1
-    assert not ladder.verify_hermite(a, n, m_value, wrong, sp.Integer(1), sp.Integer(1), values).passed
+    assert not ladder.verify_hermite(
+        a, n, m_value, wrong, sp.Integer(1), sp.Integer(1), values
+    ).passed
     right = ladder.apply_ladder(a, n)
     assert ladder.verify_hermite(a, n, m_value, right, sp.Integer(1), sp.Integer(1), values).passed
     # <n|a|n> = 0 claimed as sqrt(n)
-    assert not ladder.verify_hermite(a, n, n, {0: sp.sqrt(n)}, sp.Integer(1), sp.Integer(1), values).passed
+    assert not ladder.verify_hermite(
+        a, n, n, {0: sp.sqrt(n)}, sp.Integer(1), sp.Integer(1), values
+    ).passed
 
 
 def test_x_squared_matrix_element_with_mass_and_frequency():

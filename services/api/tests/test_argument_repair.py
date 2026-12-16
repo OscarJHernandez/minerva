@@ -479,5 +479,5 @@ def test_numbers_in_a_map_of_text_become_text() -> None:
     assert repaired["values"] == {"L": "1", "hbar": "1.5", "m": "2"}
     assert any(n.source.startswith("values:") for n in notes)
     # a boolean is not a number, and a value that is already text is left alone
-    again, notes = repair_arguments(WKB, {"action": "quantization", "values": {"L": "1"}})
+    _, notes = repair_arguments(WKB, {"action": "quantization", "values": {"L": "1"}})
     assert notes == ()

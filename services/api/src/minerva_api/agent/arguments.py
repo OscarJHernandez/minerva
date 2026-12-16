@@ -495,7 +495,7 @@ def _stringify(annotation: Any, value: Any) -> tuple[Any, bool]:
             return _plain_number(value), True
         return value, False
     if get_origin(annotation) is dict and isinstance(value, dict):
-        key_type, inner = get_args(annotation)
+        _, inner = get_args(annotation)
         pairs = {key: _stringify(inner, item) for key, item in value.items()}
         if any(changed for _, changed in pairs.values()):
             return {key: item for key, (item, _) in pairs.items()}, True

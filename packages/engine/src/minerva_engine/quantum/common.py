@@ -79,9 +79,7 @@ def refuse(
     the refusal is about, when the message has other words in backticks)."""
     full = f"{message} (reason: {reason})"
     diagnostic = (
-        refusal_diagnostic(
-            reason, message, field=field, parse_error=parse_error, symbols=symbols
-        )
+        refusal_diagnostic(reason, message, field=field, parse_error=parse_error, symbols=symbols)
         if status is Status.PARSE_ERROR or reason in _TYPED_REASONS
         else None
     )

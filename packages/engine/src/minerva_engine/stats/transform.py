@@ -174,13 +174,13 @@ def _parameters(declared: dict[str, list[str]] | None) -> list[sp.Symbol]:
         if [f.strip().lower() for f in facts] != ["positive"]:
             raise _Refusal(
                 "parse_error",
-                f"The parameter `{name}` needs the assumption [\"positive\"] (the only one supported; "
+                f'The parameter `{name}` needs the assumption ["positive"] (the only one supported; '
                 "it is never assumed).",
                 InputDiagnostic(
                     code=InputCode.INPUT_NOT_ACCEPTED,
                     field="assumptions",
                     symbols=[name],
-                    suggestions=['{"%s": ["positive"]}' % name],
+                    suggestions=[f'{{"{name}": ["positive"]}}'],
                     recoverable=True,
                 ),
             )
@@ -787,12 +787,12 @@ def _verify_at(
     _check_input_density(fx_num, _f(sx[0]), _f(sx[1]))
     _check_input_density(fy_num, _f(sy[0]), _f(sy[1]))
     at = [Piece(p.lo, p.hi, p.expr.subs(values)) for p in pieces]
-    return verify_sum(
-        fx_num, (_f(sx[0]), _f(sx[1])), fy_num, (_f(sy[0]), _f(sy[1])), at, s, sign
-    )
+    return verify_sum(fx_num, (_f(sx[0]), _f(sx[1])), fy_num, (_f(sy[0]), _f(sy[1])), at, s, sign)
 
 
-def _restrictions(pieces: Sequence[Piece], s: sp.Symbol, params: Sequence[sp.Symbol]) -> list[sp.Expr]:
+def _restrictions(
+    pieces: Sequence[Piece], s: sp.Symbol, params: Sequence[sp.Symbol]
+) -> list[sp.Expr]:
     """Factors of the parameters alone that the pieces divide by (zero there: the formula is not defined)."""
     found: list[sp.Expr] = []
     for p in pieces:
@@ -821,7 +821,9 @@ def _sum(inp: TransformInput, limits: Limits) -> dict[str, Any]:
     x, fx, sx, yv, fy, sy = _marginal(inp, limits, params)
     if s in (x, yv):
         raise _Refusal("parse_error", "The output needs its own name.")
-    conditions = ["Given that X and Y are independent (stated by the user; Minerva did not check it)."]
+    conditions = [
+        "Given that X and Y are independent (stated by the user; Minerva did not check it)."
+    ]
     extra_rows: list[dict[str, Any]] = []
     if not params:
         fx_num, fy_num = _numeric(fx, [x]), _numeric(fy, [yv])
@@ -860,7 +862,19 @@ def _sum(inp: TransformInput, limits: Limits) -> dict[str, Any]:
                     f"The formula holds where {shown}; the sampled values satisfy it."
                 )
                 extra_rows += _special_cases(
-                    inp, s, x, fx, sx, yv, fy, sy, params, restrictions, sign, symbol_name, conditions
+                    inp,
+                    s,
+                    x,
+                    fx,
+                    sx,
+                    yv,
+                    fy,
+                    sy,
+                    params,
+                    restrictions,
+                    sign,
+                    symbol_name,
+                    conditions,
                 )
     if isinstance(verdict, str):
         return _result(
@@ -916,9 +930,7 @@ def _special_cases(
         sub = {target: roots[0]}
         label = f"{to_latex(factor)} = 0"
         try:
-            pieces, _, _ = _sum_candidate(
-                inp, s, x, fx.subs(sub), sx, yv, fy.subs(sub), sy
-            )
+            pieces, _, _ = _sum_candidate(inp, s, x, fx.subs(sub), sx, yv, fy.subs(sub), sy)
             rest = [p for p in params if p != target]
             verified: list[str] | str = "no sampled values"
             ok = bool(pieces)
@@ -938,7 +950,14 @@ def _special_cases(
                 if isinstance(verified, str):
                     ok = False
                     break
-        except (_Refusal, sp.SympifyError, ArithmeticError, ValueError, TypeError, NotImplementedError):
+        except (
+            _Refusal,
+            sp.SympifyError,
+            ArithmeticError,
+            ValueError,
+            TypeError,
+            NotImplementedError,
+        ):
             ok = False
         if not ok:
             conditions.append(f"The case {label} is not covered (its density was not verified).")

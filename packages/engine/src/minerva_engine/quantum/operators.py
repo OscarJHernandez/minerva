@@ -275,19 +275,16 @@ def _ladder(args: QuantumOperatorsInput) -> Outcome:
         if m_offset is not None:
             # a label n + k of the ket's own symbol: only the term that moves n to n + k contributes
             m_value = n_value + m_offset
-            if m_value.is_Integer:
-                if m_value < 0:
-                    raise refuse(
-                        "state_label",
-                        "the bra label n + k must not be negative",
-                        Status.PARSE_ERROR,
-                        field="m",
-                    )
+            if m_value.is_Integer and m_value < 0:
+                raise refuse(
+                    "state_label",
+                    "the bra label n + k must not be negative",
+                    Status.PARSE_ERROR,
+                    field="m",
+                )
             shown = to_latex(m_value)
             value = ket.get(m_offset, sp.S.Zero)
-            out.rows.append(
-                _row(f"<{shown}| f |{to_latex(n_value)}>", to_latex(value))
-            )
+            out.rows.append(_row(f"<{shown}| f |{to_latex(n_value)}>", to_latex(value)))
         else:
             m_value = ladder.read_bra_label(m_text)
             if n_value.is_Integer and m_value.is_Integer:

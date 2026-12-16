@@ -5597,7 +5597,8 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
     if (
-        output.status in ("unsupported", "unchanged", "parse_error")
+        output.status
+        in ("unsupported", "unchanged", "parse_error", "not_verified", "conditions_not_satisfied")
         and _BARE_E_POWER.search(text)
         and "e" not in (arguments.get("assumptions") or {})
     ):

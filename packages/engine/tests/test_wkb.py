@@ -463,10 +463,19 @@ def test_box_with_a_symbolic_wall_gives_the_hand_derived_levels():
 
 def test_symbolic_wall_wrong_twin_is_rejected_by_the_numeric_route():
     # the same closed form with n instead of n + 1 (Maslov index 1/2 written for two hard walls) must fail the check
-    problem = W.read_problem(WkbInput(**{
-        "action": "quantization", "potential": "0", "domain": ["0", "L"], "hard_walls": 2,
-        "mass": "m", "hbar": "hbar", "symbols": ["L", "m"],
-    }))
+    problem = W.read_problem(
+        WkbInput(
+            **{
+                "action": "quantization",
+                "potential": "0",
+                "domain": ["0", "L"],
+                "hard_walls": 2,
+                "mass": "m",
+                "hbar": "hbar",
+                "symbols": ["L", "m"],
+            }
+        )
+    )
     n = sp.Symbol("n", nonnegative=True, integer=True)
     subs = W.sample_sets(problem, 1)[0]
     ctx = W.build_ctx(problem, subs, False)
@@ -476,8 +485,12 @@ def test_symbolic_wall_wrong_twin_is_rejected_by_the_numeric_route():
     ns = [1, 2, 3]
     good = [float(right.xreplace({**subs, n: k})) for k in ns]
     bad = [float(wrong.xreplace({**subs, n: k})) for k in ns]
-    assert all(c.passed for c in W.verify_levels(ctx, W.MU[2], ns, good, tol=1e-12, walls=(True, True))[0])
-    assert not all(c.passed for c in W.verify_levels(ctx, W.MU[2], ns, bad, tol=1e-12, walls=(True, True))[0])
+    assert all(
+        c.passed for c in W.verify_levels(ctx, W.MU[2], ns, good, tol=1e-12, walls=(True, True))[0]
+    )
+    assert not all(
+        c.passed for c in W.verify_levels(ctx, W.MU[2], ns, bad, tol=1e-12, walls=(True, True))[0]
+    )
 
 
 def test_undeclared_names_are_reported_together_with_their_field():
