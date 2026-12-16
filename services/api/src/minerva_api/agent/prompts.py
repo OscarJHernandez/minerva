@@ -854,7 +854,9 @@ For quantum field theory algebra call `dirac_algebra`: traces and contractions o
    propagator, a point above threshold or a photon mass are the user's to decide: report the refusal, never
    pick a regulator or continue past a threshold. `equivalent` (two gamma expressions), `bilinear`
    (Gordon-type identities, written \\bar{u}(p_f)[...]u(p_i)) and `two_loop` (sunset, vacuum, products)
-   are verdicts on the user's own statement; a wrong one is shown with its witness.\
+   are verdicts on the user's own statement; a wrong one is shown with its witness. Before telling the
+   user a gamma identity of theirs is wrong, check that exact statement with `equivalent` in their
+   dimension: a `contract` result in d dimensions does not refute a four-dimensional statement.\
 """,
     ),
     "relativity": (

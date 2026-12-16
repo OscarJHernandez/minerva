@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport, FieldToolRow
@@ -229,7 +230,36 @@ def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
     if output.status == "ok":
         # Every result is confirmed by explicit matrices, spinors, amplitudes or quadrature; none is a symbolic proof.
         output.card.data["verification"] = {"symbolic_zero": False}
+        output.known_latex = _dirac_known_latex(args, output.card.data)
     return output
+
+
+def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[str]:
+    """The formulas a passed `two_loop`, `bilinear` or `equivalent` result established, so that the reply can
+    restate them as checked (QA 2026-12-16: verified two-loop forms and Gordon identities were marked unchecked).
+    Only when every check passed; an input as read, a witness or a failed identity is never listed."""
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not all(
+        isinstance(c, dict) and c.get("passed") is True for c in checks
+    ):
+        return []
+    message = str(data.get("message", ""))
+    rows = [r for r in data.get("rows", []) if isinstance(r, dict)]
+    if args.action == "two_loop":
+        out: list[str] = []
+        for row in rows:
+            label, latex = str(row.get("label", "")), str(row.get("latex", ""))
+            if label.startswith(("Exact in d", "Expansion")):
+                out.append(latex)
+                if latex.startswith("I = "):
+                    out.append(latex[4:])
+        return out
+    verdict = message.startswith("holds") or (
+        message.startswith("equal") and args.action == "equivalent"
+    )
+    if args.action in ("bilinear", "equivalent") and args.expression and args.other and verdict:
+        return [f"{args.expression} = {args.other}"]
+    return []
 
 
 FIELD_TOOLS: tuple[Tool, ...] = (

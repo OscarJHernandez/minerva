@@ -209,3 +209,24 @@ def test_equivalent_bilinear_and_two_loop_through_the_tool(ctx: ToolContext) -> 
         ctx,
     )
     assert tl.status == "ok"
+    # QA 2026-12-16: a passed result is the reply's evidence; a failed identity or an inequality is not
+    assert any(k.startswith("I = ") for k in tl.known_latex)
+    assert eq.known_latex == [
+        r"\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\gamma_\mu = -2\gamma^\sigma\gamma^\rho\gamma^\nu"
+    ]
+    assert bad.known_latex == []
+    good = execute(
+        "dirac_algebra",
+        {
+            "action": "bilinear",
+            **CONV,
+            "momenta": ["p_f", "p_i"],
+            "scalars": ["m"],
+            "electron_mass": "m",
+            "definitions": ["q = p_f - p_i", "P = p_f + p_i"],
+            "expression": r"\bar{u}(p_f)\gamma^\mu u(p_i)",
+            "other": r"\bar{u}(p_f)\left[\frac{P^\mu}{2m} + i\sigma^{\mu\nu}\frac{q_\nu}{2m}\right]u(p_i)",
+        },
+        ctx,
+    )
+    assert good.status == "ok" and len(good.known_latex) == 1 and "=" in good.known_latex[0]

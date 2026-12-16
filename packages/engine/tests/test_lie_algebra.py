@@ -68,6 +68,18 @@ def test_su2_spin_product_has_two_spin_one_half() -> None:
     assert r.status == Status.OK and all(getattr(c, "passed", False) for c in r.checks)
 
 
+def test_su2_spins_mixed_with_bare_numbers_are_refused() -> None:
+    """QA 2026-12-16: ['1', '1', '1/2'] meant spins 1, 1, 1/2 but read as two singlets (answer: 2)."""
+    r = run("su(2)", "tensor_product", ["1", "1", "1/2"])
+    assert r.status == Status.PARSE_ERROR and "j=1" in r.message and "2j+1" in r.message
+    # one reading throughout is accepted: all spins, or all dimensions
+    assert run("su(2)", "tensor_product", ["j=1", "j=1", "1/2"]).status == Status.OK
+    assert run("su(2)", "tensor_product", ["3", "3", "2"]).status == Status.OK
+    assert run("su(2)", "tensor_product", ["1/2", "3/2"]).status == Status.OK
+    # su(3) never reads a fraction as a spin, so nothing changes there
+    assert run("su(3)", "tensor_product", ["3", "3"]).status == Status.OK
+
+
 @pytest.mark.parametrize(
     ("alg", "label", "dim"),
     [

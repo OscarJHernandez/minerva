@@ -195,7 +195,9 @@ class GrandCanonical(Canonical):
             "Xi": sp.exp(ln_xi),
             "lnXi": ln_xi,
             "Omega": -ln_xi / b,
-            "N": n,
+            # shown as the sum of the per-state occupations (the same function as d ln Xi/d(beta mu));
+            # the combined fraction that tidy() makes of it was hard to read and was miscopied
+            "N": sp.Add(*[g * o for g, o in zip(problem.degeneracies, occupations, strict=True)]),
             "U": u,
             "S": tidy(kB * (ln_xi + b * (u - mu * n))),
             "Var_N": tidy(sp.diff(ln_xi, mu, 2) / b**2),

@@ -407,7 +407,8 @@ def loop_integral(args: Any) -> Outcome:
             _row(
                 "Normalised A_0 (d = 4 - 2 epsilon)",
                 r"A_0(m) = \frac{16\pi^2}{i}\mu^{4-d}\int\frac{d^d l}{(2\pi)^d}\frac{1}{l^2-m^2} = m^2\left(\frac{1}{\epsilon} - \gamma_E + \ln 4\pi + 1 - \ln\frac{m^2}{\mu^2}\right) + O(\epsilon)",
-                "physical signature, the overall factor is the user's normalisation convention",
+                "physical signature; A_0 has the factor 16 pi^2/i taken out, so the integral itself is "
+                "i A_0/(16 pi^2): keep the 1/(16 pi^2) when it enters an amplitude, self-energy or counterterm",
             )
         )
         full = (16 * sp.pi**2 / sp.I) * MU ** (4 - D) * master_closed(0, 1, m**2, 1)
@@ -449,7 +450,8 @@ def loop_integral(args: Any) -> Outcome:
             _row(
                 "Bubble, Feynman-parameter form",
                 rf"B_0 = \frac{{16\pi^2}}{{i}}\mu^{{4-d}}\int\frac{{d^dl}}{{(2\pi)^d}}\frac{{1}}{{(l^2-m_0^2)((l+p)^2-m_1^2)}} = \frac{{1}}{{\epsilon}} - \gamma_E + \ln 4\pi - \int_0^1 dx\,\ln\frac{{{to_latex(delta_x)}}}{{\mu^2}} + O(\epsilon)",
-                "p^2 here is the physical p^2 = sigma * (the p^2 you gave); denominators (l^2-m_0^2) and ((l+p)^2-m_1^2)",
+                "p^2 here is the physical p^2 = sigma * (the p^2 you gave); denominators (l^2-m_0^2) and ((l+p)^2-m_1^2); "
+                "the integral itself is i B_0/(16 pi^2): keep the 1/(16 pi^2) in an amplitude",
             )
         )
         out.rows.append(

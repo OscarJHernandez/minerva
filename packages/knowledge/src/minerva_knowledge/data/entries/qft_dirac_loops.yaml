@@ -52,6 +52,17 @@
   reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007)", locator: "P&S §3.3; Srednicki ch. 46"}
   keywords: [spin sum, completeness, dirac spinor, u, v]
   notes: "u and v are the Dirac spinors for particle and antiparticle with momentum p and mass m, and the sum runs over spin s. p̸ = γ^μ p_μ."
+- id: qft.gordon_identity
+  title: Gordon identities (vector and axial)
+  kind: equation
+  chapter: physics.qft
+  section: spin_sums
+  verification: stated
+  statement_latex: '\bar{u}(p'')\gamma^\mu u(p) = \bar{u}(p'')\left[\frac{P^\mu}{2m} + \frac{\mathrm{i}\sigma^{\mu\nu}q_\nu}{2m}\right]u(p),\qquad \bar{u}(p'')\gamma^\mu\gamma^5 u(p) = \bar{u}(p'')\left[\frac{q^\mu}{2m}\gamma^5 + \frac{\mathrm{i}\sigma^{\mu\nu}P_\nu}{2m}\gamma^5\right]u(p)'
+  validity: "Signature (+,−,−,−), {γ^μ, γ^ν} = 2g^{μν}, σ^{μν} = (i/2)[γ^μ, γ^ν]. Both spinors on shell with the same mass m."
+  reference: {source: "Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995)", locator: "P&S problem 3.2"}
+  keywords: [gordon identity, gordon decomposition, axial current, magnetic moment, spinor bilinear, sigma mu nu]
+  notes: "P = p' + p and q = p' − p. The vector form splits the current into a convection part and a spin (magnetic) part. The axial form is checked by the bilinear action of dirac_algebra."
 - id: qft.fierz_scalar_vector
   title: Fierz rearrangement of the S, V, T, A, P basis
   kind: equation

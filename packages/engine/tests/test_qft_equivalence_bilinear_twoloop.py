@@ -106,3 +106,12 @@ def test_vacuum_tadpole_bubble_products() -> None:
 )
 def test_two_loop_refusals(kw: dict[str, object]) -> None:
     assert run(**TL, **kw).status != "ok"
+
+
+def test_an_undeclared_mass_in_a_bilinear_says_to_declare_it() -> None:
+    """QA 2026-12-16: `m` missing from scalars was refused as unreadable notation, four times."""
+    no_scalars = {**BIL, "scalars": []}
+    r = run(**no_scalars, expression=VEC, other=_gordon("+"))
+    assert r.status != "ok"
+    assert "`scalars`" in r.message and "electron_mass" in r.message
+    assert r.diagnostic is not None and r.diagnostic.recoverable and r.diagnostic.symbols == ["m"]

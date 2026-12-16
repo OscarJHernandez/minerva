@@ -78,6 +78,15 @@ def test_dirichlet_laplacian_on_zero_to_L() -> None:
     assert any("1/a2(s)" in getattr(c, "name", "") for c in r.checks)
 
 
+def test_an_interval_ending_at_an_undeclared_l_says_to_declare_it_positive() -> None:
+    """QA 2026-12-16: [0, L] with L undeclared was refused as not ordered with no word on why."""
+    r = run(
+        kind="boundary_value", a2="-1", a1="0", a0="0", lower="0", upper="L", left=DIR, right=DIR
+    )
+    assert r.status is Status.CONDITIONS_NOT_SATISFIED and r.reason == "interval_not_ordered"
+    assert "{'L': ['positive']}" in r.message
+
+
 def test_causal_green_function_of_the_oscillator() -> None:
     r = run(
         kind="initial_value",

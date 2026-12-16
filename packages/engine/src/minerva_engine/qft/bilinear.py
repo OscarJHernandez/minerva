@@ -515,6 +515,18 @@ class _Parser:
                 return Num(self.scalars[n])
             if n in self.names:
                 return VecAtom(n)
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n):
+                raise refuse_q(
+                    "undeclared_scalar",
+                    f"'{n}' is not declared: a mass or coupling goes in `scalars` (and the mass of the "
+                    f"spinors is named in `electron_mass`, for example scalars ['{n}'] and "
+                    f"electron_mass '{n}'); a momentum goes in `momenta`",
+                    Status.PARSE_ERROR,
+                    code=InputCode.UNDECLARED_SYMBOL,
+                    field="scalars",
+                    symbols=[n],
+                    recoverable=True,
+                )
             raise _unread(raw)
         raise _unread(raw)
 

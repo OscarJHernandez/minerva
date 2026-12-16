@@ -537,6 +537,24 @@ def parse_irrep(alg: Algebra, text: str) -> Weight:
     )
 
 
+def _refuse_mixed_su2_labels(alg: Algebra, texts: list[str]) -> None:
+    """A bare fraction is a spin of su(2) and a bare integer is a dimension: in one call the two
+    readings clash (``1, 1, 1/2`` is spins 1, 1, 1/2 to a physicist and singlets to the dimension
+    reading), so the call is refused and the labels must say which they are."""
+    if alg.kind != "A" or alg.rank != 1:
+        return
+    bare = [re.sub(r"\s+", "", t) for t in texts]
+    spins = [t for t in bare if re.fullmatch(r"\d+/\d+", t)]
+    numbers = [t for t in bare if re.fullmatch(r"\d+", t)]
+    if spins and numbers:
+        raise LieError(
+            Status.PARSE_ERROR,
+            f"su(2) labels mix a spin ({spins[0]}) with a bare number ({numbers[0]}), which reads as a "
+            f"dimension: write every spin as j=... (for example j={numbers[0]}) or every irrep by its "
+            "dimension (spin j has dimension 2j+1)",
+        )
+
+
 def irrep_name(alg: Algebra, lam: Weight) -> tuple[str, str]:
     """(plain name, LaTeX name) of an irrep: its dimension with a bar, or the dimension and labels when ambiguous."""
     d = alg.dimension(lam)
@@ -770,6 +788,7 @@ def lie_algebra(args: LieAlgebraInput) -> FieldToolReport:
 
 def _run(args: LieAlgebraInput) -> FieldToolReport:
     alg = parse_algebra(args.algebra)
+    _refuse_mixed_su2_labels(alg, args.irreps)
     lams = [parse_irrep(alg, t) for t in args.irreps]
     conv = _conventions(alg)
     if args.action == "irrep":

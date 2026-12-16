@@ -563,9 +563,21 @@ def _run(
     for vals in param_sets:
         lo, hi = lam(*[vals[n] for n in names])
         if (mpmath.im(lo) != 0 or mpmath.im(hi) != 0 or not (hi > lo)) and not causal:
+            ends = sorted(
+                str(s)
+                for s in (sp.Add(lower, upper if upper is not None else 0)).free_symbols
+                if s.name in names
+            )
+            hint = (
+                f" The ends depend on {', '.join(ends)}: declare in the assumptions what makes a < b"
+                f" (for [0, {ends[0]}]: {{'{ends[0]}': ['positive']}})."
+                if ends
+                else ""
+            )
             return _fail(
                 Status.CONDITIONS_NOT_SATISFIED,
-                "The interval must be real with a < b (at the parameter values sampled from your assumptions).",
+                "The interval must be real with a < b (at the parameter values sampled from your assumptions)."
+                + hint,
                 "interval_not_ordered",
             )
         if causal:

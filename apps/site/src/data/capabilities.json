@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 818,
+  "handbook_entries": 819,
   "groups": [
     {
       "id": "math",
@@ -5844,7 +5844,7 @@
           "outputs": [
             {
               "label": "Mean particle number",
-              "latex": "\\frac{2 \\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) + \\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right) + \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right) \\mathrm{e}^{\\beta \\mu}}{\\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right)}"
+              "latex": "\\frac{2}{\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1} + \\frac{1}{\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1} + \\frac{1}{1 + \\mathrm{e}^{- \\beta \\mu}}"
             },
             {
               "label": "Internal energy",

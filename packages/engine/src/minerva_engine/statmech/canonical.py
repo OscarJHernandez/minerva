@@ -149,6 +149,19 @@ class Canonical:
         def norm(n: str) -> str:
             return temp if n in alias else n
 
+        if (
+            spec.of == "U"
+            and spec.variable == p.beta.name
+            and spec.scale.strip() in {"", "1"}
+            and _names_heat_capacity(spec.label)
+        ):
+            raise Refusal(
+                "ensemble_mismatch",
+                f"the heat capacity is dU/dT, not dU/d{p.beta.name} (they differ by a factor "
+                f"-k_B {p.beta.name}^2); ask for the derivative of U with respect to "
+                f"{p.T.name} (the result is still shown in {temp}), or give the scale "
+                f"-k_B*{p.beta.name}^2",
+            )
         var = norm(spec.variable)
         if var not in names:
             raise Refusal(
@@ -183,6 +196,15 @@ class Canonical:
     def _d_dT(self, q: sp.Expr, order: int) -> sp.Expr:
         b, kB, T = self.p.beta, self.p.k_B, self.p.T
         return sp.diff(q.subs(b, 1 / (kB * T)), T, order).subs(T, 1 / (kB * b))
+
+
+_HEAT_CAPACITY_LABELS = frozenset({"c", "cv", "cp", "heatcapacity", "specificheat"})
+
+
+def _names_heat_capacity(label: str) -> bool:
+    """True when a derivative's label calls it a heat capacity (``C``, ``C_V``, ``C_{V}``, ...)."""
+    key = "".join(ch for ch in label.lower() if ch.isalnum())
+    return key in _HEAT_CAPACITY_LABELS
 
 
 # -- numerical comparison helpers ---------------------------------------------------------
