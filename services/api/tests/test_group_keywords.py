@@ -264,3 +264,29 @@ def test_phrases_from_the_qa_suite_of_2026_12_16_load_their_group(group: str, te
 )
 def test_the_new_suite_phrases_do_not_overreach(text: str) -> None:
     assert not {"statmech", "groups"} & set(groups_in_text(text))
+
+
+@pytest.mark.parametrize(
+    ("group", "text"),
+    [
+        ("stochastic", "Apply Itô's lemma to f(t, W_t) = W_t^2"),
+        ("stochastic", "Convert this Itô SDE to Stratonovich form"),
+        ("stochastic", "What is the Stratonovich integral of W dW?"),
+        ("quantum_fields", "Evaluate the Fresnel integral of exp(i x^2/2 + i J x)"),
+        ("quantum_fields", "An oscillatory Gaussian integral with an indefinite kernel"),
+    ],
+)
+def test_stochastic_calculus_and_fresnel_phrases_load_their_groups(group: str, text: str) -> None:
+    assert group in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Itoh and Ito wrote a paper on the Hubbard model",
+        "Sort the list of fresh fruit by price",
+        "Find the roots of the polynomial x^2 - 5x + 6",
+    ],
+)
+def test_stochastic_and_fresnel_keywords_do_not_fire_on_unrelated_text(text: str) -> None:
+    assert not {"stochastic", "quantum_fields"} & set(groups_in_text(text))

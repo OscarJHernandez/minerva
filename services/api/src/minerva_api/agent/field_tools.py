@@ -419,7 +419,9 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "and Fokker-Planck density/current where available. Characteristic action takes sample_times and "
         "source_weights for a finite joint characteristic function. For a state-dependent diffusion or general scalar drift, "
         "use generator with explicit Itô/Stratonovich calculus and state domain; this does not establish a path law. "
-        "For a bounded multivariate linear system use multivariate with an explicit drift matrix and instantaneous noise covariance.",
+        "For a bounded multivariate linear system use multivariate with an explicit drift matrix and instantaneous noise covariance. "
+        "Brownian W itself: ito_lemma (drift, diffusion, function, calculus), ito_integral and stratonovich_integral "
+        "(function g(t,x) with x = W_t, horizon T), convert (Itô <-> Stratonovich drift). Nothing has a default.",
         StochasticProcessInput,
         run_stochastic_process,
     ),
@@ -438,7 +440,9 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "Calculate a finite centered bosonic or fermionic Gaussian generating functional, ordered correlator, "
         "connected correlator or supported formal perturbation coefficient. Enter the finite kernel as a grid of "
         "exact rationals in text syntax; indices are zero-based. For fermion correlators supply interleaved psi "
-        "and bar-psi indices. Bosonic perturbation takes monomial indices and order 1 or 2. State the finite-regulator scope.",
+        "and bar-psi indices. Bosonic perturbation takes monomial indices and order 1 or 2. State the finite-regulator scope. "
+        "action=oscillatory: int exp(i x^T A x/2 + i J^T x) for real symmetric nondegenerate A (kernel) and rational source J, "
+        "with regularisation=gaussian_damping required (the user's convergence factor).",
         GaussianFunctionalInput,
         run_gaussian_functional,
     ),

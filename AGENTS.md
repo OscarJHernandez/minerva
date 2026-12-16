@@ -619,6 +619,14 @@ An exact finite-regulator calculation, a formal expansion through a fixed order 
 distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
 stochastic convention when extending these operations. The supported workflows and API examples
 are in [the field and stochastic research guide](docs/field-and-stochastic-research.md).
+`stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
+`stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
+no default. A result is shown only if central differences of the original function or Gaussian expectations by
+quadrature against the heat kernel agree (Itô isometry `E[(\int_0^T W dW)^2] = T^2/2`, never `T^2/3`); a leftover path
+functional is shown as a remainder, never as a closed form. `gaussian_functional` takes `action: oscillatory`
+(`oscillatory_gaussian.py`): `\int d^n x e^{i x^T A x/2 + i J^T x}` for the user's real symmetric nondegenerate `A`,
+defined by the required `regularisation: gaussian_damping` (`e^{-eps x^T x}`, eps to 0+) and checked by contour rotation, the
+damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a degenerate `A` is refused.
 
 ## Mathematical correctness (non-negotiable)
 
