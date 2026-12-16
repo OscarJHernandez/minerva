@@ -22,7 +22,19 @@ from ..field_report import FieldToolCheck, FieldToolRow
 from ..integral_transform import _Budget
 from ..latexprint import to_latex
 from ..models import Limits, Status
-from .common import TAU, Params, Refusal, S, T, X, lambdify_mp, lambdify_np, read_expr, rel
+from .common import (
+    TAU,
+    Params,
+    Refusal,
+    S,
+    T,
+    X,
+    lambdify_mp,
+    lambdify_np,
+    read_expr,
+    rel,
+    worst_label,
+)
 from .models import PdeInput, PdeResult
 
 TOL = mpmath.mpf(10) ** -9
@@ -245,9 +257,7 @@ def _verify(
     for key, label in names.items():
         passed = bool(worst[key] <= tolerance[key]) and used > 0
         ok = ok and passed
-        checks.append(
-            FieldToolCheck(name=f"{label} (worst {mpmath.nstr(worst[key], 2)})", passed=passed)
-        )
+        checks.append(FieldToolCheck(name=f"{label} ({worst_label(worst[key])})", passed=passed))
     if not ok:
         detail = "; ".join(c.name for c in checks if not c.passed) or (
             f"too few usable points in the window x in {X_WINDOW}, t in {T_WINDOW}"

@@ -3055,10 +3055,10 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **Status:** `ok`
 - **G:** $G = - \frac{1}{4 \pi r}$
 - **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
-- **Check:** lap G = 0 away from the source (finite differences) (worst 2.9e-32)
-- **Check:** the flux of grad G around the source equals the stated sign (worst 7.6e-17)
-- **Check:** G(x, xi) = G(xi, x) (worst 0.0)
-- **Check:** G -> 0 as |x| -> infinity (worst 1.0e-12)
+- **Check:** lap G = 0 away from the source (finite differences) (worst below 1e-31)
+- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-16)
+- **Check:** G(x, xi) = G(xi, x) (worst 0)
+- **Check:** G -> 0 as |x| -> infinity (worst below 1e-11)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
 
 #### Heat kernel on a half-line with a Neumann end, by an image
@@ -3068,10 +3068,10 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **G:** $G = \left(\frac{\sqrt{2} \mathrm{e}^{- \frac{r_{1}^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}} + \frac{\sqrt{2} \mathrm{e}^{- \frac{r^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}}\right) \operatorname{Heaviside}\left(t - \tau\right)$
 - **r = |x - xi|:** $r = \left|{x - \xi}\right|$
 - **r_1: the distance to the image point:** $r_{1} = \left|{x + \xi}\right|$
-- **Check:** G_t - D lap G = 0 for t > tau (finite differences) (worst 0.0)
-- **Check:** the integral of G over the domain equals the stated sign (conserved) (Gauss-Legendre quadrature) (worst 2.2e-17)
-- **Check:** G(x, xi; t) = G(xi, x; t) (worst 0.0)
-- **Check:** the neumann condition at sampled boundary points (worst 0.0)
+- **Check:** G_t - D lap G = 0 for t > tau (finite differences) (worst 0)
+- **Check:** the integral of G over the domain equals the stated sign (conserved) (Gauss-Legendre quadrature) (worst below 1e-16)
+- **Check:** G(x, xi; t) = G(xi, x; t) (worst 0)
+- **Check:** the neumann condition at sampled boundary points (worst 0)
 - **Check:** G = 0 for t < tau (the printed step factor)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
 - theta is the Heaviside step: G = 0 for t < tau.
@@ -3082,9 +3082,9 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **Status:** `ok`
 - **G (retarded):** $G = \frac{\operatorname{Heaviside}\left(- r + 2 t - 2 \tau\right)}{4 \pi \sqrt{- r^{2} + 4 \left(t - \tau\right)^{2}}}$
 - **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2}}$
-- **Check:** the spatial Fourier transform of G (radial quadrature, or the delta paired with the test function) solves y'' + c^2 k^2 y = 0 with y(0) = 0 and y'(0+) set by the operator (an independent ODE integration) (worst 9.8e-18)
-- **Check:** the support of G is the forward light cone r <= c (t - tau) (worst 0.0)
-- **Check:** G = 0 for t < tau (worst 0.0)
+- **Check:** the spatial Fourier transform of G (radial quadrature, or the delta paired with the test function) solves y'' + c^2 k^2 y = 0 with y(0) = 0 and y'(0+) set by the operator (an independent ODE integration) (worst below 1e-17)
+- **Check:** the support of G is the forward light cone r <= c (t - tau) (worst 0)
+- **Check:** G = 0 for t < tau (worst 0)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
 
 #### Heat equation on [0, pi] with Dirichlet ends by separation of variables
@@ -3094,9 +3094,9 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **Solution (series):** $u = \sum_{n=1}^{\infty} \frac{4 \left(1 - \left(-1\right)^{n}\right) \mathrm{e}^{- n^{2} t} \sin{\left(n x \right)}}{\pi n^{3}}$
 - **Eigenfunctions (n = 1, 2, ...):** $\phi_n(x) = \sin{\left(n x \right)},\quad k_n = n$
 - **Coefficient of the data:** $b_n = \frac{4 \left(1 - \left(-1\right)^{n}\right)}{\pi n^{3}}$
-- **Check:** each coefficient (modes 1 to 8) equals the projection of the data computed by quadrature (worst 6.8e-33)
-- **Check:** the truncated series satisfies the equation at sampled interior points (finite differences) (worst 0.0)
-- **Check:** the truncated series satisfies the boundary conditions (worst 8.9e-32)
+- **Check:** each coefficient (modes 1 to 8) equals the projection of the data computed by quadrature (worst below 1e-32)
+- **Check:** the truncated series satisfies the equation at sampled interior points (finite differences) (worst 0)
+- **Check:** the truncated series satisfies the boundary conditions (worst below 1e-31)
 - Checked numerically (evidence, not a proof). SymPy proposed the coefficients; they were compared with quadrature projections of your data.
 - Near a jump of the data, or where the data break a boundary condition, the series converges slowly and overshoots (Gibbs); the measured error says how far the truncation is.
 
@@ -3107,9 +3107,9 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **Solution:** $u(x, t) = x^{2} \mathrm{e}^{- 3 t}$
 - **Characteristic through \xi:** $x = \xi \mathrm{e}^{t}$
 - **Foot of the characteristic:** $\xi = x \mathrm{e}^{- t}$
-- **Check:** the candidate satisfies the equation at sampled points (finite differences) (worst 2.1e-32)
-- **Check:** the candidate equals the initial data at t = 0 (worst 0.0)
-- **Check:** the candidate agrees with a numerical integration along each characteristic from its foot (worst 7.66053886991358e-14)
+- **Check:** the candidate satisfies the equation at sampled points (finite differences) (worst below 1e-31)
+- **Check:** the candidate equals the initial data at t = 0 (worst 0)
+- **Check:** the candidate agrees with a numerical integration along each characteristic from its foot (worst below 1e-13)
 - Checked numerically at sampled points with x in [-1.5, 1.5] and t in [0.1, 1.0] (evidence, not a proof); points where the formula is undefined were skipped.
 - SymPy proposed the characteristics and the solution; the checks do not use them.
 

@@ -154,3 +154,19 @@ def gauss_legendre(lo: float, hi: float, panels: int, nodes: int) -> tuple[Any, 
         xs.append(0.5 * (b - a) * t + 0.5 * (b + a))
         ws.append(0.5 * (b - a) * w)
     return np.concatenate(xs), np.concatenate(ws)
+
+
+def worst_label(worst: object) -> str:
+    """The worst residual as a power-of-ten bound, so the wording is identical on every platform.
+
+    The raw value differs in its last digits between machines (libm, BLAS), which made generated reports
+    flap; a bound only changes when the residual crosses a power of ten.
+    """
+    import math
+
+    value = abs(float(worst))  # type: ignore[arg-type]
+    if value == 0.0:
+        return "worst 0"
+    if not math.isfinite(value):
+        return f"worst {value}"
+    return f"worst below 1e{math.floor(math.log10(value)) + 1}"

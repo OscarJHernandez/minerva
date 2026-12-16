@@ -48,6 +48,7 @@ from .common import (
     lambdify_np,
     read_positive,
     rel,
+    worst_label,
 )
 from .models import PdeInput, PdeResult
 
@@ -565,9 +566,7 @@ def _check_rows(ty: Tally, names: dict[str, str]) -> tuple[bool, list[FieldToolC
         worst = ty.get(key)
         passed = bool(worst <= (TOL_FD if key in {"harmonic", "residual"} else TOL))
         ok = ok and passed
-        checks.append(
-            FieldToolCheck(name=f"{label} (worst {mpmath.nstr(worst, 2)})", passed=passed)
-        )
+        checks.append(FieldToolCheck(name=f"{label} ({worst_label(worst)})", passed=passed))
     return ok, checks
 
 

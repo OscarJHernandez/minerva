@@ -24,7 +24,18 @@ from ..field_report import FieldToolCheck, FieldToolRow
 from ..integral_transform import _Budget
 from ..latexprint import to_latex
 from ..models import Limits, Status
-from .common import N_INDEX, Params, Refusal, T, X, lambdify_mp, read_expr, read_positive, rel
+from .common import (
+    N_INDEX,
+    Params,
+    Refusal,
+    T,
+    X,
+    lambdify_mp,
+    read_expr,
+    read_positive,
+    rel,
+    worst_label,
+)
 from .models import PdeInput, PdeResult
 
 TOL = mpmath.mpf(10) ** -9
@@ -328,9 +339,7 @@ def _verify(
     for key, label in names.items():
         passed = bool(worst[key] <= TOL)
         ok = ok and passed
-        checks.append(
-            FieldToolCheck(name=f"{label} (worst {mpmath.nstr(worst[key], 2)})", passed=passed)
-        )
+        checks.append(FieldToolCheck(name=f"{label} ({worst_label(worst[key])})", passed=passed))
     if not ok:
         return PdeResult(
             status=Status.NOT_VERIFIED,
