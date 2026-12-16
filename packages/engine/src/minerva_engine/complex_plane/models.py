@@ -30,6 +30,10 @@ ComplexReason = Literal[
     "quadrature_unreliable",
     "residue_unverified",
     "value_undefined",
+    "annulus_missing",
+    "annulus_invalid",
+    "singularity_in_annulus",
+    "index_range_invalid",
     "verification_failed",
     "resource_limit",
 ]
@@ -108,7 +112,7 @@ class ContourSpec(BaseModel):
 
 
 class ComplexPlaneInput(BaseModel):
-    action: Literal["picture", "contour", "integrate", "residue", "value"]
+    action: Literal["picture", "contour", "integrate", "residue", "value", "laurent"]
     expression: str | None = Field(default=None, max_length=2_000)
     variable: str = Field(default="z", min_length=1, max_length=32)
     format: Literal["latex", "text"] = "text"
@@ -121,6 +125,12 @@ class ComplexPlaneInput(BaseModel):
     winding_points: list[Pt] = Field(default_factory=list, max_length=16)
     point: Pt | None = None  # the point of `residue` and of `value`
     laurent_order: int = Field(default=0, ge=0, le=6)
+    # action `laurent`: the user's centre, annulus r_inner < |z - centre| < r_outer ("oo" for no outer circle) and indices
+    center: Pt | None = None
+    r_inner: Num | None = None
+    r_outer: Num | None = None
+    n_min: int | None = Field(default=None, ge=-200, le=200)
+    n_max: int | None = Field(default=None, ge=-200, le=200)
 
 
 MAGNITUDE_RULE = "byte = round(255 * (2/pi) * atan(log1p(|f|) / 2)); 0 is f = 0, 255 is infinite"
@@ -214,6 +224,15 @@ class ResidueSum(BaseModel):
 class LaurentTerm(BaseModel):
     power: int
     coefficient_latex: str
+    kind: Literal["exact", "numerical"] = "exact"
+    agreement: float | None = (
+        None  # `laurent`: worst disagreement of the quadratures that confirmed it
+    )
+
+
+class LaurentCheck(BaseModel):
+    name: str
+    passed: bool | None  # None: not run, with the reason in `name`
 
 
 class ResidueCheck(BaseModel):
@@ -251,6 +270,7 @@ class ComplexPlaneResult(BaseModel):
     residue_re: float | None = None
     residue_im: float | None = None
     laurent: list[LaurentTerm] = Field(default_factory=list)
+    laurent_checks: list[LaurentCheck] = Field(default_factory=list)
     check: ResidueCheck | None = None
     # action `value`: f at the user's point, evaluated numerically (never numbered, no result id)
     value_at: tuple[float, float] | None = None

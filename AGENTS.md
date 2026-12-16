@@ -1034,7 +1034,17 @@ the fermion sign from loops and open-line matching. It evaluates no propagator o
   data pass (residual off the source, flux or mass, boundary, causality, reciprocity, a Fourier/ODE leg for the wave
   kernel, quadrature projections, an ODE along each characteristic); "checked numerically", never proved, and series
   errors are measurements. Wrong twins (a sign, a missing 1/(4 pi), the wrong image sign, 1e-6) must stay `not_verified`.
-  Nonlinear equations, variable coefficients, systems and other domains are refused.
+  Nonlinear equations, variable coefficients, systems and other domains are refused. `green_function` `kind=eigen_expansion`
+  (`ode/green_eigen.py`) gives the Sturm-Liouville eigenfunction series of G (constant or Euler coefficients, numbers only;
+  the weight and number of terms are the user's; a Robin root is numerical; a zero mode is refused with its solvability
+  condition), shown only if the eigenpairs, orthonormality, the truncated series against the closed-form G and each b_n
+  agree with independent quadrature (the error against N is a measurement). Wrong twins in `test_green_eigen.py`.
+- Laurent series in an annulus (`complex_plane/laurent.py`, action `laurent` of `complex_plane`, `docs/complex-plane.md`): the
+  centre, annulus (`oo` allowed for the outer radius) and powers are the user's; a singular point inside the annulus and a
+  branch cut across it are refused. SymPy (partial fractions, series about the centre or infinity; never `sympy.series` for
+  a general annulus) only proposes; a coefficient is shown only if circle integrals at two radii and two precisions, the
+  reconstruction at sample points and a_{-1} = the residues inside r_inner agree, else the verified numbers are labelled
+  numerical. "Checked numerically", never proved. Wrong twins (the other regions' coefficients) in `test_laurent.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the

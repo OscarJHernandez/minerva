@@ -45,8 +45,9 @@
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
 #   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}, or
 #                contour {mean [2], covariance [[2 x 2]], probabilities [text], window {x, y}}
-#   complex_plane action (picture | contour | integrate | residue | value), expression (text syntax), window {re [lo, hi], im [lo, hi]},
-#                branch_cuts {log | sqrt | pow: angle text}, contour {kind and its numbers, see docs/complex-plane.md}, point
+#   complex_plane action (picture | contour | integrate | residue | value | laurent), expression (text syntax), window {re [lo, hi], im [lo, hi]},
+#                branch_cuts {log | sqrt | pow: angle text}, contour {kind and its numbers, see docs/complex-plane.md}, point,
+#                laurent: center, r_inner, r_outer (oo for none), n_min, n_max (all the user's)
 #   numeric      action (evaluate | summary | distances | classification | regression | evaluate_rows | root), expression, format, values {symbol: number}, variable, lower, upper (root),
 #                assumptions, digits, data [numbers], variance (population | sample | both), points [[numbers]],
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
@@ -3562,6 +3563,7 @@ capabilities:
       - A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.
       - Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.
       - No pair of homogeneous solutions found says only that this method found none.
+      - The eigenfunction series (`kind=eigen_expansion`) reads constant coefficients and the Euler form with numbers only; the weight and the number of terms are the user's, a Robin root is numerical, and the truncation error is a measurement.
     examples:
       - id: green-function-dirichlet-laplacian
         title: Green's function of -y'' on [0, L] with Dirichlet ends
@@ -3586,6 +3588,21 @@ capabilities:
           a0: "\\omega^2"
           lower: "0"
           assumptions: { omega: [positive] }
+      - id: green-function-eigen-expansion
+        title: The eigenfunction series of the Green's function of -y'' on [0, 1], with a source
+        op: green_function
+        request:
+          kind: eigen_expansion
+          a2: "-1"
+          a1: "0"
+          a0: "0"
+          weight: "1"
+          lower: "0"
+          upper: "1"
+          left: { kind: dirichlet }
+          right: { kind: dirichlet }
+          terms: 8
+          forcing: "x"
 
   - id: pde
     title: Linear PDEs, Green's functions and characteristics
@@ -5415,6 +5432,16 @@ capabilities:
         action: integrate
         expression: "1/(z**2+1)"
         contour: { kind: circle, center: "0", radius: "1" }
+      - id: complex-laurent-annulus
+        title: Laurent series of 1/((z-1)(z-2)) in the annulus 1 < |z| < 2
+        op: complex_plane
+        action: laurent
+        expression: "1/((z-1)*(z-2))"
+        center: "0"
+        r_inner: "1"
+        r_outer: "2"
+        n_min: -3
+        n_max: 3
 
   - id: exact-numbers
     title: Exact arithmetic on your numbers
