@@ -122,7 +122,12 @@ is off by one part in 10^9 and must be rejected, and a benchmark judge that cann
 
 In the agent, the phase-space cell, the indistinguishability flag, the numbers of an evaluation and a sweep are
 not arguments of the tool: the model cannot supply them. They arrive through the card's buttons and form
-(`POST /v1/chat/conversations/{id}/tools/statistical_mechanics`) and are stored next to the call.
+(`POST /v1/chat/conversations/{id}/tools/statistical_mechanics`) and are stored next to the call. The cell and
+the indistinguishability of copies (not the numbers or a sweep) can also be stated by the user in a message, for
+example "the copies are indistinguishable" or "use a phase-space cell of h^3": only closed phrases that map onto
+a value the card accepts are read, from the user's messages and never the model's text. A negation, two
+different statements or an unclear form is not read and the question stays. A card answer wins over typed words,
+and the result's notes quote the phrase a convention was read from.
 
 ## Approximations
 

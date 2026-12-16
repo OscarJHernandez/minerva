@@ -14,8 +14,8 @@ import pytest
 from minerva_api.agent import loop
 from minerva_api.agent.llm import Chunk, ToolCall, Usage
 from minerva_api.agent.loop import (
-    CLOSING_FORMULA_LEFT_OUT,
-    CLOSING_LEFT_OUT_NOTE,
+    CLOSING_UNCHECKED_MARK,
+    CLOSING_UNCHECKED_NOTE,
     THINKING_CUT_NOTICE,
     THINKING_EXHAUSTED_NOTICE,
     AgentLimits,
@@ -347,22 +347,21 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
             assert final["trace"][0]["status"] == "no_results"
         if case == "load_tools":
             assert final["trace"][0]["status"] == "ok"
-        # The equation no tool checked is never shown, and is kept in the debug data for triage.
-        for shown in (final["text"], streamed):
-            assert "G(0)=999" not in shown and "x=999" not in shown
+        # The equation no tool checked is kept in the debug data for triage too.
         assert final["debug"]["withheld_equations"] in (["G(0)=999"], ["x=999"])
         if case == "unrelated_inline":
-            # Without the equation too little is left: the fixed summary instead.
+            # Too little prose is left outside the equation: the fixed summary instead.
             assert final["debug"]["closing"] == "server_summary"
             summary = "I did not verify the conclusion"
             assert summary in final["text"] and summary in streamed
             assert "999" not in final["text"] and "999" not in streamed
         else:
-            # The words stay; the equation is replaced by a marker and a closing line says so.
+            # The words and the equation stay; the equation is marked and a closing line says so.
             assert final["debug"]["closing"] == "model_wrap_up"
             for shown in (final["text"], streamed):
-                assert CLOSING_FORMULA_LEFT_OUT in shown
-                assert CLOSING_LEFT_OUT_NOTE in shown
+                assert "999" in shown
+                assert CLOSING_UNCHECKED_MARK in shown
+                assert CLOSING_UNCHECKED_NOTE in shown
             if case == "mixed":
                 assert statement in final["text"]
             else:

@@ -1971,7 +1971,7 @@ export interface TurnDebug {
   events_dropped?: number;
   /** Equation labels the model wrote on its formulas and the server removed (debug mode only). */
   removed_labels?: string[];
-  /** Equations of a time-limited closing that no tool checked, left out of the reply (debug mode only). */
+  /** Equations of a time-limited closing that no tool checked; kept in the reply with a mark (debug mode only). */
   withheld_equations?: string[];
   claim_check?: string | null;
   /** When `claim_check` is "error": class and a line of our own code that raised it. Never the message. */

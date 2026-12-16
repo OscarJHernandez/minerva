@@ -284,3 +284,17 @@ def leave_out_formulas(text: str, indices: set[int], placeholder: str) -> str:
             position = end
     out.append(text[position:])
     return "".join(out)
+
+
+def mark_formulas(text: str, indices: set[int], mark: str) -> str:
+    """`text` with `mark` added right after the formulas at these positions of `formula_spans`, outside
+    their delimiters; the formulas and every other character stay as written."""
+    out: list[str] = []
+    position = 0
+    for index, (_, end) in enumerate(formula_spans(text)):
+        if index in indices:
+            out.append(text[position:end])
+            out.append(mark)
+            position = end
+    out.append(text[position:])
+    return "".join(out)

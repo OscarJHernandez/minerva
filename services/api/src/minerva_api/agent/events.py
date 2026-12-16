@@ -318,9 +318,9 @@ class TurnDebug(BaseModel):
     # Equation labels the model wrote on its displayed formulas and the server removed (`equations.strip_label`):
     # conversation content like the arguments, stored with the message and shown in debug mode, never logged.
     removed_labels: list[str] = Field(default_factory=list)
-    # Equations the model wrote in a time-limited closing that no tool checked, left out of the reply shown
-    # (`loop.CLOSING_FORMULA_LEFT_OUT`): conversation content, stored with the message for triage and shown in
-    # debug mode only, never logged.
+    # Equations the model wrote in a time-limited closing that no tool checked. They stay in the reply, marked
+    # (`loop.CLOSING_UNCHECKED_MARK`); the field keeps its old name. Conversation content, stored with the
+    # message for triage and shown in debug mode only, never logged.
     withheld_equations: list[str] = Field(default_factory=list)
     # Sentences of the reply that say a result was verified, cross-checked or computed independently while no
     # tool result in the conversation was (`verification_claims.py`). A count only; the reply is not changed.

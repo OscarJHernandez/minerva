@@ -526,7 +526,7 @@ describe("buildDebugReport, format 4", () => {
     expect(report).toContain("tool results verified: 1/1");
     expect(report).toContain("claim check: timeout");
     expect(report).toContain("equation labels removed from the reply: (1) \\tag{3}");
-    expect(report).toContain("equations left out of the time-limited closing: G(0)=999");
+    expect(report).toContain("equations of the time-limited closing that no tool checked (kept, marked): G(0)=999");
   });
 
   it("tells the story of the turn in order", () => {

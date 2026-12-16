@@ -7,7 +7,9 @@ explicit held-fixed set, and shows a formula only if an independent numerical ev
 Four things are the user's and are NOT arguments of this tool, so the model cannot supply them: the
 phase-space cell of a classical system, whether copies are indistinguishable, the numbers for a
 numerical evaluation, and a sweep. They reach the engine only through `ToolContext.statmech_answers`,
-which the direct-post route fills from a card's buttons and form.
+which the direct-post route fills from a card's buttons and form. The first two may also be stated by the
+user in words (`statmech_conventions.read_conventions`, the user's own messages and closed phrases only);
+a card answer wins, and a convention read from words is named in the result's notes and the tool text.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from minerva_engine.statmech.models import (
 from pydantic import BaseModel, Field
 
 from .events import Card
+from .statmech_conventions import read_conventions
 from .tools import ToolContext, ToolOutput
 
 
@@ -240,8 +243,26 @@ def _head(result: StatMechResult) -> str:
 
 def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutput:
     answers = dict(ctx.statmech_answers)
+    typed = read_conventions(ctx.user_messages)
+    sources: dict[str, str] = typed.get("sources", {})
+    used_typed: dict[str, str] = {}
+    wanted = {
+        "phase_space_cell": args.system.kind == "classical",
+        "identical": bool(args.copies_count),
+    }
+    for key, quote in sources.items():
+        if wanted.get(key) and answers.get(key) is None:
+            answers[key] = typed[key]
+            used_typed[key] = quote
     request = build_request(args, answers)
     result = ctx.engine.statmech(request)
+    for key, quote in used_typed.items():
+        what = (
+            f"phase-space cell {typed[key]}"
+            if key == "phase_space_cell"
+            else ("indistinguishable copies" if typed[key] else "distinguishable copies")
+        )
+        result.notes.append(f"convention read from your message ({what}): \u201c{quote}\u201d")
     lines = [_head(result) + result.message]
     if result.action == "scale_entropy" and result.verification.passed:
         lines.append(
@@ -310,6 +331,7 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
             "result": result.model_dump(mode="json"),
             "args": args.model_dump(mode="json"),
             "answers": answers,
+            "typed_conventions": used_typed,
             "inputs": inputs,
         },
     )

@@ -90,7 +90,7 @@ from .scope import (
     violated_markers,
     with_turn_calls,
 )
-from .segments import leave_out_formulas, normalize, split_segments
+from .segments import formula_spans, leave_out_formulas, mark_formulas, normalize, split_segments
 from .selected_product import selected_product
 from .statmech_route import bounded_statmech_close
 from .tools import (
@@ -294,23 +294,25 @@ WRAP_UP_NOTICE = (
     "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
     "without supplying a new computed result."
 )
-# Added after WRAP_UP_NOTICE when the time limit ended the turn: there an equation no tool checked is left
-# out of the closing (`CLOSING_FORMULA_LEFT_OUT`), so a hint the user asked for must come in words (QA after
-# PR 311: a student's request for a hint ended with the fixed summary).
+# Added after WRAP_UP_NOTICE when the time limit ended the turn: an equation no tool checked is kept in the
+# closing but marked (`CLOSING_UNCHECKED_MARK`), so words and the checked results are preferred, and a hint
+# the user asked for must come in words (QA after PR 311: a student's request for a hint ended with the fixed
+# summary).
 TIME_LIMIT_WRAP_UP_NOTE = (
-    " The time for this answer is up. Write in words: show no equation that a tool above did not check, "
-    "because Minerva leaves such an equation out of your answer. If the user asked for a hint or the "
-    "next step, give it in words."
+    " The time for this answer is up. Write in words and use the checked results above: Minerva marks "
+    "every equation that no tool checked as unchecked. If the user asked for a hint or the next step, "
+    "give it in words."
 )
-# What stands in a time-limited closing where the model wrote an equation no tool checked, and the line
-# added once after it. The words around it stay (QA after PR 313: one such equation replaced three whole
-# answers by the fixed summary). The equation itself is kept only in the message's debug data.
-CLOSING_FORMULA_LEFT_OUT = "[equation left out: no tool checked it]"
-# Fewer letters and digits than this outside the left-out equations is no answer: the fixed summary instead.
+# Added right after each equation of a time-limited closing that no tool checked (outside its math
+# delimiters, so the formula is still parsed and still shown "unchecked"), and the line added once after the
+# text. The equation stays visible (QA after PR 313: one such equation replaced three whole answers by the
+# fixed summary); a copy is also kept in the message's debug data.
+CLOSING_UNCHECKED_MARK = " (not checked by a tool)"
+# Fewer letters and digits than this outside the formulas is no answer: the fixed summary instead.
 MIN_KEPT_CLOSING_CHARS = 40
-CLOSING_LEFT_OUT_NOTE = (
-    "Minerva left out the equations of this answer that no tool checked. The rest is the assistant's own "
-    "reasoning in words."
+CLOSING_UNCHECKED_NOTE = (
+    "The equations marked as not checked by a tool were not checked by any tool; they are the "
+    "assistant's own."
 )
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
@@ -2394,14 +2396,13 @@ async def _run_turn(
                         for segment in claims.segments
                         if segment.status not in {"from_tool", "checked"}
                     )
-                    closing_kept = leave_out_formulas(
-                        summary.text, left_out, CLOSING_FORMULA_LEFT_OUT
+                    closing_kept = mark_formulas(summary.text, left_out, CLOSING_UNCHECKED_MARK)
+                    prose = leave_out_formulas(
+                        summary.text, set(range(len(formula_spans(summary.text)))), ""
                     )
-                    words = re.sub(
-                        r"[\s\W]+", "", closing_kept.replace(CLOSING_FORMULA_LEFT_OUT, "")
-                    )
+                    words = re.sub(r"[\s\W]+", "", prose)
                     if len(words) >= MIN_KEPT_CLOSING_CHARS:
-                        summary.text = closing_kept.rstrip() + "\n\n" + CLOSING_LEFT_OUT_NOTE
+                        summary.text = closing_kept.rstrip() + "\n\n" + CLOSING_UNCHECKED_NOTE
                     elif no_evidence:
                         summary.text = "No tool result arrived to verify the requested calculation."
                     else:
@@ -2454,7 +2455,7 @@ async def _run_turn(
                 summarised = True
                 debug.closing = (
                     "server_summary"
-                    if withheld_equation and CLOSING_LEFT_OUT_NOTE not in summary.text
+                    if withheld_equation and CLOSING_UNCHECKED_NOTE not in summary.text
                     else "model_wrap_up"
                 )
         if stop in CLOSING_STOPS and not summarised:
