@@ -15,14 +15,14 @@ def ctx() -> ToolContext:
     return ToolContext(engine=Engine(budget_limits()), kb=KnowledgeBase.load())
 
 
-def test_discoverable_in_its_own_group() -> None:
-    assert GROUP_TOOLS["nuclear"] == ("nuclear_forces",)
+def test_discoverable_in_the_qft_group() -> None:
+    assert "nuclear_forces" in GROUP_TOOLS["qft"]
     for text in (
         "derive the two-pion exchange potential",
         "one-pion exchange",
         "the tensor operator S_{12}",
     ):
-        assert re.search(GROUP_KEYWORDS["nuclear"], text, re.IGNORECASE), text
+        assert re.search(GROUP_KEYWORDS["qft"], text, re.IGNORECASE), text
     assert "nuclear_forces" in TOOLS
 
 

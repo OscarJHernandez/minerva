@@ -1,6 +1,6 @@
 # Nuclear forces: one- and two-pion exchange
 
-`nuclear_forces` (engine `qft/nuclear/`, group `nuclear`, endpoint `POST /v1/compute/nuclear-forces`) derives the
+`nuclear_forces` (engine `qft/nuclear/`, group `qft`, endpoint `POST /v1/compute/nuclear-forces`) derives the
 long-range nucleon-nucleon potential of heavy-baryon chiral perturbation theory and checks every result by a second
 route that shares no code with the first. It covers the leading and subleading two-pion exchange in the static limit
 (no 1/M corrections), with the c_1, c_3, c_4 couplings of the subleading pion-nucleon Lagrangian.

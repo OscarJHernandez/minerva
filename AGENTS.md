@@ -627,7 +627,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 user's own interaction terms (normalisation never assumed; external operators, order, selection and amputation have no
 default) and lists diagrams only if a second route agrees: automorphism-group symmetry factors, closed-form Wick totals and
 the fermion sign from loops and open-line matching. It evaluates no propagator or loop integral. Wrong twins: `test_feynman_diagrams.py`.
-`nuclear_forces` (`qft/nuclear/`, group `nuclear`, [docs/nuclear-forces.md](docs/nuclear-forces.md)) derives one- and
+`nuclear_forces` (`qft/nuclear/`, group `qft`, [docs/nuclear-forces.md](docs/nuclear-forces.md)) derives one- and
 two-pion exchange (NLO, NNLO with c_i; heavy-baryon, static) from the chiral Lagrangian. A closed form is shown only if the
 loop integrals of the diagrams built from the tool's own derived vertices agree with it (third q^2-derivative per coupling
 monomial, so the undetermined polynomial never decides); r-space forms are checked against the spectral integral, partial
