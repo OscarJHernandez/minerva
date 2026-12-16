@@ -2,7 +2,8 @@
 
 A model host that is handed more than its window quietly drops the start of the prompt, and the model
 then answers as if the conversation had never happened. So the size of a request is estimated before it
-is sent and the oldest whole turns of history are left out, visibly, until it fits. The estimate is
+is sent and the tool results of older turns are shortened, then the oldest turns left out, visibly,
+until it fits. The estimate is
 deliberately pessimistic (a model's own tokenizer is not available here); the host's real count of
 prompt tokens is recorded after the call and compared with the window.
 """
@@ -46,27 +47,69 @@ def turns(history: Sequence[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     return out
 
 
-def fit_history(
+SHORT_RESULT_CHARS = 600  # what is kept of a tool result in a turn that only fits shortened
+SHORTENED_NOTE = "\n[shortened to fit the context window: an earlier result]"
+
+
+def _shortened(group: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`group` with its tool results cut to their first lines; the user's and the model's words are kept."""
+    out: list[dict[str, Any]] = []
+    for message in group:
+        text = str(message.get("content") or "")
+        if (
+            message.get("role") != "tool"
+            or len(text) <= SHORT_RESULT_CHARS
+            or text.endswith(SHORTENED_NOTE)
+        ):
+            out.append(message)
+            continue
+        cut = text[:SHORT_RESULT_CHARS]
+        if "\n" in cut:
+            cut = cut[: cut.rindex("\n")]
+        out.append({**message, "content": cut + SHORTENED_NOTE})
+    return out
+
+
+def fit_history_shortening(
     history: Sequence[dict[str, Any]], *, fixed_chars: int, limit_tokens: int
-) -> tuple[list[dict[str, Any]], int]:
-    """The newest whole turns of `history` that fit, and how many messages were left out.
+) -> tuple[list[dict[str, Any]], int, int]:
+    """The newest turns of `history` that fit, how many messages were left out and how many shortened.
 
     `fixed_chars` is everything else in the request (system prompt, tool schemas, the messages of the
     turn in progress). The last turn (the user's new message) is always kept: if it alone does not fit,
-    the caller learns it from the estimate and says so; nothing is cut out of a message.
+    the caller learns it from the estimate and says so. An earlier turn that does not fit whole is kept
+    with its tool results shortened when that fits (the conversation itself is never lost to one large
+    result, QA 2026-12-16: a follow-up to a turn of large handbook results lost the whole turn); only
+    when even that does not fit are it and every older turn left out.
     """
     groups = turns(history)
     if not groups:
-        return [], 0
+        return [], 0, 0
     kept = [groups[-1]]
     used = fixed_chars + sum(message_chars(m) for m in groups[-1])
     budget = limit_tokens * CHARS_PER_TOKEN
+    shortened = 0
     for group in reversed(groups[:-1]):
         size = sum(message_chars(m) for m in group)
         if used + size > budget:
-            break
+            short = _shortened(group)
+            size = sum(message_chars(m) for m in short)
+            if used + size > budget:
+                break
+            shortened += sum(1 for a, b in zip(group, short, strict=True) if a is not b)
+            group = short
         kept.append(group)
         used += size
     kept.reverse()
     flat = [m for g in kept for m in g]
-    return flat, len(history) - len(flat)
+    return flat, len(history) - len(flat), shortened
+
+
+def fit_history(
+    history: Sequence[dict[str, Any]], *, fixed_chars: int, limit_tokens: int
+) -> tuple[list[dict[str, Any]], int]:
+    """`fit_history_shortening` without the count of shortened messages."""
+    kept, dropped, _ = fit_history_shortening(
+        history, fixed_chars=fixed_chars, limit_tokens=limit_tokens
+    )
+    return kept, dropped

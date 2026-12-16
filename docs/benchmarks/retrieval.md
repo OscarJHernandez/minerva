@@ -132,12 +132,12 @@ Abstention recall by kind of query is the negative row of the abstention table a
 
 | retriever | pass | calls | p50 ms | p95 ms | p99 ms |
 |---|---|---|---|---|---|
-| fts5 | cold | 862 | 0.458 | 1.124 | 1.332 |
-| fts5 | warm | 2586 | 0.465 | 1.133 | 1.361 |
-| dense-hashing | cold | 862 | 0.713 | 0.96 | 1.217 |
-| dense-hashing | warm | 2586 | 0.689 | 0.773 | 0.857 |
-| hybrid-hashing | cold | 862 | 1.453 | 2.171 | 2.396 |
-| hybrid-hashing | warm | 2586 | 1.501 | 2.286 | 2.7 |
+| fts5 | cold | 862 | 0.522 | 1.335 | 1.908 |
+| fts5 | warm | 2586 | 0.492 | 1.241 | 1.578 |
+| dense-hashing | cold | 862 | 0.825 | 1.025 | 1.317 |
+| dense-hashing | warm | 2586 | 0.645 | 0.822 | 1.003 |
+| hybrid-hashing | cold | 862 | 1.333 | 2.054 | 2.334 |
+| hybrid-hashing | warm | 2586 | 1.598 | 2.393 | 2.699 |
 
 ## Missed recall, fts5, all split
 

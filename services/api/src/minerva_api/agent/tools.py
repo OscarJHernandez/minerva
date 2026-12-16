@@ -6047,6 +6047,19 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     _classify_known(name, output)
     _add_hints(name, arguments, output)
     reading, diagnostic = input_record(output.card.data)
+    if (
+        name == "differentiate"
+        and diagnostic is not None
+        and diagnostic.code == InputCode.DERIVATIVE_NOTATION_NOT_READ
+    ):
+        # Inside `differentiate` the fix is mechanical: send the operand alone and name the variable
+        # (QA 2026-12-16: three identical refusals used up the tool's budget). Nothing is rewritten.
+        diagnostic = diagnostic.model_copy(update={"recoverable": True})
+        output.for_model += (
+            "\nhint: `differentiate` takes the expression to differentiate in `latex`, without "
+            "\\frac{d}{dx} or \\frac{d^n}{dx^n} in front of it; name the variable and its order in "
+            '`variables`, e.g. [{"name": "x", "order": 2}].'
+        )
     lines, code = input_lines(output.status, reading, diagnostic)
     if lines:
         output.for_model = "\n".join([output.for_model, *lines])

@@ -12,7 +12,14 @@ from typing import Any
 import httpx
 import pytest
 from minerva_api.agent import toolsets
-from minerva_api.agent.budget import estimate_tokens, fit_history, request_chars, turns
+from minerva_api.agent.budget import (
+    SHORTENED_NOTE,
+    estimate_tokens,
+    fit_history,
+    fit_history_shortening,
+    request_chars,
+    turns,
+)
 from minerva_api.agent.events import AssistantMessage
 from minerva_api.agent.llm import Chunk, OllamaClient, ToolCall
 from minerva_api.agent.loop import _schemas_for, run_agent
@@ -172,6 +179,34 @@ def test_fit_history_keeps_the_newest_whole_turns() -> None:
         f"q{10 - len(kept) // 2}",
         f"a{10 - len(kept) // 2}",
     ]
+
+
+def test_a_turn_with_a_large_tool_result_is_shortened_not_dropped() -> None:
+    """QA 2026-12-16: a follow-up to a turn of large handbook results lost that whole turn."""
+    big = "line\n" * 4000
+    history = [
+        {"role": "user", "content": "expand the Green's function"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": "c1", "name": "search_handbook", "arguments": {}}],
+        },
+        {"role": "tool", "tool_call_id": "c1", "content": big},
+        {"role": "assistant", "content": "G = sum of sines"},
+        {"role": "user", "content": "now truncate the series"},
+    ]
+    kept, dropped, shortened = fit_history_shortening(history, fixed_chars=0, limit_tokens=2000)
+    assert dropped == 0 and shortened == 1
+    assert [m["role"] for m in kept] == [m["role"] for m in history]
+    assert kept[3]["content"] == "G = sum of sines" and kept[0]["content"].startswith("expand")
+    assert kept[2]["content"].endswith(SHORTENED_NOTE) and len(kept[2]["content"]) < 700
+    again, _, more = fit_history_shortening(kept, fixed_chars=0, limit_tokens=2000)
+    assert again == kept and more == 0  # a shortened result is never cut twice
+    # with room for the whole turn nothing is shortened
+    assert fit_history_shortening(history, fixed_chars=0, limit_tokens=100000)[2] == 0
+    # with no room even for the shortened turn it is left out, as before
+    kept, dropped, shortened = fit_history_shortening(history, fixed_chars=0, limit_tokens=30)
+    assert len(kept) == 1 and dropped == 4 and shortened == 0
 
 
 def test_the_last_message_is_always_kept() -> None:

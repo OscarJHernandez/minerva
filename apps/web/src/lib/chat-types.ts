@@ -1974,6 +1974,8 @@ export interface TurnDebug {
   prompt_estimate_tokens?: number;
   /** Messages of earlier turns that were left out so the request fit the window. */
   history_dropped?: number;
+  /** Tool results of earlier turns that were shortened so the request fit the window. */
+  history_shortened?: number;
 }
 
 export type Toolset = "auto" | "core" | "all";

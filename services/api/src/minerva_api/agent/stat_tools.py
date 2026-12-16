@@ -8,7 +8,10 @@ given a premise is said to hold *given* it.
 
 from __future__ import annotations
 
+import re
 import uuid
+from decimal import Decimal, localcontext
+from fractions import Fraction
 from typing import Any, Literal
 
 from minerva_engine import (
@@ -264,6 +267,26 @@ def run_sums(args: SumsArgs, ctx: ToolContext) -> ToolOutput:
     return sums_output(args, request, result)
 
 
+_RATIONAL = re.compile(r"^(-?)(?:\\frac\{(\d+)\}\{(\d+)\}|(\d+))$")
+
+
+def rational_decimal(latex: str) -> str | None:
+    """15 significant digits of a result that is one exact rational written out (`\\frac{p}{q}`, an
+    integer), computed exactly from its digits; None for anything else. A finite sum of numbers often
+    gives a rational too long to read or to pass on (QA 2026-12-16)."""
+    match = _RATIONAL.match("".join(latex.split()))
+    if match is None:
+        return None
+    sign, num, den, whole = match.groups()
+    value = Fraction(int(num), int(den)) if num is not None else Fraction(int(whole))
+    if value.denominator == 1 and len(str(value.numerator)) <= 15:
+        return None  # an integer that is already short says it all
+    with localcontext() as context:
+        context.prec = 15
+        text = format(Decimal(value.numerator) / Decimal(value.denominator), "g")
+    return f"-{text}" if sign else text
+
+
 def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutput:
     card = Card(
         id=uuid.uuid4().hex[:8],
@@ -290,6 +313,12 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
                 f"; {result.verification.instances_agreed}/{result.verification.instances_checked} "
                 f"explicit instances agree ({result.message}). This is NOT a proof for every n: say "
                 "'checked for these sizes'"
+            )
+        decimal = rational_decimal(result.result_latex or "")
+        if decimal is not None:
+            head += (
+                f"; decimal={decimal} (the exact rational above rounded to 15 significant digits; "
+                "quote the exact value as the result)"
             )
         lines.extend(_conditions(result))
     else:

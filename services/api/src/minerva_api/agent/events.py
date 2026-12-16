@@ -352,6 +352,7 @@ class TurnDebug(BaseModel):
     context_window: int = 0
     prompt_estimate_tokens: int = 0
     history_dropped: int = 0  # messages of earlier turns left out so the request fit
+    history_shortened: int = 0  # tool results of earlier turns shortened so the turn still fit
 
 
 class AssistantMessage(BaseModel):

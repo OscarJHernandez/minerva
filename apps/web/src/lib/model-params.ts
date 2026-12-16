@@ -65,5 +65,10 @@ export function settingsSummary(d: TurnDebug | null | undefined): string[] {
   if (d.history_dropped) {
     lines.push(`${d.history_dropped} earlier message(s) left out so the request fit the window`);
   }
+  if (d.history_shortened) {
+    lines.push(
+      `${d.history_shortened} earlier tool result(s) shortened so the request fit the window`,
+    );
+  }
   return lines;
 }

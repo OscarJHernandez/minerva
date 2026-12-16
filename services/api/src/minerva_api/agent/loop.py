@@ -34,7 +34,7 @@ from minerva_knowledge.problems import disclosure_markers
 
 from ..logging import error_fields
 from .arguments import repair_arguments
-from .budget import estimate_tokens, fit_history, message_chars, request_chars
+from .budget import estimate_tokens, fit_history_shortening, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
@@ -1317,10 +1317,16 @@ async def _run_turn(
                     + sum(message_chars(m) for m in current)
                 )
                 limit = params.num_ctx - reserve
-                kept, _ = fit_history(history, fixed_chars=fixed, limit_tokens=limit)
+                kept, _, shortened = fit_history_shortening(
+                    history, fixed_chars=fixed, limit_tokens=limit
+                )
                 if params.history_tokens:
-                    kept, _ = fit_history(kept, fixed_chars=0, limit_tokens=params.history_tokens)
+                    kept, _, more = fit_history_shortening(
+                        kept, fixed_chars=0, limit_tokens=params.history_tokens
+                    )
+                    shortened += more
                 trimmed = len(history) - len(kept)
+                debug.history_shortened = max(debug.history_shortened, shortened)
                 messages = [{"role": "system", "content": system_now}, *kept, *current]
                 kept_history = len(kept)
                 debug.history_dropped = max(debug.history_dropped, trimmed)
