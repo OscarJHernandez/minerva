@@ -6540,7 +6540,9 @@ TOOLS["green_function"] = Tool(
     "symmetry for a self-adjoint operator): word it 'checked numerically', never 'proved'. Every coefficient "
     "(write 0 for a missing one), end, boundary condition and starting point is the USER's: never invent or "
     "default one, ask. A homogeneous problem with a nontrivial solution (a zero mode) has no Green's function "
-    "and is refused with that solution.",
+    "and is refused with that solution. kind=eigen_expansion: the eigenfunction series G = sum phi_n(x) phi_n(s) / "
+    "lambda_n of L phi = lambda w phi (needs the user's weight and number of terms; optional forcing f for "
+    "L u = w f), constant or Euler coefficients, numbers only.",
     GreenFunctionArgs,
     run_green_function,
 )
@@ -6624,7 +6626,8 @@ TOOLS["complex_plane"] = Tool(
     "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
     "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
     "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
-    "agree); the residue of f at a point with its order and Laurent terms; the value of f at a point "
+    "agree); the residue of f at a point with its order and Laurent terms; Laurent coefficients in a "
+    "user-given annulus (`laurent`); the value of f at a point "
     "(evaluated numerically at two precisions). f may use zeta (Riemann and Hurwitz), polylog, digamma, "
     "gamma, erf, Airy and Lambert W. A picture shows samples and is not "
     "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "

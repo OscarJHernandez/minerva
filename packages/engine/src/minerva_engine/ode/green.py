@@ -55,6 +55,12 @@ Reason = Literal[
     "check_failed",
     "interval_not_ordered",
     "resource_limit",
+    "weight_missing",
+    "terms_missing",
+    "numbers_required",
+    "unsupported_operator",
+    "robin_not_positive",
+    "source_unreadable",
 ]
 
 DPS = 30
@@ -85,9 +91,10 @@ class BoundaryCondition(BaseModel):
 class GreenFunctionInput(BaseModel):
     """`L y = a2 y'' + a1 y' + a0 y`; every field is the user's (write 0 for a coefficient that vanishes)."""
 
-    kind: Literal["boundary_value", "initial_value"] = Field(
+    kind: Literal["boundary_value", "initial_value", "eigen_expansion"] = Field(
         description="boundary_value: two separated homogeneous conditions on [lower, upper]; initial_value: the "
-        "causal Green's function from `lower` (zero value and slope there)."
+        "causal Green's function from `lower` (zero value and slope there); eigen_expansion: the eigenfunction "
+        "series of G for L y = lambda w y on [lower, upper] (needs weight and terms)."
     )
     a2: str = Field(min_length=1, max_length=2_000, description="Coefficient of y''.")
     a1: str = Field(min_length=1, max_length=2_000, description="Coefficient of y'.")
@@ -104,10 +111,24 @@ class GreenFunctionInput(BaseModel):
     right: BoundaryCondition | None = None
     format: Literal["latex", "text"] = "latex"
     assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    weight: str | None = Field(
+        default=None, max_length=200, description="eigen_expansion: the weight w(x), the user's."
+    )
+    terms: int | None = Field(
+        default=None,
+        ge=1,
+        le=40,
+        description="eigen_expansion: the number N of terms kept, the user's.",
+    )
+    forcing: str | None = Field(
+        default=None,
+        max_length=500,
+        description="eigen_expansion: optional source f(x) of L u = w f.",
+    )
 
 
 class GreenFunctionResult(FieldToolReport):
-    kind: Literal["boundary_value", "initial_value"] | None = None
+    kind: Literal["boundary_value", "initial_value", "eigen_expansion"] | None = None
     reason: Reason | None = None
     below_latex: str | None = None  # G(x, s) for x < s
     above_latex: str | None = None  # G(x, s) for x > s
@@ -438,6 +459,10 @@ def _bc_pair(
 def _run(
     data: GreenFunctionInput, limits: Limits, budget: _Budget, deadline: float
 ) -> GreenFunctionResult:
+    if data.kind == "eigen_expansion":
+        from .green_eigen import eigen_run
+
+        return eigen_run(data, limits, budget, deadline)
     xn, sn = data.variable, data.source
     if xn == sn:
         return _fail(

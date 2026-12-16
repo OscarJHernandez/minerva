@@ -92,3 +92,37 @@ def test_the_causal_function_through_the_tool(ctx: ToolContext) -> None:
         ctx,
     )
     assert out.status == "ok", out.for_model
+
+
+# ---------------------------------------------------------------------------------- eigen_expansion
+EIGEN = {
+    "kind": "eigen_expansion",
+    "a2": "-1",
+    "a1": "0",
+    "a0": "0",
+    "weight": "1",
+    "lower": "0",
+    "upper": "1",
+    "left": DIRICHLET,
+    "right": DIRICHLET,
+    "terms": 6,
+    "forcing": "x",
+}
+
+
+def test_eigen_expansion_card(ctx: ToolContext) -> None:
+    out = execute("green_function", EIGEN, ctx)
+    assert out.status == "ok"
+    assert "checked numerically" in out.for_model
+    assert "\\pi^{2} n^{2}" in out.for_model or "pi^{2} n^{2}" in out.for_model
+
+
+def test_eigen_expansion_needs_the_users_weight_and_terms(ctx: ToolContext) -> None:
+    assert "weight_missing" in execute("green_function", {**EIGEN, "weight": None}, ctx).for_model
+    assert "terms_missing" in execute("green_function", {**EIGEN, "terms": None}, ctx).for_model
+
+
+def test_eigen_expansion_zero_mode_has_no_series(ctx: ToolContext) -> None:
+    neumann = {"kind": "neumann"}
+    out = execute("green_function", {**EIGEN, "left": neumann, "right": neumann}, ctx)
+    assert out.status == "conditions_not_satisfied" and "zero_mode" in out.for_model

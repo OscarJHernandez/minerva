@@ -243,6 +243,23 @@ relative. A pole, an undefined point, a branch point or a point on a cut is refu
 shown as a number. The result carries the real and imaginary parts, a decimal, |f| and arg f, is worded "evaluated
 numerically", and has no equation number and no `@rN` handle.
 
+## Laurent series in an annulus
+
+`action: "laurent"` lists the coefficients a_n of f in `r_inner < |z - center| < r_outer` for `n_min <= n <= n_max`
+(at most 64 powers). The centre, both radii (`oo` for no outer circle; `r_inner` may be 0) and the powers are the
+user's: a missing one is `annulus_missing` or `index_range_invalid`. A pole, essential singularity or branch point
+strictly inside the annulus is refused as `singularity_in_annulus` naming it, and a branch cut across it is
+`crosses_branch_cut`. SymPy only proposes exact coefficients (partial fractions and a geometric series per region
+for a rational f, the series about the centre or about infinity for a punctured disc or exterior; never
+`sympy.series` for another annulus). A coefficient is shown only if circle integrals of f, by a trapezoid rule in
+mpmath at two radii and two precisions, agree with each other and with it; the partial sums rebuild f at sample
+points with a falling error; and a_{-1} equals the sum of the residues inside `|z - center| < r_inner`. A function
+with no proposed form (`exp(1/z)`, `exp(z)/(z-1)` on 1 < |z|) keeps the verified circle-integral numbers, labelled
+"numerical", and never a guessed formula. The pin `1/((z-1)(z-2))` on `1 < |z| < 2` gives a_n = -1 for n <= -1 and
+a_n = -1/2^(n+1) for n >= 0; the coefficients of another region fail the circle integrals. All of it is
+"checked numerically", never proved. Tests: `packages/engine/tests/test_laurent.py`,
+`services/api/tests/test_complex_laurent_tool.py`.
+
 ## Branched functions and the residue route
 
 For a closed contour and a function with branch cuts, the residue route also applies when every cut lies outside
