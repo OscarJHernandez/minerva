@@ -283,6 +283,13 @@ def op_groups(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- Lie algebra irreps ---------------------------------------------------------------------
+def op_lie_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from .lie import LieAlgebraInput, lie_algebra
+
+    return lie_algebra(LieAlgebraInput(**payload["input"])).model_dump(mode="json")
+
+
 # --- integral transforms -----------------------------------------------------------------
 def op_integral_transform(payload: dict[str, Any]) -> dict[str, Any]:
     from .integral_transform import IntegralTransformInput
@@ -1386,6 +1393,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "algebraic": op_algebraic,
     "galois": op_galois,
     "groups": op_groups,
+    "lie_algebra": op_lie_algebra,
     "limit": op_limit,
     "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,

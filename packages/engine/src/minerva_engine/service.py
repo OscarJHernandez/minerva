@@ -37,6 +37,7 @@ from .integral_transform import IntegralTransformInput, IntegralTransformResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
+from .lie import LieAlgebraInput
 from .limit import LimitInput, LimitResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDiagnostics, MatrixStage
 from .mlmath.bayes_computation import BayesianComputationInput, BayesianComputationResult
@@ -1389,6 +1390,16 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return GaloisReport(status=status, message=message, duration_ms=ms)
         report = GaloisReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def lie_algebra(self, request: LieAlgebraInput) -> FieldToolReport:
+        """Irreps of a simple Lie algebra and tensor-product decompositions, sandboxed."""
+        outcome, ms = self._run("lie_algebra", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
         report.duration_ms = ms
         return report
 

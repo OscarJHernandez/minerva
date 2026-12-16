@@ -22,7 +22,7 @@ def ctx() -> ToolContext:
 
 
 def test_wiring() -> None:
-    assert GROUP_TOOLS["groups"] == ("group_theory",)
+    assert GROUP_TOOLS["groups"] == ("group_theory", "lie_algebra")
     assert group_of("group_theory") == "groups" and "group_theory" not in CORE_TOOLS
     assert "group_theory" not in REFERENCEABLE_TOOLS
     assert "group" in EXCLUDED_WITH_REASON

@@ -5816,6 +5816,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "lie_algebra": "irreps are named by dimension, Dynkin labels or spin in the tool's own closed grammar; the engine refuses any other text, so a declared matrix or vector name is never treated as an irrep",
     "group_theory": "finite groups of order at most 720 given by name or permutation generators: the engine reads a closed list of notations and refuses any other symbol, so a declared matrix or vector name is refused, never treated as a group",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
@@ -6482,6 +6483,20 @@ TOOLS["group_theory"] = Tool(
     "quotient without it. It is checked by exhaustive computation, never a proof for all groups.",
     GroupArgs,
     run_group_theory,
+)
+
+
+from minerva_engine.lie import LieAlgebraInput  # noqa: E402
+
+from .lie_tools import run_lie_algebra  # noqa: E402
+
+TOOLS["lie_algebra"] = Tool(
+    "lie_algebra",
+    "Irreps of su(N) (N <= 6), so(5..11) and sp(4..10), checked by independent routes. irrep: dimension, "
+    "Casimir, Dynkin index, conjugate, N-ality, weights. tensor_product: decomposition of two or three irreps. "
+    "Name irreps as the user did (3, 3bar, Dynkin labels, adjoint, j=1/2); never pick among ambiguous ones.",
+    LieAlgebraInput,
+    run_lie_algebra,
 )
 
 

@@ -734,7 +734,8 @@ Finite groups. A question about a named finite group (S_4, A_5, D_4, C_6, Q8, V4
    group as permutations; if neither shows it, say it was not checked and never count by hand. A not-isomorphic verdict comes with the invariant that differs: quote it. The `order` action says,
    for each step, whether it was derived (a theorem applied, named) or looked up (the count of groups, OEIS
    A000001): say which. Word results as "checked by exhaustive computation", never as proved in general; for
-   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.\
+   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.
+   Irreps and tensor products of su(N), so(N), sp(2n): call `lie_algebra`, never decompose from memory; use the user's names, ask when a dimension is ambiguous.\
 """,
     ),
     "limit": (
@@ -1050,7 +1051,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial", "galois_group"),
-    "groups": ("group_theory",),
+    "groups": ("group_theory", "lie_algebra"),
     "ml": ("linear_algebra", "optimisation", "information_theory"),
     "bayes_time": ("bayesian_computation", "time_series"),
     "causal": ("causal_inference",),
@@ -1101,7 +1102,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|fourier[- ](?:sine |cosine )?transform|\\bfourier\\b.{0,20}\\bplancherel|inverse fourier|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed fields?|radical (?:tower|formula)s?|lagrange resolvents?|intermediate fields?|subfields?|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
-    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b|character tables?|irreducible representations?|\\birreps?\\b",
+    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b|character tables?|irreducible representations?|\\birreps?\\b|\\blie algebras?\\b|\\bsu\\(\\d\\)|\\bso\\(\\d+\\)|\\bsp\\(\\d+\\)|casimir|dynkin|tensor products? of (?:irreps|irreducible|representations)|weight diagrams?",
     "ml": "eigen(?:value|vector|decomposition)s?|\\bsvd\\b|singular values?|\\bqr (?:decomposition|factori[sz]ation)|cholesky|\\blu decomposition|\\bpca\\b|principal components?|pseudo-?inverse|woodbury|sherman[- ]morrison|projection matrix|column space|null ?space|spectral decomposition|positive (?:semi-?)?definite|eckart|\\bhessian\\b|stationary points?|lagrange multipliers?|\\bkkt\\b|karush|\\bslater\\b|dual(?:ity| problem)|gradient descent|newton'?s? (?:method|step|iteration)|quadratic program|cross[- ]entropy|\\bkl\\b|kullback|relative entropy|jensen[- ]shannon|mutual information|\\bconvex(?:ity)?\\b",
     "bayes_time": "\\bem (?:algorithm|step|update)s?\\b|expectation[- ]maximi[sz]ation|gaussian mixture|\\bgmm\\b|\\belbo\\b|evidence lower bound|variational (?:inference|bayes)|mean[- ]field|\\bcavi\\b|metropolis|detailed balance|gibbs sampl|\\bmcmc\\b|hamiltonian monte carlo|\\bhmc\\b|leapfrog|autocorrelation|autocovariance|\\bacf\\b|\\barma\\b|\\barima\\b|\\bar\\(\\d\\)|\\bma\\(\\d\\)|autoregressive|yule[- ]walker|spectral density|kalman|rauch[- ]tung|\\brts smoother|state[- ]space model|time series",
     "causal": "causal (?:effect|graph|inference|diagram|dag)|d-?separat|back-?door|front-?door|\\bdo\\(|do-?calculus|confound|collider|average treatment effect|\\b(?:ate|att|atc)\\b|propensity|inverse[- ]probability weight|\\bipw\\b|\\baipw\\b|doubly robust|instrumental variable|\\blate\\b|complier|difference[- ]in[- ]differences?|parallel trends|potential outcomes?|ignorability|unconfoundedness|adjustment (?:set|formula)|g-formula|simpson'?s paradox",
