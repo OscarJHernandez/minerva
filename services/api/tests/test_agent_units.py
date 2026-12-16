@@ -1284,10 +1284,12 @@ class SlowLLM(FakeLLM):
 def test_a_stalled_model_is_cut_off_at_the_deadline_and_keeps_the_partial_answer(
     ctx: ToolContext,
 ) -> None:
+    # The limit leaves a loaded runner time to assemble the prompt and start the model call (0.3 s did not:
+    # the turn ended before the first chunk); the model stalls for 30 s, far past it.
     started = asyncio.new_event_loop().time()
     msg = final(
         collect(
-            SlowLLM(), ctx, [{"role": "user", "content": "q"}], limits=AgentLimits(max_seconds=0.3)
+            SlowLLM(), ctx, [{"role": "user", "content": "q"}], limits=AgentLimits(max_seconds=3)
         )
     )
     assert msg["truncated"] is True
