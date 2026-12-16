@@ -104,6 +104,7 @@ from minerva_engine.formula_check import FormulaCheckInput
 from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
@@ -765,6 +766,18 @@ def gaussian_functional(
 ) -> FieldToolReport:
     _guard(user, limiter, settings, len(body.model_dump_json()))
     return _finish_field_compute("gaussian_functional", engine.gaussian_functional(body), user)
+
+
+@router.post("/feynman-diagrams", response_model=FieldToolReport)
+def feynman_diagrams(
+    body: FeynmanDiagramsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("feynman_diagrams", engine.feynman_diagrams(body), user)
 
 
 @router.post("/free-field-kernel", response_model=FieldToolReport)

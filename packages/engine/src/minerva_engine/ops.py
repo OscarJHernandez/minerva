@@ -1270,6 +1270,12 @@ def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_feynman_diagrams(payload: dict[str, Any]) -> dict[str, Any]:
+    from .qft.diagrams import op_feynman_diagrams as run
+
+    return run(payload)
+
+
 def op_free_field_kernel(payload: dict[str, Any]) -> dict[str, Any]:
     from .free_field_kernel import op_free_field_kernel as run
 
@@ -1399,6 +1405,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "stochastic_process": op_stochastic_process,
     "field_quantization": op_field_quantization,
     "gaussian_functional": op_gaussian_functional,
+    "feynman_diagrams": op_feynman_diagrams,
     "free_field_kernel": op_free_field_kernel,
     "approximation": op_approximation,
     "distribution": op_distribution,

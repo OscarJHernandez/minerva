@@ -5838,6 +5838,7 @@ MATRIX_SAFE: dict[str, str] = {
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a Normal of two to four components typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
+    "feynman_diagrams": "field and coupling names are declared symbols of its own closed term grammar, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
     "curve_motion": "coordinates, a metric and a potential typed by its own schema; every symbol needs a number in a numeric action (the engine refuses `value_missing`), so a matrix is never sampled as a number",

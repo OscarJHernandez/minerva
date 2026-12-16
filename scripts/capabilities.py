@@ -1611,6 +1611,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.four_vectors(FourVectorsInput(**request))
     elif spec["op"] == "free_field_kernel":
         report = engine.free_field_kernel(FreeFieldKernelInput(**request))
+    elif spec["op"] == "feynman_diagrams":
+        from minerva_engine.qft.diagrams import FeynmanDiagramsInput
+
+        report = engine.feynman_diagrams(FeynmanDiagramsInput(**request))
     elif spec["op"] == "gaussian_functional":
         report = engine.gaussian_functional(GaussianFunctionalInput(**request))
     elif spec["op"] == "linear_gaussian":
@@ -3167,6 +3171,7 @@ RUNNERS = {
     "distribution": run_distribution,
     "statmech": run_statmech,
     "gaussian_functional": run_field_tool,
+    "feynman_diagrams": run_field_tool,
     "field_quantization": run_field_tool,
     "free_field_kernel": run_field_tool,
     "spacetime_kinematics": run_field_tool,

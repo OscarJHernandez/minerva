@@ -192,7 +192,9 @@ GROUP_RULES: dict[str, tuple[str, ...]] = {
         "call `gaussian_functional`. For supported free scalar or photon vacuum kernels in mixed time and "
         "spatial momentum, call `free_field_kernel`. Keep the regulator and ordering conventions explicit. "
         "When guiding an exploration, check the step the researcher chose; ask about an ordering, state "
-        "or gauge if the result depends on an unspecified choice. Keep the scope of each check visible.",
+        "or gauge if the result depends on an unspecified choice. Keep the scope of each check visible. "
+        "For Feynman rules or diagrams call `feynman_diagrams` with the user's own terms; ask for the order, "
+        "externals and selection, and never evaluate a loop integral.",
     ),
     "mechanics": (
         """\
@@ -1012,7 +1014,12 @@ GROUP_SUMMARY: dict[str, str] = {
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "stochastic": ("stochastic_process",),
-    "quantum_fields": ("field_quantization", "gaussian_functional", "free_field_kernel"),
+    "quantum_fields": (
+        "field_quantization",
+        "gaussian_functional",
+        "free_field_kernel",
+        "feynman_diagrams",
+    ),
     "mechanics": (
         "analyze_lagrangian",
         "time_derivative",
@@ -1071,7 +1078,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 
 GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
-    "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|\bwick\b",
+    "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",

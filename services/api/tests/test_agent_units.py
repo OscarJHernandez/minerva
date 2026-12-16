@@ -305,6 +305,7 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "stochastic_process",
             "field_quantization",
             "gaussian_functional",
+            "feynman_diagrams",
             "free_field_kernel",
             "spacetime_kinematics",
             "wkb",

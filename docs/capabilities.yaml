@@ -1597,6 +1597,18 @@ capabilities:
         title: A four-point function with a non-diagonal Gaussian covariance
         op: gaussian_functional
         request: { action: correlator, kernel: [["3", "1"], ["1", "2"]], indices: [0, 0, 1, 1] }
+      - id: feynman-phi4-two-point
+        title: Diagrams of the connected 2-point function at order lambda squared with their symmetry factors
+        op: feynman_diagrams
+        request:
+          action: diagrams
+          fields: { phi: real_scalar }
+          couplings: [lambda]
+          interaction: ["-\\frac{\\lambda}{4!}\\phi^4"]
+          external: [phi, phi]
+          order: { lambda: 2 }
+          select: connected
+          amputated: false
       - id: retarded-free-mode
         title: Verify the causal support and delta-source normalization of a retarded mode
         op: free_field_kernel

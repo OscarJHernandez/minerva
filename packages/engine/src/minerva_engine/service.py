@@ -121,6 +121,7 @@ if TYPE_CHECKING:
     from .field_quantization import FieldQuantizationInput
     from .free_field_kernel import FreeFieldKernelInput
     from .gaussian_functional import GaussianFunctionalInput
+    from .qft.diagrams import FeynmanDiagramsInput
     from .stochastic_process import StochasticProcessInput
 
 # Operations that read `noncommutative` declarations (polynomial expressions only; see ncverify.py).
@@ -711,6 +712,10 @@ class Engine:
     def gaussian_functional(self, request: GaussianFunctionalInput) -> FieldToolReport:
         """Compute a finite Gaussian generating functional or its moments in the sandbox."""
         return self._field_report("gaussian_functional", request)
+
+    def feynman_diagrams(self, request: FeynmanDiagramsInput) -> FieldToolReport:
+        """Feynman rules and diagrams of a scalar or Yukawa theory, checked by a second route."""
+        return self._field_report("feynman_diagrams", request)
 
     def random_variable_transform(self, request: TransformInput) -> FieldToolReport:
         """Density of a transformed variable, a sum or an order statistic, checked numerically."""
