@@ -1,10 +1,9 @@
 """The nuclear-forces tool through the chat entry point."""
 
-import re
-
 import pytest
-from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
+from minerva_api.agent.prompts import GROUP_TOOLS
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
+from minerva_api.agent.toolsets import groups_in_text
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
@@ -17,12 +16,15 @@ def ctx() -> ToolContext:
 
 def test_discoverable_in_the_qft_group() -> None:
     assert "nuclear_forces" in GROUP_TOOLS["qft"]
-    for text in (
+    # QA 2026-12-16: keywords are matched against the LOWERED message, so an upper-case pattern never fired
+    texts = (
         "derive the two-pion exchange potential",
-        "one-pion exchange",
-        "the tensor operator S_{12}",
-    ):
-        assert re.search(GROUP_KEYWORDS["qft"], text, re.IGNORECASE), text
+        "the OPE and TPE potentials",
+        r"Is $(\sigma_1\cdot q)(\sigma_2\cdot q) = S_{12}(\hat q)$?",
+        "the NN potential",
+    )
+    for text in texts:
+        assert "qft" in groups_in_text(text), text
     assert "nuclear_forces" in TOOLS
 
 
