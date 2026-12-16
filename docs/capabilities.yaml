@@ -1642,6 +1642,16 @@ capabilities:
           order: { lambda: 2 }
           select: connected
           amputated: false
+      - id: fresnel-gaussian
+        title: An oscillatory Gaussian integral with an indefinite kernel
+        op: gaussian_functional
+        request:
+          {
+            action: oscillatory,
+            regularisation: gaussian_damping,
+            kernel: [["2", "1"], ["1", "-3"]],
+            source: ["1", "1/2"],
+          }
       - id: retarded-free-mode
         title: Verify the causal support and delta-source normalization of a retarded mode
         op: free_field_kernel
@@ -1685,6 +1695,34 @@ capabilities:
             initial_value: "1",
             sample_times: ["1", "2"],
             source_weights: ["1", "-1"],
+          }
+
+  - id: stochastic-calculus-brownian
+    title: Itô's lemma, Itô and Stratonovich integrals of Brownian motion
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Apply Itô's lemma to an SDE and a function, evaluate Itô and Stratonovich integrals of polynomial or exponential functions of W, give the Itô isometry and convert an SDE between the two conventions. The interpretation, coefficients, function and horizon are the researcher's.
+    limits:
+      - Integrands are polynomials in W times exponentials of an affine function of W; a path functional left over is shown as such, never as a closed form.
+      - The Gaussian-expectation check of Itô's lemma runs only for constant drift and amplitude; the generator check by central differences always runs.
+    examples:
+      - id: ito-integral-w-dw
+        title: The Itô integral of W dW and its isometry
+        op: stochastic_process
+        request: { action: ito_integral, function: "x", horizon: T }
+      - id: ito-lemma-gbm-log
+        title: Itô's lemma for log of geometric Brownian motion
+        op: stochastic_process
+        request:
+          {
+            action: ito_lemma,
+            drift: "mu*x",
+            diffusion: "sigma*x",
+            function: "log(x)",
+            calculus: ito,
+            state_domain: positive,
+            parameters: { mu: real, sigma: positive },
           }
 
   - id: statistical-mechanics
