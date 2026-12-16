@@ -70,6 +70,7 @@ _TOKEN = re.compile(
             r"(?P<right>\\right\s*\))",
             r"(?P<g5a>\\?gamma\s*[\^_]\s*(?:\{\s*5\s*\}|5))",
             r"(?P<g5b>\\?gamma5)",
+            r"(?P<gamn>\\?gamma\s*(?P<npos>[\^_])\s*(?:\{\s*(?P<nx1>[0-3])\s*\}|(?P<nx2>[0-3])))",
             rf"(?P<gam>\\?gamma\s*(?P<pos>[\^_])\s*(?:\{{\s*(?P<ix1>{_IDX})\s*\}}|(?P<ix2>{_IDX})))",
             rf"(?P<sl1>\\(?:slashed|not)\s*\{{\s*(?P<n1>{_NAME})\s*\}})",
             r"(?P<sl2>\\(?:slashed|not)\s+(?P<n2>[A-Za-z]))",
@@ -117,7 +118,14 @@ def _unread(text: str, what: str) -> Exception:
 
 
 class _Parser:
-    def __init__(self, text: str, momenta: set[str], scalars: dict[str, sp.Symbol]) -> None:
+    def __init__(
+        self,
+        text: str,
+        momenta: set[str],
+        scalars: dict[str, sp.Symbol],
+        numeric_indices: bool = False,
+    ) -> None:
+        self.numeric_indices = numeric_indices
         self.momenta = momenta
         self.scalars = scalars
         self.tokens: list[tuple[str, str, dict[str, str | None]]] = []
@@ -135,6 +143,7 @@ class _Parser:
                 "right",
                 "g5a",
                 "g5b",
+                "gamn",
                 "gam",
                 "sl1",
                 "sl2",
@@ -210,6 +219,22 @@ class _Parser:
             return inner
         if kind in ("g5a", "g5b"):
             return {(("5",),): one}
+        if kind == "gamn":
+            if not self.numeric_indices:
+                raise _unread("", raw)
+            if g.get("npos") != "^":
+                raise refuse_q(
+                    "numeric_index_lower",
+                    "a numeric index is written upper (\\gamma^1 is the matrix gamma^1; "
+                    "gamma_1 = g_11 gamma^1 depends on the metric, so it is not read)",
+                    Status.PARSE_ERROR,
+                    code=InputCode.GAMMA_NOTATION_UNREAD,
+                    field="expression",
+                    symbols=[raw[:40]],
+                    suggestions=[r"\gamma^{1}"],
+                    recoverable=True,
+                )
+            return {(("i", "#" + (g.get("nx1") or g.get("nx2") or "0"), "u"),): one}
         if kind == "gam":
             idx = canon_index(g.get("ix1") or g.get("ix2") or "")
             pos = "u" if g.get("pos") == "^" else "d"
@@ -269,10 +294,18 @@ def _mul(p: WPoly, q: WPoly) -> WPoly:
     return {w: sp.expand(c) for w, c in out.items() if sp.expand(c) != 0}
 
 
-def read_dirac(text: str, momenta: list[str], scalars: dict[str, sp.Symbol]) -> WPoly:
-    """Parse and validate index use. Returns words of items ``("i", label)``, ``("p", name)``, ``("5",)``."""
+def read_dirac(
+    text: str,
+    momenta: list[str],
+    scalars: dict[str, sp.Symbol],
+    numeric_indices: bool = False,
+) -> WPoly:
+    """Parse and validate index use. Returns words of items ``("i", label)``, ``("p", name)``, ``("5",)``.
+
+    With ``numeric_indices`` the upper spellings ``\\gamma^0`` ... ``\\gamma^3`` are read as the fixed matrices
+    (label ``#k``): never free and never summed."""
     mom = {canon_momentum(m) for m in momenta}
-    raw = _Parser(text, mom, scalars).parse()
+    raw = _Parser(text, mom, scalars, numeric_indices).parse()
     free_sets: set[frozenset[str]] = set()
     out: WPoly = {}
     for word, coef in raw.items():
@@ -284,7 +317,7 @@ def read_dirac(text: str, momenta: list[str], scalars: dict[str, sp.Symbol]) -> 
             )
         uses: dict[str, list[str]] = {}
         for it in word:
-            if it[0] == "i":
+            if it[0] == "i" and not it[1].startswith("#"):
                 uses.setdefault(it[1], []).append(it[2])
         free: set[str] = set()
         for label, poss in uses.items():
@@ -336,10 +369,10 @@ def read_dirac(text: str, momenta: list[str], scalars: dict[str, sp.Symbol]) -> 
 
 
 def free_labels(word: Word) -> list[str]:
-    counts = Counter(it[1] for it in word if it[0] == "i")
+    counts = Counter(it[1] for it in word if it[0] == "i" and not it[1].startswith("#"))
     return sorted(k for k, v in counts.items() if v == 1)
 
 
 def contracted_labels(word: Word) -> list[str]:
-    counts = Counter(it[1] for it in word if it[0] == "i")
+    counts = Counter(it[1] for it in word if it[0] == "i" and not it[1].startswith("#"))
     return sorted(k for k, v in counts.items() if v == 2)

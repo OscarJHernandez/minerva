@@ -41,6 +41,9 @@ Action = Literal[
     "four_point",
     "triangle_reduction",
     "qed_vertex",
+    "equivalent",
+    "bilinear",
+    "two_loop",
 ]
 
 
@@ -139,6 +142,26 @@ class DiracAlgebraInput(BaseModel):
     )
     tensor_rank: Literal[1, 2] | None = Field(
         default=None, description="triangle_reduction: 1 or 2"
+    )
+    other: Text | None = Field(
+        default=None,
+        description=(
+            r"equivalent: the second gamma-matrix expression (gamma^0..gamma^3 may be written; same free indices as "
+            r"`expression`). bilinear: the right side of the stated identity, `expression` being the left side."
+        ),
+    )
+    definitions: list[Text] = Field(
+        default_factory=list,
+        max_length=4,
+        description="bilinear: user combinations of declared momenta, e.g. 'q = p_f - p_i'.",
+    )
+    two_loop_kind: Literal["sunset", "vacuum", "tadpole_product", "bubble_product"] | None = Field(
+        default=None,
+        description=(
+            "two_loop (loop_dimension d or 4-2eps, Euclidean measure d^dk d^dl/(2pi)^2d): sunset (massless, "
+            "momentum_squared spacelike), vacuum (3 masses, one nonzero), tadpole_product (2 masses), "
+            "bubble_product (massless, momentum_squared)."
+        ),
     )
 
 
@@ -449,6 +472,9 @@ def _actions() -> dict[str, Any]:
         "four_point": _module("triangle", "four_point"),
         "triangle_reduction": _module("triangle", "triangle_reduction"),
         "qed_vertex": _module("vertex", "qed_vertex"),
+        "equivalent": _module("equivalence", "equivalent"),
+        "bilinear": _module("bilinear", "bilinear"),
+        "two_loop": _module("twoloop", "two_loop"),
     }
     return acts
 

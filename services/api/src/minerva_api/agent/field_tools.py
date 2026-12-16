@@ -318,7 +318,14 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "regulator is the user's. Four "
         "dimensions and explicit matrices only for the numerical route (d is covered at 2, 4, 6, 8 or at "
         "non-integer d for loops). The Wick rotation is a premise and is said so; a numerical agreement is "
-        "evidence, never a proof; an unreadable notation or a missing convention is refused and you must ask.",
+        "evidence, never a proof; an unreadable notation or a missing convention is refused and you must ask. "
+        "equivalent: `expression` and `other` equal as 4x4 matrices (dimension 4; equal / not equal with a "
+        "witness; \\gamma^0..\\gamma^3 allowed). bilinear: the user's identity `expression` = `other` between "
+        "\\bar{u}(p_f) [..] u(p_i) (or v) with \\sigma^{\\mu\\nu}, q^\\mu, q_\\nu, `definitions` such as "
+        "'q = p_f - p_i', `electron_mass` (and `muon_mass` for the final spinor): holds or fails, checked on explicit "
+        "on-shell spinors. two_loop (`two_loop_kind` sunset or bubble_product with spacelike `momentum_squared`, "
+        "vacuum with masses (m,0,0), tadpole_product with two masses; `loop_dimension`): Euclidean Gamma-function "
+        "form and its expansion; massive sunsets are refused.",
         DiracAlgebraInput,
         run_dirac_algebra,
     ),

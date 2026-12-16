@@ -63,11 +63,36 @@ missing name of the call at once (`invariants` for `C0`/`D0`/`qed_vertex`, `mome
 Gram determinant. `F_2` needs no infrared regulator; `F_1` (infrared divergent with a massless photon) is not computed.
 Wrong twins (a sign, a missing factor 2, `1/(d-1)` for `1/(d-2)`, 1e-6) are in `test_qft_loops3.py`.
 
+## Equivalence, spinor bilinears and two-loop closed forms
+
+`equivalent` asks whether two gamma-matrix expressions (`expression`, `other`) are equal as 4x4 matrices. The exact
+contraction algebra only proposes; the deciding check builds explicit Dirac and Weyl matrices at exact rational
+momenta and every value of each free index (40 digits, the equal verdict repeated at 80). A disagreement is reported
+with its witness only if it survives the second precision. Free indices must match on both sides, `\gamma^0`..`\gamma^3`
+are read as explicit matrices, and `dimension: d` is refused. `\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\gamma_\mu =
+-2\gamma^\sigma\gamma^\rho\gamma^\nu` is equal; the flipped sign and the swapped pair are not.
+
+`bilinear` checks an identity between spinor bilinears written `\bar{u}(p_f)[...]u(p_i)` (or `v`), with `definitions`
+such as `q = p_f - p_i` and the masses `electron_mass` (initial) and `muon_mass` (final, optional). Both sides are
+evaluated with explicit on-shell spinors for every spin pair, random rational on-shell momenta and every free-index
+value; the verdict is holds, fails (with a witness) or not verified. The vector Gordon identity with `+i\sigma^{\mu\nu}q_\nu`
+holds in `+---` with `q = p_f - p_i`; the `-` version fails. For the axial identity the working signs were found
+numerically, not assumed: in `+---` with clifford `+`, `\bar u\gamma^\mu\gamma^5 u = \bar u[q^\mu\gamma^5 + i\sigma^{\mu\nu}P_\nu\gamma^5]u/(2m)`
+(`P = p_f + p_i`) holds and every other sign choice fails. A numerical agreement is evidence, not a proof.
+
+`two_loop` gives Gamma-function closed forms in `d = 4 - 2 epsilon` (the regulator is the user's) with the exact `d` form
+and the expansion through the finite part, for the massless sunset at spacelike `p^2`, the vacuum bubble with masses
+`(m, 0, 0)`, a product of two tadpoles and a product of two bubbles. The Euclidean measure is `d^dk d^dl / (2 pi)^{2d}`
+and the relation to the Minkowski integral is stated on the card. The deciding check shares no code with the closed
+form: Feynman-parameter or explicit quadrature at non-integer `d` at two values, and an expansion check. **The massless
+sunset has a single `1/epsilon` pole**, not a double one; the card shows and tests it. Massive sunsets, timelike or
+threshold `p^2` and every other topology are `unsupported` with a reason.
+
 ## Declared limits
 
 `spin_average` and the masses are the user's (a declared name or `0`). Wick rotation is a premise of the master formula and
 is stated; scaleless integrals are set to zero in dimensional regularisation. Not covered: gluon and non-abelian
-amplitudes, polarised cross sections, loops beyond one, tensor integrals above rank two, tensor box integrals, complex
+amplitudes, polarised cross sections, loops beyond one (except the closed forms of `two_loop`), tensor integrals above rank two, tensor box integrals, complex
 (above-threshold) values of `C0` and `D0`, `F_1` of the vertex, and a choice of gamma-5 scheme in `d` dimensions. Fierz and tree-level amplitudes are four-dimensional.
 
 Handbook entries (`physics.qft`, sections `dirac_algebra`, `spin_sums`, `tree_level`, `loops`) are `stated`: they record the

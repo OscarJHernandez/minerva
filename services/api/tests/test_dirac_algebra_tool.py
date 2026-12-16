@@ -167,3 +167,45 @@ def test_dimension_with_the_loop_regulator_names_the_right_field(ctx: ToolContex
         ctx,
     )
     assert out.status != "ok" and "loop_dimension" in out.for_model
+
+
+def test_equivalent_bilinear_and_two_loop_through_the_tool(ctx: ToolContext) -> None:
+    eq = execute(
+        "dirac_algebra",
+        {
+            "action": "equivalent",
+            **CONV,
+            "dimension": "4",
+            "expression": r"\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\gamma_\mu",
+            "other": r"-2\gamma^\sigma\gamma^\rho\gamma^\nu",
+        },
+        ctx,
+    )
+    assert eq.status == "ok" and eq.evidence is not None and eq.evidence.accepted
+    bad = execute(
+        "dirac_algebra",
+        {
+            "action": "bilinear",
+            **CONV,
+            "momenta": ["p_f", "p_i"],
+            "scalars": ["m"],
+            "electron_mass": "m",
+            "definitions": ["q = p_f - p_i", "P = p_f + p_i"],
+            "expression": r"\bar{u}(p_f)\gamma^\mu u(p_i)",
+            "other": r"\bar{u}(p_f)\left[\frac{P^\mu}{2m} - i\sigma^{\mu\nu}\frac{q_\nu}{2m}\right]u(p_i)",
+        },
+        ctx,
+    )
+    assert "fails" in bad.for_model
+    tl = execute(
+        "dirac_algebra",
+        {
+            "action": "two_loop",
+            "signature": "+---",
+            "loop_dimension": "4-2eps",
+            "two_loop_kind": "sunset",
+            "momentum_squared": "-3",
+        },
+        ctx,
+    )
+    assert tl.status == "ok"
