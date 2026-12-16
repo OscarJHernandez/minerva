@@ -1,0 +1,37 @@
+# Original statements of multiple-testing procedures and test power. Concrete numbers are checked by hypothesis_test.
+- id: test.holm
+  title: Holm step-down procedure for several simultaneous tests
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: '\tilde p_{(j)}=\min\Bigl(1,\ \max_{k\le j}\,(m-k+1)\,p_{(k)}\Bigr),\quad \text{reject } H_{(j)} \iff \tilde p_{(j)}\le\alpha'
+  validity: "m hypotheses with valid p-values (each p ≤ u with probability at most u under a true null), under any dependence. The chance of any false rejection is at most α. It rejects whenever Bonferroni does."
+  notes: "Order the p-values increasingly. Compare the smallest with alpha/m, the next with alpha/(m-1), and so on, stopping at the first failure. The adjusted values are the running maxima of (m-k+1) p(k), which makes them monotone, capped at 1. The proof is a union bound over the true nulls only: with m0 true nulls the first true null in the ordering is tested against a threshold at most alpha/m0."
+  keywords: [Holm, Holm-Bonferroni, step-down, multiple testing, adjusted p-value]
+  reference: {source: "Holm, S. (1979), A simple sequentially rejective multiple test procedure", locator: "Scandinavian Journal of Statistics 6(2), 65-70, Section 2", url: "https://www.jstor.org/stable/4615733"}
+- id: test.benjamini_hochberg
+  title: Benjamini-Hochberg step-up procedure for the false discovery rate
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: '\tilde p_{(j)}=\min\Bigl(1,\ \min_{k\ge j}\,\tfrac{m}{k}\,p_{(k)}\Bigr),\quad k^*=\max\{k: p_{(k)}\le \tfrac{k}{m}\alpha\},\quad \mathbb E\!\left[\tfrac{V}{\max(R,1)}\right]\le \tfrac{m_0}{m}\alpha'
+  validity: "Independent p-values, or positive dependence in the PRDS sense. The adjusted values then control the false discovery rate. Under arbitrary dependence, divide α by the harmonic sum 1 + 1/2 + … + 1/m."
+  notes: "Order the p-values increasingly and find the largest rank k* whose p-value is at most k*alpha/m; reject every hypothesis ranked up to k*, including ones that individually exceed their own threshold. The adjusted values are running minima taken from the largest rank downward. The FDR is the expected share of false rejections among all rejections (zero when nothing is rejected).\n\nThe guarantee is m0 alpha/m, not alpha, so the procedure is conservative when most hypotheses are false."
+  keywords: [Benjamini-Hochberg, BH procedure, false discovery rate, FDR, step-up, multiple testing, adjusted p-value]
+  reference: {source: "Benjamini, Y. and Hochberg, Y. (1995), Controlling the false discovery rate", locator: "Journal of the Royal Statistical Society B 57(1), 289-300, Theorem 1", url: "https://www.jstor.org/stable/2346101"}
+- id: test.z_power
+  title: Power and sample size of a z-test
+  kind: equation
+  chapter: math.probability
+  section: hypothesis_tests
+  verification: stated
+  provenance: original
+  statement_latex: '\lambda=\delta\sqrt{n}\ (\text{one sample}),\ \ \delta\sqrt{n/2}\ (\text{two samples, } n \text{ each});\quad 1-\beta=\Phi(\lambda-z_{1-\alpha/2})+\Phi(-\lambda-z_{1-\alpha/2})'
+  validity: "Known standard deviation, normal observations, and effect size δ equal to the mean difference divided by that standard deviation. For a one-sided test replace α/2 by α and drop the second term. With an unknown standard deviation, use the noncentral t distribution with the same λ."
+  notes: "Under the alternative the standardized statistic is normal with mean lambda and unit variance. Rejection means exceeding the critical value in absolute value, so power is the sum of the two tail areas.\n\nFor a one-sided test with the effect in the tested direction the sample size for power 1-beta is n=((z_{1-alpha}+z_{1-beta})/delta)^2 rounded up; the two-sided value is a close approximation that ignores the lower tail. The exact smallest n is found by checking the power at n and n-1."
+  keywords: [power, sample size, z-test, effect size, noncentrality, type II error, two sample, one sample]
+  reference: {source: "Cohen, Statistical Power Analysis for the Behavioral Sciences, 2nd ed. (Lawrence Erlbaum, 1988)", locator: "Chapter 2 (power of the test of a mean)"}

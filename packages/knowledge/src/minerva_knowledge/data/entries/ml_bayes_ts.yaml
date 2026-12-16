@@ -5,8 +5,8 @@
   section: em
   verification: stated
   statement_latex: Q(\theta,\theta^{\mathrm{old}})=\sum_{Z}p(Z\mid X,\theta^{\mathrm{old}})\ln p(X,Z\mid\theta),\qquad \theta^{\mathrm{new}}=\arg\max_{\theta}Q(\theta,\theta^{\mathrm{old}})
-  validity: X is the observed data, Z the latent variables (discrete here; an integral replaces the sum for continuous Z)
-    and theta the parameters. Assumes the posterior p(Z | X, theta_old) can be computed.
+  validity: X is the observed data, Z the latent variables and theta the parameters. Z is discrete here;
+    for continuous Z an integral replaces the sum. The posterior p(Z | X, theta_old) must be computable.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 9.4 (The EM algorithm in general)
@@ -21,9 +21,10 @@
   - bayesian computation
   - em
   - latent variables
-  notes: The E-step computes the posterior over the latent variables under the current parameters theta_old and uses it to
-    form the expected complete-data log-likelihood Q. The M-step maximises Q over theta. Repeating the two steps climbs the
-    likelihood (see bc.em_monotonicity) to a stationary point of it, which need not be the global maximum.
+  notes: |-
+    E-step: compute the posterior over the latent variables under the current parameters theta_old, and use it to form the expected complete-data log-likelihood Q.
+    M-step: maximise Q over theta.
+    Repeating the two steps raises the likelihood (see bc.em_monotonicity) until it reaches a stationary point. That point need not be the global maximum.
 - id: bc.em_elbo_decomposition
   title: ELBO decomposition of the log-likelihood used by EM
   kind: theorem
@@ -32,8 +33,8 @@
   verification: stated
   statement_latex: \ln p(X\mid\theta)=\mathcal L(q,\theta)+\mathrm{KL}\bigl(q\,\Vert\,p(Z\mid X,\theta)\bigr),\qquad \mathcal
     L(q,\theta)=\sum_Z q(Z)\ln\frac{p(X,Z\mid\theta)}{q(Z)}
-  validity: q is any probability distribution over the latent variables Z with q(Z) > 0 wherever p(Z | X, theta) > 0. Sums
-    become integrals for continuous Z.
+  validity: q is any probability distribution over the latent variables Z, with q(Z) > 0 wherever p(Z |
+    X, theta) > 0. For continuous Z the sums become integrals.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 9.4
@@ -49,10 +50,10 @@
   - em
   - elbo
   - kl divergence
-  notes: Write p(X, Z | theta) = p(Z | X, theta) p(X | theta), take the expectation of the logarithm under q and rearrange.
-    Because a KL divergence is nonnegative, L(q, theta) is a lower bound on ln p(X | theta) (the evidence lower bound), with
-    equality exactly when q equals the posterior. The E-step sets q to the posterior, which makes the bound tight; the M-step
-    raises the bound over theta.
+  notes: |-
+    Write p(X, Z | theta) = p(Z | X, theta) p(X | theta), take the expectation of the logarithm under q, and rearrange.
+    A KL divergence is nonnegative, so L(q, theta) is a lower bound on ln p(X | theta), the evidence lower bound (ELBO). Equality holds exactly when q is the posterior.
+    The E-step sets q to the posterior, which makes the bound tight. The M-step raises the bound over theta.
 - id: bc.em_monotonicity
   title: EM never decreases the likelihood
   kind: theorem
@@ -60,9 +61,9 @@
   section: em
   verification: stated
   statement_latex: \ln p\bigl(X\mid\theta^{\mathrm{new}}\bigr)\ \ge\ \ln p\bigl(X\mid\theta^{\mathrm{old}}\bigr)
-  validity: theta_new is obtained from theta_old by one EM iteration, or by any step that does not decrease Q(theta, theta_old)
-    (a generalised EM step). The inequality is an equality only at a stationary point of the likelihood (under regularity
-    conditions).
+  validity: theta_new comes from theta_old by one EM iteration, or by any step that does not decrease Q(theta,
+    theta_old) (a generalised EM step). Equality holds only at a stationary point of the likelihood, under
+    regularity conditions.
   reference:
     source: A. P. Dempster, N. M. Laird and D. B. Rubin, Maximum likelihood from incomplete data via the EM algorithm, Journal
       of the Royal Statistical Society, Series B 39(1), 1977
@@ -78,9 +79,11 @@
   - bayesian computation
   - em
   - convergence
-  notes: 'Proof sketch: after the E-step, L(q, theta_old) = ln p(X | theta_old) because the KL term is zero. The M-step does
-    not decrease L(q, .), so L(q, theta_new) >= L(q, theta_old). Finally ln p(X | theta_new) = L(q, theta_new) + KL >= L(q,
-    theta_new), since the KL term is nonnegative.'
+  notes: |-
+    Proof sketch:
+    1. After the E-step the KL term is zero, so L(q, theta_old) = ln p(X | theta_old).
+    2. The M-step does not decrease L(q, .), so L(q, theta_new) >= L(q, theta_old).
+    3. ln p(X | theta_new) = L(q, theta_new) + KL >= L(q, theta_new), because KL is nonnegative.
 - id: bc.gmm_responsibilities
   title: Responsibilities of a one-dimensional Gaussian mixture
   kind: equation
@@ -102,8 +105,9 @@
   - bayesian computation
   - gaussian mixture
   - em
-  notes: gamma_ik is the posterior probability that observation i came from component k, given the current parameters. It
-    is the E-step of EM for a Gaussian mixture; each row of responsibilities sums to 1.
+  notes: |-
+    gamma_ik is the posterior probability that observation i came from component k, given the current parameters.
+    This is the E-step of EM for a Gaussian mixture. Each row of responsibilities sums to 1.
 - id: bc.gmm_em_updates
   title: M-step updates for a one-dimensional Gaussian mixture
   kind: equation
@@ -112,8 +116,8 @@
   verification: stated
   statement_latex: N_k=\sum_{i=1}^{n}\gamma_{ik},\quad \mu_k^{\mathrm{new}}=\frac{1}{N_k}\sum_i\gamma_{ik}x_i,\quad v_k^{\mathrm{new}}=\frac{1}{N_k}\sum_i\gamma_{ik}\bigl(x_i-\mu_k^{\mathrm{new}}\bigr)^2,\quad
     w_k^{\mathrm{new}}=\frac{N_k}{n}
-  validity: gamma_ik are the responsibilities from the E-step (bc.gmm_responsibilities). Requires N_k > 0 and v_k > 0; a component
-    that collapses onto one point makes the likelihood unbounded.
+  validity: gamma_ik are the responsibilities from the E-step (bc.gmm_responsibilities). Requires N_k >
+    0 and v_k > 0. A component that collapses onto one point makes the likelihood unbounded.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 9.2.2 (EM for Gaussian mixtures)
@@ -126,9 +130,10 @@
   - bayesian computation
   - gaussian mixture
   - em
-  notes: Each update maximises the expected complete-data log-likelihood. The mean and variance are responsibility-weighted
-    averages. The weight update comes from a Lagrange multiplier for the constraint that the weights sum to 1. N_k is the
-    effective number of observations assigned to component k.
+  notes: |-
+    Each update maximises the expected complete-data log-likelihood.
+    N_k is the effective number of observations assigned to component k. The mean and variance are responsibility-weighted averages.
+    The weight update comes from a Lagrange multiplier for the constraint that the weights sum to 1.
 - id: bc.gmm_mean_stationarity
   title: Stationarity of the expected complete-data log-likelihood in the mean
   kind: derivative
@@ -136,8 +141,8 @@
   section: em
   verification: symbolic
   statement_latex: \frac{\partial}{\partial\mu}\Bigl[-\frac{r\,(x-\mu)^2}{2v}\Bigr]=\frac{r\,(x-\mu)}{v}
-  validity: r is a responsibility, x one observation, mu the component mean and v its variance. Summing over observations
-    and setting the sum to zero gives the weighted-mean update of bc.gmm_em_updates.
+  validity: r is a responsibility, x one observation, mu the component mean and v its variance. Summing
+    over observations and setting the sum to zero gives the weighted-mean update in bc.gmm_em_updates.
   check:
     kind: derivative
     function: -r*(x - mu)**2/(2*v)
@@ -156,9 +161,9 @@
   - gaussian mixture
   - em
   - gradient
-  notes: The mean enters Q only through these terms, one per observation. Setting the sum over i of r_i (x_i - mu)/v to zero
-    and solving gives mu = sum(r_i x_i) / sum(r_i). This single-term check is the building block; the sum follows by linearity
-    of the derivative.
+  notes: |-
+    The mean enters Q only through these terms, one per observation.
+    Setting the sum over i of r_i (x_i - mu) / v to zero and solving gives mu = sum(r_i x_i) / sum(r_i).
 - id: bc.elbo_identity
   title: Evidence = ELBO + KL for a two-valued latent variable
   kind: identity
@@ -167,8 +172,8 @@
   verification: symbolic
   statement_latex: \sum_{z}q_z\ln\frac{p_z}{q_z}+\sum_{z}q_z\ln\frac{q_z}{p_z/\sum_{z'}p_{z'}}=\Bigl(\sum_z q_z\Bigr)\ln\sum_z
     p_z
-  validity: Positive weights q_1, q_2 and joint values p_1 = p(z_1) p(x | z_1), p_2 = p(z_2) p(x | z_2); the check is the
-    instance with two latent values (called a, b and q1, q2). With q summing to 1 this is ln p(x) = ELBO + KL(q || posterior).
+  validity: q_1, q_2 are positive weights, and p_1 = p(z_1) p(x | z_1), p_2 = p(z_2) p(x | z_2) are joint
+    values for two latent values. When q sums to 1, this is ln p(x) = ELBO + KL(q || posterior).
   rule:
     id: bc.elbo_identity
     lhs: q1*(log(a) - log(q1)) + q2*(log(b) - log(q2)) + q1*(log(q1) - log(a/(a + b))) + q2*(log(q2) - log(b/(a + b)))
@@ -201,9 +206,10 @@
   - bayesian computation
   - variational inference
   - elbo
-  notes: The first sum is the evidence lower bound, the second is KL(q || posterior) where the posterior is p_z divided by
-    the evidence sum p_z. The q-dependent logarithms cancel, leaving the logarithm of the evidence times the total mass of
-    q. Bishop Section 10.1 gives the same decomposition as ln p(X) = L(q) + KL(q || p).
+  notes: |-
+    The first sum is the evidence lower bound. The second is KL(q || posterior), where the posterior is p_z divided by the evidence, the sum of p_z.
+    The q-dependent logarithms cancel, leaving the logarithm of the evidence times the total mass of q.
+    Bishop, section 10.1, gives the same decomposition as ln p(X) = L(q) + KL(q || p).
 - id: bc.cavi_update
   title: Mean-field coordinate update (CAVI)
   kind: equation
@@ -212,8 +218,9 @@
   verification: stated
   statement_latex: \ln q_j^{*}(z_j)=\mathbb E_{q_{-j}}\bigl[\ln p(x,z)\bigr]+\mathrm{const},\qquad q_j^{*}(z_j)\ \propto\
     \exp\Bigl\{\mathbb E_{q_{-j}}\bigl[\ln p(x,z)\bigr]\Bigr\}
-  validity: Mean-field family q(z) = prod_j q_j(z_j) over blocks of latent variables; the expectation is under all factors
-    except q_j. Each update maximises the ELBO over q_j with the other factors held fixed, so the ELBO never decreases.
+  validity: Mean-field family q(z) = prod_j q_j(z_j) over blocks of latent variables. The expectation is
+    under all factors except q_j. Each update maximises the ELBO over q_j with the other factors fixed,
+    so the ELBO never decreases.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 10.1.1 (Factorized distributions)
@@ -227,10 +234,10 @@
   - bayesian computation
   - variational inference
   - mean field
-  notes: Maximising the ELBO over one factor is equivalent to minimising a KL divergence between q_j and a distribution proportional
-    to exp of the expected log joint. Cycling through the factors (coordinate ascent variational inference) converges to a
-    local optimum of the ELBO, not necessarily the global one. Blei, Kucukelbir and McAuliffe present the same update in Section
-    3.
+  notes: |-
+    Maximising the ELBO over one factor is the same as minimising a KL divergence between q_j and a distribution proportional to exp of the expected log joint.
+    Cycling through the factors (coordinate ascent variational inference) converges to a local optimum of the ELBO, not necessarily the global one.
+    Blei, Kucukelbir and McAuliffe give the same update in section 3.
 - id: bc.cavi_normal_gamma
   title: CAVI for a normal sample with unknown mean and precision
   kind: equation
@@ -239,9 +246,9 @@
   verification: stated
   statement_latex: \mu_N=\frac{\lambda_0\mu_0+N\bar x}{\lambda_0+N},\quad \lambda_N=(\lambda_0+N)\,\mathbb E[\tau],\quad a_N=a_0+\frac{N+1}{2},\quad
     b_N=b_0+\frac12\,\mathbb E_{\mu}\Bigl[\sum_{i=1}^{N}(x_i-\mu)^2+\lambda_0(\mu-\mu_0)^2\Bigr]
-  validity: Model x_i | mu, tau ~ N(mu, 1/tau), mu | tau ~ N(mu_0, 1/(lambda_0 tau)), tau ~ Gamma(shape a_0, rate b_0); N
-    observations with mean xbar. Variational family q(mu) q(tau) with q(mu) = N(mu_N, 1/lambda_N) and q(tau) = Gamma(a_N,
-    b_N); E[tau] = a_N / b_N and the expectation over mu is under q(mu).
+  validity: |-
+    Model: x_i | mu, tau ~ N(mu, 1/tau), mu | tau ~ N(mu_0, 1/(lambda_0 tau)), tau ~ Gamma(shape a_0, rate b_0), with N observations and sample mean xbar.
+    Variational family: q(mu) = N(mu_N, 1/lambda_N) and q(tau) = Gamma(a_N, b_N), so E[tau] = a_N / b_N. The expectation over mu is under q(mu).
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: 'Section 10.1.3 (Example: the univariate Gaussian)'
@@ -254,9 +261,9 @@
   - bayesian computation
   - variational inference
   - normal-gamma
-  notes: 'The two updates depend on each other: lambda_N needs E[tau] from q(tau), and b_N needs the moments of q(mu). Iterating
-    them is CAVI. The expectation in b_N equals the sum of (x_i - mu_N)^2 plus lambda_0 (mu_N - mu_0)^2 plus (N + lambda_0)/lambda_N.
-    For this model the E[tau] update has a closed-form fixed point.'
+  notes: |-
+    The two updates depend on each other. lambda_N needs E[tau] from q(tau), and b_N needs the moments of q(mu). Iterating them is CAVI.
+    The expectation in b_N equals the sum of (x_i - mu_N)^2, plus lambda_0 (mu_N - mu_0)^2, plus (N + lambda_0) / lambda_N.
 - id: bc.reparameterisation
   title: Reparameterisation of a Gaussian variational family
   kind: method
@@ -265,8 +272,8 @@
   verification: stated
   statement_latex: z=\mu+\sigma\odot\varepsilon,\ \ \varepsilon\sim\mathcal N(0,I)\quad\Longrightarrow\quad\nabla_{\mu,\sigma}\,\mathbb
     E_{q_{\mu,\sigma}}[f(z)]=\mathbb E_{\varepsilon}\bigl[\nabla_{\mu,\sigma}f(\mu+\sigma\odot\varepsilon)\bigr]
-  validity: q is a diagonal Gaussian N(mu, diag(sigma^2)); f is differentiable in z and regular enough to exchange gradient
-    and expectation.
+  validity: q is a diagonal Gaussian N(mu, diag(sigma^2)). f is differentiable in z and regular enough to
+    exchange gradient and expectation.
   reference:
     source: D. P. Kingma and M. Welling, Auto-encoding variational Bayes, International Conference on Learning Representations,
       2014
@@ -282,9 +289,9 @@
   - bayesian computation
   - variational inference
   - gradient estimator
-  notes: Writing the random variable as a deterministic, differentiable function of the parameters and a parameter-free noise
-    variable moves the parameters out of the distribution being averaged over. Monte Carlo averages of the right-hand side
-    give low-variance gradient estimates of the ELBO for the variational parameters mu and sigma.
+  notes: |-
+    Write the random variable as a deterministic, differentiable function of the parameters and a noise variable that has no parameters. This moves the parameters out of the distribution being averaged over.
+    Monte Carlo averages of the right-hand side give low-variance gradient estimates of the ELBO with respect to mu and sigma.
 - id: bc.mh_acceptance
   title: Metropolis-Hastings acceptance probability
   kind: equation
@@ -293,8 +300,9 @@
   verification: stated
   statement_latex: \alpha(x,x')=\min\Bigl\{1,\ \frac{\pi(x')\,q(x\mid x')}{\pi(x)\,q(x'\mid x)}\Bigr\},\qquad P(x,x')=q(x'\mid
     x)\,\alpha(x,x')\ \ (x'\ne x)
-  validity: pi is the target (known up to a constant, which cancels), q a proposal kernel with q(x' | x) > 0 whenever pi(x)
-    q(x' | x) > 0 is needed. The chain stays at x with the remaining probability 1 - sum over x' of P(x, x').
+  validity: pi is the target, known up to a constant (which cancels). q is a proposal kernel with q(x' |
+    x) > 0 wherever it is needed. The chain stays at x with the remaining probability 1 - sum over x' of
+    P(x, x').
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 11.2.2 (The Metropolis-Hastings algorithm)
@@ -308,9 +316,10 @@
   - bayesian computation
   - mcmc
   - metropolis-hastings
-  notes: A symmetric proposal q(x | x') = q(x' | x) reduces this to the Metropolis rule min(1, pi(x') / pi(x)). The acceptance
-    ratio is exactly what makes the kernel satisfy detailed balance with respect to pi (bc.mh_detailed_balance). Robert and
-    Casella treat the algorithm in Chapter 7.
+  notes: |-
+    A symmetric proposal, q(x | x') = q(x' | x), reduces this to the Metropolis rule min(1, pi(x') / pi(x)).
+    The acceptance ratio is what makes the kernel satisfy detailed balance with respect to pi (bc.mh_detailed_balance).
+    Robert and Casella treat the algorithm in chapter 7.
 - id: bc.mh_detailed_balance
   title: Detailed balance implies the target is stationary
   kind: theorem
@@ -318,9 +327,9 @@
   section: mcmc
   verification: stated
   statement_latex: \pi(x)\,P(x,x')=\pi(x')\,P(x',x)\ \ \text{for all }x,x'\quad\Longrightarrow\quad \pi P=\pi
-  validity: P is a Markov transition kernel on a finite or countable state space (sums replace integrals otherwise) and pi
-    a probability distribution. Detailed balance is sufficient, not necessary, for stationarity. Uniqueness of the stationary
-    distribution additionally needs irreducibility.
+  validity: P is a Markov transition kernel on a finite or countable state space (for other spaces, integrals
+    replace the sums) and pi is a probability distribution. Detailed balance is sufficient for stationarity,
+    not necessary. Uniqueness of the stationary distribution also needs irreducibility.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: 'Section 11.2.1 (Markov chains: detailed balance)'
@@ -334,9 +343,9 @@
   - bayesian computation
   - mcmc
   - markov chain
-  notes: 'Sum the detailed balance equation over x: the sum of pi(x) P(x, x'') over x equals pi(x'') times the sum of P(x'',
-    x) over x, which is pi(x'') because each row of P sums to 1. Hence pi P = pi. A chain satisfying detailed balance is called
-    reversible.'
+  notes: |-
+    Sum the detailed balance equation over x. The sum of pi(x) P(x, x') over x equals pi(x') times the sum of P(x', x) over x, and that sum is 1 because each row of P sums to 1.
+    Hence pi P = pi. A chain that satisfies detailed balance is called reversible.
 - id: bc.gibbs_as_mh
   title: Gibbs sampling is Metropolis-Hastings with acceptance probability one
   kind: theorem
@@ -345,8 +354,9 @@
   verification: stated
   statement_latex: q(x'\mid x)=\pi\bigl(x'_j\mid x_{-j}\bigr)\mathbf 1\{x'_{-j}=x_{-j}\}\quad\Longrightarrow\quad\frac{\pi(x')\,q(x\mid
     x')}{\pi(x)\,q(x'\mid x)}=1
-  validity: Update the j-th coordinate from its full conditional under the target pi, leaving the other coordinates x_{-j}
-    unchanged. A systematic or random scan over coordinates leaves pi invariant because each single update does.
+  validity: Update the j-th coordinate from its full conditional under the target pi and leave the other
+    coordinates x_{-j} unchanged. A systematic or random scan over coordinates leaves pi invariant, because
+    each single update does.
   reference:
     source: C. M. Bishop, Pattern Recognition and Machine Learning, Springer, 2006
     locator: Section 11.3 (Gibbs sampling)
@@ -360,9 +370,9 @@
   - bayesian computation
   - mcmc
   - gibbs sampling
-  notes: Write pi(x) = pi(x_j | x_{-j}) pi(x_{-j}). The proposal changes only x_j, so pi(x_{-j}) is common to the numerator
-    and the denominator and the two conditional factors cancel, leaving ratio 1. Gibbs sampling needs no tuning, but its speed
-    depends on the correlation between coordinates (see bc.gibbs_bivariate_normal).
+  notes: |-
+    Write pi(x) = pi(x_j | x_{-j}) pi(x_{-j}). The proposal changes only x_j, so pi(x_{-j}) is common to numerator and denominator, and the two conditional factors cancel. The ratio is 1.
+    Gibbs sampling needs no tuning, but its speed depends on the correlation between coordinates (see bc.gibbs_bivariate_normal).
 - id: bc.gibbs_bivariate_normal
   title: 'Gibbs sampler for a bivariate normal: the x-chain is AR(1) with coefficient rho squared'
   kind: identity
@@ -370,9 +380,9 @@
   section: mcmc
   verification: symbolic
   statement_latex: x_{t+1}-m_1=\rho^{2}\,(x_t-m_1)+\eta_t,\quad \rho^2=\frac{s_{12}^2}{s_{11}s_{22}},\quad \operatorname{Var}\eta_t=\frac{s_{12}^2}{s_{22}^2}\Bigl(s_{22}-\frac{s_{12}^2}{s_{11}}\Bigr)+s_{11}-\frac{s_{12}^2}{s_{22}}=s_{11}(1-\rho^4)
-  validity: 'Target N((m_1, m_2), S) with S = [[s_11, s_12], [s_12, s_22]] positive definite. Systematic scan: draw x from
-    x | y, then y from y | x. The check is the identity that the stationary variance of the AR(1) chain, Var(eta) / (1 - rho^4),
-    equals s_11.'
+  validity: 'Target N((m_1, m_2), S) with S = [[s_11, s_12], [s_12, s_22]] positive definite. Systematic
+    scan: draw x from x | y, then y from y | x. The identity says that the stationary variance of the AR(1)
+    chain, Var(eta) / (1 - rho^4), equals s_11.'
   rule:
     id: bc.gibbs_bivariate_normal
     lhs: (s12**2/s22**2*(s22 - s12**2/s11) + s11 - s12**2/s22)/(1 - (s12**2/(s11*s22))**2)
@@ -402,9 +412,12 @@
   - mcmc
   - gibbs sampling
   - autoregression
-  notes: With the conditionals x | y ~ N(m_1 + (s_12/s_22)(y - m_2), s_11 - s_12^2/s_22) and y | x ~ N(m_2 + (s_12/s_11)(x
-    - m_1), s_22 - s_12^2/s_11), substituting the y draw into the x draw gives the AR(1) recursion above. The autocorrelation
-    of the x-chain at lag h is rho^(2h), so strongly correlated targets (|rho| near 1) mix slowly.
+  notes: |-
+    The conditionals are:
+    - x | y ~ N(m_1 + (s_12/s_22)(y - m_2), s_11 - s_12^2/s_22)
+    - y | x ~ N(m_2 + (s_12/s_11)(x - m_1), s_22 - s_12^2/s_11)
+    Substituting the y draw into the x draw gives the AR(1) recursion above.
+    The autocorrelation of the x-chain at lag h is rho^(2h), so strongly correlated targets (|rho| near 1) mix slowly.
 - id: bc.hmc_hamiltonian
   title: 'Hamiltonian Monte Carlo: Hamiltonian and Hamilton''s equations'
   kind: equation
@@ -413,9 +426,9 @@
   verification: stated
   statement_latex: H(q,p)=U(q)+\tfrac12 p^{\top}M^{-1}p,\quad \dot q=\frac{\partial H}{\partial p}=M^{-1}p,\quad \dot p=-\frac{\partial
     H}{\partial q}=-\nabla U(q),\quad U(q)=-\ln\pi(q)+\mathrm{const}
-  validity: q is the position (the variable to sample), p an auxiliary momentum with mass matrix M, U the potential energy
-    (minus the log target). The joint density proportional to exp(-H(q, p)) factorises into the target pi(q) and a Gaussian
-    momentum N(0, M).
+  validity: q is the position (the variable to sample), p an auxiliary momentum with mass matrix M, and
+    U the potential energy (minus the log target). The joint density proportional to exp(-H(q, p)) factorises
+    into the target pi(q) and a Gaussian momentum N(0, M).
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
     locator: "Sections 5.2 and 5.3.1 (Hamiltonian dynamics; canonical distributions)"
@@ -432,9 +445,9 @@
   - hmc
   - mcmc
   - hamiltonian
-  notes: Hamilton's equations conserve H and preserve volume in (q, p) space. HMC alternates a Gaussian draw of the momentum
-    with a simulation of the dynamics for a number of steps, followed by a Metropolis accept-reject step that corrects the
-    discretisation error.
+  notes: |-
+    Hamilton's equations conserve H and preserve volume in (q, p) space.
+    HMC alternates a Gaussian draw of the momentum with a simulation of the dynamics for several steps. A Metropolis accept-reject step then corrects the discretisation error.
 - id: bc.hmc_leapfrog
   title: The leapfrog integrator
   kind: method
@@ -443,9 +456,9 @@
   verification: stated
   statement_latex: p_{t+\varepsilon/2}=p_t-\tfrac{\varepsilon}{2}\nabla U(q_t),\quad q_{t+\varepsilon}=q_t+\varepsilon\,M^{-1}p_{t+\varepsilon/2},\quad
     p_{t+\varepsilon}=p_{t+\varepsilon/2}-\tfrac{\varepsilon}{2}\nabla U(q_{t+\varepsilon})
-  validity: Step size epsilon > 0, differentiable potential U, mass matrix M. For a Gaussian target U(q) = q^T P q / 2 the
-    map is linear and is stable (the energy error stays bounded) when epsilon squared times the largest eigenvalue of P M^{-1}
-    is below 4.
+  validity: Step size epsilon > 0, differentiable potential U, mass matrix M. For a Gaussian target U(q)
+    = q^T P q / 2 the map is linear. It is stable (the energy error stays bounded) when epsilon^2 times
+    the largest eigenvalue of P M^{-1} is below 4.
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
     locator: "Section 5.2.3.3 (The leapfrog method)"
@@ -461,9 +474,10 @@
   - hmc
   - leapfrog
   - numerical integration
-  notes: Half step for the momentum, full step for the position, half step for the momentum. Repeating it L times simulates
-    a trajectory of length L times epsilon. The Hamiltonian is not conserved exactly, but the error stays small for a small
-    enough step, which keeps the acceptance probability high.
+  notes: |-
+    One step is a half step for the momentum, a full step for the position, and a half step for the momentum.
+    Repeating it L times simulates a trajectory of length L times epsilon.
+    The Hamiltonian is not conserved exactly. For a small enough step the error stays small, which keeps the acceptance probability high.
 - id: bc.hmc_reversibility_volume
   title: Leapfrog is reversible and volume preserving; the HMC acceptance rule
   kind: theorem
@@ -471,9 +485,9 @@
   section: mcmc
   verification: stated
   statement_latex: \bigl|\det\tfrac{\partial(q_L,p_L)}{\partial(q_0,p_0)}\bigr|=1,\qquad \alpha=\min\bigl\{1,\ \exp\bigl(H(q_0,p_0)-H(q_L,p_L)\bigr)\bigr\}
-  validity: 'Leapfrog with L steps of size epsilon, followed by negating the momentum (q*, p*) = (q_L, -p_L). The proposal
-    is accepted with probability alpha, and the momentum is then refreshed. Leapfrog on the pair (q*, p*) with the same step
-    size returns to (q_0, -p_0): the map is reversible once the momentum is flipped.'
+  validity: 'Leapfrog with L steps of size epsilon, then the momentum is negated: (q*, p*) = (q_L, -p_L).
+    The proposal is accepted with probability alpha, and the momentum is then refreshed. Leapfrog from (q*,
+    p*) with the same step size returns to (q_0, -p_0), so the map is reversible once the momentum is flipped.'
   reference:
     source: R. M. Neal, MCMC using Hamiltonian dynamics, in Handbook of Markov Chain Monte Carlo (S. Brooks, A. Gelman, G.
     locator: "Sections 5.2.2 and 5.3.2"
@@ -490,10 +504,9 @@
   - hmc
   - leapfrog
   - detailed balance
-  notes: Each of the three sub-steps is a shear (a map that changes q by a function of p only, or p by a function of q only),
-    so each has Jacobian determinant 1 and the composition is volume preserving. Reversibility and volume preservation are
-    exactly what make the proposal symmetric, so the acceptance probability needs only the energy difference; no Jacobian
-    or proposal ratio appears.
+  notes: |-
+    Each of the three sub-steps is a shear: it changes q by a function of p only, or p by a function of q only. Each has Jacobian determinant 1, so the composition preserves volume.
+    Reversibility and volume preservation make the proposal symmetric. The acceptance probability then needs only the energy difference, with no Jacobian or proposal ratio.
 - id: bc.mcmc_ergodic_theorem
   title: Ergodic theorem for Markov chain Monte Carlo averages
   kind: theorem
@@ -502,9 +515,9 @@
   verification: stated
   statement_latex: \frac1n\sum_{t=1}^{n}f(X_t)\ \xrightarrow[n\to\infty]{\text{a.s.}}\ \mathbb E_\pi[f]\qquad\text{for every
     }f\text{ with }\mathbb E_\pi|f|<\infty
-  validity: '(X_t) is a Harris recurrent Markov chain with invariant distribution pi (for a finite state space: irreducible,
-    so the stationary distribution is unique). The statement holds from any starting point for a Harris recurrent chain; periodicity
-    is not an obstacle for ergodic averages. This is a law of large numbers; it gives no rate.'
+  validity: |-
+    (X_t) is a Harris recurrent Markov chain with invariant distribution pi. For a finite state space this means irreducible, so the stationary distribution is unique. The statement holds from any starting point. Periodicity does not matter for ergodic averages.
+    This is a law of large numbers. It gives no rate.
   reference:
     source: C. P. Robert and G. Casella, Monte Carlo Statistical Methods, 2nd edition, Springer, 2004
     locator: 'Chapter 6 (Markov chains: the ergodic theorem)'
@@ -518,9 +531,9 @@
   - bayesian computation
   - mcmc
   - ergodic theorem
-  notes: Averages along one long run of the chain converge to the expectation under the target, even though the draws are
-    dependent. The speed is governed by the autocorrelation of f(X_t) (see bc.effective_sample_size); a central limit theorem
-    needs stronger conditions such as geometric ergodicity.
+  notes: |-
+    Averages along one long run of the chain converge to the expectation under the target, even though the draws are dependent.
+    The speed depends on the autocorrelation of f(X_t) (see bc.effective_sample_size). A central limit theorem needs stronger conditions, such as geometric ergodicity.
 - id: bc.effective_sample_size
   title: Effective sample size of a correlated chain
   kind: equation
@@ -528,8 +541,9 @@
   section: mcmc
   verification: stated
   statement_latex: n_{\mathrm{eff}}=\frac{n}{1+2\sum_{k=1}^{\infty}\rho_k},\qquad \rho_k=\operatorname{Corr}(f(X_t),f(X_{t+k}))
-  validity: Stationary chain with absolutely summable autocorrelations rho_k of the function f(X_t); n is the number of draws.
-    In practice the infinite sum is replaced by an estimate truncated at a lag where the sample autocorrelations are noise.
+  validity: Stationary chain whose autocorrelations rho_k of f(X_t) are absolutely summable; n is the number
+    of draws. In practice the infinite sum is replaced by an estimate truncated at the lag where the sample
+    autocorrelations are noise.
   reference:
     source: A. Gelman, J. B. Carlin, H. S. Stern, D. B. Dunson, A. Vehtari and D. B. Rubin, Bayesian Data Analysis, 3rd edition,
       Chapman and Hall/CRC, 2013
@@ -545,9 +559,9 @@
   - bayesian computation
   - mcmc
   - diagnostics
-  notes: The variance of the sample mean of n correlated draws is approximately Var(f) (1 + 2 sum rho_k) / n, which is the
-    variance of n_eff independent draws. Positive autocorrelation makes n_eff smaller than n; negative autocorrelation can
-    make it larger.
+  notes: |-
+    The variance of the sample mean of n correlated draws is approximately Var(f) (1 + 2 sum rho_k) / n. This is the variance of n_eff independent draws.
+    Positive autocorrelation makes n_eff smaller than n. Negative autocorrelation can make it larger.
 - id: ts.weak_stationarity
   title: Weak stationarity and the autocovariance function
   kind: equation
@@ -556,8 +570,9 @@
   verification: stated
   statement_latex: \mathbb E[X_t]=\mu\ \ \forall t,\qquad \gamma(h)=\operatorname{Cov}(X_{t+h},X_t)\ \text{ depends only on
     }h,\qquad \rho(h)=\frac{\gamma(h)}{\gamma(0)}
-  validity: (X_t) has finite second moments. Weak (second-order) stationarity asks only for a constant mean and an autocovariance
-    that depends on the lag h alone, not on the time t; strict stationarity is a stronger condition on the whole joint distribution.
+  validity: '(X_t) has finite second moments. Weak (second-order) stationarity requires a constant mean
+    and an autocovariance that depends only on the lag h, not on the time t. Strict stationarity is stronger:
+    it constrains the whole joint distribution.'
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 1.4 (Stationary models and the autocorrelation function)
@@ -570,8 +585,9 @@
   - ACF
   tags: &id001
   - time series
-  notes: mu is the constant mean, gamma(h) the autocovariance at lag h and rho(h) the autocorrelation. For a Gaussian process
-    weak and strict stationarity coincide because the mean and covariance determine every finite-dimensional distribution.
+  notes: |-
+    mu is the constant mean, gamma(h) the autocovariance at lag h and rho(h) the autocorrelation.
+    For a Gaussian process, weak and strict stationarity coincide, because the mean and covariance determine every finite-dimensional distribution.
 - id: ts.autocovariance_properties
   title: Properties of an autocovariance function
   kind: theorem
@@ -580,8 +596,8 @@
   verification: stated
   statement_latex: \gamma(0)\ge0,\quad |\gamma(h)|\le\gamma(0),\quad \gamma(h)=\gamma(-h),\quad \sum_{i,j=1}^{n}a_ia_j\,\gamma(i-j)\ge0\
     \ \forall n,\ a\in\mathbb R^n
-  validity: gamma is the autocovariance function of a weakly stationary process with real values. Conversely, every even nonnegative
-    definite function is the autocovariance of some (Gaussian) stationary process.
+  validity: gamma is the autocovariance function of a real-valued weakly stationary process. Conversely,
+    every even nonnegative definite function is the autocovariance of some (Gaussian) stationary process.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: "Sections 1.4 and 2.1 (Basic properties)"
@@ -591,9 +607,9 @@
   - Toeplitz covariance matrix
   - Cauchy-Schwarz bound on autocorrelation
   tags: *id001
-  notes: 'The last condition says every Toeplitz matrix with entries gamma(i - j) is positive semidefinite: it is the covariance
-    matrix of (X_1, ..., X_n). The bound |gamma(h)| <= gamma(0) is the Cauchy-Schwarz inequality, which makes |rho(h)| <=
-    1.'
+  notes: |-
+    The last condition says that every Toeplitz matrix with entries gamma(i - j) is positive semidefinite. It is the covariance matrix of (X_1, ..., X_n).
+    The bound |gamma(h)| <= gamma(0) is the Cauchy-Schwarz inequality. It makes |rho(h)| <= 1.
 - id: ts.sample_acf
   title: Sample autocovariance and autocorrelation
   kind: equation
@@ -602,8 +618,9 @@
   verification: stated
   statement_latex: \hat\gamma(h)=\frac1n\sum_{t=1}^{n-|h|}\bigl(x_{t+|h|}-\bar x\bigr)\bigl(x_t-\bar x\bigr),\qquad \hat\rho(h)=\frac{\hat\gamma(h)}{\hat\gamma(0)},\qquad
     \bar x=\frac1n\sum_{t=1}^{n}x_t
-  validity: Observed series x_1, ..., x_n with -n < h < n. The divisor is n at every lag (the convention of this entry); dividing
-    by n - h instead gives a different estimator that is less biased but need not be nonnegative definite.
+  validity: Observed series x_1, ..., x_n and lag h with -n < h < n. The divisor is n at every lag. Dividing
+    by n - h instead gives a less biased estimator that need not be nonnegative definite. State which convention
+    you use.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: "Section 1.4.1 (The sample autocorrelation function)"
@@ -614,9 +631,9 @@
   - divisor n versus n minus k
   - autocorrelation estimate
   tags: *id001
-  notes: With divisor n the matrix of sample autocovariances is always positive semidefinite, so |rho_hat(h)| <= 1 and the
-    estimates are valid autocorrelations. With divisor n - h the lag-h sum has fewer terms but the sequence can fail to be
-    nonnegative definite. The choice is a convention the user states.
+  notes: |-
+    With divisor n, the matrix of sample autocovariances is always positive semidefinite. So |rho_hat(h)| <= 1 and the estimates are valid autocorrelations.
+    With divisor n - h, the sequence can fail to be nonnegative definite.
 - id: ts.ar1_variance_series
   title: Variance of a causal AR(1) process as a geometric series
   kind: series
@@ -625,8 +642,8 @@
   verification: numeric
   statement_latex: \gamma(0)=\sigma^2\sum_{j=0}^{\infty}\phi^{2j}=\frac{\sigma^2}{1-\phi^2},\qquad \gamma(h)=\sigma^2\,\frac{\phi^{|h|}}{1-\phi^2},\qquad
     \rho(h)=\phi^{|h|}
-  validity: X_t = phi X_{t-1} + Z_t with |phi| < 1 and Z_t white noise of variance sigma^2. The check sums the geometric series
-    of squared psi-weights psi_j = phi^j for sample values of phi.
+  validity: X_t = phi X_{t-1} + Z_t with |phi| < 1 and Z_t white noise of variance sigma^2. The variance
+    is the geometric series of the squared psi-weights psi_j = phi^j.
   check:
     kind: series
     term: phi**(2*j)
@@ -649,8 +666,9 @@
   tags:
   - time series
   - ar1
-  notes: The causal representation X_t = sum_j phi^j Z_{t-j} gives gamma(h) = sigma^2 sum_j phi^j phi^(j+h). The autocorrelation
-    decays geometrically, with alternating signs when phi is negative.
+  notes: |-
+    The causal representation X_t = sum_j phi^j Z_{t-j} gives gamma(h) = sigma^2 sum_j phi^j phi^(j+h).
+    The autocorrelation decays geometrically, with alternating signs when phi is negative.
 - id: ts.ma_acf_cutoff
   title: Autocovariance of a moving average cuts off after lag q
   kind: theorem
@@ -659,8 +677,8 @@
   verification: stated
   statement_latex: \gamma(h)=\sigma^2\sum_{j=0}^{q-|h|}\theta_j\theta_{j+|h|}\ \ (|h|\le q),\qquad \gamma(h)=0\ \ (|h|>q),\qquad
     \theta_0=1
-  validity: X_t = Z_t + theta_1 Z_{t-1} + ... + theta_q Z_{t-q} with Z_t white noise of variance sigma^2 (any theta, invertible
-    or not).
+  validity: X_t = Z_t + theta_1 Z_{t-1} + ... + theta_q Z_{t-q}, with Z_t white noise of variance sigma^2.
+    Any theta is allowed, invertible or not.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 3.2 (autocovariance of an MA(q) process)
@@ -672,9 +690,9 @@
   tags:
   - time series
   - moving average
-  notes: Two observations X_t and X_{t+h} share noise terms only if h <= q, so the autocovariance vanishes beyond lag q. A
-    sample ACF that is negligible after lag q suggests an MA(q) model. For MA(1), rho(1) = theta / (1 + theta^2), whose absolute
-    value is at most 1/2; theta and 1/theta give the same autocorrelations.
+  notes: |-
+    X_t and X_{t+h} share noise terms only if h <= q, so the autocovariance vanishes beyond lag q. A sample ACF that is negligible after lag q suggests an MA(q) model.
+    For MA(1), rho(1) = theta / (1 + theta^2), which has absolute value at most 1/2. The values theta and 1/theta give the same autocorrelations.
 - id: ts.causality_condition
   title: Causality (stationarity) of an ARMA process
   kind: theorem
@@ -683,9 +701,9 @@
   verification: stated
   statement_latex: \phi(z)=1-\phi_1z-\cdots-\phi_pz^p\neq0\ \text{ for }|z|\le1\quad\Longleftrightarrow\quad X_t=\sum_{j\ge0}\psi_jZ_{t-j},\
     \ \sum_j|\psi_j|<\infty
-  validity: phi(B) X_t = theta(B) Z_t with phi and theta having no common zeros and Z_t white noise. Causal means X_t depends
-    only on the present and past of Z. The sign convention is phi(z) = 1 - phi_1 z - ... , theta(z) = 1 + theta_1 z + ...
-    .
+  validity: 'phi(B) X_t = theta(B) Z_t, with phi and theta having no common zeros and Z_t white noise. Convention:
+    phi(z) = 1 - phi_1 z - ... and theta(z) = 1 + theta_1 z + ... "Causal" means X_t depends only on the
+    present and past of Z.'
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: 'Section 3.1 (ARMA(p, q) processes: causality)'
@@ -698,8 +716,9 @@
   tags:
   - time series
   - arma
-  notes: An ARMA process has a unique stationary solution when phi has no zero on the unit circle, and it is causal exactly
-    when every zero of phi lies outside the closed unit disc. For AR(1) the condition is |phi| < 1; for AR(2) see ts.ar2_stationarity_region.
+  notes: |-
+    An ARMA process has a unique stationary solution when phi has no zero on the unit circle. It is causal exactly when every zero of phi lies outside the closed unit disc.
+    For AR(1) the condition is |phi| < 1. For AR(2) see ts.ar2_stationarity_region.
 - id: ts.invertibility_condition
   title: Invertibility of an ARMA process
   kind: theorem
@@ -708,8 +727,8 @@
   verification: stated
   statement_latex: \theta(z)=1+\theta_1z+\cdots+\theta_qz^q\neq0\ \text{ for }|z|\le1\quad\Longleftrightarrow\quad Z_t=\sum_{j\ge0}\pi_jX_{t-j},\
     \ \sum_j|\pi_j|<\infty
-  validity: phi(B) X_t = theta(B) Z_t with the convention phi(z) = 1 - phi_1 z - ... , theta(z) = 1 + theta_1 z + ... and
-    no common zeros. Invertible means the noise can be recovered from the past of the process.
+  validity: phi(B) X_t = theta(B) Z_t, with phi(z) = 1 - phi_1 z - ..., theta(z) = 1 + theta_1 z + ... and
+    no common zeros. "Invertible" means the noise can be recovered from the past of the process.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: 'Section 3.1 (ARMA(p, q) processes: invertibility)'
@@ -721,9 +740,9 @@
   tags:
   - time series
   - arma
-  notes: If a zero of theta lies inside the unit circle, replacing it by its reciprocal (and adjusting sigma^2) gives an invertible
-    process with the same autocovariances, so the autocovariance function alone cannot identify a non-invertible model. For
-    MA(1) invertibility means |theta| < 1.
+  notes: |-
+    If a zero of theta lies inside the unit circle, replacing it by its reciprocal (and adjusting sigma^2) gives an invertible process with the same autocovariances. The autocovariance function alone therefore cannot identify a non-invertible model.
+    For MA(1), invertibility means |theta| < 1.
 - id: ts.ar2_stationarity_region
   title: Stationarity triangle of an AR(2) process
   kind: theorem
@@ -731,8 +750,8 @@
   section: arma
   verification: stated
   statement_latex: X_t=\phi_1X_{t-1}+\phi_2X_{t-2}+Z_t\ \text{ is causal}\iff\ |\phi_2|<1,\quad \phi_2+\phi_1<1,\quad \phi_2-\phi_1<1
-  validity: phi(z) = 1 - phi_1 z - phi_2 z^2 with real coefficients. The three inequalities describe an open triangle in the
-    (phi_1, phi_2) plane with corners (-2, -1), (2, -1) and (0, 1).
+  validity: phi(z) = 1 - phi_1 z - phi_2 z^2 with real coefficients. The three inequalities describe an
+    open triangle in the (phi_1, phi_2) plane with corners (-2, -1), (2, -1) and (0, 1).
   reference:
     source: 'G. E. P. Box, G. M. Jenkins, G. C. Reinsel and G. M. Ljung, Time Series Analysis: Forecasting and Control, 5th
       edition, Wiley, 2015'
@@ -746,8 +765,9 @@
   - time series
   - arma
   - ar2
-  notes: The two roots of phi lie outside the unit circle exactly under these inequalities (the Schur-Cohn or Jury conditions
-    for a quadratic). They can be checked exactly with rational arithmetic, with no root finding.
+  notes: |-
+    The two roots of phi lie outside the unit circle exactly under these inequalities. They are the Schur-Cohn (Jury) conditions for a quadratic.
+    They can be checked in exact rational arithmetic, with no root finding.
 - id: ts.psi_weights
   title: Psi-weights of a causal ARMA process
   kind: equation
@@ -769,9 +789,10 @@
   tags:
   - time series
   - arma
-  notes: The weights psi_j are the coefficients of the power series theta(z) / phi(z), so phi(z) times the series equals theta(z);
-    matching coefficients gives the recursion. The sum for gamma(h) converges geometrically for a causal model. The weights
-    are the impulse response of the process to a unit shock.
+  notes: |-
+    The weights psi_j are the coefficients of the power series theta(z) / phi(z). Matching coefficients in phi(z) times the series = theta(z) gives the recursion.
+    The sum for gamma(h) converges geometrically for a causal model.
+    The weights are the impulse response of the process to a unit shock.
 - id: ts.yule_walker
   title: Yule-Walker equations for an AR(p) process
   kind: equation
@@ -780,9 +801,9 @@
   verification: stated
   statement_latex: \Gamma_p\,\boldsymbol\phi=\boldsymbol\gamma_p,\qquad \sigma^2=\gamma(0)-\boldsymbol\phi^{\top}\boldsymbol\gamma_p,\qquad
     \Gamma_p=\bigl[\gamma(i-j)\bigr]_{i,j=1}^{p},\ \ \boldsymbol\gamma_p=\bigl(\gamma(1),\dots,\gamma(p)\bigr)^{\top}
-  validity: Causal AR(p) process X_t = phi_1 X_{t-1} + ... + phi_p X_{t-p} + Z_t, Z_t white noise of variance sigma^2. Gamma_p
-    is positive definite whenever gamma(0) > 0 and gamma(h) tends to 0. Yule-Walker estimation replaces gamma by the sample
-    autocovariances (divisor n).
+  validity: Causal AR(p) process X_t = phi_1 X_{t-1} + ... + phi_p X_{t-p} + Z_t, with Z_t white noise of
+    variance sigma^2. Gamma_p is positive definite whenever gamma(0) > 0 and gamma(h) tends to 0. Yule-Walker
+    estimation replaces gamma by the sample autocovariances (divisor n).
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: "Sections 5.1.1 (Yule-Walker estimation) and 2.5.3 (Durbin-Levinson)"
@@ -796,19 +817,20 @@
   - time series
   - ar
   - estimation
-  notes: 'Multiply the AR equation by X_{t-k} and take expectations: gamma(k) = sum_j phi_j gamma(k - j) for k >= 1, and for
-    k = 0 the extra term sigma^2 appears. The estimates built from sample autocovariances with divisor n always give a causal
-    fitted model. The Durbin-Levinson recursion solves the same system in O(p^2) operations and yields the partial autocorrelations.'
+  notes: |-
+    Multiply the AR equation by X_{t-k} and take expectations. For k >= 1 this gives gamma(k) = sum_j phi_j gamma(k - j). For k = 0 the extra term sigma^2 appears.
+    Estimates built from sample autocovariances with divisor n always give a causal fitted model.
+    The Durbin-Levinson recursion solves the same system in O(p^2) operations and yields the partial autocorrelations.
 - id: ts.spectral_density_arma
   title: Spectral density of an ARMA process
   kind: equation
   chapter: math.time_series
   section: spectral
   verification: stated
-  statement_latex: f(\omega)=\frac{\sigma^2}{2\pi}\,\frac{\bigl|\theta(\mathrm{e}^{-i\omega})\bigr|^2}{\bigl|\phi(\mathrm{e}^{-i\omega})\bigr|^2},\qquad
-    -\pi\le\omega\le\pi,\qquad \gamma(h)=\int_{-\pi}^{\pi}\mathrm{e}^{ih\omega}f(\omega)\,d\omega
-  validity: ARMA(p, q) process with the convention phi(z) = 1 - phi_1 z - ..., theta(z) = 1 + theta_1 z + ..., and phi without
-    zeros on the unit circle. f is real, nonnegative and even in omega.
+  statement_latex: f(\omega)=\frac{\sigma^2}{2\pi}\,\frac{\bigl|\theta(\mathrm{e}^{-\mathrm{i}\omega})\bigr|^2}{\bigl|\phi(\mathrm{e}^{-\mathrm{i}\omega})\bigr|^2},\qquad
+    -\pi\le\omega\le\pi,\qquad \gamma(h)=\int_{-\pi}^{\pi}\mathrm{e}^{\mathrm{i}h\omega}f(\omega)\,\mathrm{d}\omega
+  validity: ARMA(p, q) process with phi(z) = 1 - phi_1 z - ... and theta(z) = 1 + theta_1 z + ..., where
+    phi has no zeros on the unit circle. f is real, nonnegative and even in omega.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 4.4 (The spectral density of an ARMA process)
@@ -822,18 +844,18 @@
   - time series
   - spectral density
   - arma
-  notes: The ratio of the squared moduli is the squared gain of the linear filter theta(B) / phi(B) applied to white noise,
-    whose spectral density is the constant sigma^2 / (2 pi). Expanding the squared moduli gives trigonometric polynomials
-    in cos(omega), cos(2 omega), ... with coefficients that are sums of products of the polynomial coefficients.
+  notes: |-
+    The ratio of squared moduli is the squared gain of the linear filter theta(B) / phi(B) applied to white noise, whose spectral density is the constant sigma^2 / (2 pi).
+    Expanding the squared moduli gives trigonometric polynomials in cos(omega), cos(2 omega), ... whose coefficients are sums of products of the polynomial coefficients.
 - id: ts.ar1_spectral_integral
   title: The AR(1) spectral density integrates to the process variance
   kind: integral
   chapter: math.time_series
   section: spectral
   verification: numeric
-  statement_latex: \int_{-\pi}^{\pi}\frac{\sigma^2}{2\pi}\,\frac{d\omega}{1-2\phi\cos\omega+\phi^2}=\frac{\sigma^2}{1-\phi^2}=\gamma(0)
-  validity: '|phi| < 1 and sigma^2 > 0. This is the case h = 0 of gamma(h) = integral of \mathrm{e}^{i h omega} f(omega); the denominator
-    is |1 - phi \mathrm{e}^{-i omega}|^2.'
+  statement_latex: \int_{-\pi}^{\pi}\frac{\sigma^2}{2\pi}\,\frac{\mathrm{d}\omega}{1-2\phi\cos\omega+\phi^2}=\frac{\sigma^2}{1-\phi^2}=\gamma(0)
+  validity: '|phi| < 1 and sigma^2 > 0. This is the case h = 0 of gamma(h) = integral of exp(i h omega)
+    f(omega) d omega. The denominator is |1 - phi exp(-i omega)|^2.'
   check:
     kind: integral
     integrand: s2/(2*pi*(1 - 2*phi*cos(w) + phi**2))
@@ -859,20 +881,21 @@
   - time series
   - spectral density
   - ar1
-  notes: 'For AR(1), |1 - phi \mathrm{e}^{-i omega}|^2 = 1 - 2 phi cos(omega) + phi^2, so the density is sigma^2 / (2 pi (1 - 2 phi
-    cos(omega) + phi^2)). Its integral over a full period is the variance gamma(0) = sigma^2 / (1 - phi^2): the spectral density
-    distributes the variance over frequencies.'
+  notes: |-
+    For AR(1), |1 - phi exp(-i omega)|^2 = 1 - 2 phi cos(omega) + phi^2. The density is therefore sigma^2 / (2 pi (1 - 2 phi cos(omega) + phi^2)).
+    Its integral over a full period is the variance gamma(0) = sigma^2 / (1 - phi^2). The spectral density distributes the variance over frequencies.
 - id: ts.herglotz_wold
   title: Herglotz theorem and Wold decomposition
   kind: theorem
   chapter: math.time_series
   section: spectral
   verification: stated
-  statement_latex: \gamma(h)=\int_{(-\pi,\pi]}\mathrm{e}^{ih\nu}\,dF(\nu),\qquad X_t=\sum_{j\ge0}\psi_jZ_{t-j}+V_t,\ \ \psi_0=1,\
-    \sum_j\psi_j^2<\infty
-  validity: 'gamma is the autocovariance of a weakly stationary process. Herglotz: gamma is nonnegative definite if and only
-    if it has this form for a unique finite measure F, the spectral distribution function. Wold: a purely nondeterministic-plus-deterministic
-    split, where Z_t is white noise (the one-step prediction errors) uncorrelated with the deterministic part V_t.'
+  statement_latex: \gamma(h)=\int_{(-\pi,\pi]}\mathrm{e}^{\mathrm{i}h\nu}\,\mathrm{d}F(\nu),\qquad X_t=\sum_{j\ge0}\psi_jZ_{t-j}+V_t,\
+    \ \psi_0=1,\ \sum_j\psi_j^2<\infty
+  validity: |-
+    gamma is the autocovariance of a weakly stationary process.
+    Herglotz: gamma is nonnegative definite if and only if it has this form for a unique finite measure F, the spectral distribution function.
+    Wold: Z_t is white noise (the one-step prediction errors) and is uncorrelated with the deterministic part V_t.
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
     locator: Section 4.1 (Herglotz); Section 2.6 (The Wold decomposition)
@@ -886,19 +909,19 @@
   - time series
   - spectral density
   - theory
-  notes: F has a density f when the sum of |gamma(h)| is finite; the density is f(omega) = (1 / 2 pi) sum_h gamma(h) \mathrm{e}^{-i
-    h omega}. Wold says every stationary process is a causal moving average of its innovations plus a deterministic component,
-    which is why ARMA models can approximate any such process.
+  notes: |-
+    F has a density f when the sum of |gamma(h)| is finite. Then f(omega) = (1 / 2 pi) sum_h gamma(h) exp(-i h omega).
+    Wold says that every stationary process is a causal moving average of its innovations plus a deterministic component. This is why ARMA models can approximate any such process.
 - id: ts.periodogram
   title: The periodogram and the sample autocovariance
   kind: equation
   chapter: math.time_series
   section: spectral
   verification: stated
-  statement_latex: I_n(\omega)=\frac1n\Bigl|\sum_{t=1}^{n}x_t\,\mathrm{e}^{-it\omega}\Bigr|^2=\sum_{|h|<n}\hat\gamma_0(h)\,\mathrm{e}^{-ih\omega},\qquad
+  statement_latex: I_n(\omega)=\frac1n\Bigl|\sum_{t=1}^{n}x_t\,\mathrm{e}^{-\mathrm{i}t\omega}\Bigr|^2=\sum_{|h|<n}\hat\gamma_0(h)\,\mathrm{e}^{-\mathrm{i}h\omega},\qquad
     \omega_j=\frac{2\pi j}{n}
-  validity: Observed series x_1, ..., x_n; omega_j are the Fourier frequencies. For omega_j != 0 the identity holds with the
-    sample autocovariance of divisor n (gamma-hat with the mean removed); at omega = 0 the sample mean must be accounted for.
+  validity: |-
+    Observed series x_1, ..., x_n; omega_j are the Fourier frequencies. For omega_j != 0 the identity holds with the sample autocovariance of divisor n (mean removed). At omega = 0 the sample mean must be accounted for.
     The periodogram is an asymptotically unbiased but inconsistent estimator of 2 pi f(omega).
   reference:
     source: P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016
@@ -913,9 +936,9 @@
   - time series
   - spectral density
   - estimation
-  notes: The periodogram is the squared modulus of the discrete Fourier transform scaled by 1/n, and it equals the Fourier
-    transform of the sample autocovariances. Its variance does not shrink as n grows (each ordinate is roughly an exponential
-    variable), so it is smoothed over neighbouring frequencies to estimate a spectral density.
+  notes: |-
+    The periodogram is the squared modulus of the discrete Fourier transform, scaled by 1/n. It equals the Fourier transform of the sample autocovariances.
+    Its variance does not shrink as n grows, because each ordinate is roughly an exponential variable. It is therefore smoothed over neighbouring frequencies to estimate a spectral density.
 - id: ts.kalman_recursions
   title: 'Kalman filter: prediction and update'
   kind: method
@@ -925,8 +948,9 @@
   statement_latex: \begin{aligned}x_{t\mid t-1}&=Fx_{t-1\mid t-1},&P_{t\mid t-1}&=FP_{t-1\mid t-1}F^{\top}+Q,\\ v_t&=y_t-Hx_{t\mid
     t-1},&S_t&=HP_{t\mid t-1}H^{\top}+R,\\ K_t&=P_{t\mid t-1}H^{\top}S_t^{-1},&x_{t\mid t}&=x_{t\mid t-1}+K_tv_t,\quad P_{t\mid
     t}=(I-K_tH)P_{t\mid t-1}\end{aligned}
-  validity: Linear Gaussian state space model x_t = F x_{t-1} + w_t, y_t = H x_t + v_t with w_t ~ N(0, Q) and v_t ~ N(0, R)
-    independent over time and of each other, and x_0 ~ N(m_0, P_0). S_t must be invertible (positive definite).
+  validity: Linear Gaussian state space model x_t = F x_{t-1} + w_t, y_t = H x_t + v_t. The noises w_t ~
+    N(0, Q) and v_t ~ N(0, R) are independent over time and of each other, and x_0 ~ N(m_0, P_0). S_t must
+    be invertible (positive definite).
   reference:
     source: R. E. Kalman, A new approach to linear filtering and prediction problems, Journal of Basic Engineering 82(1),
       1960
@@ -943,10 +967,11 @@
   - time series
   - kalman filter
   - state space
-  notes: x_{t|t-1} and P_{t|t-1} are the mean and covariance of the state given y_1, ..., y_{t-1}; v_t is the innovation (prediction
-    error of the observation) with covariance S_t; K_t is the Kalman gain. In the Gaussian model x_{t|t} and P_{t|t} are the
-    exact conditional mean and covariance of x_t given y_1, ..., y_t. Brockwell and Davis present the same recursions in Section
-    8.4.
+  notes: |-
+    x_{t|t-1} and P_{t|t-1} are the mean and covariance of the state given y_1, ..., y_{t-1}.
+    v_t is the innovation (prediction error of the observation), with covariance S_t. K_t is the Kalman gain.
+    In the Gaussian model, x_{t|t} and P_{t|t} are the exact conditional mean and covariance of x_t given y_1, ..., y_t.
+    Brockwell and Davis give the same recursions in section 8.4.
 - id: ts.kalman_scalar_variance
   title: 'Scalar Kalman update: posterior variance'
   kind: identity
@@ -980,8 +1005,9 @@
   - time series
   - kalman filter
   - state space
-  notes: 'The updated variance (1 - K) P equals the harmonic combination PR/(P + R): precisions add, 1/P_new = 1/P + 1/R.
-    The updated mean is a weighted average of the prediction and the observation with weights R/(P + R) and P/(P + R).'
+  notes: |-
+    The updated variance (1 - K) P equals PR / (P + R): precisions add, 1/P_new = 1/P + 1/R.
+    The updated mean is a weighted average of the prediction and the observation, with weights R/(P + R) and P/(P + R).
 - id: ts.kalman_joseph_scalar
   title: Scalar Joseph form equals the standard covariance update at the optimal gain
   kind: identity
@@ -990,9 +1016,9 @@
   verification: symbolic
   statement_latex: (1-K)^2P+K^2R=\frac{PR}{P+R}\quad\text{for }K=\frac{P}{P+R},\qquad\text{in general }P_{t\mid t}=(I-K_tH)P_{t\mid
     t-1}(I-K_tH)^{\top}+K_tRK_t^{\top}
-  validity: The general matrix form holds for any gain K_t and is symmetric positive semidefinite by construction; it equals
-    (I - K_t H) P_{t|t-1} only when K_t is the optimal Kalman gain. The check is the scalar case with H = 1, P > 0 and R >
-    0.
+  validity: The general matrix form holds for any gain K_t and is symmetric positive semidefinite by construction.
+    It equals (I - K_t H) P_{t|t-1} only when K_t is the optimal Kalman gain. The scalar case has H = 1,
+    P > 0 and R > 0.
   rule:
     id: ts.kalman_joseph_scalar
     lhs: (1 - P/(P + R))**2*P + (P/(P + R))**2*R
@@ -1017,9 +1043,9 @@
   - time series
   - kalman filter
   - state space
-  notes: The Joseph form is the covariance of x - (x_pred + K (y - H x_pred)) for an arbitrary gain K, so it stays valid and
-    symmetric when K is slightly off (round-off). At the optimal gain the cross terms collapse and it reduces to the short
-    form (see ts.kalman_scalar_variance).
+  notes: |-
+    The Joseph form is the covariance of x - (x_pred + K (y - H x_pred)) for an arbitrary gain K. It stays valid and symmetric when K is slightly off, for example from round-off.
+    At the optimal gain the cross terms collapse and it reduces to the short form (see ts.kalman_scalar_variance).
 - id: ts.innovations_likelihood
   title: Innovations form of the Gaussian log-likelihood
   kind: equation
@@ -1027,8 +1053,9 @@
   section: state_space
   verification: stated
   statement_latex: \ln L=-\frac12\sum_{t=1}^{T}\Bigl[m\ln(2\pi)+\ln\det S_t+v_t^{\top}S_t^{-1}v_t\Bigr]
-  validity: Linear Gaussian state space model with m-dimensional observations y_1, ..., y_T, innovations v_t = y_t - H x_{t|t-1}
-    and innovation covariances S_t = H P_{t|t-1} H^T + R from the Kalman filter, with x_0 ~ N(m_0, P_0) given.
+  validity: Linear Gaussian state space model with m-dimensional observations y_1, ..., y_T and x_0 ~ N(m_0,
+    P_0) given. The innovations v_t = y_t - H x_{t|t-1} and their covariances S_t = H P_{t|t-1} H^T + R
+    come from the Kalman filter.
   reference:
     source: "P. J. Brockwell and R. A. Davis, Introduction to Time Series and Forecasting, 3rd edition, Springer, 2016"
     locator: "Sections 5.2 (Maximum likelihood estimation) and 9.5 (state-space models)"
@@ -1041,9 +1068,10 @@
   - time series
   - kalman filter
   - likelihood
-  notes: The joint density of the observations factorises into the conditional densities of y_t given y_1, ..., y_{t-1}, each
-    Gaussian with mean H x_{t|t-1} and covariance S_t. The innovations are uncorrelated, so the log-likelihood is a sum, computed
-    in one pass of the filter. Maximising it over the model parameters is the standard way to fit a state space model.
+  notes: |-
+    The joint density of the observations factorises into the conditional densities of y_t given y_1, ..., y_{t-1}. Each is Gaussian with mean H x_{t|t-1} and covariance S_t.
+    The innovations are uncorrelated, so the log-likelihood is a sum and one pass of the filter computes it.
+    Maximising it over the model parameters is the standard way to fit a state space model.
 - id: ts.rts_smoother
   title: Rauch-Tung-Striebel fixed-interval smoother
   kind: method
@@ -1052,8 +1080,8 @@
   verification: stated
   statement_latex: J_t=P_{t\mid t}F^{\top}P_{t+1\mid t}^{-1},\qquad x_{t\mid T}=x_{t\mid t}+J_t\bigl(x_{t+1\mid T}-x_{t+1\mid
     t}\bigr),\qquad P_{t\mid T}=P_{t\mid t}+J_t\bigl(P_{t+1\mid T}-P_{t+1\mid t}\bigr)J_t^{\top}
-  validity: Run backwards for t = T - 1, ..., 0 from x_{T|T}, P_{T|T} of the Kalman filter, for the linear Gaussian state
-    space model of ts.kalman_recursions. Requires P_{t+1|t} to be invertible.
+  validity: Run backwards for t = T - 1, ..., 0, starting from x_{T|T} and P_{T|T} of the Kalman filter,
+    for the model of ts.kalman_recursions. P_{t+1|t} must be invertible.
   reference:
     source: H. E. Rauch, F. Tung and C. T. Striebel, Maximum likelihood estimates of linear dynamic systems, AIAA Journal
       3(8), 1965
@@ -1069,6 +1097,8 @@
   - time series
   - kalman filter
   - smoothing
-  notes: x_{t|T} and P_{t|T} are the mean and covariance of x_t given all observations y_1, ..., y_T. Smoothing uses future
-    observations too, so P_{t|T} is never larger than P_{t|t}. The result equals the conditional mean and covariance obtained
-    by conditioning the joint Gaussian of all states and observations. Brockwell and Davis treat smoothing in Section 8.4.
+  notes: |-
+    x_{t|T} and P_{t|T} are the mean and covariance of x_t given all observations y_1, ..., y_T.
+    Smoothing also uses future observations, so P_{t|T} is never larger than P_{t|t}.
+    The result equals the conditional mean and covariance from conditioning the joint Gaussian of all states and observations.
+    Brockwell and Davis treat smoothing in section 8.4.

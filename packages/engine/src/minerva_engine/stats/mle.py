@@ -300,11 +300,15 @@ def solve_triangular(prep: Prepared) -> dict[sp.Symbol, sp.Expr]:
         progress = False
         for symbol in list(pending):
             equation = sp.simplify(equations[symbol].subs(solved))
-            roots = [
-                r
-                for r in sp.solve(equation, symbol)
-                if not (r.free_symbols & (set(pending) - {symbol}))
-            ]
+            try:
+                candidates = sp.solve(equation, symbol)
+            except NotImplementedError as exc:  # e.g. a score with polygamma: no closed form
+                raise Refusal(
+                    Status.UNSUPPORTED,
+                    "no_closed_form",
+                    "SymPy found no closed-form solution of the score equation; no estimator is shown",
+                ) from exc
+            roots = [r for r in candidates if not (r.free_symbols & (set(pending) - {symbol}))]
             if len(roots) > 1:  # keep roots that are not provably outside the parameter space
                 roots = [r for r in roots if decide(constraint[symbol], r) is not False]
             if len(roots) > 1:

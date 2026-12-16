@@ -202,3 +202,26 @@ of the family (a fraction for a Bernoulli or Poisson count, a Beta observation a
 `n`), a sample size that is not a count (`-1`, `1/2`), an empty data list, a count that disagrees with the data, and
 the information of several observations without independence. Their supported twins are in
 `packages/engine/tests/test_stat_observations.py`.
+
+## Phase 5: more families, bounds and asymptotics
+
+Eight families join the registry: exponential (rate), geometric (trials, support 1, 2, ...), negative binomial
+(`r` a known positive integer, failures before the `r`-th success), lognormal, Student t (`nu`, optional `loc` and
+`scale`), chi-squared, Weibull and Laplace. Nothing is stored beyond parameters, support and density; moments, MLE,
+Fisher information and posteriors go through the same derivations and the same independent checks as before.
+
+* A moment that does not exist is the existing refusal, never a formula: a Student t moment of order `k >= nu`, and the
+  lognormal MGF, are `convergence_not_established`; the t and Laplace-location Fisher information, the t MLE and a
+  Weibull-scale posterior are refused with their reasons. The old `family-weibull-unsupported` case is replaced by a
+  supported Weibull case and by `family-gumbel-unsupported`, a family that is still outside the registry.
+* Three new actions: `cramer_rao` (`g'(theta)^2 / (n I(theta))`, worded as a bound for an unbiased estimator under
+  stated regularity conditions, with the user's `g`), `delta_method` (the asymptotic variance of `g(theta-hat)`,
+  labelled "asymptotic (large n), not exact") and `exponential_family` (eta, T, A, h and the sufficient statistic; a
+  family that is not one, such as Cauchy, Uniform(0, theta), Student t or the Weibull shape, is `not_exponential_family`).
+  `g` is the user's and is never defaulted; `g'` is checked against a central difference, the bound end to end against
+  quadrature, and the exponential-family form against the density at sampled points and `dA/d eta = E[T]`.
+* Hand-derived expected values carry locator sources in `stat_cases.yaml`; each new supported case has a wrong twin
+  (`invalid_candidate`) such as a dropped chain-rule factor, a sign, or a 1e-6 relative error.
+
+Group `asymptotics` is new. Run `uv run python -m minerva_knowledge stat-benchmark` for the current counts (168 of 168
+at the time of writing: 80 supported, 52 refused as designed, 36 wrong answers rejected).

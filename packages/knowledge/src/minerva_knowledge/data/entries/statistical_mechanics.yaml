@@ -5,16 +5,19 @@
   section: canonical
   verification: stated
   statement_latex: 'Z(\beta) = \sum_i g_i\, \mathrm{e}^{-\beta E_i}'
-  validity: "Canonical ensemble; g_i is the (positive integer) degeneracy of level E_i and beta > 0. Needs the sum to converge: finite lists always do, infinite ones must be shown to."
+  validity: "Canonical ensemble. g_i is the positive integer degeneracy of level E_i, and β > 0."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.2"}
   keywords: [partition function, canonical ensemble, degeneracy, boltzmann factor]
+  notes: "The sum must converge. Finite lists always do; infinite ones must be shown to."
 - id: statmech.partition_function_continuous
   title: Partition function from a density of states
   kind: method
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
-  statement_latex: 'Z(\beta) = \int \rho(E)\, \mathrm{e}^{-\beta E}\, dE'
-  validity: "rho(E) is the density of states; the integral must converge for the beta considered, and the energy must be bounded below for derivatives to pass under the integral."
+  statement_latex: 'Z(\beta) = \int \rho(E)\,\mathrm{e}^{-\beta E}\,\mathrm{d}E'
+  validity: "ρ(E) is the density of states. The integral must converge for the β considered, and the energy must be bounded below so that derivatives can pass under the integral."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.4"}
   keywords: [partition function, density of states, laplace transform]
 - id: statmech.classical_partition_function
   title: Classical phase-space partition function
@@ -22,9 +25,11 @@
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
-  statement_latex: 'Z = \frac{1}{c\,N!}\int \mathrm{e}^{-\beta H(\mathbf{p},\mathbf{q})}\, d\Gamma'
-  validity: "The phase-space cell c (for example h^{3N}) and the factor N! for indistinguishable particles are conventions, not consequences: state which is used. N! is the classical-limit counting, not Bose or Fermi statistics."
+  statement_latex: 'Z = \frac{1}{c\,N!}\int \mathrm{e}^{-\beta H(\mathbf{p},\mathbf{q})}\,\mathrm{d}\Gamma'
+  validity: "The phase-space cell c (for example h^(3N)) and the factor N! for indistinguishable particles are conventions, not consequences. State which is used."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.5"}
   keywords: [classical, phase space, indistinguishable, gibbs factor, cell]
+  notes: "N! is the classical-limit counting, not Bose or Fermi statistics. Γ is phase space and H the Hamiltonian."
 - id: statmech.canonical_probability
   title: Canonical probability of a microstate
   kind: method
@@ -32,8 +37,10 @@
   section: canonical
   verification: stated
   statement_latex: 'p_i = \frac{\mathrm{e}^{-\beta E_i}}{Z}'
-  validity: "Canonical ensemble. The probability of a level with degeneracy g is g p_i."
+  validity: "Canonical ensemble."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.2"}
   keywords: [boltzmann distribution, probability, canonical ensemble, normalisation]
+  notes: "p_i is the probability of one microstate of energy E_i. A level with degeneracy g has probability g p_i."
 - id: statmech.internal_energy_from_z
   title: Internal energy from the partition function
   kind: identity
@@ -41,8 +48,10 @@
   section: canonical
   verification: stated
   statement_latex: 'U = -\frac{\partial \ln Z}{\partial \beta}'
-  validity: "The levels do not depend on beta, all other state variables are held fixed, and the sum or integral may be differentiated term by term (a finite sum always can)."
+  validity: "The levels do not depend on β, all other state variables are held fixed, and the sum or integral may be differentiated term by term. A finite sum always can."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.3"}
   keywords: [internal energy, log partition function, derivative]
+  notes: "U is the mean energy and Z the partition function."
 - id: statmech.energy_variance_from_z
   title: Energy fluctuations from the partition function
   kind: identity
@@ -50,8 +59,10 @@
   section: canonical
   verification: stated
   statement_latex: '\operatorname{Var}(E) = \frac{\partial^{2} \ln Z}{\partial \beta^{2}}'
-  validity: "Same conditions as for the internal energy; it equals the second cumulant of the energy and is never negative."
+  validity: "Same conditions as for the internal energy."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.6"}
   keywords: [variance, fluctuation, cumulant, partition function]
+  notes: "Var(E) is the second cumulant of the energy and is never negative."
 - id: statmech.free_energy
   title: Helmholtz free energy
   kind: equation
@@ -59,7 +70,7 @@
   section: canonical
   verification: dimensional
   statement_latex: 'F = -k_B T \ln Z'
-  validity: "Canonical ensemble. The check is dimensional only: ln Z is dimensionless."
+  validity: "Canonical ensemble."
   check:
     kind: equation
     lhs: "F"
@@ -70,7 +81,9 @@
     - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
     - {name: T, meaning: temperature, unit: K}
     - {name: lnZ, meaning: logarithm of the partition function, unit: "1"}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.3"}
   keywords: [free energy, helmholtz, partition function]
+  notes: "F is the Helmholtz free energy, k_B the Boltzmann constant, T the temperature and Z the partition function. ln Z is dimensionless."
 - id: statmech.entropy_from_z
   title: Entropy from the partition function
   kind: equation
@@ -78,7 +91,7 @@
   section: canonical
   verification: dimensional
   statement_latex: 'S = k_B\left(\ln Z + \beta U\right)'
-  validity: "Canonical ensemble. The check is dimensional only; it agrees with minus the derivative of F with respect to T."
+  validity: "Canonical ensemble."
   check:
     kind: equation
     lhs: "S"
@@ -90,7 +103,9 @@
     - {name: lnZ, meaning: logarithm of the partition function, unit: "1"}
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: U, meaning: internal energy, unit: "kg*m**2/s**2"}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.3"}
   keywords: [entropy, gibbs entropy, partition function]
+  notes: "S is the entropy, U the mean energy and β = 1/(k_B T). It equals −∂F/∂T."
 - id: statmech.heat_capacity_from_variance
   title: Heat capacity from energy fluctuations
   kind: equation
@@ -98,7 +113,7 @@
   section: canonical
   verification: dimensional
   statement_latex: 'C = \frac{\partial U}{\partial T} = k_B \beta^{2} \operatorname{Var}(E)'
-  validity: "Canonical ensemble with the other state variables held fixed. The check is dimensional only."
+  validity: "Canonical ensemble, other state variables held fixed."
   check:
     kind: equation
     lhs: "C"
@@ -109,16 +124,20 @@
     - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: VarE, meaning: variance of the energy, unit: "kg**2*m**4/s**4"}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.6"}
   keywords: [heat capacity, fluctuation, variance, specific heat]
+  notes: "C is the heat capacity, U the mean energy, Var(E) the energy variance and β = 1/(k_B T)."
 - id: statmech.fluctuation_response
   title: Fluctuation–response relation for a linear coupling
   kind: theorem
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.6 (fluctuations in the canonical ensemble)"}
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
-  statement_latex: '\operatorname{Var}(A) = \frac{1}{\beta^{2}}\frac{\partial^{2} \ln Z}{\partial h^{2}},\quad E_i(h) = E_i(0) - h A_i'
-  validity: "Needs the energies to be linear in h with A_i independent of h. For operators the second derivative picks up a correction unless A commutes with H."
+  statement_latex: '\operatorname{Var}(A) = \frac{1}{\beta^{2}}\,\frac{\partial^{2}\ln Z}{\partial h^{2}},\qquad E_i(h) = E_i(0) - h A_i'
+  validity: "The energies are linear in h, with A_i independent of h."
   keywords: [susceptibility, response, fluctuation, cumulant, coupling]
+  notes: "h is a field coupled to the observable A. For operators, the second derivative picks up a correction unless A commutes with H."
 - id: statmech.equipartition
   title: Equipartition for quadratic terms
   kind: theorem
@@ -126,18 +145,22 @@
   section: canonical
   verification: stated
   statement_latex: '\left\langle x\,\frac{\partial H}{\partial x}\right\rangle = k_B T'
-  validity: "Classical canonical ensemble; each variable that enters H only as a quadratic term contributes k_B T/2 to the mean energy."
+  validity: "Classical canonical ensemble."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.7"}
   keywords: [equipartition, quadratic, classical, mean energy]
+  notes: "A variable that enters H only as a quadratic term contributes k_B T/2 to the mean energy."
 - id: statmech.quantum_oscillator_partition
   title: Quantum harmonic oscillator partition function
   kind: series
   chapter: physics.thermodynamics
   section: canonical
   verification: numeric
-  validity: "x = beta hbar omega > 0."
+  validity: "x = βħω > 0."
   statement_latex: '\sum_{n=0}^{\infty} \mathrm{e}^{-x(n+1/2)} = \frac{1}{2\sinh(x/2)}'
   check: {kind: series, term: "exp(-x*(n + 1/2))", index: n, lower: 0, upper: "oo", result: "1/(2*sinh(x/2))", params: {x: {min: 0.5, max: 3.0}}}
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§3.8"}
   keywords: [oscillator, partition function, geometric series, einstein]
+  notes: "The left side is the partition function of a harmonic oscillator of angular frequency ω."
 - id: statmech.bose_einstein_occupation
   title: Bose–Einstein mean occupation
   kind: equation
@@ -145,7 +168,7 @@
   section: quantum-statistics
   verification: dimensional
   statement_latex: '\langle n\rangle = \frac{1}{\mathrm{e}^{\beta(\varepsilon-\mu)} - 1}'
-  validity: "Grand canonical ensemble; needs mu below every single-particle energy. The check is dimensional only: the exponent is dimensionless."
+  validity: "Grand canonical ensemble. μ must lie below every single-particle energy."
   check:
     kind: equation
     lhs: "n"
@@ -156,7 +179,9 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§54 (the Bose distribution)"}
   keywords: [bose einstein, bosons, occupation number, grand canonical]
+  notes: "⟨n⟩ is the mean occupation of a state of energy ε, μ the chemical potential and β = 1/(k_B T)."
 - id: statmech.fermi_dirac_occupation
   title: Fermi–Dirac mean occupation
   kind: equation
@@ -164,7 +189,7 @@
   section: quantum-statistics
   verification: dimensional
   statement_latex: '\langle n\rangle = \frac{1}{\mathrm{e}^{\beta(\varepsilon-\mu)} + 1}'
-  validity: "Grand canonical ensemble. The check is dimensional only: the exponent is dimensionless."
+  validity: "Grand canonical ensemble."
   check:
     kind: equation
     lhs: "n"
@@ -175,7 +200,9 @@
     - {name: beta, meaning: inverse temperature, unit: "s**2/(kg*m**2)"}
     - {name: eps, meaning: single-particle energy, unit: "kg*m**2/s**2"}
     - {name: mu, meaning: chemical potential, unit: "kg*m**2/s**2"}
+  reference: {source: "Landau and Lifshitz, Statistical Physics, Part 1, 3rd ed. (Butterworth-Heinemann, 1980)", locator: "§53 (the Fermi distribution)"}
   keywords: [fermi dirac, fermions, occupation number, grand canonical]
+  notes: "⟨n⟩ is the mean occupation of a state of energy ε, μ the chemical potential and β = 1/(k_B T)."
 - id: statmech.stirling_log_factorial
   title: Stirling's approximation for ln N!
   kind: theorem
@@ -183,9 +210,10 @@
   section: approximations
   verification: stated
   statement_latex: '\ln N! \sim N\ln N - N + \tfrac{1}{2}\ln(2\pi N)'
-  validity: "Asymptotic as N grows; it is an equivalence of leading behaviour, not an identity. The error of the form shown falls like 1/(12 N)."
+  validity: "Asymptotic as N grows: equivalence of leading behaviour, not an identity."
   reference: {source: DLMF, locator: "§5.11", url: "https://dlmf.nist.gov/5.11"}
   keywords: [stirling, factorial, asymptotic, thermodynamic limit]
+  notes: "The error of the form shown falls like 1/(12N)."
 - id: statmech.grand_potential
   title: Grand potential and mean particle number
   kind: identity
@@ -193,8 +221,10 @@
   section: grand-canonical
   verification: stated
   statement_latex: '\Omega = -k_B T \ln \Xi,\quad \langle N\rangle = -\frac{\partial \Omega}{\partial \mu} = \frac{1}{\beta}\frac{\partial \ln \Xi}{\partial \mu}'
-  validity: "Grand canonical ensemble, derivatives at fixed temperature and the other state variables; U - mu N = -d ln Xi / d beta at fixed mu."
+  validity: "Grand canonical ensemble. Derivatives at fixed temperature and other state variables."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§4.3"}
   keywords: [grand potential, chemical potential, particle number, grand canonical]
+  notes: "Ω is the grand potential, Ξ the grand partition function, μ the chemical potential and N the particle number. Also U − μ⟨N⟩ = −∂ln Ξ/∂β at fixed μ."
 - id: statmech.number_fluctuation
   title: Particle-number fluctuations
   kind: identity
@@ -202,17 +232,21 @@
   section: grand-canonical
   verification: stated
   statement_latex: '\operatorname{Var}(N) = \frac{1}{\beta^{2}}\frac{\partial^{2} \ln \Xi}{\partial \mu^{2}} = k_B T\,\frac{\partial \langle N\rangle}{\partial \mu}'
-  validity: "Grand canonical ensemble at fixed temperature and the other state variables; never negative."
+  validity: "Grand canonical ensemble, at fixed temperature and other state variables."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§4.5"}
   keywords: [fluctuation, particle number, variance, compressibility]
+  notes: "Var(N) is never negative."
 - id: statmech.trace_cyclicity_response
   title: First-order response of ln Z needs no commutation
   kind: theorem
+  reference: {source: "Horn and Johnson, Matrix Analysis, 2nd ed. (Cambridge University Press, 2013)", locator: "§1.2 (trace; tr AB = tr BA)"}
   chapter: physics.thermodynamics
   section: canonical
   verification: stated
-  statement_latex: 'H(h) = H_0 - hB \ \Rightarrow\ \frac{\partial \ln Z}{\partial h} = \beta\langle B\rangle'
-  validity: "Holds for matrices that do not commute with H by the cyclicity of the trace. The second derivative equals beta^2 Var(B) only when B commutes with H; otherwise it is a Kubo-Duhamel covariance."
+  statement_latex: 'H(h) = H_0 - hB\quad\Longrightarrow\quad \frac{\partial\ln Z}{\partial h} = \beta\langle B\rangle'
+  validity: "Holds for matrices that do not commute with H, by cyclicity of the trace."
   keywords: [trace cyclicity, response, noncommuting, kubo, quantum]
+  notes: "The second derivative equals β² Var(B) only when B commutes with H. Otherwise it is a Kubo–Duhamel covariance."
 - id: statmech.microcanonical_counting
   title: Microstate count of N copies at fixed energy
   kind: method
@@ -220,8 +254,10 @@
   section: canonical
   verification: stated
   statement_latex: '\Omega(E) = \sum_{\{n_k\}:\ \sum_k n_k\varepsilon_k = E} \frac{N!}{\prod_k n_k!}\prod_k g_k^{n_k},\quad S = k_B \ln \Omega'
-  validity: "Distinguishable (labelled) copies of a list of levels with sum n_k = N; dividing by N! is the classical-limit counting for indistinguishable copies. The temperature of a finite system is a finite difference of ln Omega, not a derivative."
+  validity: "Distinguishable copies of a list of levels, with Σ n_k = N."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§1.2"}
   keywords: [microcanonical, multiplicity, entropy, counting, binomial]
+  notes: "n_k copies occupy level k, which has energy ε_k and degeneracy g_k. Dividing by N! gives the classical-limit counting for indistinguishable copies. The temperature of a finite system is a finite difference of ln Ω, not a derivative."
 - id: statmech.sackur_tetrode
   title: Entropy of a classical ideal gas
   kind: equation
@@ -229,36 +265,43 @@
   section: approximations
   verification: stated
   statement_latex: 'S = N k_B\left[\ln\left(\frac{V}{N}\left(\frac{2\pi m}{\beta h^{2}}\right)^{3/2}\right) + \frac{5}{2}\right]'
-  validity: "Classical ideal gas of N indistinguishable particles with phase-space cell h^3 and Stirling's approximation for ln N!; an asymptotic form, not an identity."
+  validity: "Classical ideal gas of N indistinguishable particles, phase-space cell h³, with Stirling's approximation for ln N!."
+  reference: {source: "Pathria and Beale, Statistical Mechanics, 3rd ed. (Academic Press, 2011)", locator: "§1.4 (the classical ideal gas)"}
   keywords: [ideal gas, entropy, sackur tetrode, stirling]
+  notes: "An asymptotic form, not an identity. V is the volume, m the particle mass and β = 1/(k_B T)."
 - id: statmech.ising_chain_partition_function
   title: Periodic Ising chain by the transfer matrix
   kind: method
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
-  statement_latex: 'Z_N = \lambda_{+}^{N} + \lambda_{-}^{N},\quad \lambda_{\pm} = \mathrm{e}^{\beta J}\cosh\beta h \pm \sqrt{\mathrm{e}^{2\beta J}\sinh^{2}\beta h + \mathrm{e}^{-2\beta J}}'
-  validity: "Ring of N spins with H = -J sum s_i s_{i+1} - h sum s_i. The matrix has positive entries, so lambda_+ is simple and dominant: f = -(1/beta) ln lambda_+ per site as N grows, analytic in beta."
+  statement_latex: 'Z_N = \lambda_{+}^{N} + \lambda_{-}^{N},\qquad \lambda_{\pm} = \mathrm{e}^{\beta J}\cosh\beta h \pm \sqrt{\mathrm{e}^{2\beta J}\sinh^{2}\beta h + \mathrm{e}^{-2\beta J}}'
+  validity: "Ring of N spins with H = −J Σ s_i s_{i+1} − h Σ s_i."
+  reference: {source: "Kramers and Wannier, Statistics of the two-dimensional ferromagnet. Part I, Physical Review 60 (1941)", locator: "pp. 252-262 (transfer matrix)"}
   keywords: [ising, transfer matrix, one dimension, thermodynamic limit]
+  notes: "The transfer matrix has positive entries, so λ₊ is simple and dominant. For large N the free energy per site is −(1/β) ln λ₊, analytic in β."
 - id: statmech.ising_energy
   title: Ising model energy (Hamiltonian) on a graph
   kind: equation
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
-  statement_latex: 'H(\mathbf{s}) = -J\sum_{\langle ij\rangle} s_i s_j - h\sum_{i} s_i,\quad s_i \in \{-1, +1\}'
-  validity: "Spins s_i = +1 or -1 on the vertices of a graph G = (V, E). The first sum runs once over each edge <ij> of E (nearest neighbours on a lattice), the second over the vertices. J > 0 is ferromagnetic (aligned neighbours have lower energy), J < 0 antiferromagnetic; h is an external field in energy units. Conventions differ: some texts give each edge its own coupling J_ij, or sum over ordered pairs with a factor 1/2. A configuration has Boltzmann weight exp(-beta H)."
+  statement_latex: 'H(\mathbf{s}) = -J\sum_{\langle ij\rangle} s_i s_j - h\sum_{i} s_i,\qquad s_i \in \{-1, +1\}'
+  validity: "Spins s_i = ±1 on the vertices of a graph G = (V, E). The first sum runs once over each edge ⟨ij⟩ of the graph (nearest neighbours on a lattice), the second over the vertices."
+  reference: {source: "Ising, Beitrag zur Theorie des Ferromagnetismus, Zeitschrift für Physik 31 (1925)", locator: "pp. 253-258"}
   keywords: [ising model, energy, hamiltonian, spins, graph, edges, nearest neighbours, coupling, external field, ferromagnet, antiferromagnet, lattice]
-  notes: "See statmech.ising_chain_partition_function for the chain on a ring and statmech.potts_energy for q states."
+  notes: "This is the energy of the Ising model on a graph. J > 0 is ferromagnetic: aligned neighbours have lower energy. J < 0 is antiferromagnetic. h is an external field in energy units. A configuration has Boltzmann weight exp(−βH). Some texts give each edge its own coupling J_ij, or sum over ordered pairs with a factor 1/2. For the chain on a ring see statmech.ising_chain_partition_function; for q states see statmech.potts_energy."
 - id: statmech.potts_energy
   title: Potts model energy (Hamiltonian) on a graph
   kind: equation
   chapter: physics.thermodynamics
   section: lattice
   verification: stated
-  statement_latex: 'H(\boldsymbol{\sigma}) = -J\sum_{\langle ij\rangle} \delta_{\sigma_i \sigma_j},\quad \sigma_i \in \{1, \dots, q\}'
-  validity: "q-state Potts model on a graph G = (V, E): each vertex takes one of q states and every edge <ij> whose two ends are in the same state lowers the energy by J (Kronecker delta of the two states). For q = 2, writing s_i = +1 or -1, the delta equals (1 + s_i s_j)/2, so the two-state Potts model is the Ising model with coupling J/2 and no field, shifted by the constant -J |E|/2. An external field adds -h sum over i of the delta of sigma_i and one chosen state."
-  keywords: [potts model, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
+  statement_latex: 'H(\boldsymbol{\sigma}) = -J\sum_{\langle ij\rangle} \delta_{\sigma_i\sigma_j},\qquad \sigma_i \in \{1,\dots,q\}'
+  validity: "q-state Potts model on a graph G = (V, E). Each vertex takes one of q states, and every edge ⟨ij⟩ whose ends are in the same state lowers the energy by J."
+  reference: {source: "F. Y. Wu, The Potts model, Reviews of Modern Physics 54 (1982)", locator: "pp. 235-268"}
+  keywords: [potts model, potts model energy on a graph, ising and potts model energy on a graph, potts energy, energy, hamiltonian, kronecker delta, q states, graph, edges, spins, coupling]
+  notes: "δ is the Kronecker delta. For q = 2, with s_i = ±1, δ = (1 + s_i s_j)/2: the model is the Ising model with coupling J/2 and no field, shifted by the constant −J|E|/2. An external field adds −h Σ_i δ(σ_i, state), for one chosen state."
 
 - id: statmech.adiabatic_demagnetization_cycle
   title: Adiabatic demagnetization and limits of a paramagnetic refrigerant
@@ -267,12 +310,7 @@
   section: canonical
   verification: stated
   statement_latex: '\delta Q_{\mathrm{rev}} = T\,\mathrm{d}S'
-  validity: >-
-    Heat is positive into the refrigerant. During reversible isothermal magnetization the spin entropy decreases and
-    the heat sink accepts heat. During a reversible isolated field sweep the spin system exchanges work at constant
-    entropy. A spin-only spectrum with all gaps proportional to the applied field gives ideal cooling along this path.
-    In a material, interactions between magnetic moments can produce ordering at low temperature. Heat conducted
-    through supports or wiring also loads the cold stage. A material-specific endpoint requires information about
-    the spectrum and the thermal load.
+  validity: "Heat is positive into the refrigerant."
   keywords: [adiabatic demagnetization, paramagnet, heat switch, isentropic cooling, magnetic ordering, heat leak]
-  reference: {source: "S. Castles, NASA (1983)", locator: "Principle of Operation and Thermal Design, pp. 391–396", url: "https://ntrs.nasa.gov/citations/19840007284"}
+  reference: {source: "S. Castles, Design of an adiabatic demagnetization refrigerator for studies in astrophysics, NASA conference paper (December 1983)", locator: "NASA Technical Reports Server record 19840007284", url: "https://ntrs.nasa.gov/citations/19840007284"}
+  notes: "During reversible isothermal magnetization the spin entropy decreases and the heat sink accepts heat. During a reversible isolated field sweep the spin system exchanges work at constant entropy. A spin-only spectrum with all gaps proportional to the applied field gives ideal cooling along this path. In a real material, interactions between moments can produce ordering at low temperature, and heat conducted through supports or wiring loads the cold stage. A material-specific endpoint needs the spectrum and the thermal load."

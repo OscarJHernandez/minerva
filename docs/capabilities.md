@@ -2934,11 +2934,11 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - from the left: not verified (no_candidate)
 - No single value was found (the values may oscillate, or approach different values); nothing is claimed.
 
-### Abel equations, fractional calculus, Laplace transforms and convolution
+### Abel equations, fractional calculus, Laplace and Fourier transforms and convolution
 
 *Available in:* chat, HTTP API.
 
-The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default. SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees at sampled points. Given a candidate, the operation only checks the user's own result against the defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
+The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives, Caputo derivatives, the Laplace transform and its inverse, the Fourier transform (full line, inverse, sine and cosine) of an absolutely integrable function, and convolution. The order, the lower terminal, (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, and (for a Fourier transform) the convention (`unitary_angular`, `non_unitary_angular`, `ordinary_frequency`) are the user's and have no default. SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees at sampled points. Given a candidate, the operation only checks the user's own result against the defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
 
 **Limits**
 
@@ -2946,6 +2946,22 @@ The generalized Abel integral and its inversion, Riemann-Liouville fractional in
 - Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.
 - Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.
 - Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused.
+- A Fourier transform is checked against its defining integral at sampled real points and against Plancherel's identity; a delta, a step, a constant or a function that does not decay (sin x) has a distribution as its transform and is refused, not transformed.
+
+#### The Fourier transform of a Gaussian in the unitary angular convention
+
+- **Function:** `\exp(-x^2)` (LaTeX)
+- **Status:** `ok`
+- **Result:** $\frac{\sqrt{2} \mathrm{e}^{- \frac{k^{2}}{4}}}{2}$
+- **Check:** quadrature at 4 points, max relative difference 1.14e-31
+- Checked numerically against the defining integral and Plancherel's identity at 4 points (max relative difference 1.14e-31); not a proof.
+- Convention: unitary_angular.
+
+#### A Fourier transform needs its convention stated
+
+- **Function:** `\exp(-x^2)` (LaTeX)
+- **Status:** `conditions_not_satisfied`
+- The Fourier convention is yours to choose and has no default: say which one (unitary_angular, non_unitary_angular or ordinary_frequency).
 
 #### Checking a candidate Abel inversion without being given the answer
 
@@ -2970,6 +2986,132 @@ The generalized Abel integral and its inversion, Riemann-Liouville fractional in
 - **Function:** `t` (LaTeX)
 - **Status:** `conditions_not_satisfied`
 - For a non-integer order the Riemann-Liouville and Caputo derivatives differ: say which one you mean.
+
+### Green's functions of a linear second-order operator
+
+*Available in:* chat, HTTP API.
+
+The Green's function G(x, s) of L y = a2 y'' + a1 y' + a0 y with two separated homogeneous boundary conditions (Dirichlet, Neumann or Robin) on an interval, or the causal one from a starting point, with the convention L G = delta(x - s). It is built from two exact homogeneous solutions and the Wronskian and shown only if independent numerical checks pass: the quadrature of G f solves L u = f and the boundary conditions, the derivative jumps by 1/a2(s) at x = s, and G is symmetric for a self-adjoint operator. The coefficients, the ends and every boundary condition are the user's and have no default.
+
+**Limits**
+
+- The checks are numerical evidence ("checked numerically"), never a proof.
+- A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.
+- Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.
+- No pair of homogeneous solutions found says only that this method found none.
+
+#### Green's function of -y'' on [0, L] with Dirichlet ends
+
+- **Tool arguments:** `{"a0": "0", "a1": "0", "a2": "-1", "assumptions": {"L": ["positive"]}, "kind": "boundary_value", "left": {"kind": "dirichlet"}, "lower": "0", "right": {"kind": "dirichlet"}, "upper": "L"}`
+- **Status:** `ok`
+- **G(x, s) for x < s:** $\frac{x \left(L - s\right)}{L}$
+- **G(x, s) for x > s:** $\frac{s \left(L - x\right)}{L}$
+- **Homogeneous solution (left condition):** $x$
+- **Homogeneous solution (right condition):** $L - x$
+- **Wronskian W = u_1 u_2' - u_1' u_2:** $- L$
+- **Jump of dG/dx at x = s:** $-1$
+- **Check:** the quadrature u(x) = int G(x, s) f(s) ds satisfies L u = f for f = 1, s, s^2 (finite differences of the quadrature; worst relative error 0.0)
+- **Check:** the quadrature satisfies both boundary conditions (measured from the quadrature) (worst 0.0)
+- **Check:** dG/dx jumps by 1/a2(s) across x = s (finite differences of each printed branch; worst relative error 0.0)
+- **Check:** G is continuous at x = s
+- **Check:** G(x, s) = G(s, x), as the operator is formally self-adjoint (a1 = a2'); worst 0.0
+- Convention: L_x G(x, s) = delta(x - s), so u(x) = int G(x, s) f(s) ds solves L u = f.
+- Checked numerically (evidence, not a proof): the homogeneous solutions are exact symbolic zeros of L y.
+- L \neq 0
+
+#### The causal Green's function of y'' + w^2 y
+
+- **Tool arguments:** `{"a0": "\\omega^2", "a1": "0", "a2": "1", "assumptions": {"omega": ["positive"]}, "kind": "initial_value", "lower": "0"}`
+- **Status:** `ok`
+- **G(x, s) for x < s:** $0$
+- **G(x, s) for x > s:** $- \frac{\sin{\left(\omega \left(s - x\right) \right)}}{\omega}$
+- **Homogeneous solution 1:** $\sin{\left(\omega x \right)}$
+- **Homogeneous solution 2:** $\cos{\left(\omega x \right)}$
+- **Wronskian W = u_1 u_2' - u_1' u_2:** $- \omega$
+- **Jump of dG/dx at x = s:** $1$
+- **Check:** the quadrature u(x) = int G(x, s) f(s) ds satisfies L u = f for f = 1, s, s^2 (finite differences of the quadrature; worst relative error 1.5e-31)
+- **Check:** the quadrature satisfies u(a) = u'(a) = 0 (worst 4.8e-35)
+- **Check:** dG/dx jumps by 1/a2(s) across x = s (finite differences of each printed branch; worst relative error 0.0)
+- **Check:** G is continuous at x = s (and zero there)
+- Convention: L_x G(x, s) = delta(x - s), so u(x) = int G(x, s) f(s) ds solves L u = f.
+- Checked numerically (evidence, not a proof): the homogeneous solutions are exact symbolic zeros of L y.
+- Causal: G = 0 for x < s; u(a) = u'(a) = 0.
+
+### Linear PDEs, Green's functions and characteristics
+
+*Available in:* chat, HTTP API.
+
+Green's functions of the heat, wave and Laplace equations in one to three dimensions (free space, a half-space by images with Dirichlet or Neumann conditions, a disc or ball by the Kelvin image, an interval or rectangle as a truncated eigenfunction series), the solution of the heat and wave equations on an interval and of the Laplace equation on a rectangle by separation of variables, and a linear first-order equation by the method of characteristics. Each result is shown only if checks that do not use the route that built it pass: the equation off the source by finite differences, the flux or the mass, the boundary conditions, causality, reciprocity, quadrature projections of the data, an ODE solved along each characteristic. The equation, dimension, domain, boundary condition, sign convention and every number are the user's and have no default.
+
+**Limits**
+
+- Every result is "checked numerically", never proved; truncation and initial-data errors of a series are measurements on sampled points, not bounds.
+- Constant coefficients only for heat, wave and Laplace; a coefficient of a first-order equation that contains u (a nonlinear equation), a system and any other domain are refused with a reason.
+- The interior Neumann problem of the Laplacian, which has no ordinary Green's function, is refused.
+
+#### Fundamental solution of the Laplacian in three dimensions, with the convention stated
+
+- **Tool arguments:** `{"action": "green", "dimension": 3, "domain": "free", "equation": "laplace", "sign": "delta"}`
+- **Status:** `ok`
+- **G:** $G = - \frac{1}{4 \pi r}$
+- **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
+- **Check:** lap G = 0 away from the source (finite differences) (worst below 1e-31)
+- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-16)
+- **Check:** G(x, xi) = G(xi, x) (worst 0)
+- **Check:** G -> 0 as |x| -> infinity (worst below 1e-11)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+
+#### Heat kernel on a half-line with a Neumann end, by an image
+
+- **Tool arguments:** `{"action": "green", "boundary": "neumann", "diffusivity": "2", "dimension": 1, "domain": "half", "equation": "heat", "sign": "delta"}`
+- **Status:** `ok`
+- **G:** $G = \left(\frac{\sqrt{2} \mathrm{e}^{- \frac{r_{1}^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}} + \frac{\sqrt{2} \mathrm{e}^{- \frac{r^{2}}{8 \left(t - \tau\right)}}}{4 \sqrt{\pi} \sqrt{t - \tau}}\right) \operatorname{Heaviside}\left(t - \tau\right)$
+- **r = |x - xi|:** $r = \left|{x - \xi}\right|$
+- **r_1: the distance to the image point:** $r_{1} = \left|{x + \xi}\right|$
+- **Check:** G_t - D lap G = 0 for t > tau (finite differences) (worst 0)
+- **Check:** the integral of G over the domain equals the stated sign (conserved) (Gauss-Legendre quadrature) (worst below 1e-16)
+- **Check:** G(x, xi; t) = G(xi, x; t) (worst 0)
+- **Check:** the neumann condition at sampled boundary points (worst 0)
+- **Check:** G = 0 for t < tau (the printed step factor)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+- theta is the Heaviside step: G = 0 for t < tau.
+
+#### Retarded Green's function of the wave equation in two dimensions
+
+- **Tool arguments:** `{"action": "green", "dimension": 2, "domain": "free", "equation": "wave", "sign": "delta", "wave_operator": "d_tt_minus_c2_laplacian", "wave_speed": "2"}`
+- **Status:** `ok`
+- **G (retarded):** $G = \frac{\operatorname{Heaviside}\left(- r + 2 t - 2 \tau\right)}{4 \pi \sqrt{- r^{2} + 4 \left(t - \tau\right)^{2}}}$
+- **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2}}$
+- **Check:** the spatial Fourier transform of G (radial quadrature, or the delta paired with the test function) solves y'' + c^2 k^2 y = 0 with y(0) = 0 and y'(0+) set by the operator (an independent ODE integration) (worst below 1e-17)
+- **Check:** the support of G is the forward light cone r <= c (t - tau) (worst 0)
+- **Check:** G = 0 for t < tau (worst 0)
+- Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
+
+#### Heat equation on [0, pi] with Dirichlet ends by separation of variables
+
+- **Tool arguments:** `{"action": "separate", "diffusivity": "1", "equation": "heat", "initial": "x(\\pi - x)", "left": "dirichlet", "length": "\\pi", "right": "dirichlet", "terms": 10}`
+- **Status:** `ok`
+- **Solution (series):** $u = \sum_{n=1}^{\infty} \frac{4 \left(1 - \left(-1\right)^{n}\right) \mathrm{e}^{- n^{2} t} \sin{\left(n x \right)}}{\pi n^{3}}$
+- **Eigenfunctions (n = 1, 2, ...):** $\phi_n(x) = \sin{\left(n x \right)},\quad k_n = n$
+- **Coefficient of the data:** $b_n = \frac{4 \left(1 - \left(-1\right)^{n}\right)}{\pi n^{3}}$
+- **Check:** each coefficient (modes 1 to 8) equals the projection of the data computed by quadrature (worst below 1e-32)
+- **Check:** the truncated series satisfies the equation at sampled interior points (finite differences) (worst 0)
+- **Check:** the truncated series satisfies the boundary conditions (worst below 1e-31)
+- Checked numerically (evidence, not a proof). SymPy proposed the coefficients; they were compared with quadrature projections of your data.
+- Near a jump of the data, or where the data break a boundary condition, the series converges slowly and overshoots (Gibbs); the measured error says how far the truncation is.
+
+#### A linear first-order equation by the method of characteristics
+
+- **Tool arguments:** `{"action": "characteristics", "initial": "x^2", "rate": "-1", "speed": "x"}`
+- **Status:** `ok`
+- **Solution:** $u(x, t) = x^{2} \mathrm{e}^{- 3 t}$
+- **Characteristic through \xi:** $x = \xi \mathrm{e}^{t}$
+- **Foot of the characteristic:** $\xi = x \mathrm{e}^{- t}$
+- **Check:** the candidate satisfies the equation at sampled points (finite differences) (worst below 1e-31)
+- **Check:** the candidate equals the initial data at t = 0 (worst 0)
+- **Check:** the candidate agrees with a numerical integration along each characteristic from its foot (worst below 1e-13)
+- Checked numerically at sampled points with x in [-1.5, 1.5] and t in [0.1, 1.0] (evidence, not a proof); points where the formula is undefined were skipped.
+- SymPy proposed the characteristics and the solution; the checks do not use them.
 
 ### Creative telescoping for integrals with a parameter
 
@@ -3459,6 +3601,478 @@ Specify events and a signed collinear boost. Compare event coordinates, invarian
 - The rear event sets the target origin. All event inputs and segment velocities refer to Lab.
 - Each frame fixes its simultaneity slices. A velocity change changes the worldline intersecting a slice. At a join use the segment immediately after the event. Common rest is decided by the selected velocities in the measuring frame.
 - The two marked events are simultaneous in the lab. Measuring the distance in the ship frame requires a new pair of simultaneous readings on the worldlines.
+
+### Hamilton's equations, Poisson brackets, canonical maps and action-angle variables
+
+*Available in:* chat, HTTP API.
+
+Work on phase space with coordinates and momenta you name. Form Hamilton's equations; transform a Lagrangian to a Hamiltonian and back; compute a Poisson bracket and test whether a quantity is conserved; decide whether a map or a generating function F1 to F4 is a canonical transformation and give the new Hamiltonian; compute the action variable J = (1/2 pi) closed integral p dq and the frequency omega = dE/dJ of one degree of freedom. Every result is accepted only if an independent route agrees: finite differences of H, a numerical solve of p = dL/dqdot, a finite-difference bracket or symplectic Jacobian, scipy flows in both coordinate sets, or quadrature of the period and the action.
+
+**Limits**
+
+- The Hamiltonian or Lagrangian, the map or generating function, the energy, every parameter value and the names of the coordinates and momenta are the user's. None has a default.
+- At most four coordinate-momentum pairs. A singular Legendre transform, a non-unique solve for the velocities and a generating function that cannot be inverted uniquely are refused with a reason.
+- Action-angle needs one degree of freedom, a time-independent H even in p and numbers for every parameter and the energy. A libration is decided from the sign of E - V; a rotation only if the user says the coordinate is an angle with period 2 pi.
+- A closed form for J(E) is shown only when the energy is declared positive and SymPy finds it and it agrees with quadrature; otherwise the value is numerical and labelled so.
+
+#### Is the swap Q = p, P = -x canonical?
+
+- **Tool arguments:** `{"action": "canonical_check", "coordinates": ["x"], "momenta": ["p"], "new_coordinates_map": ["p"], "new_momenta_map": ["-x"]}`
+- **Status:** `ok`
+- **Verdict:** $\text{the map is canonical (symplectic)}$
+- **{Q_1, P_1}:** $\{ Q_1, P_1 \} = 1$
+- **Check:** fundamental brackets {Q,Q} = {P,P} = 0 and {Q,P} = identity are exact [symbolic zero]
+- **Check:** numerical: M^T J M = J for the finite-difference Jacobian M of (Q, P) with respect to (q, p) at 6 points
+- Convention: {q, p} = 1; the map is tested at fixed time (a time-dependent map is canonical at each t).
+
+#### Q = x, P = 2 p is not canonical
+
+- **Tool arguments:** `{"action": "canonical_check", "coordinates": ["x"], "momenta": ["p"], "new_coordinates_map": ["x"], "new_momenta_map": ["2 p"]}`
+- **Status:** `ok`
+- **Verdict:** $\text{not canonical: the map scales the symplectic form by } 2$
+- **{Q_1, P_1}:** $\{ Q_1, P_1 \} = 2$
+- **Check:** fundamental brackets computed exactly (6 numerical points confirm the failure)
+- **Check:** numerical: M^T J M differs from J at the sample points
+- Convention: {q, p} = 1; the map is tested at fixed time (a time-dependent map is canonical at each t).
+- A constant scale of the brackets is an extended canonical transformation (valence 2); it does not preserve Hamilton's equations without rescaling the Hamiltonian.
+
+#### Action variable and frequency of an oscillator at given numbers
+
+- **Tool arguments:** `{"action": "action_angle", "assumptions": {"E": ["positive"], "k": ["positive"], "m": ["positive"]}, "coordinates": ["x"], "energy": "E", "hamiltonian": "p^2/(2 m) + k x^2/2", "momenta": ["p"], "values": {"E": "3", "k": "4", "m": "1"}}`
+- **Status:** `ok`
+- **Orbit:** $\text{libration},\ q \in [-1.22474487139159,\ 1.22474487139159]$
+- **Action:** $J(E) = \frac{1}{2\pi}\oint p\,dq = \frac{E \sqrt{m}}{\sqrt{k}}$
+- **Frequency:** $\omega = \frac{dE}{dJ} = \frac{\sqrt{k}}{\sqrt{m}}$
+- **Action at your numbers (numerical):** $J \approx 1.5$
+- **Frequency at your numbers (numerical):** $\omega = dE/dJ \approx 2.0$
+- **Period (numerical):** $T = 2\pi/\omega \approx 3.14159265358979$
+- **Check:** numerical: the period T = closed integral of dq/qdot (mpmath Gauss-Legendre) equals 2 pi / omega, relative difference 2.08e-17; omega was checked numerically
+- **Check:** numerical: J agrees with a double-precision scipy quadrature (relative difference below 1e-10)
+- **Check:** numerical: the closed form J(E) and omega(E) agree with quadrature at three energies
+- Convention: J = (1/2 pi) closed integral p dq; omega = dE/dJ; for a libration p = +-sqrt branch between the turning points, for a rotation the angle runs over one period 2 pi.
+- The orbit kind was decided from the sign of E - V(q) with V(q) = H(q, 0) at the turning points and a finite probe outside them, not proved globally.
+
+### Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients
+
+*Available in:* chat, HTTP API.
+
+Work with the operator algebra of quantum mechanics in a closed notation. Normal-order a commutator or anticommutator under canonical, bosonic, angular-momentum or Pauli relations; apply a polynomial in the ladder operators to a number state and read a matrix element; build the matrices of J for spin j up to 4; rotate a spin-1/2 state; couple two spins. Every result is accepted only if a second route agrees: the action on a generic test function, truncated Fock matrices, exact spin-j matrices, Hermite-function quadrature, or an exact lowering construction of the Clebsch-Gordan table.
+
+**Limits**
+
+- The commutation relations, the spin, the axis, the angle, the mass and the frequency are the user's. None has a default.
+- Operators outside x, p, a, a-dagger, J, S, L and sigma, non-polynomial functions of operators and spins above 4 are refused.
+- Polynomials have total degree at most 8 in a commutator. A commutator under the angular-momentum relation is checked on spins 1/2 to 2, which is faithful for degree below 2j + 1.
+- Perturbation theory is the separate quantum-perturbation entry. WKB is the tool `wkb`.
+
+#### Commutator of an oscillator Hamiltonian with x p
+
+- **Tool arguments:** `{"action": "commutator", "first": "p^2/(2 m) + m omega^2 x^2/2", "relation": "canonical", "scalars": ["m", "omega"], "second": "x p"}`
+- **Status:** `ok`
+- **Commutator [A, B]:** $-\frac{\mathrm{i} \hbar}{m}\, p^{2} + \mathrm{i} \hbar m \omega^{2}\, x^{2}$
+- **Check:** acting on a generic smooth function, with x as multiplication and p = -i hbar d/dx, both sides agree exactly
+- **Check:** acting on a Gaussian, with x as multiplication and p = -i hbar d/dx, both sides agree exactly
+- **Check:** acting on a polynomial times Gaussian, with x as multiplication and p = -i hbar d/dx, both sides agree exactly
+- Canonical relations: [x_j, p_k] = i hbar delta_jk, [x_j, x_k] = [p_j, p_k] = 0, with p = -i hbar d/dx.
+- Normal order: all x before all p.
+
+#### Matrix element of x squared between oscillator states
+
+- **Tool arguments:** `{"action": "ladder", "expression": "x^2", "m": "4", "mass": "m", "n": "2", "omega": "omega", "quantity": "matrix_element", "scalars": ["m", "omega"]}`
+- **Status:** `ok`
+- **f in normal order:** $\frac{\hbar}{2 m \omega}\, a^{2} + \frac{\hbar}{m \omega}\, a^{\dagger} a + \frac{\hbar}{2 m \omega}\, \left(a^{\dagger}\right)^{2} + \frac{\hbar}{2 m \omega}$
+- **<4| f |2>:** $\frac{\sqrt{3} \hbar}{m \omega}$
+- **Check:** truncated Fock matrices agree with the number-state action at n = 2 (numerical, largest error below 1e-10)
+- **Check:** Gauss-Hermite quadrature (exact for a polynomial times exp(-xi^2)) of psi_m (f psi_n) with the Hermite functions, a and a^dagger acting as differential operators in position space, agrees on 1 pairs (m, n) at the numerical parameters hbar=1.400, mass=1.500, omega=0.7143 (largest error below 1e-10)
+- a|n> = sqrt(n)|n-1>, a^dagger|n> = sqrt(n+1)|n+1>, number states |n>, n = 0, 1, 2, ... (positive real phases).
+- x = sqrt(hbar/(2 m omega)) (a + a^dagger), p = i sqrt(m hbar omega/2)(a^dagger - a).
+- For symbolic n the coefficients are valid for every n >= 0: a term whose label would be negative has a vanishing coefficient.
+
+#### Matrices of J for spin 3/2
+
+- **Tool arguments:** `{"action": "angular_momentum", "bra_m": "1/2", "j": "3/2", "ket_m": "-1/2", "operator": "J+"}`
+- **Status:** `ok`
+- **<j m'=\frac{1}{2}| J_+ |j m=- \frac{1}{2}>:** $2 \hbar$
+- **Basis order (descending m: the first row and column is m = j):** $m = \frac{3}{2},\ \frac{1}{2},\ - \frac{1}{2},\ - \frac{3}{2}$
+- **J_z:** $\hbar\, \begin{pmatrix}\frac{3}{2} & 0 & 0 & 0\\ 0 & \frac{1}{2} & 0 & 0\\ 0 & 0 & - \frac{1}{2} & 0\\ 0 & 0 & 0 & - \frac{3}{2}\end{pmatrix}$
+- **J_+:** $\hbar\, \begin{pmatrix}0 & \sqrt{3} & 0 & 0\\ 0 & 0 & 2 & 0\\ 0 & 0 & 0 & \sqrt{3}\\ 0 & 0 & 0 & 0\end{pmatrix}$
+- **J_-:** $\hbar\, \begin{pmatrix}0 & 0 & 0 & 0\\ \sqrt{3} & 0 & 0 & 0\\ 0 & 2 & 0 & 0\\ 0 & 0 & \sqrt{3} & 0\end{pmatrix}$
+- **J_x:** $\hbar\, \begin{pmatrix}0 & \frac{\sqrt{3}}{2} & 0 & 0\\ \frac{\sqrt{3}}{2} & 0 & 1 & 0\\ 0 & 1 & 0 & \frac{\sqrt{3}}{2}\\ 0 & 0 & \frac{\sqrt{3}}{2} & 0\end{pmatrix}$
+- **J_y:** $\hbar\, \begin{pmatrix}0 & - \frac{\sqrt{3} \mathrm{i}}{2} & 0 & 0\\ \frac{\sqrt{3} \mathrm{i}}{2} & 0 & - \mathrm{i} & 0\\ 0 & \mathrm{i} & 0 & - \frac{\sqrt{3} \mathrm{i}}{2}\\ 0 & 0 & \frac{\sqrt{3} \mathrm{i}}{2} & 0\end{pmatrix}$
+- **J^2:** $\hbar^{2}\, \begin{pmatrix}\frac{15}{4} & 0 & 0 & 0\\ 0 & \frac{15}{4} & 0 & 0\\ 0 & 0 & \frac{15}{4} & 0\\ 0 & 0 & 0 & \frac{15}{4}\end{pmatrix}$
+- **Eigenvalues of J_x, J_y and J_z:** $\hbar m,\quad m = - \frac{3}{2},\ - \frac{1}{2},\ \frac{1}{2},\ \frac{3}{2}$
+- **Eigenvalue of J^2:** $\frac{15}{4}\,\hbar^{2}$
+- **Ladder elements:** $\langle j, m\pm1|J_\pm|j, m\rangle = \hbar\sqrt{j(j+1) - m(m\pm1)}$
+- **Check:** [J_x, J_y] = i hbar J_z and cyclic, [J_z, J_+] = hbar J_+ and [J_+, J_-] = 2 hbar J_z hold exactly
+- **Check:** J^2 = J_x^2 + J_y^2 + J_z^2 equals j(j+1) hbar^2 times the identity exactly, j(j+1) = \frac{15}{4}
+- **Check:** J_x, J_y, J_z are Hermitian (exact)
+- **Check:** J_x, J_y, J_z agree with SymPy's own representation (sympy.physics.quantum.spin) entry by entry
+- **Check:** numerical eigenvalues of J_x, J_y and J_z are -j hbar, ..., j hbar
+- **Check:** J_+|j, j> = 0 and J_-|j, -j> = 0 (exact)
+- **Check:** the matrix element equals the one from the closed formulas (hbar sqrt(j(j+1) - m(m+-1)) for J_+-, hbar m for J_z, j(j+1) hbar^2 for J^2)
+- Basis |j m> with m descending from j; Condon-Shortley phase: the matrix elements of J_+ and J_- are real and non-negative.
+- J_x = (J_+ + J_-)/2 and J_y = (J_+ - J_-)/(2i); matrices are shown as hbar (or hbar^2) times a matrix of numbers.
+
+#### Rotate a spin-1/2 about a diagonal axis
+
+- **Tool arguments:** `{"action": "spin", "angle": "pi/2", "axis": ["sqrt(2)/2", "0", "sqrt(2)/2"], "quantity": "rotation", "spinor": ["1", "0"]}`
+- **Status:** `ok`
+- **Rotation operator:** $U = \exp\!\left(-\frac{i\theta\, \hat n\cdot \mathbf{S}}{\hbar}\right)=\begin{pmatrix}\frac{\sqrt{2}}{2} - \frac{\mathrm{i}}{2} & - \frac{\mathrm{i}}{2}\\ - \frac{\mathrm{i}}{2} & \frac{\sqrt{2}}{2} + \frac{\mathrm{i}}{2}\end{pmatrix}$
+- **Closed form:** $U = \cos\frac{\theta}{2}\,\mathbb{1} - i \sin\frac{\theta}{2}\; \hat n\cdot\boldsymbol\sigma$
+- **Rotated spinor (U applied to the supplied spinor (not normalised by the tool)):** $\begin{pmatrix}\frac{\sqrt{2}}{2} - \frac{\mathrm{i}}{2}\\ - \frac{\mathrm{i}}{2}\end{pmatrix}$
+- **Check:** mpmath's matrix exponential of -i (theta/2) n.sigma agrees with the closed form at 1 angle(s) (numerical, largest error below 1e-10); the spin operator is S = hbar sigma / 2, so the angle in the exponent is theta/2
+- **Check:** U is unitary with determinant 1 (exact)
+- Active rotation of the spin state by the angle theta about the supplied unit axis, right-handed.
+- Basis order (up, down) along z. Rotating by 2 pi gives -1 on a spin-1/2 state.
+
+#### Couple spin 1 and spin 1/2
+
+- **Tool arguments:** `{"action": "clebsch_gordan", "j1": "1", "j2": "1/2", "total_j": "1/2"}`
+- **Status:** `ok`
+- **|J=\frac{1}{2}, M=\frac{1}{2}>:** $\frac{\sqrt{6}}{3}\left|1,\,- \frac{1}{2}\right\rangle - \frac{\sqrt{3}}{3}\left|0,\,\frac{1}{2}\right\rangle$
+- **|J=\frac{1}{2}, M=- \frac{1}{2}>:** $\frac{\sqrt{3}}{3}\left|0,\,- \frac{1}{2}\right\rangle - \frac{\sqrt{6}}{3}\left|-1,\,\frac{1}{2}\right\rangle$
+- **Check:** every coefficient equals the one built by lowering from |j1 + j2, j1 + j2> and the Condon-Shortley phase, an exact algorithm that shares no code with Racah's formula
+- **Check:** orthogonality of the coupled states, sum over m1, m2 of <J M|m1 m2><m1 m2|J' M'> = delta, holds exactly
+- **Check:** completeness, sum over J, M of <m1 m2|J M><J M|m1' m2'> = delta, holds exactly
+- Condon-Shortley convention: all coefficients are real, and <j1 j1; j2 (J-j1) | J J> > 0.
+- |J M> = sum over m1 + m2 = M of <j1 m1; j2 m2 | J M> |m1, m2>, with the coupling order j1 then j2; swapping them multiplies by (-1)^(j1 + j2 - J).
+
+### Convert units with exact factors, in ordinary or natural units
+
+*Available in:* chat, HTTP API.
+
+Convert a value between units of a closed table (SI prefixes, eV and its multiples, erg, dyne, gauss, statcoulomb, angstrom, fermi, barn, atm, bar, torr, calorie, light-year, parsec, astronomical unit, degree, time units). Natural units (hbar = c = 1, optionally k_B = 1; Gaussian or Heaviside-Lorentz electromagnetism) are the user's convention and are applied only when named. Two routes must agree: the stored factors and a rebuild from each unit's definition.
+
+**Limits**
+
+- Natural units, the electromagnetic convention and whether a Celsius or Fahrenheit value is a temperature or a difference are the user's. None has a default.
+- An unknown unit is refused with the closest names; imperial units and logarithmic units are not in the table.
+- A conversion through the vacuum permittivity uses the measured CODATA value and says so.
+
+#### One GeV in erg
+
+- **Tool arguments:** `{"from_unit": "GeV", "to_unit": "erg", "value": "1"}`
+- **Status:** `ok`
+- **Result (exact):** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
+- **Factor:** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
+- **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
+- **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
+- eV: exact since the 2019 SI
+
+#### One inverse GeV as a length (hbar = c = 1)
+
+- **Tool arguments:** `{"from_unit": "GeV^-1", "natural_constants": ["hbar", "c"], "to_unit": "m", "value": "1"}`
+- **Status:** `ok`
+- **Result (exact in pi; shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} = 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Factor:** $1\ \mathrm{GeV^{-1}} = 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
+- **Check:** the unit, times the chosen constants to the solved powers, has the dimension of the quantity converted from
+- **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
+- Natural units with hbar = 1, c = 1. Restored constants: hbar^-1, c^-1.
+- eV: exact since the 2019 SI
+
+#### A temperature on the Celsius scale
+
+- **Tool arguments:** `{"from_unit": "degC", "temperature_kind": "absolute", "to_unit": "K", "value": "20"}`
+- **Status:** `ok`
+- **Result (temperature absolute):** $20\ \mathrm{degC} = \frac{5863}{20}\ \mathrm{K}$
+- **Check:** converting the result back returns the starting number exactly
+- degC and degF are affine scales: an absolute temperature has the offset 273.15 K, a difference does not.
+
+### Check a formula against its units and limiting cases
+
+*Available in:* chat, HTTP API.
+
+Give a formula, the units of its symbols and limiting cases (as p tends to 0 the energy should become the rest energy plus the Newtonian kinetic term). The tool runs the dimensional check and verifies each limit, names the failing case, and says only that the formula is consistent with the stated units and limits, never that it is correct.
+
+**Limits**
+
+- The limiting cases are the user's (or the physics the user names); the tool never invents one.
+- A limit the verified limit machinery cannot decide is reported as not decided, never as a pass.
+- Scalar formulas only: matrices, vectors, derivatives and integrals are not read.
+
+#### Relativistic energy at small momentum
+
+- **Tool arguments:** `{"assumptions": {"c": ["positive"], "m": ["positive"], "p": ["positive"]}, "formula": "E = \\sqrt{p^2 c^2 + m^2 c^4}", "limit_cases": [{"direction": "+", "expected": "m c^2 + \\frac{p^2}{2 m}", "point": "0", "symbol": "p"}], "quantities": [{"name": "E", "unit": "J"}, {"name": "p", "unit": "kg m/s"}, {"name": "m", "unit": "kg"}, {"name": "c", "unit": "m/s"}]}`
+- **Status:** `ok`
+- **Units (Both sides have dimension kg m^2 s^-2.):** $\mathrm{kg\,m^{2}\,s^{-2}}$
+- **limit 1: p -> 0 (consistent: the formula reduces to the expected expression, the difference being of higher order):** $\sqrt{c^{4} m^{2} + c^{2} p^{2}} \;\longrightarrow\; m c^2 + \frac{p^2}{2 m}$
+- **Check:** dimensional consistency of the formula
+- **Check:** limit 1: p -> 0 (the formula reduces to the expected expression, the difference being of higher order)
+- Limits are checked numerically on the formula as written (scales, decay rate, two precisions), not proved.
+- A matching dimension and matching limits are necessary conditions, not a derivation.
+
+#### A thin-film thickness that is dimensionally fine but a factor 2 off
+
+- **Tool arguments:** `{"assumptions": {"lambda": ["positive"], "m": ["nonnegative"], "n": ["positive"]}, "formula": "d = \\frac{(m + \\frac{1}{2}) \\lambda}{n}", "limit_cases": [{"expected": "\\frac{\\lambda}{4 n}", "point": "0", "symbol": "m"}], "quantities": [{"name": "d", "unit": "m"}, {"name": "m", "unit": "1"}, {"name": "lambda", "unit": "m"}, {"name": "n", "unit": "1"}]}`
+- **Status:** `ok`
+- **Units (Both sides have dimension m.):** $\mathrm{m}$
+- **limit 1: m -> 0 (FAILED: the verified limit is $\frac{\lambda}{2 n}$, not the expected value):** $\frac{\lambda \left(m + \frac{1}{2}\right)}{n} \;\longrightarrow\; \frac{\lambda}{4 n}$
+- **Check:** dimensional consistency of the formula
+- Limits are checked numerically on the formula as written (scales, decay rate, two precisions), not proved.
+- A matching dimension and matching limits are necessary conditions, not a derivation.
+
+### Special relativity in three dimensions
+
+*Available in:* chat, HTTP API.
+
+Boost a four-vector with an arbitrary 3-velocity, compose two non-collinear boosts and read the Thomas-Wigner rotation, take Minkowski products and invariant masses, check the Mandelstam variables of a 2 to 2 process, and compute two-body decay momenta and fixed-target thresholds, each against a second route.
+
+**Limits**
+
+- The metric signature is the user's choice and has no default. Units are c = 1.
+- Velocities and four-momenta are exact numbers; only masses may be declared positive symbols (decay and threshold).
+- No spin, cross sections or matrix elements, no decays to more than two bodies, and no accelerated frames.
+
+#### Two perpendicular boosts leave a Wigner rotation
+
+- **Tool arguments:** `{"action": "compose", "second_velocity": ["0", "4/5", "0"], "signature": "+---", "velocity": ["3/5", "0", "0"]}`
+- **Status:** `ok`
+- **Composite boost:** $\Lambda_2 \Lambda_1 = \begin{pmatrix}\frac{25}{12} & - \frac{5}{4} & - \frac{4}{3} & 0 \\ - \frac{3}{4} & \frac{5}{4} & 0 & 0 \\ - \frac{5}{3} & 1 & \frac{5}{3} & 0 \\ 0 & 0 & 0 & 1\end{pmatrix}$
+- **Velocity of the third frame relative to the first:** $\mathbf{w} = \begin{pmatrix}\frac{3}{5} \\ \frac{16}{25} \\ 0\end{pmatrix}$
+- **Lorentz factor:** $\gamma_w = \frac{25}{12}$
+- **Wigner-Thomas rotation (rotation of the third frame's axes relative to the boost-only frame; axis along v1 x v2 (right-handed, active on spatial coordinates after the second boost)):** $\cos\theta = \frac{35}{37}$
+- **Check:** Lambda_2 Lambda_1 preserves the metric: Lambda^T eta Lambda = eta, exactly
+- **Check:** the velocity read from the matrix product equals the velocity-addition formula, exactly
+- **Check:** the leftover is a pure rotation: time untouched, R^T R = 1, det R = 1, exactly
+- **Check:** the rotation angle from the matrix equals the closed Thomas-Wigner formula, exactly
+- **Check:** the rotation axis is parallel to v1 x v2
+- Units c = 1; components are contravariant, ordered (t or E, x, y, z). A boost velocity is the velocity of the new frame relative to the old, and x' = Lambda x.
+- Composing boosts that are not collinear is NOT one boost: collinear velocity addition does not apply, and the leftover rotation is the Wigner-Thomas rotation.
+
+#### Threshold energy of p p to p p p pbar
+
+- **Tool arguments:** `{"action": "threshold", "beam_mass": "1", "final_masses": ["1", "1", "1", "1"], "target_mass": "1"}`
+- **Status:** `ok`
+- **Threshold total energy of the beam:** $E_{\mathrm{th}} = 7$
+- **Threshold kinetic energy:** $T_{\mathrm{th}} = 6$
+- **Invariant mass squared at threshold:** $s = 16$
+- **Check:** s from the lab four-vectors (E_th, 0, 0, p) + (m_t, 0, 0, 0) equals (sum of final masses)^2, exactly
+- **Check:** in the centre-of-mass frame the total energy is the sum of the final masses (products at rest)
+- **Check:** T_th = ((sum m_f)^2 - (m_a + m_t)^2) / (2 m_t), a second form of the same formula
+- Natural units c = 1; the target is at rest in the lab and the beam moves along z. Beam momentum at threshold: 4 \sqrt{3}.
+
+#### Two-body decay momenta
+
+- **Tool arguments:** `{"action": "decay", "daughter_masses": ["1", "1/2"], "parent_mass": "3"}`
+- **Status:** `ok`
+- **Momentum of each daughter:** $p^* = \frac{\sqrt{105}}{8}$
+- **Energies:** $E_1 = \frac{13}{8}, \quad E_2 = \frac{11}{8}$
+- **Four-momenta in the parent rest frame (daughters along +z and -z; any direction by rotation):** $p_1 = \begin{pmatrix}\frac{13}{8} \\ 0 \\ 0 \\ \frac{\sqrt{105}}{8}\end{pmatrix},\ p_2 = \begin{pmatrix}\frac{11}{8} \\ 0 \\ 0 \\ - \frac{\sqrt{105}}{8}\end{pmatrix}$
+- **Check:** E_1 + E_2 = M, exactly
+- **Check:** E_1^2 - p^2 = m_1^2 and E_2^2 - p^2 = m_2^2, exactly
+- **Check:** energy conservation solved by mpmath.findroot (bracketing, 40 digits) gives the same p
+- Natural units c = 1. Equal and opposite momenta: the parent is at rest.
+
+### Perturbation theory for energies, degenerate levels and transitions
+
+*Available in:* chat, HTTP API.
+
+First and second order Rayleigh-Schrodinger energies and the first order state of a nondegenerate level, the first order splitting of a degenerate level with its good basis, and the first order transition amplitude and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to 12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at small lambda with the residual falling at the next order, exact split slopes, or numerical integration of the Schrodinger equation with the error falling as the coupling squared.
+
+**Limits**
+
+- H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
+- A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
+- The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
+- The square well takes a polynomial potential. Its second order energy is a numerical sum, not a closed form.
+- The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
+- Results are formal series in the coupling. They say nothing about convergence.
+
+#### Quartic anharmonic oscillator, ground state to second order
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "oscillator", "level": 0, "mass": "m", "omega": "omega", "potential": "g x^4", "scalars": ["m", "omega", "g"]}`
+- **Status:** `ok`
+- **E_{0}^{(0)} (the unperturbed energy):** $\frac{\hbar \omega}{2}$
+- **E_{0}^{(1)} (coefficient of varepsilon: <n|V|n>):** $\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}$
+- **E_{0}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}$
+- **E_{0} (through second order):** $\frac{\hbar \omega}{2} + \varepsilon\left(\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}\right) + \varepsilon^{2}\left(- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}\right) + O(\varepsilon^{3})$
+- **\left|0^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (intermediate normalisation)):** $ - \frac{3 \sqrt{2} g \hbar}{4 m^{2} \omega^{3}}\,\left|2\right\rangle - \frac{\sqrt{6} g \hbar}{8 m^{2} \omega^{3}}\,\left|4\right\rangle$
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.98 against 0.98 and the second-order coefficient -1.4228144 against -1.4228148
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 7.99e-05, 0.00016, 0.00032 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.61749309 against 0.61749309 and the second-order coefficient -1.5398556 against -1.5398562
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 4.65e-05, 9.31e-05, 0.000186 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The energies E_m - E_n in the denominators are nonzero for the symbols as declared; at the stated or sampled values they were checked to be.
+
+#### Splitting of a doubly degenerate level
+
+- **Tool arguments:** `{"action": "degenerate", "basis": "matrix", "h0": [["1", "0", "0"], ["0", "1", "0"], ["0", "0", "3"]], "level": 1, "scalars": ["g"], "v": [["0", "g", "1"], ["g", "0", "0"], ["1", "0", "0"]]}`
+- **Status:** `ok`
+- **E_D^{(0)} (the degenerate level of the states 1, 2):** $1$
+- **W = \langle i|V|j\rangle (V restricted to the degenerate subspace (states 1, 2)):** $\left[\begin{matrix}0 & g\\g & 0\end{matrix}\right]$
+- **E^{(1)}_{1} (first-order correction (coefficient of varepsilon)):** $- g$
+- **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $ - \frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
+- **E^{(1)}_{2} (first-order correction (coefficient of varepsilon)):** $g$
+- **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of this branch):** $\frac{\sqrt{2}}{2}\,\left|1\right\rangle + \frac{\sqrt{2}}{2}\,\left|2\right\rangle$
+- **Check:** at the sample point g=1.500: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.50000085  1.49999914] per unit lambda against [-1.5  1.5]
+- **Check:** at the sample point g=1.500: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
+- **Check:** at the sample point g=1.500: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
+- **Check:** at the sample point g=1.375: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-1.37500073  1.37499928] per unit lambda against [-1.375  1.375]
+- **Check:** at the sample point g=1.375: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.02; it must be at least 1.6)
+- **Check:** at the sample point g=1.375: each good state is a unit eigenvector of V in the degenerate subspace (numerical residual below 1e-10)
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- Degenerate perturbation theory: the zeroth-order states are the eigenvectors of V in the degenerate subspace; the first-order energies are its eigenvalues.
+
+#### Transition probability of a two-level system under a constant coupling
+
+- **Tool arguments:** `{"action": "time_dependent", "basis": "matrix", "duration": "T", "final": 2, "h0": [["0", "0"], ["0", "w"]], "initial": 1, "scalars": ["g", "w", "T"], "v": [["0", "g"], ["g", "0"]], "values": {"T": "3", "g": "1/20", "hbar": "1", "w": "2"}}`
+- **Status:** `ok`
+- **\omega_{fi} ((E_f - E_i)/hbar):** $\frac{w}{\hbar}$
+- **V_{fi}(t) = \langle 2|V(t)|1\rangle:** $g$
+- **c_{2}^{(1)}(T) (first order in the coupling: (1/(i hbar)) integral from 0 to T of V_fi(t) exp(i omega_fi t) dt):** $\frac{g \left(1 - \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}}\right)}{w}$
+- **P_{1\to 2}(T) = \left|c_{2}^{(1)}\right|^{2} (numerical value 4.9787142e-05 at the stated values; first order, so valid only while it is small):** $\frac{g^{2} \left(\left(2 - \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}}\right) \mathrm{e}^{\frac{\mathrm{i} T w}{\hbar}} - 1\right) \mathrm{e}^{- \frac{\mathrm{i} T w}{\hbar}}}{w^{2}}$
+- **Check:** at the stated values: relative error of |c_f|^2 against the numerical solution of the full Schroedinger equation: 3.9e-03 at coupling 0.267 and 9.8e-04 at half of it (ratio 0.25, expected 0.25 because the error is second order in the coupling)
+- First-order time-dependent perturbation theory (Dirac): the system starts in |i> at t = 0 and the amplitude is accurate to first order in the coupling; it is a small-coupling statement, not a probability for strong or long-lasting perturbations.
+- The check is numerical: the full Schroedinger equation integrated at tight tolerance at two weak couplings; it is evidence, not a proof.
+- Fermi's golden rule (a rate into a continuum) is not offered: no independent check was built for it.
+
+### WKB quantization, tunneling and wavefunctions of a one-dimensional potential
+
+*Available in:* chat, HTTP API.
+
+Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from the action integral with the Maslov index set by the number of hard walls (1/2, 3/4, 1), in closed form when the action inverts and numerically otherwise; the WKB tunneling exponent and Gamow factor of one barrier; the WKB wavefunction in an allowed or forbidden region with the connection formulas stated as conditions. Each level or exponent is accepted only if quadrature of the action agrees, and is then compared with an independent finite-difference spectrum or an exact transfer-matrix transmission. The wavefunction residual is shown to be proportional to hbar squared by a symbolic zero test.
+
+**Limits**
+
+- The potential, the mass, hbar, the energy, the levels and the number of hard walls are the user's. None has a default.
+- Level errors against the finite-difference spectrum are a measurement that shrinks with n, never a bound.
+- The tunneling result is the leading exponential order; the prefactor is not part of the claim. Barriers whose exponent is below 3 are refused.
+- Several wells or barriers, degenerate turning points, energies above the barrier and unbounded wells are refused.
+
+#### Bohr-Sommerfeld levels of the harmonic oscillator in closed form
+
+- **Tool arguments:** `{"action": "quantization", "hard_walls": 0, "hbar": "hbar", "levels": [0, 1, 2], "mass": "m", "potential": "m*omega^2*x^2/2", "symbols": ["m", "omega"]}`
+- **Status:** `ok`
+- **Quantization condition (Bohr-Sommerfeld, n = 0, 1, 2, ...; Maslov index mu = 1/2: two smooth turning points):** $\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = \left(n + \frac{1}{2}\right)\pi\hbar$
+- **E_n (closed form of the action integral (a proposal; verified below)):** $E_{n} = \frac{\hbar \omega \left(2 n + 1\right)}{2}$
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)
+- **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10) (at sampled parameter values)
+- **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n (at sampled parameter values)
+- WKB needs a slowly varying potential: the levels are accurate for large n and not exact for small n, except the oscillator and the infinite well.
+- Single well with simple turning points; a multi-well potential, a degenerate turning point and an energy that is not confined are refused.
+- Maslov index: mu = 1/2: two smooth turning points (the convention of the stated hard walls).
+
+#### Levels of the potential |x| against a finite-difference spectrum
+
+- **Tool arguments:** `{"action": "quantization", "hard_walls": 0, "hbar": "1", "levels": [0, 1, 2, 3], "mass": "1", "potential": "Abs(x)"}`
+- **Status:** `ok`
+- **Quantization condition (Bohr-Sommerfeld, n = 0, 1, 2, ...; Maslov index mu = 1/2: two smooth turning points):** $\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,dx = \left(n + \frac{1}{2}\right)\pi\hbar$
+- **E_n (closed form of the action integral (a proposal; verified below)):** $E_{n} = \frac{6^{\frac{2}{3}} \pi^{\frac{2}{3}} \left(2 n + 1\right)^{\frac{2}{3}}}{8}$
+- **E_0 (WKB) (finite-difference level 0.808617; relative error above V_min 9.5e-02 (a measurement at these numbers, never a bound)):** $E_{0} = 0.88534138$
+- **E_1 (WKB) (finite-difference level 1.85575; relative error above V_min 7.6e-03 (a measurement at these numbers, never a bound)):** $E_{1} = 1.8415843$
+- **E_2 (WKB) (finite-difference level 2.57809; relative error above V_min 4.1e-03 (a measurement at these numbers, never a bound)):** $E_{2} = 2.5887539$
+- **E_3 (WKB) (finite-difference level 3.24459; relative error above V_min 1.5e-03 (a measurement at these numbers, never a bound)):** $E_{3} = 3.2397348$
+- **Check:** action integral by mpmath quadrature (30 digits) at each E_n equals (n + mu) pi hbar to relative 1e-12 (worst below 1e-10)
+- **Check:** finite-difference spectrum (the level above V_min): every level within 35% and the error does not grow from the lowest to the highest n
+- WKB needs a slowly varying potential: the levels are accurate for large n and not exact for small n, except the oscillator and the infinite well.
+- Single well with simple turning points; a multi-well potential, a degenerate turning point and an energy that is not confined are refused.
+- Maslov index: mu = 1/2: two smooth turning points (the convention of the stated hard walls).
+
+#### Tunneling exponent of a square barrier against the exact transmission
+
+- **Tool arguments:** `{"action": "tunneling", "domain": ["0", "4"], "energy": "En", "hbar": "hbar", "mass": "m", "potential": "V0", "symbols": ["V0", "m", "En"], "values": {"En": "1", "V0": "2", "hbar": "1", "m": "1"}}`
+- **Status:** `ok`
+- **Closed form (leading exponential order, prefactor not included; the integral is a proposal verified by quadrature):** $T \approx \exp\left(-\frac{8 \sqrt{2} \sqrt{m} \sqrt{- En + V_{0}}}{\hbar}\right)$
+- **WKB exponent (turning points / ends 0, 4; left end of the barrier is the domain end x = 0 (V = 0 is taken outside the domain); right end of the barrier is the domain end x = 4 (V = 0 is taken outside the domain)):** $\frac{2}{\hbar}\int \sqrt{2m(V - E)}\,dx = 11.313708$
+- **Transmission (leading exponential order, prefactor not included; exact ln T = -9.92744 (transfer matrix), a measurement):** $T \approx \exp\left(-\frac{2}{\hbar}\int_{x_1}^{x_2}\sqrt{2m(V - E)}\,dx\right) = 1.2204467 \cdot 10^{-5}$
+- **Check:** exponent integral: mpmath tanh-sinh quadrature (30 digits) equals the claimed value (relative below 1e-10) and QUADPACK agrees (relative below 1e-10)
+- **Check:** exact transmission by a transfer matrix over a fine piecewise-constant potential: ln T = -9.9274 against -exponent = -11.314 (difference 1.39, the prefactor is not part of the claim, so it must stay within 30% of the exponent plus 4.5)
+- **Check:** halving hbar doubles the exponent: ln T(hbar/2) - ln T(hbar) = -11.314 against -exponent = -11.314 (within 5% of the exponent plus 1)
+- Leading exponential order only: the prefactor (order one) is not included, and the exponent must be large (at least 3).
+- Exactly one barrier; a finite end of `domain` inside the barrier is taken as the user's start of the barrier, and V = 0 is assumed outside the domain.
+- The exponent is 2/hbar times the integral between the turning points of sqrt(2m(V - E)), the forbidden-region momentum.
+
+### Dirac algebra, tree-level QED and one-loop integrals
+
+*Available in:* chat, HTTP API.
+
+Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions), spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters, the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction, the scalar triangle C0 and box D0, the triangle tensor reduction, and the one-loop QED vertex with F_2(0) = alpha/(2 pi) computed from its Feynman-parameter integral. An exact route only proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit spinors and amplitudes at random on-shell points, or numerical integration agree.
+
+**Limits**
+
+- The metric signature, the sign of the Clifford relation, epsilon^{0123}, the dimension, the spin statistics of a Fierz identity and the spin average are the user's. None has a default.
+- gamma5 is four-dimensional only; in d dimensions the tool refuses and names the scheme problem instead of choosing one.
+- Spinors, Fierz identities and amplitudes are implemented for +--- with the plus Clifford sign and -+++ with the minus sign.
+- Numerical agreement at random points is evidence, not a proof; d-dimensional results are tested at d = 2, 4, 6, 8 (matrices) or non-integer d (loops).
+- The Wick rotation is a premise (the i epsilon prescription), and scaleless integrals are set to zero.
+- C0, D0 and F_2 are given only below every threshold (Delta > 0 on the simplex); a massless propagator needs a regulator mass the user chooses, and F_1 of the vertex is not computed.
+
+#### The trace of four slashed momenta
+
+- **Tool arguments:** `{"action": "trace", "clifford": "+", "dimension": "4", "expression": "\\slashed{p} \\slashed{q} \\slashed{k} \\slashed{l}", "momenta": ["p", "q", "k", "l"], "signature": "+---"}`
+- **Status:** `ok`
+- **Trace:** $\mathrm{tr}\left[\cancel{p} \cancel{q} \cancel{k} \cancel{l}\right] = 4 k\cdot l p\cdot q - 4 k\cdot p l\cdot q + 4 k\cdot q l\cdot p$
+- **Check:** symbolic: tr(a1 ... an) = tr(an ... a1) (the reversed product, recursed from the other end, gives the same expression exactly)
+- **Check:** numerical: explicit 4x4 matrices in the Dirac and Weyl representations, complex random momenta, every component of free indices, sums over summed indices written out: D=4 dirac, D=4 weyl (worst relative difference 1.3e-16)
+- Metric signature +---; {gamma^mu, gamma^nu} = +2 g^(mu nu); p-slash = gamma^mu p_mu; tr 1 = 4.
+- Dimension 4.
+
+#### gamma^mu gamma^nu gamma_mu in d dimensions
+
+- **Tool arguments:** `{"action": "contract", "clifford": "+", "dimension": "d", "expression": "\\gamma^\\mu \\gamma^\\nu \\gamma_\\mu", "signature": "+---"}`
+- **Status:** `ok`
+- **Reduced:** $\gamma^{\mu} \gamma^{\nu} \gamma_{\mu} = \left(2 - d\right) \gamma^{\nu}$
+- **Check:** symbolic: the trace of the original product (summed indices contracted by the trace recursion, g^mu_mu = d) equals the trace of the reduced one, exactly
+- **Check:** numerical: both sides as explicit matrices (Dirac and Weyl representations; dimensions 2, 6, 8 with Jordan-Wigner matrices), summed indices written out: D=2 Jordan-Wigner, D=4 dirac, D=4 weyl, D=6 Jordan-Wigner, D=8 Jordan-Wigner (worst relative difference 0.0e+00)
+- Metric signature +---; {gamma^mu, gamma^nu} = +2 g^(mu nu); p-slash = gamma^mu p_mu; tr 1 = 4.
+- Dimension d.
+
+#### Spin-averaged |M|^2 of massless e+e- to mu+mu-
+
+- **Tool arguments:** `{"action": "amplitude_squared", "clifford": "+", "electron_mass": "0", "muon_mass": "0", "process": "ee_to_mumu", "signature": "+---", "spin_average": "initial_states"}`
+- **Status:** `ok`
+- **Process:** $e^-(p)\,e^+(q) \to \mu^-(k)\,\mu^+(l)$
+- **Spin-averaged squared amplitude (s, t, u are the physical Mandelstam variables (s = (p+q)^2 or (p+k)^2 with the physical signature, t = (p-k)^2 or (p-q)^2, u = (p-l)^2), no relation among them is used: s + t + u = sum of the squared masses holds on shell):** $\overline{\sum}|\mathcal{M}|^2 = \frac{2 e^{4} \left(t^{2} + u^{2}\right)}{s^{2}}$
+- **Check:** numerical: explicit amplitudes (4x4 matrices in the Dirac and Weyl representations, explicit spinors from the free Dirac equation, explicit transverse photon polarisations, every spin and polarisation configuration summed) at 4 random on-shell, boosted kinematic points agree with the formula evaluated at the s, t, u of those momenta (worst relative difference below 1e-10)
+- **Check:** numerical: s + t + u equals the sum of the squared masses at every explicit point (worst relative violation below 1e-10; momentum conservation to below 1e-10)
+- Metric +---, {gamma,gamma} = +2g. Tree level, one-photon (or two-diagram) QED amplitude, coupling e, photon polarisations summed with -sigma g (checked against explicit transverse polarisations); fermion masses 0.
+- The exact formula is the trace recursion followed by the on-shell substitution; it is shown only because the explicit-amplitude route agrees.
+- The numerical route is a finite set of random on-shell kinematic points: strong evidence, not a proof for all s, t, u.
+
+#### Passarino-Veltman coefficients B_1, B_00, B_11 in d dimensions
+
+- **Tool arguments:** `{"action": "passarino_veltman", "clifford": "+", "masses": ["m", "M"], "momentum_squared": "p2", "scalars": ["m", "M", "p2"], "signature": "+---"}`
+- **Status:** `ok`
+- **Definitions (physical signature g_phys^{mu nu}; with the user's metric the g^{mu nu} coefficient is sigma B_00; m_a = m is your first mass and m_b = M your second (a, b are slots, not your names); a momentum-squared name such as p2 prints as p^2 only when no mass has that base name):** $\frac{16\pi^2}{i}\mu^{4-d}\!\int\!\frac{d^dl}{(2\pi)^d}\frac{\{1,\ l^\mu,\ l^\mu l^\nu\}}{(l^2-m_a^2)((l+p)^2-m_b^2)} = \{B_0,\ p^\mu B_1,\ g^{\mu\nu}B_{00}+p^\mu p^\nu B_{11}\}$
+- **B_1 (p^2 here is the physical p^2 = sigma * your p^2):** $B_1 = \frac{A_0(m) - A_0(M) - B_0 \left(- M^{2} + m^{2} + p^{2}\right)}{2 p^{2}}$
+- **B_00 (d = dimension; in the user's signature the coefficient of g^(mu nu) is B_00):** $B_{00} = \frac{2 p^{2} \left(A_0(M) + 2 B_0 m^{2}\right) - \left(- A_0(m) + A_0(M) + B_0 \left(- M^{2} + m^{2} + p^{2}\right)\right) \left(- M^{2} + m^{2} + p^{2}\right)}{4 p^{2} \left(d - 1\right)}$
+- **B_11:** $B_{11} = \frac{d \left(- A_0(m) + A_0(M) + B_0 \left(- M^{2} + m^{2} + p^{2}\right)\right) \left(- M^{2} + m^{2} + p^{2}\right) - 2 p^{2} \left(- A_0(M) \left(d - 2\right) + 2 B_0 m^{2}\right)}{4 \left(p^{2}\right)^{2} \left(d - 1\right)}$
+- **Check:** symbolic: g_{mu nu} B^{mu nu} = d B_00 + p^2 B_11 equals A_0(m_1) + m_0^2 B_0 (l^2 = (l^2 - m_0^2) + m_0^2), and p_mu B^mu = p^2 B_1 equals (A_0(m_0) - A_0(m_1) - (p^2+m_0^2-m_1^2) B_0)/2, as exact identities in d
+- **Check:** numerical: B_1, B_00 and B_11 from the reduction (A_0, B_0 evaluated by the master formula) against the Feynman-parameter integrals (l -> l - x p; l^mu l^nu -> g^{mu nu} l^2 / d + x^2 p^mu p^nu, integrated over x by quadrature) at the non-integer dimensions d = 3.3 and 3.7, random masses and a spacelike p^2; worst relative difference below 1e-10
+- The two numerical routes use p^2 < 0 and random positive masses so that every Delta(x) > 0; the symbolic reduction holds for any p^2 != 0.
+- d-dependence is exercised at d = 3.3 and 3.7 (the integrals are analytic in d); 4 - 2 epsilon follows by substitution.
+
+#### The scalar triangle C0 at a Euclidean point
+
+- **Tool arguments:** `{"action": "three_point", "clifford": "+", "invariants": ["-1", "-2", "1/2"], "loop_dimension": "4-2eps", "masses": ["1", "2", "3"], "signature": "+---"}`
+- **Status:** `ok`
+- **Definition (Denner's argument order C_0(s_01, s_12, s_02; m_0, ..., m_2) with s_ij = (q_i - q_j)^2; physical invariants (sigma times the values you gave: -1, -2, \frac{1}{2}); UV-finite, given at d = 4):** $C_0 = \frac{16\pi^2}{i}\int\frac{d^4 l}{(2\pi)^4}\,\frac{1}{D_0 D_1 D_2},\quad D_i = (l+q_i)^2 - m_i^2,\ q_0 = 0$
+- **Feynman-parameter form (x_0 = 1 - x_1 - x_2; valid where Delta > 0 on the whole simplex (the i0 prescription is not needed there)):** $C_0 = -\int_0^1 dx_1\int_0^{1-x_1} dx_2\,\frac{1}{\Delta},\qquad \Delta = x_{0} x_{1} - \frac{x_{0} x_{2}}{2} + x_{0} + 2 x_{1} x_{2} + 4 x_{1} + 9 x_{2}$
+- **Value (a number in the units of the masses you gave (mass^-2 for C_0, mass^-4 for D_0); checked numerically, Delta > 0 on the simplex was decided exactly):** $C_0 = -0.118905740518$
+- **Check:** symbolic: sum_i x_i D_i - [(l+R)^2 - Delta] expands to zero with every momentum written in four explicit components (R = sum x_i q_i, x_0 = 1 - the others)
+- **Check:** numerical: the representation (prefactor and Delta, by Gauss-Legendre on the simplex) against the Wick-rotated loop-momentum integral itself, by two-dimensional adaptive quadrature at two random collinear Euclidean configurations with random masses; worst relative difference below 1e-10
+- **Check:** numerical: the value by Gauss-Legendre product rules of two orders (Duffy map of the simplex) against adaptive QUADPACK quadrature in the plain parameters; worst relative difference below 1e-10
+- Normalisation (16 pi^2 / i) mu^(4-d) int d^dl/(2 pi)^d as for A_0 and B_0 (Denner); the Wick rotation is a premise of the momentum-space check, not checked.
+
+#### The one-loop QED vertex and the anomalous magnetic moment
+
+- **Tool arguments:** `{"action": "qed_vertex", "clifford": "+", "invariants": ["0"], "loop_dimension": "4-2eps", "masses": ["m"], "scalars": ["m"], "signature": "+---"}`
+- **Status:** `ok`
+- **Vertex (Feynman gauge, massless photon; Peskin and Schroeder's conventions (+---, {gamma, gamma} = +2g, vertex -i e gamma^mu, alpha = e^2/4 pi); Gamma^mu = gamma^mu F_1(q^2) + i sigma^{mu nu} q_nu F_2(q^2)/(2m)):** $\bar u(p')\,\delta\Gamma^\mu u(p) = -i e^2\!\int\!\frac{d^4k}{(2\pi)^4}\,\frac{\bar u(p')\gamma^\nu(\cancel{k}'+m)\gamma^\mu(\cancel{k}+m)\gamma_\nu u(p)}{((k-p)^2+i\varepsilon)(k'^2-m^2+i\varepsilon)(k^2-m^2+i\varepsilon)},\quad k' = k+q$
+- **Feynman parameters (x for k^2 - m^2, y for k'^2 - m^2, z for the photon, x + y + z = 1; Delta with p^2 = p'^2 = m^2):** $\Delta = -xy\,q^2 + (1-z)^2 m^2,\quad \ell = k + yq - zp$
+- **Numerator (Lambda^mu = gamma^nu (K'-slash + m) gamma^mu (K-slash + m) gamma_nu at l = 0, K = (1-x)p - y p', K' = -x p + (1-y) p'; read off with on-shell traces (the l^2 terms are proportional to gamma^mu and feed F_1 only)):** $\bar u'\Lambda^\mu u = \bar u'\left[G_1\gamma^\mu + G_2 (p+p')^\mu + G_3 q^\mu\right]u,\quad G_2 = - 2 m z \left(z - 1\right)$
+- **Prefactor (the Feynman-rule factors, the 2 of the three-propagator parametrisation and the master integral int d^4l/(2 pi)^4 (l^2 - Delta)^-3 = -i/(32 pi^2 Delta)):** $\delta\Gamma^\mu \supset - \frac{1}{4 \pi}\,\alpha\int dF\,\frac{\Lambda^\mu}{\Delta}$
+- **F_2 (the z integral done exactly; (p + p')^mu = 2m gamma^mu - i sigma^{mu nu} q_nu (Gordon) gives F_2 = (alpha/4 pi) int dF 2m G_2 / Delta; ultraviolet- and infrared-finite):** $F_2(q^2) = \frac{\alpha}{2\pi}\int_0^1 dt\,\frac{m^{2}}{m^{2} + q^{2} t^{2} - q^{2} t},\qquad x = (1-z)(1-t),\ y = (1-z)t$
+- **Anomalous magnetic moment (the Feynman-parameter integral done exactly by the computer algebra at q^2 = 0; g - 2 = 2 F_2(0)):** $F_2(0) = \frac{1}{2 \pi}\,\alpha$
+- **Check:** numerical: the prefactor with Lambda replaced by 1 against the Feynman-rule factors times the scalar triangle computed as a Wick-rotated loop-momentum integral (no Feynman parameters, no master formula); relative difference below 1e-10
+- **Check:** numerical: G_1, G_2, G_3 against a least-squares fit of ubar(p') Lambda^mu u(p) with explicit Dirac matrices and on-shell spinors, four random Feynman-parameter points and spacelike kinematics; worst relative difference below 1e-10
+- **Check:** numerical: F_2/alpha (the exact z integral, then the t integral) against adaptive quadrature of -2m G_2 / Delta times the prefactor over the simplex in the plain parameters, at q^2 = 0; worst relative difference below 1e-10
+- Feynman gauge and a massless photon; F_2 is gauge invariant and needs no infrared regulator. F_1 is infrared divergent with a massless photon and is not computed: a photon mass or another regulator would be your choice.
+- One loop, order alpha; the Wick rotation is a premise of the master formula and of the momentum-space check.
 
 ### Two-body decay in flight
 
@@ -4783,7 +5397,8 @@ Handbook entries state identities, integrals, series, special functions and phys
 - **Status:** `stated`
 - **Statement:** $\left(\partial_\mu\partial^\mu + m^2\right)\phi(x) = 0$
 - **Check:** verification level: stated
-- Validity: Free scalar field, natural units (ħ = c = 1).
+- Validity: Free scalar field. Natural units (ħ = c = 1).
+- Source: Peskin and Schroeder, An Introduction to Quantum Field Theory (Westview, 1995); Srednicki, Quantum Field Theory (Cambridge University Press, 2007) P&S §2.3; Srednicki ch. 3
 
 ## Statistics
 
@@ -5125,6 +5740,29 @@ Trace a named test from its sampling model and null hypothesis through its stati
 - **Check:** Agreement with the independent reference calculation
 - A fixed number of independent Bernoulli trials with a common, specified null success probability.
 
+#### Smallest group size for a stated power
+
+- **Tool arguments:** `{"action": "sample_size", "alpha": "0.05", "assumptions_confirmed": true, "design": "two_sample", "effect_size": "0.5", "family": "t", "tails": "two_sided", "target_power": "0.8"}`
+- **Status:** `ok`
+- **Smallest sufficient n per group:** $n=64$
+- **Noncentrality:** $\lambda=2.828427125=\delta\sqrt{n/2}$
+- **Degrees of freedom:** $\nu=126$
+- **Power:** $1-\beta=0.8014595579$
+- **Power at n = 63:** $1-\beta=0.7951683381$
+- **Check:** mpmath power at n = 64 reaches the target and at n = 63 does not
+- Normal observations, independent, with a common standard deviation (two samples) that is known (z) or estimated from the data (t). The standardised effect size is the user's number and is treated as the true effect.
+
+#### Holm adjustment of three supplied p-values
+
+- **Tool arguments:** `{"action": "multiple_testing", "alpha": "0.05", "assumptions_confirmed": true, "method": "holm", "p_values": ["0.011", "0.02", "0.9"]}`
+- **Status:** `ok`
+- **Holm adjusted p-value of hypothesis 1 (p = 0.011) (rejected):** $\tilde p_{1}=\frac{33}{1000}=0.033$
+- **Holm adjusted p-value of hypothesis 2 (p = 0.02) (rejected):** $\tilde p_{2}=\frac{1}{25}=0.04$
+- **Holm adjusted p-value of hypothesis 3 (p = 0.9) (not rejected):** $\tilde p_{3}=\frac{9}{10}=0.9$
+- **Rejected at alpha = 0.05:** $\{1,2\}\ (m=3,\ 2\ \text{rejected})$
+- **Check:** Exact agreement of the adjusted-p-value rule with a separately written step loop
+- Each p-value is valid (stochastically at least uniform under its own true null). Holm's step-down procedure controls the familywise error rate at alpha under any dependence between the p-values.
+
 #### Combine two lagged correlations in an ordered series
 
 - **Tool arguments:** `{"assumptions_confirmed": true, "fitted_parameters": 0, "lags": 2, "samples": [[1, 3, -2, 4, -3, 1, 0, 2, 1, -1]], "test": "ljung_box"}`
@@ -5248,6 +5886,83 @@ Given a tokenized corpus, topic assignments and Dirichlet priors, compute the do
 - **Check:** Exact collapsed append-one-token integrals summed over its topic
 - Dirichlet posteriors and means condition on all supplied assignments. The next-word prediction uses every supplied assignment and sums over the new token's topic. Its entries are in word ID order.
 
+### Density of a transformed random variable
+
+*Available in:* chat, HTTP API.
+
+Density of Y = g(X) for a continuous variable (or two outputs of two variables), of a sum or difference of independent variables, and of an order statistic of an iid sample. Densities, supports, the transform, n and k are the user's. Each result is numerically checked against quadrature of the input density (normalisation and distribution function), never proved.
+
+**Limits**
+
+- Densities are numeric constants only; a free parameter is refused.
+- Independence and iid are premises the user must state; discrete or mixed laws and more than two variables are refused.
+- Transforms use ordinary functions and Abs; piecewise forms and inverses with branch artefacts are refused.
+
+#### Density of the square of a uniform variable
+
+- **Tool arguments:** `{"action": "change_of_variables", "density": "1", "outputs": ["y"], "support": ["0", "1"], "transform": ["x**2"], "variable": "x"}`
+- **Status:** `ok`
+- **Density of Y on 0 < y < 1 (0 < y < 1):** $f_{Y}(y) = \frac{1}{2 \sqrt{y}}$
+- **Check:** The density integrates to 1 over its support (quadrature).
+- **Check:** The distribution function agrees at 7 points: P(Y <= y) by quadrature of the input density over the set {g(x) <= y} (found by sign changes and bisection) equals the integral of the result.
+- **Check:** The input density integrates to 1 and is non-negative on its support.
+- g has 1 strictly monotone branch(es) on the support; branch contributions are summed where images overlap.
+
+#### Sum of two independent uniforms (triangular density)
+
+- **Tool arguments:** `{"action": "sum_independent", "density": "1", "independent": true, "outputs": ["s"], "second_density": "1", "second_support": ["0", "1"], "second_variable": "w", "support": ["0", "1"], "variable": "x"}`
+- **Status:** `ok`
+- **Density of X + Y on 0 < s < 1 (0 < s < 1):** $f_{S}(s) = s$
+- **Density of X + Y on 1 < s < 2 (1 < s < 2):** $f_{S}(s) = 2 - s$
+- **Check:** The density integrates to 1 over its support (quadrature).
+- **Check:** The distribution function agrees at 3 points against a direct double integral of f_X f_Y over the half plane (which uses neither the convolution formula nor its limits).
+- **Check:** Both input densities integrate to 1 and are non-negative on their supports.
+- Given that X and Y are independent (stated by the user; Minerva did not check it).
+
+#### Second smallest of five iid uniforms
+
+- **Tool arguments:** `{"action": "order_statistic", "density": "1", "iid": true, "k": 2, "n": 5, "support": ["0", "1"], "variable": "x"}`
+- **Status:** `ok`
+- **Distribution function F of one draw (0 < x < 1):** $F(x) = x$
+- **Density of the order statistic 2 of 5 draws (0 < x < 1):** $f_{(2)}(x) = - 20 x \left(x - 1\right)^{3}$
+- **Check:** The density integrates to 1 over its support (quadrature).
+- **Check:** The distribution function agrees at 7 points with the binomial-sum route sum_{j>=k} C(n,j) F^j (1-F)^(n-j), with F computed by quadrature of the input density.
+- Given that the draws are independent and identically distributed (stated by the user).
+
+### Classes, stationary laws, absorption, hitting times and n-step laws of a finite Markov chain
+
+*Available in:* chat, HTTP API.
+
+Give the states and a transition matrix (or a generator for continuous time). Minerva classifies the states, solves for every stationary distribution, absorption probabilities and expected absorption steps, expected hitting times of a target set, and n-step laws. Each answer is shown only after exact substitution and an independent second route agree.
+
+**Limits**
+
+- At most 12 states. Entries are integers, decimals, fractions or formulas in parameters you declare with open intervals; rows must sum to 1 (discrete) or 0 (continuous) and entries must be nonnegative.
+- P^n is exact for n up to 10^6 while the exact entries stay under 20,000 digits; exp(Qt) is numerical. Hitting times that are not almost surely finite are reported as infinite.
+- A symbolic result is verified at six rational parameter values and assumes every nonzero entry stays nonzero on the box; it is not proved for every parameter value.
+
+#### Absorption probabilities and expected duration of a four-state gambler's ruin
+
+- **Tool arguments:** `{"action": "absorption", "matrix": [[1, 0, 0, 0], ["1/2", 0, "1/2", 0], [0, "1/2", 0, "1/2"], [0, 0, 0, 1]], "states": ["s0", "s1", "s2", "s3"], "time": "discrete"}`
+- **Status:** `ok`
+- **Probability of absorption into \{\text{s0}\} (by starting state: s1, s2):** $\left(\frac{2}{3},\;\frac{1}{3}\right)$
+- **Probability of absorption into \{\text{s3}\} (by starting state: s1, s2):** $\left(\frac{1}{3},\;\frac{2}{3}\right)$
+- **Expected steps until absorption (by starting state: s1, s2):** $\left(2,\;2\right)$
+- **Check:** Exact: the solution satisfies the first-step equations h = R + Q h and t = 1 + Q t (for continuous time -Q_TT t = 1), and each row of probabilities sums to 1.
+- **Check:** Numerical: the summed matrix powers sum_k Q_TT^k (Neumann series by doubling) agree to 1e-8 at 1 point(s).
+- N = (I - Q_TT)^(-1) with Q_TT the transitions among transient states.
+
+#### Stationary distribution of a two-state chain with symbolic switching probabilities
+
+- **Tool arguments:** `{"action": "stationary", "matrix": [["1-p", "p"], ["q", "1-q"]], "parameters": {"p": {"high": "1", "low": "0"}, "q": {"high": "1", "low": "0"}}, "states": ["a", "b"], "time": "discrete"}`
+- **Status:** `ok`
+- **Stationary distribution:** $\pi = \left(\frac{q}{p + q},\;\frac{p}{p + q}\right)$
+- **Check:** Exact: substituting each distribution gives zero residual and total mass 1.
+- **Check:** Numerical: an SVD null vector of the transposed matrix agrees to 1e-8 at 6 point(s); for periodic classes a Cesaro average of 4000 steps agrees to 2e-3.
+- The chain has exactly one closed class, so this stationary distribution is unique (transient states have probability 0).
+- Valid where p + q \neq 0.
+- Symbolic parameters range over the open box p in (0, 1), q in (0, 1). Nonnegativity of the entries and the agreement of every route were checked at 6 rational points of the box, and every nonzero entry is taken to stay nonzero on it; this is a check at points, not a proof for every parameter value.
+
 ### Maximum likelihood, Fisher information and Bayesian updates
 
 *Available in:* workbench, chat, HTTP API.
@@ -5263,6 +5978,58 @@ Derive, from a density, the moments of a family (Bernoulli, binomial, Poisson, n
 - A prior is your assumption; the posterior holds for it. Only kernels of the supported families are recognised.
 - With a known Normal mean, an inverse-gamma prior on the variance gives the density of the variance or standard deviation. For two unknowns, give finite data and a normal–inverse-gamma prior to obtain both the mean and scale marginals.
 - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
+
+#### The exponential rate, derived and checked like the older families
+
+- **Model:** `exponential, action mle`
+- **Observations:** `n observations of x (stated: independent and identically distributed)`
+- **Parameters:** `lam`
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **Estimator of lam:** $\frac{n}{\sum_{i=1}^{n} x_{i}}$
+- **Check:** the expanded log-likelihood against the direct sum of log densities, on explicit data: 8 of 8
+- **Check:** the score against central differences of the direct log-likelihood, on explicit data: 8 of 8
+- **Check:** the direct log-likelihood has zero slope at the estimators, on explicit data: 4 of 4
+- **Check:** second differences of the direct log-likelihood: negative definite at the estimators: 4 of 4
+- lam: global maximum (proved); valid only if $\frac{n}{\sum_{i=1}^{n} x_{i}} > 0$.
+- Holds given: the observations are independent and identically distributed.
+- the log-likelihood is concave on the whole parameter space; checked on 4 explicit data sets (numerical agreement is evidence, not a proof)
+
+#### The Cramer-Rao bound for estimating lam squared from Poisson counts
+
+- **Model:** `poisson, action cramer_rao`
+- **Observations:** `n observations of x (stated: independent and identically distributed)`
+- **Parameters:** `lam`
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **g:** $lam^{2}$
+- **g_prime:** $2 lam$
+- **fisher_information:** $\frac{n}{lam}$
+- **cramer_rao_bound:** $\frac{4 lam^{3}}{n}$
+- **Check:** the information against the variance of the score (quadrature or summation, numerically differentiated log density): 5 of 5
+- **Check:** the expected score is 0 (regularity), by quadrature or summation: 5 of 5
+- **Check:** g' against a central difference of g at sampled parameter values: 5 of 5
+- **Check:** the bound against (central difference of g)^2 / (n times the variance of the score by quadrature or summation), at sampled parameter values: 5 of 5
+- Holds given: the observations are independent and identically distributed; the estimator is unbiased for g(theta) and has finite variance, and the regularity conditions of the Cramér-Rao inequality hold (the support does not depend on theta, differentiation under the integral sign is allowed, 0 < I(theta) < infinity); Minerva never examines the estimator.
+- a lower bound g'^2 / (n I) on Var of any estimator that is unbiased for g(theta), under the regularity conditions stated as premises; whether an estimator attains it is not decided here. Checked against a central difference of g and the variance of the score by quadrature (numerical agreement is evidence, not a proof)
+
+#### Asymptotic variance of exp(-lam-hat), not an exact variance
+
+- **Model:** `poisson, action delta_method`
+- **Observations:** `n observations of x (stated: independent and identically distributed)`
+- **Parameters:** `lam`
+- **Assumptions:** n integer, positive
+- **Status:** `ok`
+- **g:** $\mathrm{e}^{- lam}$
+- **g_prime:** $- \mathrm{e}^{- lam}$
+- **asymptotic_variance:** $\frac{lam \mathrm{e}^{- 2 lam}}{n}$
+- **limit_variance_of_sqrt_n_error:** $lam \mathrm{e}^{- 2 lam}$
+- **Check:** the information against the variance of the score (quadrature or summation, numerically differentiated log density): 5 of 5
+- **Check:** the expected score is 0 (regularity), by quadrature or summation: 5 of 5
+- **Check:** g' against a central difference of g at sampled parameter values: 5 of 5
+- **Check:** the bound against (central difference of g)^2 / (n times the variance of the score by quadrature or summation), at sampled parameter values: 5 of 5
+- Holds given: the observations are independent and identically distributed; the estimator is the maximum-likelihood estimator, which under regularity conditions is consistent and asymptotically normal with variance 1 / (n I(theta)); this is a limit statement for large n, not an exact variance at any finite n.
+- asymptotic (large n), not exact: for large n, g(theta-hat) is approximately Normal with variance g'^2 / (n I). This is the delta method for the maximum-likelihood estimator, a limit statement and never an exact variance at finite n. The factor g'^2 / I was checked against a central difference of g and the variance of the score by quadrature (numerical agreement is evidence, not a proof)
 
 #### Maximum-likelihood estimators of a normal mean and variance
 
@@ -5680,8 +6447,8 @@ Small numeric work on numbers you give, so that the assistant never does arithme
 - exactly one sign change was found in the bracket, so this is a root in it, not necessarily the only one
 - not an exact value: a numerical root to the digits shown
 - |f(root)| = 5.46e-26 against terms of size 4.82
-- 60 digits: f(2.4120111439135221154) and f(2.4120111439135283327) have opposite signs
-- 120 digits: f(2.4120111439135221154) and f(2.4120111439135283327) have opposite signs
+- 60 digits: f(2.4120111439135223425) and f(2.4120111439135283425) have opposite signs
+- 120 digits: f(2.4120111439135223425) and f(2.4120111439135283425) have opposite signs
 - found numerically in the given bracket and confirmed by a sign change at 60 and 120 digits; not an exact value
 
 ### Gradients, Jacobians and Hessians of matrix functions

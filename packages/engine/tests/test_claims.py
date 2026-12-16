@@ -554,3 +554,32 @@ def test_a_wrong_value_of_the_same_variable_is_still_contradicted():
     # Re of an expression whose variable is also on the other side is not a locus: still tested
     [check] = check_claims([r"\operatorname{Re}(z) = z + 1"], {}, [], limits)
     assert check.status != "unverified" or "set of points" not in (check.detail or "")
+
+
+# --- issue #314: a decimal claim is compared to the precision written -------------------------
+
+_ISSUE_314 = r"\frac{-5.89078941629}{2\pi} = "
+
+
+def test_a_correctly_rounded_15_digit_decimal_is_not_contradicted() -> None:
+    assert check_claim(_ISSUE_314 + "-0.937548254315974", {}, L).status == "holds"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        _ISSUE_314 + "-0.937548254315984",  # last digit off by more than rounding
+        _ISSUE_314 + "0.937548254315974",  # sign flip
+        _ISSUE_314 + "-0.937549191",  # about 1e-6 relative error
+        r"\frac{-5.89078941629}{2\pi} = -0.93",  # 2 digits written: the gap exceeds 0.005
+        r"2 + 2 = 5",
+        r"2.0 + 2.0 = 5.00",
+    ],
+)
+def test_wrong_decimal_claims_still_fail(claim: str) -> None:
+    assert check_claim(claim, {}, L).status == "fails"
+
+
+def test_a_short_decimal_is_consistent_to_its_written_digits() -> None:
+    assert check_claim(_ISSUE_314 + "-0.94", {}, L).status == "holds"
+    assert check_claim(_ISSUE_314 + "-0.9375", {}, L).status == "holds"

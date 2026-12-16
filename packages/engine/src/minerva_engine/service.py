@@ -23,9 +23,12 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .formula_check import FormulaCheckInput
+from .four_vectors import FourVectorsInput
 from .galois import GaloisReport
 from .geometry import MAX_DIMENSION, GeometryInput, GeometryResult
 from .groups import GroupsReport
+from .hamiltonian import HamiltonianInput
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .identity_check import IdentityResult
 from .indexed.models import SumsInput, SumsResult
@@ -74,8 +77,10 @@ from .ode import (
     OdeSolveInput,
     OdeStage,
 )
+from .ode.green import GreenFunctionInput, GreenFunctionResult
 from .ode.models import OdeNumericInput, OdeNumericReport
 from .operation_evidence import OperationEvidence
+from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
     ConstantCandidate,
@@ -85,6 +90,10 @@ from .pi_groups import (
 )
 from .plot.models import PlotInput, PlotResult
 from .point_evidence import PointEvidence
+from .qft.dirac_algebra import DiracAlgebraInput
+from .quantum.operators import QuantumOperatorsInput
+from .quantum.perturbation import QuantumPerturbationInput
+from .quantum.wkb import WkbInput
 from .recurrence import RecurrenceInput, RecurrenceReport
 from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
@@ -95,9 +104,12 @@ from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
 from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
+from .stats.markov import MarkovInput
 from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, StatModelResult
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
+from .stats.transform import TransformInput
+from .unit_conversion import ConvertUnitsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
 
@@ -379,6 +391,10 @@ class Engine:
         result.duration_ms = ms
         return result
 
+    def markov_chain(self, request: MarkovInput) -> FieldToolReport:
+        """Classify a finite Markov chain or compute its stationary, absorption, hitting and n-step laws."""
+        return self._field_report("markov_chain", request)
+
     def poisson_counts(self, request: PoissonCountsInput) -> StatModelResult:
         """Check the PGF and selected probabilities of a weighted sum of Poisson counts."""
         outcome, ms = self._run("poisson_counts", {"input": request.model_dump()})
@@ -631,6 +647,49 @@ class Engine:
         report.duration_ms = ms
         return report
 
+    def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
+        """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
+        return self._field_report("quantum_operators", request)
+
+    def hamiltonian_mechanics(self, request: HamiltonianInput) -> FieldToolReport:
+        """Hamilton's equations, Legendre transforms, Poisson brackets, canonical maps, action-angle."""
+        return self._field_report("hamiltonian_mechanics", request)
+
+    def convert_units(self, request: ConvertUnitsInput) -> FieldToolReport:
+        """Convert a value between units (exact factors, natural units on request), checked by a second route."""
+        return self._field_report("convert_units", request)
+
+    def four_vectors(self, request: FourVectorsInput) -> FieldToolReport:
+        """Three-dimensional special relativity: boosts, Wigner rotation, invariants, decays and thresholds."""
+        return self._field_report("four_vectors", request)
+
+    def check_formula(self, request: FormulaCheckInput) -> FieldToolReport:
+        """Is a formula consistent with the stated units and limiting cases? Never says it is correct."""
+        timeout = self.limits.timeout_seconds * (1 + len(request.limit_cases))
+        outcome, ms = self._run(
+            "check_formula",
+            {"input": request.model_dump(mode="json", exclude_unset=True)},
+            timeout=timeout,
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def quantum_perturbation(self, request: QuantumPerturbationInput) -> FieldToolReport:
+        """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked numerically."""
+        return self._field_report("quantum_perturbation", request)
+
+    def wkb(self, request: WkbInput) -> FieldToolReport:
+        """WKB quantization, tunneling exponent and wavefunction in one dimension, checked."""
+        return self._field_report("wkb", request)
+
+    def dirac_algebra(self, request: DiracAlgebraInput) -> FieldToolReport:
+        """Gamma-matrix algebra, spinors, tree-level |M|^2 and one-loop integrals, each checked by a second route."""
+        return self._field_report("dirac_algebra", request)
+
     def spacetime_kinematics(self, request: SpacetimeInput) -> SpacetimeReport:
         """Check collinear boosts, clock intervals and worldline intersections in the sandbox."""
         outcome, ms = self._run("spacetime_kinematics", {"input": request.model_dump(mode="json")})
@@ -652,6 +711,10 @@ class Engine:
     def gaussian_functional(self, request: GaussianFunctionalInput) -> FieldToolReport:
         """Compute a finite Gaussian generating functional or its moments in the sandbox."""
         return self._field_report("gaussian_functional", request)
+
+    def random_variable_transform(self, request: TransformInput) -> FieldToolReport:
+        """Density of a transformed variable, a sum or an order statistic, checked numerically."""
+        return self._field_report("random_variable_transform", request)
 
     def free_field_kernel(self, request: FreeFieldKernelInput) -> FieldToolReport:
         """Compute a supported free-field vacuum kernel in the sandbox."""
@@ -1209,6 +1272,41 @@ class Engine:
                 duration_ms=ms,
             )
         result = IntegralTransformResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def green_function(self, request: GreenFunctionInput) -> GreenFunctionResult:
+        """The Green's function of a linear second-order operator with separated boundary conditions, or the
+        causal one, built from verified homogeneous solutions and shown only if independent numerical checks
+        (L u = f for quadratures, boundary conditions, the jump of dG/dx, symmetry) pass; sandboxed."""
+        outcome, ms = self._run("green_function", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return GreenFunctionResult(
+                status=status,
+                kind=request.kind,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = GreenFunctionResult(**outcome.value)
+        result.duration_ms = ms
+        return result
+
+    def pde(self, request: PdeInput) -> PdeResult:
+        """A linear PDE: a Green's function (heat, wave, Laplace) with its convention, a separated series or a
+        solution by characteristics, shown only if independent numerical checks pass; sandboxed."""
+        outcome, ms = self._run("pde", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return PdeResult(
+                status=status,
+                action=request.action,
+                reason="resource_limit" if status is Status.RESOURCE_LIMIT else None,
+                message=message,
+                duration_ms=ms,
+            )
+        result = PdeResult(**outcome.value)
         result.duration_ms = ms
         return result
 

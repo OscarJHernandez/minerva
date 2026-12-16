@@ -93,6 +93,23 @@ def test_a_numeric_model_is_verified_and_its_formulas_are_known(ctx: ToolContext
     )  # outside a chat turn the values are the caller's
 
 
+def test_the_card_title_says_bivariate_only_for_two_components(ctx: ToolContext) -> None:
+    two = execute("multivariate_normal", {**BASE, "action": "density"}, ctx)
+    assert two.card.title == "Bivariate Normal"
+    three = execute(
+        "multivariate_normal",
+        {
+            "mean": ["0", "0", "0"],
+            "covariance": [["2", "0", "0"], ["0", "3", "0"], ["0", "0", "4"]],
+            "variables": ["x", "y", "z"],
+            "action": "moments",
+        },
+        ctx,
+    )
+    assert three.status == "ok", three.for_model
+    assert three.card.title == "Multivariate Normal"
+
+
 def test_the_text_repeats_the_model_it_describes(ctx: ToolContext) -> None:
     out = execute("multivariate_normal", {**BASE, "action": "marginal", "keep": "x"}, ctx)
     assert out.status == "ok"

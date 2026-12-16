@@ -37,6 +37,7 @@
   verification: symbolic
   validity: "Where cos a ≠ 0."
   rule: {id: trig.tan_ratio, lhs: "tan(a)", rhs: "sin(a)/cos(a)", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.14", url: "https://dlmf.nist.gov/4.14"}
   keywords: [tangent, sine, cosine, ratio, rewrite]
 - id: trig.sum_sin
   title: Sine of a sum
@@ -95,6 +96,7 @@
   section: angle
   verification: symbolic
   rule: {id: trig.double_cos_cos, lhs: "cos(2*a)", rhs: "2*cos(a)**2 - 1", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, double angle]
 - id: trig.double_cos_sin
   title: Double-angle cosine in sines
@@ -103,6 +105,7 @@
   section: angle
   verification: symbolic
   rule: {id: trig.double_cos_sin, lhs: "cos(2*a)", rhs: "1 - 2*sin(a)**2", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, double angle]
 - id: trig.power_reduction_sin
   title: Power reduction for sine squared
@@ -111,6 +114,7 @@
   section: angle
   verification: symbolic
   rule: {id: trig.power_reduction_sin, lhs: "sin(a)**2", rhs: "(1 - cos(2*a))/2", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [sine, square, power reduction, half angle, integrate]
 - id: trig.power_reduction_cos
   title: Power reduction for cosine squared
@@ -119,6 +123,7 @@
   section: angle
   verification: symbolic
   rule: {id: trig.power_reduction_cos, lhs: "cos(a)**2", rhs: "(1 + cos(2*a))/2", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [cosine, square, power reduction, half angle, integrate]
 - id: trig.product_to_sum
   title: Product of sine and cosine
@@ -131,6 +136,7 @@
     lhs: "sin(a)*cos(b)"
     rhs: "(sin(a + b) + sin(a - b))/2"
     variables: [a, b]
+  reference: {source: "DLMF", locator: "§4.21", url: "https://dlmf.nist.gov/4.21"}
   keywords: [product, sum, sine, cosine]
 - id: trig.euler
   title: Euler's formula

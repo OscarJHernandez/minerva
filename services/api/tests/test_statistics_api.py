@@ -123,7 +123,7 @@ def test_normal_scale_posterior_api(authed: TestClient) -> None:
 def test_statistics_refusals_carry_an_enumerated_reason(authed: TestClient) -> None:
     cases = [
         (dict(family="normal", parameters={"mu": "0", "sigma": "-1"}, action="moments"), "parameter_invalid"),
-        (dict(family="weibull", action="moments"), "unsupported_family"),
+        (dict(family="gumbel", action="moments"), "unsupported_family"),
         (dict(family="cauchy", action="moments"), "convergence_not_established"),
         (dict(family="normal", parameters={"sigma": "2"},
                 observation="x", sample_size="n", estimate=["mu"], action="mle", assumptions=A), "independence_not_declared"),

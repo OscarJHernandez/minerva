@@ -1,0 +1,156 @@
+# Thermodynamic relations, black-body radiation constants and the Debye law. Dimensional entries check units only; the two integrals are checked by quadrature.
+
+- id: thermo.maxwell_relations
+  title: "Maxwell relations"
+  kind: theorem
+  reference: {source: "Callen, Thermodynamics and an Introduction to Thermostatistics, 2nd ed. (Wiley, 1985)", locator: "Chapter 7 (Maxwell relations)"}
+  chapter: physics.thermodynamics
+  section: relations
+  verification: stated
+  statement_latex: "\\left(\\frac{\\partial T}{\\partial V}\\right)_{S}=-\\left(\\frac{\\partial P}{\\partial S}\\right)_{V},\\quad \\left(\\frac{\\partial T}{\\partial P}\\right)_{S}=\\left(\\frac{\\partial V}{\\partial S}\\right)_{P},\\quad \\left(\\frac{\\partial S}{\\partial V}\\right)_{T}=\\left(\\frac{\\partial P}{\\partial T}\\right)_{V},\\quad \\left(\\frac{\\partial S}{\\partial P}\\right)_{T}=-\\left(\\frac{\\partial V}{\\partial T}\\right)_{P}"
+  validity: "Closed system in equilibrium with a fixed amount of substance, described by the two variables in each derivative."
+  keywords: [maxwell relations, thermodynamic potentials, mixed partial derivatives, entropy derivative, legendre transform, helmholtz free energy, gibbs free energy]
+  notes: "Each relation follows from the equality of mixed second derivatives of U(S,V), H(S,P), F(T,V) or G(T,P), so those potentials must be twice continuously differentiable. The subscript names the variable held fixed. Signs follow dU = T dS − P dV."
+- id: thermo.clausius_clapeyron
+  title: "Clapeyron equation and the Clausius-Clapeyron approximation"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: relations
+  verification: dimensional
+  statement_latex: '\frac{\mathrm{d}P}{\mathrm{d}T} = \frac{L}{T\,\Delta v}\ \text{(exact)},\qquad \frac{\mathrm{d}\ln P}{\mathrm{d}T} \approx \frac{L}{RT^{2}}\ \text{(vapour as ideal gas, liquid volume neglected)}'
+  validity: "Coexistence line of two phases of a pure substance. L is the latent heat per mole and Δv the difference of molar volumes; the first form is exact on the coexistence curve."
+  check:
+    kind: equation
+    lhs: "dPdT"
+    rhs: "P*L/(R*T**2)"
+    units: {dPdT: "kg/(m*s**2*K)", P: "kg/(m*s**2)", L: "kg*m**2/(s**2*mol)", R: "kg*m**2/(s**2*mol*K)", T: "K"}
+  symbols:
+    - {name: dPdT, meaning: slope of the coexistence curve, unit: "kg/(m*s**2*K)"}
+    - {name: P, meaning: vapour pressure, unit: "kg/(m*s**2)"}
+    - {name: L, meaning: molar latent heat, unit: "kg*m**2/(s**2*mol)"}
+    - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
+    - {name: T, meaning: temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 10 (Phase transformations)"}
+  keywords: [clausius clapeyron, clapeyron equation, vapour pressure curve, latent heat, phase boundary slope, boiling point pressure, coexistence curve]
+  notes: "The second form assumes the vapour is an ideal gas (Δv = RT/P), the liquid or solid volume is negligible and L is constant over the range. Its integrated form ln(P₂/P₁) = (L/R)(1/T₁ − 1/T₂) is good over narrow temperature ranges only."
+- id: thermo.carnot_efficiency
+  title: "Carnot efficiency"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: relations
+  verification: dimensional
+  statement_latex: '\eta = \frac{W}{Q_h} = 1 - \frac{T_c}{T_h}'
+  validity: "Reversible heat engine between two reservoirs at absolute (kelvin) temperatures T_h > T_c."
+  check:
+    kind: equation
+    lhs: "eta"
+    rhs: "1 - Tc/Th"
+    units: {eta: "1", Tc: "K", Th: "K"}
+  symbols:
+    - {name: eta, meaning: efficiency, unit: "1"}
+    - {name: Tc, meaning: cold reservoir temperature, unit: "K"}
+    - {name: Th, meaning: hot reservoir temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 8 (Heat and work)"}
+  keywords: [carnot efficiency, carnot engine, heat engine, reversible engine, maximum efficiency, second law efficiency]
+  notes: "W is the net work per cycle and Q_h the heat taken from the hot reservoir. No engine between the same two reservoirs is more efficient, and all reversible ones have this efficiency."
+- id: thermo.planck_integral
+  title: "Integral behind the Stefan-Boltzmann law"
+  kind: integral
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: numeric
+  statement_latex: '\int_0^\infty \frac{x^{3}}{\mathrm{e}^{x}-1}\,\mathrm{d}x = \frac{\pi^{4}}{15}'
+  validity: "Convergent integral."
+  check:
+    kind: "integral"
+    integrand: "x**3/(exp(x) - 1)"
+    variable: "x"
+    lower: "0"
+    upper: "oo"
+    result: "pi**4/15"
+    params: {}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [planck integral, blackbody integral, stefan boltzmann derivation, zeta of four, bose integral, radiation energy density]
+  notes: "With x = hν/(k_B T) it turns the integral of the Planck spectrum over frequency into a constant times T⁴, giving the Stefan–Boltzmann law with σ = 2π⁵k_B⁴/(15h³c²). It equals Γ(4)ζ(4)."
+- id: thermo.stefan_boltzmann_constant
+  title: "Stefan-Boltzmann constant in terms of fundamental constants"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: dimensional
+  statement_latex: '\sigma = \frac{\pi^{2}k_B^{4}}{60\,\hbar^{3}c^{2}} = \frac{2\pi^{5}k_B^{4}}{15\,h^{3}c^{2}} \approx 5.670\times10^{-8}\ \mathrm{W\,m^{-2}\,K^{-4}}'
+  validity: "Black-body radiation in thermal equilibrium."
+  check:
+    kind: equation
+    lhs: "sigma"
+    rhs: "pi**2*kB**4/(60*hbar**3*c**2)"
+    units: {sigma: "kg/(s**3*K**4)", kB: "kg*m**2/(s**2*K)", hbar: "kg*m**2/s", c: "m/s"}
+  symbols:
+    - {name: sigma, meaning: Stefan-Boltzmann constant, unit: "kg/(s**3*K**4)"}
+    - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [stefan boltzmann constant, sigma value, black body constant, radiation constant, stefan's law]
+  notes: "σ multiplies T⁴ in the power per unit area radiated by an ideal black body. The two forms agree because h = 2πħ. Evaluate with the SI values of the constants."
+- id: thermo.wien_displacement
+  title: "Wien displacement law"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: radiation
+  verification: dimensional
+  statement_latex: '\lambda_{\max}T = b = \frac{hc}{x\,k_B} \approx 2.898\times10^{-3}\ \mathrm{m\,K},\qquad x = 5\left(1 - \mathrm{e}^{-x}\right),\ x \approx 4.965'
+  validity: "Black-body spectrum per unit wavelength."
+  check:
+    kind: equation
+    lhs: "lam_max*T"
+    rhs: "b"
+    units: {lam_max: "m", T: "K", b: "m*K"}
+  symbols:
+    - {name: lam_max, meaning: wavelength of the spectral maximum, unit: "m"}
+    - {name: T, meaning: temperature, unit: "K"}
+    - {name: b, meaning: Wien displacement constant, unit: "m*K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [wien displacement law, wien's law, peak wavelength, black body peak, colour temperature, wien constant]
+  notes: "λ_max is the wavelength of the maximum of the Planck spectrum, and x is the positive root of x = 5(1 − e^{−x}). The peak per unit frequency is a different law (hν_max = 2.82 k_B T), because the position of the peak depends on the variable plotted."
+- id: thermo.debye_low_temperature
+  title: "Debye T-cubed law for the lattice heat capacity"
+  kind: equation
+  chapter: physics.thermodynamics
+  section: solids
+  verification: dimensional
+  statement_latex: 'C_V = \frac{12\pi^{4}}{5}\,Nk_B\left(\frac{T}{\theta_D}\right)^{3}\qquad (T \ll \theta_D)'
+  validity: "Insulating crystal of N atoms in the Debye model with Debye temperature θ_D, at temperatures well below θ_D, where only long-wavelength acoustic phonons are excited."
+  check:
+    kind: equation
+    lhs: "C"
+    rhs: "12*pi**4*N*kB*(T/theta)**3/5"
+    units: {C: "kg*m**2/(s**2*K)", N: "1", kB: "kg*m**2/(s**2*K)", T: "K", theta: "K"}
+  symbols:
+    - {name: C, meaning: heat capacity at constant volume, unit: "kg*m**2/(s**2*K)"}
+    - {name: N, meaning: number of atoms, unit: "1"}
+    - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
+    - {name: T, meaning: temperature, unit: "K"}
+    - {name: theta, meaning: Debye temperature, unit: "K"}
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics (2nd ed.)", locator: "Ch. 4 (Thermal radiation and Planck distribution)"}
+  keywords: [debye model, debye t cubed, phonon heat capacity, low temperature specific heat, debye temperature, lattice heat capacity, solid heat capacity]
+  notes: "C_V is the total heat capacity at constant volume. At high temperature the same model gives the Dulong–Petit value 3Nk_B. See thermo.debye_integral for the constant."
+- id: thermo.debye_integral
+  title: "Integral behind the Debye T-cubed law"
+  kind: integral
+  reference: {source: "C. Kittel and H. Kroemer, Thermal Physics, 2nd ed. (W. H. Freeman, 1980)", locator: "Ch. 4 (Debye theory of lattice heat capacity)"}
+  chapter: physics.thermodynamics
+  section: solids
+  verification: numeric
+  statement_latex: '\int_0^\infty \frac{x^{4}\,\mathrm{e}^{x}}{\left(\mathrm{e}^{x}-1\right)^{2}}\,\mathrm{d}x = \frac{4\pi^{4}}{15}'
+  validity: "Convergent integral."
+  check:
+    kind: "integral"
+    integrand: "x**4*exp(x)/(exp(x) - 1)**2"
+    variable: "x"
+    lower: "0"
+    upper: "oo"
+    result: "4*pi**4/15"
+    params: {}
+  keywords: [debye integral, debye function, low temperature limit, phonon integral, heat capacity integral]
+  notes: "In the Debye model C_V = 9Nk_B (T/θ_D)³ times the integral from 0 to θ_D/T. For T ≪ θ_D the upper limit becomes infinity, and 9 · 4π⁴/15 = 12π⁴/5. The integral equals 4Γ(4)ζ(4), by one integration by parts of the Planck integral."

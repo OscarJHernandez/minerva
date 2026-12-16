@@ -48,6 +48,7 @@ from .expansion import ExpansionReport
 from .galois import GaloisReport
 from .geometry import GeometryInput, GeometryResult
 from .groups import GroupsReport
+from .hamiltonian import HamiltonianInput
 from .hypothesis.common import HypothesisInput, HypothesisResult
 from .independence import IndependenceReport, Relation
 from .indexed.models import InstanceVerification, SumsInput, SumsResult, SumStep
@@ -116,8 +117,10 @@ from .ode import (
     OdeSolution,
     OdeSolveInput,
 )
+from .ode.green import BoundaryCondition, GreenFunctionInput, GreenFunctionResult
 from .operation_evidence import OperationEvidence
 from .ops import apply_rule, parse_expression, verify_rule
+from .pde.models import PdeInput, PdeResult
 from .perturbation import CompareRequest, PerturbationReport
 from .pi_groups import (
     ConstantCandidate,
@@ -135,6 +138,7 @@ from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
 from .stats.logistic_regression_models import LogisticRegressionInput, LogisticRegressionResult
+from .stats.markov import MarkovInput
 from .stats.models import (
     ExpectationInput,
     ExpectationResult,
@@ -144,6 +148,7 @@ from .stats.models import (
 )
 from .stats.mvn_models import MvnCheck, MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput, PoissonTerm
+from .stats.transform import TransformInput
 from .textparse import parse_text
 from .variational import EndpointCondition, VariationInput, VariationReport
 from .vector import FieldDecl, VectorInput, VectorResult
@@ -157,6 +162,7 @@ __all__ = [
     "BayesianComputationResult",
     "Blocked",
     "BlockedMove",
+    "BoundaryCondition",
     "CausalInferenceInput",
     "CausalInferenceResult",
     "ClaimCheck",
@@ -200,7 +206,10 @@ __all__ = [
     "GaloisReport",
     "GeometryInput",
     "GeometryResult",
+    "GreenFunctionInput",
+    "GreenFunctionResult",
     "GroupsReport",
+    "HamiltonianInput",
     "HypothesisInput",
     "HypothesisResult",
     "IdentitiesResult",
@@ -230,6 +239,7 @@ __all__ = [
     "LinearGaussianResult",
     "LogisticRegressionInput",
     "LogisticRegressionResult",
+    "MarkovInput",
     "MatrixCalculusInput",
     "MatrixCalculusResult",
     "MatrixDecl",
@@ -258,6 +268,8 @@ __all__ = [
     "OptimisationInput",
     "OptimisationResult",
     "ParseError",
+    "PdeInput",
+    "PdeResult",
     "PerturbationReport",
     "Pins",
     "PlotContourIn",
@@ -311,6 +323,7 @@ __all__ = [
     "TimeSeriesInput",
     "TimeSeriesResult",
     "TransformChain",
+    "TransformInput",
     "TransformResult",
     "TransformStep",
     "TransformVerification",

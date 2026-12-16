@@ -58,7 +58,13 @@ Action = Literal[
     "laplace",
     "inverse_laplace",
     "convolution",
+    "fourier",
+    "inverse_fourier",
+    "fourier_sine",
+    "fourier_cosine",
 ]
+Convention = Literal["unitary_angular", "non_unitary_angular", "ordinary_frequency"]
+FOURIER_ACTIONS = frozenset({"fourier", "inverse_fourier", "fourier_sine", "fourier_cosine"})
 Verdict = Literal["agrees", "disagrees", "undecided"]
 Reason = Literal[
     "order_missing",
@@ -78,6 +84,9 @@ Reason = Literal[
     "too_few_points",
     "unsupported_form",
     "resource_limit",
+    "convention_missing",  # the Fourier convention is the user's choice and has no default
+    "distribution_input",  # a delta, a step or a constant: a distribution, not an ordinary Fourier transform
+    "not_absolutely_integrable",  # the integrand does not decay fast enough for the quadrature to decide
 ]
 
 # --- constants of the check (measurements and thresholds, not user choices) ---------------------
@@ -104,6 +113,10 @@ DEFAULT_VARIABLES: dict[str, tuple[str, str]] = {
     "laplace": ("t", "s"),
     "inverse_laplace": ("s", "t"),
     "convolution": ("t", "t"),
+    "fourier": ("x", "k"),
+    "inverse_fourier": ("k", "x"),
+    "fourier_sine": ("x", "k"),
+    "fourier_cosine": ("x", "k"),
 }
 
 
@@ -124,6 +137,8 @@ class IntegralTransformInput(BaseModel):
     kind: Literal["riemann_liouville", "caputo"] | None = None
     assumptions: dict[str, list[str]] = Field(default_factory=dict)
     candidate: str | None = Field(default=None, max_length=4_000)  # the user's proposed result
+    # Fourier actions only: the USER's convention, a closed list with no default
+    convention: Convention | None = None
 
 
 class TransformVerification(BaseModel):
@@ -136,6 +151,8 @@ class TransformVerification(BaseModel):
     symbolic_zero: bool | None = None
     passed: bool = False
     note: str = ""
+    # Fourier actions: whether the Plancherel/Parseval identity was evaluated and held (None: not evaluated)
+    parseval_checked: bool | None = None
 
 
 class Disagreement(BaseModel):
@@ -267,6 +284,16 @@ def _laplace(f: Callable[[Any], Any], s: Any, pieces: int) -> Any:
 
 def _rel(a: Any, b: Any) -> Any:
     scale = max(abs(a), abs(b))
+    if scale < mpmath.mpf(10) ** -30:
+        return mpmath.mpf(0)
+    return abs(a - b) / scale
+
+
+FLOOR_SHARE = mpmath.mpf(10) ** -6
+
+
+def _rel_floor(a: Any, b: Any, floor: Any) -> Any:
+    scale = max(abs(a), abs(b), floor)
     if scale < mpmath.mpf(10) ** -30:
         return mpmath.mpf(0)
     return abs(a - b) / scale
@@ -658,6 +685,8 @@ def _run(
         )
     assumptions = {k: list(v) for k, v in data.assumptions.items()}
     expr = _read(data.expression, data.format, assumptions, limits)
+    if action in FOURIER_ACTIONS:
+        return _run_fourier(data, expr, var, out, assumptions, limits, budget, deadline)
 
     needs_order = action in {
         "abel_forward",
@@ -923,3 +952,377 @@ def _singularity_note(st: _Setup, cand: _Fn, vals: dict[str, Any]) -> list[str]:
             "the singularity is integrable."
         ]
     return []
+
+
+# --- Fourier transforms ----------------------------------------------------------------------------------
+# The CONVENTION is the user's: three closed names, no default. Each is written out by its defining integrals
+# (w is the angular scale of the kernel e^{-+ i w k x}, pf/pi the prefactors of the forward and inverse
+# transform, pc the prefactor of the sine and cosine transforms, ratio the Plancherel factor with
+# int |F|^2 = ratio * int |f|^2):
+#   unitary_angular      F(k) = (2 pi)^(-1/2) int f e^{-ikx} dx,  f(x) = (2 pi)^(-1/2) int F e^{ikx} dk
+#   non_unitary_angular  F(k) = int f e^{-ikx} dx,                f(x) = (1/2pi) int F e^{ikx} dk
+#   ordinary_frequency   F(xi) = int f e^{-2 pi i xi x} dx,       f(x) = int F e^{2 pi i xi x} dxi
+# The sine and cosine transforms are the full-line transform of the odd / even extension, as the one-sided
+# integral: unitary sqrt(2/pi) int_0^inf f cos(kx) dx; non-unitary 2 int_0^inf; ordinary 2 int_0^inf f cos(2 pi xi x) dx.
+@dataclass(frozen=True)
+class _Convention:
+    w: sp.Expr
+    pf: sp.Expr
+    pi_: sp.Expr
+    pc: sp.Expr
+    ratio: sp.Expr
+
+
+_CONVENTIONS: dict[str, _Convention] = {
+    "unitary_angular": _Convention(
+        sp.Integer(1),
+        1 / sp.sqrt(2 * sp.pi),
+        1 / sp.sqrt(2 * sp.pi),
+        sp.sqrt(2 / sp.pi),
+        sp.Integer(1),
+    ),
+    "non_unitary_angular": _Convention(
+        sp.Integer(1), sp.Integer(1), 1 / (2 * sp.pi), sp.Integer(2), 2 * sp.pi
+    ),
+    "ordinary_frequency": _Convention(
+        2 * sp.pi, sp.Integer(1), sp.Integer(1), sp.Integer(2), sp.Integer(1)
+    ),
+}
+FOURIER_POINTS_FULL = (
+    mpmath.mpf("0.37"),
+    mpmath.mpf("-0.83"),
+    mpmath.mpf("1.4"),
+    mpmath.mpf("-2.3"),
+)
+FOURIER_POINTS_HALF = (mpmath.mpf("0.37"), mpmath.mpf("0.83"), mpmath.mpf("1.4"), mpmath.mpf("2.3"))
+DECAY_NEAR = mpmath.mpf(1000)
+DECAY_FAR = mpmath.mpf(100_000)
+DECAY_FACTOR = mpmath.mpf(
+    "5e-3"
+)  # |g| must fall by this factor over two decades (faster than 1/x^1.1)
+PARSEVAL_TOL = mpmath.mpf(10) ** -10
+FOURIER_DISTRIBUTION_MESSAGE = (
+    "This input is a distribution (a delta, a step, a constant, or a function that does not decay), "
+    "not a function with an ordinary Fourier transform. Nothing is computed."
+)
+
+
+def _mp(value: sp.Expr) -> Any:
+    return mpmath.mpmathify(str(sp.N(value, 40)))
+
+
+def _decays(fn: _Fn, vals: dict[str, Any], half: bool) -> bool:
+    """The integrand falls faster than 1/x^1.1: |g| over a window of points near 1e3 against near 1e5."""
+
+    def window(scale: Any) -> Any:
+        worst = mpmath.mpf(0)
+        for j in range(6):
+            x = scale * (1 + mpmath.mpf("0.37") * j)
+            for sign in (1,) if half else (1, -1):
+                v = fn(sign * x, vals)
+                if v is None or not mpmath.isfinite(v):
+                    raise _Undefined
+                worst = max(worst, abs(v))
+        return worst
+
+    near, far = window(DECAY_NEAR), window(DECAY_FAR)
+    return bool(far <= DECAY_FACTOR * near or far < mpmath.mpf(10) ** -60)
+
+
+def _oscillatory_half(g: Callable[[Any], Any], omega: Any) -> Any:
+    """int_0^inf g(t) dt for g that decays and oscillates at angular frequency `omega` (tanh-sinh if omega = 0)."""
+    try:
+        if omega == 0:
+            return _quad(g, 0, mpmath.inf)
+        return mpmath.quadosc(g, [0, mpmath.inf], omega=abs(omega))
+    except (ZeroDivisionError, OverflowError) as exc:
+        raise _Undefined from exc
+
+
+def _fourier_quad(
+    fn: _Fn, vals: dict[str, Any], action: Action, conv: _Convention, point: Any
+) -> Any:
+    """The defining integral at `point`, with its prefactor, evaluated by quadrature of the INPUT function."""
+    omega = _mp(conv.w) * point
+
+    def g(t: Any) -> Any:
+        return fn.need(t, vals)
+
+    if action == "fourier_cosine":
+        return _mp(conv.pc) * _oscillatory_half(lambda t: g(t) * mpmath.cos(omega * t), omega)
+    if action == "fourier_sine":
+        return _mp(conv.pc) * _oscillatory_half(lambda t: g(t) * mpmath.sin(omega * t), omega)
+    sign = -1 if action == "fourier" else 1
+    pref = _mp(conv.pf if action == "fourier" else conv.pi_)
+    right = _oscillatory_half(lambda t: g(t) * mpmath.exp(sign * 1j * omega * t), omega)
+    left = _oscillatory_half(lambda t: g(-t) * mpmath.exp(-sign * 1j * omega * t), omega)
+    return pref * (right + left)
+
+
+def _square_integral(fn: _Fn, vals: dict[str, Any], half: bool) -> Any:
+    def h(t: Any) -> Any:
+        v = fn.need(t, vals)
+        return abs(v) ** 2
+
+    if half:
+        return _quad(h, 0, mpmath.inf)
+    return _quad(h, -mpmath.inf, 0) + _quad(h, 0, mpmath.inf)
+
+
+def half_line(action: Action) -> bool:
+    return action in {"fourier_sine", "fourier_cosine"}
+
+
+def _propose_fourier(
+    expr: sp.Expr, var: str, out: str, action: Action, conv: _Convention, deadline: float
+) -> list[sp.Expr]:
+    """SymPy proposes (its transform is the ordinary-frequency one); the convention is applied here."""
+    sym = next((x for x in expr.free_symbols if x.name == var), None)
+    if sym is None:
+        return []
+    x = sp.Dummy("x", real=True)
+    xi = sp.Dummy("xi", real=True)
+    f = expr.xreplace({sym: x})
+    k = sp.Dummy("k", real=True)
+    w = conv.w
+    try:
+        with stop_at(deadline):
+            if action == "fourier":
+                res = sp.fourier_transform(f, x, xi)
+                if res.has(sp.FourierTransform):
+                    return []
+                res = conv.pf * res.xreplace({xi: w * k / (2 * sp.pi)})
+            elif action == "inverse_fourier":
+                g = f.xreplace({x: 2 * sp.pi * xi / w})
+                res = sp.inverse_fourier_transform(g, xi, k)
+                if res.has(sp.InverseFourierTransform):
+                    return []
+                res = conv.pi_ * (2 * sp.pi / w) * res
+            else:
+                fn = sp.sine_transform if action == "fourier_sine" else sp.cosine_transform
+                res = fn(f, x, k)
+                if res.has(sp.SineTransform, sp.CosineTransform):
+                    return []
+                scale = conv.pc / sp.sqrt(2 / sp.pi)
+                res = scale * res.xreplace({k: w * k})
+            if isinstance(res, sp.Piecewise):
+                res = res.args[0][0]
+            if res.has(sp.nan, sp.zoo, sp.oo, -sp.oo, sp.Integral):
+                return []
+            res = sp.simplify(res)
+    except (TimeUp, ValueError, NotImplementedError, RecursionError):
+        return []
+    proposals = [res.xreplace({k: sp.Symbol(out)})]
+    # SymPy often returns the form valid for k > 0 only (pi e^{-2 pi k}); for an even input the transform is
+    # even too, so the same form in |k| is a second proposal (the check decides between them).
+    if action != "inverse_fourier" and not half_line(action) and not res.has(sp.Abs):
+        try:
+            if sp.simplify(f.xreplace({x: -x}) - f) == 0:
+                proposals.append(res.xreplace({k: sp.Abs(sp.Symbol(out))}))
+        except (ValueError, NotImplementedError, RecursionError):
+            pass
+    return proposals
+
+
+def _run_fourier(
+    data: IntegralTransformInput,
+    expr: sp.Expr,
+    var: str,
+    out: str,
+    assumptions: dict[str, list[str]],
+    limits: Limits,
+    budget: _Budget,
+    deadline: float,
+) -> IntegralTransformResult:
+    action = data.action
+    if data.convention is None:
+        return _fail(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "The Fourier convention is yours to choose and has no default: say which one "
+            "(unitary_angular, non_unitary_angular or ordinary_frequency).",
+            "convention_missing",
+        )
+    conv = _CONVENTIONS[data.convention]
+    base: dict[str, Any] = dict(variable=var, result_variable=out, input_latex=to_latex(expr))
+    if expr.has(sp.DiracDelta, sp.Heaviside) or not any(s.name == var for s in expr.free_symbols):
+        return _fail(Status.UNSUPPORTED, FOURIER_DISTRIBUTION_MESSAGE, "distribution_input", **base)
+    cand_expr: sp.Expr | None = None
+    if data.candidate is not None and data.candidate.strip():
+        try:
+            cand_expr = _read(data.candidate, data.format, assumptions, limits)
+        except MinervaMathError:
+            return _fail(
+                Status.PARSE_ERROR,
+                "The candidate could not be read.",
+                "candidate_unreadable",
+                **base,
+            )
+    half = action in {"fourier_sine", "fourier_cosine"}
+    fin = _Fn(expr, var)
+    for vals in _sample_params(
+        {s.name: s for s in expr.free_symbols if isinstance(s, sp.Symbol) and s.name != var},
+        budget,
+        2,
+    ):
+        try:
+            integrable = _decays(fin, vals, half)
+        except _Undefined:
+            integrable = False
+        if not integrable:
+            return _fail(
+                Status.UNSUPPORTED,
+                "The input does not decay fast enough to be absolutely integrable (for the parameter values "
+                "sampled from your assumptions; declare positive or real parameters where that is meant). "
+                "Its Fourier transform, if it has one, is a distribution, not an ordinary function: "
+                "nothing is computed or checked.",
+                "not_absolutely_integrable",
+                **base,
+            )
+    if cand_expr is not None:
+        return _fourier_verify(data, expr, cand_expr, True, conv, base, budget)
+    proposals = _propose_fourier(expr, var, out, action, conv, deadline)
+    if not proposals:
+        return _fail(
+            Status.UNSUPPORTED,
+            "No closed form was found by this method (this does not say that none exists).",
+            "no_candidate",
+            **base,
+        )
+    result = _fourier_verify(data, expr, proposals[0], False, conv, base, budget)
+    for alternative in proposals[1:]:
+        if result.status is Status.OK or result.reason != "numeric_disagrees":
+            break
+        result = _fourier_verify(data, expr, alternative, False, conv, base, budget)
+    return result
+
+
+def _fourier_verify(
+    data: IntegralTransformInput,
+    expr: sp.Expr,
+    cand_expr: sp.Expr,
+    user_candidate: bool,
+    conv: _Convention,
+    base: dict[str, Any],
+    budget: _Budget,
+) -> IntegralTransformResult:
+    action = data.action
+    var, out = base["variable"], base["result_variable"]
+    half = action in {"fourier_sine", "fourier_cosine"}
+    fin = _Fn(expr, var)
+    cand = _Fn(cand_expr, out)
+    names: dict[str, sp.Symbol] = {}
+    for e in (expr, cand_expr):
+        for s in e.free_symbols:
+            if isinstance(s, sp.Symbol) and s.name not in {var, out}:
+                names.setdefault(s.name, s)
+    param_sets = _sample_params(names, budget, 2)
+    points = FOURIER_POINTS_HALF if half else FOURIER_POINTS_FULL
+    rels: list[tuple[str, Any]] = []
+    tried = 0
+    parseval: list[Any] = []
+    parseval_skipped = False
+    pairs: list[tuple[str, Any, Any]] = []
+    for vals in param_sets:
+        for point in points:
+            budget.check()
+            tried += 1
+            try:
+                target = _fourier_quad(fin, vals, action, conv, point)
+                tested = cand.need(point, vals)
+            except (_Undefined, _Unconverged, ValueError, ZeroDivisionError, OverflowError):
+                continue
+            pairs.append((_point_text(out, point, vals), target, tested))
+        # a value far below the largest one of this parameter set is judged against that size: quadrature of an
+        # oscillatory integral has an absolute accuracy of ~1e-30 of the integrand, not of a tiny result
+        top = max((abs(t) for _, t, _c in pairs), default=mpmath.mpf(0))
+        rels.extend((text, _rel_floor(t, c, top * FLOOR_SHARE)) for text, t, c in pairs)
+        pairs.clear()
+        budget.check()
+        try:
+            transform_side = fin if action == "inverse_fourier" else cand
+            signal_side = cand if action == "inverse_fourier" else fin
+            e_signal = _square_integral(signal_side, vals, half)
+            e_transform = _square_integral(transform_side, vals, half)
+            parseval.append(_rel(e_transform, _mp(conv.ratio) * e_signal))
+        except (_Undefined, _Unconverged, ValueError, ZeroDivisionError, OverflowError):
+            parseval_skipped = True
+    worst = max((r for _, r in rels), default=None)
+    bad = [(p, r) for p, r in rels if r > TOL]
+    parseval_bad = [r for r in parseval if r > PARSEVAL_TOL]
+    parseval_checked: bool | None = None if not parseval else not parseval_bad
+    verification = TransformVerification(
+        method="quadrature",
+        numeric_points=len(rels),
+        points_agreed=len(rels) - len(bad),
+        parameter_sets=len(param_sets),
+        max_rel_error=_fmt(worst, 3) if worst is not None else None,
+        tolerance=_fmt(TOL, 2),
+        symbolic_zero=None,
+        passed=bool(rels) and not bad and not parseval_bad and len(rels) >= MIN_POINTS,
+        note="Checked numerically against the defining integral at the sample points (evidence, not a proof).",
+        parseval_checked=parseval_checked,
+    )
+    notes = [f"Convention: {data.convention}."]
+    if parseval_checked is None:
+        notes.append("The Plancherel check was not evaluated (a square integral did not settle).")
+    elif parseval_skipped:
+        notes.append("The Plancherel check settled at some parameter values only.")
+    if bad or parseval_bad:
+        disagreements = [Disagreement(point=p, relative_difference=_fmt(r, 3)) for p, r in bad[:4]]
+        if parseval_bad:
+            disagreements.append(
+                Disagreement(
+                    point="Plancherel identity", relative_difference=_fmt(max(parseval_bad), 3)
+                )
+            )
+        if user_candidate:
+            return IntegralTransformResult(
+                status=Status.NOT_VERIFIED,
+                verdict="disagrees",
+                disagreements=disagreements,
+                verification=verification,
+                reason="numeric_disagrees",
+                notes=notes,
+                message="The candidate does not satisfy the defining integral (or Plancherel's identity) "
+                "at the points listed; no result is shown.",
+                **base,
+            )
+        return IntegralTransformResult(
+            status=Status.NOT_VERIFIED,
+            verification=verification,
+            reason="numeric_disagrees",
+            notes=notes,
+            message="A proposed closed form failed the independent numerical check, so nothing is shown.",
+            **base,
+        )
+    if len(rels) < MIN_POINTS:
+        return IntegralTransformResult(
+            status=Status.NOT_VERIFIED,
+            verdict="undecided" if user_candidate else None,
+            verification=verification,
+            reason="convergence_not_established" if tried else "too_few_points",
+            notes=notes,
+            message=f"Only {len(rels)} of the sample points could be evaluated: the check is undecided, "
+            "so nothing is shown.",
+            **base,
+        )
+    plancherel = "" if parseval_checked is None else " and Plancherel's identity"
+    if user_candidate:
+        return IntegralTransformResult(
+            status=Status.OK,
+            verdict="agrees",
+            verification=verification,
+            notes=notes,
+            message=f"The candidate satisfies the defining integral{plancherel} at {len(rels)} points "
+            f"(checked numerically, max relative difference {verification.max_rel_error}); not a proof.",
+            **base,
+        )
+    return IntegralTransformResult(
+        status=Status.OK,
+        result_latex=to_latex(cand_expr),
+        verification=verification,
+        notes=notes,
+        message=f"Checked numerically against the defining integral{plancherel} at {len(rels)} points "
+        f"(max relative difference {verification.max_rel_error}); not a proof.",
+        **base,
+    )

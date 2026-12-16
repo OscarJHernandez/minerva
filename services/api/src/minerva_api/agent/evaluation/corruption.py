@@ -39,7 +39,14 @@ from minerva_engine.notation.names import spell_as_command
 from minerva_engine.notation.transport import DAMAGE, control_escapes
 
 from ..arguments import repair_arguments
-from ..mathinput import MATH_FIELDS, MATH_LIST_FIELDS, _syntax, map_names, prepare_arguments
+from ..mathinput import (
+    CLEANED_FIELDS_OF,
+    MATH_FIELDS,
+    MATH_LIST_FIELDS,
+    _syntax,
+    map_names,
+    prepare_arguments,
+)
 from ..tools import ToolContext, ToolOutput, execute
 from .cases import load_suite
 
@@ -77,7 +84,19 @@ EXEMPT: dict[str, str] = {
     "transformer": "exact numbers in lists and grids and named conventions; a damaged entry is refused as parse_error by the engine (test_transformer.py); no expression fields",
     "linear_algebra": "nested grids of exact numbers, refused as parse_error for a damaged entry (test_linear_algebra.py); no expression fields",
     "linear_gaussian": "nested grids of exact numbers, read as integers, decimals or fractions and refused as parse_error for a damaged entry (test_linear_gaussian.py)",
+    "random_variable_transform": "densities and transforms are text-syntax entries with numeric constants; damaged ones are refused by the engine (test_random_variable_transform.py)",
+    "markov_chain": "state names and a grid of exact numbers or declared-parameter formulas read by the engine's own reader, refused with a typed status when damaged (test_markov.py); no formula string for the corruption suite",
+    "quantum_perturbation": "plain-text entries of its own closed grammar and declared scalars; wrong twins and refusals are in test_quantum_perturbation.py, and it has no LaTeX formula field for the corruption suite",
+    "hamiltonian_mechanics": "five actions over user-named coordinates, momenta and formulas with no benchmark reference call yet; damaged input is refused with a typed parse_error or checked against its own finite-difference route (test_hamiltonian.py)",
+    "convert_units": "unit texts of a closed table and exact decimal numbers; refusals and wrong twins are in test_unit_conversion.py, and it has no LaTeX formula field for the corruption suite",
+    "check_formula": "composes check_units and the verified limit tool, whose inputs the corruption suite already covers; its own refusals and wrong twins are in test_formula_check.py",
+    "four_vectors": "exact numbers and mass symbols of its own closed grammar; refusals and wrong twins are in test_four_vectors.py, and it has no LaTeX formula field for the corruption suite",
+    "quantum_operators": "operator notation of its own closed grammar (x, p, a, J, sigma) and exact spins; refusals and wrong twins are in test_quantum.py, and it has no LaTeX formula field for the corruption suite",
+    "dirac_algebra": "Dirac strings, momenta and conventions in the tool's own closed notation with typed enumerations; damaged input is refused with a typed diagnostic (gamma_notation_unread, convention_missing, index_position) and no benchmark reference call exists yet",
+    "wkb": "potential V(x) in the strict text or LaTeX reader and typed numbers; damaged input is refused with a typed parse_error and every verdict has a wrong twin in packages/engine/tests/test_wkb.py",
     "lda_collapsed": "finite corpus of integer token IDs and exact rational priors, with structural and range refusals covered by test_lda.py; no expression fields for the formula corruption suite",
+    "pde": "coefficients, sizes and data are short formulas of the user's own problem, read by the engine's strict parser (a damaged one is a typed parse_error or coefficient refusal, test_pde_tool.py); no benchmark reference call yet",
+    "green_function": "coefficients, ends and conditions are short formulas of the user's own operator, read by the engine's strict parser (a damaged one is a typed parse_error, test_green_function_tool.py); no benchmark reference call yet",
     "multivariate_normal": "its inputs are short text-syntax entries in lists and a grid (mean, covariance, map), which prepare_arguments does not clean; a damaged entry is refused by the engine's own text parser with a typed parse_error (test_mvn.py), never read as another number",
     "complex_plane": "no benchmark case yet; its formula field `expression` goes through the same transport cleaning and parser as `plot`, and the contour, window and point are typed numbers read by the engine's strict reader, refused with a typed reason (`contour_invalid`, `window_invalid`, `point_invalid`) when damaged, never read as another contour (packages/engine/tests/test_complex_plane.py)",
     "load_tools": "takes group names, no mathematics",
@@ -94,12 +113,14 @@ _VELOCITY = re.compile(r"\b([A-Za-z][A-Za-z0-9]*)_dot\b")
 _LATEX_DOT = re.compile(r"\\dot\{([A-Za-z]+)\}")
 
 
-def _map_fields(arguments: Arguments, change: Callable[[str, str], str | None]) -> Arguments | None:
+def _map_fields(
+    arguments: Arguments, change: Callable[[str, str], str | None], tool: str = ""
+) -> Arguments | None:
     """A copy of `arguments` with `change(field, text)` applied to each mathematical string; None if no field
     changed (the corruption does not apply to this call)."""
     out = copy.deepcopy(arguments)
     changed = False
-    for key in MATH_FIELDS:
+    for key in (*MATH_FIELDS, *CLEANED_FIELDS_OF.get(tool, ())):
         if isinstance(out.get(key), str):
             new = change(key, out[key])
             if new is not None and new != out[key]:
@@ -115,7 +136,7 @@ def _map_fields(arguments: Arguments, change: Callable[[str, str], str | None]) 
 def _damage(name: str) -> Operator:
     def apply(tool: str, arguments: Arguments) -> Arguments | None:
         function = DAMAGE[name]
-        return _map_fields(arguments, lambda _key, text: function(text))
+        return _map_fields(arguments, lambda _key, text: function(text), tool)
 
     return apply
 

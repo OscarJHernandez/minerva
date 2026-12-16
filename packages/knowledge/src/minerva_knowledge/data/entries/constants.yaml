@@ -26,7 +26,8 @@
   verification: stated
   statement_latex: '\hbar = \frac{h}{2\pi} = 1.054\,571\,817\ldots\times10^{-34}\ \mathrm{J\,s}'
   constant: {value: "1.054571817e-34", unit: "J s"}
-  notes: "Derived from the exact value of h; digits truncated, not rounded."
+  notes: "Derived from the exact value of h. The digits are truncated, not rounded."
+  reference: {source: "SI Brochure, 9th edition (2019)", locator: "Table 1 (the Planck constant h is fixed; hbar = h/2pi)"}
   keywords: [hbar, planck, reduced, quantum]
 - id: const.e
   title: Elementary charge
@@ -66,8 +67,9 @@
   verification: stated
   statement_latex: 'G = 6.674\,30(15)\times10^{-11}\ \mathrm{m^3\,kg^{-1}\,s^{-2}}'
   constant: {value: "6.67430e-11", uncertainty: "1.5e-15", unit: "m^3/(kg s^2)"}
-  reference: {source: "CODATA recommended values", locator: "Newtonian constant of gravitation"}
+  reference: {source: "CODATA recommended values (2022)", locator: "Newtonian constant of gravitation G", url: "https://physics.nist.gov/cgi-bin/cuu/Value?bg"}
   keywords: [gravitation, newton, G]
+  notes: "CODATA recommended value, the same in the 2018 and 2022 adjustments. The figure in brackets is the standard uncertainty in the last digits."
 - id: const.epsilon_0
   title: Vacuum electric permittivity
   kind: constant
@@ -78,7 +80,7 @@
   constant: {value: "8.8541878188e-12", uncertainty: "1.4e-21", unit: "A^2 s^4/(kg m^3)"}
   reference: {source: "CODATA recommended values (2022)", locator: "vacuum electric permittivity"}
   keywords: [permittivity, vacuum, electric constant, epsilon0]
-  notes: "Measured, not exact, since the 2019 redefinition of the SI. mu0 epsilon0 c^2 = 1 holds within the uncertainties."
+  notes: "Measured, not exact, since the 2019 redefinition of the SI. μ₀ε₀c² = 1 holds within the uncertainties."
 - id: const.mu_0
   title: Vacuum magnetic permeability
   kind: constant
@@ -89,4 +91,4 @@
   constant: {value: "1.25663706127e-6", uncertainty: "2.0e-16", unit: "kg m/(A^2 s^2)"}
   reference: {source: "CODATA recommended values (2022)", locator: "vacuum magnetic permeability"}
   keywords: [permeability, vacuum, magnetic constant, mu0]
-  notes: "Measured, not exact, since the 2019 redefinition of the SI. mu0 epsilon0 c^2 = 1 holds within the uncertainties."
+  notes: "Measured, not exact, since the 2019 redefinition of the SI. μ₀ε₀c² = 1 holds within the uncertainties."

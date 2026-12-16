@@ -634,4 +634,4 @@ _RUN = {
 
 def run(q: HypothesisInput) -> Calculation:
     """Compute one of the finite rank and conditional test families."""
-    return _RUN[q.test](q)
+    return _RUN[q.test or ""](q)

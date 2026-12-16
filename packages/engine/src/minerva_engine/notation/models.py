@@ -136,6 +136,14 @@ class InputCode(StrEnum):
     # `complex_plane`, the one operation that reads them (`Builder(special_functions=True)`): elsewhere `\\zeta(z)`
     # would be the letter zeta times z, a verified answer about another expression, so it is refused.
     SPECIAL_FUNCTION_NOT_READ_HERE = "special_function_not_read_here"
+    # `dirac_algebra` (`qft/`): a gamma-matrix expression is read from a closed list of spellings only; anything else
+    # is refused with the spelling to use, a convention (signature, Clifford sign, epsilon sign) that the user must
+    # choose is a question and never defaulted, an index written in the wrong position or used three times is
+    # refused, and gamma5 outside four dimensions is a choice of scheme that Minerva never makes for the user.
+    GAMMA_NOTATION_UNREAD = "gamma_notation_unread"
+    CONVENTION_MISSING = "convention_missing"
+    INDEX_POSITION = "index_position"
+    GAMMA5_SCHEME = "gamma5_scheme"
     # `finite_domains` of `check_identity` / `check_inequality` (`finite_enumeration.py`): a variable's value list
     # that is not a short list of distinct exact numbers, more assignments than the cap, a table reference
     # `E_{uv}(a, b)` whose arguments are not integers or listed variables, and symbols left over after the
@@ -163,6 +171,15 @@ class InputCode(StrEnum):
     PV_NOT_DEFINED_HIGHER_ORDER_POLE = "pv_not_defined_higher_order_pole"
     PV_NOT_SIMPLE_POLE = "pv_not_simple_pole"
     PV_AT_INFINITY_UNSUPPORTED = "pv_at_infinity_unsupported"
+    # The typed tools of physics and probability (`wkb`, `quantum_operators`, `quantum_perturbation`,
+    # `random_variable_transform`, `statistical_model`, `four_vectors`, `markov_chain`): a refusal of the input
+    # carries a code, the field and the user's names, so two different mistakes are never one repeated failure
+    # (`notation/refusals.py`). A name used but not declared, an argument the call must supply, a bare `e` (a
+    # symbol in LaTeX, never Euler's number), and every other refusal of a value, named by its closed reason.
+    UNDECLARED_SYMBOL = "undeclared_symbol"
+    MISSING_ARGUMENT = "missing_argument"
+    BARE_E_SYMBOL = "bare_e_symbol"
+    INPUT_NOT_ACCEPTED = "input_not_accepted"
 
 
 class NormalizationKind(StrEnum):

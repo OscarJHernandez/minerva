@@ -26,6 +26,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "expectation": "numeric",  # explicit finite joint distributions
     "statistical_model": "numeric",  # quadrature / direct log-likelihood / prior x likelihood
     "hypothesis_test": "numeric",  # finite statistic and independent reference under explicit premises
+    "random_variable_transform": "numeric",  # candidate density compared with quadrature of the input density
     "optimisation": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
     "information_theory": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
     "bayesian_computation": "numeric",  # exact rationals confirmed by an independent numerical or brute-force route
@@ -39,9 +40,19 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "linear_algebra": "symbolic_zero",  # exact reconstruction (a symbolic zero) plus an independent mpmath route
     "logistic_regression": "numeric",  # exact Bernoulli forms confirmed by stable numerical finite differences
     "linear_gaussian": "numeric",  # exact entries confirmed by an independent numerical factorization
+    "pde": "numeric",  # off-source residuals, flux, mass, boundary conditions, quadrature projections, ODE legs
+    "green_function": "numeric",  # quadrature of u = int G f ds against L u = f, jump and symmetry checks
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
+    "quantum_perturbation": "numeric",  # numerical diagonalisation or integration of the full problem
+    "dirac_algebra": "numeric",  # explicit matrices, spinors, amplitudes and quadrature confirm an exact proposal; never a symbolic zero
+    "wkb": "numeric",  # quadrature, finite-difference spectrum and transfer matrix; only the wavefunction residual is a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to
+    "hamiltonian_mechanics": "numeric",  # a second numerical route per action; canonical maps and conservation also report an exact bracket / symbolic zero (see run_hamiltonian_mechanics)
+    "quantum_operators": "numeric",  # a second route per action; exact ones also report a symbolic zero (see run_quantum_operators)
+    "convert_units": "numeric",  # two routes agree at 60 digits; the factors are exact
+    "check_formula": "numeric",  # a dimensional check plus verified numerical limits; never a proof
+    "four_vectors": "symbolic_zero",  # exact algebra; the decay root solve is the numeric second route
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
     "group_theory": "numeric",  # exhaustive computation over every element, each claim recomputed by a second route (SymPy permutations, brute-force orbit counts); no symbolic zero
@@ -209,6 +220,11 @@ def evidence_for(tool: str, status: str, card_data: dict[str, Any]) -> Evidence:
         check = "quadrature"
     if tool == "lda_collapsed" and status == "ok":
         check = "symbolic_zero"  # exact rational equality against independent Dirichlet integrals
+    if tool == "markov_chain" and status == "ok":
+        numeric_only = any(
+            isinstance(c, str) and c.startswith("Numerical only") for c in data.get("checks", [])
+        )
+        check = "numeric" if numeric_only else "symbolic_zero"  # exact substitution unless exp(Qt)
     if tool == "poisson_counts" and status == "ok":
         check = "symbolic_zero"  # exact PGF and coefficient identities under the printed premises
     if tool == "creative_telescoping" and status == "ok":

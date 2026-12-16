@@ -1,0 +1,56 @@
+# Perturbation theory. The formulas are stated literature records, never applied: the `quantum_perturbation` tool
+# checks the same results by exact diagonalisation or numerical integration when it computes with them (docs/quantum.md).
+- id: qm.pert.nondegenerate_first_order
+  title: First order energy and state correction, nondegenerate perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'E_n^{(1)} = \langle n|V|n\rangle,\qquad |n^{(1)}\rangle = \sum_{m\neq n}\frac{\langle m|V|n\rangle}{E_n^{(0)} - E_m^{(0)}}\,|m\rangle'
+  validity: "H = H₀ + λV with H₀|n⟩ = E_n|n⟩. Level n is nondegenerate. Intermediate normalisation ⟨n|n⁽¹⁾⟩ = 0."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.1 (nondegenerate perturbation theory)"}
+  keywords: [perturbation theory, first order correction, rayleigh schrodinger, energy shift, expectation value of the perturbation, nondegenerate]
+  notes: "The result is a formal series in λ."
+- id: qm.pert.nondegenerate_second_order
+  title: Second order energy, nondegenerate perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'E_n^{(2)} = \sum_{m\neq n}\frac{|\langle m|V|n\rangle|^{2}}{E_n^{(0)} - E_m^{(0)}}'
+  validity: "Level n is nondegenerate. The sum runs over all other levels."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.1 (nondegenerate perturbation theory)"}
+  keywords: [perturbation theory, second order energy, second-order correction, level repulsion, sum over states, anharmonic, stark]
+  notes: "The ground state therefore always moves down at second order. The result is a formal series in λ."
+- id: qm.pert.degenerate
+  title: Degenerate perturbation theory, first order splitting
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: '\det\bigl(\langle i|V|j\rangle - E^{(1)}\delta_{ij}\bigr)_{i,j\in D} = 0'
+  validity: "D is a degenerate subspace of H₀."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.2 (the degenerate case)"}
+  keywords: [degenerate perturbation theory, splitting, good basis, secular equation, stark effect, zeeman effect, degenerate level]
+  notes: "The first-order shifts are the eigenvalues of V restricted to D, and the good states are its eigenvectors. This is needed whenever V connects degenerate states, as in the linear Stark and Zeeman effects."
+- id: qm.pert.time_dependent_amplitude
+  title: First order amplitude of time-dependent perturbation theory
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: 'c_f^{(1)}(t) = \frac{1}{\mathrm{i}\hbar}\int_0^{t}\langle f|V(t^{\prime})|i\rangle\,\mathrm{e}^{\mathrm{i}\omega_{fi}t^{\prime}}\,\mathrm{d}t^{\prime},\qquad \omega_{fi} = \frac{E_f - E_i}{\hbar},\qquad P_{i\to f} = \bigl|c_f^{(1)}\bigr|^{2}'
+  validity: "System in the eigenstate |i⟩ of H₀ at t = 0, final state f ≠ i, perturbation switched on at t = 0. Valid while |c_f| is small."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.7 (time-dependent perturbation theory)"}
+  keywords: [time-dependent perturbation theory, transition probability, transition amplitude, first order amplitude, interaction picture, two-level, rabi]
+- id: qm.pert.fermi_golden_rule
+  title: Fermi's golden rule
+  kind: theorem
+  chapter: physics.quantum
+  section: perturbation
+  verification: stated
+  statement_latex: '\Gamma_{i\to f} = \frac{2\pi}{\hbar}\,|\langle f|V|i\rangle|^{2}\,\rho(E_f)'
+  validity: "Constant perturbation, or a harmonic one with the final energy equal to the initial energy plus or minus the photon energy. Coupling to a continuum with density of final states ρ. Long times, so that the transition probability grows linearly in t."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§5.7 (time-dependent perturbation theory)"}
+  keywords: [fermi golden rule, transition rate, density of states, decay rate, continuum, time-dependent perturbation theory]
+  notes: "Γ is the transition rate."

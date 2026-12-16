@@ -62,6 +62,22 @@ describe("MvnCard", () => {
     expect(text).not.toContain("proved");
   });
 
+  it("says Bivariate only for two components and Multivariate otherwise", () => {
+    const { unmount } = render(<MvnCard result={ok} />);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(/^Bivariate Normal/);
+    unmount();
+    const three: MvnResult = {
+      ...ok,
+      variables: ["x", "y", "z"],
+      mean_latex: ["0", "0", "0"],
+      input_mean_text: ["0", "0", "0"],
+    };
+    render(<MvnCard result={three} />);
+    const heading = screen.getByRole("heading", { level: 3 });
+    expect(heading).toHaveTextContent(/^Multivariate Normal/);
+    expect(heading).not.toHaveTextContent("Bivariate");
+  });
+
   it("the moments card shows the correlation", () => {
     render(
       <MvnCard

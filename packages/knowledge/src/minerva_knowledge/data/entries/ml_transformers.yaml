@@ -7,7 +7,8 @@
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: Q in R^{n x d_k}, K in R^{m x d_k}, V in R^{m x d_v}; softmax applied row by row.
+  validity: Q has n rows of length d_k, K has m rows of length d_k, V has m rows of length d_v. The softmax
+    is applied to each row.
   statement_latex: \operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -23,14 +24,17 @@
   - softmax(QK^T/sqrt(d_k))V
   - queries keys values
   - attention weights
-  notes: Q has one query row per position (n by d_k), K one key row per position (m by d_k) and V one value row per position (m by d_v). The softmax is taken along each row, so every row of weights is a probability vector over the m positions attended to, and each output row is the weighted average of the value rows. The scale 1/sqrt(d_k) is the convention of the original paper; other scalings are possible and change the weights.
+  notes: |-
+    Each query row is compared with every key row. Each row of weights is a probability vector over the m positions, and each output row is the weighted average of the value rows.
+    The factor 1/sqrt(d_k) is the convention of the original paper. Other scalings change the weights.
 - id: tf.attention_scale_variance
   title: Why scores are divided by the square root of the key dimension
   kind: theorem
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: 'Premise: independent zero-mean unit-variance components. A statement about random vectors, not about any trained model.'
+  validity: 'Premise: the components of q and k are independent, with mean 0 and variance 1. This describes
+    a random initialisation, not trained queries and keys.'
   statement_latex: q_i,k_i\ \text{independent},\ \mathbb E[q_i]=\mathbb E[k_i]=0,\ \operatorname{Var}(q_i)=\operatorname{Var}(k_i)=1\ \Longrightarrow\ \operatorname{Var}(q\cdot k)=d_k,\qquad \operatorname{Var}\!\left(\frac{q\cdot k}{\sqrt{d_k}}\right)=1
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -47,14 +51,16 @@
   - softmax saturation
   - vanishing gradient softmax
   - why divide by square root
-  notes: Under the stated premise each product q_i k_i has mean 0 and variance E[q_i^2] E[k_i^2] = 1, and the d_k products are uncorrelated, so their sum has variance d_k. Dividing by sqrt(d_k) returns unit variance. Without it, large d_k pushes the scores to a large spread, the softmax saturates towards a one-hot vector and its gradients become small. The premise (independent, zero-mean, unit-variance components) describes a random initialisation, not trained queries and keys.
+  notes: |-
+    Each product q_i k_i has mean 0 and variance E[q_i^2] E[k_i^2] = 1, and the d_k products are uncorrelated. Their sum therefore has variance d_k.
+    Dividing by sqrt(d_k) restores unit variance. Without it, large d_k spreads the scores widely, the softmax saturates towards a one-hot vector and its gradients become small.
 - id: tf.multi_head_attention
   title: Multi-head attention
   kind: identity
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: X in R^{n x d_model}, h heads.
+  validity: X has n rows (positions) and d_model columns; there are h heads.
   statement_latex: \operatorname{head}_i=\operatorname{Attention}(XW_i^{Q},XW_i^{K},XW_i^{V}),\qquad \operatorname{MHA}(X)=\operatorname{Concat}(\operatorname{head}_1,\dots,\operatorname{head}_h)\,W^{O}
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -69,14 +75,17 @@
   - concatenate heads
   - output projection W_O
   - attention heads
-  notes: Each of the h heads has its own projections W_i^Q, W_i^K (d_model by d_k) and W_i^V (d_model by d_v) and attends independently; the head outputs are concatenated side by side (n by h d_v) and mixed by W^O (h d_v by d_model). The original model takes d_k = d_v = d_model / h so the cost matches one head of full width.
+  notes: |-
+    Head i has its own projections W_i^Q and W_i^K (d_model by d_k) and W_i^V (d_model by d_v) and attends independently.
+    The head outputs are concatenated side by side (n by h d_v) and mixed by W^O (h d_v by d_model).
+    The original model takes d_k = d_v = d_model / h, so the total cost matches one head of full width.
 - id: tf.causal_mask
   title: Causal (autoregressive) attention mask
   kind: identity
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: Row-wise softmax over the allowed positions only.
+  validity: The softmax runs over the allowed positions j <= i only.
   statement_latex: S_{ij}\leftarrow\begin{cases}S_{ij}&j\le i\\-\infty&j>i\end{cases},\qquad W_{ij}=\frac{\mathrm{e}^{S_{ij}}}{\sum_{l\le i}\mathrm{e}^{S_{il}}}\ \ (j\le i),\quad W_{ij}=0\ \ (j>i)
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -93,14 +102,16 @@
   - masked self-attention
   - triangular mask
   - decoder attention
-  notes: Position i may attend only to positions up to and including i. Setting the masked scores to minus infinity before the softmax makes their weights exactly zero and renormalises the remaining ones, so the weights of row i sum to 1 over j <= i. The first row therefore copies its own value vector.
+  notes: |-
+    Position i may attend only to positions up to and including i. Masked scores are set to minus infinity, so their weights are exactly zero and the remaining weights still sum to 1.
+    The first row therefore copies its own value vector.
 - id: tf.softmax_properties
   title: 'Softmax: positivity, normalisation, shift invariance and the temperature limits'
   kind: identity
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: Logits z real; temperature T > 0.
+  validity: z is a vector of real logits; the temperature T is positive.
   statement_latex: \operatorname{softmax}(z)_j=\frac{\mathrm{e}^{z_j}}{\sum_l \mathrm{e}^{z_l}},\quad \sum_j\operatorname{softmax}(z)_j=1,\quad \operatorname{softmax}(z+c\mathbf 1)=\operatorname{softmax}(z),\quad \operatorname{softmax}(z/T)\xrightarrow{T\to0^+}\text{uniform on the argmax set}
   reference:
     source: I. Goodfellow, Y. Bengio, A. Courville, Deep Learning, MIT Press, 2016
@@ -115,14 +126,17 @@
   - numerical stability
   - normalisation
   - attention weights sum to one
-  notes: Every entry is strictly positive and the entries sum to 1. Adding the same constant to all logits changes nothing, which is why implementations subtract the maximum before exponentiating. As T tends to 0 from above the mass concentrates on the largest logit (shared equally between ties); as T grows the distribution approaches the uniform one.
+  notes: |-
+    Every entry is strictly positive and the entries sum to 1.
+    Adding the same constant to all logits changes nothing. This is why implementations subtract the maximum before exponentiating.
+    As T tends to 0 from above, the mass concentrates on the largest logit (shared equally between ties). As T grows, the distribution approaches the uniform one.
 - id: tf.attention_score_derivative
   title: Derivative of an attention output with respect to one score (two keys)
   kind: derivative
   chapter: math.transformers
   section: attention
   verification: symbolic
-  validity: Two keys with scalar values v_1, v_2; the same calculation applies row by row.
+  validity: Two keys with scalar values v_1 and v_2. The same calculation applies row by row.
   statement_latex: o=\frac{\mathrm{e}^{s_1}v_1+\mathrm{e}^{s_2}v_2}{\mathrm{e}^{s_1}+\mathrm{e}^{s_2}},\qquad \frac{\partial o}{\partial s_1}=w_1w_2\,(v_1-v_2)=w_1(1-w_1)(v_1-v_2)
   check:
     kind: derivative
@@ -143,14 +157,17 @@
   - gradient of attention output
   - backpropagation through attention
   - w1 w2
-  notes: With two keys the weights are w_1 = \mathrm{e}^{s_1}/(\mathrm{e}^{s_1}+\mathrm{e}^{s_2}) and w_2 = 1 - w_1. Raising the first score moves weight from the second value to the first, so the output moves along v_1 - v_2 at the rate w_1 w_2, which is largest (one quarter) when the two weights are equal and vanishes when the softmax is saturated. Checked here for two keys with scalar values; the general row formula is dO/dS_ij = W_ij (V_j - O_i).
+  notes: |-
+    The weights are w_1 = exp(s_1) / (exp(s_1) + exp(s_2)) and w_2 = 1 - w_1.
+    Raising the first score moves weight from the second value to the first, so the output moves along v_1 - v_2 at rate w_1 w_2. This rate is largest (one quarter) when the weights are equal and vanishes when the softmax is saturated.
+    For more keys the row formula is dO/dS_ij = W_ij (V_j - O_i).
 - id: tf.flash_online_softmax
   title: Online softmax with blockwise rescaling (the identity behind FlashAttention)
   kind: identity
   chapter: math.transformers
   section: attention
   verification: stated
-  validity: Exact in real arithmetic; floating-point rounding differs slightly from the unblocked order.
+  validity: Exact in real arithmetic. Floating-point rounding differs slightly from the unblocked order.
   statement_latex: m^{\mathrm{new}}=\max(m,m^{\prime}),\quad \ell^{\mathrm{new}}=\mathrm{e}^{m-m^{\mathrm{new}}}\ell+\mathrm{e}^{m^{\prime}-m^{\mathrm{new}}}\ell^{\prime},\quad o^{\mathrm{new}}=\frac{\mathrm{e}^{m-m^{\mathrm{new}}}\ell\,o+\mathrm{e}^{m^{\prime}-m^{\mathrm{new}}}\ell^{\prime}\,o^{\prime}}{\ell^{\mathrm{new}}}
   reference:
     source: T. Dao, D. Fu, S. Ermon, A. Rudra, C. Re, FlashAttention, NeurIPS 2022; M. Milakov, N. Gimelshein, Online normalizer calculation for softmax (2018)
@@ -168,14 +185,17 @@
   - running maximum
   - rescaling
   - memory-efficient attention
-  notes: Two blocks of scores have running maximum m, m', sum of shifted exponentials l = sum \mathrm{e}^{s-m}, l' and attention-weighted average of the values o, o'. Rescaling each block by the exponential of the gap between its maximum and the joint maximum combines them exactly, so attention can be computed block by block without ever storing the full score matrix. The result equals the ordinary softmax attention; only the order of the arithmetic differs.
+  notes: |-
+    Each block of scores has a running maximum (m, m'), a sum of shifted exponentials (l, l') and an attention-weighted average of its values (o, o').
+    Rescaling each block by the exponential of the gap between its maximum and the joint maximum combines the two exactly. Attention can then be computed block by block without storing the full score matrix.
+    The result equals ordinary softmax attention; only the order of arithmetic differs.
 - id: tf.sinusoidal_positional_encoding
   title: Sinusoidal positional encoding
   kind: identity
   chapter: math.transformers
   section: positional
   verification: stated
-  validity: d even; B > 0 is a choice of the model.
+  validity: d is even and B > 0 is chosen by the model.
   statement_latex: \operatorname{PE}(p,2i)=\sin\!\left(\frac{p}{B^{2i/d}}\right),\qquad \operatorname{PE}(p,2i+1)=\cos\!\left(\frac{p}{B^{2i/d}}\right),\quad i=0,\dots,\tfrac d2-1
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -190,14 +210,17 @@
   - sin cos positions
   - absolute position
   - wavelength base 10000
-  notes: p is the integer position, d the model width (even) and B the base of the geometric progression of wavelengths; the original paper uses B = 10000. Each pair of coordinates (2i, 2i+1) is a point on the unit circle that turns by the angle p/B^{2i/d}. The encoding is added to the token embeddings.
+  notes: |-
+    p is the integer position, d the model width and B the base of the geometric progression of wavelengths. The original paper uses B = 10000.
+    Each pair of coordinates (2i, 2i+1) is a point on the unit circle that turns by the angle p / B^(2i/d).
+    The encoding is added to the token embeddings.
 - id: tf.sinusoidal_relative_shift
   title: Relative-shift property of sinusoidal encodings
   kind: theorem
   chapter: math.transformers
   section: positional
   verification: stated
-  validity: Holds for each frequency separately; the full matrix M(k) is block diagonal.
+  validity: Holds for each frequency omega separately. The full matrix M(k) is block diagonal.
   statement_latex: \begin{pmatrix}\sin((p+k)\omega)\\ \cos((p+k)\omega)\end{pmatrix}=\begin{pmatrix}\cos k\omega&\sin k\omega\\-\sin k\omega&\cos k\omega\end{pmatrix}\begin{pmatrix}\sin p\omega\\ \cos p\omega\end{pmatrix}
   reference:
     source: A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin, Attention Is All You Need, NeurIPS 2017
@@ -213,14 +236,17 @@
   - angle addition
   - linear function of position encoding
   - shift property
-  notes: For every pair of coordinates with frequency omega, the encoding at position p + k is a rotation, by the angle k omega, of the encoding at position p. The rotation depends on k and omega only, not on p, so PE(p+k) is a fixed linear function of PE(p) for each offset k. It follows from the angle-addition formulas for sine and cosine.
+  notes: |-
+    For each pair of coordinates, the encoding at position p + k is a rotation by the angle k omega of the encoding at position p.
+    The rotation depends on k and omega only, not on p. So PE(p + k) is a fixed linear function of PE(p) for each offset k.
+    This follows from the angle-addition formulas for sine and cosine.
 - id: tf.rope
   title: Rotary position embedding (RoPE)
   kind: identity
   chapter: math.transformers
   section: positional
   verification: stated
-  validity: d even; angles theta_i = B^{-2i/d}.
+  validity: d is even. The angles are theta_i = B^(-2i/d), with base B chosen by the model.
   statement_latex: R_{m}=\operatorname{blockdiag}\!\big(\rho(m\theta_0),\dots,\rho(m\theta_{d/2-1})\big),\quad \rho(\phi)=\begin{pmatrix}\cos\phi&-\sin\phi\\ \sin\phi&\cos\phi\end{pmatrix},\quad \theta_i=B^{-2i/d},\quad \tilde q=R_m q,\ \tilde k=R_n k
   reference:
     source: 'J. Su, Y. Lu, S. Pan, A. Murtadha, B. Wen, Y. Liu, RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)'
@@ -237,14 +263,16 @@
   - RoFormer
   - rotate queries and keys
   - relative position encoding
-  notes: 'Queries and keys are rotated before the dot product, each pair of coordinates by an angle proportional to the position m (or n). Which coordinates form a pair is an implementation convention: adjacent coordinates (2i, 2i+1) in the original paper, or the two halves of the vector (i, i+d/2) in some codebases. The base B is a choice of the model.'
+  notes: |-
+    Queries and keys are rotated before the dot product. Each pair of coordinates is rotated by an angle proportional to the position m (or n).
+    Which coordinates form a pair is an implementation convention: adjacent coordinates (2i, 2i+1) in the original paper, or the two halves of the vector (i, i + d/2) in some codebases.
 - id: tf.rope_relative_property
   title: 'RoPE: the attention score depends only on the position difference'
   kind: theorem
   chapter: math.transformers
   section: positional
   verification: stated
-  validity: Same pairing and angles for the query and the key.
+  validity: The query and the key use the same pairing and angles.
   statement_latex: \langle R_m q,\,R_n k\rangle=q^{\top}R_m^{\top}R_n\,k=q^{\top}R_{n-m}\,k
   reference:
     source: 'J. Su, Y. Lu, S. Pan, A. Murtadha, B. Wen, Y. Liu, RoFormer: Enhanced Transformer with Rotary Position Embedding (2021)'
@@ -260,14 +288,17 @@
   - orthogonal rotation
   - position difference
   - shift invariance of attention scores
-  notes: Each block rho(phi) is orthogonal and rotations about the origin of the plane compose by adding angles, so rho(m theta)^T rho(n theta) = rho((n-m) theta). Block by block, the inner product of the rotated query and key is therefore a function of q, k and n - m only; shifting both positions by the same amount leaves it unchanged. This is exact; it says nothing about how large the score is for a trained model.
+  notes: |-
+    Each block rho(phi) is orthogonal, and rotations of the plane compose by adding angles. So rho(m theta)^T rho(n theta) = rho((n - m) theta).
+    The inner product of the rotated query and key therefore depends only on q, k and n - m. Shifting both positions by the same amount leaves it unchanged.
+    This is exact. It says nothing about how large the score is in a trained model.
 - id: tf.alibi
   title: Attention with linear biases (ALiBi)
   kind: identity
   chapter: math.transformers
   section: positional
   verification: stated
-  validity: Causal setting j <= i.
+  validity: Causal setting, j <= i.
   statement_latex: S_{ij}=\frac{q_i\cdot k_j}{\sqrt{d_k}}-m_h\,(i-j)\quad(j\le i),\qquad m_h>0\ \text{fixed per head}
   reference:
     source: 'O. Press, N. A. Smith, M. Lewis, Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation (2021)'
@@ -282,14 +313,17 @@
   - distance penalty
   - length extrapolation
   - attention bias by distance
-  notes: A penalty proportional to the distance between the query position i and the key position j is subtracted from the score, with one fixed slope per head (not learned). No position embedding is added to the inputs. The paper chooses geometric sequences of slopes; the slopes are a design choice of the model.
+  notes: |-
+    A penalty proportional to the distance i - j between query and key is subtracted from the score. Each head has one fixed slope m_h, which is not learned.
+    No position embedding is added to the inputs.
+    The paper uses geometric sequences of slopes; the choice of slopes is a design decision.
 - id: tf.residual_layernorm
   title: Residual connection and layer normalisation
   kind: identity
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: epsilon > 0 is a choice of the implementation.
+  validity: epsilon > 0 is chosen by the implementation.
   statement_latex: \operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\varepsilon}}+\beta,\quad \mu=\frac1d\sum_j x_j,\ \ \sigma^2=\frac1d\sum_j(x_j-\mu)^2,\qquad y=x+F(x)
   reference:
     source: "J. L. Ba, J. R. Kiros, G. E. Hinton, Layer Normalization (2016); residual form: Vaswani et al. (2017) Sec. 3.1"
@@ -305,7 +339,9 @@
   - skip connection
   - add and norm
   - biased variance
-  notes: Layer normalisation acts on each position separately, over its d coordinates, with the biased variance (divide by d) and a small epsilon inside the square root; gamma and beta are learned gain and shift. A residual connection adds the sublayer output F(x) to its input so the identity map is available to the gradient.
+  notes: |-
+    Layer normalisation acts on each position separately, over its d coordinates. It uses the biased variance (divide by d) and a small epsilon inside the square root. gamma and beta are a learned gain and shift.
+    The residual connection adds the sublayer output F(x) to its input, so the identity map is available to the gradient.
 - id: tf.pre_ln_post_ln
   title: Pre-LN and post-LN residual blocks
   kind: identity
@@ -328,14 +364,17 @@
   - warm-up
   - gradient at initialisation
   - normalisation placement
-  notes: In the post-LN block the normalisation sits after the residual addition, as in the original paper; in the pre-LN block it sits inside the residual branch, so the identity path from the output back to the input is untouched by any normalisation. Xiong et al. analyse the gradients of both at initialisation and report that post-LN has large gradients near the output, which is why it needs a learning-rate warm-up, while pre-LN behaves well without one. The statement here is that report, not a proof for every network.
+  notes: |-
+    Post-LN normalises after the residual addition, as in the original paper. Pre-LN normalises inside the residual branch, so the path from output to input is untouched by any normalisation.
+    Xiong et al. analyse gradients at initialisation. They report large gradients near the output for post-LN, which is why it needs a learning-rate warm-up, and good behaviour without one for pre-LN.
+    This is their report, not a proof for every network.
 - id: tf.rmsnorm
   title: Root mean square layer normalisation
   kind: identity
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: epsilon > 0 is a choice of the implementation.
+  validity: epsilon > 0 is chosen by the implementation.
   statement_latex: \operatorname{RMSNorm}(x)=g\odot\frac{x}{\sqrt{\frac1d\sum_j x_j^2+\varepsilon}}
   reference:
     source: B. Zhang, R. Sennrich, Root Mean Square Layer Normalization, NeurIPS 2019
@@ -349,7 +388,10 @@
   - root mean square normalisation
   - no mean subtraction
   - scale invariance
-  notes: RMSNorm rescales the vector by the root mean square of its entries and a learned gain g; unlike layer normalisation it does not subtract the mean and has no shift. Multiplying x by a positive constant leaves the output unchanged (up to epsilon).
+  notes: |-
+    RMSNorm divides the vector by the root mean square of its entries and multiplies by a learned gain g.
+    Unlike layer normalisation it does not subtract the mean and has no shift.
+    Multiplying x by a positive constant leaves the output unchanged (up to epsilon).
 - id: tf.ffn_swiglu
   title: Position-wise feed-forward block and the SwiGLU variant
   kind: identity
@@ -371,14 +413,16 @@
   - feed-forward network
   - Swish gate
   - MLP block
-  notes: The plain block has two matrices (d_model by d_ff and back) and an activation phi; the gated variant has three (gate, up and down), so with the same d_ff it has 1.5 times the weights. Models that use it often set d_ff to about two thirds of the plain value to keep the parameter count, which is a design choice and not a rule.
+  notes: |-
+    The plain block has two matrices (d_model by d_ff, and back) and an activation phi. The gated variant has three (gate, up and down), so with the same d_ff it has 1.5 times the weights.
+    Models that use it often set d_ff to about two thirds of the plain value to keep the parameter count. This is a design choice, not a rule.
 - id: tf.param_count_decoder
   title: Parameter count of a decoder-only Transformer
   kind: identity
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: Standard decoder block with attention then feed-forward; no weight sharing across layers.
+  validity: Standard decoder block (attention, then feed-forward) with no weight sharing across layers.
   statement_latex: N=\underbrace{Vd}_{\text{embedding}}+L\Big(\underbrace{2d\,d_{\mathrm{attn}}+2d\,d_{\mathrm{kv}}}_{W_Q,W_O,\,W_K,W_V}+\underbrace{2d\,d_{\mathrm{ff}}}_{\text{MLP}}+\text{norms}\Big)\quad(\text{tied output matrix})
   reference:
     source: J. Kaplan, S. McCandlish, T. Henighan, T. B. Brown, B. Chess, R. Child, S. Gray, A. Radford, J. Wu, D. Amodei, Scaling Laws for Neural Language Models (2020)
@@ -394,7 +438,14 @@
   - embedding parameters
   - non-embedding parameters
   - tied embeddings
-  notes: V is the vocabulary size, d the model width, L the number of layers, d_attn = n_heads d_head and d_kv = n_kv_heads d_head. A gated feed-forward block has 3 d d_ff instead of 2 d d_ff; biases add one vector per linear layer; each normalisation adds d (RMSNorm) or 2d (LayerNorm with shift) parameters, two per layer plus a final one; an untied output matrix adds V d and learned positions add n_ctx d. The count is a sum of tensor sizes and is exact for a given architecture.
+  notes: |-
+    V is the vocabulary size, d the model width, L the number of layers, d_attn = n_heads d_head and d_kv = n_kv_heads d_head.
+    Adjustments to the formula:
+    - A gated feed-forward block has 3 d d_ff weights instead of 2 d d_ff.
+    - Biases add one vector per linear layer.
+    - Each normalisation adds d parameters (RMSNorm) or 2d (LayerNorm with shift); there are two per layer plus a final one.
+    - An untied output matrix adds V d; learned positions add n_ctx d.
+    The count is a sum of tensor sizes and is exact for a given architecture.
 - id: tf.flops_per_token
   title: Forward FLOPs per token
   kind: identity
@@ -417,7 +468,9 @@
   - 2N
   - attention FLOPs
   - context length cost
-  notes: N counts the non-embedding parameters (each parameter takes part in one multiply and one add per token) and the second term is the attention over the context. The approximation ignores the logit matrix multiplication, normalisations and activations and is an estimate, not a measurement; it is most accurate when d_model is much larger than n_ctx / 12.
+  notes: |-
+    N counts the non-embedding parameters. Each takes part in one multiply and one add per token. The second term is attention over the context.
+    The estimate ignores the logit matrix multiplication, normalisations and activations. It is most accurate when d_model is much larger than n_ctx / 12.
 - id: tf.training_compute_6nd
   title: Training compute C = 6 N D
   kind: identity
@@ -438,7 +491,10 @@
   - training compute
   - compute budget
   - backward pass cost
-  notes: Each training token costs about 2N FLOPs in the forward pass and about twice that in the backward pass, with N the (non-embedding) parameter count and D the number of training tokens. It leaves out the attention term, which matters for long contexts, and any recomputation of activations.
+  notes: |-
+    N is the non-embedding parameter count and D the number of training tokens.
+    Each training token costs about 2N FLOPs in the forward pass and about twice that in the backward pass.
+    The estimate leaves out the attention term, which matters for long contexts, and any recomputation of activations.
 - id: tf.kv_cache_size
   title: KV-cache size
   kind: identity
@@ -461,7 +517,9 @@
   - memory for decoding
   - cache bytes
   - context length memory
-  notes: 'During decoding the keys and values of every earlier position are stored for every layer: two tensors (K and V) of n_ctx by n_kv d_head entries per layer, each entry taking b bytes. The size grows linearly with the context length and the batch, and shrinks by the factor n_heads / n_kv with grouped-query attention.'
+  notes: |-
+    During decoding, the keys and values of every earlier position are stored for every layer. That is two tensors (K and V) of n_ctx by n_kv d_head entries per layer, each entry taking b bytes.
+    The size grows linearly with context length and batch size. Grouped-query attention shrinks it by the factor n_heads / n_kv.
 - id: tf.gqa_mqa
   title: Multi-query and grouped-query attention
   kind: identity
@@ -485,14 +543,17 @@
   - MQA
   - shared key value heads
   - KV heads
-  notes: Query heads are split into n_kv groups and every query head in a group shares one key head and one value head. With n_kv = 1 this is multi-query attention and with n_kv = n_heads it is ordinary multi-head attention. Fewer key/value heads shrink the KV cache and the K and V projections by the factor n_heads / n_kv.
+  notes: |-
+    Query heads are split into n_kv groups. All query heads in a group share one key head and one value head.
+    With n_kv = 1 this is multi-query attention; with n_kv = n_heads it is ordinary multi-head attention.
+    Fewer key/value heads shrink the KV cache and the K and V projections by the factor n_heads / n_kv.
 - id: tf.kaplan_scaling_laws
   title: Power-law scaling of loss (Kaplan et al.)
   kind: theorem
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: Empirical fit; values quoted from the paper.
+  validity: Empirical fits. The values are quoted from the paper and hold for its models and data.
   statement_latex: L(N)=\left(\frac{N_c}{N}\right)^{\alpha_N},\quad L(D)=\left(\frac{D_c}{D}\right)^{\alpha_D},\quad L(C_{\min})=\left(\frac{C_c}{C_{\min}}\right)^{\alpha_C},\qquad \alpha_N\approx0.076,\ \alpha_D\approx0.095,\ \alpha_C\approx0.050
   reference:
     source: J. Kaplan, S. McCandlish, T. Henighan, T. B. Brown, B. Chess, R. Child, S. Gray, A. Radford, J. Wu, D. Amodei, Scaling Laws for Neural Language Models (2020)
@@ -508,14 +569,16 @@
   - Kaplan scaling
   - loss versus parameters
   - loss versus compute
-  notes: These are empirical power-law fits of test loss to the number of non-embedding parameters N, dataset size D and compute C, reported for the models and data of that study when the other factors are not limiting. The constants and exponents are measured values for that setup; they are not derived and need not hold elsewhere.
+  notes: |-
+    These are power-law fits of test loss to the number of non-embedding parameters N, the dataset size D and the compute C, each when the other factors are not limiting.
+    The constants and exponents are measured for that setup. They are not derived and need not hold elsewhere.
 - id: tf.chinchilla_compute_optimal
   title: Compute-optimal scaling (Chinchilla)
   kind: theorem
   chapter: math.transformers
   section: architecture
   verification: stated
-  validity: Empirical fit; the tokens-per-parameter figure is approximate.
+  validity: Empirical fit. The tokens-per-parameter figure is approximate.
   statement_latex: N_{\mathrm{opt}}\propto C^{a},\ D_{\mathrm{opt}}\propto C^{b},\ a\approx b\approx\tfrac12,\qquad \frac{D_{\mathrm{opt}}}{N_{\mathrm{opt}}}\approx 20\ \text{(rule of thumb)}
   reference:
     source: J. Hoffmann, S. Borgeaud, A. Mensch, et al., Training Compute-Optimal Large Language Models (2022)
@@ -532,14 +595,16 @@
   - 20 tokens per parameter
   - scaling laws
   - compute budget
-  notes: Hoffmann et al. fit how the compute-optimal parameter count and token count grow with the training budget and find that both grow roughly as the square root of compute, so parameters and tokens should be scaled together. About 20 training tokens per parameter is a rule of thumb that summarises their fits; it is an empirical estimate for their setup, not a law, and it ignores inference cost.
+  notes: |-
+    Hoffmann et al. fit how the compute-optimal parameter count and token count grow with the training budget. Both grow roughly as the square root of compute, so parameters and tokens should be scaled together.
+    About 20 training tokens per parameter summarises their fits. It is an empirical estimate for their setup, not a law, and it ignores inference cost.
 - id: tf.cross_entropy_perplexity
   title: Cross-entropy loss and perplexity of a language model
   kind: identity
   chapter: math.transformers
   section: training
   verification: stated
-  validity: Natural logarithm; token-level.
+  validity: Natural logarithm; one term per token.
   statement_latex: \mathcal L=-\frac1T\sum_{t=1}^{T}\ln p_\theta(y_t\mid y_{<t}),\qquad \operatorname{PPL}=\mathrm{e}^{\mathcal L}=\Big(\prod_{t=1}^{T}\frac{1}{p_\theta(y_t\mid y_{<t})}\Big)^{1/T}
   reference:
     source: D. Jurafsky, J. H. Martin, Speech and Language Processing, 3rd ed. (draft)
@@ -554,7 +619,10 @@
   - language model loss
   - geometric mean of probabilities
   - bits per token
-  notes: The loss is the mean negative log-likelihood of the observed tokens in nats; perplexity is its exponential, the inverse geometric mean of the probabilities given to the correct tokens. A model that is uniform over V tokens has perplexity V. With logarithms in base 2 the loss is in bits and the exponential is base 2.
+  notes: |-
+    The loss is the mean negative log-likelihood of the observed tokens, in nats. Perplexity is its exponential, the inverse geometric mean of the probabilities given to the correct tokens.
+    A model that is uniform over V tokens has perplexity V.
+    With base-2 logarithms the loss is in bits and the exponential is base 2.
 - id: tf.teacher_forcing
   title: Teacher forcing
   kind: method
@@ -596,7 +664,10 @@
   - instruction tuning
   - response-only loss
   - masked cross-entropy
-  notes: The same cross-entropy as pre-training, applied to demonstration data. The mask m_t is 1 for the tokens the model should learn to produce (typically the response) and 0 for the others (typically the prompt), which then contribute nothing to the sum or to the normalisation. Whether to average over the counted tokens or over sequences is a convention.
+  notes: |-
+    This is the same cross-entropy as in pre-training, applied to demonstration data.
+    The mask m_t is 1 for tokens the model should learn to produce (typically the response) and 0 for the others (typically the prompt). Masked tokens contribute nothing to the sum or to the normalisation.
+    Averaging over counted tokens or over sequences is a convention.
 - id: tf.reward_model_bradley_terry
   title: Reward model trained with the Bradley-Terry loss
   kind: identity
@@ -627,7 +698,7 @@
   chapter: math.transformers
   section: training
   verification: stated
-  validity: The objective is maximised.
+  validity: The objective is maximised. A_t is an advantage estimate.
   statement_latex: L^{\mathrm{CLIP}}(\theta)=\mathbb E_t\Big[\min\big(r_t(\theta)\hat A_t,\ \operatorname{clip}(r_t(\theta),1-\varepsilon,1+\varepsilon)\hat A_t\big)\Big],\qquad r_t=\frac{\pi_\theta(a_t\mid s_t)}{\pi_{\theta_{\mathrm{old}}}(a_t\mid s_t)}
   reference:
     source: J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov, Proximal Policy Optimization Algorithms (2017)
@@ -644,14 +715,17 @@
   - ratio clipping
   - advantage
   - policy gradient
-  notes: 'The ratio r_t compares the new and the old policy on the sampled action and A_t is an advantage estimate. The minimum removes the incentive to move the ratio outside [1 - eps, 1 + eps] in the direction that would increase the objective: for A_t >= 0 the term is A_t min(r_t, 1 + eps), for A_t < 0 it is A_t max(r_t, 1 - eps). Where the clip is active the gradient with respect to the ratio is zero. In language-model training a penalty on the divergence from a reference policy is often added; its estimator is a separate choice.'
+  notes: |-
+    The ratio r_t compares the new and old policy on the sampled action.
+    The minimum removes the incentive to push the ratio outside [1 - eps, 1 + eps] in the direction that would raise the objective. For A_t >= 0 the term is A_t min(r_t, 1 + eps); for A_t < 0 it is A_t max(r_t, 1 - eps). Where the clip is active, the gradient with respect to the ratio is zero.
+    Language-model training often adds a penalty on divergence from a reference policy. Its estimator is a separate choice.
 - id: tf.kl_regularised_optimum
   title: Optimum of the KL-regularised reward objective
   kind: theorem
   chapter: math.transformers
   section: training
   verification: stated
-  validity: beta > 0; pi_ref(y | x) > 0 wherever the optimum has mass.
+  validity: beta > 0, and pi_ref(y | x) > 0 wherever the optimum has mass.
   statement_latex: \max_\pi\ \mathbb E_{y\sim\pi}[r(x,y)]-\beta\,\mathrm{KL}\big(\pi\,\Vert\,\pi_{\mathrm{ref}}\big)\ \Longrightarrow\ \pi^{*}(y\mid x)=\frac{\pi_{\mathrm{ref}}(y\mid x)\,\mathrm{e}^{r(x,y)/\beta}}{Z(x)},\quad Z(x)=\sum_y\pi_{\mathrm{ref}}(y\mid x)\,\mathrm{e}^{r(x,y)/\beta}
   reference:
     source: R. Rafailov, A. Sharma, E. Mitchell, S. Ermon, C. D. Manning, C. Finn, Direct Preference Optimization (2023)
@@ -668,14 +742,18 @@
   - exponentiated reward
   - pi_ref exp(r/beta)
   - partition function
-  notes: For a fixed prompt x the objective equals -beta KL(pi || pi*) + beta ln Z(x), because the expectation of r - beta ln(pi/pi_ref) can be rewritten as beta ln Z(x) - beta KL(pi || pi*). It is therefore maximised exactly when pi = pi*, over all distributions on a countable set of answers. The proof is a short calculation with the definition of KL divergence; beta > 0 sets how far the optimum moves from the reference.
+  notes: |-
+    For a fixed prompt x, the objective equals -beta KL(pi || pi*) + beta ln Z(x). It is therefore maximised exactly when pi = pi*, over all distributions on a countable set of answers.
+    The proof is a short calculation with the definition of KL divergence.
+    beta sets how far the optimum moves from the reference.
 - id: tf.dpo_derivation
   title: Direct preference optimisation (DPO) loss
   kind: theorem
   chapter: math.transformers
   section: training
   verification: stated
-  validity: Whole-sequence log-probabilities; beta > 0.
+  validity: beta > 0. The log-probabilities are for whole sequences, for one preference pair (y_w preferred,
+    y_l rejected).
   statement_latex: r(x,y)=\beta\ln\frac{\pi_\theta(y\mid x)}{\pi_{\mathrm{ref}}(y\mid x)},\qquad \mathcal L_{\mathrm{DPO}}=-\ln\sigma\Big(\beta\Big[\ln\tfrac{\pi_\theta(y_w\mid x)}{\pi_{\mathrm{ref}}(y_w\mid x)}-\ln\tfrac{\pi_\theta(y_l\mid x)}{\pi_{\mathrm{ref}}(y_l\mid x)}\Big]\Big)
   reference:
     source: R. Rafailov, A. Sharma, E. Mitchell, S. Ermon, C. D. Manning, C. Finn, Direct Preference Optimization (2023)
@@ -692,14 +770,17 @@
   - preference loss
   - Bradley-Terry link
   - reference policy
-  notes: Inverting the KL-regularised optimum gives r(x,y) = beta ln(pi*/pi_ref) + beta ln Z(x). In the Bradley-Terry probability only the difference r(x, y_w) - r(x, y_l) appears and beta ln Z(x) cancels, so the reward can be written through the policy itself and the reward model is not needed. The quantity beta ln(pi/pi_ref) is called the implied reward. The loss is for one preference pair and uses whole-sequence log-probabilities.
+  notes: |-
+    Inverting the KL-regularised optimum gives r(x, y) = beta ln(pi*/pi_ref) + beta ln Z(x).
+    In the Bradley-Terry probability only the difference r(x, y_w) - r(x, y_l) appears, so beta ln Z(x) cancels. The reward can then be written through the policy itself, and no reward model is needed.
+    The quantity beta ln(pi/pi_ref) is called the implied reward.
 - id: tf.dpo_gradient
   title: Gradient of the DPO loss with respect to the policy log-probabilities
   kind: derivative
   chapter: math.transformers
   section: training
   verification: symbolic
-  validity: Scalar log-probabilities for one pair; bt is the coefficient beta in the check.
+  validity: Scalar log-probabilities for one pair; bt in the derivative check is beta.
   statement_latex: \mathcal L=-\ln\sigma(\beta\Delta),\quad \Delta=(a-r_a)-(b-r_b),\qquad \frac{\partial\mathcal L}{\partial a}=-\beta\,\sigma(-\beta\Delta)=-\frac{\beta}{1+\mathrm{e}^{\beta\Delta}},\quad \frac{\partial\mathcal L}{\partial b}=+\beta\,\sigma(-\beta\Delta)
   check:
     kind: derivative
@@ -719,14 +800,17 @@
   - preference loss gradient
   - implied reward weight
   - sigma(-beta delta)
-  notes: Here a and b are the policy log-probabilities of the preferred and rejected answers, r_a and r_b those of the reference, and beta the coefficient. The two gradients are equal and opposite. The weight sigma(-beta Delta) is the model's probability that the implied rewards rank the pair the wrong way round, so the update is larger on pairs the model currently orders badly. Checked here for the derivative in a.
+  notes: |-
+    a and b are the policy log-probabilities of the preferred and rejected answers; r_a and r_b are those of the reference.
+    The two gradients are equal and opposite.
+    The weight sigma(-beta Delta) is the probability, under the implied rewards, that the pair is ranked the wrong way round. Updates are therefore larger on pairs the model currently orders badly.
 - id: tf.gae
   title: Generalised advantage estimation
   kind: identity
   chapter: math.transformers
   section: training
   verification: stated
-  validity: 0 <= gamma, lambda <= 1; finite episode with a bootstrap value.
+  validity: 0 <= gamma, lambda <= 1. Finite episode with a bootstrap value.
   statement_latex: \delta_t=r_t+\gamma V(s_{t+1})-V(s_t),\qquad \hat A_t^{\mathrm{GAE}(\gamma,\lambda)}=\sum_{l=0}^{\infty}(\gamma\lambda)^{l}\,\delta_{t+l}=\delta_t+\gamma\lambda\,\hat A_{t+1}
   reference:
     source: J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel, High-Dimensional Continuous Control Using Generalized Advantage Estimation (2015)
@@ -742,7 +826,10 @@
   - lambda return
   - advantage estimate
   - bootstrap value
-  notes: The advantage estimate is an exponentially weighted sum of temporal-difference errors. Setting lambda = 0 gives the one-step error delta_t; setting lambda = 1 gives the discounted return minus the value baseline. For a finite episode the sum stops at the last step, with the bootstrap value V(s_T) inside the last delta, and the recursion starts from A_T = 0; the closed sum and the backward recursion are the same number.
+  notes: |-
+    The advantage estimate is an exponentially weighted sum of temporal-difference errors.
+    lambda = 0 gives the one-step error delta_t. lambda = 1 gives the discounted return minus the value baseline.
+    For a finite episode the sum stops at the last step, with the bootstrap value V(s_T) inside the last delta, and the backward recursion starts from A_T = 0. The closed sum and the recursion give the same number.
 - id: tf.lora
   title: Low-rank adaptation (LoRA)
   kind: identity
@@ -766,14 +853,17 @@
   - adapter merge
   - alpha over r
   - parameter-efficient fine-tuning
-  notes: The pre-trained matrix W is frozen and only the two thin matrices A and B are trained, so the update has rank at most r and the trainable parameters number r (d_out + d_in) instead of d_out d_in. After training the update can be merged into W, which gives exactly the same outputs as the unmerged form. alpha / r is a scaling convention; B is initialised to zero in the paper so the adapted model starts equal to the base model.
+  notes: |-
+    The pre-trained matrix W is frozen. Only the thin matrices A and B are trained, so the update has rank at most r. The trainable parameters number r (d_out + d_in) instead of d_out d_in.
+    After training, the update can be merged into W with exactly the same outputs as the unmerged form.
+    alpha / r is a scaling convention. In the paper B starts at zero, so the adapted model starts equal to the base model.
 - id: tf.uniform_quantisation_error
   title: Error of uniform (int8) quantisation
   kind: theorem
   chapter: math.transformers
   section: training
   verification: numeric
-  validity: 'Premise: rounding error uniform on [-Delta/2, Delta/2]; no clipping.'
+  validity: 'Premise: the rounding error is uniform on [-Delta/2, Delta/2]. No clipping.'
   statement_latex: \Delta=\frac{x_{\max}-x_{\min}}{2^{b}-1},\qquad |x-\hat x|\le\frac\Delta2,\qquad \mathbb E\big[(x-\hat x)^2\big]=\int_{-\Delta/2}^{\Delta/2}\frac{u^{2}}{\Delta}\,du=\frac{\Delta^2}{12}
   check:
     kind: integral
@@ -800,14 +890,17 @@
   - Delta squared over 12
   - rounding error variance
   - post-training quantization
-  notes: Rounding to the nearest of 2^b equally spaced levels over the range [x_min, x_max] (255 steps for b = 8) makes the error at most half a step. If the rounding error is assumed uniformly distributed on [-Delta/2, Delta/2], its mean square is Delta^2 / 12. The uniformity is an approximation that holds when the values spread over many steps; clipping outliers and rounding of the scale add further error. The integral is checked numerically.
+  notes: |-
+    Rounding to the nearest of 2^b equally spaced levels over [x_min, x_max] (255 steps for b = 8) makes the error at most half a step.
+    If the error is uniform on [-Delta/2, Delta/2], its mean square is Delta^2 / 12. This approximation holds when the values spread over many steps.
+    Clipping outliers and rounding of the scale add further error.
 - id: tf.temperature_sampling
   title: Sampling with a temperature
   kind: identity
   chapter: math.transformers
   section: inference
   verification: stated
-  validity: T > 0; the temperature is a choice of the user.
+  validity: T > 0, chosen by the user.
   statement_latex: p_j(T)=\frac{\mathrm{e}^{z_j/T}}{\sum_l \mathrm{e}^{z_l/T}},\qquad H(T)=-\sum_j p_j\ln p_j
   reference:
     source: G. Hinton, O. Vinyals, J. Dean, Distilling the Knowledge in a Neural Network (2015)
@@ -823,7 +916,9 @@
   - entropy of the distribution
   - sharpen distribution
   - greedy limit
-  notes: The logits are divided by the temperature T > 0 before the softmax. T = 1 is the plain softmax, T below 1 sharpens the distribution and T above 1 flattens it; as T tends to 0 the mass goes to the largest logit and as T tends to infinity the distribution becomes uniform, with entropy at most ln of the vocabulary size.
+  notes: |-
+    The logits are divided by T before the softmax. T = 1 is the plain softmax; T below 1 sharpens the distribution and T above 1 flattens it.
+    As T tends to 0 the mass goes to the largest logit. As T tends to infinity the distribution becomes uniform, with entropy at most the log of the vocabulary size.
 - id: tf.top_k_sampling
   title: Top-k sampling
   kind: method
@@ -867,14 +962,17 @@
   - cumulative probability
   - smallest set
   - adaptive truncation
-  notes: 'Tokens are sorted by probability and added until their total mass reaches p; the others are dropped and the kept ones renormalised. The set is a minimal one: removing its least probable member leaves a mass below p, and no set with fewer members reaches p. The size of the set adapts to the distribution (one token when the model is confident). Ties at the boundary need a rule.'
+  notes: |-
+    Tokens are sorted by probability and added until their total mass reaches p. The others are dropped and the kept ones are renormalised.
+    The set is minimal: removing its least probable member leaves a mass below p, and no smaller set reaches p.
+    The set size adapts to the distribution (one token when the model is confident).
 - id: tf.beam_search
   title: Beam search
   kind: method
   chapter: math.transformers
   section: inference
   verification: stated
-  validity: Beam width B is a choice of the user.
+  validity: The beam width B is chosen by the user.
   statement_latex: \text{keep the }B\text{ prefixes of highest score }\sum_{t}\ln p(y_t\mid y_{<t})\text{ at each step, extend each by every token, and keep the best }B\text{ again}
   reference:
     source: "I. Sutskever, O. Vinyals, Q. V. Le, Sequence to Sequence Learning with Neural Networks, NeurIPS 2014"
@@ -890,14 +988,16 @@
   - sequence score
   - length normalisation
   - approximate search
-  notes: Beam search is a heuristic search for a high-probability sequence; it does not in general return the most probable sequence, and with B = 1 it is greedy decoding. Raw log-probability sums favour short outputs, so implementations often divide by a length-dependent factor; the form of that factor is a convention.
+  notes: |-
+    Beam search is a heuristic search for a high-probability sequence. It does not in general return the most probable sequence. With B = 1 it is greedy decoding.
+    Raw log-probability sums favour short outputs, so implementations often divide by a length-dependent factor. The form of that factor is a convention.
 - id: tf.speculative_decoding_acceptance
   title: 'Speculative decoding: acceptance rule and exactness'
   kind: theorem
   chapter: math.transformers
   section: inference
   verification: stated
-  validity: p, q distributions over the same finite vocabulary with q(x) > 0 where proposed.
+  validity: p and q are distributions over the same finite vocabulary, with q(x) > 0 wherever x is proposed.
   statement_latex: \text{accept }x\sim q\text{ with probability }\min\!\Big(1,\frac{p(x)}{q(x)}\Big);\ \text{else resample from }\frac{(p-q)_+}{\sum_y(p(y)-q(y))_+}\ \Longrightarrow\ \Pr[\text{output}=x]=p(x)
   reference:
     source: Y. Leviathan, M. Kalman, Y. Matias, Fast Inference from Transformers via Speculative Decoding, ICML 2023
@@ -914,7 +1014,14 @@
   - min(1, p/q)
   - rejection sampling
   - exact output distribution
-  notes: 'A cheap draft model proposes a token from q and the target model, which has distribution p, accepts it with probability min(1, p/q). On rejection a token is drawn from the normalised positive part of p - q. The output is then distributed exactly as p: the accepted mass is q(x) min(1, p(x)/q(x)) = min(p(x), q(x)), the rejection probability is 1 - sum_y min(p, q) = sum_y (p - q)_+, so the resampled mass is (p(x) - q(x))_+, and min(p, q) + (p - q)_+ = p. The expected acceptance probability is the sum over x of min(p(x), q(x)).'
+  notes: |-
+    A cheap draft model proposes a token from q. The target model, with distribution p, accepts it with probability min(1, p/q). On rejection, a token is drawn from the normalised positive part of p - q.
+    The output is then distributed exactly as p:
+    - accepted mass: q(x) min(1, p(x)/q(x)) = min(p(x), q(x))
+    - rejection probability: 1 - sum_y min(p, q) = sum_y (p - q)_+
+    - resampled mass: (p(x) - q(x))_+
+    - total: min(p, q) + (p - q)_+ = p
+    The expected acceptance probability is the sum over x of min(p(x), q(x)).
 - id: tf.linear_representation_difference_of_means
   title: Difference-of-means direction
   kind: method
@@ -937,14 +1044,16 @@
   - steering vector
   - probing direction
   - activation direction
-  notes: Given the activations x of a layer for two sets of inputs A and B that differ in a property of interest, the direction v is the difference of their mean activations. It is a computed vector, determined by the two sets and by their order; reading it as the model's representation of the property is a hypothesis that has to be tested, for instance by interventions.
+  notes: |-
+    A and B are two sets of inputs that differ in a property of interest, and x is a layer's activation. The direction v is the difference of the mean activations.
+    It is a computed vector, determined by the two sets and their order. Reading it as the model's representation of the property is a hypothesis to be tested, for instance by interventions.
 - id: tf.component_ablation
   title: Zero and mean ablation of a component
   kind: method
   chapter: math.transformers
   section: interpretability
   verification: stated
-  validity: Linear readout; replacement chosen by the user.
+  validity: Linear readout. The replacement is chosen by the user.
   statement_latex: x=\sum_i c_i,\qquad x^{(j)}=x-c_j+\tilde c_j\ \ (\tilde c_j=0\text{ zero ablation},\ \tilde c_j=\bar c_j\text{ mean ablation}),\qquad \Delta y=w^{\top}(\tilde c_j-c_j)
   reference:
     source: "K. Wang et al., Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small, ICLR 2023"
@@ -960,7 +1069,9 @@
   - residual stream
   - readout change
   - ablate component
-  notes: The residual stream is a sum of the contributions c_i of earlier components. Ablating component j replaces its contribution by zero or by its average over a reference set. For a linear readout y = w.x the change in the output is exactly w.(replacement minus original); for a nonlinear downstream computation it has to be measured. The choice of the reference set changes mean ablation.
+  notes: |-
+    The residual stream is a sum of the contributions c_i of earlier components. Ablating component j replaces its contribution by zero or by its average over a reference set. The choice of reference set changes mean ablation.
+    For a linear readout y = w.x, the change in output is exactly w.(replacement - original). For a nonlinear downstream computation it has to be measured.
 - id: tf.directional_ablation
   title: Directional ablation
   kind: identity
@@ -984,7 +1095,9 @@
   - idempotent projector
   - remove direction
   - abliteration
-  notes: The component of the activation along the direction v is removed by applying the orthogonal projector I - P. The result has zero component along v, and projecting again changes nothing because P is idempotent. This is a linear-algebra operation on the numbers; what it does to the behaviour of a model has to be measured.
+  notes: |-
+    The component of the activation along v is removed by the orthogonal projector I - P. The result has zero component along v, and projecting again changes nothing because P is idempotent.
+    This is a linear-algebra operation on numbers. Its effect on a model's behaviour has to be measured.
 - id: tf.weight_orthogonalisation
   title: Weight orthogonalisation against a direction
   kind: identity
@@ -1007,7 +1120,9 @@
   - project out direction from weights
   - orthogonalise output matrix
   - equivalence with activation ablation
-  notes: If a matrix W writes into the residual stream, replacing W by its projection orthogonal to v makes every output it writes have no component along v, and the outputs equal those obtained by ablating the direction from the original outputs. The two operations are the same linear map, so no inputs need to be run through the model to apply it to the weights.
+  notes: |-
+    If a matrix W writes into the residual stream, replacing W by its projection orthogonal to v makes every output it writes have no component along v.
+    The outputs equal those obtained by ablating the direction from the original outputs. The two operations are the same linear map, so the change can be applied to the weights directly, without running inputs through the model.
 - id: tf.activation_patching
   title: Activation patching and causal tracing
   kind: method
@@ -1030,4 +1145,7 @@
   - clean and corrupted run
   - indirect effect
   - restore activation
-  notes: An activation is copied from one run (for example a clean input) into another run (a corrupted input) at one chosen component and position, and a chosen metric m of the output is compared with the unpatched run. The size of the change is the effect of that component for that pair of inputs and that metric; it depends on how the corrupted input is made. Causal tracing is the version that corrupts subject tokens with noise and restores one hidden state at a time.
+  notes: |-
+    An activation is copied from one run (for example a clean input) into another run (a corrupted input) at one chosen component and position. A chosen metric m of the output is then compared with the unpatched run.
+    The change is the effect of that component for that pair of inputs and that metric. It depends on how the corrupted input is made.
+    Causal tracing is the version that corrupts subject tokens with noise and restores one hidden state at a time.

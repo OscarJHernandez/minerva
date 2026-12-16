@@ -220,6 +220,10 @@
     rhs: cosh(2*a)/2 - 1/2
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.35
+    url: https://dlmf.nist.gov/4.35
   keywords:
   - sinh
   - power reduction
@@ -239,6 +243,10 @@
     rhs: cosh(2*a)/2 + 1/2
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.35
+    url: https://dlmf.nist.gov/4.35
   keywords:
   - cosh
   - power reduction

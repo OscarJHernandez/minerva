@@ -1,0 +1,36 @@
+# WKB (semiclassical) results of one-dimensional quantum mechanics. They are asymptotic statements in hbar, so each is
+# `stated` (a literature record, never applied). The `wkb` tool computes with them and checks every result by quadrature,
+# a finite-difference spectrum or a transfer-matrix transmission (docs/quantum.md).
+- id: qm.wkb.bohr_sommerfeld
+  title: Bohr-Sommerfeld quantization condition with the Maslov index
+  kind: theorem
+  chapter: physics.quantum
+  section: semiclassical
+  verification: stated
+  statement_latex: '\oint p\,\mathrm{d}x = 2\int_{x_1}^{x_2}\sqrt{2m\,(E_n - V(x))}\,\mathrm{d}x = 2\pi\hbar\left(n + \tfrac{1}{2}\right),\qquad \int_{x_1}^{x_2} p\,\mathrm{d}x = \pi\hbar\,(n + \mu),\quad \mu \in \{\tfrac{1}{2}, \tfrac{3}{4}, 1\}'
+  validity: "One classically allowed interval between simple turning points x₁ and x₂. Asymptotic in ħ, best for large n."
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.3 (connection formulas; the quantization condition)"}
+  keywords: [WKB, semiclassical, Bohr-Sommerfeld, quantization condition, Maslov index, turning point, action integral, energy levels, hard wall]
+  notes: "μ = 1/2 for two soft turning points, 3/4 with one hard wall and 1 with two hard walls, where the infinite well is then exact."
+- id: qm.wkb.tunneling
+  title: WKB tunneling probability and the Gamow factor
+  kind: theorem
+  chapter: physics.quantum
+  section: semiclassical
+  verification: stated
+  statement_latex: 'T \approx \mathrm{e}^{-2\gamma},\qquad \gamma = \frac{1}{\hbar}\int_{x_1}^{x_2}\sqrt{2m\,(V(x) - E)}\,\mathrm{d}x'
+  validity: "A single barrier between simple turning points x₁ < x₂, with E below the barrier and γ large."
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.2"}
+  keywords: [WKB, tunneling probability, transmission, barrier penetration, Gamow factor, turning point, semiclassical, exponent]
+  notes: "T is the transmission probability. This is the leading exponential order only; the prefactor is not included. For the Coulomb barrier V = k/x the exponent is the Gamow factor."
+- id: qm.wkb.connection_formulas
+  title: WKB connection formulas at a simple turning point
+  kind: theorem
+  chapter: physics.quantum
+  section: semiclassical
+  verification: stated
+  statement_latex: '\frac{2}{\sqrt{p}}\cos\!\left(\frac{1}{\hbar}\int_x^{x_2} p\,\mathrm{d}x'' - \frac{\pi}{4}\right)\ \longleftrightarrow\ \frac{1}{\sqrt{|p|}}\exp\!\left(-\frac{1}{\hbar}\int_{x_2}^{x}|p|\,\mathrm{d}x''\right)'
+  validity: "Right turning point x₂ of the allowed region (E > V for x < x₂), with the potential linear near the turning point."
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§9.3"}
+  keywords: [WKB, connection formulas, turning point, semiclassical, Airy function, wavefunction, forbidden region]
+  notes: "The decaying exponential connects to the cosine. The growing exponential is not determined by the cosine."

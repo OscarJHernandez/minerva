@@ -38,7 +38,8 @@
 #   expectation  input, random [names], independent [[names]] (only what the user states), action (expand |
 #                to_moments | check), candidate {result: text}
 #   statistics   family, parametrization, parameters {name: text}, observation, sample_size, iid, estimate [names],
-#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior), prior {family,
+#                action (moments | mgf | log_likelihood | score | mle | fisher_information | posterior | cramer_rao |
+#                exponential_family | delta_method), function (the user's g, for cramer_rao and delta_method), prior {family,
 #                parameters}, data [numbers], candidate {key: text}, assumptions
 #   mvn          mean [2], covariance [[2 x 2]], variables [2 names], action (density | moments | marginal |
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
@@ -1119,6 +1120,420 @@ capabilities:
         note: >-
           The two marked events are simultaneous in the lab. Measuring the distance in the ship frame
           requires a new pair of simultaneous readings on the worldlines.
+
+  - id: hamiltonian-mechanics
+    title: Hamilton's equations, Poisson brackets, canonical maps and action-angle variables
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Work on phase space with coordinates and momenta you name. Form Hamilton's equations; transform a
+      Lagrangian to a Hamiltonian and back; compute a Poisson bracket and test whether a quantity is conserved;
+      decide whether a map or a generating function F1 to F4 is a canonical transformation and give the new
+      Hamiltonian; compute the action variable J = (1/2 pi) closed integral p dq and the frequency omega = dE/dJ
+      of one degree of freedom. Every result is accepted only if an independent route agrees: finite differences of
+      H, a numerical solve of p = dL/dqdot, a finite-difference bracket or symplectic Jacobian, scipy flows in both
+      coordinate sets, or quadrature of the period and the action.
+    limits:
+      - The Hamiltonian or Lagrangian, the map or generating function, the energy, every parameter value and the names of the coordinates and momenta are the user's. None has a default.
+      - At most four coordinate-momentum pairs. A singular Legendre transform, a non-unique solve for the velocities and a generating function that cannot be inverted uniquely are refused with a reason.
+      - Action-angle needs one degree of freedom, a time-independent H even in p and numbers for every parameter and the energy. A libration is decided from the sign of E - V; a rotation only if the user says the coordinate is an angle with period 2 pi.
+      - A closed form for J(E) is shown only when the energy is declared positive and SymPy finds it and it agrees with quadrature; otherwise the value is numerical and labelled so.
+    examples:
+      - id: hamiltonian-canonical-swap
+        title: Is the swap Q = p, P = -x canonical?
+        op: hamiltonian_mechanics
+        request:
+          action: canonical_check
+          coordinates: [x]
+          momenta: [p]
+          new_coordinates_map: ["p"]
+          new_momenta_map: ["-x"]
+      - id: hamiltonian-non-canonical-scaling
+        title: Q = x, P = 2 p is not canonical
+        op: hamiltonian_mechanics
+        request:
+          action: canonical_check
+          coordinates: [x]
+          momenta: [p]
+          new_coordinates_map: ["x"]
+          new_momenta_map: ["2 p"]
+      - id: hamiltonian-oscillator-action
+        title: Action variable and frequency of an oscillator at given numbers
+        op: hamiltonian_mechanics
+        request:
+          action: action_angle
+          coordinates: [x]
+          momenta: [p]
+          hamiltonian: "p^2/(2 m) + k x^2/2"
+          energy: E
+          values: { m: "1", k: "4", E: "3" }
+          assumptions: { E: [positive], m: [positive], k: [positive] }
+
+  - id: quantum-operators
+    title: Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Work with the operator algebra of quantum mechanics in a closed notation. Normal-order a commutator or
+      anticommutator under canonical, bosonic, angular-momentum or Pauli relations; apply a polynomial in the
+      ladder operators to a number state and read a matrix element; build the matrices of J for spin j up to 4;
+      rotate a spin-1/2 state; couple two spins. Every result is accepted only if a second route agrees: the action on
+      a generic test function, truncated Fock matrices, exact spin-j matrices, Hermite-function quadrature, or
+      an exact lowering construction of the Clebsch-Gordan table.
+    limits:
+      - The commutation relations, the spin, the axis, the angle, the mass and the frequency are the user's. None has a default.
+      - Operators outside x, p, a, a-dagger, J, S, L and sigma, non-polynomial functions of operators and spins above 4 are refused.
+      - Polynomials have total degree at most 8 in a commutator. A commutator under the angular-momentum relation is checked on spins 1/2 to 2, which is faithful for degree below 2j + 1.
+      - Perturbation theory is the separate quantum-perturbation entry. WKB is the tool `wkb`.
+    examples:
+      - id: quantum-commutator-xp
+        title: Commutator of an oscillator Hamiltonian with x p
+        op: quantum_operators
+        request:
+          action: commutator
+          relation: canonical
+          first: "p^2/(2 m) + m omega^2 x^2/2"
+          second: "x p"
+          scalars: [m, omega]
+      - id: quantum-ladder-matrix-element
+        title: Matrix element of x squared between oscillator states
+        op: quantum_operators
+        request:
+          action: ladder
+          quantity: matrix_element
+          expression: "x^2"
+          n: "2"
+          m: "4"
+          mass: m
+          omega: omega
+          scalars: [m, omega]
+      - id: quantum-spin-three-halves
+        title: Matrices of J for spin 3/2
+        op: quantum_operators
+        request:
+          action: angular_momentum
+          j: "3/2"
+          operator: "J+"
+          bra_m: "1/2"
+          ket_m: "-1/2"
+      - id: quantum-spin-rotation
+        title: Rotate a spin-1/2 about a diagonal axis
+        op: quantum_operators
+        request:
+          action: spin
+          quantity: rotation
+          axis: ["sqrt(2)/2", "0", "sqrt(2)/2"]
+          angle: "pi/2"
+          spinor: ["1", "0"]
+      - id: quantum-clebsch-gordan
+        title: Couple spin 1 and spin 1/2
+        op: quantum_operators
+        request:
+          action: clebsch_gordan
+          j1: "1"
+          j2: "1/2"
+          total_j: "1/2"
+
+  - id: unit-conversion
+    title: Convert units with exact factors, in ordinary or natural units
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Convert a value between units of a closed table (SI prefixes, eV and its multiples, erg, dyne, gauss, statcoulomb,
+      angstrom, fermi, barn, atm, bar, torr, calorie, light-year, parsec, astronomical unit, degree, time units). Natural
+      units (hbar = c = 1, optionally k_B = 1; Gaussian or Heaviside-Lorentz electromagnetism) are the user's convention and
+      are applied only when named. Two routes must agree: the stored factors and a rebuild from each unit's definition.
+    limits:
+      - Natural units, the electromagnetic convention and whether a Celsius or Fahrenheit value is a temperature or a difference are the user's. None has a default.
+      - An unknown unit is refused with the closest names; imperial units and logarithmic units are not in the table.
+      - A conversion through the vacuum permittivity uses the measured CODATA value and says so.
+    examples:
+      - id: unit-gev-to-erg
+        title: One GeV in erg
+        op: convert_units
+        request: { value: "1", from_unit: GeV, to_unit: erg }
+      - id: unit-natural-gev-inverse
+        title: One inverse GeV as a length (hbar = c = 1)
+        op: convert_units
+        request: { value: "1", from_unit: "GeV^-1", to_unit: m, natural_constants: [hbar, c] }
+      - id: unit-celsius-absolute
+        title: A temperature on the Celsius scale
+        op: convert_units
+        request: { value: "20", from_unit: degC, to_unit: K, temperature_kind: absolute }
+
+  - id: formula-limits
+    title: Check a formula against its units and limiting cases
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Give a formula, the units of its symbols and limiting cases (as p tends to 0 the energy should become the
+      rest energy plus the Newtonian kinetic term). The tool runs the dimensional check and verifies each limit, names the
+      failing case, and says only that the formula is consistent with the stated units and limits, never that it is correct.
+    limits:
+      - The limiting cases are the user's (or the physics the user names); the tool never invents one.
+      - A limit the verified limit machinery cannot decide is reported as not decided, never as a pass.
+      - "Scalar formulas only: matrices, vectors, derivatives and integrals are not read."
+    examples:
+      - id: formula-relativistic-energy
+        title: Relativistic energy at small momentum
+        op: check_formula
+        request:
+          formula: 'E = \sqrt{p^2 c^2 + m^2 c^4}'
+          quantities:
+            - { name: E, unit: J }
+            - { name: p, unit: "kg m/s" }
+            - { name: m, unit: kg }
+            - { name: c, unit: "m/s" }
+          limit_cases:
+            - { symbol: p, point: "0", direction: "+", expected: 'm c^2 + \frac{p^2}{2 m}' }
+          assumptions: { p: [positive], m: [positive], c: [positive] }
+      - id: formula-thin-film-factor-two
+        title: A thin-film thickness that is dimensionally fine but a factor 2 off
+        op: check_formula
+        request:
+          formula: 'd = \frac{(m + \frac{1}{2}) \lambda}{n}'
+          quantities:
+            - { name: d, unit: m }
+            - { name: m, unit: "1" }
+            - { name: lambda, unit: m }
+            - { name: n, unit: "1" }
+          limit_cases:
+            - { symbol: m, point: "0", expected: '\frac{\lambda}{4 n}' }
+          assumptions: { m: [nonnegative], lambda: [positive], n: [positive] }
+
+  - id: four-vectors
+    title: Special relativity in three dimensions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Boost a four-vector with an arbitrary 3-velocity, compose two non-collinear boosts and read the Thomas-Wigner
+      rotation, take Minkowski products and invariant masses, check the Mandelstam variables of a 2 to 2 process,
+      and compute two-body decay momenta and fixed-target thresholds, each against a second route.
+    limits:
+      - The metric signature is the user's choice and has no default. Units are c = 1.
+      - Velocities and four-momenta are exact numbers; only masses may be declared positive symbols (decay and threshold).
+      - No spin, cross sections or matrix elements, no decays to more than two bodies, and no accelerated frames.
+    examples:
+      - id: four-vectors-compose-perpendicular
+        title: Two perpendicular boosts leave a Wigner rotation
+        op: four_vectors
+        request:
+          action: compose
+          signature: "+---"
+          velocity: ["3/5", "0", "0"]
+          second_velocity: ["0", "4/5", "0"]
+      - id: four-vectors-antiproton-threshold
+        title: Threshold energy of p p to p p p pbar
+        op: four_vectors
+        request:
+          {
+            action: threshold,
+            beam_mass: "1",
+            target_mass: "1",
+            final_masses: ["1", "1", "1", "1"],
+          }
+      - id: four-vectors-decay
+        title: Two-body decay momenta
+        op: four_vectors
+        request: { action: decay, parent_mass: "3", daughter_masses: ["1", "1/2"] }
+
+  - id: quantum-perturbation
+    title: Perturbation theory for energies, degenerate levels and transitions
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      First and second order Rayleigh-Schrodinger energies and the first order state of a nondegenerate level,
+      the first order splitting of a degenerate level with its good basis, and the first order transition amplitude
+      and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to
+      12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each
+      result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at
+      small lambda with the residual falling at the next order, exact split slopes, or numerical integration of
+      the Schrodinger equation with the error falling as the coupling squared.
+    limits:
+      - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
+      - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
+      - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
+      - The square well takes a polynomial potential. Its second order energy is a numerical sum, not a closed form.
+      - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
+      - Results are formal series in the coupling. They say nothing about convergence.
+    examples:
+      - id: quantum-anharmonic-ground-state
+        title: Quartic anharmonic oscillator, ground state to second order
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: oscillator
+          scalars: [m, omega, g]
+          level: 0
+          mass: m
+          omega: omega
+          potential: "g x^4"
+      - id: quantum-degenerate-splitting
+        title: Splitting of a doubly degenerate level
+        op: quantum_perturbation
+        request:
+          action: degenerate
+          basis: matrix
+          scalars: [g]
+          level: 1
+          h0: [["1", "0", "0"], ["0", "1", "0"], ["0", "0", "3"]]
+          v: [["0", "g", "1"], ["g", "0", "0"], ["1", "0", "0"]]
+      - id: quantum-two-level-transition
+        title: Transition probability of a two-level system under a constant coupling
+        op: quantum_perturbation
+        request:
+          action: time_dependent
+          basis: matrix
+          scalars: [g, w, T]
+          values: { hbar: "1", g: "1/20", w: "2", T: "3" }
+          initial: 1
+          final: 2
+          duration: T
+          h0: [["0", "0"], ["0", "w"]]
+          v: [["0", "g"], ["g", "0"]]
+
+  - id: wkb
+    title: WKB quantization, tunneling and wavefunctions of a one-dimensional potential
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Semiclassical analysis of a single potential V(x). Bohr-Sommerfeld levels from the action integral with
+      the Maslov index set by the number of hard walls (1/2, 3/4, 1), in closed form when the action inverts and
+      numerically otherwise; the WKB tunneling exponent and Gamow factor of one barrier; the WKB wavefunction in
+      an allowed or forbidden region with the connection formulas stated as conditions. Each level or exponent is
+      accepted only if quadrature of the action agrees, and is then compared with an independent finite-difference
+      spectrum or an exact transfer-matrix transmission. The wavefunction residual is shown to be proportional to
+      hbar squared by a symbolic zero test.
+    limits:
+      - The potential, the mass, hbar, the energy, the levels and the number of hard walls are the user's. None has a default.
+      - Level errors against the finite-difference spectrum are a measurement that shrinks with n, never a bound.
+      - The tunneling result is the leading exponential order; the prefactor is not part of the claim. Barriers whose exponent is below 3 are refused.
+      - Several wells or barriers, degenerate turning points, energies above the barrier and unbounded wells are refused.
+    examples:
+      - id: wkb-oscillator-levels
+        title: Bohr-Sommerfeld levels of the harmonic oscillator in closed form
+        op: wkb
+        request:
+          action: quantization
+          potential: "m*omega^2*x^2/2"
+          symbols: [m, omega]
+          mass: m
+          hbar: hbar
+          hard_walls: 0
+          levels: [0, 1, 2]
+      - id: wkb-linear-potential-numerics
+        title: Levels of the potential |x| against a finite-difference spectrum
+        op: wkb
+        request:
+          action: quantization
+          potential: "Abs(x)"
+          mass: "1"
+          hbar: "1"
+          hard_walls: 0
+          levels: [0, 1, 2, 3]
+      - id: wkb-square-barrier-tunneling
+        title: Tunneling exponent of a square barrier against the exact transmission
+        op: wkb
+        request:
+          action: tunneling
+          potential: V0
+          symbols: [V0, m, En]
+          mass: m
+          hbar: hbar
+          energy: En
+          domain: ["0", "4"]
+          values: { V0: "2", m: "1", En: "1", hbar: "1" }
+
+  - id: dirac-algebra
+    title: Dirac algebra, tree-level QED and one-loop integrals
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Traces and contractions of gamma matrices (slashed momenta, free Lorentz indices, gamma5 in four dimensions),
+      spin sums, the Fierz rearrangement of the S, V, T, A, P basis, the spin-averaged squared amplitude of
+      e+e- to mu+mu- and of Compton scattering in s, t, u with crossing and the Ward identity, Feynman parameters,
+      the master loop integral, the tadpole, the bubble and Passarino-Veltman reduction, the scalar triangle C0 and
+      box D0, the triangle tensor reduction, and the one-loop QED vertex with F_2(0) = alpha/(2 pi) computed from its
+      Feynman-parameter integral. An exact route only
+      proposes each result; it is shown only if explicit 4x4 matrices (Dirac and Weyl representations), explicit
+      spinors and amplitudes at random on-shell points, or numerical integration agree.
+    limits:
+      - The metric signature, the sign of the Clifford relation, epsilon^{0123}, the dimension, the spin statistics of a Fierz identity and the spin average are the user's. None has a default.
+      - gamma5 is four-dimensional only; in d dimensions the tool refuses and names the scheme problem instead of choosing one.
+      - Spinors, Fierz identities and amplitudes are implemented for +--- with the plus Clifford sign and -+++ with the minus sign.
+      - Numerical agreement at random points is evidence, not a proof; d-dimensional results are tested at d = 2, 4, 6, 8 (matrices) or non-integer d (loops).
+      - The Wick rotation is a premise (the i epsilon prescription), and scaleless integrals are set to zero.
+      - C0, D0 and F_2 are given only below every threshold (Delta > 0 on the simplex); a massless propagator needs a regulator mass the user chooses, and F_1 of the vertex is not computed.
+    examples:
+      - id: dirac-trace-four-slashes
+        title: The trace of four slashed momenta
+        op: dirac_algebra
+        request:
+          action: trace
+          signature: "+---"
+          clifford: "+"
+          dimension: "4"
+          momenta: [p, q, k, l]
+          expression: "\\slashed{p} \\slashed{q} \\slashed{k} \\slashed{l}"
+      - id: dirac-contraction-d-dimensions
+        title: gamma^mu gamma^nu gamma_mu in d dimensions
+        op: dirac_algebra
+        request:
+          action: contract
+          signature: "+---"
+          clifford: "+"
+          dimension: d
+          expression: "\\gamma^\\mu \\gamma^\\nu \\gamma_\\mu"
+      - id: dirac-ee-to-mumu
+        title: Spin-averaged |M|^2 of massless e+e- to mu+mu-
+        op: dirac_algebra
+        request:
+          action: amplitude_squared
+          signature: "+---"
+          clifford: "+"
+          process: ee_to_mumu
+          electron_mass: "0"
+          muon_mass: "0"
+          spin_average: initial_states
+      - id: dirac-passarino-veltman
+        title: Passarino-Veltman coefficients B_1, B_00, B_11 in d dimensions
+        op: dirac_algebra
+        request:
+          action: passarino_veltman
+          signature: "+---"
+          clifford: "+"
+          scalars: [m, M, p2]
+          masses: [m, M]
+          momentum_squared: p2
+      - id: dirac-scalar-triangle
+        title: The scalar triangle C0 at a Euclidean point
+        op: dirac_algebra
+        request:
+          action: three_point
+          signature: "+---"
+          clifford: "+"
+          loop_dimension: 4-2eps
+          masses: ["1", "2", "3"]
+          invariants: ["-1", "-2", "1/2"]
+      - id: dirac-qed-vertex
+        title: The one-loop QED vertex and the anomalous magnetic moment
+        op: dirac_algebra
+        request:
+          action: qed_vertex
+          signature: "+---"
+          clifford: "+"
+          loop_dimension: 4-2eps
+          scalars: [m]
+          masses: [m]
+          invariants: ["0"]
 
   - id: two-body-decay
     title: Two-body decay in flight
@@ -2962,14 +3377,16 @@ capabilities:
         point: "0"
 
   - id: integral-transforms
-    title: Abel equations, fractional calculus, Laplace transforms and convolution
+    title: Abel equations, fractional calculus, Laplace and Fourier transforms and convolution
     status: available
     group: math
     where: [chat, api]
     summary: >-
       The generalized Abel integral and its inversion, Riemann-Liouville fractional integrals and derivatives,
-      Caputo derivatives, the Laplace transform and its inverse, and convolution. The order, the lower terminal
-      and (for a non-integer derivative) the kind, Riemann-Liouville or Caputo, are the user's and have no default.
+      Caputo derivatives, the Laplace transform and its inverse, the Fourier transform (full line, inverse, sine and
+      cosine) of an absolutely integrable function, and convolution. The order, the lower terminal, (for a
+      non-integer derivative) the kind, Riemann-Liouville or Caputo, and (for a Fourier transform) the convention
+      (`unitary_angular`, `non_unitary_angular`, `ordinary_frequency`) are the user's and have no default.
       SymPy only proposes a closed form; it is shown only if mpmath quadrature of the defining integral agrees
       at sampled points. Given a candidate, the operation only checks the user's own result against the
       defining relation (agrees, disagrees, undecided) and never reveals the correct formula.
@@ -2978,7 +3395,19 @@ capabilities:
       - Integral kernels need an integrable endpoint singularity; a non-integrable one is never accepted.
       - Laplace transforms are checked at real s only, and a point where the integral does not settle is dropped, not counted as agreement.
       - Derivatives of order above 4, symbolic orders and a lower terminal that is not a number or a declared real symbol are refused.
+      - A Fourier transform is checked against its defining integral at sampled real points and against Plancherel's identity; a delta, a step, a constant or a function that does not decay (sin x) has a distribution as its transform and is refused, not transformed.
     examples:
+      - id: integral-transform-fourier-gaussian
+        title: The Fourier transform of a Gaussian in the unitary angular convention
+        op: integral_transform
+        action: fourier
+        input: "\\exp(-x^2)"
+        convention: unitary_angular
+      - id: integral-transform-fourier-convention-missing
+        title: A Fourier transform needs its convention stated
+        op: integral_transform
+        action: fourier
+        input: "\\exp(-x^2)"
       - id: integral-transform-abel-check
         title: Checking a candidate Abel inversion without being given the answer
         op: integral_transform
@@ -3002,6 +3431,120 @@ capabilities:
         input: "t"
         order: "1/2"
         lower: "0"
+
+  - id: green-function
+    title: Green's functions of a linear second-order operator
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      The Green's function G(x, s) of L y = a2 y'' + a1 y' + a0 y with two separated homogeneous boundary conditions
+      (Dirichlet, Neumann or Robin) on an interval, or the causal one from a starting point, with the convention
+      L G = delta(x - s). It is built from two exact homogeneous solutions and the Wronskian and shown only if
+      independent numerical checks pass: the quadrature of G f solves L u = f and the boundary conditions, the
+      derivative jumps by 1/a2(s) at x = s, and G is symmetric for a self-adjoint operator. The coefficients, the
+      ends and every boundary condition are the user's and have no default.
+    limits:
+      - The checks are numerical evidence ("checked numerically"), never a proof.
+      - A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.
+      - Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.
+      - No pair of homogeneous solutions found says only that this method found none.
+    examples:
+      - id: green-function-dirichlet-laplacian
+        title: Green's function of -y'' on [0, L] with Dirichlet ends
+        op: green_function
+        request:
+          kind: boundary_value
+          a2: "-1"
+          a1: "0"
+          a0: "0"
+          lower: "0"
+          upper: "L"
+          left: { kind: dirichlet }
+          right: { kind: dirichlet }
+          assumptions: { L: [positive] }
+      - id: green-function-causal-oscillator
+        title: The causal Green's function of y'' + w^2 y
+        op: green_function
+        request:
+          kind: initial_value
+          a2: "1"
+          a1: "0"
+          a0: "\\omega^2"
+          lower: "0"
+          assumptions: { omega: [positive] }
+
+  - id: pde
+    title: Linear PDEs, Green's functions and characteristics
+    status: available
+    group: math
+    where: [chat, api]
+    summary: >-
+      Green's functions of the heat, wave and Laplace equations in one to three dimensions (free space, a
+      half-space by images with Dirichlet or Neumann conditions, a disc or ball by the Kelvin image, an interval
+      or rectangle as a truncated eigenfunction series), the solution of the heat and wave equations on an
+      interval and of the Laplace equation on a rectangle by separation of variables, and a linear first-order
+      equation by the method of characteristics. Each result is shown only if checks that do not use the route
+      that built it pass: the equation off the source by finite differences, the flux or the mass, the boundary
+      conditions, causality, reciprocity, quadrature projections of the data, an ODE solved along each
+      characteristic. The equation, dimension, domain, boundary condition, sign convention and every number are
+      the user's and have no default.
+    limits:
+      - Every result is "checked numerically", never proved; truncation and initial-data errors of a series are measurements on sampled points, not bounds.
+      - "Constant coefficients only for heat, wave and Laplace; a coefficient of a first-order equation that contains u (a nonlinear equation), a system and any other domain are refused with a reason."
+      - The interior Neumann problem of the Laplacian, which has no ordinary Green's function, is refused.
+    examples:
+      - id: pde-laplace-free-3d
+        title: Fundamental solution of the Laplacian in three dimensions, with the convention stated
+        op: pde
+        request:
+          action: green
+          equation: laplace
+          dimension: 3
+          domain: free
+          sign: delta
+      - id: pde-heat-half-line-neumann
+        title: Heat kernel on a half-line with a Neumann end, by an image
+        op: pde
+        request:
+          action: green
+          equation: heat
+          dimension: 1
+          domain: half
+          boundary: neumann
+          sign: delta
+          diffusivity: "2"
+      - id: pde-wave-retarded-2d
+        title: Retarded Green's function of the wave equation in two dimensions
+        op: pde
+        request:
+          action: green
+          equation: wave
+          dimension: 2
+          domain: free
+          sign: delta
+          wave_operator: d_tt_minus_c2_laplacian
+          wave_speed: "2"
+      - id: pde-heat-separation
+        title: Heat equation on [0, pi] with Dirichlet ends by separation of variables
+        op: pde
+        request:
+          action: separate
+          equation: heat
+          left: dirichlet
+          right: dirichlet
+          length: "\\pi"
+          diffusivity: "1"
+          initial: "x(\\pi - x)"
+          terms: 10
+      - id: pde-characteristics
+        title: A linear first-order equation by the method of characteristics
+        op: pde
+        request:
+          action: characteristics
+          speed: "x"
+          initial: "x^2"
+          rate: "-1"
 
   - id: curve-motion
     title: Motion from rest along a proposed curve
@@ -4215,6 +4758,27 @@ capabilities:
           trials: 10
           null_value: 0.5
           assumptions_confirmed: true
+      - id: sample-size-two-sample-t
+        title: Smallest group size for a stated power
+        op: hypothesis_test
+        request:
+          action: sample_size
+          family: t
+          design: two_sample
+          tails: two_sided
+          effect_size: "0.5"
+          alpha: "0.05"
+          target_power: "0.8"
+          assumptions_confirmed: true
+      - id: holm-adjusted-p-values
+        title: Holm adjustment of three supplied p-values
+        op: hypothesis_test
+        request:
+          action: multiple_testing
+          method: holm
+          p_values: ["0.011", "0.02", "0.9"]
+          alpha: "0.05"
+          assumptions_confirmed: true
       - id: ljung-box-weighted-correlations
         title: Combine two lagged correlations in an ordered series
         op: hypothesis_test
@@ -4322,6 +4886,93 @@ capabilities:
           beta: [2, 1]
           predict_document: 0
 
+  - id: random-variable-transforms
+    title: Density of a transformed random variable
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: >-
+      Density of Y = g(X) for a continuous variable (or two outputs of two variables), of a sum or
+      difference of independent variables, and of an order statistic of an iid sample. Densities,
+      supports, the transform, n and k are the user's. Each result is numerically checked against
+      quadrature of the input density (normalisation and distribution function), never proved.
+    limits:
+      - Densities are numeric constants only; a free parameter is refused.
+      - Independence and iid are premises the user must state; discrete or mixed laws and more than two variables are refused.
+      - Transforms use ordinary functions and Abs; piecewise forms and inverses with branch artefacts are refused.
+    examples:
+      - id: square-of-uniform
+        title: Density of the square of a uniform variable
+        op: random_variable_transform
+        request:
+          action: change_of_variables
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          transform: ["x**2"]
+          outputs: [y]
+      - id: sum-of-uniforms
+        title: Sum of two independent uniforms (triangular density)
+        op: random_variable_transform
+        request:
+          action: sum_independent
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          second_variable: w
+          second_support: ["0", "1"]
+          second_density: "1"
+          independent: true
+          outputs: [s]
+      - id: uniform-order-statistic
+        title: Second smallest of five iid uniforms
+        op: random_variable_transform
+        request:
+          action: order_statistic
+          density: "1"
+          variable: x
+          support: ["0", "1"]
+          iid: true
+          n: 5
+          k: 2
+  - id: finite-markov-chains
+    title: Classes, stationary laws, absorption, hitting times and n-step laws of a finite Markov chain
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Give the states and a transition matrix (or a generator for continuous time). Minerva classifies the states, solves for every stationary distribution, absorption probabilities and expected absorption steps, expected hitting times of a target set, and n-step laws. Each answer is shown only after exact substitution and an independent second route agree.
+    limits:
+      - At most 12 states. Entries are integers, decimals, fractions or formulas in parameters you declare with open intervals; rows must sum to 1 (discrete) or 0 (continuous) and entries must be nonnegative.
+      - P^n is exact for n up to 10^6 while the exact entries stay under 20,000 digits; exp(Qt) is numerical. Hitting times that are not almost surely finite are reported as infinite.
+      - A symbolic result is verified at six rational parameter values and assumes every nonzero entry stays nonzero on the box; it is not proved for every parameter value.
+    examples:
+      - id: markov-gamblers-ruin-absorption
+        title: Absorption probabilities and expected duration of a four-state gambler's ruin
+        op: markov_chain
+        request:
+          action: absorption
+          time: discrete
+          states: [s0, s1, s2, s3]
+          matrix:
+            - [1, 0, 0, 0]
+            - ["1/2", 0, "1/2", 0]
+            - [0, "1/2", 0, "1/2"]
+            - [0, 0, 0, 1]
+
+      - id: markov-symbolic-stationary
+        title: Stationary distribution of a two-state chain with symbolic switching probabilities
+        op: markov_chain
+        request:
+          action: stationary
+          time: discrete
+          states: [a, b]
+          matrix:
+            - ["1-p", "p"]
+            - ["q", "1-q"]
+          parameters:
+            p: { low: "0", high: "1" }
+            q: { low: "0", high: "1" }
+
   - id: statistical-derivations
     title: Maximum likelihood, Fisher information and Bayesian updates
     status: available
@@ -4343,6 +4994,38 @@ capabilities:
       - With a known Normal mean, an inverse-gamma prior on the variance gives the density of the variance or standard deviation. For two unknowns, give finite data and a normal–inverse-gamma prior to obtain both the mean and scale marginals.
       - Numerical agreement (quadrature, a direct log-likelihood) is evidence, not a proof; the symbolic parts are stated separately.
     examples:
+      - id: exponential-mle-new-family
+        title: The exponential rate, derived and checked like the older families
+        op: statistics
+        family: exponential
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        action: mle
+        assumptions: { n: [integer, positive] }
+      - id: poisson-cramer-rao
+        title: The Cramer-Rao bound for estimating lam squared from Poisson counts
+        op: statistics
+        family: poisson
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        function: "lam**2"
+        action: cramer_rao
+        assumptions: { n: [integer, positive] }
+      - id: poisson-delta-method
+        title: Asymptotic variance of exp(-lam-hat), not an exact variance
+        op: statistics
+        family: poisson
+        observation: x
+        sample_size: n
+        iid: true
+        estimate: [lam]
+        function: "exp(-lam)"
+        action: delta_method
+        assumptions: { n: [integer, positive] }
       - id: gaussian-mle
         title: Maximum-likelihood estimators of a normal mean and variance
         op: statistics

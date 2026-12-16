@@ -105,6 +105,10 @@
     rhs: 2*tan(a)/(1 - tan(a)**2)
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.21
+    url: https://dlmf.nist.gov/4.21
   keywords:
   - tangent
   - double angle
@@ -267,6 +271,10 @@
     rhs: 3*sin(a)/4 - sin(3*a)/4
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.21
+    url: https://dlmf.nist.gov/4.21
   keywords:
   - sine
   - power reduction
@@ -286,6 +294,10 @@
     rhs: 3*cos(a)/4 + cos(3*a)/4
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.21
+    url: https://dlmf.nist.gov/4.21
   keywords:
   - cosine
   - power reduction
@@ -305,6 +317,10 @@
     rhs: -cos(2*a)/2 + cos(4*a)/8 + 3/8
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.21
+    url: https://dlmf.nist.gov/4.21
   keywords:
   - sine
   - power reduction
@@ -324,6 +340,10 @@
     rhs: cos(2*a)/2 + cos(4*a)/8 + 3/8
     variables:
     - a
+  reference:
+    source: DLMF
+    locator: §4.21
+    url: https://dlmf.nist.gov/4.21
   keywords:
   - cosine
   - power reduction

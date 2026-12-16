@@ -1,0 +1,166 @@
+# Solvable quantum systems and two-level dynamics. Dimensional entries check units only; the formulas are checked numerically in tests/test_physics_breadth_entries.py.
+
+- id: qm.hydrogen.bohr_levels
+  title: "Energy levels of the hydrogen atom (Bohr formula)"
+  kind: equation
+  chapter: physics.quantum
+  section: atoms
+  verification: dimensional
+  statement_latex: 'E_n = -\frac{m q_e^{4}}{2\,(4\pi\varepsilon_0)^{2}\hbar^{2}}\,\frac{1}{n^{2}} \approx -\frac{13.6\ \mathrm{eV}}{n^{2}},\qquad n = 1, 2, 3, \dots'
+  validity: "Non-relativistic electron bound to a fixed point nucleus of charge q_e by the Coulomb force. No spin or relativistic corrections."
+  check:
+    kind: equation
+    lhs: "En"
+    rhs: "-m*qe**4/(2*(4*pi*eps0)**2*hbar**2*n**2)"
+    units: {En: "kg*m**2/s**2", m: "kg", qe: "A*s", eps0: "A**2*s**4/(kg*m**3)", hbar: "kg*m**2/s", n: "1"}
+  symbols:
+    - {name: En, meaning: energy of level n, unit: "kg*m**2/s**2"}
+    - {name: m, meaning: electron (reduced) mass, unit: "kg"}
+    - {name: qe, meaning: elementary charge, unit: "A*s"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: n, meaning: principal quantum number, unit: "1"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§4.2 (the hydrogen atom)"}
+  keywords: [hydrogen energy levels, bohr model energy, rydberg energy, 13.6 eV, hydrogen spectrum, principal quantum number, hydrogen atom ground state]
+  notes: "m is the electron mass; use the reduced mass for a nucleus of finite mass. The energy depends only on the principal quantum number n, with degeneracy n² (2n² with spin). Zero energy is the ionisation threshold."
+- id: qm.hydrogen.bohr_radius
+  title: "Bohr radius"
+  kind: equation
+  chapter: physics.quantum
+  section: atoms
+  verification: dimensional
+  statement_latex: 'a_0 = \frac{4\pi\varepsilon_0\hbar^{2}}{m q_e^{2}} \approx 0.529\times 10^{-10}\ \mathrm{m}'
+  validity: "Hydrogen atom with the electron mass m. The reduced mass changes a₀ by about 0.05%."
+  check:
+    kind: equation
+    lhs: "a0"
+    rhs: "4*pi*eps0*hbar**2/(m*qe**2)"
+    units: {a0: "m", eps0: "A**2*s**4/(kg*m**3)", hbar: "kg*m**2/s", m: "kg", qe: "A*s"}
+  symbols:
+    - {name: a0, meaning: Bohr radius, unit: "m"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: m, meaning: electron mass, unit: "kg"}
+    - {name: qe, meaning: elementary charge, unit: "A*s"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§4.2 (the hydrogen atom)"}
+  keywords: [bohr radius, hydrogen atom size, atomic length scale, ground state radius, atomic units]
+  notes: "a₀ is the radius at which the ground-state radial probability density is maximal, and the unit of atomic length. In Bohr's model the nth orbit has radius n²a₀."
+- id: qm.oscillator.spectrum
+  title: "Energy spectrum of the quantum harmonic oscillator"
+  kind: equation
+  chapter: physics.quantum
+  section: solvable
+  verification: dimensional
+  statement_latex: 'E_n = \hbar\omega\left(n + \tfrac{1}{2}\right),\qquad n = 0, 1, 2, \dots'
+  validity: "One-dimensional particle of mass m in the potential ½mω²x². The same spectrum holds for any quantised field mode of angular frequency ω."
+  check:
+    kind: equation
+    lhs: "En"
+    rhs: "hbar*omega*(n + 1/2)"
+    units: {En: "kg*m**2/s**2", hbar: "kg*m**2/s", omega: "1/s", n: "1"}
+  symbols:
+    - {name: En, meaning: energy of level n, unit: "kg*m**2/s**2"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: omega, meaning: classical angular frequency, unit: "1/s"}
+    - {name: n, meaning: level number, unit: "1"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.3 (the harmonic oscillator)"}
+  keywords: [harmonic oscillator energy, oscillator ladder, zero point energy, equally spaced levels, quantum oscillator spectrum, ladder operators]
+  notes: "Levels are equally spaced by ħω. The ground-state energy ħω/2 is not zero (zero-point energy). The eigenstates are Hermite polynomials times a Gaussian. The ladder-operator algebra is in qm.ops.ladder_action."
+- id: qm.box.spectrum
+  title: "Particle in a one-dimensional box: energy levels"
+  kind: equation
+  chapter: physics.quantum
+  section: solvable
+  verification: dimensional
+  statement_latex: 'E_n = \frac{n^{2}\pi^{2}\hbar^{2}}{2mL^{2}},\qquad n = 1, 2, 3, \dots'
+  validity: "Particle of mass m confined to 0 < x < L by infinite walls: zero potential inside, wave function zero at the walls."
+  check:
+    kind: equation
+    lhs: "En"
+    rhs: "n**2*pi**2*hbar**2/(2*m*L**2)"
+    units: {En: "kg*m**2/s**2", n: "1", hbar: "kg*m**2/s", m: "kg", L: "m"}
+  symbols:
+    - {name: En, meaning: energy of level n, unit: "kg*m**2/s**2"}
+    - {name: n, meaning: level number, unit: "1"}
+    - {name: hbar, meaning: reduced Planck constant, unit: "kg*m**2/s"}
+    - {name: m, meaning: particle mass, unit: "kg"}
+    - {name: L, meaning: width of the box, unit: "m"}
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.2 (the infinite square well)"}
+  keywords: [particle in a box, infinite square well, infinite well energy levels, confined particle, quantum well levels]
+  notes: "The lowest level is not zero and the spacing grows with n. n = 0 is excluded because it gives a zero wave function."
+- id: qm.box.eigenfunctions
+  title: "Particle in a one-dimensional box: eigenfunctions"
+  kind: identity
+  chapter: physics.quantum
+  section: solvable
+  verification: stated
+  statement_latex: '\psi_n(x) = \sqrt{\frac{2}{L}}\,\sin\frac{n\pi x}{L},\qquad \int_0^L \psi_m\psi_n\,\mathrm{d}x = \delta_{mn}'
+  validity: "Infinite well 0 < x < L, with n a positive integer."
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§2.2 (the infinite square well)"}
+  keywords: [infinite square well wave function, particle in a box eigenfunctions, sine wave functions, orthonormal states, box states normalisation]
+  notes: "The functions are real, orthonormal and complete on the interval. State n has n − 1 interior nodes, and the states alternate in parity about the centre."
+- id: qm.uncertainty.robertson
+  title: "Robertson uncertainty relation (generalised uncertainty principle)"
+  kind: theorem
+  chapter: physics.quantum
+  section: formalism
+  verification: stated
+  statement_latex: '\sigma_A\,\sigma_B \ge \tfrac{1}{2}\left|\langle[A,B]\rangle\right|,\qquad \sigma_X^{2} = \langle X^{2}\rangle - \langle X\rangle^{2}'
+  validity: "A and B are Hermitian operators, and the state lies in the domain of both products. All expectation values are taken in that state."
+  reference: {source: "Griffiths and Schroeter, Introduction to Quantum Mechanics, 3rd ed. (Cambridge University Press, 2018)", locator: "§3.5 (the generalized uncertainty principle)"}
+  keywords: [generalized uncertainty principle, robertson inequality, uncertainty relation commutator, standard deviation of observables, schrodinger uncertainty, incompatible observables, lower bound on the product of standard deviations of two observables, product of spreads of two observables]
+  notes: "With A = x and B = p this gives σ_x σ_p ≥ ħ/2. The relation bounds the spreads in one state, not the disturbance caused by a measurement. The bound is zero if the commutator has zero mean."
+- id: qm.ehrenfest
+  title: "Ehrenfest theorem"
+  kind: theorem
+  chapter: physics.quantum
+  section: formalism
+  verification: stated
+  statement_latex: '\frac{\mathrm{d}}{\mathrm{d}t}\langle A\rangle = \frac{\mathrm{i}}{\hbar}\langle[H,A]\rangle + \left\langle\frac{\partial A}{\partial t}\right\rangle;\qquad \frac{\mathrm{d}\langle x\rangle}{\mathrm{d}t} = \frac{\langle p\rangle}{m},\quad \frac{\mathrm{d}\langle p\rangle}{\mathrm{d}t} = -\left\langle\frac{\mathrm{d}V}{\mathrm{d}x}\right\rangle'
+  validity: "Hermitian Hamiltonian H, normalisable state obeying the Schrödinger equation, operator A that may depend explicitly on time."
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§2.2 (Schroedinger versus Heisenberg picture)"}
+  keywords: [ehrenfest theorem, expectation value time derivative, heisenberg equation of motion, classical limit of quantum mechanics, rate of change of expectation value]
+  notes: "The second pair holds for H = p²/2m + V(x). The mean position and momentum obey the classical equations only when the mean force equals the force at the mean position. That holds exactly for potentials at most quadratic in x."
+- id: qm.spin.larmor_precession
+  title: "Larmor precession frequency of a spin"
+  kind: equation
+  chapter: physics.quantum
+  section: two_level
+  verification: dimensional
+  statement_latex: '\omega_L = \gamma B = \frac{g\,q}{2m}\,B,\qquad \Delta E = \hbar\omega_L'
+  validity: "Spin with g-factor g, charge q and mass m in a uniform static magnetic field B."
+  check:
+    kind: equation
+    lhs: "omega"
+    rhs: "g*q*B/(2*m)"
+    units: {omega: "1/s", g: "1", q: "A*s", B: "kg/(A*s**2)", m: "kg"}
+  symbols:
+    - {name: omega, meaning: Larmor angular frequency, unit: "1/s"}
+    - {name: g, meaning: g-factor, unit: "1"}
+    - {name: q, meaning: charge, unit: "A*s"}
+    - {name: B, meaning: magnetic flux density, unit: "kg/(A*s**2)"}
+    - {name: m, meaning: mass, unit: "kg"}
+  reference: {source: "Sakurai and Napolitano, Modern Quantum Mechanics, 2nd ed. (Addison-Wesley, 2011)", locator: "§2.1 (time evolution; spin precession)"}
+  keywords: [larmor precession, larmor frequency, spin precession, spin in a field, gyromagnetic ratio, zeeman splitting]
+  notes: "The moment is γ times the angular momentum. The spin direction precesses about B at the Larmor frequency ω_L, and the two levels of a spin-1/2 are split by ħω_L. For the electron g is close to 2. The sense of rotation follows the sign of q."
+- id: qm.two_level.rabi_formula
+  title: "Rabi formula for a driven two-level system"
+  kind: equation
+  reference: {source: "I. I. Rabi, Space quantization in a gyrating magnetic field, Physical Review 51 (1937)", locator: "pp. 652-654", url: "https://doi.org/10.1103/PhysRev.51.652"}
+  chapter: physics.quantum
+  section: two_level
+  verification: dimensional
+  statement_latex: 'P_e(t) = \frac{\Omega^{2}}{\Omega^{2}+\Delta^{2}}\,\sin^{2}\!\left(\frac{\sqrt{\Omega^{2}+\Delta^{2}}\;t}{2}\right)'
+  validity: "Two-level system starting in the lower state, driven by a field near resonance, in the rotating-wave approximation. Decay and dephasing are ignored."
+  check:
+    kind: equation
+    lhs: "P"
+    rhs: "Omega**2/(Omega**2 + Delta**2)*sin(sqrt(Omega**2 + Delta**2)*t/2)**2"
+    units: {P: "1", Omega: "1/s", Delta: "1/s", t: "s"}
+  symbols:
+    - {name: P, meaning: upper-state probability, unit: "1"}
+    - {name: Omega, meaning: Rabi frequency, unit: "1/s"}
+    - {name: Delta, meaning: detuning, unit: "1/s"}
+    - {name: t, meaning: time, unit: "s"}
+  keywords: [rabi formula, rabi oscillations, two level system, driven two level atom, rabi frequency, detuning, rotating wave approximation, magnetic resonance transition probability]
+  notes: "Ω is the Rabi frequency (the coupling is ħΩ/2 in the rotating frame), Δ the detuning of the drive from the transition frequency, and P_e the probability of finding the upper state. On resonance P_e = sin²(Ωt/2) and the system oscillates fully. Off resonance the amplitude is smaller and the oscillation faster."

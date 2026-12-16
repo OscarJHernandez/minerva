@@ -8,6 +8,7 @@
   section: decision
   verification: stated
   validity: Known joint distribution of (X, Y), finitely many classes, 0-1 loss. Ties may be broken arbitrarily.
+    f* is the Bayes classifier and R* its error rate.
   statement_latex: f^{*}(x)=\arg\max_{c} P(Y=c\mid X=x),\qquad R^{*}=1-\mathbb{E}\Bigl[\max_{c}P(Y=c\mid
     X)\Bigr]
   tags:
@@ -54,8 +55,9 @@
   chapter: math.classification
   section: decision
   verification: stated
-  validity: Two classes with priors pi_0, pi_1 and class densities p_0, p_1 on the same space.
-  statement_latex: R^{*}=\int \min\bigl(\pi_{0}p_{0}(x),\ \pi_{1}p_{1}(x)\bigr)\,dx
+  validity: Two classes with priors pi_0, pi_1 and class densities p_0, p_1 on the same space. R* is the
+    smallest error rate any classifier can reach.
+  statement_latex: R^{*}=\int \min\bigl(\pi_{0}p_{0}(x),\ \pi_{1}p_{1}(x)\bigr)\,\mathrm{d}x
   tags:
   - classification
   - decision theory
@@ -74,8 +76,8 @@
   chapter: math.classification
   section: generative
   verification: stated
-  validity: 'Holds as a model assumption: the features are conditionally independent given the class.
-    The assumption is a premise, not something the data prove.'
+  validity: 'Model assumption: the d features are conditionally independent given the class. This is a premise,
+    not something the data prove.'
   statement_latex: P(Y=c\mid x)\ \propto\ P(Y=c)\prod_{j=1}^{d}P(x_{j}\mid Y=c)
   tags:
   - classification
@@ -232,8 +234,8 @@
   chapter: math.classification
   section: svm
   verification: stated
-  validity: y in {-1, +1}. The loss is not differentiable at yf = 1, where every value in [-y, 0] (or
-    [0, -y]) is a subgradient.
+  validity: y is -1 or +1 and f is the real-valued score. The loss is not differentiable at yf = 1; there
+    every value between -y and 0 is a subgradient.
   statement_latex: \ell(y,f)=\max\bigl(0,\ 1-yf\bigr),\qquad \partial_{f}\ell=\begin{cases}-y & yf<1\\
     0 & yf>1\end{cases}
   tags:
@@ -257,10 +259,10 @@
   chapter: math.classification
   section: svm
   verification: stated
-  validity: y_i in {-1, +1}, C > 0 chosen by the user. The hard-margin problem is the case without slack
-    and exists only for separable data. The margin width is 2 / ||w||.
-  statement_latex: \min_{w,b,\xi}\ \tfrac12\|w\|^{2}+C\sum_{i}\xi_{i}\quad\text{s.t.}\quad y_{i}(w^{\top}x_{i}+b)\ge
-    1-\xi_{i},\ \xi_{i}\ge 0
+  validity: y_i is -1 or +1 and C > 0 is chosen by the user; xi_i are slack variables. The hard-margin problem
+    has no slack and exists only for separable data. The margin width is 2 / ||w||.
+  statement_latex: \min_{w,b,\xi}\ \tfrac12\lVert w\rVert^{2}+C\sum_{i}\xi_{i}\quad\text{s.t.}\quad y_{i}(w^{\top}x_{i}+b)\ge
+    1-\xi_{i},\ \ \xi_{i}\ge 0
   tags:
   - classification
   - svm
@@ -336,8 +338,8 @@
   verification: stated
   validity: K a positive semidefinite kernel with reproducing kernel Hilbert space H, lambda > 0, a regulariser
     that is a strictly increasing function of the RKHS norm; the loss is arbitrary.
-  statement_latex: f^{*}(x)=\sum_{i=1}^{n}\alpha_{i}K(x_{i},x)\quad\text{minimises}\quad \sum_{i}L(y_{i},f(x_{i}))+\lambda\|f\|_{\mathcal
-    H}^{2}
+  statement_latex: f^{*}(x)=\sum_{i=1}^{n}\alpha_{i}K(x_{i},x)\quad\text{minimises}\quad \sum_{i}L\bigl(y_{i},f(x_{i})\bigr)+\lambda\lVert
+    f\rVert_{\mathcal H}^{2}
   tags:
   - classification
   - kernels
@@ -408,8 +410,8 @@
   chapter: math.classification
   section: discriminative
   verification: stated
-  validity: y_i in {-1, +1}, eta > 0. A point exactly on the boundary (value 0) counts as a mistake in
-    this convention; other texts use a strict inequality, so state the convention.
+  validity: y_i is -1 or +1 and eta > 0. In this convention a point exactly on the boundary (value 0) counts
+    as a mistake; other texts use a strict inequality, so state the convention.
   statement_latex: \text{if }y_{i}(w^{\top}x_{i}+b)\le 0:\quad w\leftarrow w+\eta\,y_{i}x_{i},\quad b\leftarrow
     b+\eta\,y_{i}
   tags:
@@ -947,8 +949,9 @@
   chapter: math.trees_ensembles
   section: boosting
   verification: stated
-  validity: Second-order Taylor expansion of the loss at the current scores, g_i and h_i its first and
-    second derivatives, T leaves with weights w_j. gamma and lambda are the user's regularisation choices.
+  validity: Second-order Taylor expansion of the loss at the current scores. g_i and h_i are its first and
+    second derivatives for example i, f_t is the new tree, T its number of leaves and w_j the leaf weights.
+    gamma and lambda are regularisation strengths chosen by the user.
   statement_latex: \mathcal L^{(t)}\approx\sum_{i}\Bigl[g_{i}f_{t}(x_{i})+\tfrac12h_{i}f_{t}(x_{i})^{2}\Bigr]+\gamma
     T+\tfrac12\lambda\sum_{j}w_{j}^{2}
   tags:
@@ -998,8 +1001,8 @@
   chapter: math.trees_ensembles
   section: boosting
   verification: stated
-  validity: Same G, H, lambda, gamma as the objective. A split is kept when the gain is positive; the
-    optimal objective of a tree with these leaves is -(1/2) sum G_j^2/(H_j + lambda) + gamma T.
+  validity: G_L, H_L, G_R, H_R are the sums of g_i and h_i over the left and right child; lambda and gamma
+    are as in the objective. A split is kept when the gain is positive.
   statement_latex: \text{Gain}=\frac12\left[\frac{G_{L}^{2}}{H_{L}+\lambda}+\frac{G_{R}^{2}}{H_{R}+\lambda}-\frac{(G_{L}+G_{R})^{2}}{H_{L}+H_{R}+\lambda}\right]-\gamma
   tags:
   - boosting
@@ -1377,8 +1380,8 @@
   verification: stated
   validity: Drop probability p in [0, 1), independent masks. Scaling at training time by 1/(1 - p) leaves
     the inference network unchanged.
-  statement_latex: \tilde a=\frac{m}{1-p}\odot a,\quad m_{k}\sim\mathrm{Bernoulli}(1-p)\ \Rightarrow\
-    \mathbb E[\tilde a]=a,\ \ \operatorname{Var}(\tilde a_{k})=\frac{p}{1-p}a_{k}^{2}
+  statement_latex: \tilde a=\frac{m}{1-p}\odot a,\quad m_{k}\sim\operatorname{Bernoulli}(1-p)\ \Rightarrow\
+    \mathbb E[\tilde a]=a,\ \ \operatorname{Var}(\tilde a_{k})=\frac{p}{1-p}\,a_{k}^{2}
   tags:
   - neural networks
   - regularisation

@@ -781,7 +781,19 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
 - Dimensional analysis (`pi_groups.py`) reasons about dimensions only: a group is shown only if rebuilt and found
   dimensionless; a mismatch proves an equation wrong as written, a match proves nothing more; the missing-quantity
   report is "the unknown's dimension is not a product of powers of the knowns'", not a claim about the physics.
-  Units are coherent SI only (no conversion).
+  `dimensional_analysis` takes coherent SI only; `check_units` (and `check_formula` through it) also reads the closed table of
+  `unit_conversion.py` (eV, cm, erg, gauss, ...), converting only to SI dimensions, so `read_unit("cm")` stays refused. `convert_units`
+  (`unit_conversion.py`, group `units`) converts with exact table factors and shows a number only if a rebuild from each unit's
+  definition agrees at 60 digits; natural units (`hbar`, `c`, `k_B`, Gaussian or Heaviside-Lorentz) and absolute-versus-difference
+  for degC/degF are the USER's choice with no default (refused until stated), an unknown unit is refused with close names, and a
+  conversion through eps0 says it uses the measured CODATA value. `check_formula` (`formula_check.py`) composes `check_units` with the
+  verified `limit` tool on stated limiting cases (a non-constant expected form is compared by the limit of
+  `(formula - expected)/(expected - e0)`, which must be 0); it names the failing case, a case the limit tool cannot decide is
+  never a pass, and it only ever says "consistent with the stated units and limits", never "correct". `four_vectors`
+  (`four_vectors.py`, group `relativity`) is 3-D special relativity with c = 1 and the signature (`+---` / `-+++`) chosen by the user:
+  general boost, composition with the Wigner-Thomas rotation read from the matrix product (never collinear addition), products,
+  invariant mass, Mandelstam s, t, u (momentum conservation checked first), two-body decay and fixed-target thresholds; wrong
+  twins in `test_four_vectors.py`. See `docs/units-and-limits.md` and `docs/relativity-4vectors.md`.
   `check_units` takes `unknown` (at most 4 names, no entry in `quantities`) to find a unit: `dimension_solver.py`
   treats a dimension as an exponent vector affine in the unknowns' vectors (products and rational powers are linear),
   every sum, function argument and the two sides give linear equations solved exactly over the rationals, and the
@@ -1000,6 +1012,15 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   change factor/solve/poly paths and every baseline. The prompt wording is "certified at this point", never a proof over a domain;
   `EvidenceMatch.rule` has the matching `certified_enclosure` (no claim syntax is linked to it yet). Licences: `docs/licensing.md`.
 - Special functions in `complex_plane` (`complex_plane/special.py`, `Builder(special_functions=True)`, off everywhere else): `zeta(s)`, Hurwitz `zeta(s, a)`, `dirichlet_eta`, `polylog`, `digamma`, `airyai`, `airybi`, `lambertw`. In LaTeX `\operatorname{zeta}(z)` is the function and `\zeta(z)` only when `\zeta` is not also used plainly in the formula (as for `\delta(`); otherwise it is the Greek letter. The picture grid uses numpy/scipy inside a stated domain and otherwise mpmath, capped; a grid that cannot finish is `resource_limit`, never partial. Non-trivial zeta zeros are located by a root finder and labelled "located numerically", never listed from a table; multivalued specials are drawn on the principal branch and refused for contours and residues. Action `value` is `ok` only when mpmath at 30 and 60 digits agree, refuses poles, branch points and cuts, and is never numbered. Everywhere else a special function applied to arguments (`\zeta(z)` with `\zeta` never used plainly, `\operatorname{zeta}(z)`, text `zeta(s)`, `polylog(s, z)`) is refused with `InputCode.SPECIAL_FUNCTION_NOT_READ_HERE` naming `complex_plane`, never read as the letter times its argument. The workbench sends a point typed as a plain literal as its digit texts `[re, im]` (a JavaScript number keeps about 17 digits). Tests: `test_complex_special.py`.
+- Linear PDEs (`pde/`, operation and endpoint `pde`, chat tool `pde` in the group `green`, `docs/pde.md`): Green's functions of
+  the heat, wave and Laplace equations (free space in 1-3D, images on a half-space, the Kelvin image on a disc or ball,
+  truncated eigenfunction series on an interval or rectangle), separation of variables and linear first-order
+  characteristics. The equation, dimension, domain, boundary condition, sign convention, wave operator and every number
+  are the USER's with no default (a missing one is a typed refusal). A proposal is shown only if checks on the user's
+  data pass (residual off the source, flux or mass, boundary, causality, reciprocity, a Fourier/ODE leg for the wave
+  kernel, quadrature projections, an ODE along each characteristic); "checked numerically", never proved, and series
+  errors are measurements. Wrong twins (a sign, a missing 1/(4 pi), the wrong image sign, 1e-6) must stay `not_verified`.
+  Nonlinear equations, variable coefficients, systems and other domains are refused.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -1315,6 +1336,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `distributional` and no `rule`. Do not loosen the pairing tolerance (`pairing.TOLERANCE`): its tests include a 1e-6
   relative error, a missing `1/|g'|`, a dropped root and a wrong jump. Logs carry stage events with enumerated reasons
   only, never expressions.
+- Dirac algebra and one-loop integrals (`qft/`, tool and endpoint `dirac_algebra` / `POST /v1/compute/dirac-algebra`, group `qft` outside the core, `docs/qft.md`): traces, contractions in d dimensions, spin sums, Fierz, spin-averaged `|M|^2` for `ee_to_mumu` and `compton` with crossing and the Ward identity, Feynman parameters, the master formula, `A0`, `B0` and Passarino-Veltman `B_1`, `B_00`, `B_11`. The exact SymPy route only proposes; a result is shown only if an independent numeric route that shares no code with it agrees (explicit Dirac and Weyl matrices, random momenta, explicit index sums, explicit spinors and polarisations, or quadrature), the two reported as separate checks; never "proved". The signature, the Clifford sign, the epsilon convention, the spin average and the masses are the USER's: no default, a missing one is the typed refusal `convention_missing`. gamma5 traces are `d = 4` only (`gamma5_scheme` refusal, no scheme chosen); spinors, Fierz and tree level need `sigma * c = +1`. Wick rotation is a stated premise. Scalar `C0`/`D0`, the rank-1 and rank-2 triangle reduction and the QED vertex `F_2` (actions `three_point`, `four_point`, `triangle_reduction`, `qed_vertex`, `qft/triangle.py`, `qft/vertex.py`) give values only where `Delta > 0` on the simplex (decided exactly), refuse massless propagators and points above threshold (the regulator is the user's), and compute `F_2(0) = alpha/(2 pi)` from the parameter integral (`test_qft_loops3.py`). Wrong twins (dropped gamma5 sign, wrong d-dependence, missing 1/4, wrong-signature spin sum, a Passarino-Veltman coefficient off by a factor, 1e-6 perturbations) are in `test_qft_dirac.py`, `test_qft_tree_loops.py`.
 - Relations in claims (`claims.py`): an equation with a symbol on one side only or a time derivative (`\theta=\phi+\omega t`,
   `L=T`, `F=ma`, `m\ddot x=-kx`) is a *relation*, not an identity, and is never tested by independent sampling. Definitions
   stated earlier in the conversation (`symbol = expression`, from the user or the model, not verified by Minerva) are

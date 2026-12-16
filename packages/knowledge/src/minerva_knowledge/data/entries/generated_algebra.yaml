@@ -13,6 +13,9 @@
     variables:
     - a
     - b
+  reference:
+    source: Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)
+    locator: '§3.1 (elementary analytic methods: binomial formula and factoring)'
   keywords:
   - expand
   - binomial
@@ -32,6 +35,9 @@
     variables:
     - a
     - b
+  reference:
+    source: Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)
+    locator: '§3.1 (elementary analytic methods: binomial formula and factoring)'
   keywords:
   - expand
   - binomial
@@ -51,6 +57,9 @@
     variables:
     - a
     - b
+  reference:
+    source: Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)
+    locator: '§3.1 (elementary analytic methods: binomial formula and factoring)'
   keywords:
   - expand
   - binomial
@@ -70,6 +79,9 @@
     variables:
     - a
     - b
+  reference:
+    source: Abramowitz and Stegun, Handbook of Mathematical Functions (National Bureau of Standards, 1964)
+    locator: '§3.1 (elementary analytic methods: binomial formula and factoring)'
   keywords:
   - factor
   - fourth powers

@@ -8,6 +8,7 @@ import pytest
 import sympy as sp
 from minerva_engine import Engine, MvnInput, Status, parse_text
 from minerva_engine.stats import mvn as M
+from minerva_engine.stats import mvn_nd as N
 from minerva_engine.testing import budget_limits
 from scipy.stats import multivariate_normal
 
@@ -169,7 +170,7 @@ def test_symbolic_conditional_is_the_schur_complement(engine) -> None:
         ({"covariance": [["1", "1"], ["1", "1"]]}, Status.UNSUPPORTED, "singular_covariance"),
         ({"covariance": [["0", "0"], ["0", "0"]]}, Status.UNSUPPORTED, "singular_covariance"),
         ({"covariance": [["1", "1/2"], ["0", "1"]]}, Status.PARSE_ERROR, "not_symmetric"),
-        ({"mean": ["0", "0", "0"]}, Status.UNSUPPORTED, "dimension_unsupported"),
+        ({"mean": ["0"] * 5}, Status.UNSUPPORTED, "dimension_unsupported"),
         ({"mean": ["0"]}, Status.UNSUPPORTED, "dimension_unsupported"),
         ({"covariance": [["1", "0", "0"], ["0", "1", "0"]]}, Status.PARSE_ERROR, "parse_error"),
         ({"variables": None}, Status.PARSE_ERROR, "variables_missing"),
@@ -440,3 +441,159 @@ def test_wrong_cross_term_in_either_iid_formula_is_withheld(monkeypatch, formula
     result = direct(**BASE, action="iid_likelihood", iid=True, sample_size="n")
     nothing_shown(result)
     assert not result.likelihood_latex and not result.log_likelihood_latex
+
+
+# --------------------------------------------------------------------- three and four components
+
+# Sigma = tridiagonal(1, 2, 1): det = 4, Sigma^-1 = [[3, -2, 1], [-2, 4, -2], [1, -2, 3]] / 4 (by hand)
+D3 = {
+    "mean": ["1", "-2", "0"],
+    "covariance": [["2", "1", "0"], ["1", "2", "1"], ["0", "1", "2"]],
+    "variables": ["x", "y", "z"],
+}
+
+
+def test_three_components_density_is_the_hand_worked_one() -> None:
+    r = direct(**D3, action="density")
+    assert r.status is Status.OK and r.evidence == "identity", r.message
+    assert {c.kind for c in r.checks} == {"normalisation", "density_pdf"}
+    assert all(c.passed for c in r.checks)
+    x, y, z = sp.symbols("x y z", real=True)
+    d = sp.Matrix([x - 1, y + 2, z])
+    prec = sp.Matrix([[3, -2, 1], [-2, 4, -2], [1, -2, 3]]) / 4
+    expected = sp.exp(-(d.T * prec * d)[0, 0] / 2) / ((2 * sp.pi) ** sp.Rational(3, 2) * 2)
+    shown = sp.sympify(r.density_text, locals={"x": x, "y": y, "z": z})
+    for point in ({x: 0, y: 0, z: 0}, {x: 2, y: -3, z: 1}, {x: -1, y: 1, z: -2}):
+        assert abs(sp.N(shown.subs(point) - expected.subs(point), 30)) < 1e-25
+
+
+def test_three_components_marginal_conditional_affine_moments_by_hand() -> None:
+    r = direct(**D3, action="marginal", keep="x,z")
+    assert r.status is Status.OK and r.covariance_text == [["2", "0"], ["0", "2"]], r.message
+    assert r.mean_text == ["1", "0"] and r.variables == ["x", "z"]
+    r = direct(**D3, action="conditional", given={"y": "0"})
+    # mean (1, 0) + (1/2)(0 + 2)(1, 1) = (2, 1); Schur complement [[3/2, -1/2], [-1/2, 3/2]]
+    assert r.status is Status.OK and r.mean_text == ["2", "1"], r.message
+    assert r.covariance_text == [["3/2", "-1/2"], ["-1/2", "3/2"]]
+    r = direct(**D3, action="conditional", given={"x": "1", "z": "0"})
+    # (y | x, z): variance 2 - 1/2 - 1/2... Sigma_aa = 2 I, so mean -2 + (1/2)(0) = -2, var 2 - 1 = 1
+    assert r.status is Status.OK and r.mean_text == ["-2"] and r.covariance_text == [["1"]]
+    r = direct(**D3, action="affine", matrix=[["1", "1", "0"], ["0", "0", "1"]], offset=["1", "0"])
+    # x + y: mean -1 + 1 = 0, var 2 + 2 + 2 = 6; z: mean 0, var 2; cov(x + y, z) = 1
+    assert r.status is Status.OK and r.mean_text == ["0", "0"], r.message
+    assert r.covariance_text == [["6", "1"], ["1", "2"]]
+    assert {c.kind for c in r.checks} == {"moments", "characteristic_function"}
+    r = direct(**D3, action="moments")
+    # rho_12 = rho_23 = 1/2, rho_13 = 0
+    assert (
+        r.status is Status.OK and r.correlation_text == "[[1, 1/2, 0], [1/2, 1, 1/2], [0, 1/2, 1]]"
+    )
+
+
+def test_four_components_and_symbolic_three_components_pass() -> None:
+    four = {
+        "mean": ["0"] * 4,
+        "covariance": [
+            ["2", "1", "0", "0"],
+            ["1", "2", "1", "0"],
+            ["0", "1", "2", "1"],
+            ["0", "0", "1", "2"],
+        ],
+        "variables": ["a", "b", "c", "d"],
+    }
+    for kw in ({"action": "density"}, {"action": "conditional", "given": {"a": "1", "d": "2"}}):
+        r = direct(**four, **kw)
+        assert r.status is Status.OK, r.message
+    sym = {
+        "mean": ["m", "0", "0"],
+        "covariance": [["s", "r", "0"], ["r", "s", "r"], ["0", "r", "s"]],
+        "variables": ["x", "y", "z"],
+        "assumptions": {"m": ["real"], "s": ["positive"], "r": ["real"]},
+    }
+    r = direct(**sym, action="density")
+    assert r.status is Status.OK and r.evidence == "conditional" and r.premises
+    assert all(c.passed and c.points_checked >= 3 for c in r.checks)
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"covariance": [["2", "1", "0"], ["0", "2", "1"], ["0", "1", "2"]]}, "not_symmetric"),
+        ({"covariance": [["1", "2", "0"], ["2", "1", "0"], ["0", "0", "1"]]}, "not_positive_definite"),
+        ({"covariance": [["1", "1", "0"], ["1", "1", "0"], ["0", "0", "1"]]}, "singular_covariance"),
+        ({"variables": ["x", "y"]}, "parse_error"),
+        ({"variables": None}, "variables_missing"),
+    ],
+)  # fmt: skip
+def test_three_component_refusals(change, reason) -> None:
+    r = direct(**{**D3, **change}, action="density")
+    assert r.reason == reason and not r.density_text, r.message
+    r = direct(**D3, action="affine", matrix=[["1", "2", "3"], ["2", "4", "6"]], offset=["0", "0"])
+    assert r.reason == "map_singular"
+    r = direct(**D3, action="conditional", given={"x": "1", "y": "1", "z": "1"})
+    assert r.reason == "index_invalid"
+    r = direct(**D3, action="iid_likelihood", iid=True, sample_size="3")
+    assert r.reason == "dimension_unsupported"
+
+
+def test_three_component_wrong_twins_are_rejected(monkeypatch) -> None:
+    # a precision matrix without its off-diagonal entries (the density of independent components)
+    right_prec = N._precision
+    monkeypatch.setattr(
+        N, "_precision", lambda cov: sp.diag(*[right_prec(cov)[i, i] for i in range(cov.rows)])
+    )
+    nothing_shown(direct(**D3, action="density"))
+    # the same twin inside a marginal or conditional density of two components
+    nothing_shown(direct(**D3, action="marginal", keep="x,y"))
+    monkeypatch.undo()
+    # a 1e-6 relative error in the precision matrix
+    monkeypatch.setattr(
+        N, "_precision", lambda cov: right_prec(cov) * sp.Rational(1000001, 1000000)
+    )
+    nothing_shown(direct(**D3, action="density"))
+    monkeypatch.undo()
+    # a conditional covariance that is the block of Sigma (no Schur complement)
+    right_cond = N._conditional_params
+
+    def no_schur(mu, cov, a, b, values):
+        mean, _ = right_cond(mu, cov, a, b, values)
+        return mean, cov.extract(b, b)
+
+    monkeypatch.setattr(N, "_conditional_params", no_schur)
+    nothing_shown(direct(**D3, action="conditional", given={"y": "0"}))
+    monkeypatch.undo()
+
+    # a conditional mean that forgets to subtract the mean of the conditioned component
+    def no_centering(mu, cov, a, b, values):
+        return right_cond([0 * e for e in mu][:], cov, a, b, values)[0], right_cond(
+            mu, cov, a, b, values
+        )[1]
+
+    monkeypatch.setattr(N, "_conditional_params", no_centering)
+    nothing_shown(direct(**D3, action="conditional", given={"y": "0"}))
+    monkeypatch.undo()
+    # A Sigma A instead of A Sigma A^T (a square map, so the shapes still fit)
+    monkeypatch.setattr(N, "_affine_covariance", lambda a, cov: (a * cov * a).applyfunc(M._tidy))
+    nothing_shown(
+        direct(
+            **{**D3, "covariance": [["2", "1", "0"], ["1", "2", "1"], ["0", "1", "2"]]},
+            action="affine",
+            matrix=[["1", "2", "0"], ["0", "1", "0"], ["1", "0", "1"]],
+            offset=["0", "0", "0"],
+        )
+    )
+    monkeypatch.undo()
+    # the correlation with a covariance in place of the correlation
+    monkeypatch.setattr(N, "_correlation", lambda cov: cov)
+    nothing_shown(direct(**D3, action="moments"))
+
+
+def test_three_component_checks_agree_with_scipy_directly() -> None:
+    r = direct(**D3, action="density")
+    mu = [1, -2, 0]
+    cov = [[2, 1, 0], [1, 2, 1], [0, 1, 2]]
+    x, y, z = sp.symbols("x y z", real=True)
+    shown = sp.sympify(r.density_text, locals={"x": x, "y": y, "z": z})
+    pt = (0.3, -1.1, 0.7)
+    ref = multivariate_normal(mu, cov).pdf(pt)
+    assert abs(float(shown.subs(dict(zip((x, y, z), pt, strict=True)))) - ref) < 1e-12

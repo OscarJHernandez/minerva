@@ -109,6 +109,7 @@
   validity: "A_1, A_2, ... a finite or countable partition of the sample space with P(A_i) > 0; for the continuous form the joint density exists. The variance form needs finite second moments."
   statement_latex: 'P(B)=\sum_i P(B\mid A_i)P(A_i),\quad p(y)=\int p(y\mid x)\,p(x)\,dx,\quad \mathbb E[Y]=\mathbb E\bigl[\mathbb E[Y\mid X]\bigr],\quad \operatorname{Var}Y=\mathbb E\bigl[\operatorname{Var}(Y\mid X)\bigr]+\operatorname{Var}\bigl(\mathbb E[Y\mid X]\bigr)'
   tags: [probability, conditioning, marginalisation, total variance]
+  reference: {source: "Casella and Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Thm 1.3.5; Thms 4.4.3 and 4.4.7"}
   keywords: [law of total probability, total probability, marginalisation, sum rule, partition of the sample space, law of total expectation, tower property, law of total variance, Eve's law, conditioning on a partition, mixture marginal]
   notes: "The continuous form is the sum rule: marginalise the joint density p(x, y) = p(y | x) p(x). Combined with Bayes' rule P(A_i | B) = P(B | A_i) P(A_i) / P(B) it gives the posterior over the partition."
 - id: prob.variance_linear_combination
@@ -120,6 +121,7 @@
   validity: "X, Y with finite variances; a, b constants. The covariance term vanishes when X and Y are uncorrelated (in particular when independent)."
   statement_latex: '\operatorname{Var}(aX+bY)=a^{2}\operatorname{Var}X+b^{2}\operatorname{Var}Y+2ab\operatorname{Cov}(X,Y),\qquad \operatorname{Var}(a^{\top}X)=a^{\top}\Sigma a\ \ge 0'
   tags: [probability, variance, covariance, linear combination]
+  reference: {source: "Casella and Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Theorem 4.5.6"}
   keywords: [variance of a linear combination, variance of a sum, Var(aX+bY), variance of a weighted sum, covariance term, variance of a difference, portfolio variance, a transpose Sigma a, covariance matrix is positive semidefinite, variance of the sum of correlated variables]
   notes: "The quadratic form a^T Sigma a is a variance, hence nonnegative for every a, which says the covariance matrix Sigma is positive semidefinite. For uncorrelated variables Var(X + Y) = Var X + Var Y. The bound on the correlation in prob.correlation_bound follows from the case a = 1/sigma_X, b = -/+ 1/sigma_Y."
 - id: prob.correlation_bound
@@ -131,6 +133,7 @@
   validity: "X, Y with finite positive variances sigma_X^2, sigma_Y^2."
   statement_latex: '\lvert\operatorname{Cov}(X,Y)\rvert\le\sigma_X\sigma_Y,\qquad \rho=\frac{\operatorname{Cov}(X,Y)}{\sigma_X\sigma_Y}\in[-1,1],\quad \lvert\rho\rvert=1\iff Y=aX+b\ \text{almost surely}'
   tags: [probability, correlation, Cauchy-Schwarz]
+  reference: {source: "Casella and Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "§4.5 (covariance and correlation) and §4.7 (Cauchy-Schwarz inequality)"}
   keywords: [correlation coefficient bounded by one, correlation between minus one and one, Cauchy-Schwarz inequality for covariance, absolute correlation at most 1, perfect correlation linear relation, covariance bound, Pearson correlation range]
   notes: "Proof idea: 0 <= Var(X/sigma_X -/+ Y/sigma_Y) = 2 (1 -/+ rho) by prob.variance_linear_combination. It is the Cauchy-Schwarz inequality for the inner product E[(X - E X)(Y - E Y)]."
 - id: prob.cpd_free_parameters
@@ -142,6 +145,7 @@
   validity: "A discrete variable with r states whose parents have q_1, ..., q_k states, each conditional distribution of the child a free categorical distribution (no parameter tying). The count is of free parameters, so each row sums to one."
   statement_latex: '\#\text{free parameters of }P(X\mid\mathrm{pa}(X))=(r-1)\prod_{j=1}^{k}q_j,\qquad \#\text{parameters of a Bayesian network}=\sum_{i}(r_i-1)\prod_{j\in\mathrm{pa}(i)}q_j'
   tags: [probability, Bayesian network, graphical model, parameter count]
+  reference: {source: "Koller and Friedman, Probabilistic Graphical Models (MIT Press, 2009)", locator: "Chapter 5 (tabular conditional probability distributions)"}
   keywords: [number of free parameters of a conditional probability table, CPD free parameters, CPT parameters, tabular conditional probability distribution, Bayesian network number of parameters, parents configurations times states minus one, number of parameters in a belief network, naive Bayes parameter count]
   notes: "One row of the table per joint configuration of the parents, each with r - 1 free entries because the row sums to one; a variable with no parents has r - 1. A full joint over n binary variables needs 2^n - 1 parameters; a Bayesian network needs far fewer when the parent sets are small."
 - id: matrix.sherman_morrison
@@ -152,7 +156,7 @@
   verification: stated
   validity: "A an invertible n x n matrix, u and v vectors in R^n (or C^n with the appropriate transposes). A + u v^T is invertible exactly when 1 + v^T A^{-1} u is not zero."
   statement_latex: '(A+uv^{\top})^{-1}=A^{-1}-\frac{A^{-1}uv^{\top}A^{-1}}{1+v^{\top}A^{-1}u},\qquad \det(A+uv^{\top})=\bigl(1+v^{\top}A^{-1}u\bigr)\det A'
-  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations", locator: "§2.1.4"}
+  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations, 4th ed. (Johns Hopkins University Press, 2013)", locator: "§2.1.4"}
   tags: [linear algebra, matrix inverse, rank-one update]
   keywords: [Sherman-Morrison formula, Sherman Morrison, rank one update of an inverse, inverse of a matrix plus an outer product, matrix inversion lemma, rank-1 update, recursive least squares update, matrix determinant lemma]
   notes: "Special case k = 1, C = 1 of matrix.woodbury. Keep the order of the factors: A^{-1} u is a column and v^T A^{-1} a row. Used for recursive least squares and for updating the inverse of a scatter matrix after one more data point."
@@ -164,7 +168,7 @@
   verification: stated
   validity: "A an invertible n x n matrix, C an invertible k x k matrix, U an n x k and V a k x n matrix, and C^{-1} + V A^{-1} U invertible (equivalently A + U C V invertible). Useful when k is much smaller than n."
   statement_latex: '(A+UCV)^{-1}=A^{-1}-A^{-1}U\bigl(C^{-1}+VA^{-1}U\bigr)^{-1}VA^{-1},\qquad \det(A+UCV)=\det(C^{-1}+VA^{-1}U)\,\det C\,\det A'
-  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations", locator: "§2.1.4"}
+  reference: {source: "G. H. Golub and C. F. Van Loan, Matrix Computations, 4th ed. (Johns Hopkins University Press, 2013)", locator: "§2.1.4"}
   tags: [linear algebra, matrix inverse, low-rank update]
   keywords: [Woodbury matrix identity, Woodbury formula, Sherman-Morrison-Woodbury, matrix inversion lemma, low rank update of an inverse, inverse of low rank plus diagonal, inverse of A plus U C V, inverse of W W transpose plus Psi, inverting a covariance of low rank plus diagonal matrix]
   notes: "Blocks do not commute, so keep every factor in place. It is the matrix inversion lemma that turns an n x n inversion into a k x k one, for example (W W^T + Psi)^{-1} in factor analysis (ml.factor_analysis_marginal) or the posterior precision of a linear Gaussian model. It can be derived from ml.block_matrix_inverse."
@@ -177,6 +181,7 @@
   validity: "m_n and S_n the sample mean and the unbiased sample covariance (divisor n - 1) of n >= 2 points, x a new point, d = x - m_n. For the divisor n use M_n = (n - 1) S_n / n."
   statement_latex: 'm_{n+1}=m_n+\frac{d}{n+1},\qquad S_{n+1}=\frac{n-1}{n}\,S_n+\frac{1}{n+1}\,dd^{\top},\qquad (n S_{n+1})=(n-1)S_n+\frac{n}{n+1}\,dd^{\top}'
   tags: [statistics, covariance, online update, rank-one update]
+  reference: {source: "B. P. Welford, Note on a method for calculating corrected sums of squares and products, Technometrics 4 (1962)", locator: "pp. 419-420"}
   keywords: [rank-one update of the sample covariance, online covariance update, incremental mean and covariance, Welford update, streaming covariance, update the covariance after one new observation, recursive sample mean, scatter matrix update]
   notes: "The scatter matrix (n - 1) S_n grows by the rank-one term n/(n+1) d d^T, so the inverse of the scatter follows from matrix.sherman_morrison without a new inversion. Welford's algorithm is this update for the variance."
 - id: hyp.arccosh_log

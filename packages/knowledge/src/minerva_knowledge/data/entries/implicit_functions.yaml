@@ -1,0 +1,108 @@
+# Implicit and inverse function theorems and their standard worked examples. All stated: literature records,
+# checked independently in tests/test_implicit_function_entries.py, never applied as rules.
+- id: method.implicit.implicit_function_theorem
+  title: Implicit function theorem (one equation, implicit differentiation)
+  kind: theorem
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:differentiate"]
+  validity: "F is continuously differentiable near (x_0, y_0), F(x_0, y_0) = 0 and F_y(x_0, y_0) ≠ 0. Then there are neighbourhoods U of x_0 and V of y_0 such that for each x in U exactly one y in V solves F(x, y) = 0. The solution y = g(x) is C^1 (C^k if F is C^k), and the formula for g' holds on U."
+  statement_latex: 'F\in C^{1},\;F(x_0,y_0)=0,\;F_y(x_0,y_0)\neq 0\;\Longrightarrow\;\exists!\,y=g(x)\ \text{near}\ x_0,\quad g^{\prime}(x)=-\frac{F_x(x,g(x))}{F_y(x,g(x))}'
+  reference: {source: "W. Rudin, Principles of Mathematical Analysis (3rd ed.)", locator: "Ch. 9, implicit function theorem"}
+  keywords: [implicit function theorem, implicit differentiation, implicit derivative, dy/dx of implicit function, F_y nonzero, local solvability]
+  notes: "The statement is local. The condition F_y ≠ 0 is sufficient, not necessary. For y^3 = x, F_y = 0 at the origin and the unique solution y = x^(1/3) is not differentiable there. For y^3 = x^3, F_y = 0 at the origin and the solution y = x is smooth."
+- id: method.implicit.second_derivative
+  title: Second derivative of an implicit function
+  kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:differentiate"]
+  validity: "F is C^2 near a point of F(x, y) = 0 with F_y ≠ 0, so y = g(x) exists locally. The partial derivatives are evaluated at (x, g(x))."
+  statement_latex: 'g^{\prime\prime}(x)=-\,\frac{F_{xx}F_y^{2}-2F_{xy}F_xF_y+F_{yy}F_x^{2}}{F_y^{3}}'
+  keywords: [second derivative, implicit differentiation, implicit function, d2y/dx2, curvature of level curve]
+  notes: "Differentiate g' = -F_x/F_y once more along the curve."
+- id: method.implicit.vector_form
+  title: Implicit function theorem for systems (derivative of the implicit map)
+  kind: theorem
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:differentiate"]
+  validity: "F maps R^n × R^m to R^m and is C^1 near (a, b), with F(a, b) = 0 and the m × m Jacobian D_y F(a, b) invertible. Then near a there is a unique C^1 map g with g(a) = b and F(x, g(x)) = 0, and the formula for Dg holds. The statement is local. If D_y F is singular, the theorem says nothing."
+  statement_latex: 'F(x,y)=0,\ \det D_yF\neq 0\;\Longrightarrow\;y=g(x),\quad Dg(x)=-\big(D_yF(x,g(x))\big)^{-1}D_xF(x,g(x))'
+  reference: {source: "W. Rudin, Principles of Mathematical Analysis (3rd ed.)", locator: "Ch. 9, implicit function theorem"}
+  keywords: [implicit function theorem, jacobian, several variables, system of equations, implicit differentiation, vector valued]
+- id: method.implicit.inverse_function_theorem
+  title: Inverse function theorem
+  kind: theorem
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:inverse"]
+  validity: "f maps R^n to R^n and is C^1 near a, with Df(a) invertible. Then f is a bijection from a neighbourhood of a onto a neighbourhood of f(a), with a C^1 inverse."
+  statement_latex: 'f\in C^{1},\ \det Df(a)\neq 0\;\Longrightarrow\;D\big(f^{-1}\big)(f(x))=\big(Df(x)\big)^{-1}\ \text{near}\ a'
+  reference: {source: "W. Rudin, Principles of Mathematical Analysis (3rd ed.)", locator: "Ch. 9, inverse function theorem"}
+  keywords: [inverse function theorem, local inverse, jacobian invertible, derivative of inverse function, diffeomorphism]
+  notes: "The statement is local. A nonzero Jacobian everywhere does not make f globally injective: the complex exponential, viewed as a map of the plane, is a counterexample. The theorem follows from the implicit function theorem applied to F(x, y) = f(x) - y."
+- id: method.implicit.triple_product_rule
+  title: Triple product rule (cyclic relation of partial derivatives)
+  kind: theorem
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:cyclic"]
+  validity: "F is C^1 with F(x, y, z) = 0, and F_x, F_y, F_z are all nonzero at the point, so each variable is locally a function of the other two. A subscript names the variable held fixed."
+  statement_latex: 'F(x,y,z)=0\;\Longrightarrow\;\left(\frac{\partial x}{\partial y}\right)_{z}\left(\frac{\partial y}{\partial z}\right)_{x}\left(\frac{\partial z}{\partial x}\right)_{y}=-1'
+  keywords: [triple product rule, cyclic relation partial derivatives, cyclic rule, euler chain relation, thermodynamic partial derivatives, minus one]
+  notes: "The product is -1, not +1. Thermodynamic use: for an equation of state f(P, V, T) = 0, (∂P/∂V)_T (∂V/∂T)_P (∂T/∂P)_V = -1. This links the expansivity, the compressibility and the pressure coefficient."
+- id: method.implicit.reciprocal_rule
+  title: Reciprocal rule for partial derivatives
+  kind: theorem
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.24 (inverse function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:cyclic"]
+  validity: "F is C^1 with F(x, y, z) = 0, and F_x, F_y are nonzero. Both derivatives are taken with the same variable z held fixed. The rule fails if different variables are held fixed."
+  statement_latex: '\left(\frac{\partial x}{\partial y}\right)_{z}=\frac{1}{\left(\dfrac{\partial y}{\partial x}\right)_{z}}'
+  keywords: [reciprocal rule, inverse partial derivative, partial derivative reciprocal, holding fixed, thermodynamics]
+- id: method.implicit.circle_example
+  title: Implicit differentiation of the circle (worked example)
+  kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:example"]
+  validity: "F(x, y) = x^2 + y^2 - 1. At points with y ≠ 0 the implicit function theorem gives a local branch y = ±√(1 - x^2) with dy/dx = -x/y."
+  statement_latex: 'x^{2}+y^{2}=1\;\Longrightarrow\;\frac{dy}{dx}=-\frac{x}{y}\ (y\neq 0),\qquad \frac{d^{2}y}{dx^{2}}=-\frac{1}{y^{3}}'
+  keywords: [circle, implicit differentiation, dy/dx, vertical tangent, two branches, unit circle]
+  notes: "At (±1, 0), F_y = 0: the tangent is vertical and y is not a function of x there, but x is a function of y because F_x ≠ 0. No single function covers the whole circle. There are two branches."
+- id: method.implicit.folium_of_descartes
+  title: Folium of Descartes, implicit slope
+  kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:example"]
+  validity: "F(x, y) = x^3 + y^3 - 3axy with a ≠ 0, at points of the curve with y^2 ≠ ax."
+  statement_latex: 'x^{3}+y^{3}=3axy\;\Longrightarrow\;\frac{dy}{dx}=\frac{ay-x^{2}}{y^{2}-ax}'
+  keywords: [folium of descartes, implicit differentiation, singular point, node, cubic curve, dy/dx]
+  notes: "At the origin F_x = F_y = 0. It is a singular point (a node whose two tangents are the axes), where the theorem gives nothing and the curve is not locally the graph of one function. Other points of the curve with y^2 = ax have a vertical tangent."
+- id: method.implicit.root_sensitivity
+  title: Derivative of a root with respect to a coefficient
+  kind: method
+  reference: {source: "Rudin, Principles of Mathematical Analysis, 3rd ed. (McGraw-Hill, 1976)", locator: "Theorem 9.28 (implicit function theorem)"}
+  chapter: math.methods
+  section: implicit
+  verification: stated
+  applies_to: ["implicit:example"]
+  validity: "p(x; c) is C^1 in (x, c) and r is a simple root: p(r; c) = 0 and ∂p/∂x(r; c) ≠ 0. Then the root r(c) is locally a C^1 function of c."
+  statement_latex: 'p(r(c);c)=0,\ \partial_xp\neq 0\;\Longrightarrow\;\frac{dr}{dc}=-\,\frac{\partial p/\partial c}{\partial p/\partial x}\Big|_{x=r}'
+  keywords: [derivative of a root with respect to a coefficient, root sensitivity, simple root, perturbation of roots, repeated root, polynomial roots]
+  notes: "At a repeated root ∂p/∂x = 0 and the theorem does not apply. The root typically moves like a power c^(1/m) and is not differentiable. Example: x^2 = c at c = 0."

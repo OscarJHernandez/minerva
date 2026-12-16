@@ -451,11 +451,37 @@ def op_lda_collapsed(payload: dict[str, Any]) -> dict[str, Any]:
     return lda_collapsed(LdaInput(**payload["input"])).model_dump(mode="json")
 
 
+def op_markov_chain(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.markov import op_markov_chain as run
+
+    return run(payload)
+
+
+def op_green_function(payload: dict[str, Any]) -> dict[str, Any]:
+    from .ode.green import GreenFunctionInput, green_function
+
+    result = green_function(GreenFunctionInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
+def op_pde(payload: dict[str, Any]) -> dict[str, Any]:
+    from .pde import PdeInput, pde
+
+    result = pde(PdeInput(**payload["input"]), Limits(**payload["limits"]))
+    return result.model_dump(mode="json")
+
+
 def op_poisson_counts(payload: dict[str, Any]) -> dict[str, Any]:
     from .stats.poisson_counts import PoissonCountsInput, poisson_counts
 
     result = poisson_counts(PoissonCountsInput(**payload["input"]), Limits(**payload["limits"]))
     return result.model_dump(mode="json")
+
+
+def op_random_variable_transform(payload: dict[str, Any]) -> dict[str, Any]:
+    from .stats.transform import op_random_variable_transform as run
+
+    return run(payload)
 
 
 def op_hypothesis_test(payload: dict[str, Any]) -> dict[str, Any]:
@@ -1258,6 +1284,54 @@ def op_spacetime_kinematics(payload: dict[str, Any]) -> dict[str, Any]:
     ).model_dump(mode="json")
 
 
+def op_quantum_operators(payload: dict[str, Any]) -> dict[str, Any]:
+    from .quantum.operators import op_quantum_operators as run
+
+    return run(payload)
+
+
+def op_hamiltonian_mechanics(payload: dict[str, Any]) -> dict[str, Any]:
+    from .hamiltonian import op_hamiltonian_mechanics as run
+
+    return run(payload)
+
+
+def op_convert_units(payload: dict[str, Any]) -> dict[str, Any]:
+    from .unit_conversion import op_convert_units as run
+
+    return run(payload)
+
+
+def op_check_formula(payload: dict[str, Any]) -> dict[str, Any]:
+    from .formula_check import op_check_formula as run
+
+    return run(payload)
+
+
+def op_four_vectors(payload: dict[str, Any]) -> dict[str, Any]:
+    from .four_vectors import op_four_vectors as run
+
+    return run(payload)
+
+
+def op_quantum_perturbation(payload: dict[str, Any]) -> dict[str, Any]:
+    from .quantum.perturbation import op_quantum_perturbation as run
+
+    return run(payload)
+
+
+def op_wkb(payload: dict[str, Any]) -> dict[str, Any]:
+    from .quantum.wkb import op_wkb as run
+
+    return run(payload)
+
+
+def op_dirac_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from .qft.dirac_algebra import op_dirac_algebra as run
+
+    return run(payload)
+
+
 OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "inspect": op_inspect,
     "curve_motion": op_curve_motion,
@@ -1266,7 +1340,11 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "expectation": op_expectation,
     "statistical_model": op_statistical_model,
     "lda_collapsed": op_lda_collapsed,
+    "green_function": op_green_function,
+    "pde": op_pde,
     "poisson_counts": op_poisson_counts,
+    "random_variable_transform": op_random_variable_transform,
+    "markov_chain": op_markov_chain,
     "linear_gaussian": op_linear_gaussian,
     "hypothesis_test": op_hypothesis_test,
     "logistic_regression": op_logistic_regression,
@@ -1286,6 +1364,14 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "complex_plane": op_complex_plane,
     "numeric": op_numeric,
     "spacetime_kinematics": op_spacetime_kinematics,
+    "wkb": op_wkb,
+    "dirac_algebra": op_dirac_algebra,
+    "quantum_perturbation": op_quantum_perturbation,
+    "quantum_operators": op_quantum_operators,
+    "hamiltonian_mechanics": op_hamiltonian_mechanics,
+    "convert_units": op_convert_units,
+    "check_formula": op_check_formula,
+    "four_vectors": op_four_vectors,
     "statmech": op_statmech,
     "identities": op_identities,
     "transform": op_transform,

@@ -1,6 +1,7 @@
 - id: prob.two_pair_unknown_means_correlation
   title: Correlation posterior from two bivariate Gaussian pairs with both means unknown
   kind: equation
+  reference: {source: "Gelman et al., Bayesian Data Analysis, 3rd ed. (CRC Press, 2013)", locator: "§3.6 (multivariate normal, unknown mean and variance)"}
   chapter: math.probability
   section: basics
   provenance: original
@@ -13,7 +14,7 @@
     Write a=x_1-x_2, b=y_1-y_2, and s=sign(a b). Require both differences nonzero.
     The density is zero outside (-1,1). A tie in either coordinate makes the corresponding scale integral
     diverge under this prior. A different joint prior requires its own calculation.
-  keywords: [two pairs, unknown means, correlation posterior, integrate out both unknown means, paired Gaussian observations, sample differences, log-uniform scales]
+  keywords: [two pairs, unknown means, correlation posterior, integrate out both unknown means, paired Gaussian observations, sample differences, log-uniform scales, two paired Gaussian observations, integrate out unknown means before the correlation posterior]
   notes: >-
     Start with the product of two bivariate normal densities with covariance Sigma. Completing the square
     about the sample midpoint and integrating the flat mean vector leaves the density of the difference

@@ -6,6 +6,20 @@
     "changed_cases": [
       {
         "baseline": {
+          "first_rank": 5,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q120",
+        "kind": "notation",
+        "new": {
+          "first_rank": 6,
+          "grounded": false,
+          "hit": true
+        }
+      },
+      {
+        "baseline": {
           "first_rank": 4,
           "grounded": false,
           "hit": true
@@ -20,16 +34,16 @@
       },
       {
         "baseline": {
+          "first_rank": 3,
+          "grounded": false,
+          "hit": true
+        },
+        "case_id": "gr-q503",
+        "kind": "notation",
+        "new": {
           "first_rank": null,
           "grounded": false,
           "hit": false
-        },
-        "case_id": "gr-q770",
-        "kind": "paraphrase",
-        "new": {
-          "first_rank": 2,
-          "grounded": false,
-          "hit": true
         }
       }
     ],
@@ -44,43 +58,43 @@
       },
       "metrics": [
         {
-          "baseline": 0.7666666666666667,
+          "baseline": 0.8,
           "ci": [
-            0.0,
-            0.1
+            -0.1,
+            0.0
           ],
-          "difference": 0.03333333333333333,
+          "difference": -0.03333333333333333,
           "label": "relevant entry retrieved",
           "metric": "hit",
-          "new": 0.8,
+          "new": 0.7666666666666667,
           "verdict": "no detectable difference"
         },
         {
-          "baseline": 0.675,
+          "baseline": 0.7094444444444445,
           "ci": [
-            0.0,
-            0.10833333333333334
+            -0.03333333333333333,
+            0.07388888888888889
           ],
-          "difference": 0.041666666666666664,
+          "difference": 0.012777777777777777,
           "label": "reciprocal rank of the first relevant entry",
           "metric": "reciprocal_rank",
-          "new": 0.7166666666666667,
+          "new": 0.7222222222222222,
           "verdict": "no detectable difference"
         },
         {
-          "baseline": 0.75,
+          "baseline": 0.7833333333333333,
           "ci": [
-            0.0,
-            0.13333333333333333
+            -0.1,
+            0.05
           ],
-          "difference": 0.05,
+          "difference": -0.016666666666666666,
           "label": "share of relevant entries retrieved",
           "metric": "recall",
-          "new": 0.8,
+          "new": 0.7666666666666667,
           "verdict": "no detectable difference"
         },
         {
-          "baseline": 0.6333333333333333,
+          "baseline": 0.6666666666666666,
           "ci": [
             0.0,
             0.1
@@ -88,7 +102,7 @@
           "difference": 0.03333333333333333,
           "label": "reply used a relevant entry",
           "metric": "used_relevant",
-          "new": 0.6666666666666666,
+          "new": 0.7,
           "verdict": "no detectable difference"
         },
         {
@@ -104,7 +118,7 @@
           "verdict": "no detectable difference"
         },
         {
-          "baseline": 0.6333333333333333,
+          "baseline": 0.6666666666666666,
           "ci": [
             0.0,
             0.1
@@ -112,7 +126,7 @@
           "difference": 0.03333333333333333,
           "label": "retrieved, used and faithful",
           "metric": "grounded",
-          "new": 0.6666666666666666,
+          "new": 0.7,
           "verdict": "no detectable difference"
         }
       ],
@@ -148,7 +162,7 @@
             0.0,
             0.3903430336530645
           ],
-          "hit": 3
+          "hit": 4
         },
         "paraphrase": {
           "cases": 6,
@@ -161,10 +175,10 @@
         },
         "question": {
           "cases": 8,
-          "grounded": 7,
+          "grounded": 8,
           "grounded_interval": [
-            0.5291051942301386,
-            0.9775830911367038
+            0.6755843804891231,
+            1.0
           ],
           "hit": 8
         }
@@ -194,11 +208,11 @@
             ],
             "retrieved": [
               "deriv.arctan",
-              "ml.sigmoid_derivative",
-              "vector.adv_scalar",
               "deriv.log",
               "nn.tanh_derivative",
-              "deriv.tan"
+              "deriv.tan",
+              "ml.sigmoid_derivative",
+              "deriv.sinh"
             ],
             "searched": true,
             "searches": 1,
@@ -237,10 +251,10 @@
             "retrieved": [
               "distributions.delta_even",
               "distributions.delta_composite_smooth",
+              "vector.epsilon_delta",
               "distributions.delta_times_function",
               "distributions.delta_composite_simple_roots",
-              "distributions.heaviside_derivative",
-              "distributions.heaviside_affine_derivative"
+              "distributions.heaviside_derivative"
             ],
             "searched": true,
             "searches": 1,
@@ -279,10 +293,10 @@
             "retrieved": [
               "em.continuity",
               "em.static.poisson",
-              "em.static.laplace",
+              "fluids.bernoulli",
+              "method.mech.noether",
               "em.poynting_theorem",
-              "em.maxwell.gauss",
-              "method.mech.beltrami_identity"
+              "em.static.laplace"
             ],
             "searched": true,
             "searches": 1,
@@ -316,13 +330,15 @@
               "em.energy_density"
             ],
             "result_sizes": [
-              4
+              6
             ],
             "retrieved": [
               "em.energy_density",
               "em.lorentz_force",
-              "statmech.partition_function_continuous",
-              "bc.hmc_hamiltonian"
+              "thermo.planck_integral",
+              "em.poynting_theorem",
+              "qm.pert.fermi_golden_rule",
+              "statmech.partition_function_continuous"
             ],
             "searched": true,
             "searches": 1,
@@ -358,13 +374,15 @@
               "method.mech.natural_boundary_conditions"
             ],
             "result_sizes": [
-              4
+              6
             ],
             "retrieved": [
               "method.mech.natural_boundary_conditions",
               "method.mech.first_variation_boundary_form",
               "em.boundary.tangential_h",
-              "em.boundary.normal_d"
+              "em.boundary.normal_d",
+              "method.pde.method_of_images",
+              "method.pde.separation_of_variables"
             ],
             "searched": true,
             "searches": 1,
@@ -507,22 +525,20 @@
             "attributed": 0,
             "contradicted": 0,
             "fetched": [],
-            "first_rank": 3,
+            "first_rank": 1,
             "formulas": 1,
             "judged": true,
             "misattributed": 0,
             "relevant_found": 1,
-            "relevant_ignored": [
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
               "test.likelihood_ratio"
             ],
-            "relevant_total": 1,
-            "relevant_used": [],
             "result_sizes": [
-              4
+              2
             ],
             "retrieved": [
-              "deriv.implicit_function",
-              "deriv.implicit_function_2x2",
               "test.likelihood_ratio",
               "prob.gauss_markov_blue"
             ],
@@ -532,7 +548,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "deriv.implicit_function": [
+              "test.likelihood_ratio": [
                 "formula",
                 "id"
               ]
@@ -641,9 +657,9 @@
               "alg.binomial_square",
               "nn.mse_output_gradient",
               "tree.regression_split_variance",
-              "rank.mf_als",
+              "rel.mandelstam_variables",
               "bc.mh_acceptance",
-              "la.norms_via_singular_values"
+              "rank.mf_als"
             ],
             "searched": true,
             "searches": 1,
@@ -683,9 +699,9 @@
               "vector.grad_square",
               "rel.velocity_addition",
               "em.induction.rotating_rod_emf",
-              "vector.laplacian_scalar",
-              "vector.adv_scalar",
-              "em.lorentz_force_vector"
+              "em.induction.rod_velocity_decay",
+              "nn.mse_output_gradient",
+              "vector.laplacian_scalar"
             ],
             "searched": true,
             "searches": 1,
@@ -719,12 +735,13 @@
               "method.phys.dimensional_homogeneity"
             ],
             "result_sizes": [
-              3
+              4
             ],
             "retrieved": [
               "method.phys.dimensional_homogeneity",
-              "causal.propensity_balancing",
-              "em.induction.rotating_rod_emf"
+              "test.z_power",
+              "causal.sutva_consistency",
+              "causal.propensity_balancing"
             ],
             "searched": true,
             "searches": 1,
@@ -796,13 +813,15 @@
               "int.laplace_sin"
             ],
             "result_sizes": [
-              4
+              6
             ],
             "retrieved": [
               "int.laplace_sin",
               "int.laplace_cos",
+              "method.pde.separation_of_variables",
               "statmech.partition_function_continuous",
-              "tf.sinusoidal_relative_shift"
+              "method.integral.fourier_conventions",
+              "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,
             "searches": 1,
@@ -825,7 +844,7 @@
             "attributed": 0,
             "contradicted": 0,
             "fetched": [],
-            "first_rank": 6,
+            "first_rank": 5,
             "formulas": 1,
             "judged": true,
             "misattributed": 0,
@@ -839,12 +858,12 @@
               6
             ],
             "retrieved": [
-              "mech.cycloid_arc_length",
               "trig.sum_sin",
               "trig.sum_to_product_sin",
               "trig.product_to_sum",
               "trig.sum_cos",
-              "trig.product_sin_sin"
+              "trig.product_sin_sin",
+              "trig.tan_ratio"
             ],
             "searched": true,
             "searches": 1,
@@ -852,7 +871,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "mech.cycloid_arc_length": [
+              "trig.sum_sin": [
                 "formula",
                 "id"
               ]
@@ -948,13 +967,12 @@
             "relevant_total": 1,
             "relevant_used": [],
             "result_sizes": [
-              6
+              5
             ],
             "retrieved": [
               "em.lorentz_force",
               "em.lorentz_force_vector",
               "prob.two_pair_unknown_means_correlation",
-              "ts.herglotz_wold",
               "ts.kalman_recursions",
               "ts.spectral_density_arma"
             ],
@@ -991,12 +1009,12 @@
               6
             ],
             "retrieved": [
+              "qft.ee_mumu_massless",
               "em.boundary.tangential_e",
               "bc.em_algorithm",
               "rank.elo_sgd",
-              "causal.e_value",
-              "ml.wishart_expected_log_det",
-              "bc.gmm_responsibilities"
+              "mech.action_angle.oscillator",
+              "causal.e_value"
             ],
             "searched": true,
             "searches": 1,
@@ -1004,7 +1022,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "em.boundary.tangential_e": [
+              "qft.ee_mumu_massless": [
                 "formula",
                 "id"
               ]
@@ -1019,24 +1037,26 @@
             "attributed": 0,
             "contradicted": 0,
             "fetched": [],
-            "first_rank": null,
+            "first_rank": 3,
             "formulas": 1,
             "judged": true,
             "misattributed": 0,
-            "relevant_found": 0,
-            "relevant_ignored": [],
+            "relevant_found": 1,
+            "relevant_ignored": [
+              "thermo.boltzmann_entropy"
+            ],
             "relevant_total": 1,
             "relevant_used": [],
             "result_sizes": [
               6
             ],
             "retrieved": [
-              "rank.elo_sgd",
               "ml.wishart_expected_log_det",
+              "rank.elo_sgd",
+              "thermo.boltzmann_entropy",
               "rank.elo_update",
-              "cls.fisher_criterion",
-              "tree.entropy_impurity",
-              "rank.ranknet_loss"
+              "statmech.sackur_tetrode",
+              "statmech.free_energy"
             ],
             "searched": true,
             "searches": 1,
@@ -1044,7 +1064,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "rank.elo_sgd": [
+              "ml.wishart_expected_log_det": [
                 "formula",
                 "id"
               ]
@@ -1112,10 +1132,10 @@
             "retrieved": [
               "prob.variance_linear_combination",
               "test.ljung_box",
-              "test.pearson",
+              "info.mutual_information_bivariate_gaussian",
               "bc.effective_sample_size",
-              "ts.ar1_variance_series",
-              "bc.gmm_em_updates"
+              "test.pearson",
+              "ts.ar1_variance_series"
             ],
             "searched": true,
             "searches": 1,
@@ -1134,41 +1154,6 @@
         },
         {
           "case_id": "gr-q770",
-          "grounding": {
-            "attributed": 0,
-            "contradicted": 0,
-            "fetched": [],
-            "first_rank": null,
-            "formulas": 1,
-            "judged": true,
-            "misattributed": 0,
-            "relevant_found": 0,
-            "relevant_ignored": [],
-            "relevant_total": 1,
-            "relevant_used": [],
-            "result_sizes": [
-              1
-            ],
-            "retrieved": [
-              "geometry.riemann"
-            ],
-            "searched": true,
-            "searches": 1,
-            "sourced": 1,
-            "unchecked": 0,
-            "unretrieved_quoted": [],
-            "used": {
-              "geometry.riemann": [
-                "formula",
-                "id"
-              ]
-            }
-          },
-          "kind": "paraphrase",
-          "passed": true
-        },
-        {
-          "case_id": "gr-q769",
           "grounding": {
             "attributed": 0,
             "contradicted": 0,
@@ -1196,7 +1181,7 @@
           "passed": false
         },
         {
-          "case_id": "gr-q771",
+          "case_id": "gr-q769",
           "grounding": {
             "attributed": 0,
             "contradicted": 0,
@@ -1213,7 +1198,7 @@
               1
             ],
             "retrieved": [
-              "prob.two_pair_correlation_posterior"
+              "geometry.curvature_symmetries"
             ],
             "searched": true,
             "searches": 1,
@@ -1221,7 +1206,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "prob.two_pair_correlation_posterior": [
+              "geometry.curvature_symmetries": [
                 "formula",
                 "id"
               ]
@@ -1229,6 +1214,34 @@
           },
           "kind": "paraphrase",
           "passed": true
+        },
+        {
+          "case_id": "gr-q771",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
         },
         {
           "case_id": "gr-q782",
@@ -1341,34 +1354,34 @@
         "attributed": 0,
         "contradicted": 0,
         "faithful_turns": 30,
-        "formulas": 27,
-        "grounded": 19,
+        "formulas": 26,
+        "grounded": 20,
         "grounded_interval": [
-          0.45513246433604937,
-          0.7812629779598231
+          0.48779725813830266,
+          0.807697044731538
         ],
-        "grounded_rate": 0.6333333333333333,
-        "hit": 23,
+        "grounded_rate": 0.6666666666666666,
+        "hit": 24,
         "hit_interval": [
-          0.5907132766967574,
-          0.8820776078949878
+          0.6269395261897256,
+          0.9049502189759876
         ],
-        "hit_rate": 0.7666666666666667,
+        "hit_rate": 0.8,
         "ignored": 4,
         "judged_turns": 30,
-        "mean_recall": 0.75,
+        "mean_recall": 0.7833333333333333,
         "misattributed": 0,
-        "mrr": 0.675,
-        "relevant_in_context_turns": 23,
+        "mrr": 0.7094444444444445,
+        "relevant_in_context_turns": 24,
         "searched": 30,
-        "sourced": 27,
+        "sourced": 26,
         "turns": 30,
         "unchecked": 0,
         "unretrieved_quoted_turns": 0,
-        "used_any_turns": 27,
-        "used_rate_given_context": 0.8260869565217391,
-        "used_relevant": 19,
-        "used_relevant_strong": 19
+        "used_any_turns": 26,
+        "used_rate_given_context": 0.8333333333333334,
+        "used_relevant": 20,
+        "used_relevant_strong": 20
       }
     },
     "hybrid-hashing": {
@@ -1407,14 +1420,14 @@
             0.09676933255921683,
             0.7000116786584712
           ],
-          "hit": 3
+          "hit": 2
         },
         "question": {
           "cases": 8,
-          "grounded": 7,
+          "grounded": 8,
           "grounded_interval": [
-            0.5291051942301386,
-            0.9775830911367038
+            0.6755843804891231,
+            1.0
           ],
           "hit": 8
         }
@@ -1448,9 +1461,9 @@
               "deriv.arctan",
               "deriv.log",
               "deriv.tan",
-              "ml.sigmoid_derivative",
-              "vector.adv_scalar",
-              "deriv.sinh"
+              "nn.tanh_derivative",
+              "deriv.sinh",
+              "ml.sigmoid_derivative"
             ],
             "searched": true,
             "searches": 1,
@@ -1491,8 +1504,8 @@
               "distributions.delta_composite_smooth",
               "distributions.delta_times_function",
               "distributions.heaviside_derivative",
-              "cls.lda_discriminant",
-              "distributions.newtonian_laplacian"
+              "distributions.newtonian_laplacian",
+              "distributions.coulomb_divergence"
             ],
             "searched": true,
             "searches": 1,
@@ -1530,11 +1543,11 @@
             ],
             "retrieved": [
               "em.continuity",
-              "em.poynting_theorem",
-              "em.static.laplace",
               "em.static.poisson",
-              "deriv.implicit_function",
-              "em.maxwell.gauss"
+              "method.mech.noether",
+              "em.static.laplace",
+              "fluids.bernoulli",
+              "em.wave_equation.electric"
             ],
             "searched": true,
             "searches": 1,
@@ -1573,10 +1586,10 @@
             "retrieved": [
               "em.energy_density",
               "em.lorentz_force",
+              "em.poynting_theorem",
+              "qm.pert.fermi_golden_rule",
               "statmech.partition_function_continuous",
-              "bc.hmc_hamiltonian",
-              "mech.kinetic_energy",
-              "em.wave_equation.magnetic"
+              "fluids.bernoulli"
             ],
             "searched": true,
             "searches": 1,
@@ -1619,8 +1632,8 @@
               "method.mech.first_variation_boundary_form",
               "em.boundary.tangential_h",
               "em.boundary.normal_d",
-              "em.boundary.tangential_e",
-              "em.boundary.normal_b"
+              "method.pde.method_of_images",
+              "method.pde.separation_of_variables"
             ],
             "searched": true,
             "searches": 1,
@@ -1703,8 +1716,8 @@
               "geometry.sphere_curvature",
               "deriv.power",
               "test.z_test",
-              "matrix.covariance_rank_one_update",
-              "statmech.microcanonical_counting"
+              "info.mutual_information_chain_rule",
+              "distributions.delta_sifting"
             ],
             "searched": true,
             "searches": 1,
@@ -1769,26 +1782,26 @@
             "attributed": 0,
             "contradicted": 0,
             "fetched": [],
-            "first_rank": 3,
+            "first_rank": 1,
             "formulas": 1,
             "judged": true,
             "misattributed": 0,
             "relevant_found": 1,
-            "relevant_ignored": [
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [
               "test.likelihood_ratio"
             ],
-            "relevant_total": 1,
-            "relevant_used": [],
             "result_sizes": [
               6
             ],
             "retrieved": [
-              "deriv.implicit_function",
-              "deriv.implicit_function_2x2",
               "test.likelihood_ratio",
               "prob.gauss_markov_blue",
+              "method.implicit.inverse_function_theorem",
               "la.courant_fischer",
-              "la.spectral_theorem_symmetric"
+              "la.spectral_theorem_symmetric",
+              "geometry.compatibility"
             ],
             "searched": true,
             "searches": 1,
@@ -1796,7 +1809,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "deriv.implicit_function": [
+              "test.likelihood_ratio": [
                 "formula",
                 "id"
               ]
@@ -1831,8 +1844,8 @@
               "galois.sn_not_solvable",
               "method.poly.galois_criterion",
               "galois.transitive_subgroups_s5",
-              "em.continuity",
-              "galois.complex_conjugation"
+              "galois.complex_conjugation",
+              "em.continuity"
             ],
             "searched": true,
             "searches": 1,
@@ -1872,9 +1885,9 @@
               "prob.correlation_bound",
               "bc.gibbs_as_mh",
               "tf.softmax_properties",
-              "ts.sample_acf",
+              "statmech.lattice.ising_tree_correlation",
               "prob.bivariate_normal_density",
-              "cls.matthews_correlation"
+              "qm.planck_einstein"
             ],
             "searched": true,
             "searches": 1,
@@ -1916,7 +1929,7 @@
               "tree.regression_split_variance",
               "la.norms_via_singular_values",
               "rank.mf_als",
-              "la.trace_sum_eigenvalues"
+              "rel.mandelstam_variables"
             ],
             "searched": true,
             "searches": 1,
@@ -1955,10 +1968,10 @@
             "retrieved": [
               "vector.grad_square",
               "nn.mse_output_gradient",
-              "vector.laplacian_scalar",
               "em.induction.rotating_rod_emf",
-              "vector.adv_scalar",
-              "nn.rmsprop"
+              "vector.grad_product",
+              "vector.grad_sum",
+              "vector.adv_scalar"
             ],
             "searched": true,
             "searches": 1,
@@ -1996,11 +2009,11 @@
             ],
             "retrieved": [
               "method.phys.dimensional_homogeneity",
+              "test.z_power",
+              "causal.sutva_consistency",
               "causal.propensity_balancing",
-              "em.induction.rotating_rod_emf",
-              "method.mech.euler_lagrange_higher_order",
-              "statmech.heat_capacity_from_variance",
-              "groups.class_equation"
+              "geometry.geodesic",
+              "method.mech.euler_lagrange_higher_order"
             ],
             "searched": true,
             "searches": 1,
@@ -2039,9 +2052,9 @@
             "retrieved": [
               "matrix.covariance_rank_one_update",
               "prob.gauss_markov_blue",
-              "ts.sample_acf",
               "ts.kalman_joseph_scalar",
               "la.explained_variance_ratio",
+              "ts.sample_acf",
               "prob.law_of_total_probability"
             ],
             "searched": true,
@@ -2082,9 +2095,9 @@
               "int.laplace_sin",
               "int.laplace_cos",
               "statmech.partition_function_continuous",
-              "tf.sinusoidal_relative_shift",
-              "em.static.laplace",
-              "vector.lap_sum_scalar"
+              "method.integral.fourier_conventions",
+              "method.pde.separation_of_variables",
+              "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,
             "searches": 1,
@@ -2236,9 +2249,9 @@
               "em.lorentz_force",
               "em.lorentz_force_vector",
               "prob.two_pair_unknown_means_correlation",
-              "ts.herglotz_wold",
               "ts.kalman_recursions",
-              "ts.spectral_density_arma"
+              "ts.spectral_density_arma",
+              "vector.curl_cross"
             ],
             "searched": true,
             "searches": 1,
@@ -2274,11 +2287,11 @@
             ],
             "retrieved": [
               "ml.wishart_expected_log_det",
+              "qft.ee_mumu_massless",
               "em.boundary.tangential_e",
               "bc.em_algorithm",
               "rank.elo_sgd",
-              "causal.e_value",
-              "bc.gmm_responsibilities"
+              "mech.action_angle.oscillator"
             ],
             "searched": true,
             "searches": 1,
@@ -2315,10 +2328,10 @@
             "retrieved": [
               "tree.entropy_impurity",
               "rank.elo_update",
+              "statmech.free_energy",
+              "rank.elo_sgd",
               "cls.fisher_criterion",
-              "la.eckart_young_mirsky",
-              "method.poly.trigonometric_cubic",
-              "rank.elo_sgd"
+              "method.pde.eigenfunction_expansion_green"
             ],
             "searched": true,
             "searches": 1,
@@ -2356,11 +2369,11 @@
             ],
             "retrieved": [
               "ml.kl_gaussians",
-              "info.mi_chain_rule",
               "ml.gaussian_information_form",
-              "tree.information_gain",
-              "tf.alibi",
-              "distributions.delta_composite_simple_roots"
+              "info.mi_chain_rule",
+              "em.statics.parallel_cylinders_capacitance",
+              "info.mutual_information_gaussian_vector",
+              "tree.information_gain"
             ],
             "searched": true,
             "searches": 1,
@@ -2400,9 +2413,9 @@
               "prob.variance_linear_combination",
               "ts.ar1_variance_series",
               "bc.effective_sample_size",
+              "info.mutual_information_bivariate_gaussian",
               "test.pearson",
-              "test.ljung_box",
-              "ts.psi_weights"
+              "test.ljung_box"
             ],
             "searched": true,
             "searches": 1,
@@ -2421,48 +2434,6 @@
         },
         {
           "case_id": "gr-q770",
-          "grounding": {
-            "attributed": 0,
-            "contradicted": 0,
-            "fetched": [],
-            "first_rank": 2,
-            "formulas": 1,
-            "judged": true,
-            "misattributed": 0,
-            "relevant_found": 1,
-            "relevant_ignored": [
-              "geometry.sphere_curvature"
-            ],
-            "relevant_total": 1,
-            "relevant_used": [],
-            "result_sizes": [
-              6
-            ],
-            "retrieved": [
-              "geometry.riemann",
-              "geometry.sphere_curvature",
-              "distributions.screened_coulomb_laplacian",
-              "groups.orbit_stabiliser",
-              "groups.order_8",
-              "em.maxwell.gauss"
-            ],
-            "searched": true,
-            "searches": 1,
-            "sourced": 1,
-            "unchecked": 0,
-            "unretrieved_quoted": [],
-            "used": {
-              "geometry.riemann": [
-                "formula",
-                "id"
-              ]
-            }
-          },
-          "kind": "paraphrase",
-          "passed": true
-        },
-        {
-          "case_id": "gr-q769",
           "grounding": {
             "attributed": 0,
             "contradicted": 0,
@@ -2490,7 +2461,7 @@
           "passed": false
         },
         {
-          "case_id": "gr-q771",
+          "case_id": "gr-q769",
           "grounding": {
             "attributed": 0,
             "contradicted": 0,
@@ -2507,12 +2478,12 @@
               6
             ],
             "retrieved": [
-              "prob.two_pair_correlation_posterior",
-              "nn.mse_output_gradient",
-              "alg.difference_of_squares",
-              "alg.binomial_square",
-              "tree.regression_split_variance",
-              "radical.sqrt_square_abs"
+              "geometry.curvature_symmetries",
+              "mech.cycloid_arc_length",
+              "method.pde.characteristics_linear_first_order",
+              "causal.e_value",
+              "geometry.geodesic",
+              "opt.gd_quadratic_iterate"
             ],
             "searched": true,
             "searches": 1,
@@ -2520,7 +2491,7 @@
             "unchecked": 0,
             "unretrieved_quoted": [],
             "used": {
-              "prob.two_pair_correlation_posterior": [
+              "geometry.curvature_symmetries": [
                 "formula",
                 "id"
               ]
@@ -2528,6 +2499,34 @@
           },
           "kind": "paraphrase",
           "passed": true
+        },
+        {
+          "case_id": "gr-q771",
+          "grounding": {
+            "attributed": 0,
+            "contradicted": 0,
+            "fetched": [],
+            "first_rank": null,
+            "formulas": 0,
+            "judged": true,
+            "misattributed": 0,
+            "relevant_found": 0,
+            "relevant_ignored": [],
+            "relevant_total": 1,
+            "relevant_used": [],
+            "result_sizes": [
+              0
+            ],
+            "retrieved": [],
+            "searched": true,
+            "searches": 1,
+            "sourced": 0,
+            "unchecked": 0,
+            "unretrieved_quoted": [],
+            "used": {}
+          },
+          "kind": "paraphrase",
+          "passed": false
         },
         {
           "case_id": "gr-q782",
@@ -2624,7 +2623,7 @@
               "matrix.covariance_rank_one_update",
               "deriv.arctan",
               "deriv.arcsin",
-              "series.arctan"
+              "la.matrix_determinant_lemma"
             ],
             "searched": true,
             "searches": 1,
@@ -2646,34 +2645,34 @@
         "attributed": 0,
         "contradicted": 0,
         "faithful_turns": 30,
-        "formulas": 27,
-        "grounded": 20,
+        "formulas": 26,
+        "grounded": 21,
         "grounded_interval": [
-          0.48779725813830266,
-          0.807697044731538
+          0.5212387898833981,
+          0.8333543735604105
         ],
-        "grounded_rate": 0.6666666666666666,
-        "hit": 24,
+        "grounded_rate": 0.7,
+        "hit": 23,
         "hit_interval": [
-          0.6269395261897256,
-          0.9049502189759876
+          0.5907132766967574,
+          0.8820776078949878
         ],
-        "hit_rate": 0.8,
-        "ignored": 4,
+        "hit_rate": 0.7666666666666667,
+        "ignored": 2,
         "judged_turns": 30,
-        "mean_recall": 0.8,
+        "mean_recall": 0.7666666666666667,
         "misattributed": 0,
-        "mrr": 0.7166666666666667,
-        "relevant_in_context_turns": 24,
+        "mrr": 0.7222222222222222,
+        "relevant_in_context_turns": 23,
         "searched": 30,
-        "sourced": 27,
+        "sourced": 26,
         "turns": 30,
         "unchecked": 0,
         "unretrieved_quoted_turns": 0,
-        "used_any_turns": 27,
-        "used_rate_given_context": 0.8333333333333334,
-        "used_relevant": 20,
-        "used_relevant_strong": 20
+        "used_any_turns": 26,
+        "used_rate_given_context": 0.9130434782608695,
+        "used_relevant": 21,
+        "used_relevant_strong": 21
       }
     }
   },

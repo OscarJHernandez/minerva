@@ -18,7 +18,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:simplify", "matrix:exp", "matrix:noncommuting"]
-  validity: "Square matrices of the same size with AB = BA. Without commutation the identity fails in general, and Minerva never reorders or merges such factors."
+  validity: "Square matrices of the same size with AB = BA. Without commutation the identity fails in general, so factors must never be reordered or merged."
   statement_latex: 'AB=BA\;\Longrightarrow\; \mathrm{e}^{A}\mathrm{e}^{B}=\mathrm{e}^{A+B}=\mathrm{e}^{B}\mathrm{e}^{A}'
   reference: {source: "N. J. Higham, Functions of Matrices (SIAM, 2008)", locator: "Ch. 10"}
   keywords: [matrix exponential, commuting, product, baker campbell hausdorff, noncommuting]
@@ -31,6 +31,7 @@
   applies_to: ["matrix:integrate", "matrix:exp"]
   validity: "A square, invertible, constant matrix and a scalar a ≠ 0. For a singular matrix use the block-matrix exponential instead."
   statement_latex: '\int_{s}^{u}\mathrm{e}^{(at+b)A}\,dt=(aA)^{-1}\left(\mathrm{e}^{(au+b)A}-\mathrm{e}^{(as+b)A}\right)'
+  reference: {source: "C. F. Van Loan, Computing integrals involving the matrix exponential, IEEE Transactions on Automatic Control 23 (1978)", locator: "pp. 395-404"}
   keywords: [matrix exponential, integral, invertible, antiderivative]
 - id: method.matrix.sylvester_integral
   title: Sylvester equation for an integral of a product of exponentials
@@ -50,7 +51,7 @@
   section: matrix
   verification: stated
   applies_to: ["matrix:sylvester-form"]
-  validity: "Square matrices P and Q. The operator X -> PX + XQ is invertible exactly when no eigenvalue of P is the negative of an eigenvalue of Q. For explicit matrices Minerva decides this through the determinant of the Kronecker form."
+  validity: "Square matrices P and Q. The operator X -> PX + XQ is invertible exactly when no eigenvalue of P is the negative of an eigenvalue of Q. For explicit matrices this can be decided from the determinant of the Kronecker form (I tensor P + Q^T tensor I)."
   statement_latex: '\mathcal{S}(X)=PX+XQ\ \text{is invertible}\iff \sigma(P)\cap\sigma(-Q)=\varnothing'
   reference: {source: "R. Bhatia and P. Rosenthal, How and why to solve the operator equation AX - XB = Y (Bull. London Math. Soc. 29, 1997)", locator: "pp. 1-21"}
   keywords: [sylvester operator, spectrum, kronecker, unique solution]
@@ -85,6 +86,7 @@
   applies_to: ["matrix:duhamel", "matrix:integrate"]
   validity: "Square matrices A and B of the same size with AB = BA. Then the integrand does not depend on s. Without commutation use the block-matrix exponential."
   statement_latex: 'AB=BA\;\Longrightarrow\;\int_a^b\mathrm{e}^{(t-s)A}\,B\,\mathrm{e}^{sA}\,ds=(b-a)\,B\,\mathrm{e}^{tA}'
+  reference: {source: "C. F. Van Loan, Computing integrals involving the matrix exponential, IEEE Transactions on Automatic Control 23 (1978)", locator: "pp. 395-404"}
   keywords: [duhamel, variation of constants, matrix exponential, commuting, integral]
 - id: method.matrix.duhamel_block
   title: Duhamel integral from one block-matrix exponential
@@ -100,20 +102,22 @@
 - id: method.matrix.evolution_commuting
   title: Evolution operator of a generator that commutes with itself
   kind: method
+  reference: {source: "C. Chicone, Ordinary Differential Equations with Applications, 2nd ed. (Springer, 2006)", locator: "Chapter 2 (linear systems)"}
   chapter: math.methods
   section: matrix
   verification: stated
   applies_to: ["matrix:evolution"]
-  validity: "A(t1) A(t2) = A(t2) A(t1) for all times in the interval (it implies A A' = A' A). Without it U(t) is a time-ordered exponential, which Minerva does not give in closed form."
+  validity: "A(t1) A(t2) = A(t2) A(t1) for all times in the interval (it implies A A' = A' A). Without it U(t) is a time-ordered exponential, which has no closed form of this kind."
   statement_latex: '\frac{dU}{dt}=A(t)U,\;U(t_0)=I,\;[A(t_1),A(t_2)]=0\;\Longrightarrow\;U(t)=\exp\Big(\int_{t_0}^{t}A(\tau)\,d\tau\Big)'
   keywords: [evolution operator, time ordered exponential, commuting generator, magnus, dyson]
 - id: method.matrix.liouville
   title: Determinant of the evolution operator (Liouville's formula)
   kind: method
+  reference: {source: "C. Chicone, Ordinary Differential Equations with Applications, 2nd ed. (Springer, 2006)", locator: "pp. 152-153 (Liouville's formula)"}
   chapter: math.methods
   section: matrix
   verification: stated
   applies_to: ["matrix:evolution"]
-  validity: "A continuous matrix function A(t). It checks a numerical solution (the determinant of U must match the exponential of the integrated trace); it does not determine U."
+  validity: "A(t) is a continuous matrix function. The formula fixes det U but does not determine U. It can be used to check a numerical solution: det U(t) must equal the exponential of the integrated trace."
   statement_latex: '\frac{dU}{dt}=A(t)U,\;U(t_0)=I\;\Longrightarrow\;\det U(t)=\exp\Big(\int_{t_0}^{t}\operatorname{tr}A(\tau)\,d\tau\Big)'
   keywords: [liouville formula, determinant, trace, evolution operator, wronskian]

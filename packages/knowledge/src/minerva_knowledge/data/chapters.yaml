@@ -15,7 +15,10 @@
     - {id: polynomial, title: Polynomial equations}
     - {id: matrix, title: Matrix exponentials and noncommuting products}
     - {id: inversion, title: Matrix inversion identities and rank-one updates}
+    - {id: ode, title: Linear differential operators and Green's functions}
+    - {id: implicit, title: Implicit functions}
     - {id: group, title: Finite groups}
+    - {id: pde, title: Linear partial differential equations}
 - id: math.exp_log
   book: mathematics
   title: Exponentials and logarithms
@@ -221,10 +224,11 @@
 - id: math.probability
   book: mathematics
   title: Probability and statistics
-  summary: Inequalities for probabilities of events, multiple testing and information measures, recorded as stated.
+  summary: Inequalities for probabilities of events, multiple and sequential testing and information measures, recorded as stated.
   sections:
     - {id: inequalities, title: Probability inequalities}
     - {id: testing, title: Multiple testing}
+    - {id: sequential, title: Sequential testing}
     - {id: hypothesis_tests, title: Derivations of statistical tests}
     - {id: information, title: Information theory}
     - {id: basics, title: Basic rules and graphical models}
@@ -249,6 +253,7 @@
     - {id: dynamics, title: Dynamics and oscillations}
     - {id: collisions, title: Collisions}
     - {id: variational, title: Variational principles and conservation laws}
+    - {id: hamiltonian, title: Hamiltonian mechanics}
 - id: physics.methods
   book: physics
   title: Methods of theoretical physics
@@ -269,6 +274,11 @@
     - {id: statics, title: Electrostatics}
     - {id: boundary, title: Boundary conditions}
     - {id: induction, title: Induction and motional emf}
+    - {id: radiation, title: Radiation from accelerated charges}
+    - {id: optics_interference, title: Interference and thin films}
+    - {id: optics_reflection, title: Reflection and refraction}
+    - {id: optics_diffraction, title: Diffraction}
+    - {id: images, title: Method of images}
 - id: physics.thermodynamics
   book: physics
   title: Thermodynamics and statistical mechanics
@@ -279,16 +289,26 @@
     - {id: lattice, title: Chains and lattices}
     - {id: quantum-statistics, title: Quantum occupation statistics}
     - {id: approximations, title: Approximations and limits}
+    - {id: relations, title: Thermodynamic relations and heat engines}
+    - {id: radiation, title: Black-body radiation}
+    - {id: solids, title: Heat capacity of solids}
 - id: physics.fluids
   book: physics
   title: Fluids and surfaces
   sections:
     - {id: capillarity, title: Surface tension and capillarity}
+    - {id: flows, title: Flows and drag}
 - id: physics.quantum
   book: physics
   title: Quantum mechanics
   sections:
     - {id: basics, title: Fundamental relations}
+    - {id: perturbation, title: Perturbation theory}
+    - {id: semiclassical, title: Semiclassical (WKB) approximation}
+    - {id: atoms, title: The hydrogen atom}
+    - {id: solvable, title: Solvable one-dimensional systems}
+    - {id: formalism, title: Uncertainty and equations of motion}
+    - {id: two_level, title: Spin in a field and two-level systems}
 - id: physics.relativity
   book: physics
   title: Special and general relativity
@@ -300,6 +320,10 @@
   summary: Equations are recorded as stated; they are not machine-checked yet.
   sections:
     - {id: free_fields, title: Free field equations}
+    - {id: dirac_algebra, title: Dirac algebra}
+    - {id: spin_sums, title: Spin sums and Fierz identities}
+    - {id: tree_level, title: Tree-level amplitudes}
+    - {id: loops, title: One-loop integrals}
 - id: physics.constants
   book: physics
   title: Physical constants

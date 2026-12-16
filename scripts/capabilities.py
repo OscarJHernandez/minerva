@@ -1570,19 +1570,45 @@ _READING_WORDS = {
 def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     from minerva_engine.field_quantization import FieldQuantizationInput
+    from minerva_engine.formula_check import FormulaCheckInput
+    from minerva_engine.four_vectors import FourVectorsInput
     from minerva_engine.free_field_kernel import FreeFieldKernelInput
     from minerva_engine.gaussian_functional import GaussianFunctionalInput
+    from minerva_engine.hamiltonian import HamiltonianInput
     from minerva_engine.hypothesis.common import HypothesisInput
+    from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
+    from minerva_engine.quantum.operators import QuantumOperatorsInput
+    from minerva_engine.quantum.perturbation import QuantumPerturbationInput
+    from minerva_engine.quantum.wkb import WkbInput
     from minerva_engine.spacetime import SpacetimeInput
     from minerva_engine.stats.linear_gaussian_models import LinearGaussianInput
     from minerva_engine.stats.logistic_regression_models import LogisticRegressionInput
+    from minerva_engine.stats.markov import MarkovInput
+    from minerva_engine.stats.transform import TransformInput
     from minerva_engine.stochastic_process import StochasticProcessInput
+    from minerva_engine.unit_conversion import ConvertUnitsInput
 
     request = spec["request"]
     if spec["op"] == "field_quantization":
         report = engine.field_quantization(FieldQuantizationInput(**request))
     elif spec["op"] == "spacetime_kinematics":
         report = engine.spacetime_kinematics(SpacetimeInput(**request))
+    elif spec["op"] == "hamiltonian_mechanics":
+        report = engine.hamiltonian_mechanics(HamiltonianInput(**request))
+    elif spec["op"] == "quantum_perturbation":
+        report = engine.quantum_perturbation(QuantumPerturbationInput(**request))
+    elif spec["op"] == "wkb":
+        report = engine.wkb(WkbInput(**request))
+    elif spec["op"] == "dirac_algebra":
+        report = engine.dirac_algebra(DiracAlgebraInput(**request))
+    elif spec["op"] == "quantum_operators":
+        report = engine.quantum_operators(QuantumOperatorsInput(**request))
+    elif spec["op"] == "convert_units":
+        report = engine.convert_units(ConvertUnitsInput(**request))
+    elif spec["op"] == "check_formula":
+        report = engine.check_formula(FormulaCheckInput(**request))
+    elif spec["op"] == "four_vectors":
+        report = engine.four_vectors(FourVectorsInput(**request))
     elif spec["op"] == "free_field_kernel":
         report = engine.free_field_kernel(FreeFieldKernelInput(**request))
     elif spec["op"] == "gaussian_functional":
@@ -1591,8 +1617,20 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.linear_gaussian(LinearGaussianInput(**request))
     elif spec["op"] == "hypothesis_test":
         report = engine.hypothesis_test(HypothesisInput(**request))
+    elif spec["op"] == "markov_chain":
+        report = engine.markov_chain(MarkovInput(**request))
     elif spec["op"] == "logistic_regression":
         report = engine.logistic_regression(LogisticRegressionInput(**request))
+    elif spec["op"] == "random_variable_transform":
+        report = engine.random_variable_transform(TransformInput(**request))
+    elif spec["op"] == "green_function":
+        from minerva_engine import GreenFunctionInput
+
+        report = engine.green_function(GreenFunctionInput(**request))
+    elif spec["op"] == "pde":
+        from minerva_engine import PdeInput
+
+        report = engine.pde(PdeInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -2326,6 +2364,7 @@ def run_statistics(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         prior=spec.get("prior"),
         data=spec.get("data"),
         candidate=spec.get("candidate"),
+        function=spec.get("function"),
         assumptions=spec.get("assumptions") or {},
     )
     r = engine.statistical_model(request)
@@ -3024,6 +3063,7 @@ def run_integral_transform(
             lower=spec.get("lower"),
             second=spec.get("second"),
             kind=spec.get("kind"),
+            convention=spec.get("convention"),
             assumptions=spec.get("assumptions", {}),
             candidate=spec.get("candidate"),
         )
@@ -3106,10 +3146,17 @@ RUNNERS = {
     "expectation": run_expectation,
     "statistics": run_statistics,
     "poisson_counts": run_poisson_counts,
+    "wkb": run_field_tool,
+    "dirac_algebra": run_field_tool,
+    "random_variable_transform": run_field_tool,
     "lda_collapsed": run_lda,
+    "green_function": run_field_tool,
+    "pde": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,
+    "quantum_perturbation": run_field_tool,
+    "markov_chain": run_field_tool,
     "mvn": run_mvn,
     "plot": run_plot,
     "complex_plane": run_complex_plane,
@@ -3123,6 +3170,11 @@ RUNNERS = {
     "field_quantization": run_field_tool,
     "free_field_kernel": run_field_tool,
     "spacetime_kinematics": run_field_tool,
+    "hamiltonian_mechanics": run_field_tool,
+    "quantum_operators": run_field_tool,
+    "convert_units": run_field_tool,
+    "check_formula": run_field_tool,
+    "four_vectors": run_field_tool,
     "stochastic_process": run_field_tool,
     "identities": run_identities,
     "tensor": run_tensor,

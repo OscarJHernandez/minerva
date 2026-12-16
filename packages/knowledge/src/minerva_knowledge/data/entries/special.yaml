@@ -38,7 +38,7 @@
   chapter: math.special_functions
   section: bessel
   verification: numeric
-  validity: "z > 0 (principal branches; K has its branch cut on the negative real axis)."
+  validity: "z > 0, principal branches. K has its branch cut on the negative real axis."
   rule:
     id: special.bessel_k_half
     lhs: "besselk(1/2, z)"
@@ -48,14 +48,14 @@
   statement_latex: 'K_{1/2}(z) = \sqrt{\frac{\pi}{2z}}\,\mathrm{e}^{-z}'
   reference: {source: DLMF, locator: "§10.39.2", url: "https://dlmf.nist.gov/10.39"}
   keywords: [bessel, modified bessel function, second kind, K, half-integer order, half integer order, exponential, closed form, besselk, spherical bessel]
-  notes: "Written K_{1/2}(z); in Minerva input use \\operatorname{K}_{1/2}(z) or besselk(1/2, z). The same closed form with the half-integer orders 3/2, 5/2, ... follows from the recurrence below."
+  notes: "This is the order 1/2 case, K_{1/2}. The closed forms for orders 3/2, 5/2, … follow from the recurrence in special.bessel_k_recurrence."
 - id: special.bessel_k_integral
   title: Integral representation of the modified Bessel function K
   kind: integral
   chapter: math.special_functions
   section: bessel
   verification: numeric
-  validity: "z > 0 (the representation holds for Re z > 0), nu real."
+  validity: "z > 0 and ν real. The representation also holds for complex z with Re z > 0."
   statement_latex: 'K_{\nu}(z) = \int_0^\infty \mathrm{e}^{-z\cosh t}\cosh(\nu t)\,dt'
   check:
     kind: integral
@@ -67,14 +67,14 @@
     params: {z: {min: 0.5, max: 3.0}, nu: {min: 0.25, max: 2.5}}
   reference: {source: DLMF, locator: "§10.32.9", url: "https://dlmf.nist.gov/10.32"}
   keywords: [bessel, modified bessel function, second kind, K, integral representation, cosh, besselk, hyperbolic cosine]
-  notes: "The numeric check integrates to t = 10, not to infinity: the integrand falls like exp(-z cosh t), below 1e-100000 there for every z and nu of the checked range, and quadrature to infinity of a double-exponentially decaying integrand does not finish."
+  notes: "The integrand decays like exp(-z cosh t), so the integral converges very quickly and is negligible beyond t = 10 for moderate z."
 - id: special.bessel_k_recurrence
   title: Recurrence of the modified Bessel function K in the order
   kind: identity
   chapter: math.special_functions
   section: bessel
   verification: numeric
-  validity: "z > 0, nu real."
+  validity: "z > 0 and ν real."
   rule:
     id: special.bessel_k_recurrence
     lhs: "besselk(nu + 1, z)"
@@ -90,8 +90,8 @@
   chapter: math.special_functions
   section: bessel
   verification: stated
-  validity: "Re nu > 0, z -> 0 (asymptotic, not an equality)."
+  validity: "Re ν > 0 and z → 0. This is an asymptotic statement, not an equality."
   statement_latex: 'K_{\nu}(z) \sim \frac{\Gamma(\nu)}{2}\left(\frac{2}{z}\right)^{\nu} \quad (z \to 0,\ \operatorname{Re}\nu > 0)'
   reference: {source: DLMF, locator: "§10.30.2", url: "https://dlmf.nist.gov/10.30"}
   keywords: [bessel, modified bessel function, second kind, K, small argument, asymptotic, behaviour near zero, gamma, besselk, K_nu]
-  notes: "Recorded from the literature, not machine-checked, never applied. An asymptotic statement is not an identity."
+  notes: "Recorded from the literature. It is not applied as a rewrite rule, because an asymptotic statement is not an identity."

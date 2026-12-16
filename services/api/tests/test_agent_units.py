@@ -270,6 +270,8 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "ode_analyze",
             "ode_solve_symbolic",
             "ode_solve_numerical",
+            "green_function",
+            "pde",  # PDE Green's functions, separation, characteristics; conventions are the user's
             "variation",
             "creative_telescoping",
             "approximation",
@@ -305,8 +307,18 @@ def test_tools_have_no_side_effects_surface(ctx: ToolContext) -> None:
             "gaussian_functional",
             "free_field_kernel",
             "spacetime_kinematics",
+            "wkb",
+            "dirac_algebra",
+            "quantum_perturbation",
+            "quantum_operators",
+            "hamiltonian_mechanics",
+            "convert_units",
+            "check_formula",
+            "four_vectors",
             "poisson_counts",
+            "markov_chain",
             "lda_collapsed",
+            "random_variable_transform",
         }
     )
     for tool in TOOLS.values():

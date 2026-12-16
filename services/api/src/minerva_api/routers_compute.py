@@ -29,6 +29,8 @@ from minerva_engine import (
     ExpressionInput,
     GeometryInput,
     GeometryResult,
+    GreenFunctionInput,
+    GreenFunctionResult,
     HypothesisInput,
     HypothesisResult,
     InformationInput,
@@ -62,6 +64,8 @@ from minerva_engine import (
     OdeSolveInput,
     OptimisationInput,
     OptimisationResult,
+    PdeInput,
+    PdeResult,
     PlotInput,
     PlotResult,
     PoissonCountsInput,
@@ -96,13 +100,23 @@ from minerva_engine import (
 from minerva_engine.equation_step import EquationStepResult
 from minerva_engine.field_quantization import FieldQuantizationInput
 from minerva_engine.field_report import FieldToolReport
+from minerva_engine.formula_check import FormulaCheckInput
+from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
+from minerva_engine.hamiltonian import HamiltonianInput
 from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
+from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
+from minerva_engine.quantum.operators import QuantumOperatorsInput
+from minerva_engine.quantum.perturbation import QuantumPerturbationInput
+from minerva_engine.quantum.wkb import WkbInput
 from minerva_engine.recurrence import RecurrenceInput, RecurrenceReport
 from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
+from minerva_engine.stats.markov import MarkovInput
+from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stochastic_process import StochasticProcessInput
+from minerva_engine.unit_conversion import ConvertUnitsInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
     EntrySummary,
@@ -765,6 +779,122 @@ def free_field_kernel(
     return _finish_field_compute("free_field_kernel", engine.free_field_kernel(body), user)
 
 
+@router.post("/markov-chain", response_model=FieldToolReport)
+def markov_chain(
+    body: MarkovInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("markov_chain", engine.markov_chain(body), user)
+
+
+@router.post("/hamiltonian-mechanics", response_model=FieldToolReport)
+def hamiltonian_mechanics(
+    body: HamiltonianInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Hamilton's equations, Legendre transforms, Poisson brackets, canonical maps and action-angle variables."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("hamiltonian_mechanics", engine.hamiltonian_mechanics(body), user)
+
+
+@router.post("/quantum-operators", response_model=FieldToolReport)
+def quantum_operators(
+    body: QuantumOperatorsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("quantum_operators", engine.quantum_operators(body), user)
+
+
+@router.post("/convert-units", response_model=FieldToolReport)
+def convert_units(
+    body: ConvertUnitsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Unit conversion with exact factors; natural units only with a convention the caller chose."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("convert_units", engine.convert_units(body), user)
+
+
+@router.post("/check-formula", response_model=FieldToolReport)
+def check_formula(
+    body: FormulaCheckInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """A formula against its stated units and limiting cases: consistent, or which check failed."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("check_formula", engine.check_formula(body), user)
+
+
+@router.post("/four-vectors", response_model=FieldToolReport)
+def four_vectors(
+    body: FourVectorsInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Boosts, Wigner-Thomas rotation, invariants, Mandelstam variables, decays and thresholds, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("four_vectors", engine.four_vectors(body), user)
+
+
+@router.post("/quantum-perturbation", response_model=FieldToolReport)
+def quantum_perturbation(
+    body: QuantumPerturbationInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Rayleigh-Schroedinger and first-order time-dependent perturbation theory, checked against the full problem."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("quantum_perturbation", engine.quantum_perturbation(body), user)
+
+
+@router.post("/dirac-algebra", response_model=FieldToolReport)
+def dirac_algebra(
+    body: DiracAlgebraInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """Gamma-matrix algebra, spinors, tree-level |M|^2 and one-loop integrals, each checked by an independent route."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("dirac_algebra", engine.dirac_algebra(body), user)
+
+
+@router.post("/wkb", response_model=FieldToolReport)
+def wkb(
+    body: WkbInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """WKB quantization, tunneling exponent and wavefunction of a one-dimensional potential, each checked."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("wkb", engine.wkb(body), user)
+
+
 @router.post("/spacetime-kinematics", response_model=SpacetimeReport)
 def spacetime_kinematics(
     body: SpacetimeInput,
@@ -1171,6 +1301,34 @@ def lda_collapsed(
     return result
 
 
+@router.post("/green-function", response_model=GreenFunctionResult)
+def green_function(
+    body: GreenFunctionInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> GreenFunctionResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.green_function(body)
+    _log("green_function", result, user)
+    return result
+
+
+@router.post("/pde", response_model=PdeResult)
+def pde(
+    body: PdeInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> PdeResult:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    result = engine.pde(body)
+    _log("pde", result, user)
+    return result
+
+
 @router.post("/poisson-counts", response_model=StatModelResult)
 def poisson_counts(
     body: PoissonCountsInput,
@@ -1197,6 +1355,20 @@ def hypothesis_test(
     result = engine.hypothesis_test(body)
     _log("hypothesis_test", result, user)
     return result
+
+
+@router.post("/random-variable-transform", response_model=FieldToolReport)
+def random_variable_transform(
+    body: TransformInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json(exclude_defaults=True)))
+    return _finish_field_compute(
+        "random_variable_transform", engine.random_variable_transform(body), user
+    )
 
 
 @router.post("/optimisation", response_model=OptimisationResult)

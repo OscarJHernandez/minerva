@@ -60,7 +60,7 @@ _ASK = {
     "invalid_decay": "State the reported kinematic restriction; ask for corrected inputs when appropriate",
     "missing_value": "Ask the user for the value of each symbol named; never choose one",
     "invalid_number": "Ask the user for the number as an integer, a decimal or a fraction; do not round it yourself",
-    "nothing_to_compute": "Ask the user for the data this action needs",
+    "nothing_to_compute": "Ask the user for the data this action needs (for regression inference: the confidence level, which has no default)",
     "too_few_data": "Ask the user for the missing points",
     "dimension_mismatch": "Tell the user the points have different numbers of coordinates and ask which is meant",
     "value_violates_assumption": "Tell the user the value contradicts the declared assumption and ask which holds",
@@ -217,14 +217,22 @@ class NumericArgs(BaseModel):
         description="regression: include a constant term (the standard model; the result says so). False "
         "only if the user asked for a fit through the origin / no intercept.",
     )
-    show: list[Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares"]] = (
-        Field(
-            default_factory=list,
-            max_length=6,
-            description="regression: also list fitted, residuals, xtx_inverse (the matrix (X^T X)^-1) ONLY if the "
-            "user asked (coefficients, RSS, sigma^2 = RSS/(N - p) and R^2 always come); evaluate_rows: rows "
-            "(each row's value; the default), sum, sum_of_squares.",
-        )
+    show: list[
+        Literal["fitted", "residuals", "xtx_inverse", "rows", "sum", "sum_of_squares", "inference"]
+    ] = Field(
+        default_factory=list,
+        max_length=7,
+        description="regression: also list fitted, residuals, xtx_inverse (the matrix (X^T X)^-1) ONLY if the "
+        "user asked (coefficients, RSS, sigma^2 = RSS/(N - p) and R^2 always come); inference adds standard "
+        "errors, t statistics, two-sided p-values, confidence intervals and the overall F test, and NEEDS "
+        "`level`; evaluate_rows: rows "
+        "(each row's value; the default), sum, sum_of_squares.",
+    )
+    level: str | None = Field(
+        default=None,
+        max_length=40,
+        description="regression with show=inference: the confidence level of the intervals as the USER gave "
+        "it ('0.95', '95/100'). It has no default: if the user did not say, ask and do not call.",
     )
     decay_outputs: list[DecayOutput] = Field(
         default_factory=list,
@@ -312,6 +320,7 @@ def _request(args: NumericArgs) -> NumericInput:
         predictors=args.predictors,
         intercept=args.intercept,
         show=list(args.show),
+        level=args.level,
         variable=args.variable,
         lower=args.lower,
         upper=args.upper,
@@ -325,7 +334,11 @@ def _lines(result: NumericResult) -> list[str]:
         if v.undefined:
             lines.append(f"{v.label}: {v.undefined}")
         else:
-            line = f"{v.label} = ${v.exact_latex}$ = {v.decimal}"
+            line = (
+                f"{v.label} = ${v.exact_latex}$ = {v.decimal}"
+                if v.exact_latex
+                else f"{v.label} = {v.decimal} (numerical, 12 significant digits)"
+            )
             direction = result.directions.get(v.key)
             if direction == "zero":
                 line += " (daughter at rest in the lab at this collinear endpoint)"
@@ -383,6 +396,13 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
                 )
         lines.extend(f"note: {n}" for n in result.notes)
         lines.extend(f"kinematic relation: ${latex}$" for latex in result.derivation_latex)
+        if result.action == "regression" and "inference" in request.show:
+            lines.append(
+                "The p-values, the t quantile and the interval ends are numerical (SciPy, checked against "
+                "mpmath's incomplete beta function); the standard errors, t statistics and F are exact. "
+                "They hold under the normal-error assumptions, which Minerva did not check. State the "
+                "confidence level as the user gave it"
+            )
         if result.action == "regression":
             lines.append(
                 "State p and N - p as shown, and whether the intercept was included (the default, unless "

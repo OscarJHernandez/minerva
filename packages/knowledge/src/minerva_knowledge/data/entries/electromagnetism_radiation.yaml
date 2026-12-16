@@ -1,0 +1,143 @@
+# Radiation, waves in conductors and plasmas, and the method of images. Dimensional entries check units only; the group velocity entry is a symbolic derivative.
+
+- id: em.radiation.larmor_power
+  title: "Larmor formula for the power radiated by an accelerated charge"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: radiation
+  verification: dimensional
+  statement_latex: 'P = \frac{q^{2}a^{2}}{6\pi\varepsilon_0 c^{3}}'
+  validity: "Non-relativistic point charge q with instantaneous acceleration a (speed much smaller than c). SI units."
+  check:
+    kind: equation
+    lhs: "P"
+    rhs: "q**2*a**2/(6*pi*eps0*c**3)"
+    units: {P: "kg*m**2/s**3", q: "A*s", a: "m/s**2", eps0: "A**2*s**4/(kg*m**3)", c: "m/s"}
+  symbols:
+    - {name: P, meaning: radiated power, unit: "kg*m**2/s**3"}
+    - {name: q, meaning: charge, unit: "A*s"}
+    - {name: a, meaning: magnitude of the acceleration, unit: "m/s**2"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§11.2.1 (the Larmor formula)"}
+  keywords: [larmor formula, larmor power, radiation from an accelerated charge, accelerating charge, radiated power, bremsstrahlung, point charge radiation]
+  notes: "P is the total power radiated in all directions, evaluated at the retarded time. It grows as a² and does not depend on the velocity. ε₀ is the vacuum permittivity and c the speed of light. Relativistic motion needs the Liénard generalisation."
+- id: em.radiation.dipole_power
+  title: "Time-averaged power radiated by an oscillating electric dipole"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: radiation
+  verification: dimensional
+  statement_latex: '\langle P\rangle = \frac{p_0^{2}\,\omega^{4}}{12\pi\varepsilon_0 c^{3}}'
+  validity: "Point electric dipole p(t) = p₀ cos ωt, much smaller than the wavelength c/ω. Radiation zone. SI units."
+  check:
+    kind: equation
+    lhs: "P"
+    rhs: "p0**2*omega**4/(12*pi*eps0*c**3)"
+    units: {P: "kg*m**2/s**3", p0: "A*s*m", omega: "1/s", eps0: "A**2*s**4/(kg*m**3)", c: "m/s"}
+  symbols:
+    - {name: P, meaning: time-averaged radiated power, unit: "kg*m**2/s**3"}
+    - {name: p0, meaning: amplitude of the dipole moment, unit: "A*s*m"}
+    - {name: omega, meaning: angular frequency, unit: "1/s"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: c, meaning: speed of light, unit: "m/s"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§11.1.2 (electric dipole radiation)"}
+  keywords: [dipole radiation, oscillating dipole, electric dipole radiation power, radiated power omega fourth, antenna power, rayleigh scattering]
+  notes: "⟨P⟩ is the time-averaged radiated power. The angular distribution is proportional to sin²θ, with θ measured from the dipole axis, and the power grows as ω⁴. Integrating the sin²θ pattern over the sphere gives 8π/3, which turns 1/(32π²) into 1/(12π)."
+- id: em.waves.skin_depth
+  title: "Skin depth of a good conductor"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: waves
+  verification: dimensional
+  statement_latex: '\delta = \sqrt{\frac{2}{\mu\sigma\omega}}'
+  validity: "Plane wave of angular frequency ω entering a conductor of conductivity σ and permeability μ, in the good-conductor limit σ ≫ ωε, where ε is the permittivity."
+  check:
+    kind: equation
+    lhs: "delta"
+    rhs: "sqrt(2/(mu*sigma*omega))"
+    units: {delta: "m", mu: "kg*m/(A**2*s**2)", sigma: "A**2*s**3/(kg*m**3)", omega: "1/s"}
+  symbols:
+    - {name: delta, meaning: skin depth, unit: "m"}
+    - {name: mu, meaning: permeability of the conductor, unit: "kg*m/(A**2*s**2)"}
+    - {name: sigma, meaning: electrical conductivity, unit: "A**2*s**3/(kg*m**3)"}
+    - {name: omega, meaning: angular frequency, unit: "1/s"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§9.4.1 (waves in conductors)"}
+  keywords: [skin depth, skin effect, penetration depth, how deep a wave penetrates, good conductor, eddy currents, attenuation in a conductor]
+  notes: "The field amplitude falls as exp(−z/δ) with depth z, so δ is the depth at which the amplitude has dropped by a factor e."
+- id: em.waves.plasma_frequency
+  title: "Plasma frequency"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: waves
+  verification: dimensional
+  statement_latex: '\omega_p^{2} = \frac{n q^{2}}{\varepsilon_0 m},\qquad \varepsilon_r(\omega) = 1 - \frac{\omega_p^{2}}{\omega^{2}}'
+  validity: "Cold, collisionless, unmagnetised plasma of free charges with number density n, charge q and mass m. Ions are neglected. SI units."
+  check:
+    kind: equation
+    lhs: "omega_p**2"
+    rhs: "n*q**2/(eps0*m)"
+    units: {omega_p: "1/s", n: "1/m**3", q: "A*s", eps0: "A**2*s**4/(kg*m**3)", m: "kg"}
+  symbols:
+    - {name: omega_p, meaning: plasma angular frequency, unit: "1/s"}
+    - {name: n, meaning: number density of charge carriers, unit: "1/m**3"}
+    - {name: q, meaning: charge of one carrier, unit: "A*s"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: m, meaning: carrier mass, unit: "kg"}
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas)"}
+  keywords: [plasma frequency, plasma oscillation, ionosphere reflection, cutoff frequency, free electron gas, drude permittivity]
+  notes: "For electrons, m is the electron mass. Waves with ω < ω_p see a negative permittivity ε_r and are reflected; waves with ω > ω_p propagate."
+- id: em.waves.group_velocity_plasma
+  title: "Group velocity of an electromagnetic wave in a cold plasma"
+  kind: method
+  reference: {source: "J. D. Jackson, Classical Electrodynamics, 3rd ed. (Wiley, 1999)", locator: "§7.5 (dispersion in plasmas)"}
+  chapter: physics.electromagnetism
+  section: waves
+  verification: symbolic
+  statement_latex: '\omega(k) = \sqrt{\omega_p^{2} + c^{2}k^{2}}\quad\Longrightarrow\quad v_g = \frac{\mathrm{d}\omega}{\mathrm{d}k} = \frac{c^{2}k}{\omega} = \frac{c^{2}}{v_p},\qquad v_p = \frac{\omega}{k}'
+  validity: "Cold, collisionless plasma with plasma frequency ω_p, for ω above ω_p. Weakly dispersive medium."
+  check: {kind: derivative, function: "sqrt(wp**2 + c**2*k**2)", variable: k, result: "c**2*k/sqrt(wp**2 + c**2*k**2)"}
+  keywords: [group velocity, phase velocity, dispersion relation, wave packet, plasma dispersion, dispersive medium, omega of k]
+  notes: "v_g = dω/dk is the speed of the envelope of a narrow wave packet; v_p = ω/k is the phase speed. Then v_g < c < v_p and v_g v_p = c². Neither speed carries a signal faster than c."
+- id: em.images.grounded_plane
+  title: "Point charge above a grounded conducting plane (method of images)"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: images
+  verification: dimensional
+  statement_latex: 'q'' = -q\ \text{at the mirror point},\qquad F = \frac{q^{2}}{4\pi\varepsilon_0 (2d)^{2}} = \frac{q^{2}}{16\pi\varepsilon_0 d^{2}}\ \text{(attractive)}'
+  validity: "Charge q at distance d above an infinite grounded plane conductor. SI units."
+  check:
+    kind: equation
+    lhs: "F"
+    rhs: "q**2/(16*pi*eps0*d**2)"
+    units: {F: "kg*m/s**2", q: "A*s", eps0: "A**2*s**4/(kg*m**3)", d: "m"}
+  symbols:
+    - {name: F, meaning: magnitude of the force on the charge, unit: "kg*m/s**2"}
+    - {name: q, meaning: charge, unit: "A*s"}
+    - {name: eps0, meaning: vacuum permittivity, unit: "A**2*s**4/(kg*m**3)"}
+    - {name: d, meaning: distance from the plane, unit: "m"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§3.2 (the method of images)"}
+  keywords: [method of images, image charge, grounded conducting plane, grounded plane, induced surface charge, charge near a conductor]
+  notes: "In the half-space containing q, the field equals that of q together with an image charge −q at the mirror point, so the potential vanishes on the plane. The force on q is the attraction to the image. The field below the plane is zero. The energy of the configuration is half that of the pair, −q²/(16πε₀d)."
+- id: em.images.grounded_sphere
+  title: "Point charge outside a grounded conducting sphere (image charge)"
+  kind: equation
+  chapter: physics.electromagnetism
+  section: images
+  verification: dimensional
+  statement_latex: 'q'' = -\frac{R}{a}\,q\quad\text{at distance } b = \frac{R^{2}}{a} \text{ from the centre, on the line to } q'
+  validity: "Grounded conducting sphere of radius R centred at the origin, and a point charge q at distance a > R from the centre. SI units."
+  check:
+    kind: equation
+    lhs: "qi"
+    rhs: "q*R/a"
+    units: {qi: "A*s", q: "A*s", R: "m", a: "m"}
+  symbols:
+    - {name: qi, meaning: magnitude of the image charge, unit: "A*s"}
+    - {name: q, meaning: charge, unit: "A*s"}
+    - {name: R, meaning: radius of the sphere, unit: "m"}
+    - {name: a, meaning: distance of the charge from the centre, unit: "m"}
+  reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§3.2 (the method of images)"}
+  keywords: [method of images, image charge, grounded sphere, conducting sphere, induced charge on a sphere, inversion point]
+  notes: "Outside the sphere the potential is that of q and the image charge q′, so it vanishes on the surface. The total charge induced on the sphere is q′, with |q′| < |q|. For an isolated neutral sphere, add a charge −q′ at the centre."

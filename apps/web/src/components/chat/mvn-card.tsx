@@ -60,8 +60,13 @@ function checkText(c: MvnResult["checks"][number]): string {
   return `${c.method}: ${c.points_agreed} of ${c.points_checked} agree${c.passed ? "" : " (FAILED)"}`;
 }
 
+/** "Bivariate Normal" for exactly two components, "Multivariate Normal" for three or four (never "Bivariate"). */
+export function mvnFamilyName(components: number): string {
+  return components === 2 ? "Bivariate Normal" : "Multivariate Normal";
+}
+
 /**
- * The bivariate Normal: the model parameters, requested quantities, and how they were checked.
+ * The bivariate or multivariate Normal: the model parameters, requested quantities, and how they were checked.
  * The card uses the engine's result, which exists only if the independent numerical check of the printed
  * answer agreed; the evidence is worded as numerical ("checked", never "proved"). A result that holds given a
  * condition the declared assumptions cannot decide says so above the result. A mean and covariance the user
@@ -83,6 +88,8 @@ export function MvnCard({
   const conditional = shown && (result.evidence === "conditional" || result.premises.length > 0);
   const open = result.conditions.filter((c) => !c.established);
   const names = result.variables.join(", ");
+  const components = result.input_mean_text.length || result.mean_latex.length;
+  const family = mvnFamilyName(components);
   const oneDimensional = result.mean_latex.length === 1;
   const reason = result.reason ? MVN_REASON_TEXT[result.reason] : null;
   const label = provenance && provenance.who !== "user" ? provenance.label : null;
@@ -94,7 +101,7 @@ export function MvnCard({
     <section aria-labelledby={headingId} className="rounded-lg border border-rule bg-raised p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={headingId} className="font-serif text-xl">
-          Bivariate Normal: {HEADING[result.action].toLowerCase()}
+          {family}: {HEADING[result.action].toLowerCase()}
         </h3>
         <StatusPill
           status={result.status}

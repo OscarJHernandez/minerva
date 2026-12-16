@@ -51,6 +51,8 @@ def test_it_has_its_own_group_and_is_numbered_but_not_referenceable() -> None:
         "Find the inverse Laplace transform of 1/(s+1)",
         "Convolution of two exponentials",
         "Is this a fractional integral?",
+        "Take the Fourier transform of a Gaussian",
+        "What is the inverse Fourier transform of 1/(1+k^2)?",
     ],
 )
 def test_the_keywords_load_the_group(text: str) -> None:
@@ -83,6 +85,7 @@ def test_the_schema_leaves_every_convention_to_the_user() -> None:
         "order",
         "lower",
         "kind",
+        "convention",
         "candidate",
         "assumptions",
     }  # `format` is hidden, like the other formula tools
@@ -243,3 +246,54 @@ def test_the_direct_route(authed: TestClient) -> None:
 
 def test_the_direct_route_requires_authentication(client: TestClient) -> None:
     assert client.post("/v1/compute/integral-transform", json=BODY).status_code == 401
+
+
+def test_the_fourier_convention_is_the_users_never_defaulted(ctx: ToolContext) -> None:
+    props = TOOLS["integral_transform"].schema()["function"]["parameters"]["properties"]
+    assert (
+        "USER" in props["convention"]["description"]
+        and "never" in props["convention"]["description"]
+    )
+    assert props["convention"]["anyOf"][0]["enum"] == [
+        "unitary_angular",
+        "non_unitary_angular",
+        "ordinary_frequency",
+    ]
+    out = execute("integral_transform", {"action": "fourier", "latex": r"\exp(-x^2)"}, ctx)
+    assert out.status == "conditions_not_satisfied" and out.card.data["result_latex"] is None
+    assert out.card.data["reason"] == "convention_missing"
+    assert "do not state a result yourself" in out.for_model
+
+
+def test_a_fourier_transform_is_checked_numerically_and_a_distribution_is_refused(
+    ctx: ToolContext,
+) -> None:
+    out = execute(
+        "integral_transform",
+        {"action": "fourier", "latex": r"\exp(-x^2)", "convention": "non_unitary_angular"},
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    assert "checked numerically" in out.for_model and "not a proof" in out.for_model
+    assert out.card.data["verification"]["parseval_checked"] is True
+    assert out.card.data["result_latex"] in out.known_latex
+    for bad in (r"\sin(x)", "1"):
+        refused = execute(
+            "integral_transform",
+            {"action": "fourier", "latex": bad, "convention": "unitary_angular"},
+            ctx,
+        )
+        assert refused.status == "unsupported" and refused.card.data["result_latex"] is None
+        assert "distribution" in refused.for_model
+
+
+def test_a_fourier_candidate_is_checked_never_completed(ctx: ToolContext) -> None:
+    args = {"action": "fourier", "latex": r"x\exp(-x^2)", "convention": "non_unitary_angular"}
+    wrong = execute(
+        "integral_transform",
+        {**args, "candidate": r"\frac{\mathrm{i}\sqrt{\pi}}{2} k \exp(-k^2/4)"},
+        ctx,
+    )  # the conjugate transform: the sign of the exponent
+    assert wrong.status == "not_verified" and wrong.card.data["verdict"] == "disagrees"
+    assert wrong.card.data["result_latex"] is None and "must not be given" in wrong.for_model
+    assert "sqrt{\\pi}" not in " ".join(wrong.known_latex[:-1])

@@ -105,8 +105,11 @@ class StatModelArgs(BaseModel):
 
     family: str = Field(
         max_length=32,
-        description="normal, bernoulli, binomial, poisson, beta, gamma (shape and rate), cauchy or "
-        "uniform_0_theta. Anything else is refused.",
+        description="normal, bernoulli, binomial, poisson, beta, gamma (shape and rate), cauchy, "
+        "uniform_0_theta, exponential (rate lam), geometric (trials, support 1, 2, ...), "
+        "negative_binomial (r known positive integer, p; failures before the r-th success), lognormal, "
+        "student_t (nu, optional loc and scale), chi_squared (k), weibull (k, lam) or laplace (mu, b). "
+        "Anything else is refused.",
     )
     parametrization: str | None = Field(
         default=None,
@@ -117,7 +120,9 @@ class StatModelArgs(BaseModel):
         default_factory=dict,
         max_length=8,
         description="Parameters whose value is KNOWN, as expressions (names as in the family: normal "
-        "mu/sigma or mu/v, bernoulli p, binomial n/p, poisson lam, beta/gamma alpha/beta). "
+        "mu/sigma or mu/v, bernoulli p, binomial n/p, poisson lam, beta/gamma alpha/beta, "
+        "exponential lam, geometric p, negative_binomial r/p, lognormal mu/sigma, student_t nu/loc/scale, "
+        "chi_squared k, weibull k/lam, laplace mu/b). "
         "A parameter to be estimated is listed in `estimate` instead, not here.",
     )
     observation: str | None = Field(
@@ -145,12 +150,33 @@ class StatModelArgs(BaseModel):
         "wanted (fisher_information) or to update (posterior: one, or mu and v with a normal_inverse_gamma prior).",
     )
     action: Literal[
-        "moments", "mgf", "log_likelihood", "score", "mle", "fisher_information", "posterior"
+        "moments",
+        "mgf",
+        "log_likelihood",
+        "score",
+        "mle",
+        "fisher_information",
+        "posterior",
+        "cramer_rao",
+        "exponential_family",
+        "delta_method",
     ] = Field(
         description="mgf: derive the moment-generating function and real convergence domain for one Normal, Gamma (shape/rate) or Poisson observation. moments: mean, variance and E[X^2] derived from the density. log_likelihood and "
         "score. mle: the maximum-likelihood estimator, with its admissibility conditions and whether "
         "the optimum is global (only when concavity is proved) or local. fisher_information. "
-        "posterior: needs `prior`; found by matching the kernel, never from a table.",
+        "posterior: needs `prior`; found by matching the kernel, never from a table. "
+        "cramer_rao: the bound g'(theta)^2/(n I(theta)) for an unbiased estimator of g(theta), under "
+        "stated regularity conditions; needs `function` (the USER's g) and one `estimate` name. "
+        "delta_method: asymptotic (large n, not exact) variance of g(theta-hat); needs `function`, a "
+        "sample size and iid. exponential_family: the natural form eta, T, A, h and the sufficient "
+        "statistic, or a refusal when the family is not one.",
+    )
+    function: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Only for cramer_rao and delta_method: the USER's function g of the estimated "
+        "parameter, written in that parameter's name (for example lam**2 or exp(-lam)). Never "
+        "choose or suggest g.",
     )
     prior: dict[str, Any] | None = Field(
         default=None,

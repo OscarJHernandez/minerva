@@ -40,6 +40,13 @@ CLASH: dict[str, dict[str, Any]] = {
         "assumptions": {"m": ["positive"], "k": ["positive"], "lambda": ["positive"]},
     },
     "time_derivative": {"latex": r"m \dot{t}", "coordinates": ["t"]},
+    "hamiltonian_mechanics": {
+        "action": "equations",
+        "hamiltonian": r"\frac{p^2}{2 m} + \frac12 k t^2",
+        "coordinates": ["t"],
+        "momenta": ["p"],
+        "values": {"m": "1", "k": "1"},
+    },
     "routh_reduce": {"lagrangian": TWO, "coordinates": ["t", "r"], "cyclic": ["t"]},
     "integrate_motion": {
         "lagrangian": TWO,

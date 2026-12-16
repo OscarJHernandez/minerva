@@ -10,7 +10,10 @@
     - {name: lam, meaning: wavelength, unit: m}
     - {name: h, meaning: Planck constant, unit: "kg*m**2/s"}
     - {name: p, meaning: momentum, unit: "kg*m/s"}
+  reference: {source: "de Broglie, Recherches sur la théorie des quanta, Annales de Physique, 10th series, 3 (1925)", locator: "pp. 22-128"}
   keywords: [de broglie, wavelength, momentum, wave-particle duality]
+  validity: "Free particle."
+  notes: "λ is the wavelength, h the Planck constant and p the momentum."
 - id: qm.planck_einstein
   title: Planck–Einstein relation
   kind: equation
@@ -23,16 +26,20 @@
     - {name: En, meaning: photon energy, unit: "kg*m**2/s**2"}
     - {name: h, meaning: Planck constant, unit: "kg*m**2/s"}
     - {name: nu, meaning: frequency, unit: "1/s"}
+  reference: {source: "Einstein, Über einen die Erzeugung und Verwandlung des Lichtes betreffenden heuristischen Gesichtspunkt, Annalen der Physik 17 (1905)", locator: "pp. 132-148"}
   keywords: [planck, einstein, photon, energy, frequency]
+  validity: "Quantum of radiation."
+  notes: "E is the energy, h the Planck constant and ν the frequency."
 - id: qm.schrodinger_1d
   title: Time-independent Schrödinger equation (one dimension)
   kind: equation
   chapter: physics.quantum
   section: basics
   verification: stated
-  statement_latex: '-\frac{\hbar^2}{2m}\frac{d^2\psi}{dx^2} + V(x)\,\psi = E\,\psi'
+  statement_latex: '-\frac{\hbar^{2}}{2m}\frac{\mathrm{d}^{2}\psi}{\mathrm{d}x^{2}} + V(x)\,\psi = E\,\psi'
   validity: "Non-relativistic single particle."
-  notes: "Recorded as stated; derivatives are not yet supported by the dimensional checker."
+  notes: "ψ(x) is the stationary wave function, V(x) the potential energy, m the particle mass and E the energy eigenvalue."
+  reference: {source: "Griffiths, Introduction to Quantum Mechanics, 2nd ed. (Pearson, 2005)", locator: "§2.1 (stationary states)"}
   keywords: [schrodinger, wave function, eigenvalue, hamiltonian]
 - id: qm.heisenberg
   title: Heisenberg uncertainty relation
@@ -41,4 +48,7 @@
   section: basics
   verification: stated
   statement_latex: '\Delta x\,\Delta p \ge \frac{\hbar}{2}'
+  reference: {source: "Griffiths, Introduction to Quantum Mechanics, 2nd ed. (Pearson, 2005)", locator: "§1.6 (the uncertainty principle)"}
   keywords: [heisenberg, uncertainty, position, momentum]
+  validity: "Δx and Δp are the standard deviations of position and momentum in the same state."
+  notes: "A special case of the Robertson relation, qm.uncertainty.robertson."

@@ -1,0 +1,131 @@
+"""Exercise dirac_algebra through the same validated agent-tool entry point as chat."""
+
+import re
+
+import pytest
+from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
+from minerva_api.agent.tools import TOOLS, ToolContext, execute
+from minerva_engine import Engine
+from minerva_engine.testing import budget_limits
+from minerva_knowledge import KnowledgeBase
+
+CONV = {"signature": "+---", "clifford": "+"}
+
+
+@pytest.fixture(scope="module")
+def ctx() -> ToolContext:
+    return ToolContext(engine=Engine(budget_limits(max_concurrency=2)), kb=KnowledgeBase.load())
+
+
+def test_group_is_discoverable_and_outside_the_core() -> None:
+    assert GROUP_TOOLS["qft"] == ("dirac_algebra",)
+    for text in (
+        "trace of four gamma matrices",
+        "the Dirac trace tr(gamma5 ...)",
+        "spin-averaged |M|^2 for Compton scattering",
+        "Passarino-Veltman reduction of a bubble",
+        "the QED vertex correction and the anomalous magnetic moment",
+        "a scalar triangle integral C0",
+    ):
+        assert re.search(GROUP_KEYWORDS["qft"], text, re.IGNORECASE), text
+    assert not re.search(GROUP_KEYWORDS["qft"], "roll two dice", re.IGNORECASE)
+    required = TOOLS["dirac_algebra"].schema()["function"]["parameters"]["required"]
+    assert required == ["action"]
+
+
+def test_trace_is_numerical_evidence_not_proof(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "trace",
+            **CONV,
+            "dimension": "4",
+            "momenta": ["p", "q"],
+            "expression": "\\slashed{p}\\slashed{q}",
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert out.evidence is not None and out.evidence.accepted
+    assert out.evidence.check == "numeric"
+
+
+def test_missing_convention_is_a_typed_refusal(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "trace",
+            "dimension": "4",
+            "momenta": ["p", "q"],
+            "expression": "\\slashed{p}\\slashed{q}",
+        },
+        ctx,
+    )
+    assert out.status != "ok"
+    assert out.evidence is None or not out.evidence.accepted
+
+
+def test_gamma5_in_d_dimensions_is_refused_without_a_default(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "trace",
+            **CONV,
+            "epsilon_convention": "-1",
+            "dimension": "d",
+            "momenta": ["a", "b", "c", "e"],
+            "expression": "\\gamma_5 \\slashed{a}\\slashed{b}\\slashed{c}\\slashed{e}",
+        },
+        ctx,
+    )
+    assert out.status != "ok"
+    assert "gamma5" in out.for_model.lower() or "scheme" in out.for_model.lower()
+
+
+def test_tree_level_needs_a_declared_spin_average(ctx: ToolContext) -> None:
+    args = {
+        "action": "amplitude_squared",
+        **CONV,
+        "process": "ee_to_mumu",
+        "electron_mass": "0",
+        "muon_mass": "0",
+    }
+    assert execute("dirac_algebra", args, ctx).status != "ok"
+    out = execute("dirac_algebra", {**args, "spin_average": "initial_states"}, ctx)
+    assert out.status == "ok"
+    assert out.evidence is not None and out.evidence.accepted
+
+
+def test_qed_vertex_through_the_tool(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "qed_vertex",
+            **CONV,
+            "loop_dimension": "4-2eps",
+            "scalars": ["m"],
+            "masses": ["m"],
+            "invariants": ["0"],
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    assert out.evidence is not None and out.evidence.accepted
+    assert out.evidence.check == "numeric"
+    assert "F_2(0) = \\frac{1}{2 \\pi}" in out.for_model
+
+
+def test_three_point_above_threshold_is_refused(ctx: ToolContext) -> None:
+    out = execute(
+        "dirac_algebra",
+        {
+            "action": "three_point",
+            **CONV,
+            "loop_dimension": "4-2eps",
+            "masses": ["1", "1", "1"],
+            "invariants": ["5", "0", "0"],
+        },
+        ctx,
+    )
+    assert out.status == "unsupported"
+    assert out.evidence is None or not out.evidence.accepted

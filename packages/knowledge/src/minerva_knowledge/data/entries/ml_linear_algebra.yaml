@@ -180,7 +180,9 @@
   reference:
     source: Strang, Introduction to Linear Algebra, 5th ed. (Wellesley-Cambridge, 2016)
     locator: section 6.5
-  notes: The symbols succeq and succ denote positive semidefinite and positive definite. The test reads the sign of x^T A x off the eigenvalues through the spectral theorem.
+  notes: |-
+    The symbols succeq and succ mean positive semidefinite and positive definite.
+    The spectral theorem lets you read the sign of x^T A x off the eigenvalues.
 - id: la.sylvester_criterion
   title: Sylvester's criterion
   kind: theorem
@@ -207,7 +209,9 @@
   section: svd
   verification: stated
   statement_latex: A=U\Sigma V^{\top},\ U^{\top}U=I_m,\ V^{\top}V=I_n,\ \Sigma=\operatorname{diag}(\sigma_1\ge\dots\ge\sigma_p\ge 0)
-  validity: A real m-by-n matrix, p = min(m, n). Exists for every real matrix; the singular values are unique, the singular vectors are unique only up to sign when singular values are distinct and nonzero.
+  validity: A is a real m-by-n matrix and p = min(m, n). The SVD exists for every real matrix. The singular
+    values are unique. The singular vectors are unique only up to sign, and only when the singular values
+    are distinct and nonzero.
   tags:
   - linear algebra
   - svd
@@ -226,7 +230,8 @@
   section: svd
   verification: stated
   statement_latex: \sigma_i(A)=\sqrt{\lambda_i(A^{\top}A)}=\sqrt{\lambda_i(AA^{\top})}
-  validity: A real; the nonzero eigenvalues of A^T A and A A^T coincide. Forming A^T A explicitly squares the condition number, so this is a theoretical link rather than a recommended algorithm.
+  validity: A is real. The nonzero eigenvalues of A^T A and A A^T coincide. Forming A^T A explicitly squares
+    the condition number, so this is a theoretical link, not a recommended algorithm.
   tags:
   - linear algebra
   - svd
@@ -245,8 +250,11 @@
   chapter: math.linear_algebra
   section: svd
   verification: stated
-  statement_latex: \min_{\operatorname{rank}B\le k}\|A-B\|_{2}=\sigma_{k+1},\qquad \min_{\operatorname{rank}B\le k}\|A-B\|_{F}=\Bigl(\sum_{i>k}\sigma_i^{2}\Bigr)^{1/2}
-  validity: A real m-by-n with singular values sigma_1 >= sigma_2 >= .... A minimiser is the truncated SVD A_k = sum of the first k terms sigma_i u_i v_i^T. The Frobenius case is Eckart and Young; the extension to unitarily invariant norms is Mirsky's.
+  statement_latex: \min_{\operatorname{rank}B\le k}\lVert A-B\rVert_{2}=\sigma_{k+1},\qquad \min_{\operatorname{rank}B\le
+    k}\lVert A-B\rVert_{F}=\Bigl(\sum_{i>k}\sigma_i^{2}\Bigr)^{1/2}
+  validity: |-
+    A is a real m-by-n matrix with singular values sigma_1 >= sigma_2 >= ... A minimiser is the truncated SVD A_k = sum of the first k terms sigma_i u_i v_i^T.
+    Eckart and Young proved the Frobenius case; Mirsky extended it to all unitarily invariant norms.
   tags:
   - linear algebra
   - svd
@@ -267,8 +275,8 @@
   chapter: math.linear_algebra
   section: svd
   verification: stated
-  statement_latex: \|A\|_{2}=\sigma_{1}(A),\qquad \|A\|_{F}=\Bigl(\sum_{i}\sigma_i(A)^{2}\Bigr)^{1/2}
-  validity: A real or complex matrix; the sum runs over all singular values.
+  statement_latex: \lVert A\rVert_{2}=\sigma_{1}(A),\qquad \lVert A\rVert_{F}=\Bigl(\sum_{i}\sigma_i(A)^{2}\Bigr)^{1/2}
+  validity: A is a real or complex matrix. The sum runs over all singular values.
   tags:
   - linear algebra
   - svd
@@ -281,15 +289,18 @@
   reference:
     source: Trefethen and Bau, Numerical Linear Algebra (SIAM, 1997)
     locator: "Lecture 5 (More on the SVD)"
-  notes: The 2-norm is the largest stretching factor of A and equals its largest singular value; the Frobenius norm is the square root of the sum of squared entries, which equals the root of the sum of squared singular values.
+  notes: |-
+    The 2-norm is the largest stretching factor of A, which is its largest singular value.
+    The Frobenius norm is the square root of the sum of squared entries, which equals the root of the sum of squared singular values.
 - id: la.condition_number_2norm
   title: Two-norm condition number
   kind: equation
   chapter: math.linear_algebra
   section: svd
   verification: stated
-  statement_latex: \kappa_{2}(A)=\|A\|_{2}\|A^{-1}\|_{2}=\frac{\sigma_{1}(A)}{\sigma_{n}(A)}
-  validity: A square and invertible. For a rectangular full-column-rank matrix the ratio sigma_max/sigma_min is used as the definition.
+  statement_latex: \kappa_{2}(A)=\lVert A\rVert_{2}\,\lVert A^{-1}\rVert_{2}=\frac{\sigma_{1}(A)}{\sigma_{n}(A)}
+  validity: A is square and invertible. For a rectangular matrix of full column rank, the ratio sigma_max
+    / sigma_min is taken as the definition.
   tags:
   - linear algebra
   - svd
@@ -310,7 +321,8 @@
   section: svd
   verification: stated
   statement_latex: A^{+}=V\Sigma^{+}U^{\top},\quad \Sigma^{+}=\operatorname{diag}(\sigma_1^{-1},\dots,\sigma_r^{-1},0,\dots,0)
-  validity: A = U Sigma V^T is a real SVD with r nonzero singular values. Only the nonzero singular values are inverted.
+  validity: A = U Sigma V^T is a real SVD with r nonzero singular values. Only the nonzero singular values
+    are inverted.
   tags:
   - linear algebra
   - svd
@@ -352,7 +364,9 @@
   section: factorisations
   verification: stated
   statement_latex: A=QR,\quad Q^{\top}Q=I_n,\quad R\ \text{upper triangular},\quad r_{jj}>0
-  validity: A real m-by-n with m >= n and linearly independent columns. Classical Gram-Schmidt loses orthogonality for ill-conditioned A; modified Gram-Schmidt or Householder reflections are preferred numerically.
+  validity: A is a real m-by-n matrix with m >= n and linearly independent columns. Classical Gram-Schmidt
+    loses orthogonality for ill-conditioned A. Modified Gram-Schmidt or Householder reflections are preferred
+    numerically.
   tags:
   - linear algebra
   - qr
@@ -454,7 +468,8 @@
   section: least_squares
   verification: stated
   statement_latex: A^{\top}A\,\hat x=A^{\top}b
-  validity: A real m-by-n. Every minimiser of ||Ax - b||_2 solves these equations; the minimiser is unique exactly when A has full column rank.
+  validity: A is a real m-by-n matrix. Every minimiser of ||Ax - b||_2 solves these equations. The minimiser
+    is unique exactly when A has full column rank.
   tags:
   - linear algebra
   - least squares

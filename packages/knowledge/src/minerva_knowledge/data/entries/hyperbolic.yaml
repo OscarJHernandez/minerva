@@ -68,6 +68,7 @@
   section: identities
   verification: symbolic
   rule: {id: hyp.tanh_ratio, lhs: "tanh(a)", rhs: "sinh(a)/cosh(a)", variables: [a]}
+  reference: {source: "DLMF", locator: "§4.28", url: "https://dlmf.nist.gov/4.28"}
   keywords: [hyperbolic, tanh, ratio]
 - id: hyp.cosh_cos
   title: Hyperbolic cosine and cosine

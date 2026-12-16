@@ -17,7 +17,9 @@
     - {name: n, meaning: amount of substance, unit: mol}
     - {name: R, meaning: molar gas constant, unit: "kg*m**2/(s**2*mol*K)"}
     - {name: T, meaning: thermodynamic temperature, unit: K}
+  reference: {source: "Clapeyron, Mémoire sur la puissance motrice de la chaleur, Journal de l'École Polytechnique 14 (1834)", locator: "pp. 153-190"}
   keywords: [ideal gas, pressure, volume, temperature]
+  notes: "P is the pressure, V the volume, n the amount of substance in moles, R the gas constant and T the absolute temperature."
 - id: thermo.boltzmann_entropy
   title: Boltzmann entropy
   kind: equation
@@ -25,7 +27,7 @@
   section: gases
   verification: dimensional
   statement_latex: 'S = k_B \ln W'
-  validity: "Microcanonical ensemble; W is the number of accessible microstates."
+  validity: "Microcanonical ensemble."
   check:
     kind: equation
     lhs: "S"
@@ -35,7 +37,9 @@
     - {name: S, meaning: entropy, unit: "kg*m**2/(s**2*K)"}
     - {name: kB, meaning: Boltzmann constant, unit: "kg*m**2/(s**2*K)"}
     - {name: W, meaning: number of microstates, unit: "1"}
+  reference: {source: "Boltzmann, Über die Beziehung zwischen dem zweiten Hauptsatze der mechanischen Wärmetheorie und der Wahrscheinlichkeitsrechnung, Sitzungsberichte der Akademie der Wissenschaften Wien 76 (1877)", locator: "pp. 373-435"}
   keywords: [entropy, boltzmann, statistical mechanics, microstates]
+  notes: "S is the entropy, k_B the Boltzmann constant and W the number of accessible microstates."
 - id: thermo.stefan_boltzmann
   title: Stefan–Boltzmann law
   kind: equation
@@ -43,7 +47,7 @@
   section: gases
   verification: dimensional
   statement_latex: 'j^{\star} = \sigma T^4'
-  validity: "Ideal black body; j* is the radiated power per unit area."
+  validity: "Ideal black body."
   check:
     kind: equation
     lhs: "j"
@@ -53,4 +57,6 @@
     - {name: j, meaning: radiant exitance, unit: "kg/s**3"}
     - {name: sigma, meaning: Stefan–Boltzmann constant, unit: "kg/(s**3*K**4)"}
     - {name: T, meaning: temperature, unit: K}
+  reference: {source: "Boltzmann, Ableitung des Stefan'schen Gesetzes, betreffend die Abhängigkeit der Wärmestrahlung von der Temperatur aus der electromagnetischen Lichttheorie, Annalen der Physik und Chemie 22 (1884)", locator: "pp. 291-294"}
   keywords: [black body, radiation, stefan, boltzmann]
+  notes: "j* is the radiated power per unit area, σ the Stefan–Boltzmann constant and T the absolute temperature."
