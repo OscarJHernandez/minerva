@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
@@ -53,6 +54,77 @@ def refuse_q(
             recoverable=recoverable,
         )
     return QftRefusal(status, reason, f"{message} (reason: {reason})", diag)
+
+
+# Arguments that are the USER's choice (a convention): a call missing one of these is a question for the user and is
+# never recoverable by the model. Every other missing argument (masses, invariants, momentum_squared, process ...) is
+# data the model can supply from the user's own text, so its refusal is recoverable.
+CONVENTION_FIELDS = frozenset(
+    {
+        "signature",
+        "clifford",
+        "epsilon_convention",
+        "spin_average",
+        "loop_dimension",
+        "dimension",
+        "fierz_statistics",
+        "tensor_rank",
+        "loop_kind",
+    }
+)
+_NAME_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+_NOT_NAMES = frozenset({"d", "i", "I", "e", "E", "pi"})
+
+
+def refuse_missing(
+    action: str,
+    missing: list[str],
+    *,
+    detail: str = "",
+    suggestions: dict[str, list[str]] | None = None,
+    hint: str = "",
+) -> QftRefusal:
+    """ONE refusal naming every argument a call lacks. A convention among them makes it a question (not
+    recoverable); otherwise the model may supply the data and call again (recoverable, code missing_argument)."""
+    conv = [m for m in missing if m in CONVENTION_FIELDS]
+    first = conv[0] if conv else missing[0]
+    sug = (suggestions or {}).get(first, [])
+    text = f"{action} needs {', '.join(missing)}" + (f" ({detail})" if detail else "")
+    if hint:
+        text += f"; {hint}"
+    return refuse_q(
+        "missing_argument",
+        text,
+        Status.PARSE_ERROR,
+        code=InputCode.CONVENTION_MISSING if conv else InputCode.MISSING_ARGUMENT,
+        field=first,
+        symbols=list(missing),
+        suggestions=sug,
+        recoverable=not conv,
+    )
+
+
+def refuse_undeclared(entries: list[tuple[str, str | None]], declared: set[str]) -> None:
+    """Raise ONE recoverable refusal listing every scalar name used in the call and missing from ``scalars``."""
+    names: list[str] = []
+    field = ""
+    for fld, text in entries:
+        for tok in _NAME_TOKEN.findall(text or ""):
+            if tok in _NOT_NAMES or tok in declared or tok in names:
+                continue
+            names.append(tok)
+            field = field or fld
+    if names:
+        raise refuse_q(
+            "undeclared_scalar",
+            f"{', '.join(repr(n) for n in names)} {'is' if len(names) == 1 else 'are'} not in scalars; declare every "
+            "symbol you use (add them to `scalars`)",
+            Status.PARSE_ERROR,
+            code=InputCode.UNDECLARED_SYMBOL,
+            field=field,
+            symbols=names,
+            recoverable=True,
+        )
 
 
 @dataclass(frozen=True)

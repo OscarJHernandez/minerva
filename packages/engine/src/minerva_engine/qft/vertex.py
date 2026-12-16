@@ -33,12 +33,11 @@ import sympy as sp
 from ..field_report import FieldToolCheck, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Status
-from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from ..report_numbers import small_error
 from . import algebra
-from .conventions import Convention, gammas4, refuse_q
-from .loops import _convention, master_closed
+from .conventions import Convention, gammas4, refuse_q, refuse_undeclared
+from .loops import _convention, master_closed, require
 from .notation import WPoly
 from .spinors import solution_basis
 from .triangle import _need_four, momentum_space, param_value, read_invariant, read_mass
@@ -357,6 +356,27 @@ def f2_quadrature(g2: sp.Expr, m: float, q2: float) -> float:
 
 
 def qed_vertex(args: Any) -> Outcome:
+    require(
+        args,
+        "qed_vertex",
+        [
+            ("signature", args.signature is not None),
+            ("loop_dimension", args.loop_dimension is not None),
+            ("masses", len(args.masses) == 1),
+            ("invariants", len(args.invariants) == 1),
+        ],
+        detail="one mass (the electron mass m, a number or a declared name) and one invariant (q^2 = (p' - p)^2, "
+        "the photon momentum squared, in your signature; 0 for the magnetic moment)",
+        hint=(
+            "this action takes the photon momentum as `invariants` (not `momentum_squared`)"
+            if args.momentum_squared is not None and not args.invariants
+            else ""
+        ),
+    )
+    refuse_undeclared(
+        [("masses", t) for t in args.masses] + [("invariants", t) for t in args.invariants],
+        set(args.scalars),
+    )
     conv = _convention(args)
     if conv.signature != "+---" or conv.c != 1:
         raise refuse_q(
@@ -367,16 +387,6 @@ def qed_vertex(args: Any) -> Outcome:
         )
     _need_four(args, "F_2")
     declared = set(args.scalars)
-    if len(args.masses) != 1 or len(args.invariants) != 1:
-        raise refuse_q(
-            "missing_argument",
-            "qed_vertex needs one mass (the electron mass m, a number or a declared name) and one invariant "
-            "(q^2 = (p' - p)^2, the photon momentum squared, in your signature; 0 for the magnetic moment)",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="masses" if len(args.masses) != 1 else "invariants",
-            symbols=["masses", "invariants"],
-        )
     m_in = read_mass(args.masses[0], declared)
     q2_in = read_invariant(args.invariants[0], declared)
     numeric_q2 = q2_in.is_Rational

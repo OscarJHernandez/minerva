@@ -25,7 +25,13 @@ from ..models import Status
 from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from ..report_numbers import small_error
-from .conventions import Convention, need_conventions, refuse_q
+from .conventions import (
+    Convention,
+    need_conventions,
+    refuse_missing,
+    refuse_q,
+    refuse_undeclared,
+)
 
 D = sp.Symbol("d")
 EPS = sp.Symbol("epsilon", positive=True)
@@ -69,9 +75,10 @@ def _scalar(
             "undeclared_scalar",
             f"'{t}' is not in scalars; declare every symbol you use",
             Status.PARSE_ERROR,
-            code=InputCode.UNDECLARED_NAME if hasattr(InputCode, "UNDECLARED_NAME") else None,
+            code=InputCode.UNDECLARED_SYMBOL,
             field=field,
             symbols=[t],
+            recoverable=True,
         )
     return sp.Symbol(t, positive=True), 0.0
 
@@ -225,16 +232,37 @@ def _sigma(conv: Convention) -> int:
 
 def _need_dim(args: Any) -> str:
     if args.loop_dimension is None:
-        raise refuse_q(
-            "missing_argument",
-            "loop_dimension is required: d (general, symbolic) or 4-2eps (expanded)",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="loop_dimension",
-            symbols=["loop_dimension"],
-            suggestions=["d", "4-2eps"],
+        raise refuse_missing(
+            "this loop action",
+            ["loop_dimension"],
+            detail="d (general, symbolic) or 4-2eps (expanded); the regulator is your choice",
+            suggestions={"loop_dimension": ["d", "4-2eps"]},
         )
     return str(args.loop_dimension)
+
+
+_SUGGEST = {"loop_dimension": ["d", "4-2eps"], "signature": ["+---", "-+++"]}
+
+
+def require(
+    args: Any,
+    action: str,
+    spec: list[tuple[str, bool]],
+    *,
+    detail: str = "",
+    hint: str = "",
+) -> None:
+    """Refuse once, naming every argument of ``spec`` ((field, present) pairs) that the call lacks."""
+    missing = [f for f, present in spec if not present]
+    if missing:
+        raise refuse_missing(action, missing, detail=detail, suggestions=_SUGGEST, hint=hint)
+
+
+def momentum_squared_alias(args: Any) -> str:
+    """The hint when ``invariants`` was sent to an action that takes ``momentum_squared`` (and the reverse)."""
+    if args.invariants and args.momentum_squared is None:
+        return "this action takes the single momentum as `momentum_squared` (not `invariants`)"
+    return ""
 
 
 def _convention(args: Any) -> Convention:
@@ -257,19 +285,39 @@ def _declared(args: Any) -> set[str]:
 
 
 def loop_integral(args: Any) -> Outcome:
+    kind = args.loop_kind
+    spec = [
+        ("signature", args.signature is not None),
+        ("loop_kind", kind is not None),
+        ("loop_dimension", args.loop_dimension is not None),
+    ]
+    if kind == "master":
+        spec += [
+            ("numerator_power", args.numerator_power is not None),
+            ("denominator_power", args.denominator_power is not None),
+            ("delta", args.delta is not None),
+        ]
+    elif kind == "tadpole":
+        spec.append(("masses", len(args.masses) == 1))
+    elif kind == "bubble":
+        spec += [
+            ("masses", len(args.masses) == 2),
+            ("momentum_squared", args.momentum_squared is not None),
+        ]
+    require(
+        args,
+        "loop_integral",
+        spec,
+        detail="loop_kind is master, tadpole or bubble; a bubble takes two masses and momentum_squared",
+        hint=momentum_squared_alias(args),
+    )
+    refuse_undeclared(
+        [("masses", t) for t in args.masses]
+        + [("momentum_squared", args.momentum_squared), ("delta", args.delta)],
+        set(args.scalars),
+    )
     conv = _convention(args)
     sigma = _sigma(conv)
-    kind = args.loop_kind
-    if kind is None:
-        raise refuse_q(
-            "missing_argument",
-            "loop_kind is required (master, tadpole or bubble)",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="loop_kind",
-            symbols=["loop_kind"],
-            suggestions=["master", "tadpole", "bubble"],
-        )
     dim = _need_dim(args)
     declared = _declared(args)
     out = Outcome(exact=False)
@@ -782,18 +830,24 @@ def pv_numeric(reduction: Any) -> tuple[bool, float]:
 
 
 def passarino_veltman(args: Any) -> Outcome:
+    require(
+        args,
+        "passarino_veltman",
+        [
+            ("signature", args.signature is not None),
+            ("masses", len(args.masses) == 2),
+            ("momentum_squared", args.momentum_squared is not None),
+        ],
+        detail="two masses and the momentum squared p^2",
+        hint=momentum_squared_alias(args),
+    )
+    refuse_undeclared(
+        [("masses", t) for t in args.masses] + [("momentum_squared", args.momentum_squared)],
+        set(args.scalars),
+    )
     conv = _convention(args)
     sigma = conv.sigma
     declared = _declared(args)
-    if len(args.masses) != 2 or args.momentum_squared is None:
-        raise refuse_q(
-            "missing_argument",
-            "passarino_veltman needs two masses and momentum_squared",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="momentum_squared",
-            symbols=["masses", "momentum_squared"],
-        )
     m0, _ = _scalar(args.masses[0], "masses", declared)
     m1, _ = _scalar(args.masses[1], "masses", declared)
     p2u, _ = _scalar(args.momentum_squared, "momentum_squared", declared)

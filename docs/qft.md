@@ -49,8 +49,17 @@ only: in `d != 4` the tool refuses with `gamma5_scheme` and chooses no scheme.
 
 `C0`, `D0` and `F_2` are UV-finite and given at `4 - 2 eps` (the O(eps) terms dropped). A value is given only where
 `Delta > 0` on the whole Feynman-parameter simplex, decided exactly for rational input: above a threshold the imaginary
-part is not checked, so the point is refused. A massless propagator is refused (`massless_propagator_needs_regulator`): a
-small mass, for a photon a photon mass, is the user's choice and is never picked. `triangle_reduction` refuses a vanishing
+part is not checked, so the point is refused. `C0` takes one massless propagator when the integral is finite: Delta vanishes only at that corner of the simplex
+and `m_j^2 - s_ij > 0` for both neighbours (`classify_massless`; the zero-momentum value uses confluent divided
+differences, `C0(0,0,0; 0,m,m) = -1/m^2`), and is then checked like a massive one. A massless line next to an
+on-shell neighbour (soft or collinear divergence), two massless lines, a zero of Delta inside a face, symbolic
+kinematics that are not all spacelike, and every massless line of `D0`, `triangle_reduction` and `qed_vertex` are
+refused (`massless_propagator_needs_regulator`): a small mass, for a photon a photon mass, is the user's choice and is
+never picked. A single on-shell neighbour is probably finite but is left refused (undecided here). Missing data
+(`masses`, `invariants`, `momentum_squared`, `process`) and undeclared scalars are recoverable refusals that list every
+missing name of the call at once (`invariants` for `C0`/`D0`/`qed_vertex`, `momentum_squared` for the bubble and
+`passarino_veltman`); a missing convention (`signature`, `loop_dimension`, ...) stays a question. `dimension` takes
+`4` or `d`; the regulator `4-2eps` is `loop_dimension`. `triangle_reduction` refuses a vanishing
 Gram determinant. `F_2` needs no infrared regulator; `F_1` (infrared divergent with a massless photon) is not computed.
 Wrong twins (a sign, a missing factor 2, `1/(d-1)` for `1/(d-2)`, 1e-6) are in `test_qft_loops3.py`.
 
