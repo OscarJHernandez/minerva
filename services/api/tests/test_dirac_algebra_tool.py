@@ -22,7 +22,7 @@ def ctx() -> ToolContext:
 
 
 def test_group_is_discoverable_and_outside_the_core() -> None:
-    assert GROUP_TOOLS["qft"] == ("dirac_algebra",)
+    assert GROUP_TOOLS["qft"] == ("dirac_algebra", "nuclear_forces")
     for text in (
         "trace of four gamma matrices",
         "the Dirac trace tr(gamma5 ...)",
