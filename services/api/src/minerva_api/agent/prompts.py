@@ -882,7 +882,7 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    user gave, exact factors from stated definitions or unit conversions, or earlier tool results used in a
    follow-up. Explain where those factors came from and ask for any missing physical inputs. Say
    population or sample variance as labelled; if the user did not say which, give both or ask. Copy values as
-   the tool wrote them and call them computed exactly from the given numbers. For a direction in a
+   shown. Distinguish exact expressions from rounded decimal approximations. For a direction in a
    stated frame, evaluate the signed component in that frame. A negative component points opposite
    the named positive axis, a positive component points along it, and zero has no component along it.
    Use the reported sign directly. For a comparison, evaluate the difference in the stated order.

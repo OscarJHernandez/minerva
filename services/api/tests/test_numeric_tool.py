@@ -91,7 +91,7 @@ def test_the_model_reads_the_sign_of_the_evaluated_expression(ctx: ToolContext) 
     assert out.card.data["result"]["sign"] == "negative"
     assert f"input_as_read=${expression}$" in out.for_model
     assert (
-        r"value = $2 - \sqrt{5}$ = -0.236067977499790 (the evaluated value is negative)"
+        r"value = $2 - \sqrt{5}$ ≈ -0.236067977499790 (the evaluated value is negative)"
         in out.for_model
     )
 
@@ -309,3 +309,13 @@ def test_an_equation_sent_under_equation_is_the_formula(ctx: ToolContext) -> Non
     assert [n.source for n in notes] == ["equation: the formula"] and notes[0].target == "latex"
     out = execute("evaluate_numeric", repaired, with_messages(ctx, "solve it between 1 and 3"))
     assert out.status == "ok" and "2.41201114391353" in out.for_model
+
+
+def test_rounded_root_is_not_labelled_as_exact(ctx: ToolContext) -> None:
+    out = execute(
+        "evaluate_numeric", {"action": "evaluate", "latex": r"\sqrt{2}", "digits": 12}, ctx
+    )
+    assert out.status == "ok" and out.evidence and out.evidence.accepted
+    assert r"value = $\sqrt{2}$ ≈ 1.41421356237" in out.for_model
+    assert "rounded decimal" in out.for_model and "computed exactly" not in out.for_model
+    assert out.card.data["result_latex"] == r"\sqrt{2}"
