@@ -3,6 +3,7 @@
 import re
 
 import pytest
+from minerva_api.agent.mathinput import ASK_USER_INSTRUCTION, RETRY_INSTRUCTION
 from minerva_api.agent.prompts import GROUP_KEYWORDS, GROUP_TOOLS
 from minerva_api.agent.tools import TOOLS, ToolContext, execute
 from minerva_engine import Engine
@@ -63,6 +64,9 @@ def test_missing_convention_is_a_typed_refusal(ctx: ToolContext) -> None:
     )
     assert out.status != "ok"
     assert out.evidence is None or not out.evidence.accepted
+    # QA 2026-12-16: the model retried three times instead of asking; the result now says to ask
+    assert out.for_model.endswith(ASK_USER_INSTRUCTION)
+    assert RETRY_INSTRUCTION not in out.for_model
 
 
 def test_gamma5_in_d_dimensions_is_refused_without_a_default(ctx: ToolContext) -> None:

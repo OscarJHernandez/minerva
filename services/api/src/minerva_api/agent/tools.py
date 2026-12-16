@@ -94,10 +94,12 @@ from .constants import KnownConstant, Refusal, expand_constants
 from .events import Card, Evidence
 from .evidence import evidence_for
 from .mathinput import (
+    ASK_USER_INSTRUCTION,
     FORMAT_DESCRIPTION,
     MATH_FIELDS,
     RETRY_INSTRUCTION,
     SyntaxChoice,
+    asks_user,
     diagnostic_line,
     input_lines,
     input_record,
@@ -6070,7 +6072,9 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         if line is not None:
             output.for_model = f"{output.for_model}\n{line}"
         output.card.data["input_cleaned"] = [n.model_dump(mode="json") for n in ctx.input_notes]
-    if wants_retry(output.status, diagnostic, output.for_model):
+    if asks_user(diagnostic):
+        output.for_model = f"{output.for_model}\n{ASK_USER_INSTRUCTION}"
+    elif wants_retry(output.status, diagnostic, output.for_model):
         # last line, always the same: a refusal that can be fixed by respelling is not the end of the turn
         output.for_model = f"{output.for_model}\n{RETRY_INSTRUCTION}"
     return output

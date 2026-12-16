@@ -71,6 +71,10 @@ def _expr(text: str, limits: Limits, what: str, reason: ComplexReason) -> sp.Exp
         value = parse_expression(ExpressionInput(input=text, format="text"), limits)
     except MinervaMathError as exc:
         raise Refusal(Status.PARSE_ERROR, reason, f"{what}: {exc}") from exc
+    if value.free_symbols and {s.name for s in value.free_symbols} == {"i"}:
+        # A point, bound or radius is a number, so its one letter `i` can only be the imaginary unit
+        # (text syntax spells it `I`; QA 2026-12-16 found `i` refused while `I` was read).
+        value = value.subs({s: sp.I for s in value.free_symbols})
     if value.free_symbols:
         raise Refusal(Status.PARSE_ERROR, reason, f"{what} must be a number, not {text!r}")
     return value

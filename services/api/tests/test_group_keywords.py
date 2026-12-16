@@ -232,3 +232,35 @@ def test_phrases_from_the_qa_run_of_2026_12_16_load_their_group(group: str, text
 )
 def test_the_new_qft_and_quantum_phrases_do_not_fire_on_unrelated_questions(text: str) -> None:
     assert not {"qft", "quantum"} & set(groups_in_text(text))
+
+
+QA_1216_SUITE_LOADS = [
+    ("statmech", "Solve the 1D Ising model with a transfer matrix"),
+    ("statmech", "Find the chemical potential of an ideal Fermi gas"),
+    ("statmech", "What is the Fermi energy at density n?"),
+    ("statmech", "Derive the Sommerfeld expansion of mu(T)"),
+    ("statmech", "Expand in the fugacity for a Bose gas"),
+    ("quantum_fields", "Count the symmetry factors of the lambda^2 diagrams"),
+    ("quantum_fields", "Draw the Feynman diagrams at order lambda^2"),
+    ("groups", "Give the character table of Q8"),
+    ("groups", "Decompose into irreducible representations"),
+    ("qft", "Find the counterterms of phi^4 theory"),
+    ("qft", "Compute the electron self-energy at one loop"),
+]
+
+
+@pytest.mark.parametrize(("group", "text"), QA_1216_SUITE_LOADS)
+def test_phrases_from_the_qa_suite_of_2026_12_16_load_their_group(group: str, text: str) -> None:
+    assert group in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What is the chemical formula of water?",
+        "Light a candle wick",
+        "Renormalise the weights of the network",
+    ],
+)
+def test_the_new_suite_phrases_do_not_overreach(text: str) -> None:
+    assert not {"statmech", "groups"} & set(groups_in_text(text))
