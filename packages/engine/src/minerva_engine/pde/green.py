@@ -351,17 +351,18 @@ def _flux(f: Callable[..., Any], src: tuple[Any, ...], eps: Any) -> Any:
             p = (src[0] + eps * nx, src[1] + eps * ny)
             total += _partial(f, p, 0, 1) * nx + _partial(f, p, 1, 1) * ny
         return total * 2 * mpmath.pi * eps / m
-    us, ws = np.polynomial.legendre.leggauss(12)
+    # Keep nodes and weights at the same precision as the derivatives. Float64
+    # weights made the flux error depend on the platform's eigensolver.
+    us, ws = mpmath.gauss_quadrature(12, "legendre")
     m = 20
     total = mpmath.mpf(0)
-    for u, w in zip(us, ws, strict=True):
-        u_ = mpmath.mpf(float(u))
+    for u_, w in zip(us, ws, strict=True):
         st = mpmath.sqrt(1 - u_ * u_)
         for j in range(m):
             ph = 2 * mpmath.pi * j / m
             nv = (st * mpmath.cos(ph), st * mpmath.sin(ph), u_)
             p = tuple(src[i] + eps * nv[i] for i in range(3))
-            total += mpmath.mpf(float(w)) * sum(_partial(f, p, i, 1) * nv[i] for i in range(3))
+            total += w * sum(_partial(f, p, i, 1) * nv[i] for i in range(3))
     return total * eps**2 * 2 * mpmath.pi / m
 
 

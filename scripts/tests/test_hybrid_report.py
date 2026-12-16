@@ -82,3 +82,41 @@ def test_paired_report_requires_complete_matched_arms(report):
     replay[case.id]["equal_evidence"] = False
     with pytest.raises(ValueError, match="parity"):
         measure(row, other)
+
+
+def test_shared_controls_are_never_counted_as_paired_answers(report, monkeypatch):
+    cases = load_suite("hybrid_probes")
+    monkeypatch.setattr(report, "load_suite", lambda suite: cases[:2])
+    monkeypatch.setattr(
+        report,
+        "extract",
+        lambda row: dict.fromkeys(
+            (
+                "offered",
+                "reached",
+                "arguments",
+                "card",
+                "completed",
+                "passed",
+                "completed_with_ok_tool",
+            ),
+            False,
+        ),
+    )
+    paired = {"details": [{"case": cases[0].id}], "plan": "v1"}
+    control = {"case": cases[1].id, "hybrid": False, "changed": False, "plan": "v1"}
+
+    def run(rows):
+        return report.shared_controls("hybrid_probes", paired, rows)
+
+    assert run([control])["cases"] == 1
+    for invalid in (
+        [],
+        [control, control],
+        [control | {"case": cases[0].id}],
+        [control | {"hybrid": True}],
+        [control | {"changed": True}],
+        [control | {"plan": "v2"}],
+    ):
+        with pytest.raises(ValueError):
+            run(invalid)

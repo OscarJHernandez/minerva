@@ -146,6 +146,46 @@ def rescore(suite, turns):
     return rows
 
 
+def shared_controls(suite, comparison, turns):
+    """Report one observed answer for each unchanged paraphrase or core request, never a pair."""
+    changed = {row["case"] for row in comparison["details"]}
+    expected = {
+        case.id: case.expected_tool
+        for case in load_suite(suite)
+        if case.id not in changed and (suite == "hybrid_probes" or not group_of(case.expected_tool))
+    }
+    details = {}
+    for turn in turns:
+        key = turn["case"]
+        if (
+            key not in expected
+            or key in details
+            or turn["hybrid"] is not False
+            or turn["changed"] is not False
+            or turn["plan"] != comparison["plan"]
+        ):
+            raise ValueError("unexpected control or mismatched selector")
+        details[key] = {"tool": expected[key], **extract(turn)}
+    if details.keys() != expected.keys():
+        raise ValueError("incomplete controls")
+    return {
+        "cases": len(details),
+        **{
+            k: sum(row[k] for row in details.values())
+            for k in (
+                "offered",
+                "reached",
+                "arguments",
+                "card",
+                "completed",
+                "passed",
+                "completed_with_ok_tool",
+            )
+        },
+        "details": details,
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("hybrid_probes", "registry"):
@@ -156,18 +196,30 @@ if __name__ == "__main__":
             required=True,
             metavar=("REPLAY", "TURNS"),
         )
+    parser.add_argument(
+        "--shared", nargs=2, type=Path, metavar=("UNCHANGED_PROBES", "UNCHANGED_CORE")
+    )
     args = parser.parse_args()
+    shared = vars(args).pop("shared")
+    control_files = dict(zip(("hybrid_probes", "registry"), shared, strict=True)) if shared else {}
     output = {}
     settings = set()
     for suite, (replay_path, turn_path) in vars(args).items():
         turns = [json.loads(line) for line in turn_path.read_text().splitlines()]
+        controls = []
+        if suite in control_files:
+            controls = [json.loads(line) for line in control_files[suite].read_text().splitlines()]
         settings.update(
             json.dumps({k: t[k] for k in ("model", "params", "seed")}, sort_keys=True)
-            for t in turns
+            for t in turns + controls
         )
         output[suite] = compare_suite(
             suite, json.loads(replay_path.read_text()), rescore(suite, turns)
         )
+        if suite in control_files:
+            output[suite]["controls"] = shared_controls(
+                suite, output[suite], rescore(suite, controls)
+            )
     if len(settings) != 1:
         raise ValueError("unmatched models, seeds or parameters")
     output["settings"] = json.loads(settings.pop())

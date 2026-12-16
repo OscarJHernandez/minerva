@@ -3123,7 +3123,7 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **G:** $G = - \frac{1}{4 \pi r}$
 - **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
 - **Check:** lap G = 0 away from the source (finite differences) (worst below 1e-31)
-- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-15)
+- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-29)
 - **Check:** G(x, xi) = G(xi, x) (worst 0)
 - **Check:** G -> 0 as |x| -> infinity (worst below 1e-11)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.

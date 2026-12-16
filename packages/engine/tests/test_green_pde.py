@@ -362,3 +362,17 @@ def test_engine_runs_it_in_the_sandbox() -> None:
     r = Engine(L).pde(PdeInput(action="green", **LAP3))
     assert r.status is Status.OK
     assert r.action == "green"
+
+
+def test_sphere_flux_retains_working_precision() -> None:
+    import mpmath as mp
+    from minerva_engine.pde.green import _flux
+
+    # For -1/(4 pi r), the outward derivative is 1/(4 pi r^2).
+    with mp.workdps(40):
+
+        def kernel(x, y, z):
+            return -1 / (4 * mp.pi * mp.sqrt(x * x + y * y + z * z))
+
+        flux = _flux(kernel, (0, 0, 0), mp.mpf("0.3"))
+        assert abs(flux - 1) < mp.mpf("1e-32")

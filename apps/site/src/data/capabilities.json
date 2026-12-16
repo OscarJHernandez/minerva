@@ -12788,7 +12788,7 @@
           ],
           "checks": [
             "lap G = 0 away from the source (finite differences) (worst below 1e-31)",
-            "the flux of grad G around the source equals the stated sign (worst below 1e-15)",
+            "the flux of grad G around the source equals the stated sign (worst below 1e-29)",
             "G(x, xi) = G(xi, x) (worst 0)",
             "G -> 0 as |x| -> infinity (worst below 1e-11)"
           ],

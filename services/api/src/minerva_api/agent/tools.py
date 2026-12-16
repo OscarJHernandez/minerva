@@ -5445,6 +5445,14 @@ def _validation_message(
             if err["loc"]
         )
     )
+    if model is DifferentiateArgs and any(
+        err["type"] == "too_long" and err["loc"] == ("variables",) for _, (err, _) in shown
+    ):
+        advice += (
+            " This list requests a single mixed partial. For a gradient, request each component"
+            " separately. For backpropagation through specified network layers, load ml_models"
+            " and use neural_network with action forward_backward. Preserve the supplied inputs."
+        )
     if model is CheckIdentityArgs and any(
         err["type"] == "string_too_long" for _, (err, _) in shown
     ):

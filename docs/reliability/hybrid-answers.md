@@ -1,6 +1,6 @@
 # Does suggesting another tool group improve answers?
 
-## Initial findings
+## Findings
 
 In 125 first-turn comparisons the selector changed the initial request 15 times. The expected
 tool was visible on 83 of 89 registry prompts with automatic groups and 87 with hybrid. On the
@@ -14,6 +14,35 @@ non-loader tool went from six to eight. Loading additional tools explicitly drop
 turns to one. The review below shows several failures of exact matching and an inverse-kernel
 regression. Keep hybrid opt-in. The evidence is insufficient to claim a general improvement in
 research answers.
+
+The [paired report](../benchmarks/hybrid-answers.json) also includes the four changed registry
+requests. The following counts are conditional on a changed first request. They exclude the 110
+unchanged requests. None of the four registry pairs passed the entire strict rubric in either arm.
+
+| Across 15 changed requests | Automatic | Hybrid | Gained | Lost | Two-sided p |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reached the intended tool | 7 | 12 | 6 | 1 | 0.125 |
+| Matched arguments and card | 4 | 9 | 6 | 1 | 0.125 |
+| Completed with a successful tool | 9 | 11 | 2 | 0 | 0.500 |
+| Passed every strict check | 1 | 6 | 5 | 0 | 0.0625 |
+
+The difference between completing a turn and delivering the requested calculation matters.
+For example, the baseline curve response evaluated an integral supplied by the model. Only the
+hybrid response used a tool to formulate the integral from the requested curve. Both produced a
+successful card. Neither passed the exact argument rubric.
+
+## Coverage outside the paired comparison
+
+There were 68 live turns across 53 distinct requests. Every specialist group had a live
+paraphrase. For 25 paraphrases with unchanged model input, the single shared run reached the
+intended tool on 22, matched 12 cards, completed 23 replies and passed 11 strict checks.
+Both early stops were repeated calls. A neural gradient used scalar differentiation and
+a Gaussian mixture task used individual numerical evaluations. A series call answered a
+small-velocity expansion without using the expected approximation tool.
+All 13 core and loader controls reached the intended tool, 11 matched cards, all 13 completed,
+and 11 passed. The other 72 unchanged registry cases had reference replay only.
+The shared controls ran after the paired trials and include updated wording for numeric results.
+They are a coverage check, excluded from all paired comparisons.
 
 ## Experiment
 
@@ -65,7 +94,9 @@ for suite in registry hybrid_probes; do
   uv run python scripts/check_hybrid_replay.py --suite "$suite" --hybrid-tools "$work/$suite.json" --out "$work/$suite-replay.json"
   uv run python scripts/paired_hybrid.py --suite "$suite" --hybrid-tools "$work/$suite.json" --changed-only --out "$work/$suite.jsonl"
 done
-uv run python scripts/report_hybrid.py --registry "$work/registry-replay.json" "$work/registry.jsonl" --hybrid-probes "$work/hybrid_probes-replay.json" "$work/hybrid_probes.jsonl"
+uv run python scripts/paired_hybrid.py --suite hybrid_probes --hybrid-tools "$work/hybrid_probes.json" --unchanged-only --out "$work/specialist.jsonl"
+uv run python scripts/paired_hybrid.py --suite registry --hybrid-tools "$work/registry.json" --unchanged-only --core-only --out "$work/core.jsonl"
+uv run python scripts/report_hybrid.py --registry "$work/registry-replay.json" "$work/registry.jsonl" --hybrid-probes "$work/hybrid_probes-replay.json" "$work/hybrid_probes.jsonl" --shared "$work/specialist.jsonl" "$work/core.jsonl"
 ```
 
 ## Review of changed requests
@@ -83,6 +114,10 @@ uv run python scripts/report_hybrid.py --registry "$work/registry-replay.json" "
 | Inverse kernel | Loaded the Green function group and produced a matching card before timeout. | Added quantum fields, made no calculation and returned an unchecked derivation at timeout. |
 | Symplectic map | Loaded groups without a checked calculation before timeout. | Correct canonical verdict and bracket check on the card. The closing formula omitted indices and was marked unchecked. Timed out. |
 | Masked attention | Correct output and checks, but the reply hit the time limit. | Completed with the same matrix and independent numerical check. |
+| Tensor contraction | Repeated two upper indices. No calculation, timed out. | Same error and timeout. The response also included an incorrect intermediate sign before correcting it. |
+| Square root | Correct digits, misleading exactness wording. | Same problem. The original tool text equated the radical to a rounded decimal. |
+| Hidden invariants, registry | The alternative search found two extra constants. The component identification went beyond the card. | Same constants. Marked the vector identification as an interpretation. |
+| Descent time | Integrated the proposed expression and went beyond setup. | Formulated the requested integral from the curve and stopped. |
 
 ## Interpreting failures
 
@@ -97,3 +132,7 @@ the latency difference to the selector alone. Token counters can omit interrupte
 The model's inverse-kernel reply suggested a future independent derivation. The recorded heuristic
 flagged that as a completed check. A regression now distinguishes the infinitive from a completed
 claim. That correction does not turn the ungrounded derivation into a supported result.
+
+The paired runs precede the revised tensor diagnostic and numeric wording. The replay scores the
+recorded calls and cards with the current evaluator. It does not regenerate the answers or the
+verification-language counter. A fresh live trial is needed to measure the effect of those fixes.

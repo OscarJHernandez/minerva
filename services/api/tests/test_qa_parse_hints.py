@@ -253,3 +253,18 @@ def test_a_different_trace_or_determinant_stays_unchecked(prose: str) -> None:
     }
     [segment] = [s for s in split_segments(f"So ${prose}$.", known) if s.type != "text"]
     assert segment.status != "from_tool"
+
+
+def test_long_derivative_list_explains_mixed_partials_and_network_gradients(
+    ctx: ToolContext,
+) -> None:
+    variables = [{"name": s} for s in "abcde"]
+    out = execute("differentiate", {"latex": "a b c d e", "variables": variables}, ctx)
+    assert out.status == "error" and "mixed partial" in out.for_model
+    assert "neural_network" in out.for_model and "forward_backward" in out.for_model
+    assert not out.known_latex
+    valid = execute(
+        "differentiate", {"latex": "x y", "variables": [{"name": "x"}, {"name": "y"}]}, ctx
+    )
+    assert valid.status == "ok" and valid.card.data["result_text"] == "1"
+    assert "forward_backward" not in valid.for_model
