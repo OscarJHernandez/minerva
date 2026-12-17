@@ -1,7 +1,7 @@
 # Architecture
 
-A chat turn starts in the Next.js web app. Its FastAPI backend gives the language model a set of
-mathematical tools. With local Ollama, the conversation and tool calls stay on hardware you control.
+A chat turn starts in the Next.js web app. Its FastAPI backend [routes explicit requests](#tool-selection)
+or gives the language model a set of mathematical tools. With local Ollama, the conversation and tool calls stay on hardware you control.
 OpenRouter is an optional cloud provider. The workbench calls the same backend directly.
 
 For example, when you ask which identity applies to an expression, the handbook proposes candidates
@@ -463,9 +463,59 @@ that data on your machine. A chat model is optional for handbook search.
 The main interface is a chat. The language model plans, asks clarifying questions, searches the handbook
 and explains; it never computes and never decides correctness.
 
-- **Loop** (`loop.py`): the conversation and the tool schemas go to the model (`llm.py`: an Ollama client
-  that streams `/api/chat`); requested tool calls run in the sandbox through `tools.execute`, results go back to the
-  model, until it answers. A step cap and a time cap end runaway loops.
+### Tool selection
+
+The [API defaults](../services/api/src/minerva_api/settings.py) enable deterministic routing
+(`MINERVA_AGENT_ROUTING=true`) and automatic groups (`MINERVA_LLM_TOOLSET=auto`). They control
+different decisions. Routing proposes a specific first call. Group selection determines which
+tool definitions the model sees when it plans. The workbench bypasses both decisions.
+
+1. **Try a direct call.** The [router](../services/api/src/minerva_api/agent/routing.py) checks for
+   an explicit operation and enough information to supply its arguments. It can reuse a previous
+   result when the reference is unambiguous. A keyword alone cannot trigger a calculation.
+2. **Plan when needed.** If the router has no proposal or the tool returns an outcome the rule
+   cannot accept, the [agent loop](../services/api/src/minerva_api/agent/loop.py) lets the model
+   plan. In automatic mode, [tool groups](../services/api/src/minerva_api/agent/toolsets.py) grow
+   with the conversation. Keywords in user messages, previous specialist calls and `load_tools`
+   requests activate groups. The model can request another group, ask for missing assumptions or
+   call a tool. Calling a registered specialist directly also activates its group.
+3. **Validate and execute.** Routed and model-proposed calls both resolve references and pass
+   through [tool validation](../services/api/src/minerva_api/agent/tools.py). A calculation can
+   run directly in the engine. A rewrite can first retrieve candidate identities using structural
+   features. A [handbook topic search](#handbook-search) returns sources with their verification
+   levels. Search rank alone cannot establish that a rule applies.
+4. **Return evidence.** The API sends the tool's card to the browser. The agent can use the tool
+   summary to plan another step or explain the result. The API checks formulas in the explanation
+   against available evidence. A failed check or an unresolved condition remains visible.
+
+#### Experimental tool ranking
+
+The [selector experiment](reliability/tool-fusion.md) ranks tool descriptions independently of
+the production router. It combines lexical and semantic rankings with keyword groups and a model
+vote. The [evaluation harness](../services/api/src/minerva_api/agent/evaluation/hybrid.py) can
+replay suggestions to measure the effect of exposing one additional group. Configuring handbook
+embeddings does not enable this experiment.
+
+```mermaid
+flowchart TD
+    Query[Evaluation prompt] --> Rank[Rank tool descriptions<br/>BM25, LSA and MiniLM]
+    Query --> Signals[Keyword groups<br/>and Qwen vote]
+    Rank --> Fusion[Combine weighted scores]
+    Signals --> Fusion
+    Fusion --> List[Shortlist up to three tools]
+    List --> Gate{Clear lead and<br/>similarity check?}
+    Gate -->|Yes| Suggest[Suggest one tool]
+    Gate -->|No| Abstain[Abstain from a single choice]
+```
+
+On 161 authored specialist prompts, the intended tool ranked first 148 times and in the top
+three 159 times. These counts measure tool ranking. The [paired chat evaluation](reliability/hybrid-answers.md)
+separately measures whether changing the available tools improved answers.
+
+### Chat execution
+
+- **Loop** (`loop.py`): the agent can make additional tool calls until it answers or reaches a
+  step or time limit. Local Ollama and optional OpenRouter provide the chat model.
 - **Tools** (`tools.py`): `search_handbook`, `get_entry`, `simplify`, `differentiate`, `integrate`, `series`, `matrix_calculus`, `geometry`, `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`, `find_identities`, `substitute`, `rewrite_part`, `isolate_variable`, `tensor_canonicalize`, `dimensional_analysis`,
   `check_units`, `solve_polynomial`, `statistical_mechanics`, `analyze_lagrangian`, `search_invariants`, `find_conserved_quantities`, `expand_motion`, `perturbation_solve` and `integrate_motion`. Each is a
   pure computation. `integrate_motion` reuses the engine's request model as its schema, and the prompt tells the model never to

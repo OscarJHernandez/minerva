@@ -71,40 +71,53 @@ $$
 
 ## How it works
 
-In **chat**, the model chooses a tool and supplies its arguments. In the **workbench**, you choose the operation directly. Both use the same FastAPI backend, which returns a result card showing the calculation and its checks.
+**Chat** can route a precise request directly to a tool or ask the model to plan the next step. In the **workbench**, you pick the operation yourself. Both use the same FastAPI backend and sandboxed math engine.
 
-For example, ask Minerva to simplify $\frac{x^2-1}{x-1}$. Here’s what happens inside the [simplify tool](packages/knowledge/src/minerva_knowledge/identities.py).
+### Production request flow
+
+The diagram follows one tool call. The dashed branch requires an embedding model. The [experimental tool ranker](docs/architecture.md#experimental-tool-ranking) runs separately.
 
 ```mermaid
-sequenceDiagram
-    participant E as Math engine
-    participant A as API
-    participant H as Handbook
-    A->>E: Extract features
-    E-->>A: Quotient, square
-    A->>H: Find matching rules
-    H-->>A: Difference of squares<br/>and other candidates
-    A->>E: Apply and verify
-    E-->>A: x + 1 where x ≠ 1
+flowchart TD
+    Chat[Chat request] --> Route{Can a rule identify<br/>the call and inputs?}
+    Route -->|Yes| Validate[Validate tool call]
+    Route -->|No| Discover[Tool discovery<br/>Core and specialist groups]
+    Discover --> Model[Model plans next step]
+    Model -->|Tool call| Validate
+    Model -->|Missing input| Ask[Ask for clarification]
+    Work[Workbench operation] --> Validate
+    Validate -->|Calculation| Engine[Compute and verify<br/>in the sandbox]
+    Validate -->|Identity search| Rules[Match structural<br/>features in FTS5]
+    Rules -->|Candidate rules| Engine
+    Validate -->|Topic search| Text[Search handbook text<br/>FTS5 by default]
+    Text -.->|Optional| Hybrid[Hybrid search<br/>FTS5 + Ollama embeddings]
+    Hybrid --> Sources[Return cited entries]
+    Text -->|Lexical only| Sources
+    Engine --> Card[Result card with evidence]
+    Sources --> Card
+    Card -->|Chat| Reply[Explain result and<br/>check reply formulas]
 ```
 
-The sandboxed engine uses SymPy to verify the rewrite. Cancelling the common factor removes the denominator, but the original expression is still undefined at $x=1$.
+**Routing and tool discovery.** A rule can propose a call only when it can identify the operation and its inputs. If no rule matches or the routed call is declined, the model takes over. Chat makes specialist tools available based on your wording, earlier calls and explicit `load_tools` requests. For example, asking about the Schwarzschild metric loads geometry tools. The model can ask for more information or call another tool before answering.
+
+**Retrieval and verification.** A topic search can return a source without performing a calculation. An identity search returns candidate rules for the engine to check. For example, when you ask Minerva to simplify $\frac{x^2-1}{x-1}$, the engine detects a quotient and a square. The handbook proposes the difference of squares. The engine verifies the rewrite and preserves the original restriction.
 
 $$
 \frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
 $$
 
-In the [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction), the engine proved the difference was zero on the stated domain and confirmed agreement at 20 sample points.
+The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*.
 
-### Where retrieval fits
+### Which search methods are enabled?
 
-- **Finding a tool.** Chat starts with core tools and adds specialist groups as needed. Asking about the Schwarzschild metric makes geometry tools available. A curvature calculation can run without a handbook lookup.
-- **Finding an identity.** The engine extracts features such as `op:quotient` and `op:square`. The handbook uses SQLite FTS5 to match them against indexed rules. Only the engine decides whether a rule applies.
-- **Searching by topic.** FTS5 ranks text matches by default. Optional [hybrid search](docs/architecture.md#handbook-search) combines text matches with Ollama embeddings. Embeddings are never used for structural rule matching.
+| Status | What Minerva searches | How it works |
+| --- | --- | --- |
+| **Default** | Tools | [Routing rules and automatic tool groups](docs/architecture.md#tool-selection) use the request and conversation history. |
+| **Default** | Handbook | SQLite FTS5 ranks text by BM25 and matches mathematical features against indexed rules. |
+| **Opt-in** | Handbook text | [Hybrid search](docs/architecture.md#handbook-search) combines text matches with Ollama embeddings when `MINERVA_EMBED_MODEL` is configured. FTS5 handles structural queries and takes over if embeddings are unavailable. |
+| **Experimental** | Tools | The [offline selector](docs/architecture.md#experimental-tool-ranking) combines BM25, LSA, MiniLM, keyword matches and a Qwen vote. It suggests up to three tools and runs outside production chat. |
 
-The model receives a summary of the tool result to explain in chat. Minerva marks unsupported formulas in that explanation as *unchecked*.
-
-[Architecture guide](docs/architecture.md) · [Retrieval benchmarks](docs/retrieval-benchmark.md)
+[Architecture guide](docs/architecture.md) · [Retrieval benchmarks](docs/retrieval-benchmark.md) · [Tool selection experiments](docs/reliability/hybrid-answers.md)
 
 ## Run locally
 
