@@ -138,7 +138,8 @@ class CurveMotionArgs(BaseModel):
     )
     assumptions: dict[str, list[str]] = Field(
         default_factory=dict,
-        description='Properties of symbols the user stated (e.g. {"g": ["positive"]}).',
+        description="Only explicit properties of symbolic parameters. For a supplied numerical "
+        "value use values alone. Omit assumptions when unstated.",
     )
 
 
@@ -168,7 +169,9 @@ def _lines(result: CurveMotionResult) -> list[str]:
     if result.action == "time_integral":
         lines.append(
             f"{head}; the time integral is FORMULATED, not evaluated: ${result.representation_latex}$. Do not "
-            "evaluate it or quote a time unless the user asks for the time (action `time`)"
+            "evaluate it or quote a time unless the user asks for the time (action `time`). "
+            "The card checks the formulation and admissibility conditions only. "
+            "Quote the integral and those conditions without claiming quadrature or a computed time."
         )
     elif result.action == "arc_length":
         if result.result_kind == "closed_form" and result.result_latex:

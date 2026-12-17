@@ -982,7 +982,11 @@ class LagrangianArgs(BaseModel):
         max_length=16,
         description="Name of the time symbol; not a coordinate's name (with a coordinate `t`, use `s`).",
     )
-    assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    assumptions: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Only properties explicitly supplied by the user. Omit when unstated. "
+        "Never infer positive or nonzero from a physical name or a denominator.",
+    )
 
 
 class AnalyzeLagrangianArgs(LagrangianArgs):
@@ -1158,7 +1162,11 @@ class InvariantArgs(BaseModel):
         max_length=16,
         description="Name of the time symbol; not a coordinate's name (with a coordinate `t`, use `s`).",
     )
-    assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    assumptions: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Only properties explicitly supplied by the user. Omit when unstated. "
+        "Never infer positive or nonzero from a physical name or a denominator.",
+    )
 
 
 class DiscoveryArgs(BaseModel):
@@ -5666,8 +5674,9 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(
-            "hint: write each index as a call, e.g. S(a,b)*A(-a,-b), with - for a lower index; "
-            "LaTeX subscripts such as S_{ab} are not read."
+            "hint: write each index as a call, with - for a lower index. Preserve the user's "
+            "index positions: S_{ab} A^{ab} is S(-a,-b)*A(a,b), while S^{ab} A_{ab} "
+            "is S(a,b)*A(-a,-b). LaTeX subscripts are not read."
         )
     if (
         name == "integrate"

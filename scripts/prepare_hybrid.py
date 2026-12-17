@@ -46,10 +46,18 @@ async def prepare(prompts, python, model):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=SUITES, default="registry")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--suite", choices=SUITES, default="registry")
+    source.add_argument("--original", action="store_true", help="Repeat the original 15 requests")
     parser.add_argument("--model", default="qwen3:4b")
     parser.add_argument("--encoder-python", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    prompts = [t.prompt for c in load_suite(args.suite) for t in c.turns()]
+    if args.original:
+        from compare_research import requests
+
+        cases = requests(True)
+    else:
+        cases = load_suite(args.suite)
+    prompts = [t.prompt for c in cases for t in c.turns()]
     args.out.write_text(json.dumps(asyncio.run(prepare(prompts, args.encoder_python, args.model))))

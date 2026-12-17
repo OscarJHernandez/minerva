@@ -123,6 +123,7 @@ def test_the_euler_hint_is_not_said_for_a_declared_e_or_for_the_constant(ctx: To
 def test_reserved_names_and_tensor_syntax_get_a_fix(ctx: ToolContext) -> None:
     tensor = execute("tensor_canonicalize", {"expression": "S_{ab}A^{ab}"}, ctx)
     if tensor.status == "parse_error":
+        assert "S(-a,-b)*A(a,b)" in tensor.for_model
         assert "S(a,b)*A(-a,-b)" in tensor.for_model
 
 

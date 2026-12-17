@@ -231,9 +231,11 @@ perturbation_solve gives a local series in a small parameter. Do not call it val
    choose (parameters, small parameter or amplitude, end time): ask, never pick them.\
 """,
         """\
-To find conserved quantities or hidden symmetries of a Lagrangian or Hamiltonian call
-   `find_conserved_quantities` with the function and the coordinates only; do not guess an ansatz, a power
-   bound or the angles, and never supply an expected invariant. The result lists the families that were
+For hidden invariants of an autonomous Lagrangian with up to three coordinates,
+   use `search_invariants` for a quadratic velocity search. Pass only angles the user identified. For Hamiltonians,
+   higher degrees or a broader discovery search, use `find_conserved_quantities`.
+   Preserve the user's explicit bounds and assumptions. Never shrink a requested family silently.
+   Pass the original expression unchanged. Never supply an expected invariant. The result lists the families that were
    searched. Never say it found "all" the conserved quantities or that the list is complete: name the
    families searched. If nothing new is found, say "no additional constant was found within the explored families";
    never say the system has none. At most 4 coordinates: with more, say the tool refused, never drop a coordinate. Say which constants are functionally independent only as the result states
@@ -773,14 +775,18 @@ A mass released from rest on a curve the user proposes (descent or travel time, 
    such a relation directly (below, Verify). For a descent the end point is where the mass arrives, the lowest
    point of the user's curve. The time or arc length along a curve the user names (y = x^{3/2}, a line, an arc)
    comes from `curve_motion` with that curve, which builds the integrand itself: never substitute the curve into
-   T[y] or simplify its powers yourself and pass the result to `integrate`. An integrand the user wrote out goes
+   T[y] or simplify its powers yourself and pass the result to `integrate`. Preserve the user's curve
+   parameter, orientation, potential and endpoints. Put given numbers in values, without inventing sign assumptions. For a graph y=f(x), use x as the parameter if the user
+   chose x, and send y=f(x) with the original bounds. Stop at formulation for `time_integral`.
+   An integrand the user wrote out goes
    to `integrate` exactly as written.\
 """,
     ),
     "green": (
         """\
 For the Green's function of a linear second-order operator (boundary-value or causal) call
-   `green_function`; the coefficients, ends and boundary conditions are the user's, ask; a zero mode means there
+   `green_function`. Supply only explicit parameter assumptions. The interval already defines
+   the evaluation and source coordinates. Ask for missing coefficients, ends or boundary data. A zero mode means there
    is none; word it as checked numerically, never proved. `kind=eigen_expansion` gives the eigenfunction series
    (Sturm-Liouville); the weight and the number of terms are the user's, ask. For the heat, wave or Laplace equation (a Green's
    function, separation of variables) or a linear first-order PDE by characteristics call `pde`: the
@@ -794,7 +800,8 @@ For the Green's function of a linear second-order operator (boundary-value or ca
 For Hamilton's equations, a Legendre transform (L to H or back), a Poisson bracket, whether a map is a canonical
    transformation (or what a generating function F1 to F4 gives) and action-angle variables, call
    `hamiltonian_mechanics`. The Hamiltonian or Lagrangian, the map or generating function, the energy, the
-   parameter values and every coordinate and momentum name are the user's: ask, never pick them. State the
+   parameter values and every coordinate and momentum name are the user's: ask, never pick them.
+   For a canonical check declare the OLD coordinates and momenta, with the NEW variables as maps of them. State the
    card's conventions ({q, p} = 1, J = (1/2 pi) closed integral of p dq, omega = dE/dJ). A singular Legendre
    transform, a non-invertible generating function and an orbit that is not a closed libration are refused: say
    so, never approximate. A frequency is checked numerically, not proved.\
@@ -803,7 +810,9 @@ For Hamilton's equations, a Legendre transform (L to H or back), a Poisson brack
     "reduction": (
         """\
 To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the Lagrangian and the
-   coordinates the user names. Each momentum stays the symbol p_{c} in R: never give it a value or rename
+   coordinates the user names. Pass the original Lagrangian in its written syntax and declare the
+   parameter and cyclic coordinates explicitly. If sending text syntax, set format=text. Do not
+   substitute a guessed energy sign for the conjugate momentum. Each momentum stays the symbol p_{c} in R: never give it a value or rename
    it (E = -p_t) unless the user asks; that is their `substitute`. For the radial effective potential of
    geodesics call `effective_potential`; its normalisation g(v,v) = kappa (-1 timelike, 0 null) is the
    user's: ask which, never pick it.\
@@ -948,7 +957,7 @@ GROUP_ROUTER: dict[str, str] = {
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
-    "geometry": "index symmetries: `tensor_canonicalize` (indices written S(a,b)*A(-a,-b)).",
+    "geometry": "index symmetries: `tensor_canonicalize` (minus marks lower indices, so preserve each index position).",
     "statmech": "partition functions, free energy, heat capacity, thermal averages, fixed-entropy scaling, Fermi/Bose occupations (kind `occupation`), Ising chains (kind `chain`): `statistical_mechanics`.",
     "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; transformed densities, sums, order statistics: `random_variable_transform`; finite Markov chains: `markov_chain`.",
     "distributions": "delta or step functions: `distribution`.",
@@ -1084,7 +1093,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|it[oô]['\u2019]?s? lemma|stratonovich|\bito (?:integral|calculus|isometry|formula)|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|fresnel|oscillatory (?:gaussian|path|integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
-    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
+    "green": "inverse kernel[^.?!\\n]{0,100}(?:laplacian|second[- ]order|dirichlet|neumann|d²/d[a-z]²|d\\^2/d[a-z]\\^2)|(?:dirichlet|neumann)[^.?!\\n]{0,100}inverse kernel|green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",

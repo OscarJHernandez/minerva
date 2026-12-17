@@ -52,7 +52,7 @@ gate for a controlled comparison. A common threshold can behave differently acro
 | Prompt set | Auto offered | Auto + LSA | Auto + MiniLM | BM25 first / top 3 | LSA first / top 3 | MiniLM first / top 3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Registry specialists (76) | 70 | 73 | 70 | 63 / 72 | 55 / 64 | 60 / 69 |
-| Specialist paraphrases (76) | 43 | 58 | 52 | 41 / 60 | 40 / 54 | 55 / 69 |
+| Specialist paraphrases (76) | 44 | 59 | 53 | 41 / 60 | 40 / 54 | 55 / 69 |
 | Challenge positives (48) | 43 | 45 | 43 | 37 / 43 | 31 / 36 | 38 / 44 |
 
 On paraphrases, MiniLM gained 22 first places and lost 8 relative to BM25 (exact paired

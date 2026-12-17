@@ -164,6 +164,14 @@ def run_hamiltonian_mechanics(args: HamiltonianInput, ctx: ToolContext) -> ToolO
             for c in output.card.data.get("checks", [])
         )
         output.card.data["verification"] = {"symbolic_zero": exact}
+        if args.action == "canonical_check":
+            output.for_model += (
+                "\nFor the verdict quote the card's canonical status and fundamental brackets. "
+                "The bracket calculation is symbolic when its check says symbolic zero. "
+                "The Jacobian M^T J M check uses finite differences at sample points only. "
+                "Do not describe the numerical Jacobian check as a symbolic proof or claim "
+                "that a restated matrix equation was separately proved."
+            )
     return output
 
 

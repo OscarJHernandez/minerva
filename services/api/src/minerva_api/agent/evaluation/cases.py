@@ -29,6 +29,7 @@ FIELDS_FILE = Path(__file__).with_name("cases_fields.yaml")
 GROUNDING_FILE = Path(__file__).with_name("cases_grounding.yaml")
 # `heldout` and `probe` are not part of `all`: see cases_heldout.yaml and cases_probe.yaml.
 SUITES = (
+    "research_transfer",
     "hybrid_probes",
     "registry",
     "core",
@@ -451,6 +452,13 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from {', '.join(SUITES)}")
     cases: list[EvalCase] = []
+    if suite == "research_transfer":
+        for case in load_cases(CASES_FILE.with_name("cases_research_transfer.yaml")):
+            if not case.reference or case.reference.tool != case.expected_tool:
+                raise ValueError(f"missing reference for {case.id}")
+            cases.append(
+                case.model_copy(update={"args": ArgCheck(equals=case.reference.arguments)})
+            )
     if suite == "hybrid_probes":
         reference_cases = {c.expected_tool: c for c in load_suite("registry")}
         for line in CASES_FILE.with_name("hybrid_prompts.tsv").read_text().splitlines():

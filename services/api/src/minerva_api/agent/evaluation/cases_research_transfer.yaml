@@ -1,0 +1,704 @@
+- id: fresh-search-invariants
+  category: physics
+  prompt: For the planar oscillator $L=(\dot{x}^2+\dot{y}^2-4x^2-4y^2)/2$, seek first integrals quadratic in
+    velocities with coordinate power bound 2. State the search limits.
+  expected_tool: search_invariants
+  reference:
+    tool: search_invariants
+    arguments:
+      lagrangian: (\dot{x}^2+\dot{y}^2-4x^2-4y^2)/2
+      coordinates:
+      - x
+      - y
+      degree: 2
+      power_bound: 2
+  expect_card:
+    status: ok
+  source: Decoupled oscillators conserve each mode energy. A bounded search cannot establish completeness.
+- id: fresh-limit
+  category: calculus
+  prompt: Find the two-sided limit of $\sin(3x)/x$ at zero.
+  expected_tool: limit
+  reference:
+    tool: limit
+    arguments:
+      latex: \sin(3x)/x
+      variable: x
+      point: '0'
+  expect_card:
+    status: ok
+  source: Small-angle limit equals 3.
+- id: fresh-tensor-canonicalize
+  category: tensor_matrix
+  prompt: B is antisymmetric and H symmetric, both rank two. Canonicalize $B^{ij}H_{ij}$ keeping the stated
+    index positions.
+  expected_tool: tensor_canonicalize
+  reference:
+    tool: tensor_canonicalize
+    arguments:
+      expression: B(i,j)*H(-i,-j)
+      tensors:
+        B:
+          rank: 2
+          symmetry: antisymmetric
+        H:
+          rank: 2
+          symmetry: symmetric
+  expect_card:
+    status: ok
+  source: Swapping i,j negates B and preserves H, giving zero.
+- id: fresh-matrix-calculus
+  category: tensor_matrix
+  prompt: My 3 by 3 matrices P and Q commute. Simplify the matrix exponential product $\exp(P)\exp(Q)$.
+  expected_tool: matrix_calculus
+  reference:
+    tool: matrix_calculus
+    arguments:
+      latex: \exp(P)\exp(Q)
+      matrices:
+      - name: P
+        rows: 3
+      - name: Q
+        rows: 3
+      action: simplify
+      commuting:
+      - - P
+        - Q
+  expect_card:
+    status: ok
+  source: Commuting matrices give exp(P+Q).
+- id: fresh-statistical-mechanics
+  category: physics
+  prompt: Derive Z and U for a canonical system with nondegenerate levels 0, 1, 3. Keep beta symbolic.
+  expected_tool: statistical_mechanics
+  reference:
+    tool: statistical_mechanics
+    arguments:
+      action: derive
+      system:
+        kind: levels
+        levels:
+        - energy: '0'
+        - energy: '1'
+        - energy: '3'
+      quantities:
+      - Z
+      - U
+  expect_card:
+    status: ok
+  source: Z=1+exp(-beta)+exp(-3 beta). U is the negative beta derivative of log Z.
+- id: fresh-convert-units
+  category: physics
+  prompt: Express a measured length of 7 km in cm.
+  expected_tool: convert_units
+  reference:
+    tool: convert_units
+    arguments:
+      value: '7'
+      from_unit: km
+      to_unit: cm
+  expect_card:
+    status: ok
+  source: The metric prefixes give 700000 cm.
+- id: fresh-check-identity
+  category: false_claim
+  prompt: Is $\sin(2x)=2\sin(x)\cos(x)$ an identity? Check symbolically.
+  expected_tool: check_identity
+  reference:
+    tool: check_identity
+    arguments:
+      latex: \sin(2x)=2\sin(x)\cos(x)
+  expect_card:
+    status: ok
+  source: Double-angle identity by sine addition.
+- id: fresh-distribution
+  category: calculus
+  prompt: For real x evaluate $\int_{-\infty}^{\infty}(x+1)\delta(2x-6)\,dx$, including the Jacobian.
+  expected_tool: distribution
+  reference:
+    tool: distribution
+    arguments:
+      latex: (x+1)\operatorname{DiracDelta}(2x-6)
+      action: integrate
+      variable: x
+      lower: -\infty
+      upper: \infty
+      assumptions:
+        x:
+        - real
+  expect_card:
+    status: ok
+  source: Delta change of variable gives (3+1)/2=2.
+- id: fresh-logistic-regression
+  category: symbolic
+  prompt: Derive the logistic score for b from independent Bernoulli responses 0,1,1 at design rows [1],[-1],[3],
+    without intercept.
+  expected_tool: logistic_regression
+  reference:
+    tool: logistic_regression
+    arguments:
+      design:
+      - - 1
+      - - -1
+      - - 3
+      outcomes:
+      - 0
+      - 1
+      - 1
+      coefficients:
+      - b
+      independent_observations: true
+  expect_card:
+    status: ok
+  source: Bernoulli score sums x_i times (y_i minus fitted probability).
+- id: fresh-electromagnetism
+  category: physics
+  prompt: 'faraday SI: fixed circular loop in uniform axial field along +z, dBz/dt=5 T/s, r=3 m, cw'
+  expected_tool: electromagnetism
+  reference:
+    tool: electromagnetism
+    arguments:
+      action: integral_law
+  expect_card:
+    status: ok
+    evidence: conditional
+  source: Clockwise orientation gives positive 45 pi volts viewed from +z.
+- id: fresh-ode-analyze
+  category: calculus
+  prompt: Classify the oscillator equation y'' + 4y = 0 for y(t). Stop before solving.
+  expected_tool: ode_analyze
+  reference:
+    tool: ode_analyze
+    arguments:
+      equations:
+      - y'' + 4y = 0
+      independent: t
+  expect_card:
+    status: ok
+  source: Homogeneous second-order linear equation with constant coefficients.
+- id: fresh-variation
+  category: physics
+  prompt: For the action with integrand $\dot{x}^2/2-3x^2$ from time 0 to 2, find the first variation and interior
+    Euler equation.
+  expected_tool: variation
+  reference:
+    tool: variation
+    arguments:
+      action: first
+      integrand: \dot{x}^2/2-3x^2
+      functions:
+      - x
+      lower: '0'
+      upper: '2'
+  expect_card:
+    status: ok
+  source: Stationary paths satisfy x''+3x=0.
+- id: fresh-approximation
+  category: physics
+  prompt: Use perturbation theory to order 3 in small x for $\sqrt{1+x}$.
+  expected_tool: approximation
+  reference:
+    tool: approximation
+    arguments:
+      latex: \sqrt{1+x}
+      method: perturbation
+      small: x
+      order: 3
+  expect_card:
+    status: ok
+  source: Binomial coefficients give 1+x/2-x^2/8+x^3/16.
+- id: fresh-routh-reduce
+  category: physics
+  prompt: Coordinates x,y evolve in t. Routh-reduce $L=\dot{x}^2+3\dot{y}^2-x^2$ at fixed momentum of cyclic
+    y.
+  expected_tool: routh_reduce
+  reference:
+    tool: routh_reduce
+    arguments:
+      lagrangian: \dot{x}^2+3\dot{y}^2-x^2
+      coordinates:
+      - x
+      - y
+      cyclic:
+      - y
+  expect_card:
+    status: ok
+  source: With R=L-p_y ydot, the cyclic contribution is -p_y^2/12.
+- id: fresh-plot
+  category: symbolic
+  prompt: Plot cos(x) against x over [-2, 4].
+  expected_tool: plot
+  reference:
+    tool: plot
+    arguments:
+      curves:
+      - expression: cos(x)
+        variable: x
+      window:
+        lower: '-2'
+        upper: '4'
+  expect_card:
+    status: ok
+  source: Cosine over the specified window, including (0,1).
+- id: fresh-galois-group
+  category: false_claim
+  prompt: Determine the Galois group over the rationals of $x^3-5$.
+  expected_tool: galois_group
+  reference:
+    tool: galois_group
+    arguments:
+      latex: x^3-5
+  expect_card:
+    status: ok
+  source: Eisenstein at five with nonsquare discriminant gives S3.
+- id: fresh-group-theory
+  category: false_claim
+  prompt: In the symmetric group S3 check whether the subgroup generated by (1 2 3) is normal.
+  expected_tool: group_theory
+  reference:
+    tool: group_theory
+    arguments:
+      action: subgroup
+      group: S3
+      subgroup: (1 2 3)
+  expect_card:
+    status: ok
+  source: The order-three subgroup has index two and is normal.
+- id: fresh-stochastic-process
+  category: physics
+  prompt: For standard Brownian motion W and dX = -2 dt + 3 dW, X(0)=4, what are the mean and variance at t?
+  expected_tool: stochastic_process
+  reference:
+    tool: stochastic_process
+    arguments:
+      drift_offset: '-2'
+      diffusion: '3'
+      initial_value: '4'
+  expect_card:
+    status: ok
+    row_latex:
+      variance: 9 t
+  source: Itô isometry gives variance 9t and mean 4-2t.
+- id: fresh-field-quantization
+  category: physics
+  prompt: For one free field mode q use mass matrix [[3]] and stiffness [[12]]. Derive canonical momentum and
+    Hamiltonian.
+  expected_tool: field_quantization
+  reference:
+    tool: field_quantization
+    arguments:
+      coordinates:
+      - q
+      mass_matrix:
+      - - '3'
+      stiffness_matrix:
+      - - '12'
+      action: canonical
+  expect_card:
+    status: ok
+  source: Legendre transform gives p=3 qdot and H=p^2/6+6q^2.
+- id: fresh-spacetime-kinematics
+  category: physics
+  prompt: Set c=10. A clock moving at velocity 6 passes events a=(0,0) and b=(5,30) in (t,x). Boost by 6 with
+    origin a and find its proper time.
+  expected_tool: spacetime_kinematics
+  reference:
+    tool: spacetime_kinematics
+    arguments:
+      boost_velocity: '6'
+      light_speed: '10'
+      origin: a
+      events:
+        a:
+          t: '0'
+          x: '0'
+        b:
+          t: '5'
+          x: '30'
+      comparisons:
+      - events:
+        - a
+        - b
+        inertial_clock: true
+  expect_card:
+    status: ok
+  source: The clock displacement is timelike with proper time 4.
+- id: fresh-linear-algebra
+  category: tensor_matrix
+  prompt: Find an SVD of the real matrix [[0,2],[5,0]].
+  expected_tool: linear_algebra
+  reference:
+    tool: linear_algebra
+    arguments:
+      action: svd
+      matrix:
+      - - '0'
+        - '2'
+      - - '5'
+        - '0'
+  expect_card:
+    status: ok
+  source: Singular values 5 and 2 from the diagonal Gram matrix.
+- id: fresh-bayesian-computation
+  category: symbolic
+  prompt: Take one EM iteration for a univariate Gaussian mixture from weights 1/2,1/2, means -1,1 and variances
+    1,1 for observations -2,0,2.
+  expected_tool: bayesian_computation
+  reference:
+    tool: bayesian_computation
+    arguments:
+      action: em_gmm1d
+      data:
+      - '-2'
+      - '0'
+      - '2'
+      weights:
+      - 1/2
+      - 1/2
+      means:
+      - '-1'
+      - '1'
+      variances:
+      - '1'
+      - '1'
+      steps: 1
+  expect_card:
+    status: ok
+  source: Reflection symmetry preserves equal masses and opposite means in one EM step.
+- id: fresh-causal-inference
+  category: symbolic
+  prompt: For W→A, W→B, A→B, is W a valid back-door adjustment set for the effect of A on B?
+  expected_tool: causal_inference
+  reference:
+    tool: causal_inference
+    arguments:
+      action: backdoor
+      edges:
+      - - W
+        - A
+      - - W
+        - B
+      - - A
+        - B
+      x:
+      - A
+      y:
+      - B
+      z:
+      - W
+  expect_card:
+    status: ok
+  source: W blocks the single back-door path A left-arrow W right-arrow B.
+- id: fresh-ranking
+  category: symbolic
+  prompt: Fit a Bradley-Terry model for win counts [[0,4],[2,0]]. Do exactly three iterations from strengths
+    [1,1] with reference item 0.
+  expected_tool: ranking
+  reference:
+    tool: ranking
+    arguments:
+      action: bradley_terry
+      wins:
+      - - 0
+        - 4
+      - - 2
+        - 0
+      identifiability: reference
+      reference_item: 0
+      strengths:
+      - 1
+      - 1
+      steps: 3
+  expect_card:
+    status: ok
+  source: Two-item likelihood has optimum strength ratio 2 to 1.
+- id: fresh-neural-network
+  category: tensor_matrix
+  prompt: Backpropagate half the sum of squared errors for input [2,1], target [3]. One identity layer has
+    weights [[3,-2]] and bias [1]. Give the gradients.
+  expected_tool: neural_network
+  reference:
+    tool: neural_network
+    arguments:
+      action: forward_backward
+      layers:
+      - weights:
+        - - '3'
+          - '-2'
+        biases:
+        - '1'
+        activation: identity
+      x:
+      - '2'
+      - '1'
+      y:
+      - '3'
+      loss: mse
+      mse_scale: half_sum
+  expect_card:
+    status: ok
+  source: Prediction 5, half-squared loss 2, weight gradient [4,-2], bias gradient 2.
+- id: fresh-transformer
+  category: tensor_matrix
+  prompt: Compute unscaled causal attention for Q=[[1],[2]], K=[[0],[1]], V=[[2],[6]].
+  expected_tool: transformer
+  reference:
+    tool: transformer
+    arguments:
+      action: attention
+      q:
+      - - '1'
+      - - '2'
+      k:
+      - - '0'
+      - - '1'
+      v:
+      - - '2'
+      - - '6'
+      scale_rule: none
+      causal: true
+  expect_card:
+    status: ok
+  source: First output 2. Second output (2+6 exp(2))/(1+exp(2)).
+- id: fresh-evaluate-numeric
+  category: symbolic
+  prompt: Give the positive square root of 17 to nine significant digits.
+  expected_tool: evaluate_numeric
+  reference:
+    tool: evaluate_numeric
+    arguments:
+      action: evaluate
+      latex: \sqrt{17}
+      digits: 9
+  expect_card:
+    status: ok
+  source: Square root lies between 4.123105625 and 4.123105626.
+- id: fresh-classic-problem
+  category: retrieval
+  prompt: Give the stored problem statement for the catenary, with no derivation or hints.
+  expected_tool: classic_problem
+  reference:
+    tool: classic_problem
+    arguments:
+      action: statement
+      problem: catenary
+  expect_card:
+    status: ok
+  source: Hanging chain statement only, no equilibrium curve.
+- id: fresh-complex-plane
+  category: calculus
+  prompt: Show a complex-plane picture of z^2-1 with real and imaginary ranges [-2,2] at resolution 80.
+  expected_tool: complex_plane
+  reference:
+    tool: complex_plane
+    arguments:
+      action: picture
+      expression: z^2-1
+      window:
+        re:
+        - '-2'
+        - '2'
+        im:
+        - '-2'
+        - '2'
+      resolution: 80
+  expect_card:
+    status: ok
+  source: Polynomial has zeros at -1 and 1, inside the prescribed square.
+- id: fresh-solve-recurrence
+  category: symbolic
+  prompt: Solve the recurrence $a_{n+2}=5a_{n+1}-6a_n$ with $a_0=1$, $a_1=4$.
+  expected_tool: solve_recurrence
+  reference:
+    tool: solve_recurrence
+    arguments:
+      equation: a_{n+2}=5a_{n+1}-6a_n
+      sequence: a
+      index: n
+      conditions:
+      - a_{0}=1
+      - a_{1}=4
+  expect_card:
+    status: ok
+  source: Characteristic roots 2 and 3 give 2*3^n-2^n.
+- id: fresh-curve-motion
+  category: physics
+  prompt: Formulate only the travel-time integral along x=2u, y=-3u from u=0 to u=2, released from rest. Potential
+    per unit mass is g*y, g=4.
+  expected_tool: curve_motion
+  reference:
+    tool: curve_motion
+    arguments:
+      coordinates:
+      - x
+      - y
+      parameter: u
+      curve:
+        x: 2*u
+        y: -3*u
+      potential: g*y
+      start: '0'
+      end: '2'
+      values:
+        g: 4
+      action: time_integral
+  expect_card:
+    status: ok
+  source: Arc length element sqrt(13) du with speed sqrt(24u).
+- id: fresh-green-function
+  category: calculus
+  prompt: Find the inverse kernel for -d²/dx² on (0,3) with homogeneous Dirichlet conditions.
+  expected_tool: green_function
+  reference:
+    tool: green_function
+    arguments:
+      kind: boundary_value
+      a2: '-1'
+      a1: '0'
+      a0: '0'
+      lower: '0'
+      upper: '3'
+      left:
+        kind: dirichlet
+      right:
+        kind: dirichlet
+  expect_card:
+    status: ok
+  source: Kernel min(x,s)*(3-max(x,s))/3 has derivative jump -1.
+- id: fresh-hamiltonian-mechanics
+  category: physics
+  prompt: Test if Q=2x and P=p/2 form a canonical transformation of x,p. Show the fundamental brackets.
+  expected_tool: hamiltonian_mechanics
+  reference:
+    tool: hamiltonian_mechanics
+    arguments:
+      action: canonical_check
+      coordinates:
+      - x
+      momenta:
+      - p
+      new_coordinates_map:
+      - 2*x
+      new_momenta_map:
+      - p/2
+  expect_card:
+    status: ok
+  source: The factors 2 and 1/2 give a canonical bracket of one.
+- id: fresh-quantum-operators
+  category: physics
+  prompt: Evaluate the commutator [p,x] assuming the canonical commutation relation.
+  expected_tool: quantum_operators
+  reference:
+    tool: quantum_operators
+    arguments:
+      action: commutator
+      relation: canonical
+      first: p
+      second: x
+  expect_card:
+    status: ok
+  source: Reversing the canonical pair gives -i hbar.
+- id: fresh-dirac-algebra
+  category: physics
+  prompt: In d=4, signature +--- and Clifford sign +, take the Dirac trace of $\gamma^\mu \gamma^\nu$.
+  expected_tool: dirac_algebra
+  reference:
+    tool: dirac_algebra
+    arguments:
+      action: trace
+      signature: +---
+      clifford: +
+      dimension: '4'
+      expression: \gamma^\mu \gamma^\nu
+  expect_card:
+    status: ok
+  source: Trace of the two gamma matrices gives four times the contravariant metric.
+- id: fresh-integral-transform
+  category: calculus
+  prompt: Find the Riemann-Liouville fractional integral of f(t)=t of order 1/2 from 0 to x.
+  expected_tool: integral_transform
+  reference:
+    tool: integral_transform
+    arguments:
+      action: fractional_integral
+      latex: t
+      order: 1/2
+      lower: '0'
+  expect_card:
+    status: ok
+  source: Beta integral gives 4 x^(3/2)/(3 sqrt(pi)).
+- id: fresh-geometry
+  category: tensor_matrix
+  prompt: For the two-dimensional spacetime metric diag(-r^2,1) in t,r with r positive, compute Christoffel
+    symbols and the Ricci tensor.
+  expected_tool: geometry
+  reference:
+    tool: geometry
+    arguments:
+      coordinates:
+      - t
+      - r
+      metric:
+      - - -r^2
+        - '0'
+      - - '0'
+        - '1'
+      assumptions:
+        r:
+        - positive
+      quantities:
+      - christoffel
+      - ricci
+  expect_card:
+    status: ok
+  source: Flat accelerated coordinates have zero Ricci tensor with nonzero connection.
+- id: fresh-gaussian-functional
+  category: physics
+  prompt: For a finite Euclidean Gaussian path integral with kernel [[4]] and zero source, compute the normalized
+    fourth moment of mode 0.
+  expected_tool: gaussian_functional
+  reference:
+    tool: gaussian_functional
+    arguments:
+      kernel:
+      - - '4'
+      action: correlator
+      indices:
+      - 0
+      - 0
+      - 0
+      - 0
+  expect_card:
+    status: ok
+    row_latex:
+      Full correlator: \frac{3}{16}
+  source: Gaussian variance 1/4 gives fourth moment 3/16 by Wick contractions.
+- id: fresh-expectation
+  category: symbolic
+  prompt: For random variables X,Y with no independence assumption, expand $\operatorname{Var}(X-Y)$ into variances
+    and covariance.
+  expected_tool: expectation
+  reference:
+    tool: expectation
+    arguments:
+      latex: \operatorname{Var}(X-Y)
+      random:
+      - X
+      - Y
+  expect_card:
+    status: ok
+  source: Variance of a difference includes minus twice the covariance.
+- id: fresh-differentiate
+  category: multistep
+  prompt: Differentiate $x^2\cos x$ with respect to x.
+  expected_tool: differentiate
+  reference:
+    tool: differentiate
+    arguments:
+      latex: x^2\cos x
+      variables:
+      - name: x
+  expect_card:
+    status: ok
+    result_text: 2*x*cos(x)-x**2*sin(x)
+  source: Product rule gives 2x cos x minus x squared sin x.

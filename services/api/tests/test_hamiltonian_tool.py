@@ -49,6 +49,8 @@ def test_exact_canonical_check_is_symbolic_zero_evidence(ctx: ToolContext) -> No
     assert out.status == "ok", out.for_model
     assert out.evidence is not None and out.evidence.accepted
     assert out.evidence.check == "symbolic_zero"
+    assert "Jacobian M^T J M check uses finite differences" in out.for_model
+    assert "sample points only" in out.for_model
 
 
 def test_action_angle_is_numerical_evidence_never_proved(ctx: ToolContext) -> None:

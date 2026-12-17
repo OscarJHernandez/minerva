@@ -71,3 +71,15 @@ def test_network_and_mixture_terms_offer_groups_without_dispatching():
         assert "bayes_time" in groups_in_text(text)
     assert "bayes_time" not in groups_in_text("normal components of the electric field")
     assert "ml_models" not in groups_in_text("a layer of charge on a sphere")
+
+
+def test_inverse_kernel_discovery_requires_operator_context():
+    for text in (
+        "Find the inverse kernel of the Dirichlet Laplacian",
+        "Find the Dirichlet inverse kernel on this interval",
+        "Inverse kernel of -d²/du² with zero values at either end",
+    ):
+        assert "green" in groups_in_text(text)
+    assert "green" not in groups_in_text(
+        "Find the inverse kernel of a Gaussian process covariance matrix"
+    )
