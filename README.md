@@ -9,21 +9,23 @@
 [![Deploy](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml)
 [![Latest production deployment](https://img.shields.io/github/deployments/OscarJHernandez/minerva/production?label=Prod)](https://github.com/OscarJHernandez/minerva/deployments/activity_log?environments_filter=production)
 
-[**Demo (1:20)**](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4) · [Run locally](#run-locally) · [Architecture](#how-it-works)
+[**Demo (1:20)**](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4) · [Run locally](#run-locally) · [Architecture](#how-it-works)
 
-<a href="https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4">
+<a href="https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/media/minerva-mobile.webp">
     <img src="docs/media/minerva.webp" alt="Minerva chat finds four constants of motion, derives an integral’s differential equation, and checks spacetime curvature. Select to play the full video.">
   </picture>
 </a>
 
-*Recorded chat · [Kepler orbits](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=0) · [Parameter integrals](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=27) · [Spacetime curvature](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=48)*
+*Recorded chat · [Kepler orbits](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=0) · [Parameter integrals](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=27) · [Spacetime curvature](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=48)*
 
 <details>
 <summary>About the recording</summary>
 
-The physics examples replay [recorded model turns](apps/site/src/data/landing-sessions.json). The integral uses a scripted tool call. Minerva’s engine recomputes all three results in the chat interface. Pauses are shortened. [Download the MP4](https://raw.githubusercontent.com/OscarJHernandez/minerva/1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4)
+The recording uses **Hide sidebar** in desktop chat. Select **Show sidebar** to bring back your conversations, or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to search them. Minerva remembers the sidebar setting in your browser.
+
+The physics examples replay [recorded model turns](apps/site/src/data/landing-sessions.json). The integral uses a scripted tool call. Minerva’s engine recomputes all three results in the chat interface. Pauses are shortened. [Download the MP4](https://raw.githubusercontent.com/OscarJHernandez/minerva/f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4)
 
 </details>
 
