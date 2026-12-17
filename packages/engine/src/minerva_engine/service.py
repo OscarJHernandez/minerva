@@ -123,6 +123,7 @@ if TYPE_CHECKING:
     from .free_field_kernel import FreeFieldKernelInput
     from .gaussian_functional import GaussianFunctionalInput
     from .qft.diagrams import FeynmanDiagramsInput
+    from .qft.nuclear import NuclearForcesInput
     from .stochastic_process import StochasticProcessInput
 
 # Operations that read `noncommutative` declarations (polynomial expressions only; see ncverify.py).
@@ -717,6 +718,21 @@ class Engine:
     def feynman_diagrams(self, request: FeynmanDiagramsInput) -> FieldToolReport:
         """Feynman rules and diagrams of a scalar or Yukawa theory, checked by a second route."""
         return self._field_report("feynman_diagrams", request)
+
+    def nuclear_forces(self, request: NuclearForcesInput) -> FieldToolReport:
+        """Two-nucleon spin-isospin algebra, chiral vertices, one- and two-pion exchange, checked by a second route.
+        The two-pion exchange evaluates loop integrals numerically: it gets twice the default time."""
+        outcome, ms = self._run(
+            "nuclear_forces",
+            {"input": request.model_dump(mode="json", exclude_unset=True)},
+            timeout=2 * self.limits.timeout_seconds,
+        )
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
 
     def random_variable_transform(self, request: TransformInput) -> FieldToolReport:
         """Density of a transformed variable, a sum or an order statistic, checked numerically."""

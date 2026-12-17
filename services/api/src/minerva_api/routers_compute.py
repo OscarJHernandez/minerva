@@ -109,6 +109,7 @@ from minerva_engine.inequality_check import DomainInterval, InequalityResult
 from minerva_engine.models import ExpressionInspection, UnmetCondition
 from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
+from minerva_engine.qft.nuclear import NuclearForcesInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
@@ -778,6 +779,18 @@ def feynman_diagrams(
 ) -> FieldToolReport:
     _guard(user, limiter, settings, len(body.model_dump_json()))
     return _finish_field_compute("feynman_diagrams", engine.feynman_diagrams(body), user)
+
+
+@router.post("/nuclear-forces", response_model=FieldToolReport)
+def nuclear_forces(
+    body: NuclearForcesInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    _guard(user, limiter, settings, len(body.model_dump_json()))
+    return _finish_field_compute("nuclear_forces", engine.nuclear_forces(body), user)
 
 
 @router.post("/free-field-kernel", response_model=FieldToolReport)

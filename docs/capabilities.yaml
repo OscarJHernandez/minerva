@@ -1667,6 +1667,25 @@ capabilities:
           order: { lambda: 2 }
           select: connected
           amputated: false
+      - id: nuclear-tpe-nlo
+        title: The leading two-pion-exchange potential, derived from the chiral Lagrangian and checked against the loop integrals of its diagrams
+        op: nuclear_forces
+        request: { action: two_pion_exchange, order: NLO }
+      - id: nuclear-ope-coordinate
+        title: One-pion exchange in momentum and coordinate space, with the tensor force and the contact term
+        op: nuclear_forces
+        request: { action: one_pion_exchange, coordinate_space: true }
+      - id: nuclear-tensor-identity
+        title: A spin operator identity of two nucleons decided by exact 16 x 16 matrix algebra
+        op: nuclear_forces
+        request:
+          action: spin_isospin
+          identity: "(\\sigma_1\\times q)\\cdot(\\sigma_2\\times q) = q^2\\,\\sigma_1\\cdot\\sigma_2 - (\\sigma_1\\cdot q)(\\sigma_2\\cdot q)"
+          vectors: [q]
+      - id: nuclear-deuteron-channel
+        title: The tensor operator S_12 in the coupled 3S1-3D1 channel, checked with explicit states
+        op: nuclear_forces
+        request: { action: channel, wave: 3S1-3D1 }
       - id: fresnel-gaussian
         title: An oscillatory Gaussian integral with an indefinite kernel
         op: gaussian_functional
