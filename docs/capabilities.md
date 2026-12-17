@@ -2925,8 +2925,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `x -> 0` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{2}$
-- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
-- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the right: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
+- **Check:** from the left: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
 - Checked numerically against the original expression (evidence, not a proof).
 
 #### A limit at infinity
@@ -2935,7 +2935,7 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `n -> \infty` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\mathrm{e}$
-- **Check:** along the variable: $\mathrm{e}$ (sequence; error ~ distance^1.00, 1.038e-24 at 1e-24)
+- **Check:** along the variable: $\mathrm{e}$ (sequence; worst sampled error 1.038e-24 for sampled magnitude in [1e+24, 1e+25). Observed error decay like (inverse magnitude)^1.00 (spread 0.00))
 - Checked numerically against the original expression (evidence, not a proof).
 
 #### A Riemann sum with symbolic N, checked by partial sums at explicit sizes
@@ -2944,7 +2944,7 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `N -> \infty` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{3}$
-- **Check:** along the variable: $\frac{1}{3}$ (partial sums; error ~ distance^1.00, 4.009e-51 at N=3200)
+- **Check:** along the variable: $\frac{1}{3}$ (partial sums; extrapolated, uncertainty 4.009e-51 at N=3200)
 - Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
 - N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
 
@@ -2955,8 +2955,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Claimed value:** `\frac{1}{2}+\frac{1}{1000000}` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{2}$
-- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
-- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the right: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
+- **Check:** from the left: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
 - the claimed value does not match what was verified
 - Checked numerically against the original expression (evidence, not a proof).
 
@@ -2965,8 +2965,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Expression:** `\frac{|x|}{x}` (LaTeX)
 - **Variable and point:** `x -> 0` (LaTeX)
 - **Status:** `unsupported`
-- **Check:** from the right: $1$ (sequence; agrees, below 1e-125 at 1e-24)
-- **Check:** from the left: $-1$ (sequence; agrees, below 1e-125 at 1e-24)
+- **Check:** from the right: $1$ (sequence; worst sampled error below 1e-125 for sampled distance in [1e-24, 1e-23))
+- **Check:** from the left: $-1$ (sequence; worst sampled error below 1e-125 for sampled distance in [1e-24, 1e-23))
 - The two-sided limit does not exist: the limit from the right and the limit from the left were each verified numerically and they differ.
 
 #### An oscillating expression has no limit and is never verified

@@ -70,6 +70,14 @@ describe("LimitCard", () => {
     expect(screen.getAllByText(/error shrinks like distance\^2\.00/)).toHaveLength(2);
   });
 
+  it("distinguishes a sampled window from an error at one point", () => {
+    const sequence_summary = "Worst sampled error 4.329e-46 for sampled distance in [1e-24, 1e-23)";
+    const sides = base.sides.map((s) => ({ ...s, check: { ...check, sequence_summary } }));
+    render(<LimitCard report={{ ...base, sides }} />);
+    expect(screen.getAllByText(/Worst sampled error.*1e-23/)).toHaveLength(2);
+    expect(screen.queryByText(/error at the closest scale/)).toBeNull();
+  });
+
   it("says a two-sided limit does not exist and shows no limit value", () => {
     const report: LimitReport = {
       ...base,

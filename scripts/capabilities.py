@@ -3067,11 +3067,8 @@ def run_limit(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[s
         if side.status.value == "ok" and side.limit_latex and side.check:
             c = side.check
             detail = (
-                f"error ~ distance^{c.rate}, {c.closest_error} at {c.closest_scale}"
-                if c.rate
-                else f"{c.verdict}, {c.closest_error} at {c.closest_scale}"
-                if c.closest_scale
-                else str(c.verdict)
+                c.sequence_summary
+                or f"{c.verdict}, uncertainty {c.closest_error} at {c.closest_scale}"
             )
             checks.append(f"{label}: ${side.limit_latex}$ ({c.method.replace('_', ' ')}; {detail})")
         else:

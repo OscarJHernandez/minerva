@@ -83,11 +83,8 @@ def _side_line(side: SideResult) -> str:
         check = side.check
         if check is None:
             return f"- {label}: ${side.limit_latex}$"
-        measured = (
-            f"error ~ distance^{check.rate} (spread {check.rate_spread}), {check.closest_error} at "
-            f"{check.closest_scale}"
-            if check.rate
-            else f"{check.verdict}: {check.closest_error} at {check.closest_scale}"
+        measured = check.sequence_summary or (
+            f"{check.verdict}, uncertainty {check.closest_error} at {check.closest_scale}"
             if check.closest_scale
             else str(check.verdict)
         )

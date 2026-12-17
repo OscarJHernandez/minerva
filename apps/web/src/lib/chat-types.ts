@@ -1153,6 +1153,7 @@ export interface LimitCheck {
   rate_spread: string | null;
   closest_error: string | null;
   closest_scale: string | null;
+  sequence_summary?: string | null;
   extrapolated: string | null;
   sizes: number[];
 }

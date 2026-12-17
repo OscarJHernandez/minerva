@@ -152,6 +152,7 @@ class LimitCheck(BaseModel):
         None  # the worst error at the closest scale / the uncertainty: a measurement
     )
     closest_scale: str | None = None  # how close that was, e.g. "1e-24"
+    sequence_summary: str | None = None  # includes the sampling window, not a pointwise error
     extrapolated: str | None = None  # partial sums: the extrapolated value, decimal
     sizes: list[int] = Field(default_factory=list)  # partial sums: the N used
 
@@ -519,29 +520,43 @@ def check_sequence(problem: _Problem, cand: sp.Expr, kind: Kind, side: Side) -> 
     bad = next((v for v in verdicts if v != good), None)
     if bad is not None:
         check.verdict = bad
-        _fill(check, [i for i in infos if i], kind)
+        _fill(check, [i for i in infos if i], kind, side)
         return check
     check.passed = True
     check.verdict = good
-    _fill(check, infos, kind)
+    _fill(check, infos, kind, side)
     return check
 
 
-def _fill(check: LimitCheck, infos: list[dict[str, Any]], kind: str) -> None:
+def _fill(check: LimitCheck, infos: list[dict[str, Any]], kind: str, side: Side) -> None:
     if not infos:
         return
     with mpmath.workdps(30):
-        errors = [i["closest_error"] for i in infos if "closest_error" in i]
-        if errors:
-            worst = max(errors, key=abs) if kind == "finite" else min(errors)
+        measured = [i for i in infos if "closest_error" in i]
+        if measured:
+            # Parameter sets may have different last stable windows. Keep the scale of
+            # the reported extremum. The point, not the candidate, sets its direction.
+            pick = max if kind == "finite" else min
+            sample = pick(measured, key=lambda i: i["closest_error"])
+            worst = sample["closest_error"]
             floor = mpmath.mpf(10) ** -(DPS[0] - 25)
             below = kind == "finite" and worst <= floor
             check.closest_error = f"below 1e-{DPS[0] - 25}" if below else _decimal(worst)
-            check.closest_scale = f"1e{'-' if kind == 'finite' else '+'}{infos[0]['closest_scale']}"
+            exponent = sample["closest_scale"] * (1 if side == "infinity" else -1)
+            check.closest_scale = f"1e{exponent:+d}"
+            axis = "magnitude" if side == "infinity" else "distance"
+            window = f"{axis} in [{check.closest_scale}, 1e{exponent + 1:+d})"
+            quantity = "worst sampled error" if kind == "finite" else "smallest signed growth value"
+            check.sequence_summary = f"{quantity} {check.closest_error} for sampled {window}"
     rates = [i["rate"] for i in infos if "rate" in i]
     if rates:
         check.rate = f"{sum(rates) / len(rates):.2f}"
         check.rate_spread = f"{max(i['spread'] for i in infos if 'spread' in i):.2f}"
+        if check.sequence_summary:
+            base = "inverse magnitude" if side == "infinity" else "distance"
+            check.sequence_summary += (
+                f". Observed error decay like ({base})^{check.rate} (spread {check.rate_spread})"
+            )
 
 
 # --- Riemann sums ---------------------------------------------------------------------------------

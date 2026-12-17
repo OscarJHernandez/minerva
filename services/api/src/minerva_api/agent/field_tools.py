@@ -57,9 +57,16 @@ def run_stochastic_process(args: StochasticProcessInput, ctx: ToolContext) -> To
 
 
 def run_field_quantization(args: FieldQuantizationInput, ctx: ToolContext) -> ToolOutput:
-    return _output(
+    out = _output(
         "field_quantization", "Quadratic field modes", ctx.engine.field_quantization(args)
     )
+    if out.status == "ok" and args.system == "oscillator" and args.action in {"canonical", "all"}:
+        out.for_model += (
+            "\nFor canonical momentum and Hamiltonian alone, stop at those rows in the original "
+            "variables. Only discuss normal modes if requested. Mass normalization does not "
+            "imply unit frequency. Never apply the original mass matrix to normalized velocities."
+        )
+    return out
 
 
 def run_gaussian_functional(args: GaussianFunctionalInput, ctx: ToolContext) -> ToolOutput:
