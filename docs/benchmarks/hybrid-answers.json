@@ -1,6 +1,6 @@
 {
   "hybrid_probes": {
-    "case_digest": "39d0238da953",
+    "case_digest": "2ec4c1fedb13",
     "plan": "7d866692d3b9a15f8b95a47799a729fa6a6a6fc6093dab6480f273ca98373fcf",
     "replay": {
       "cases": 36,
@@ -614,12 +614,12 @@
       "details": {
         "hybrid-tensor_canonicalize": {
           "tool": "tensor_canonicalize",
-          "passed": true,
+          "passed": false,
           "completed": true,
           "offered": false,
           "reached": true,
-          "arguments": true,
-          "card": true,
+          "arguments": false,
+          "card": false,
           "used_loader": true,
           "successful_tools": [
             "tensor_canonicalize"
@@ -823,12 +823,12 @@
         },
         "hybrid-integral_transform": {
           "tool": "integral_transform",
-          "passed": false,
+          "passed": true,
           "completed": true,
           "offered": true,
           "reached": true,
-          "arguments": false,
-          "card": false,
+          "arguments": true,
+          "card": true,
           "used_loader": false,
           "successful_tools": [
             "integral_transform"
@@ -1145,7 +1145,7 @@
     }
   },
   "registry": {
-    "case_digest": "c49ccc438f1e",
+    "case_digest": "7146819b0426",
     "plan": "87100996e9d4bf98cbc1ec1a80c02d22f99dce6c8deff6ad5b3203f8f5037c98",
     "replay": {
       "cases": 89,

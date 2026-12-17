@@ -2726,6 +2726,8 @@ def run_numeric(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict
         for v in r.values:
             if v.undefined:
                 notes.append(f"{v.label}: {v.undefined}.")
+            elif v.exact_latex is None and v.decimal is not None:
+                outputs.append({"label": v.label, "latex": v.decimal})
             else:
                 outputs.append(
                     {"label": v.label, "latex": f"{v.exact_latex} \\approx {v.decimal}"}

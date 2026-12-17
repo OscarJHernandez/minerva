@@ -62,3 +62,12 @@ def test_ranker_recovers_own_document_as_a_sanity_check(name: str) -> None:
     index = discovery.catalog()
     for lexical in [True, False]:
         assert index.rank(TOOLS[name].description[:4096], lexical=lexical)[0][0] == name
+
+
+def test_network_and_mixture_terms_offer_groups_without_dispatching():
+    for text in ("one hidden layer", "Leaky-ReLU weights", "a rectified layer", "GELU activation"):
+        assert "ml_models" in groups_in_text(text)
+    for text in ("mixture responsibilities", "normal components with unknown responsibilities"):
+        assert "bayes_time" in groups_in_text(text)
+    assert "bayes_time" not in groups_in_text("normal components of the electric field")
+    assert "ml_models" not in groups_in_text("a layer of charge on a sphere")

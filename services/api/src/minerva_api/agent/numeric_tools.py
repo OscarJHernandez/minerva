@@ -334,11 +334,13 @@ def _lines(result: NumericResult) -> list[str]:
         if v.undefined:
             lines.append(f"{v.label}: {v.undefined}")
         else:
-            line = (
-                f"{v.label} = ${v.exact_latex}$ ≈ {v.decimal}"
-                if v.exact_latex
-                else f"{v.label} = {v.decimal} (numerical, 12 significant digits)"
-            )
+            if v.exact_latex:
+                line = f"{v.label} = ${v.exact_latex}$"
+                if v.decimal and v.decimal != v.exact_latex:
+                    line += f" ≈ {v.decimal}"
+            else:
+                digits = result.digits if result.action == "root" else 12
+                line = f"{v.label} ≈ {v.decimal} (numerical, {digits} significant digits)"
             direction = result.directions.get(v.key)
             if direction == "zero":
                 line += " (daughter at rest in the lab at this collinear endpoint)"
@@ -374,7 +376,7 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         id=uuid.uuid4().hex[:8],
         tool="evaluate_numeric",
         type="numeric",
-        title="Two-body decay" if result.action == "two_body_decay" else "Exact numbers",
+        title="Two-body decay" if result.action == "two_body_decay" else "Numerical results",
         data=data,
     )
     if status == "ok":

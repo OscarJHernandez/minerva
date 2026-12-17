@@ -16,20 +16,20 @@ prompts. The experiment did not measure complete chat answers or researcher sati
 
 | Ranking method | First | First three | Reciprocal rank, mean |
 | --- | ---: | ---: | ---: |
-| BM25 | 98 | 132 | 0.728 |
-| LSA | 87 | 112 | 0.642 |
+| BM25 | 99 | 132 | 0.732 |
+| LSA | 87 | 112 | 0.643 |
 | MiniLM | 115 | 143 | 0.819 |
 | Qwen single vote | 119 | — | 0.744 |
-| Equal weights | 144 | 159 | 0.944 |
-| Development-selected weights | 147 | 159 | 0.956 |
-| Omit LSA | 148 | 160 | 0.962 |
-| Omit Qwen | 135 | 152 | 0.901 |
+| Equal weights | 145 | 159 | 0.948 |
+| Development-selected weights | 147 | 159 | 0.9565 |
+| Omit LSA | 148 | 160 | 0.9615 |
+| Omit Qwen | 135 | 153 | 0.903 |
 
 Removing LSA gained one first place overall, with five gains and four losses (paired p = 1).
 That exploratory result does not establish a better configuration. Keep the weights selected
 before evaluation. A cheaper variant without the Qwen vote deserves a paired latency study.
-The weighted selector gained five first places and lost two relative to equal weighting
-(p = 0.453). Any claim that one weighting is optimal would require more data.
+The weighted selector gained four first places and lost two relative to equal weighting
+(p = 0.6875). Any claim that one weighting is optimal would require more data.
 
 | Evaluation subset | First | First three |
 | --- | ---: | ---: |
@@ -46,16 +46,21 @@ concerned pairwise ranking. The report lists each miss, its expected tool and th
 
 ## When to abstain
 
-The margin gate selected a single tool on only 76/160 positive prompts. All 76 selections matched.
-It also selected a tool for 5/28 unrelated requests. Counting those errors leaves **76/81**
+The margin gate selected a single tool on only 77/160 positive prompts. All 77 selections matched.
+It also selected a tool for 5/28 unrelated requests. Counting those errors leaves **77/82**
 single suggestions correct in this mix. The [core and clarification audit](../benchmarks/tool-fusion-core.json)
 was added after the primary evaluation and kept separate. The gate selected 5/13 core requests
 correctly and activated on 4/12 requests to clarify or wait. A large ranking margin can occur even
 when computation is inappropriate. A scope check and explicit user inputs remain essential.
 
+The current report recomputes rankings after revising the numeric description and adding
+network and mixture discovery cues. It keeps the original weights and gate. The selector vote
+used the same first 120 characters of each description throughout. The original measurements
+are preserved at `c3d1bb0e`. Treat the refresh as a development diagnostic.
+
 ## Experiment design
 
-- The index uses all 89 tool names and descriptions at PR 332 revision `6c68c5c`. This differs
+- The index uses all 89 tool names and descriptions including the updated numeric wording. This differs
   from the [specialist-only benchmark](tool-discovery.md), where the core is available by default.
   Each prompt is scored against the same candidate catalog. Neither prompt labels nor reference
   arguments enter any selector.
@@ -71,7 +76,11 @@ when computation is inappropriate. A scope check and explicit user inputs remain
   cannot enter the shortlist. Ties use name order. Reciprocal ranks outside the retained list
   count as zero. The model alone produces only one name.
 - We evaluated 108 combinations on development positives, maximizing first place, then top three,
-  with grid order breaking ties. We reran fitting after the PR changed tool descriptions.
+  with grid order breaking ties. We froze the weights before the paired answer trial.
+  After the new numeric description and discovery cues, an exploratory refit picked 0.25
+  for LSA and the same gate. We retained the original weights for all reported comparisons.
+  The Qwen votes were reused because the selector sees only the unchanged description
+  prefixes. We recomputed embeddings using the full updated descriptions.
   The [frozen settings](fusion-config.json) give BM25, LSA and keyword groups 0.5 each, MiniLM
   and Qwen 1 each. A separate 42-setting grid maximized the mean of correct positive selection
   rate and negative abstention rate, breaking ties by positive hits. Its chosen threshold requires
@@ -99,7 +108,7 @@ uv run python scripts/bench_tool_fusion.py --export /tmp/inputs.json
 python3 scripts/encode_discovery.py </tmp/inputs.json >/tmp/cosines.json
 uv run python scripts/probe_tool_choice.py --model qwen3:4b --suite fusion >/tmp/votes.jsonl
 uv run python scripts/bench_tool_fusion.py --scores /tmp/cosines.json --votes /tmp/votes.jsonl --fit >/tmp/fit.json
-diff docs/reliability/fusion-config.json /tmp/fit.json
+# The report uses fusion-config.json. The exploratory fit above does not replace it.
 uv run python scripts/bench_tool_fusion.py --scores /tmp/cosines.json --votes /tmp/votes.jsonl >/tmp/report.json
 uv run pytest scripts/tests/test_fusion.py
 ```

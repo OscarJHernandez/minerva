@@ -6699,8 +6699,9 @@ TOOLS["evaluate_numeric"] = Tool(
     "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
     "row of data columns with their sum or sum of squares (a \\sum), and (action root) one root of an equation in one "
     "unknown inside a bracket the user gave, found numerically (never an exact value; several sign changes, none, "
-    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Each value is "
-    "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
+    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Decimal displays "
+    "are rounded. Quote the requested digits with ≈ and reserve exactness for symbolic forms. "
+    "Never invent a number: ask. Refuses (with a "
     "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
     "(division by zero): never report NaN or a value there.",
     NumericArgs,

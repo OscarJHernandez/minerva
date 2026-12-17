@@ -24,7 +24,7 @@
   },
   "encoder": "sentence-transformers/all-MiniLM-L6-v2",
   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-  "inputs_sha256": "e9c4ada5ae6020c4cbf6b635476e59ab7c05683f00ef577c697f3eaf7fc2e1be",
+  "inputs_sha256": "3751bc072f0b41cb6423f7a30df7d8ef73ba757779ebaa4d01a114caffdd0efd",
   "votes_sha256": "b5df8603a973041330f7355db3f2f6c87b65ed9f66394f0f3267afb9b904f07c",
   "core_audit": {
     "bm25": {

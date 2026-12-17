@@ -375,8 +375,6 @@ def root(data: NumericInput, limits: Limits) -> NumericResult:
     value = NumericValue(
         key="root",
         label=f"{data.variable.strip()}: {label}",
-        exact_latex=shown,
-        exact_text=shown,
         decimal=shown,
         rational=False,
     )

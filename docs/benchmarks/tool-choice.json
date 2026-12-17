@@ -1,7 +1,7 @@
 {
   "model": "qwen3:4b",
   "ollama_id_prefix": "359d7dd4bcda",
-  "registry_digest": "c49ccc438f1e",
+  "registry_digest": "7146819b0426",
   "method": "Constrained label only. See docs/reliability/tool-discovery.md",
   "registry": {
     "correct": {

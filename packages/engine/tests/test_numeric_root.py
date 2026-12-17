@@ -24,6 +24,7 @@ def shown(result) -> str:
     assert result.status is Status.OK, (result.reason, result.message)
     (value,) = result.values
     assert value.key == "root"
+    assert value.exact_latex is None and value.exact_text is None
     assert value.rational is False and value.undefined is None
     return value.decimal
 

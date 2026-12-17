@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Literal
 
@@ -78,9 +79,17 @@ def _same(have: Any, want: Any) -> bool:
         return True
     if isinstance(have, (int, float, str)) and isinstance(want, (int, float, str)):
         try:
-            a, b = Decimal(str(have)), Decimal(str(want))
+            left, right = str(have), str(want)
+            if "/" in left or "/" in right:
+                # A bias or mixture weight can be written as 1/2 or 0.5. Never
+                # expand scientific exponents or evaluate arbitrary expressions.
+                literal = r"[+-]?(?:[0-9]{1,96}/[0-9]{1,96}|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+                if not all(len(v) <= 194 and re.fullmatch(literal, v) for v in (left, right)):
+                    return False
+                return Fraction(left) == Fraction(right)
+            a, b = Decimal(left), Decimal(right)
             return a.is_finite() and b.is_finite() and a == b
-        except (InvalidOperation, ValueError):
+        except (InvalidOperation, ValueError, ZeroDivisionError):
             return False
     return bool(have == want)
 

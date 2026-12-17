@@ -1,6 +1,13 @@
 # Does suggesting another tool group improve answers?
 
-## Findings
+## Decision
+
+Keep hybrid opt-in. Across two runs of the same 15 changed requests it consistently reduced
+the need to load tools. The first run gained five strict passes and the second gained one
+net pass. The second run matched the same number of cards in both arms. These data do not
+establish a general improvement in answers.
+
+## First run
 
 In 125 first-turn comparisons the selector changed the initial request 15 times. The expected
 tool was visible on 83 of 89 registry prompts with automatic groups and 87 with hybrid. On the
@@ -33,7 +40,7 @@ successful card. Neither passed the exact argument rubric.
 
 ## Coverage outside the paired comparison
 
-There were 68 live turns across 53 distinct requests. Every specialist group had a live
+The first run included 68 live turns across 53 distinct requests. Every specialist group had a live
 paraphrase. For 25 paraphrases with unchanged model input, the single shared run reached the
 intended tool on 22, matched 12 cards, completed 23 replies and passed 11 strict checks.
 Both early stops were repeated calls. A neural gradient used scalar differentiation and
@@ -43,6 +50,32 @@ All 13 core and loader controls reached the intended tool, 11 matched cards, all
 and 11 passed. The other 72 unchanged registry cases had reference replay only.
 The shared controls ran after the paired trials and include updated wording for numeric results.
 They are a coverage check, excluded from all paired comparisons.
+
+## Repeat on the updated harness
+
+The [repeat report](../benchmarks/hybrid-answers-repeat.json) covers the same 15 changed
+requests with seed 300 and reversed order in every pair. It adds 30 live turns, for 98 total
+across 53 distinct prompts excluding spot checks. The answer model and budgets stayed fixed.
+This run includes the diagnostics and wording changes discussed below. The same prompts recur,
+so the runs are dependent. Changes between runs cannot be attributed to seed alone.
+
+| Across 15 changed requests | Automatic | Hybrid | Gained | Lost | Two-sided p |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reached the intended tool | 12 | 13 | 3 | 2 | 1.000 |
+| Matched arguments and card | 9 | 9 | 2 | 2 | 1.000 |
+| Completed with a successful tool | 14 | 15 | 1 | 0 | 1.000 |
+| Passed every strict check | 7 | 8 | 3 | 2 | 1.000 |
+| Called the loader | 13 | 1 | 0 | 12 | 0.00049 |
+
+The median paired wall time fell by 22.3 seconds excluding selector preparation. In the first
+run it fell by 32.2 seconds. Loader use fell from 11 to 2 on the first run (p = 0.0039).
+Both runs gained strict passes on the logistic score, moving clock and Bradley–Terry requests.
+The moving clock illustrates a limitation. Both repeat answers gave the correct endpoint,
+but the automatic reply triggered the verification-language check. Both inverse-kernel answers
+gave the same piecewise formula. Hybrid additionally declared the two interval coordinates
+real and failed exact argument matching. Both tensor calls recovered and gave zero. Only
+automatic preserved the requested index positions. Both square-root replies used an
+approximation sign and described numerical evaluation.
 
 ## Experiment
 
@@ -99,7 +132,10 @@ uv run python scripts/paired_hybrid.py --suite registry --hybrid-tools "$work/re
 uv run python scripts/report_hybrid.py --registry "$work/registry-replay.json" "$work/registry.jsonl" --hybrid-probes "$work/hybrid_probes-replay.json" "$work/hybrid_probes.jsonl" --shared "$work/specialist.jsonl" "$work/core.jsonl"
 ```
 
-## Review of changed requests
+For the repeat, use a fresh directory, add `--seeds 300` to the changed-only calls, skip
+the controls and omit `--shared` from the report command.
+
+## Review of changed requests in the first run
 
 | Request | Automatic groups | With hybrid |
 | --- | --- | --- |
@@ -135,4 +171,36 @@ claim. That correction does not turn the ungrounded derivation into a supported 
 
 The paired runs precede the revised tensor diagnostic and numeric wording. The replay scores the
 recorded calls and cards with the current evaluator. It does not regenerate the answers or the
-verification-language counter. A fresh live trial is needed to measure the effect of those fixes.
+verification-language counter. Comparing simple fractions and terminating decimals exactly
+changed one shared integral-transform result from fail to pass. The tensor reference had
+the upper and lower indices reversed. Correcting it changed one shared tensor pass to a
+failure. Neither correction changed the first run's paired scores.
+
+The core case digest changed from `0cbdab7583de` to `76dd1d648f22` for the index correction.
+The registry and paraphrase reports use the corrected reference for both seeds. No prompt,
+tool label or recorded response changed. Before correction, the repeat scored 6 versus 9
+strict passes because the incorrect reference rewarded the opposite arm on the tensor case.
+
+## Follow-up checks
+
+The original discovery catalog and cues are available at `c3d1bb0e`. Running the commands
+above on the updated checkout measures a subsequent revision. Both arms now recognize neural
+layer and mixture responsibility language. In a fresh reference replay, 18 of 36 specialist
+requests exposed the expected tool automatically and 28 did with hybrid. Registry exposure
+remained 83 and 87 of 89. All 125 reference calls matched the arguments and card in each
+arm, with identical evidence. The first request differed on the same 15 prompts.
+
+We revisited specific failures with the same answer model and seed. These are selected
+retries after inspecting failures. They are excluded from the paired estimates.
+
+- Both tensor retries recovered from the bad contraction after a more specific diagnostic.
+- After adding discovery cues, the automatic arm used one specialist call each for the
+  network gradient and Gaussian mixture step. Both passed, including the argument check
+  for a half written as `0.5` instead of `1/2`.
+- After changing the numeric tool description, both replies used an approximation sign for
+  the square root. One said “evaluated exactly then rounded” and the other “evaluated
+  numerically”. The card contained the exact radical and a 12-digit decimal. Separately,
+  bracketed numerical roots now populate only the decimal field, with no exact formula.
+
+The updated prompts have been seen during development. A new sample and repeated seeds
+are needed to estimate the benefit on other requests.

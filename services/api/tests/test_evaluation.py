@@ -1094,3 +1094,22 @@ def test_declaration_order_and_graph_edge_order_are_incidental_only():
         {"assumptions": {"N": ["integer", "negative"]}},
     ):
         assert not check.holds(valid | wrong)
+
+
+def test_exact_fractional_arguments_in_nested_arrays():
+    check = ArgCheck(equals={"layers": [{"biases": ["1/2", "0"]}]})
+    for value in (0.5, ".5", "2/4", "+0.500"):
+        assert check.holds({"layers": [{"biases": [value, 0]}]})
+    for wrong in ("-1/2", "1/0", "0.50000000000000001", True, "1e1000000000", "1/2+x"):
+        assert not check.holds({"layers": [{"biases": [wrong, 0]}]})
+    assert not ArgCheck(equals={"weights": ["1/3"]}).holds({"weights": [0.3333333333333333]})
+
+
+@pytest.mark.parametrize("suite", ["registry", "hybrid_probes"])
+def test_contraction_preserves_the_requested_index_positions(suite: str) -> None:
+    case = next(c for c in load_suite(suite) if c.expected_tool == "tensor_canonicalize")
+    assert "S_{ab}A^{ab}" in case.prompt
+    assert case.reference and case.args
+    args = case.reference.arguments
+    assert case.args.holds(args | {"expression": "S(-a,-b)*A(a,b)"})
+    assert not case.args.holds(args | {"expression": "S(a,b)*A(-a,-b)"})

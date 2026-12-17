@@ -237,7 +237,8 @@ CYCLOID_ROOT = {
 def test_root_finds_the_cycloid_angle_and_says_numerically(ctx: ToolContext) -> None:
     out = execute("evaluate_numeric", CYCLOID_ROOT, with_messages(ctx, "solve it between 1 and 3"))
     assert out.status == "ok", out.for_model
-    assert "2.41201114391353" in out.for_model
+    assert "≈ 2.41201114391353 (numerical, 15 significant digits)" in out.for_model
+    assert out.card.title == "Numerical results"
     assert "found numerically" in out.for_model and "not an exact value" in out.for_model
     assert "computed exactly" not in out.for_model.lower()
     assert out.known_latex == []  # a numerical root is never a verified formula

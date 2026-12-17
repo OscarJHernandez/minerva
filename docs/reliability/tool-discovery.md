@@ -51,18 +51,18 @@ gate for a controlled comparison. A common threshold can behave differently acro
 
 | Prompt set | Auto offered | Auto + LSA | Auto + MiniLM | BM25 first / top 3 | LSA first / top 3 | MiniLM first / top 3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Registry specialists (76) | 70 | 73 | 70 | 62 / 72 | 56 / 64 | 60 / 69 |
-| Specialist paraphrases (76) | 42 | 57 | 50 | 41 / 60 | 41 / 54 | 55 / 69 |
+| Registry specialists (76) | 70 | 73 | 70 | 63 / 72 | 55 / 64 | 60 / 69 |
+| Specialist paraphrases (76) | 43 | 58 | 52 | 41 / 60 | 40 / 54 | 55 / 69 |
 | Challenge positives (48) | 43 | 45 | 43 | 37 / 43 | 31 / 36 | 38 / 44 |
 
 On paraphrases, MiniLM gained 22 first places and lost 8 relative to BM25 (exact paired
-two-sided p = 0.016). On the detailed registry it gained 9 and lost 11 (p = 0.824).
+two-sided p = 0.016). On the detailed registry it gained 8 and lost 11 (p = 0.648).
 On the challenge it gained 8 and lost 7 (p = 1). The automatic selector left all specialist
-groups closed on 11/16 controls, compared with 5/16 for automatic plus LSA and 11/16 for
+groups closed on 11/16 controls, compared with 4/16 for automatic plus LSA and 11/16 for
 automatic plus MiniLM. This measures group activation. A model can still abstain when groups open.
 
 Prompt wording matters by domain. For example, the three ML model prompts cover a classifier,
-boosted trees and backpropagation. Their detailed inputs all opened the right group. None of their
+boosted trees and backpropagation. Their detailed inputs all opened the right group. One of their
 paraphrases did, although MiniLM ranked all three first. Across the 11 statistics paraphrases,
 automatic selection exposed 8 and MiniLM ranked 9 first. For the three quantum mechanics paraphrases,
 BM25 ranked 2 first and MiniLM ranked none first. The finite group and Lie algebra paraphrases

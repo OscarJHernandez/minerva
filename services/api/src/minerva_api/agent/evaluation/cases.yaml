@@ -457,7 +457,7 @@
   reference:
     tool: tensor_canonicalize
     arguments:
-      expression: 'S(a,b)*A(-a,-b)'
+      expression: 'S(-a,-b)*A(a,b)'
       tensors: {S: {rank: 2, symmetry: symmetric}, A: {rank: 2, symmetry: antisymmetric}}
   source: "engine test_tensor.py (symmetric x antisymmetric contraction vanishes)"
 
