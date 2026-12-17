@@ -69,6 +69,8 @@ $$
 
 **Double the radius and the scalar falls by a factor of 64.** [Inspect both calculations](docs/capabilities.md#schwarzschild-spacetime-is-ricci-flat), including the coordinate restrictions and verification checks.
 
+For a second example involving a singularity, [derive the divergence of a Gaussian radial field](docs/capabilities.md#divergence-of-a-gaussian-radial-field-with-a-point-source). Minerva checks the ordinary derivative for $r>0$ and uses the flux through a shrinking sphere to recover the point source at the origin.
+
 [Browse all worked examples →](docs/capabilities.md)
 
 ## How it works
