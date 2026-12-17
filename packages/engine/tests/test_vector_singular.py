@@ -524,6 +524,82 @@ def test_screened_coulomb_has_volume_and_point_charge(sign) -> None:
     )
 
 
+@pytest.mark.parametrize("assumptions", [{}, {"a": ["positive"]}, {"a": ["negative"]}])
+def test_gaussian_radial_divergence(assumptions) -> None:
+    # Flux through radius R is 4 pi (1+2aR^2) exp(-aR^2), even for growing profiles.
+    result = run(
+        r"\nabla\cdot\left(\frac{(1+2ar^2)\exp(-ar^2)}{r^2}\hat{r}\right)",
+        "spherical",
+        constants=["a"],
+        assumptions=assumptions,
+        target=r"\frac{2a(1-2ar^2)\exp(-ar^2)}{r}+4\pi\delta^{(3)}(\mathbf r)",
+    )
+    assert result.status == Status.OK, result.message
+    s = result.singular
+    assert s.proof_status == "derived" and s.claim.holds
+    assert s.strength_latex == r"4 \pi"
+    assert s.classical_latex == r"\frac{2 a \left(- 2 a r^{2} + 1\right) \mathrm{e}^{- a r^{2}}}{r}"
+    assert len(s.weak_checks) == 4 and all(w.passed for w in s.weak_checks)
+    assert len(s.flux_checks) == 2 and all(f.passed for f in s.flux_checks)
+    assert result.verification.numeric_passed
+
+
+@pytest.mark.parametrize(
+    ("profile", "target", "reason"),
+    [
+        (r"\exp(-r^3)", r"-3\exp(-r^3)", "no_delta_term"),
+        (r"\sin(r^2)", r"\frac{2\cos(r^2)}{r}", "agrees"),
+        (r"\frac{1}{1+r^2}", r"4\pi\delta^{(3)}(\mathbf r)-\frac{2}{r(1+r^2)^2}", "agrees"),
+    ],
+)
+def test_radial_divergence_checks_the_whole_target(profile, target, reason) -> None:
+    result = run(
+        r"\nabla\cdot\left(\frac{" + profile + r"}{r^2}\hat{r}\right)", "spherical", target=target
+    )
+    assert result.status == Status.OK, result.message
+    assert result.singular.claim.reason == reason
+    assert result.singular.claim.holds == (reason == "agrees")
+
+
+def test_radial_profile_requires_a_regular_denominator() -> None:
+    r = sp.Symbol("r", positive=True)
+    a = sp.Symbol("a", positive=True)
+    b = sp.Symbol("b", real=True)
+    smooth = singular_fields.smooth_profile
+    assert smooth(sp.cos(sp.exp(-(r**2))) / (a + r**2), r, {a})
+    assert smooth(1 / (r**2 - r + 1), r, set())
+    assert not smooth(1 / (r**2 - 2 * r + 1), r, set())
+    assert not smooth(1 / (b + r**2), r, {b})
+    assert not smooth(sp.sin(1 / r), r, set())
+    assert not smooth(sp.exp(-a * r**2), r, set())
+    result = run(r"\nabla\cdot\left(\frac{\exp(-r^2)}{r^2(1-r^2)}\hat{r}\right)", "spherical")
+    assert result.status == Status.UNSUPPORTED and result.result_latex is None
+
+
+def test_compact_probes_preserve_the_point_mass_and_vanish_outside() -> None:
+    origin = (0.0, 0.0, 0.0)
+    for probe, original in zip(
+        W.radial_test_functions(), W.standard_test_functions(origin), strict=True
+    ):
+        assert probe.value_at(origin) == original.value_at(origin)
+        assert probe.value_at((1.0, 0.0, 0.0)) == 0
+        assert probe.value_at((0.0, 0.0, 1.5)) == 0
+
+
+def test_radial_profile_with_wrong_pairing_is_withheld(monkeypatch) -> None:
+    monkeypatch.setattr(singular_fields, "pair_regular", lambda *_: 0.0)
+    result = run(r"\nabla\cdot\left(\frac{\exp(-r^2)}{r^2}\hat{r}\right)", "spherical")
+    assert result.status == Status.NOT_VERIFIED
+    assert result.singular is None and result.result_latex is None
+
+
+def test_radial_weak_form_with_nonlinear_profile() -> None:
+    # exp(-r^2)(1+r)/r^2 starts with 1/r^2 + 1/r. Only the latter supplies a delta.
+    result = run(r"\nabla^2\left((1+r)\exp(-r^2)/r^2\right)", "spherical")
+    assert result.status == Status.OK, result.message
+    assert result.result_latex.endswith(r"- 4 \pi\,\delta^{(3)}(\mathbf r)")
+
+
 def test_changing_radial_factor_changes_the_regular_term() -> None:
     field = FieldDecl(name="E", kind="vector", components=["(1-2*r)*exp(-2*r)/r**2", "0", "0"])
     result = run(r"\nabla\cdot E", "spherical", [field])
@@ -556,6 +632,7 @@ def test_screened_target_compares_both_contributions(target, reason) -> None:
         (r"\frac{\exp(-2r)}{r}", r"\frac{4\exp(-2r)}{r}-4\pi\delta^{(3)}(\mathbf r)"),
         (r"\frac{\cos(r)}{r}", r"-\frac{\cos(r)}{r}-4\pi\delta^{(3)}(\mathbf r)"),
         (r"\frac{\sin(r)}{r}", r"-\frac{\sin(r)}{r}"),
+        (r"\frac{\exp(-r^2)}{r}", r"\frac{(4r^2-2)\exp(-r^2)}{r}-4\pi\delta^{(3)}(\mathbf r)"),
         (r"\frac{2+r+r^2}{r}", r"\frac{2}{r}-8\pi\delta^{(3)}(\mathbf r)"),
     ],
 )

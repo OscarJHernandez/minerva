@@ -74,6 +74,7 @@ from .weak import (
     pair_divergence,
     pair_laplacian,
     pair_regular,
+    radial_test_functions,
     regularised_pairing,
     standard_test_functions,
 )
@@ -873,7 +874,8 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
         regular_field = _numpy_scalar(bulk.subs(profile.radius, radius_cart), coords, setup.params)
 
     weak: list[WeakPairing] = []
-    for phi in standard_test_functions(point):
+    probes = radial_test_functions() if profile else standard_test_functions(point)
+    for phi in probes:
         expected = expected_scale * phi.value_at(point)
         if regular_field is not None:
             expected += pair_regular(regular_field, phi, point)
@@ -914,7 +916,7 @@ def run_distributional(ctx: Context, result: VectorResult, diag: VectorDiagnosti
                 passed=_agrees(measured_flux, expected_flux),
             )
         )
-    skew = standard_test_functions(point)[1]
+    skew = probes[1]
     regularised: list[Regularisation] = []
     for eps in () if profile else EPS_LEVELS:
         value, _ = regularised_pairing(strength_num, point, skew, eps)
