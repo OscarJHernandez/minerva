@@ -1,99 +1,125 @@
-# Minerva
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/minerva-dark.png">
+  <img src="docs/media/minerva-light.png" width="270" alt="Minerva">
+</picture>
+
+**Minerva is an open-source research assistant for mathematics and physics.** Run it locally, inspect each derivation and reuse checked results in chat.
 
 [![CI](https://github.com/OscarJHernandez/minerva/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/OscarJHernandez/minerva/actions/workflows/ci.yml)
 [![Deploy](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml)
 [![Latest production deployment](https://img.shields.io/github/deployments/OscarJHernandez/minerva/production?label=Prod)](https://github.com/OscarJHernandez/minerva/deployments/activity_log?environments_filter=production)
 
-**Minerva is an open-source mathematical research assistant that runs with your own local model.** Ask a question in chat, inspect the symbolic proof or numerical checks, then build on the result.
+[**Demo (1:20)**](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4) · [Run locally](#run-locally) · [Architecture](#how-it-works)
 
-**[Watch the demo (1:20)](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4)** · [Run locally](#run-locally) · [Worked examples](docs/capabilities.md) · [Documentation](docs/README.md)
-
-<a href="https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4">
+<a href="https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/media/minerva-mobile.webp">
     <img src="docs/media/minerva.webp" alt="Minerva chat finds four constants of motion, derives an integral’s differential equation, and checks spacetime curvature. Select to play the full video.">
   </picture>
 </a>
 
-[Download the MP4](https://raw.githubusercontent.com/OscarJHernandez/minerva/1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4) · The demo replays [recorded model turns](apps/site/src/data/landing-sessions.json) for the physics problems and uses a scripted tool call for the integral. Minerva computes all three results in chat. Pauses are shortened.
+*Recorded chat · [Kepler orbits](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=0) · [Parameter integrals](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=27) · [Spacetime curvature](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4#t=48)*
 
-## Three derivations in chat
+<details>
+<summary>About the recording</summary>
 
-### [0:00](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=0) · What stays constant in a Kepler orbit?
+The recording uses **Hide sidebar** in desktop chat. Select **Show sidebar** to bring back your conversations, or press <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> to search them. Minerva remembers the sidebar setting in your browser.
 
-> What is the Lagrangian of the Kepler problem in polar coordinates?
->
-> What are its symmetries?
+The physics examples replay [recorded model turns](apps/site/src/data/landing-sessions.json). The integral uses a scripted tool call. Minerva’s engine recomputes all three results in the chat interface. Pauses are shortened. [Download the MP4](https://raw.githubusercontent.com/OscarJHernandez/minerva/f4cc5cbdbc18e73a6fef56a18d60a0a0b1dc2b1a/docs/media/minerva.mp4)
 
-Minerva marks the proposed Lagrangian as unverified. The follow-up asks the engine to find quantities whose time derivatives vanish along the equations of motion. Writing $k=GMm$, the starting point is
+</details>
+
+## Three questions to try
+
+### What stays constant in a Kepler orbit?
+
+> Start with the Kepler Lagrangian in polar coordinates. Find the conserved quantities. Which are independent?
 
 $$
-L=\frac{m}{2}\left(\dot r^2+r^2\dot\theta^2\right)+\frac{k}{r}.
+L=\frac{m}{2}\left(\dot r^2+r^2\dot\theta^2\right)+\frac{k}{r}
 $$
 
-The search recovers angular momentum and energy, then finds two components of the **Laplace–Runge–Lenz vector**. In an elliptical orbit, this vector points toward closest approach. The engine proves that only **three of the four** constants are independent by checking the Jacobian rank and finding an exact relation.
+Minerva finds **four constants of motion**. Alongside angular momentum and energy, it recovers both components of the Laplace–Runge–Lenz vector, which points toward closest approach on an elliptical orbit. An exact relation and a Jacobian rank calculation show why [only three are independent](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone).
 
-[Inspect the conserved quantities and their relation](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone)
+### Can you derive an equation for an integral without evaluating it?
 
-### [0:27](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=27) · Can an integral yield an equation before we know its value?
-
-> For $a>0$, derive a differential equation for this integral.
+> Find the differential equation satisfied by $I(a)$ for $a>0$.
 
 $$
 I(a)=\int_{-1}^{1}\frac{e^{iax}}{\sqrt{1-x^2}}\,dx
 $$
 
-Minerva finds a combination of derivatives of the integrand that equals a total derivative in $x$. It proves the identity, checks convergence at both endpoints, and shows that the boundary terms vanish. Integrating gives
+Minerva finds a total derivative, proves the identity and checks that the boundary terms vanish. The result is
 
 $$
 a I''(a)+I'(a)+a I(a)=0.
 $$
 
-The card says **Equation only**. The engine proved the differential equation but could not independently determine the integration constants.
+The card says **Equation only**. The [certificate proves the equation](docs/capabilities.md#a-bessel-type-integral-the-equation-without-a-value), but the calculation leaves the integration constants undetermined.
 
-[Inspect the certificate and convergence checks](docs/capabilities.md#a-bessel-type-integral-the-equation-without-a-value)
+### Can empty space still be curved?
 
-### [0:48](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=48) · Can empty space still be curved?
+> For the Schwarzschild metric, compute the Christoffel symbols. Now compare the Ricci tensor with the Kretschmann scalar.
 
-> What is the Schwarzschild metric?
->
-> Compute the Christoffel symbols.
->
-> Now compute the Kretschmann scalar.
-
-Minerva reuses the metric in both follow-ups. Expand **Checks** under the scalar to see how the engine verified the contraction of the Riemann tensor. In geometric units,
+In the exterior vacuum, every component of the Ricci tensor vanishes. Contracting the full Riemann tensor gives a different answer. In geometric units,
 
 $$
 K=R_{\mu\nu\rho\sigma}R^{\mu\nu\rho\sigma}=\frac{48M^2}{r^6}.
 $$
 
-Now ask for the Ricci tensor. In the exterior vacuum, every component vanishes, yet $K>0$ for a positive mass at any finite radius. Even in vacuum, nearby freely falling particles can accelerate relative to each other.
+**Double the radius and the scalar falls by a factor of 64.** [Inspect both calculations](docs/capabilities.md#schwarzschild-spacetime-is-ricci-flat), including the coordinate restrictions and verification checks.
 
-[Compare the Ricci tensor and Kretschmann scalar](docs/capabilities.md#schwarzschild-spacetime-is-ricci-flat)
+[Browse all worked examples →](docs/capabilities.md)
 
 ## How it works
 
-The Next.js app gives **chat** and the **workbench** access to the same math engine. In chat, the model can ask for a missing assumption, request a calculation and explain the result. In the workbench, you choose the operation directly. The workbench and handbook both work without a chat model.
+**Chat** can route a precise request directly to a tool or ask the model to plan the next step. In the **workbench**, you pick the operation yourself. Both use the same FastAPI backend and sandboxed math engine.
+
+### Production request flow
+
+The diagram follows one tool call. The dashed branch requires an embedding model. The [experimental tool ranker](docs/architecture.md#experimental-tool-ranking) runs separately.
 
 ```mermaid
 flowchart TD
-    Chat["Chat"] <-->|"Questions and replies"| API["FastAPI"]
-    Work["Workbench"] <-->|"Operations and results"| API
-    API <-->|"Chat only"| Model["Ollama or OpenRouter"]
-    API <-->|"Find candidates"| Book["Handbook"]
-    API <-->|"Compute and verify"| Engine["Sandboxed engine · SymPy"]
-    API <-->|"Accounts and history"| DB["PostgreSQL"]
-    Book --> Index["SQLite FTS5"]
-    Book -.->|"Optional semantic search"| Embed["Ollama embeddings"]
+    Chat[Chat request] --> Route{Can a rule identify<br/>the call and inputs?}
+    Route -->|Yes| Validate[Validate tool call]
+    Route -->|No| Discover[Tool discovery<br/>Core and specialist groups]
+    Discover --> Model[Model plans next step]
+    Model -->|Tool call| Validate
+    Model -->|Missing input| Ask[Ask for clarification]
+    Work[Workbench operation] --> Validate
+    Validate -->|Calculation| Engine[Compute and verify<br/>in the sandbox]
+    Validate -->|Identity search| Rules[Match structural<br/>features in FTS5]
+    Rules -->|Candidate rules| Engine
+    Validate -->|Topic search| Text[Search handbook text<br/>FTS5 by default]
+    Text -.->|Optional| Hybrid[Hybrid search<br/>FTS5 + Ollama embeddings]
+    Hybrid --> Sources[Return cited entries]
+    Text -->|Lexical only| Sources
+    Engine --> Card[Result card with evidence]
+    Sources --> Card
+    Card -->|Chat| Reply[Explain result and<br/>check reply formulas]
 ```
 
-### From a question to a checked result
+**Routing and tool discovery.** A rule can propose a call only when it can identify the operation and its inputs. If no rule matches or the routed call is declined, the model takes over. Chat makes specialist tools available based on your wording, earlier calls and explicit `load_tools` requests. For example, asking about the Schwarzschild metric loads geometry tools. The model can ask for more information or call another tool before answering.
 
-1. **Choose a tool.** By default, chat starts with core tools and adds specialist groups based on your questions and earlier calls. For example, asking about the Schwarzschild metric makes geometry tools available.
-2. **Find relevant mathematics.** For handbook questions, SQLite FTS5 ranks text matches. Optional hybrid search combines those matches with semantic similarity from Ollama embeddings. For identity searches, the engine extracts mathematical features from the expression and the handbook matches them in FTS5 without embeddings.
-3. **Check the calculation.** The engine checks a candidate rule’s conditions before applying it. For example, cancelling a factor in $\frac{x^2-1}{x-1}$ gives $x+1$ only where $x\ne 1$. The result card distinguishes symbolic proof from numerical agreement. The chat marks unsupported formulas as *unchecked*.
+**Retrieval and verification.** A topic search can return a source without performing a calculation. An identity search returns candidate rules for the engine to check. For example, when you ask Minerva to simplify $\frac{x^2-1}{x-1}$, the engine detects a quotient and a square. The handbook proposes the difference of squares. The engine verifies the rewrite and preserves the original restriction.
 
-[Architecture and search configuration](docs/architecture.md#handbook-search) · [Retrieval benchmarks](docs/retrieval-benchmark.md)
+$$
+\frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
+$$
+
+The [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction) records a symbolic proof and agreement at 20 sample points. The API sends the card to the user and a summary to the model. Formulas in the explanation without supporting evidence are marked *unchecked*.
+
+### Which search methods are enabled?
+
+| Status | What Minerva searches | How it works |
+| --- | --- | --- |
+| **Default** | Tools | [Routing rules and automatic tool groups](docs/architecture.md#tool-selection) use the request and conversation history. |
+| **Default** | Handbook | SQLite FTS5 ranks text by BM25 and matches mathematical features against indexed rules. |
+| **Opt-in** | Handbook text | [Hybrid search](docs/architecture.md#handbook-search) combines text matches with Ollama embeddings when `MINERVA_EMBED_MODEL` is configured. FTS5 handles structural queries and takes over if embeddings are unavailable. |
+| **Experimental** | Tools | The [offline selector](docs/architecture.md#experimental-tool-ranking) combines BM25, LSA, MiniLM, keyword matches and a Qwen vote. It suggests up to three tools and runs outside production chat. |
+
+[Architecture guide](docs/architecture.md) · [Retrieval benchmarks](docs/retrieval-benchmark.md) · [Tool selection experiments](docs/reliability/hybrid-answers.md)
 
 ## Run locally
 
@@ -123,6 +149,10 @@ MINERVA_LLM_MODEL=qwen3.5:35b
 
 On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.
 
-With local Ollama, your conversations and tool results stay on your machine. If you enable [hybrid search](docs/architecture.md#handbook-search), use a local embedding host as well. Cloud chat is an explicit opt-in. [Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)
+Local Ollama keeps conversations and tool results on your machine. If you enable hybrid search, use a local embedding host as well. Cloud chat is optional.
 
-[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0 licence](LICENSE) ([provisional](docs/licensing.md))
+[Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)
+
+---
+
+[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache 2.0](LICENSE) ([provisional](docs/licensing.md))
