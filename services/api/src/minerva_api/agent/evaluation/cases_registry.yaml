@@ -606,3 +606,12 @@
       amputated: true
   expect_card: {status: ok}
   source: Minerva capability examples and agent tool contracts
+- id: registry-nuclear-forces
+  category: physics
+  prompt: Derive the static one-pion exchange potential for two nucleons.
+  expected_tool: nuclear_forces
+  reference:
+    tool: nuclear_forces
+    arguments: {action: one_pion_exchange}
+  expect_card: {status: ok}
+  source: Nuclear forces, one-pion exchange regression in test_nuclear_forces.py

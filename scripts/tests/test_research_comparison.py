@@ -17,7 +17,7 @@ def comparison(monkeypatch):
 
 def test_transfer_inputs_are_frozen_and_distinct():
     cases = load_suite("research_transfer")
-    assert cases_digest(cases) == "9e37e16eb3e5"
+    assert cases_digest(cases) == "dfa6fcf7097b"
     assert len({c.prompt for c in cases}) == len(cases) == 40
     assert {group_of(c.expected_tool) for c in cases} == set(GROUPS) | {None}
     old = {c.prompt for s in ("hybrid_probes", "registry") for c in load_suite(s)}
@@ -133,3 +133,9 @@ def test_output_signature_keeps_variance_and_reduction_scope(comparison):
         {"restrictions_latex": []},
     ):
         assert signature("routh_reduce", {"data": data | change}, []) != ref
+
+
+def test_original_selection_remains_replayable_as_registry_grows(comparison):
+    cases = comparison.requests(True)
+    assert len(cases) == 15
+    assert cases_digest(cases) == "d443e6b4adb2"

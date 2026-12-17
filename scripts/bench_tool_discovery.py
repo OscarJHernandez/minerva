@@ -37,7 +37,7 @@ def intents():
     data = DATA.with_name("tool_intents.tsv").read_bytes()
     if (
         hashlib.sha256(data).hexdigest()
-        != "48fa303d0a55a10089af082adff15b7f8bceae9d460bdd3cbdf425525b2f2366"
+        != "ea0f88f1d37c34fb9da134c3b4abff57912a738cfcd6256391eeaca859a0c39b"
     ):
         raise ValueError("tool intent set has changed")
     return [

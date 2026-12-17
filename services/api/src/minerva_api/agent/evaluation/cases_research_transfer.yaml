@@ -192,7 +192,7 @@
       upper: '2'
   expect_card:
     status: ok
-  source: Stationary paths satisfy x''+3x=0.
+  source: Stationary paths satisfy x''+6x=0.
 - id: fresh-approximation
   category: physics
   prompt: Use perturbation theory to order 3 in small x for $\sqrt{1+x}$.
@@ -437,7 +437,7 @@
       mse_scale: half_sum
   expect_card:
     status: ok
-  source: Prediction 5, half-squared loss 2, weight gradient [4,-2], bias gradient 2.
+  source: Prediction 5, half-squared loss 2, weight gradient [4,2], bias gradient 2.
 - id: fresh-transformer
   category: tensor_matrix
   prompt: Compute unscaled causal attention for Q=[[1],[2]], K=[[0],[1]], V=[[2],[6]].

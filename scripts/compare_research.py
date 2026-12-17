@@ -38,9 +38,10 @@ def requests(original):
     cases = []
     for suite in ("registry", "hybrid_probes"):
         pool = {case.id: case for case in load_suite(suite)}
-        if cases_digest(list(pool.values())) != previous[suite]["case_digest"]:
-            raise ValueError("the original comparison cases changed")
         cases.extend(pool[row["case"]] for row in previous[suite]["details"])
+    # Pin the actual 15 requests even as unrelated tools join the registry.
+    if cases_digest(cases) != "d443e6b4adb2":
+        raise ValueError("the original comparison cases changed")
     return cases
 
 

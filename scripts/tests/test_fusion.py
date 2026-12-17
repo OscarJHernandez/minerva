@@ -25,7 +25,7 @@ def test_fusion_split_and_report(bench):
     suites = bench.datasets()
     audit = bench.core_audit()
     prompts = [p for rows in {**suites, **audit}.values() for p, _ in rows]
-    assert len(set(prompts)) == len(prompts) == 423
+    assert len(set(prompts)) == len(prompts) == 425
     assert {group_of(next(iter(e))) for _, e in suites["transfer"] if e} == set(GROUPS)
     assert {next(iter(e)) for _, e in audit["core_audit"] if e} == {*CORE_TOOLS, "load_tools"}
     config = json.loads((ROOT / "docs/reliability/fusion-config.json").read_text())

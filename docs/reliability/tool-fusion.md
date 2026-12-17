@@ -8,64 +8,60 @@ names and can decline to recommend a single one. It has no authority to run tool
 change a reference, or mark an answer correct.
 
 On the [specialist evaluation](../benchmarks/tool-fusion.json), the combination placed the intended
-tool first **147/160** times (91.9%, Wilson 95% interval 86.6–95.2%) and in the first three **159/160**
-times. MiniLM alone placed it first 115 times. The 38 gains and 6 losses give a 20 percentage
-point difference. Resampling whole tool groups gives a 95% interval of +11.2 to +29.8 points.
-The two-sided group permutation test gives p = 0.00032. These are selection results on authored
+tool first **148/161** times (91.9%, Wilson 95% interval 86.7–95.2%) and in the first three **159/161**
+times. MiniLM alone placed it first 116 times. The 37 gains and 5 losses give a 19.9 percentage
+point difference. Resampling whole tool groups gives a 95% interval of +11.3 to +29.2 points.
+The two-sided group permutation test gives p = 0.00028. These are selection results on authored
 prompts. The experiment did not measure complete chat answers or researcher satisfaction.
 
 | Ranking method | First | First three | Reciprocal rank, mean |
 | --- | ---: | ---: | ---: |
-| BM25 | 99 | 132 | 0.732 |
-| LSA | 87 | 112 | 0.643 |
-| MiniLM | 115 | 143 | 0.819 |
-| Qwen single vote | 119 | — | 0.744 |
-| Equal weights | 145 | 159 | 0.948 |
-| Development-selected weights | 147 | 159 | 0.9565 |
-| Omit LSA | 148 | 160 | 0.9615 |
-| Omit Qwen | 135 | 153 | 0.903 |
+| BM25 | 100 | 133 | 0.7323 |
+| LSA | 87 | 114 | 0.6427 |
+| MiniLM | 116 | 144 | 0.8198 |
+| Qwen single vote | 120 | — | 0.7453 |
+| Equal weights | 146 | 159 | 0.9464 |
+| Development-selected weights | 148 | 159 | 0.9541 |
+| Omit LSA | 147 | 160 | 0.9527 |
+| Omit Qwen | 136 | 154 | 0.9034 |
 
-Removing LSA gained one first place overall, with five gains and four losses (paired p = 1).
+Removing LSA lost one first place overall, with four gains and five losses (paired p = 1).
 That exploratory result does not establish a better configuration. Keep the weights selected
 before evaluation. A cheaper variant without the Qwen vote deserves a paired latency study.
-The weighted selector gained four first places and lost two relative to equal weighting
-(p = 0.6875). Any claim that one weighting is optimal would require more data.
+The weighted selector gained three first places and lost one relative to equal weighting
+(p = 0.625). Any claim that one weighting is optimal would require more data.
 
 | Evaluation subset | First | First three |
 | --- | ---: | ---: |
 | Fresh requests, one per specialist group | 34/36 | 36/36 |
-| Paraphrases, one per specialist tool | 69/76 | 75/76 |
+| Paraphrases, one per specialist tool | 70/77 | 75/77 |
 | Prior cross-domain challenge | 44/48 | 48/48 |
-| Separate core audit, including loader | 9/13 | 12/13 |
+| Separate core audit, including loader | 10/13 | 13/13 |
 
-The 160 specialist prompts include 22 statistics requests (22 first), nine finite group and Lie
-algebra requests (eight first), nine ML model requests (eight first), seven requests for the ML
-group covering linear algebra, optimisation and information theory (seven first), four transformer
-requests (four first) and six vector and EM requests (six first). The single missed shortlist
-concerned pairwise ranking. The report lists each miss, its expected tool and the three suggestions.
+The shortlist missed two specialist requests, one for approximation and one for
+pairwise ranking. The report lists each miss, its expected tool and the three suggestions.
 
 ## When to abstain
 
-The margin gate selected a single tool on only 77/160 positive prompts. All 77 selections matched.
-It also selected a tool for 5/28 unrelated requests. Counting those errors leaves **77/82**
+The margin gate selected a single tool on only 82/161 positive prompts. All 82 selections matched.
+It also selected a tool for 5/28 unrelated requests. Counting those errors leaves **82/87**
 single suggestions correct in this mix. The [core and clarification audit](../benchmarks/tool-fusion-core.json)
 was added after the primary evaluation and kept separate. The gate selected 5/13 core requests
 correctly and activated on 4/12 requests to clarify or wait. A large ranking margin can occur even
 when computation is inappropriate. A scope check and explicit user inputs remain essential.
 
-The current report recomputes rankings after revising the numeric description and adding
-network and mixture discovery cues. It keeps the original weights and gate. The selector vote
+The current report reruns all votes and embeddings after adding nuclear forces in PR #334. It keeps the original weights and gate. The selector vote
 used the same first 120 characters of each description throughout. The original measurements
 are preserved at `c3d1bb0e`. Treat the refresh as a development diagnostic.
 
 ## Experiment design
 
-- The index uses all 89 tool names and descriptions including the updated numeric wording. This differs
+- The index uses all 90 tool names and descriptions including the updated numeric wording. This differs
   from the [specialist-only benchmark](tool-discovery.md), where the core is available by default.
   Each prompt is scored against the same candidate catalog. Neither prompt labels nor reference
   arguments enter any selector.
-- Development includes the 89 registry cases and 121 other distinct eligible core prompts.
-  It includes 197 positive requests and 13 prompts labelled ask or no tool. We exclude history,
+- Development includes the 90 registry cases and 121 other distinct eligible core prompts.
+  It includes 198 positive requests and 13 prompts labelled ask or no tool. We exclude history,
   optional and informational core cases and exact overlaps with evaluation. Different prompts for
   the same task may still be correlated. The challenge and paraphrases had been inspected during
   earlier experiments. The 36 additional specialist requests and 12 unrelated controls were

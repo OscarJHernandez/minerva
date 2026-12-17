@@ -122,6 +122,7 @@ uv run python scripts/bench_invariants.py check|run|compare|sweep|promote   # ge
 uv run python scripts/eval_models.py --matrix a.json b.json [--out M.md]   # one table across saved reports: model, digest, thinking, reply budget, GPU share, the chat latency ceiling and the written decision rule (docs/reliability/model-comparison.md); runs nothing
 uv run python scripts/eval_models.py --suite registry --check-cases  # one real reference call per registered tool
 uv run python scripts/eval_models.py --suite hybrid_probes --hybrid-tools PATH --tool-coverage  # prepare local observations per docs/reliability/hybrid-answers.md
+uv run python scripts/eval_models.py --suite research_transfer --check-cases  # paired revision study in docs/reliability/research-transfer.md
 uv run python scripts/bench_tool_discovery.py --check  # selector coverage and ranking, docs/reliability/tool-discovery.md
 uv run python scripts/reference_audit.py  # citation completeness and stale independent reviews
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)

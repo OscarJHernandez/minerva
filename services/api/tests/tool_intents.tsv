@@ -74,3 +74,4 @@ spacetime_kinematics	Find the simultaneous separation of two worldlines in a mov
 four_vectors	Boost this energy momentum tuple along a three dimensional velocity.
 evaluate_numeric	Report the decimal value of a scalar expression at my supplied parameter values.
 classic_problem	Give the first hint for the classical fastest descent problem.
+nuclear_forces	What interaction between two nucleons follows from exchange of a single pion?

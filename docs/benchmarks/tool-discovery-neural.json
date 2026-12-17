@@ -238,21 +238,21 @@
           ]
         },
         "statistics": {
-          "hits": 7,
+          "hits": 6,
           "n": 12,
           "wilson95": [
-            0.3195,
-            0.8067
+            0.2538,
+            0.7462
           ]
         }
       },
-      "mrr": 0.7289,
+      "mrr": 0.7233,
       "top1": {
-        "hits": 31,
+        "hits": 30,
         "n": 48,
         "wilson95": [
-          0.5044,
-          0.7657
+          0.4836,
+          0.7478
         ]
       },
       "top3": {
@@ -266,11 +266,11 @@
     },
     "lsa_only": {
       "abstained": {
-        "hits": 6,
+        "hits": 7,
         "n": 16,
         "wilson95": [
-          0.1848,
-          0.6136
+          0.231,
+          0.6682
         ]
       },
       "available": {
@@ -453,8 +453,8 @@
       "wins": 8
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.1795654296875,
-      "losses": 10,
+      "exact_two_sided_p": 0.11846923828125,
+      "losses": 11,
       "wins": 4
     }
   },
@@ -537,7 +537,7 @@
           ]
         }
       },
-      "mean_schemas": 17.585
+      "mean_schemas": 17.451
     },
     "auto": {
       "abstained": null,
@@ -668,7 +668,7 @@
           ]
         }
       },
-      "mrr": 0.7629,
+      "mrr": 0.7608,
       "top1": {
         "hits": 54,
         "n": 82,
@@ -731,11 +731,11 @@
           ]
         },
         "physics": {
-          "hits": 17,
+          "hits": 16,
           "n": 30,
           "wilson95": [
-            0.392,
-            0.7262
+            0.3614,
+            0.6977
           ]
         },
         "tensor_matrix": {
@@ -755,21 +755,21 @@
           ]
         }
       },
-      "mrr": 0.6473,
+      "mrr": 0.6422,
       "top1": {
-        "hits": 43,
+        "hits": 42,
         "n": 82,
         "wilson95": [
-          0.4176,
-          0.629
+          0.4059,
+          0.6174
         ]
       },
       "top3": {
-        "hits": 59,
+        "hits": 60,
         "n": 82,
         "wilson95": [
-          0.6141,
-          0.8052
+          0.627,
+          0.8156
         ]
       }
     },
@@ -841,7 +841,7 @@
           ]
         }
       },
-      "mean_schemas": 15.146
+      "mean_schemas": 15.012
     },
     "neural": {
       "domain_top1": {
@@ -902,7 +902,7 @@
           ]
         }
       },
-      "mrr": 0.8218,
+      "mrr": 0.8215,
       "top1": {
         "hits": 59,
         "n": 82,
@@ -996,17 +996,17 @@
       "wins": 14
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.043285250663757324,
+      "exact_two_sided_p": 0.022655844688415527,
       "losses": 18,
-      "wins": 7
+      "wins": 6
     }
   },
   "encoder": {
     "model": "sentence-transformers/all-MiniLM-L6-v2",
     "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-    "sha256": "026461366d28508deb16aa55d68afde721026c518d4c32b16cfbe89ba69a9391"
+    "sha256": "035c69cab78146541de762584e0d1f93a47d7b62b3e41de9f1696d372246bee6"
   },
-  "inputs_sha256": "026461366d28508deb16aa55d68afde721026c518d4c32b16cfbe89ba69a9391",
+  "inputs_sha256": "035c69cab78146541de762584e0d1f93a47d7b62b3e41de9f1696d372246bee6",
   "paraphrases": {
     "abstention_neural_paired": {
       "exact_two_sided_p": 1.0,
@@ -1022,10 +1022,10 @@
       "abstained": null,
       "available": {
         "hits": 59,
-        "n": 76,
+        "n": 77,
         "wilson95": [
-          0.6707,
-          0.8554
+          0.6605,
+          0.8467
         ]
       },
       "domains": {
@@ -1198,19 +1198,19 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
         "quantum": {
-          "hits": 3,
+          "hits": 2,
           "n": 3,
           "wilson95": [
-            0.4385,
-            1
+            0.2077,
+            0.9385
           ]
         },
         "quantum_fields": {
@@ -1318,16 +1318,16 @@
           ]
         }
       },
-      "mean_schemas": 18.053
+      "mean_schemas": 18.026
     },
     "auto": {
       "abstained": null,
       "available": {
-        "hits": 44,
-        "n": 76,
+        "hits": 45,
+        "n": 77,
         "wilson95": [
-          0.4668,
-          0.6835
+          0.4729,
+          0.6879
         ]
       },
       "domains": {
@@ -1500,10 +1500,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -1620,7 +1620,7 @@
           ]
         }
       },
-      "mean_schemas": 16.671
+      "mean_schemas": 16.662
     },
     "bm25": {
       "domain_top1": {
@@ -1793,10 +1793,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -1913,21 +1913,21 @@
           ]
         }
       },
-      "mrr": 0.6765,
+      "mrr": 0.6812,
       "top1": {
-        "hits": 41,
-        "n": 76,
+        "hits": 42,
+        "n": 77,
         "wilson95": [
-          0.4282,
-          0.6469
+          0.4347,
+          0.6519
         ]
       },
       "top3": {
         "hits": 60,
-        "n": 76,
+        "n": 77,
         "wilson95": [
-          0.685,
-          0.866
+          0.6746,
+          0.8573
         ]
       }
     },
@@ -1962,9 +1962,9 @@
       "causal_inference": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 74,
+        "bm25_rank": 75,
         "lsa_only": false,
-        "lsa_rank": 8,
+        "lsa_rank": 9,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -1989,7 +1989,7 @@
       "check_identity": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 6,
+        "bm25_rank": 8,
         "lsa_only": true,
         "lsa_rank": 7,
         "neural_augmented": true,
@@ -2045,7 +2045,7 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 17,
+        "lsa_rank": 18,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2097,7 +2097,7 @@
       "electromagnetism": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 3,
+        "bm25_rank": 2,
         "lsa_only": false,
         "lsa_rank": 2,
         "neural_augmented": true,
@@ -2135,7 +2135,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 1,
+        "lsa_rank": 2,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2180,7 +2180,7 @@
         "auto": true,
         "bm25_rank": 10,
         "lsa_only": false,
-        "lsa_rank": 18,
+        "lsa_rank": 17,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2207,7 +2207,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 5,
+        "lsa_rank": 4,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2216,7 +2216,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 1,
+        "lsa_rank": 2,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2225,7 +2225,7 @@
         "auto": true,
         "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 5,
+        "lsa_rank": 4,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2234,7 +2234,7 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 14,
+        "lsa_rank": 15,
         "neural_augmented": false,
         "neural_rank": 2
       },
@@ -2295,9 +2295,9 @@
       "linear_algebra": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 32,
+        "bm25_rank": 33,
         "lsa_only": false,
-        "lsa_rank": 32,
+        "lsa_rank": 31,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2364,6 +2364,15 @@
         "neural_augmented": true,
         "neural_rank": 1
       },
+      "nuclear_forces": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": false,
+        "lsa_rank": 2,
+        "neural_augmented": true,
+        "neural_rank": 1
+      },
       "ode_analyze": {
         "augmented": true,
         "auto": true,
@@ -2376,9 +2385,9 @@
       "ode_solve_numerical": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 3,
+        "bm25_rank": 4,
         "lsa_only": false,
-        "lsa_rank": 3,
+        "lsa_rank": 2,
         "neural_augmented": false,
         "neural_rank": 4
       },
@@ -2423,7 +2432,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 25,
+        "lsa_rank": 24,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2446,10 +2455,10 @@
         "neural_rank": 2
       },
       "quantum_perturbation": {
-        "augmented": true,
+        "augmented": false,
         "auto": false,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 1,
         "neural_augmented": false,
         "neural_rank": 2
@@ -2468,7 +2477,7 @@
         "auto": false,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 35,
+        "lsa_rank": 36,
         "neural_augmented": false,
         "neural_rank": 2
       },
@@ -2531,7 +2540,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 2,
+        "lsa_rank": 1,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2540,7 +2549,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 54,
+        "lsa_rank": 55,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2576,7 +2585,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 14,
+        "lsa_rank": 13,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2603,7 +2612,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 22,
+        "lsa_rank": 23,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2623,9 +2632,9 @@
       "wins": 9
     },
     "coverage_paired": {
-      "exact_two_sided_p": 6.103515625e-05,
+      "exact_two_sided_p": 0.0001220703125,
       "losses": 0,
-      "wins": 15
+      "wins": 14
     },
     "lsa": {
       "domain_top1": {
@@ -2710,11 +2719,11 @@
           ]
         },
         "groups": {
-          "hits": 2,
+          "hits": 1,
           "n": 2,
           "wilson95": [
-            0.3424,
-            1
+            0.0945,
+            0.9055
           ]
         },
         "hamiltonian": {
@@ -2799,10 +2808,10 @@
         },
         "qft": {
           "hits": 1,
-          "n": 1,
+          "n": 2,
           "wilson95": [
-            0.2065,
-            1
+            0.0945,
+            0.9055
           ]
         },
         "quantum": {
@@ -2814,11 +2823,11 @@
           ]
         },
         "quantum_fields": {
-          "hits": 4,
+          "hits": 3,
           "n": 4,
           "wilson95": [
-            0.5101,
-            1
+            0.3006,
+            0.9544
           ]
         },
         "ranking": {
@@ -2870,11 +2879,11 @@
           ]
         },
         "stochastic": {
-          "hits": 0,
+          "hits": 1,
           "n": 1,
           "wilson95": [
-            0,
-            0.7935
+            0.2065,
+            1
           ]
         },
         "transformer": {
@@ -2918,32 +2927,32 @@
           ]
         }
       },
-      "mrr": 0.6417,
+      "mrr": 0.6367,
       "top1": {
-        "hits": 40,
-        "n": 76,
+        "hits": 39,
+        "n": 77,
         "wilson95": [
-          0.4155,
-          0.6346
+          0.3972,
+          0.6152
         ]
       },
       "top3": {
-        "hits": 54,
-        "n": 76,
+        "hits": 55,
+        "n": 77,
         "wilson95": [
-          0.6004,
-          0.8004
+          0.6051,
+          0.8031
         ]
       }
     },
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 40,
-        "n": 76,
+        "hits": 39,
+        "n": 77,
         "wilson95": [
-          0.4155,
-          0.6346
+          0.3972,
+          0.6152
         ]
       },
       "domains": {
@@ -3117,18 +3126,18 @@
         },
         "qft": {
           "hits": 1,
-          "n": 1,
+          "n": 2,
           "wilson95": [
-            0.2065,
-            1
+            0.0945,
+            0.9055
           ]
         },
         "quantum": {
-          "hits": 1,
+          "hits": 0,
           "n": 3,
           "wilson95": [
-            0.0615,
-            0.7923
+            0.0,
+            0.5615
           ]
         },
         "quantum_fields": {
@@ -3236,7 +3245,7 @@
           ]
         }
       },
-      "mean_schemas": 16.026
+      "mean_schemas": 16
     },
     "neural": {
       "domain_top1": {
@@ -3409,10 +3418,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -3529,32 +3538,32 @@
           ]
         }
       },
-      "mrr": 0.8258,
+      "mrr": 0.8281,
       "top1": {
-        "hits": 55,
-        "n": 76,
+        "hits": 56,
+        "n": 77,
         "wilson95": [
-          0.6142,
-          0.8116
+          0.6188,
+          0.8142
         ]
       },
       "top3": {
-        "hits": 69,
-        "n": 76,
+        "hits": 70,
+        "n": 77,
         "wilson95": [
-          0.8219,
-          0.9547
+          0.824,
+          0.9553
         ]
       }
     },
     "neural_augmented": {
       "abstained": null,
       "available": {
-        "hits": 53,
-        "n": 76,
+        "hits": 54,
+        "n": 77,
         "wilson95": [
-          0.5867,
-          0.7891
+          0.5915,
+          0.792
         ]
       },
       "domains": {
@@ -3727,10 +3736,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -3847,7 +3856,7 @@
           ]
         }
       },
-      "mean_schemas": 17.171
+      "mean_schemas": 17.156
     },
     "neural_rank_paired": {
       "exact_two_sided_p": 0.016124801710247993,
@@ -3855,8 +3864,8 @@
       "wins": 22
     },
     "rank_paired": {
-      "exact_two_sided_p": 1.0,
-      "losses": 9,
+      "exact_two_sided_p": 0.6476058959960938,
+      "losses": 11,
       "wins": 8
     }
   },
@@ -3875,11 +3884,11 @@
     "augmented": {
       "abstained": null,
       "available": {
-        "hits": 73,
-        "n": 76,
+        "hits": 74,
+        "n": 77,
         "wilson95": [
-          0.8903,
-          0.9865
+          0.8916,
+          0.9867
         ]
       },
       "domains": {
@@ -4052,10 +4061,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -4172,16 +4181,16 @@
           ]
         }
       },
-      "mean_schemas": 18.882
+      "mean_schemas": 18.844
     },
     "auto": {
       "abstained": null,
       "available": {
-        "hits": 70,
-        "n": 76,
+        "hits": 71,
+        "n": 77,
         "wilson95": [
-          0.8383,
-          0.9633
+          0.8402,
+          0.9638
         ]
       },
       "domains": {
@@ -4354,10 +4363,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -4474,7 +4483,7 @@
           ]
         }
       },
-      "mean_schemas": 18.461
+      "mean_schemas": 18.429
     },
     "bm25": {
       "domain_top1": {
@@ -4647,10 +4656,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -4767,21 +4776,21 @@
           ]
         }
       },
-      "mrr": 0.8857,
+      "mrr": 0.8872,
       "top1": {
-        "hits": 63,
-        "n": 76,
+        "hits": 64,
+        "n": 77,
         "wilson95": [
-          0.729,
-          0.8972
+          0.7323,
+          0.8986
         ]
       },
       "top3": {
-        "hits": 72,
-        "n": 76,
+        "hits": 73,
+        "n": 77,
         "wilson95": [
-          0.8723,
-          0.9793
+          0.8739,
+          0.9796
         ]
       }
     },
@@ -4798,11 +4807,11 @@
       "approximation": {
         "augmented": true,
         "auto": true,
-        "bm25_rank": 55,
+        "bm25_rank": 56,
         "lsa_only": false,
-        "lsa_rank": 17,
+        "lsa_rank": 19,
         "neural_augmented": true,
-        "neural_rank": 26
+        "neural_rank": 27
       },
       "bayesian_computation": {
         "augmented": true,
@@ -4845,7 +4854,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 5,
+        "lsa_rank": 6,
         "neural_augmented": true,
         "neural_rank": 2
       },
@@ -4863,7 +4872,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": true,
-        "lsa_rank": 1,
+        "lsa_rank": 2,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -4881,7 +4890,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 3,
+        "lsa_rank": 6,
         "neural_augmented": true,
         "neural_rank": 4
       },
@@ -5115,7 +5124,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 3,
+        "lsa_rank": 2,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5151,7 +5160,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 34,
+        "lsa_rank": 33,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5214,9 +5223,18 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 6,
+        "lsa_rank": 4,
         "neural_augmented": true,
         "neural_rank": 2
+      },
+      "nuclear_forces": {
+        "augmented": true,
+        "auto": true,
+        "bm25_rank": 1,
+        "lsa_only": true,
+        "lsa_rank": 1,
+        "neural_augmented": true,
+        "neural_rank": 1
       },
       "ode_analyze": {
         "augmented": true,
@@ -5250,7 +5268,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 18,
+        "lsa_rank": 21,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5277,7 +5295,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 47,
+        "lsa_rank": 48,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5303,7 +5321,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1,
         "neural_augmented": true,
         "neural_rank": 2
@@ -5340,7 +5358,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 2,
+        "lsa_rank": 1,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -5393,7 +5411,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 1,
         "neural_augmented": true,
         "neural_rank": 1
@@ -5429,7 +5447,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 1,
         "neural_augmented": true,
         "neural_rank": 12
@@ -5604,11 +5622,11 @@
           ]
         },
         "mechanics": {
-          "hits": 3,
+          "hits": 4,
           "n": 7,
           "wilson95": [
-            0.1582,
-            0.7495
+            0.2505,
+            0.8418
           ]
         },
         "ml": {
@@ -5652,10 +5670,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -5748,11 +5766,11 @@
           ]
         },
         "units": {
-          "hits": 4,
+          "hits": 3,
           "n": 4,
           "wilson95": [
-            0.5101,
-            1
+            0.3006,
+            0.9544
           ]
         },
         "variation": {
@@ -5772,21 +5790,21 @@
           ]
         }
       },
-      "mrr": 0.7899,
+      "mrr": 0.7931,
       "top1": {
-        "hits": 55,
-        "n": 76,
+        "hits": 56,
+        "n": 77,
         "wilson95": [
-          0.6142,
-          0.8116
+          0.6188,
+          0.8142
         ]
       },
       "top3": {
         "hits": 64,
-        "n": 76,
+        "n": 77,
         "wilson95": [
-          0.744,
-          0.9073
+          0.7323,
+          0.8986
         ]
       }
     },
@@ -5794,10 +5812,10 @@
       "abstained": null,
       "available": {
         "hits": 49,
-        "n": 76,
+        "n": 77,
         "wilson95": [
-          0.5326,
-          0.743
+          0.5248,
+          0.7349
         ]
       },
       "domains": {
@@ -5970,19 +5988,19 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
         "quantum": {
-          "hits": 1,
+          "hits": 2,
           "n": 3,
           "wilson95": [
-            0.0615,
-            0.7923
+            0.2077,
+            0.9385
           ]
         },
         "quantum_fields": {
@@ -6026,11 +6044,11 @@
           ]
         },
         "statistics": {
-          "hits": 10,
+          "hits": 9,
           "n": 11,
           "wilson95": [
-            0.6226,
-            0.9838
+            0.523,
+            0.9486
           ]
         },
         "statmech": {
@@ -6050,11 +6068,11 @@
           ]
         },
         "transformer": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "transforms": {
@@ -6090,7 +6108,7 @@
           ]
         }
       },
-      "mean_schemas": 16.25
+      "mean_schemas": 16.13
     },
     "neural": {
       "domain_top1": {
@@ -6263,10 +6281,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -6383,32 +6401,32 @@
           ]
         }
       },
-      "mrr": 0.8583,
+      "mrr": 0.8601,
       "top1": {
-        "hits": 60,
-        "n": 76,
+        "hits": 61,
+        "n": 77,
         "wilson95": [
-          0.685,
-          0.866
+          0.6888,
+          0.8678
         ]
       },
       "top3": {
-        "hits": 69,
-        "n": 76,
+        "hits": 70,
+        "n": 77,
         "wilson95": [
-          0.8219,
-          0.9547
+          0.824,
+          0.9553
         ]
       }
     },
     "neural_augmented": {
       "abstained": null,
       "available": {
-        "hits": 70,
-        "n": 76,
+        "hits": 71,
+        "n": 77,
         "wilson95": [
-          0.8383,
-          0.9633
+          0.8402,
+          0.9638
         ]
       },
       "domains": {
@@ -6581,10 +6599,10 @@
           ]
         },
         "qft": {
-          "hits": 1,
-          "n": 1,
+          "hits": 2,
+          "n": 2,
           "wilson95": [
-            0.2065,
+            0.3424,
             1
           ]
         },
@@ -6701,7 +6719,7 @@
           ]
         }
       },
-      "mean_schemas": 18.461
+      "mean_schemas": 18.429
     },
     "neural_rank_paired": {
       "exact_two_sided_p": 0.6476058959960938,
@@ -6709,9 +6727,9 @@
       "wins": 8
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.03857421875,
-      "losses": 10,
-      "wins": 2
+      "exact_two_sided_p": 0.021484375,
+      "losses": 9,
+      "wins": 1
     }
   }
 }

@@ -204,3 +204,6 @@ retries after inspecting failures. They are excluded from the paired estimates.
 
 The updated prompts have been seen during development. A new sample and repeated seeds
 are needed to estimate the benefit on other requests.
+
+See the [paired harness revision study](research-transfer.md) for a repeat on the 15 selected
+requests and a separate two-seed comparison across all tool groups.

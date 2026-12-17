@@ -4,15 +4,15 @@ Minerva helps a researcher obtain an inspectable result. A selector can suggest 
 Only a calculation or a cited handbook entry supplies mathematical evidence. Keep these
 measurements separate when diagnosing a failure.
 
-See the [combined selector experiment](tool-fusion.md) for all 89 candidates ranked together,
+See the [combined selector experiment](tool-fusion.md) for all 90 candidates ranked together,
 including the separate core and clarification checks.
 
 ## Coverage by intended operation
 
 The [registry manifest](../../services/api/src/minerva_api/agent/evaluation/registry_ids.yaml)
 reuses 49 named development cases. The [additional cases](../../services/api/src/minerva_api/agent/evaluation/cases_registry.yaml)
-supply the other 40. Every registered tool has one primary request, including the 12 core tools,
-the group loader and 76 specialists in 36 groups. The unit test fails on a missing or duplicate
+supply the other 41. Every registered tool has one primary request, including the 12 core tools,
+the group loader and 77 specialists in 36 groups. The unit test fails on a missing or duplicate
 tool. Each specialist also has a [second wording](../../services/api/tests/tool_intents.tsv).
 The separate [challenge](../../services/api/tests/tool_discovery.tsv) has 48 positive prompts and
 16 out-of-scope controls. Keep the two pinned sets out of training and threshold selection.
@@ -33,10 +33,10 @@ uv run pytest services/api/tests/test_semantic_tool_replay.py scripts/tests/test
 uv run python scripts/bench_tool_discovery.py --check
 ```
 
-All 89 reference calls met their expectations through the tool entry point. The replay test
+All 90 reference calls met their expectations through the tool entry point. The replay test
 supplies the intended call to the real loop, compares the actual schemas with the reported ones,
 and checks arguments and cards. A directly named tool can run even if its schema was absent.
-The initial automatic offer covered 83/89. Latent semantic analysis (LSA) increased that to 86/89,
+The initial automatic offer covered 84/90. Latent semantic analysis (LSA) increased that to 87/90,
 recovering tensor canonicalization, numeric evaluation and curve motion. Numerical ODE solving,
 variation and hidden invariant search remained absent. These are availability measurements.
 
@@ -51,9 +51,12 @@ gate for a controlled comparison. A common threshold can behave differently acro
 
 | Prompt set | Auto offered | Auto + LSA | Auto + MiniLM | BM25 first / top 3 | LSA first / top 3 | MiniLM first / top 3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Registry specialists (76) | 70 | 73 | 70 | 63 / 72 | 55 / 64 | 60 / 69 |
-| Specialist paraphrases (76) | 44 | 59 | 53 | 41 / 60 | 40 / 54 | 55 / 69 |
-| Challenge positives (48) | 43 | 45 | 43 | 37 / 43 | 31 / 36 | 38 / 44 |
+| Registry specialists (77) | 71 | 74 | 71 | 64 / 73 | 56 / 64 | 61 / 70 |
+| Specialist paraphrases (77) | 45 | 59 | 54 | 42 / 60 | 39 / 55 | 56 / 70 |
+| Challenge positives (48) | 43 | 45 | 43 | 37 / 43 | 30 / 36 | 38 / 44 |
+
+The nuclear forces registry request ranked first with all three rankers. On its second
+wording BM25 and MiniLM placed it first and LSA second. Both prompts opened the QFT group.
 
 On paraphrases, MiniLM gained 22 first places and lost 8 relative to BM25 (exact paired
 two-sided p = 0.016). On the detailed registry it gained 8 and lost 11 (p = 0.648).
@@ -92,7 +95,7 @@ The [local selector diagnostic](../benchmarks/tool-choice.json) uses Qwen3 4B, s
 temperature zero, thinking off, a 16,384-token window and 64 output tokens. It sees a sorted
 list of names with the first 120 characters of each description and selects a single name or
 `none` through constrained JSON. The expected label stays outside the model request.
-It chose 72/89 registry labels, 60/76 paraphrases and 33/48 positive challenge labels.
+It chose 71/90 registry labels, 62/77 paraphrases and 32/48 positive challenge labels.
 It selected a tool for all 16 negatives. A forced shortlist needs an effective abstention test.
 This experiment measures name selection only. It cannot establish argument quality or task success.
 
