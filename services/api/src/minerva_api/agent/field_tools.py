@@ -17,6 +17,7 @@ from minerva_engine.notation.names import clean_name
 from minerva_engine.notation.time_symbol import time_clash, time_clash_message
 from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
+from minerva_engine.qft.nuclear import NuclearForcesInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
@@ -70,6 +71,42 @@ def run_gaussian_functional(args: GaussianFunctionalInput, ctx: ToolContext) -> 
 
 def run_feynman_diagrams(args: FeynmanDiagramsInput, ctx: ToolContext) -> ToolOutput:
     return _output("feynman_diagrams", "Feynman diagrams", ctx.engine.feynman_diagrams(args))
+
+
+def run_nuclear_forces(args: NuclearForcesInput, ctx: ToolContext) -> ToolOutput:
+    output = _output("nuclear_forces", "Nuclear forces", ctx.engine.nuclear_forces(args))
+    if output.status == "ok":
+        # Every result is a closed form or exact algebra confirmed by a second route (loop integrals of the derived
+        # diagrams, Hankel transforms, explicit states); only the spin-isospin identities are exact proofs.
+        output.card.data["verification"] = {"symbolic_zero": args.action == "spin_isospin"}
+        output.known_latex = _nuclear_known_latex(output.card.data)
+    return output
+
+
+def _nuclear_known_latex(data: dict[str, Any]) -> list[str]:
+    """The equations of an accepted result (every check passed), so the reply can restate them as checked. A false
+    spin-isospin identity is an answer, never a formula to restate; a row that is not one equation is skipped."""
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not all(
+        isinstance(c, dict) and c.get("passed") is True for c in checks
+    ):
+        return []
+    out: list[str] = []
+    for row in data.get("rows", []):
+        if not isinstance(row, dict):
+            continue
+        latex = str(row.get("latex", ""))
+        if (
+            str(row.get("label", "")).startswith("does NOT hold")
+            or latex.count("=") != 1
+            or r"\quad" in latex
+        ):
+            continue
+        out.append(latex)
+        left, right = latex.split("=")
+        if left.strip() and right.strip():
+            out.append(right.strip())
+    return out
 
 
 def run_free_field_kernel(args: FreeFieldKernelInput, ctx: ToolContext) -> ToolOutput:
@@ -516,6 +553,17 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "all, one_particle_irreducible) and amputated: none has a default, ask. No loop integral is evaluated.",
         FeynmanDiagramsInput,
         run_feynman_diagrams,
+    ),
+    Tool(
+        "nuclear_forces",
+        "Nuclear forces in heavy-baryon chiral perturbation theory, every result checked by a second route: "
+        "`spin_isospin` decides an operator identity of two nucleons (identity, vectors, scalars); `channel` gives "
+        "sigma1.sigma2, tau1.tau2, L.S and S_12 in a partial wave (wave, e.g. 3S1-3D1); `vertices` derives the "
+        "pi N N, Weinberg-Tomozawa (order LO) and c_1, c_3, c_4 (order NLO) Feynman rules from the Lagrangian; "
+        "`one_pion_exchange` and `two_pion_exchange` (order NLO or NNLO) derive the potentials, checked against the "
+        "loop integrals of the diagrams; coordinate_space: true adds V(r). F is about 92 MeV; static limit.",
+        NuclearForcesInput,
+        run_nuclear_forces,
     ),
     Tool(
         "free_field_kernel",

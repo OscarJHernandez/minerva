@@ -45,6 +45,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "multivariate_normal": "numeric",  # SciPy quadrature of the printed result; never a symbolic zero
     "complex_plane": "numeric",  # a value: two routes (quadrature, residues checked by small-circle integrals); a picture or a contour alone: nothing checked (see `_sampled`)
     "quantum_perturbation": "numeric",  # numerical diagonalisation or integration of the full problem
+    "nuclear_forces": "numeric",  # closed forms vs loop integrals of the derived diagrams, Hankel transforms, explicit states; spin_isospin is exact matrix algebra (symbolic_zero set by run_nuclear_forces)
     "dirac_algebra": "numeric",  # explicit matrices, spinors, amplitudes and quadrature confirm an exact proposal; never a symbolic zero
     "wkb": "numeric",  # quadrature, finite-difference spectrum and transfer matrix; only the wavefunction residual is a symbolic zero
     "plot": "none",  # samples of a curve; nothing is checked and nothing is a result a claim can be linked to

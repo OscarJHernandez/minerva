@@ -3123,7 +3123,7 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **G:** $G = - \frac{1}{4 \pi r}$
 - **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
 - **Check:** lap G = 0 away from the source (finite differences) (worst below 1e-31)
-- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-16)
+- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-14)
 - **Check:** G(x, xi) = G(xi, x) (worst 0)
 - **Check:** G -> 0 as |x| -> infinity (worst below 1e-11)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
@@ -4338,6 +4338,78 @@ Derive a stable quadratic oscillator or scalar mode, check its Euclidean covaria
 - A diagram's factor is the product of its vertex factors divided by its symmetry factor, times (-1) per closed fermion loop and for the ordering of open fermion lines; propagators and loop integrals are not evaluated.
 - Selection: connected; external propagators kept.
 - The grouping of external points in a bubble label is by the order you listed them.
+
+#### The leading two-pion-exchange potential, derived from the chiral Lagrangian and checked against the loop integrals of its diagrams
+
+- **Tool arguments:** `{"action": "two_pion_exchange", "order": "NLO"}`
+- **Status:** `ok`
+- **NLO two-pion exchange, W_C (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $W_{C}(q) = - \frac{1}{384 \pi^{2} F^{4}}\,\left[\frac{48 g_{A}^{4} m_{\pi}^{4}}{4 m_{\pi}^{2} + q^{2}} + 4 m_{\pi}^{2} \left(5 g_{A}^{4} - 4 g_{A}^{2} - 1\right) + q^{2} \left(23 g_{A}^{4} - 10 g_{A}^{2} - 1\right)\right]\,L(q)$
+- **NLO two-pion exchange, V_S (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $V_{S}(q) = \frac{3 g_{A}^{4}}{64 \pi^{2} F^{4}}\,\left[q^{2}\right]\,L(q)$
+- **NLO two-pion exchange, V_T (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $V_{T}(q) = - \frac{3 g_{A}^{4}}{64 \pi^{2} F^{4}}\,\,L(q)$
+- **structures that vanish at this order:** $V_{C} = 0, W_{S} = 0, W_{T} = 0$
+- **loop functions:** $L(q) = \frac{\sqrt{4m_\pi^2+q^2}}{q}\ln\frac{\sqrt{4m_\pi^2+q^2}+q}{2m_\pi},\quad A(q) = \frac{1}{2q}\arctan\frac{q}{2m_\pi}$
+- **spectral function of W_C (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} W_{C}(i\mu) = \frac{128 g_{A}^{4} m_{\pi}^{4} - 112 g_{A}^{4} m_{\pi}^{2} \mu^{2} + 23 g_{A}^{4} \mu^{4} - 64 g_{A}^{2} m_{\pi}^{4} + 56 g_{A}^{2} m_{\pi}^{2} \mu^{2} - 10 g_{A}^{2} \mu^{4} - 16 m_{\pi}^{4} + 8 m_{\pi}^{2} \mu^{2} - \mu^{4}}{768 \pi F^{4} \mu \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}\,\sqrt{\mu^2-4m_\pi^2}$
+- **spectral function of V_S (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{S}(i\mu) = \frac{3 g_{A}^{4} \mu}{128 \pi F^{4}}\,\sqrt{\mu^2-4m_\pi^2}$
+- **spectral function of V_T (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{T}(i\mu) = \frac{3 g_{A}^{4}}{128 \pi F^{4} \mu}\,\sqrt{\mu^2-4m_\pi^2}$
+- **energy integral of the planar box (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2); planar box: pion poles only (the nucleon pole is the iterated one-pion exchange)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{1}{(l_0+i\epsilon)(-l_0+i\epsilon)}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i} \left(\omega_{1}^{2} + \omega_{1} \omega_{2} + \omega_{2}^{2}\right)}{2 \omega_{1}^{3} \omega_{2}^{3} \left(\omega_{1} + \omega_{2}\right)}$
+- **energy integral of the crossed box (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{1}{(l_0+i\epsilon)^2}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = \frac{\mathrm{i} \left(\omega_{1}^{2} + \omega_{1} \omega_{2} + \omega_{2}^{2}\right)}{2 \omega_{1}^{3} \omega_{2}^{3} \left(\omega_{1} + \omega_{2}\right)}$
+- **energy integral of the triangle (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{l_0}{-l_0+i\epsilon}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i}}{2 \omega_{1} \omega_{2} \left(\omega_{1} + \omega_{2}\right)}$
+- **energy integral of the football (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{l_0^2}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i}}{2 \left(\omega_{1} + \omega_{2}\right)}$
+- **Check:** isospin and spin structures of every diagram sum are isotropic (exact)
+- **Check:** no operator structure outside 1, tau1.tau2, sigma1.sigma2, (sigma1.q)(sigma2.q) (exact)
+- **Check:** W_C, coefficient of 1: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-10)
+- **Check:** W_C, coefficient of g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-11)
+- **Check:** W_C, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-11)
+- **Check:** V_S, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
+- **Check:** V_T, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
+- **Check:** spectral function of W_C: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of V_S: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of V_T: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- V = V_C + tau1.tau2 W_C + (V_S + tau1.tau2 W_S) sigma1.sigma2 + (V_T + tau1.tau2 W_T)(sigma1.q)(sigma2.q), q = p' - p
+- F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
+- static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
+- the irreducible part: the iterated one-pion exchange (the nucleon pole of the planar box) is not part of V
+
+#### One-pion exchange in momentum and coordinate space, with the tensor force and the contact term
+
+- **Tool arguments:** `{"action": "one_pion_exchange", "coordinate_space": true}`
+- **Status:** `ok`
+- **one-pion exchange, momentum space (q = p' - p, the momentum transferred to nucleon 1; static limit (q^0 = 0)):** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{4F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{(\boldsymbol{\sigma}_1\cdot\mathbf{q})(\boldsymbol{\sigma}_2\cdot\mathbf{q})}{\mathbf{q}^2+m_\pi^2}$
+- **the same, spin-spin and tensor parts:** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{\mathbf{q}^2}{\mathbf{q}^2+m_\pi^2}\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{q}})\right]$
+- **one-pion exchange, coordinate space (the delta term comes from del^2 Y = m^2 Y - delta^3(r); it is usually absorbed in a contact term):** $V_{1\pi}(\mathbf{r}) = \frac{g_A^2 m_\pi^2}{48\pi F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{r}})\left(1+\frac{3}{m_\pi r}+\frac{3}{(m_\pi r)^2}\right)\right]\frac{e^{-m_\pi r}}{r} - \frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2\,\delta^{3}(\mathbf{r})$
+- **Check:** the operator built from the derived pi N N vertices equals the closed form, every spin-isospin component, exactly
+- **Check:** (sigma1.q)(sigma2.q) = (q^2/3)(sigma1.sigma2 + S_12(q)) as 16 x 16 operators (exact)
+- **Check:** r-space spin-spin and tensor functions from exact derivatives of the Yukawa function equal the stated closed forms
+- **Check:** numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap below 1e-13)
+- F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
+- static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
+- pi N N vertex derived from L = N^dagger (g_A S.u) N
+
+#### A spin operator identity of two nucleons decided by exact 16 x 16 matrix algebra
+
+- **Tool arguments:** `{"action": "spin_isospin", "identity": "(\\sigma_1\\times q)\\cdot(\\sigma_2\\times q) = q^2\\,\\sigma_1\\cdot\\sigma_2 - (\\sigma_1\\cdot q)(\\sigma_2\\cdot q)", "vectors": ["q"]}`
+- **Status:** `ok`
+- **holds as an operator identity (proved: exact matrix algebra):** $(\sigma_1\times q)\cdot(\sigma_2\times q) = q^2\,\sigma_1\cdot\sigma_2 - (\sigma_1\cdot q)(\sigma_2\cdot q)$
+- **Check:** exact 16 x 16 matrix algebra over symbolic vector components: difference is zero
+- **Check:** floating-point matrices in random Pauli frames at 3 random vector sets agree with the exact verdict (largest relative gap below 1e-13)
+- sigma_i, tau_i: Pauli matrices of nucleon i; vectors are c-numbers
+
+#### The tensor operator S_12 in the coupled 3S1-3D1 channel, checked with explicit states
+
+- **Tool arguments:** `{"action": "channel", "wave": "3S1-3D1"}`
+- **Status:** `ok`
+- **channel (T from the Pauli principle: (-1)^{L+S+T} = -1):** $^{3}S_{1}:\; S = 1,\; L = 0,\; J = 1,\; T = 0$
+- **spin:** $\langle \boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2\rangle = 1$
+- **isospin:** $\langle \boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\rangle = -3$
+- **tensor operator in (^{3}S_{1}, ^{3}D_{1}):** $S_{12} = \left[\begin{matrix}0 & 2 \sqrt{2}\\2 \sqrt{2} & -2\end{matrix}\right]$
+- **Check:** sigma: closed formula 1 = explicit states 1.000000000000
+- **Check:** tau: closed formula -3 = explicit states -3.000000000000
+- **Check:** S12 <^{3}S_{1}|S12|^{3}S_{1}>: closed 0.000000000000 vs angular quadrature 0.000000000000
+- **Check:** S12 <^{3}S_{1}|S12|^{3}D_{1}>: closed 2.828427124746 vs angular quadrature 2.828427124746
+- **Check:** S12 <^{3}D_{1}|S12|^{3}S_{1}>: closed 2.828427124746 vs angular quadrature 2.828427124746
+- **Check:** S12 <^{3}D_{1}|S12|^{3}D_{1}>: closed -2.000000000000 vs angular quadrature -2.000000000000
+- S_12(r) = 3 (sigma_1 . r)(sigma_2 . r)/r^2 - sigma_1 . sigma_2
+- states |(L S) J M>, M averaged out by rotational invariance
 
 #### An oscillatory Gaussian integral with an indefinite kernel
 
