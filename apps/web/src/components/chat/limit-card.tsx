@@ -30,6 +30,7 @@ function measurement(check: LimitCheck): string {
     const sets = check.parameter_sets > 0 ? `${check.parameter_sets} parameter set(s); ` : "";
     return `Partial sums at ${sizes}, extrapolated${check.extrapolated ? ` to ${check.extrapolated}` : ""}; uncertainty ${check.closest_error ?? "n/a"} (a measurement, not a bound); ${sets}${digits}.`;
   }
+  if (check.sequence_summary) return `${check.sequence_summary}. Checked at ${digits}.`;
   if (check.kind === "finite") {
     const rate = check.rate ? `error shrinks like distance^${check.rate}; ` : "";
     return `${rate}error at the closest scale ${check.closest_error ?? "n/a"} (${check.closest_scale ?? "n/a"}); ${digits}.`;

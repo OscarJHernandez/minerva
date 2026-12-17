@@ -160,7 +160,7 @@ class NumericInput(BaseModel):
 
 
 class NumericValue(BaseModel):
-    """One computed quantity: exact where it is defined, with a decimal; or the reason it is not defined."""
+    """One computed quantity: an optional exact form and a decimal, or a reason it is undefined."""
 
     key: str  # fixed vocabulary (`value`, `mean`, `sample_variance`, `precision`) or `d:i:j`, `dc:i:k`
     label: str  # how the card names it: "sample variance (divides by n - 1)", "d(p1, p2)"

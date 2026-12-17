@@ -45,6 +45,16 @@ def ctx() -> ToolContext:
             "differentiate",
             {"latex": r"\exp(x)\, x^2", "variables": [{"name": "x"}]},
         ),
+        (
+            r"Differentiate $e^{x}$ with respect to x.",
+            "differentiate",
+            {"latex": "e^{x}", "variables": [{"name": "x"}]},
+        ),
+        (
+            r"Find the derivative of $e^{x}$.",
+            "differentiate",
+            {"latex": "e^{x}", "variables": [{"name": "x"}]},
+        ),
         (r"Simplify $x^2 + y^2$.", "simplify", {"latex": "x^2 + y^2"}),
         (r"Please simplify $\frac{x^2-1}{x-1}$", "simplify", {"latex": r"\frac{x^2-1}{x-1}"}),
         (
@@ -105,10 +115,9 @@ def test_a_plain_sentence_with_every_argument_in_it_routes(
         r"Simplify $x + 1$ and then differentiate it.",
         r"Simplify $\log(p q)$ and $\log p$.",  # two formulas
         r"Simplify $L = \frac12 m \dot{x}^2$.",  # an equation, not an expression
-        # a bare e or i is a symbol here, and the user meant a constant: the model or the user says which
-        r"Find an antiderivative of $e^{x^x}$.",
-        r"Differentiate $e^{x}$ with respect to x.",
+        # a bare i is ambiguous between the variable and the imaginary unit
         r"Differentiate $i x$ with respect to x.",
+        r"Differentiate $e^x$ with respect to e.",
         # two different variables named
         r"Differentiate $x y$ with respect to x with respect to y.",
         # an earlier result is not a formula in this message

@@ -97,6 +97,7 @@ def test_a_time_integral_is_a_formulation_never_evaluated_or_numbered(ctx: ToolC
     out = execute("curve_motion", {**INCLINE, "action": "time_integral"}, ctx)
     assert out.status == "ok", out.for_model
     assert "FORMULATED, not evaluated" in out.for_model and "Do not evaluate it" in out.for_model
+    assert "without claiming quadrature or a computed time" in out.for_model
     assert out.card.data["result_kind"] == "representation"
     assert out.card.data["representation_latex"] and out.card.data["result_latex"] is None
     assert result_formula("curve_motion", out.card.data) is None and out.known_latex == []

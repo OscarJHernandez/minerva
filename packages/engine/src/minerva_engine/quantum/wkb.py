@@ -25,7 +25,7 @@ from ..latexparse import parse_latex
 from ..latexprint import to_latex
 from ..models import Limits, Status
 from ..notation.models import InputCode
-from ..notation.refusals import BARE_E_MESSAGE, exception_diagnostic, without_format_hint
+from ..notation.refusals import exception_diagnostic, without_format_hint
 from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import Outcome, Refusal, refuse
@@ -222,8 +222,6 @@ def read_problem(args: WkbInput) -> Problem:
     missing_names: dict[str, list[str]] = {"potential": []}
     for s in sp.ordered(V.free_symbols - {X}):
         if s.name not in names and s.name != "hbar":
-            if s.name == "e":
-                raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR, field="potential")
             missing_names["potential"].append(s.name)
     if V.atoms(AppliedUndef):
         raise refuse(

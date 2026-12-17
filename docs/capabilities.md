@@ -1547,7 +1547,7 @@ Gradient, divergence, curl, the scalar and vector Laplacian, dot, cross and trip
 - `distributional` (three-dimensional delta): one point source of the Coulomb kernel C (r - a)/|r - a|^3 (or the Laplacian of C/|r - a|) with a constant strength and a constant real source, and the origin-centred spherical radial identities for div(h(r) r-hat/r^2) and the Laplacian of u(r)/r with explicit smooth profiles, as distributions on R^3. The hypotheses of the shrinking-sphere argument are checked exactly and independent pairings with test functions must agree: the result is called derived, never proved. For origin-centred scalar inverse powers with positive rational exponent up to 128, gradients and Laplacians use exact weak pairings. For a radial numerator the Laplacian tool gives the conditional weak integral and separates singular Taylor terms when it can verify the limiting flux. A surviving nonintegrable power requires a user-selected extension (analytic finite part). General products, differentiation of delta inputs, and several sources remain outside this action.
 - Identities are applied to a chosen part and every rewrite is checked by comparing the whole expressions; `derive` searches within fixed bounds (depth 4) and "not found" is not "does not exist". An identity that needs equal mixed partials is applied only to fields the user declared twice continuously differentiable.
 - A field equation is a premise the user supplies: results that use one are conditional, name it, and are never called an identity or a proof. Minerva does not check that a premise is true.
-- Electromagnetism-specific derivations and integrals over curves, surfaces and volumes are planned (see the roadmap).
+- See the separate sections on electromagnetism and on line, surface and volume integrals for supported premises and domains.
 
 #### Curl of an arbitrary field in spherical coordinates
 
@@ -2925,8 +2925,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `x -> 0` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{2}$
-- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
-- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the right: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
+- **Check:** from the left: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
 - Checked numerically against the original expression (evidence, not a proof).
 
 #### A limit at infinity
@@ -2935,7 +2935,7 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `n -> \infty` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\mathrm{e}$
-- **Check:** along the variable: $\mathrm{e}$ (sequence; error ~ distance^1.00, 1.038e-24 at 1e-24)
+- **Check:** along the variable: $\mathrm{e}$ (sequence; worst sampled error 1.038e-24 for sampled magnitude in [1e+24, 1e+25). Observed error decay like (inverse magnitude)^1.00 (spread 0.00))
 - Checked numerically against the original expression (evidence, not a proof).
 
 #### A Riemann sum with symbolic N, checked by partial sums at explicit sizes
@@ -2944,7 +2944,7 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Variable and point:** `N -> \infty` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{3}$
-- **Check:** along the variable: $\frac{1}{3}$ (partial sums; error ~ distance^1.00, 4.009e-51 at N=3200)
+- **Check:** along the variable: $\frac{1}{3}$ (partial sums; extrapolated, uncertainty 4.009e-51 at N=3200)
 - Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
 - N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
 
@@ -2955,8 +2955,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Claimed value:** `\frac{1}{2}+\frac{1}{1000000}` (LaTeX)
 - **Status:** `ok`
 - **Limit:** $\frac{1}{2}$
-- **Check:** from the right: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
-- **Check:** from the left: $\frac{1}{2}$ (sequence; error ~ distance^2.00, 4.009e-48 at 1e-24)
+- **Check:** from the right: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
+- **Check:** from the left: $\frac{1}{2}$ (sequence; worst sampled error 4.009e-48 for sampled distance in [1e-24, 1e-23). Observed error decay like (distance)^2.00 (spread 0.00))
 - the claimed value does not match what was verified
 - Checked numerically against the original expression (evidence, not a proof).
 
@@ -2965,8 +2965,8 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - **Expression:** `\frac{|x|}{x}` (LaTeX)
 - **Variable and point:** `x -> 0` (LaTeX)
 - **Status:** `unsupported`
-- **Check:** from the right: $1$ (sequence; agrees, below 1e-125 at 1e-24)
-- **Check:** from the left: $-1$ (sequence; agrees, below 1e-125 at 1e-24)
+- **Check:** from the right: $1$ (sequence; worst sampled error below 1e-125 for sampled distance in [1e-24, 1e-23))
+- **Check:** from the left: $-1$ (sequence; worst sampled error below 1e-125 for sampled distance in [1e-24, 1e-23))
 - The two-sided limit does not exist: the limit from the right and the limit from the left were each verified numerically and they differ.
 
 #### An oscillating expression has no limit and is never verified
@@ -3123,7 +3123,7 @@ Green's functions of the heat, wave and Laplace equations in one to three dimens
 - **G:** $G = - \frac{1}{4 \pi r}$
 - **r = |x - xi|:** $r = \sqrt{\left(- \eta + y\right)^{2} + \left(x - \xi\right)^{2} + \left(z - \zeta\right)^{2}}$
 - **Check:** lap G = 0 away from the source (finite differences) (worst below 1e-31)
-- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-14)
+- **Check:** the flux of grad G around the source equals the stated sign (worst below 1e-29)
 - **Check:** G(x, xi) = G(xi, x) (worst 0)
 - **Check:** G -> 0 as |x| -> infinity (worst below 1e-11)
 - Checked numerically (evidence, not a proof): the form was chosen from a textbook catalogue and accepted only after the checks below, which evaluate the printed formula.
@@ -3942,14 +3942,15 @@ Boost a four-vector with an arbitrary 3-velocity, compose two non-collinear boos
 
 *Available in:* chat, HTTP API.
 
-First and second order Rayleigh-Schrodinger energies and the first order state of a nondegenerate level, the first order splitting of a degenerate level with its good basis, and the first order transition amplitude and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to 12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at small lambda with the residual falling at the next order, exact split slopes, or numerical integration of the Schrodinger equation with the error falling as the coupling squared.
+Rayleigh-Schrodinger energies and normalized states through second order or, with order 3, third order for a nondegenerate level, the first order splitting of a degenerate level with its good basis, and the first order transition amplitude and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to 12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at small lambda with the residual falling at the next order, exact split slopes, or numerical integration of the Schrodinger equation with the error falling as the coupling squared.
 
 **Limits**
 
 - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
 - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
 - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
-- The square well takes a polynomial potential. Its second order energy is a numerical sum, not a closed form.
+- For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and third order energy use a 150-state projection.
+- A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
 - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
 - Results are formal series in the coupling. They say nothing about convergence.
 
@@ -3961,14 +3962,190 @@ First and second order Rayleigh-Schrodinger energies and the first order state o
 - **E_{0}^{(1)} (coefficient of varepsilon: <n|V|n>):** $\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}$
 - **E_{0}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}$
 - **E_{0} (through second order):** $\frac{\hbar \omega}{2} + \varepsilon\left(\frac{3 g \hbar^{2}}{4 m^{2} \omega^{2}}\right) + \varepsilon^{2}\left(- \frac{21 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}\right) + O(\varepsilon^{3})$
-- **\left|0^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (intermediate normalisation)):** $ - \frac{3 \sqrt{2} g \hbar}{4 m^{2} \omega^{3}}\,\left|2\right\rangle - \frac{\sqrt{6} g \hbar}{8 m^{2} \omega^{3}}\,\left|4\right\rangle$
-- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.98 against 0.98 and the second-order coefficient -1.4228144 against -1.4228148
-- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 7.99e-05, 0.00016, 0.00032 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
-- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) give the first-order coefficient 0.61749309 against 0.61749309 and the second-order coefficient -1.5398556 against -1.5398562
-- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: the residual E_exact - (E0 + lambda E1 + lambda^2 E2) falls like lambda^3 at lambda = 4.65e-05, 9.31e-05, 0.000186 (all residuals at round-off, a fit of log residual on log lambda; it must be at least 2.6)
+- **\left|0^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)):** $ - \frac{3 \sqrt{2} g \hbar}{4 m^{2} \omega^{3}}\,\left|2\right\rangle - \frac{\sqrt{6} g \hbar}{8 m^{2} \omega^{3}}\,\left|4\right\rangle$
+- **V_{2,0} (matrix element <m|V|n>):** $\frac{3 \sqrt{2} g \hbar^{2}}{2 m^{2} \omega^{2}}$
+- **E_{0}^{(0)}-E_{2}^{(0)} (signed energy denominator):** $- 2 \hbar \omega$
+- **E_{0,2}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $- \frac{9 g^{2} \hbar^{3}}{4 m^{4} \omega^{5}}$
+- **V_{4,0} (matrix element <m|V|n>):** $\frac{\sqrt{6} g \hbar^{2}}{2 m^{2} \omega^{2}}$
+- **E_{0}^{(0)}-E_{4}^{(0)} (signed energy denominator):** $- 4 \hbar \omega$
+- **E_{0,4}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $- \frac{3 g^{2} \hbar^{3}}{8 m^{4} \omega^{5}}$
+- **c_{2\leftarrow 2\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{117 \sqrt{2} g^{2} \hbar^{2}}{32 m^{4} \omega^{6}}$
+- **c_{2\leftarrow 4\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{21 \sqrt{2} g^{2} \hbar^{2}}{16 m^{4} \omega^{6}}$
+- **c_{2,E}^{(2)} (energy subtraction at k):** $- \frac{9 \sqrt{2} g^{2} \hbar^{2}}{32 m^{4} \omega^{6}}$
+- **c_{4\leftarrow 2\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{21 \sqrt{6} g^{2} \hbar^{2}}{16 m^{4} \omega^{6}}$
+- **c_{4\leftarrow 4\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{123 \sqrt{6} g^{2} \hbar^{2}}{128 m^{4} \omega^{6}}$
+- **c_{4,E}^{(2)} (energy subtraction at k):** $- \frac{3 \sqrt{6} g^{2} \hbar^{2}}{128 m^{4} \omega^{6}}$
+- **c_{6\leftarrow 2\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{3 \sqrt{5} g^{2} \hbar^{2}}{8 m^{4} \omega^{6}}$
+- **c_{6\leftarrow 4\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{11 \sqrt{5} g^{2} \hbar^{2}}{16 m^{4} \omega^{6}}$
+- **c_{8\leftarrow 4\leftarrow 0}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $\frac{3 \sqrt{70} g^{2} \hbar^{2}}{64 m^{4} \omega^{6}}$
+- **c_{0}^{(2)} (component along the reference ket fixed by unit normalization):** $- \frac{39 g^{2} \hbar^{2}}{64 m^{4} \omega^{6}}$
+- **\left|0^{(2)}\right\rangle (order 2 wavefunction coefficient in the unperturbed eigenbasis):** $ - \frac{39 g^{2} \hbar^{2}}{64 m^{4} \omega^{6}}\,\left|0\right\rangle + \frac{75 \sqrt{2} g^{2} \hbar^{2}}{16 m^{4} \omega^{6}}\,\left|2\right\rangle + \frac{9 \sqrt{6} g^{2} \hbar^{2}}{4 m^{4} \omega^{6}}\,\left|4\right\rangle + \frac{17 \sqrt{5} g^{2} \hbar^{2}}{16 m^{4} \omega^{6}}\,\left|6\right\rangle + \frac{3 \sqrt{70} g^{2} \hbar^{2}}{64 m^{4} \omega^{6}}\,\left|8\right\rangle$
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.98 within 5.2e-05 and second-order coefficient -1.4228148 within 0.0402
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 7.99e-05, 0.00016, 0.00032 (residuals are at round-off, so no scaling exponent can be inferred)
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the sample point g=1.500, hbar=1.400, m=0.6667, omega=2.250 in a truncated basis of 72 states: state 4: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.61749309 within 3.28e-05 and second-order coefficient -1.5398562 within 0.0435
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 4.65e-05, 9.31e-05, 0.000186 (residuals are at round-off, so no scaling exponent can be inferred)
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the sample point g=1.375, hbar=1.444, m=2.333, omega=0.8000 in a truncated basis of 72 states: state 4: matrix element, signed gap and second-order term agree with the numerical eigenbasis
 - H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
 - The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
-- The energies E_m - E_n in the denominators are nonzero for the symbols as declared; at the stated or sampled values they were checked to be.
+- The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### Interior Dirac delta, energy and normalized sine coefficients through third order
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "square_well", "delta_position": "1/2", "delta_strength": "1", "level": 1, "mass": "1", "order": 3, "width": "1"}`
+- **Status:** `ok`
+- **Point interaction:** $V(x) = \left(1\right)\delta\left(x-\left(\frac{1}{2}\right)\right)$
+- **Sine basis:** $\phi_j(x)=\sqrt{\frac{2}{1}}\sin\left(\frac{j\pi x}{1}\right)$
+- **E_{1}^{(0)}:** $\frac{\pi^{2} \hbar^{2}}{2}$
+- **Derivative jump at the point a (Here a denotes the delta position. The wavefunction is continuous.):** $\psi'(a^+) - \psi'(a^-) = \left(\frac{2}{\hbar^{2}}\right)\,\varepsilon\,\psi(a)$
+- **E_{1}^{(1)}:** $2$
+- **c_{1}^{(1)} (component along the reference state):** $0$
+- **c_{j}^{(1)} (every positive integer j except 1):** $\frac{4 \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{2} \left(1 - j^{2}\right)}$
+- **E_{1}^{(2)}:** $- \frac{2}{\pi^{2} \hbar^{2}}$
+- **c_{1}^{(2)} (component along the reference state):** $\frac{2 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{\pi \hbar^{4}}$
+- **c_{j}^{(2)} (every positive integer j except 1):** $\frac{8 \left(- \frac{1}{2 \pi^{2}} - \frac{2}{\pi^{2} \left(1 - j^{2}\right)}\right) \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{4} \left(1 - j^{2}\right)}$
+- **E_{1}^{(3)}:** $\frac{4 \left(\frac{2 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{\pi} + \frac{1}{2 \pi^{4}}\right)}{\hbar^{4}}$
+- **c_{1}^{(3)} (component along the reference state):** $\frac{8 \left(\frac{- \frac{7}{8 \pi^{4}} - \frac{- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}}{2 \pi} + \frac{1}{12 \pi^{2}}}{\pi^{2}} - \frac{- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}}{2 \pi^{3}}\right)}{\hbar^{6}}$
+- **c_{j}^{(3)} (every positive integer j except 1):** $\frac{16 \left(\frac{3 \left(- \frac{1}{12 \pi} + \frac{3}{4 \pi^{3}}\right)}{2 \pi} + \frac{1}{4 \pi^{4}} + \frac{2}{\pi^{4} \left(1 - j^{2}\right)} + \frac{4}{\pi^{4} \left(1 - j^{2}\right)^{2}}\right) \sin{\left(\frac{\pi j}{2} \right)}}{\pi^{2} \hbar^{6} \left(1 - j^{2}\right)}$
+- **V_{2,1}:** $0$
+- **E_{1,2}^{(2)} (individual contribution using the signed energy gap):** $0$
+- **V_{3,1}:** $-2$
+- **E_{1,3}^{(2)} (individual contribution using the signed energy gap):** $- \frac{1}{\pi^{2} \hbar^{2}}$
+- **V_{4,1}:** $0$
+- **E_{1,4}^{(2)} (individual contribution using the signed energy gap):** $0$
+- **V_{5,1}:** $2$
+- **E_{1,5}^{(2)} (individual contribution using the signed energy gap):** $- \frac{1}{3 \pi^{2} \hbar^{2}}$
+- **Check:** Dimensionless energy and normalized sine coefficients at levels [1, 2, 3, 4, 5] agree with a separate derivative-jump solution through order 3
+- One interior Dirac delta in a one-dimensional infinite square well. H = H0 + varepsilon V. The strength has units of energy times length.
+- At each order sum c_j times the sine functions over j >= 1, replacing the reference term by its separate coefficient. Unit norm and positive reference overlap. The series is formal.
+- The energy uses the full reduced Green function. The listed intermediate levels only illustrate individual terms.
+
+#### Third order energy and normalized state with a complex coupling
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "matrix", "h0": [["0", "0"], ["0", "1"]], "level": 1, "order": 3, "v": [["0", "-I"], ["I", "2"]]}`
+- **Status:** `ok`
+- **E_{1}^{(0)} (the unperturbed energy):** $0$
+- **E_{1}^{(1)} (coefficient of varepsilon: <n|V|n>):** $0$
+- **E_{1}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m)):** $-1$
+- **E_{1} (through second order):** $0 + \varepsilon\left(0\right) + \varepsilon^{2}\left(-1\right) + O(\varepsilon^{3})$
+- **\left|1^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)):** $ - \mathrm{i}\,\left|2\right\rangle$
+- **V_{2,1} (matrix element <m|V|n>):** $\mathrm{i}$
+- **E_{1}^{(0)}-E_{2}^{(0)} (signed energy denominator):** $-1$
+- **E_{1,2}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $-1$
+- **c_{2\leftarrow 2\leftarrow 1}^{(2)} (V_km times first-order coefficient at m divided by the signed gap to k):** $2 \mathrm{i}$
+- **c_{1}^{(2)} (component along the reference ket fixed by unit normalization):** $- \frac{1}{2}$
+- **\left|1^{(2)}\right\rangle (order 2 wavefunction coefficient in the unperturbed eigenbasis):** $ - \frac{1}{2}\,\left|1\right\rangle + 2 \mathrm{i}\,\left|2\right\rangle$
+- **E_{1}^{(3)} (Projection of (V - E^(1)) |n^(2)> onto n):** $2$
+- **c_{1}^{(3)} (component along the reference ket fixed by unit normalization):** $2$
+- **\left|1^{(3)}\right\rangle (order 3 wavefunction coefficient in the unperturbed eigenbasis):** $2\,\left|1\right\rangle - \frac{5 \mathrm{i}}{2}\,\left|2\right\rangle$
+- **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0 within 2.42e-07 and second-order coefficient -1 within 1.06e-05
+- **Check:** at the stated values: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.00414, 0.00828, 0.0166 (log-log residual slope 2.99 (minimum 2.6))
+- **Check:** at the stated values: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: order 3 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: state 2: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### Two nonzero intermediate-state contributions cancel at second order
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "matrix", "h0": [["0", "0", "0"], ["0", "1", "0"], ["0", "0", "2"]], "level": 2, "v": [["0", "1", "0"], ["1", "0", "1"], ["0", "1", "0"]]}`
+- **Status:** `ok`
+- **E_{2}^{(0)} (the unperturbed energy):** $1$
+- **E_{2}^{(1)} (coefficient of varepsilon: <n|V|n>):** $0$
+- **E_{2}^{(2)} (coefficient of varepsilon^2: sum over m != n of |<m|V|n>|^2 / (E_n - E_m) (the sum is zero)):** $0$
+- **E_{2} (through second order):** $1 + \varepsilon\left(0\right) + \varepsilon^{2}\left(0\right) + O(\varepsilon^{3})$
+- **\left|2^{(1)}\right\rangle (coefficient of varepsilon, with <n|n^(1)> = 0 (unit norm, real positive reference overlap)):** $\left|1\right\rangle - \left|3\right\rangle$
+- **V_{1,2} (matrix element <m|V|n>):** $1$
+- **E_{2}^{(0)}-E_{1}^{(0)} (signed energy denominator):** $1$
+- **E_{2,1}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $1$
+- **V_{3,2} (matrix element <m|V|n>):** $1$
+- **E_{2}^{(0)}-E_{3}^{(0)} (signed energy denominator):** $-1$
+- **E_{2,3}^{(2)} (individual second-order contribution |V_mn|^2 / (E_n - E_m)):** $-1$
+- **c_{2}^{(2)} (component along the reference ket fixed by unit normalization):** $-1$
+- **\left|2^{(2)}\right\rangle (order 2 wavefunction coefficient in the unperturbed eigenbasis):** $ - \left|2\right\rangle$
+- **Check:** at the stated values: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0 within 1.42e-07 and second-order coefficient 0 within 2.4e-07
+- **Check:** at the stated values: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.00707, 0.0141, 0.0283 (residuals are at round-off, so no scaling exponent can be inferred)
+- **Check:** at the stated values: order 1 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: order 2 Schroedinger equation, unit norm and real overlap
+- **Check:** at the stated values: state 1: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- **Check:** at the stated values: state 3: matrix element, signed gap and second-order term agree with the numerical eigenbasis
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### Selected intermediate states and the truncated square-well energy sum
+
+- **Tool arguments:** `{"action": "nondegenerate", "basis": "square_well", "intermediate_levels": [2, 3, 4], "level": 1, "mass": "1", "potential": "x", "values": {"hbar": "1"}, "width": "1"}`
+- **Status:** `ok`
+- **E_{1}^{(0)} (the unperturbed energy):** $\frac{\pi^{2} \hbar^{2}}{2}$
+- **E_{1}^{(1)} (coefficient of varepsilon: <n|V|n>, an exact integral):** $\frac{1}{2}$
+- **E_{1}^{(2)} (coefficient of varepsilon^2, a NUMBER at the stated values: the sum over m != n of |<m|V|n>|^2/(E_n - E_m) truncated at m = 4000; the last doubling of the number of terms changed it by below 1e-10):** $-0.00219452292408$
+- **E_{1} (through second order, at the stated values):** $4.93480220054 + \varepsilon\left(0.5\right) + \varepsilon^{2}\left(-0.00219452292408\right) + O(\varepsilon^{3})$
+- **V_{2,1} (exact integral <m|V|n>):** $- \frac{16}{9 \pi^{2}}$
+- **E_{1}^{(0)}-E_{2}^{(0)} (signed energy denominator):** $- \frac{3 \pi^{2} \hbar^{2}}{2}$
+- **E_{1,2}^{(2)} (individual contribution included in the truncated sum):** $- \frac{512}{243 \pi^{6} \hbar^{2}}$
+- **V_{3,1} (exact integral <m|V|n>):** $0$
+- **E_{1}^{(0)}-E_{3}^{(0)} (signed energy denominator):** $- 4 \pi^{2} \hbar^{2}$
+- **E_{1,3}^{(2)} (individual contribution included in the truncated sum):** $0$
+- **V_{4,1} (exact integral <m|V|n>):** $- \frac{32}{225 \pi^{2}}$
+- **E_{1}^{(0)}-E_{4}^{(0)} (signed energy denominator):** $- \frac{15 \pi^{2} \hbar^{2}}{2}$
+- **E_{1,4}^{(2)} (individual contribution included in the truncated sum):** $- \frac{2048}{759375 \pi^{6} \hbar^{2}}$
+- **Selected state coefficients, order 1 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(1)}=0, c_{2}^{(1)}=0.01216709, c_{3}^{(1)}=-0, c_{4}^{(1)}=0.00019467344$
+- **Selected state coefficients, order 2 (Selected nearby sine states in the normalized finite projection.):** $c_{1}^{(2)}=-7.4038269e-05, c_{2}^{(2)}=-0, c_{3}^{(2)}=6.0946961e-05, c_{4}^{(2)}=-0$
+- **c^{(1)}_{1:10} (Numerical normalized state coefficient index: value, order 1, sine states 1 through 10 in the 150-state projection.):** $\left\{1: 0,\; 2: 0.01216709008,\; 3: -0,\; 4: 0.0001946734413,\; 5: -0,\; 6: 2.298622266e-05,\; 7: -0,\; 8: 5.255194938e-06,\; 9: -0,\; 10: 1.692836085e-06\right\}$
+- **c^{(1)}_{11:20} (Numerical normalized state coefficient index: value, order 1, sine states 11 through 20 in the 150-state projection.):** $\left\{11: -0,\; 12: 6.740523475e-07,\; 13: -0,\; 14: 3.101306529e-07,\; 15: -0,\; 16: 1.584965938e-07,\; 17: -0,\; 18: 8.773753527e-08,\; 19: -0,\; 20: 5.171681853e-08\right\}$
+- **c^{(1)}_{21:30} (Numerical normalized state coefficient index: value, order 1, sine states 21 through 30 in the 150-state projection.):** $\left\{21: -0,\; 22: 3.207020828e-08,\; 23: -0,\; 24: 2.073615352e-08,\; 25: -0,\; 26: 1.388617139e-08,\; 27: -0,\; 28: 9.580611664e-09,\; 29: -0,\; 30: 6.7820763e-09\right\}$
+- **c^{(1)}_{31:40} (Numerical normalized state coefficient index: value, order 1, sine states 31 through 40 in the 150-state projection.):** $\left\{31: -0,\; 32: 4.909571272e-09,\; 33: -0,\; 34: 3.624544668e-09,\; 35: -0,\; 36: 2.722787119e-09,\; 37: -0,\; 38: 2.077328097e-09,\; 39: -0,\; 40: 1.607071103e-09\right\}$
+- **c^{(1)}_{41:50} (Numerical normalized state coefficient index: value, order 1, sine states 41 through 50 in the 150-state projection.):** $\left\{41: -0,\; 42: 1.258962648e-09,\; 43: -0,\; 44: 9.975398644e-10,\; 45: -0,\; 46: 7.986329207e-10,\; 47: -0,\; 48: 6.45475727e-10,\; 49: -0,\; 50: 5.262495383e-10\right\}$
+- **c^{(1)}_{51:60} (Numerical normalized state coefficient index: value, order 1, sine states 51 through 60 in the 150-state projection.):** $\left\{51: -0,\; 52: 4.324995883e-10,\; 53: -0,\; 54: 3.580952616e-10,\; 55: -0,\; 56: 2.985354321e-10,\; 57: -0,\; 58: 2.504770176e-10,\; 59: -0,\; 60: 2.114103291e-10\right\}$
+- **c^{(1)}_{61:70} (Numerical normalized state coefficient index: value, order 1, sine states 61 through 70 in the 150-state projection.):** $\left\{61: -0,\; 62: 1.794324669e-10,\; 63: -0,\; 64: 1.530871534e-10,\; 65: -0,\; 66: 1.312501926e-10,\; 67: -0,\; 68: 1.130466571e-10,\; 69: -0,\; 70: 9.779039797e-11\right\}$
+- **c^{(1)}_{71:80} (Numerical normalized state coefficient index: value, order 1, sine states 71 through 80 in the 150-state projection.):** $\left\{71: -0,\; 72: 8.493943382e-11,\; 73: -0,\; 74: 7.406275126e-11,\; 75: -0,\; 76: 6.4815387e-11,\; 77: -0,\; 78: 5.691957454e-11,\; 79: -0,\; 80: 5.015037079e-11\right\}$
+- **c^{(1)}_{81:90} (Numerical normalized state coefficient index: value, order 1, sine states 81 through 90 in the 150-state projection.):** $\left\{81: -0,\; 82: 4.432461892e-11,\; 83: -0,\; 84: 3.929241512e-11,\; 85: -0,\; 86: 3.49304683e-11,\; 87: -0,\; 88: 3.113690103e-11,\; 89: -0,\; 90: 2.782715483e-11\right\}$
+- **c^{(1)}_{91:100} (Numerical normalized state coefficient index: value, order 1, sine states 91 through 100 in the 150-state projection.):** $\left\{91: -0,\; 92: 2.493074729e-11,\; 93: -0,\; 94: 2.238869005e-11,\; 95: -0,\; 96: 2.015142239e-11,\; 97: -0,\; 98: 1.817714958e-11,\; 99: -0,\; 100: 1.643050026e-11\right\}$
+- **c^{(1)}_{101:110} (Numerical normalized state coefficient index: value, order 1, sine states 101 through 110 in the 150-state projection.):** $\left\{101: -0,\; 102: 1.488143693e-11,\; 103: -0,\; 104: 1.350436787e-11,\; 105: -0,\; 106: 1.227742039e-11,\; 107: -0,\; 108: 1.118184378e-11,\; 109: -0,\; 110: 1.020151675e-11\right\}$
+- **c^{(1)}_{111:120} (Numerical normalized state coefficient index: value, order 1, sine states 111 through 120 in the 150-state projection.):** $\left\{111: -0,\; 112: 9.322539834e-12,\; 113: -0,\; 114: 8.532896772e-12,\; 115: -0,\; 116: 7.822172243e-12,\; 117: -0,\; 118: 7.181315873e-12,\; 119: -0,\; 120: 6.60244425e-12\right\}$
+- **c^{(1)}_{121:130} (Numerical normalized state coefficient index: value, order 1, sine states 121 through 130 in the 150-state projection.):** $\left\{121: -0,\; 122: 6.078674344e-12,\; 123: -0,\; 124: 5.60398293e-12,\; 125: -0,\; 126: 5.173087628e-12,\; 127: -0,\; 128: 4.781345949e-12,\; 129: -0,\; 130: 4.424669394e-12\right\}$
+- **c^{(1)}_{131:140} (Numerical normalized state coefficient index: value, order 1, sine states 131 through 140 in the 150-state projection.):** $\left\{131: -0,\; 132: 4.099450183e-12,\; 133: -0,\; 134: 3.802498592e-12,\; 135: -0,\; 136: 3.530989233e-12,\; 137: -0,\; 138: 3.282414905e-12,\; 139: -0,\; 140: 3.054546837e-12\right\}$
+- **c^{(1)}_{141:150} (Numerical normalized state coefficient index: value, order 1, sine states 141 through 150 in the 150-state projection.):** $\left\{141: -0,\; 142: 2.845400385e-12,\; 143: -0,\; 144: 2.653205353e-12,\; 145: -0,\; 146: 2.476380279e-12,\; 147: -0,\; 148: 2.313510089e-12,\; 149: -0,\; 150: 2.163326667e-12\right\}$
+- **c^{(2)}_{1:10} (Numerical normalized state coefficient index: value, order 2, sine states 1 through 10 in the 150-state projection.):** $\left\{1: -7.40382691e-05,\; 2: -0,\; 3: 6.094696133e-05,\; 4: -0,\; 5: 2.257294864e-06,\; 6: -0,\; 7: 3.291888343e-07,\; 8: -0,\; 9: 8.410680663e-08,\; 10: -0\right\}$
+- **c^{(2)}_{11:20} (Numerical normalized state coefficient index: value, order 2, sine states 11 through 20 in the 150-state projection.):** $\left\{11: 2.913415238e-08,\; 12: -0,\; 13: 1.222192138e-08,\; 14: -0,\; 15: 5.850216573e-09,\; 16: -0,\; 17: 3.084331009e-09,\; 18: -0,\; 19: 1.750843358e-09,\; 20: -0\right\}$
+- **c^{(2)}_{21:30} (Numerical normalized state coefficient index: value, order 2, sine states 21 through 30 in the 150-state projection.):** $\left\{21: 1.053677676e-09,\; 22: -0,\; 23: 6.648851923e-10,\; 24: -0,\; 25: 4.363344675e-10,\; 26: -0,\; 27: 2.959584347e-10,\; 28: -0,\; 29: 2.064815271e-10,\; 30: -0\right\}$
+- **c^{(2)}_{31:40} (Numerical normalized state coefficient index: value, order 2, sine states 31 through 40 in the 150-state projection.):** $\left\{31: 1.476059219e-10,\; 32: -0,\; 33: 1.0778338e-10,\; 34: -0,\; 35: 8.01902558e-11,\; 36: -0,\; 37: 6.065926949e-11,\; 38: -0,\; 39: 4.657037933e-11,\; 40: -0\right\}$
+- **c^{(2)}_{41:50} (Numerical normalized state coefficient index: value, order 2, sine states 41 through 50 in the 150-state projection.):** $\left\{41: 3.623329612e-11,\; 42: -0,\; 43: 2.85321361e-11,\; 44: -0,\; 45: 2.271480482e-11,\; 46: -0,\; 47: 1.826481639e-11,\; 48: -0,\; 49: 1.482139805e-11,\; 50: -0\right\}$
+- **c^{(2)}_{51:60} (Numerical normalized state coefficient index: value, order 2, sine states 51 through 60 in the 150-state projection.):** $\left\{51: 1.212860105e-11,\; 52: -0,\; 53: 1.000224108e-11,\; 54: -0,\; 55: 8.308030138e-12,\; 56: -0,\; 57: 6.946869286e-12,\; 58: -0,\; 59: 5.844804972e-12,\; 60: -0\right\}$
+- **c^{(2)}_{61:70} (Numerical normalized state coefficient index: value, order 2, sine states 61 through 70 in the 150-state projection.):** $\left\{61: 4.946072337e-12,\; 62: -0,\; 63: 4.208213065e-12,\; 64: -0,\; 65: 3.598607016e-12,\; 66: -0,\; 67: 3.091979996e-12,\; 68: -0,\; 69: 2.668593761e-12,\; 70: -0\right\}$
+- **c^{(2)}_{71:80} (Numerical normalized state coefficient index: value, order 2, sine states 71 through 80 in the 150-state projection.):** $\left\{71: 2.312918319e-12,\; 72: -0,\; 73: 2.012648819e-12,\; 74: -0,\; 75: 1.757971174e-12,\; 76: -0,\; 77: 1.541008872e-12,\; 78: -0,\; 79: 1.355403023e-12,\; 80: -0\right\}$
+- **c^{(2)}_{81:90} (Numerical normalized state coefficient index: value, order 2, sine states 81 through 90 in the 150-state projection.):** $\left\{81: 1.195991142e-12,\; 82: -0,\; 83: 1.058559747e-12,\; 84: -0,\; 85: 9.396525126e-13,\; 86: -0,\; 87: 8.36420576e-13,\; 88: -0,\; 89: 7.465050113e-13,\; 90: -0\right\}$
+- **c^{(2)}_{91:100} (Numerical normalized state coefficient index: value, order 2, sine states 91 through 100 in the 150-state projection.):** $\left\{91: 6.679440392e-13,\; 92: -0,\; 93: 5.990993586e-13,\; 94: -0,\; 95: 5.385973553e-13,\; 96: -0,\; 97: 4.852819466e-13,\; 98: -0,\; 99: 4.3817658e-13,\; 100: -0\right\}$
+- **c^{(2)}_{101:110} (Numerical normalized state coefficient index: value, order 2, sine states 101 through 110 in the 150-state projection.):** $\left\{101: 3.964534664e-13,\; 102: -0,\; 103: 3.594085629e-13,\; 104: -0,\; 105: 3.264411439e-13,\; 106: -0,\; 107: 2.970370517e-13,\; 108: -0,\; 109: 2.707549114e-13,\; 110: -0\right\}$
+- **c^{(2)}_{111:120} (Numerical normalized state coefficient index: value, order 2, sine states 111 through 120 in the 150-state projection.):** $\left\{111: 2.472147415e-13,\; 112: -0,\; 113: 2.260885113e-13,\; 114: -0,\; 115: 2.070922852e-13,\; 116: -0,\; 117: 1.899796643e-13,\; 118: -0,\; 119: 1.745362949e-13,\; 120: -0\right\}$
+- **c^{(2)}_{121:130} (Numerical normalized state coefficient index: value, order 2, sine states 121 through 130 in the 150-state projection.):** $\left\{121: 1.605752546e-13,\; 122: -0,\; 123: 1.479331657e-13,\; 124: -0,\; 125: 1.364669106e-13,\; 126: -0,\; 127: 1.260508481e-13,\; 128: -0,\; 129: 1.165744491e-13,\; 130: -0\right\}$
+- **c^{(2)}_{131:140} (Numerical normalized state coefficient index: value, order 2, sine states 131 through 140 in the 150-state projection.):** $\left\{131: 1.079402818e-13,\; 132: -0,\; 133: 1.000622911e-13,\; 134: -0,\; 135: 9.286432577e-14,\; 136: -0,\; 137: 8.627887393e-14,\; 138: -0,\; 139: 8.024597558e-14,\; 140: -0\right\}$
+- **c^{(2)}_{141:150} (Numerical normalized state coefficient index: value, order 2, sine states 141 through 150 in the 150-state projection.):** $\left\{141: 7.471228452e-14,\; 142: -0,\; 143: 6.963025678e-14,\; 144: -0,\; 145: 6.49574446e-14,\; 146: -0,\; 147: 6.065586928e-14,\; 148: -0,\; 149: 5.669137619e-14,\; 150: -0\right\}$
+- **Check:** state 2: exact integral, signed gap and contribution checked against oscillatory quadrature
+- **Check:** state 3: exact integral, signed gap and contribution checked against oscillatory quadrature
+- **Check:** state 4: exact integral, signed gap and contribution checked against oscillatory quadrature
+- **Check:** Sine-basis integral recurrence agrees with Gauss-Legendre quadrature
+- **Check:** First-order projected Schrodinger residual
+- **Check:** Second-order projected Schrodinger residual
+- **Check:** Normalization through second order in the projected basis
+- **Check:** partial sums of the second-order series at 500, 1000, 2000, 4000 terms: -0.002194522924, -0.002194522924, -0.002194522924, -0.002194522924; successive differences below 1e-10, below 1e-10, below 1e-10 must fall
+- **Check:** in the sine basis truncated at 150 states, matrix elements by Gauss-Legendre quadrature: exact eigenvalues of the full H0 + lambda V at six small lambda (numerical diagonalisation) test first-order coefficient 0.5 within 5.79e-06 and second-order coefficient -0.0021945229 within 4.42e-06
+- **Check:** in the sine basis truncated at 150 states, matrix elements by Gauss-Legendre quadrature: E_exact - (E0 + lambda E1 + lambda^2 E2) at lambda = 0.159, 0.318, 0.636 (residuals are at round-off, so no scaling exponent can be inferred)
+- The displayed intermediate levels are examples. The total uses all levels through 4000 and omits the remaining infinite tail. The last doubling is a convergence indicator, not a bound.
+- Wavefunctions are normalized through order 2 in the 150-state sine projection, with positive overlap with the unperturbed state. Higher-order energy coefficients from this projection refer to the finite projection. The second-order energy estimate above uses 4000 terms. Coefficients multiply the corresponding powers of the bookkeeping parameter.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (diagonalisation in floating point), never a proof; it shows the coefficients to about 5 digits.
+- The infinite sum is evaluated numerically; no closed form is claimed.
+- The second-order term of a potential with a discontinuity or an infinite wall inside the well is not read here (V must be a polynomial in x).
 
 #### Splitting of a doubly degenerate level
 
@@ -4341,20 +4518,26 @@ Derive a stable quadratic oscillator or scalar mode, check its Euclidean covaria
 
 #### The leading two-pion-exchange potential, derived from the chiral Lagrangian and checked against the loop integrals of its diagrams
 
-- **Tool arguments:** `{"action": "two_pion_exchange", "order": "NLO"}`
+- **Tool arguments:** `{"action": "two_pion_exchange", "coordinate_space": true, "order": "NLO"}`
 - **Status:** `ok`
 - **NLO two-pion exchange, W_C (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $W_{C}(q) = - \frac{1}{384 \pi^{2} F^{4}}\,\left[\frac{48 g_{A}^{4} m_{\pi}^{4}}{4 m_{\pi}^{2} + q^{2}} + 4 m_{\pi}^{2} \left(5 g_{A}^{4} - 4 g_{A}^{2} - 1\right) + q^{2} \left(23 g_{A}^{4} - 10 g_{A}^{2} - 1\right)\right]\,L(q)$
 - **NLO two-pion exchange, V_S (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $V_{S}(q) = \frac{3 g_{A}^{4}}{64 \pi^{2} F^{4}}\,\left[q^{2}\right]\,L(q)$
 - **NLO two-pion exchange, V_T (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $V_{T}(q) = - \frac{3 g_{A}^{4}}{64 \pi^{2} F^{4}}\,\,L(q)$
 - **structures that vanish at this order:** $V_{C} = 0, W_{S} = 0, W_{T} = 0$
 - **loop functions:** $L(q) = \frac{\sqrt{4m_\pi^2+q^2}}{q}\ln\frac{\sqrt{4m_\pi^2+q^2}+q}{2m_\pi},\quad A(q) = \frac{1}{2q}\arctan\frac{q}{2m_\pi}$
-- **spectral function of W_C (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} W_{C}(i\mu) = \frac{128 g_{A}^{4} m_{\pi}^{4} - 112 g_{A}^{4} m_{\pi}^{2} \mu^{2} + 23 g_{A}^{4} \mu^{4} - 64 g_{A}^{2} m_{\pi}^{4} + 56 g_{A}^{2} m_{\pi}^{2} \mu^{2} - 10 g_{A}^{2} \mu^{4} - 16 m_{\pi}^{4} + 8 m_{\pi}^{2} \mu^{2} - \mu^{4}}{768 \pi F^{4} \mu \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}\,\sqrt{\mu^2-4m_\pi^2}$
-- **spectral function of V_S (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{S}(i\mu) = \frac{3 g_{A}^{4} \mu}{128 \pi F^{4}}\,\sqrt{\mu^2-4m_\pi^2}$
-- **spectral function of V_T (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{T}(i\mu) = \frac{3 g_{A}^{4}}{128 \pi F^{4} \mu}\,\sqrt{\mu^2-4m_\pi^2}$
+- **spectral function of W_C (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} W_{C}(0^+-i\mu) = \frac{128 g_{A}^{4} m_{\pi}^{4} - 112 g_{A}^{4} m_{\pi}^{2} \mu^{2} + 23 g_{A}^{4} \mu^{4} - 64 g_{A}^{2} m_{\pi}^{4} + 56 g_{A}^{2} m_{\pi}^{2} \mu^{2} - 10 g_{A}^{2} \mu^{4} - 16 m_{\pi}^{4} + 8 m_{\pi}^{2} \mu^{2} - \mu^{4}}{768 \pi F^{4} \mu \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}\,\sqrt{\mu^2-4m_\pi^2}$
+- **spectral function of V_S (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{S}(0^+-i\mu) = \frac{3 g_{A}^{4} \mu}{128 \pi F^{4}}\,\sqrt{\mu^2-4m_\pi^2}$
+- **spectral function of V_T (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{T}(0^+-i\mu) = \frac{3 g_{A}^{4}}{128 \pi F^{4} \mu}\,\sqrt{\mu^2-4m_\pi^2}$
 - **energy integral of the planar box (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2); planar box: pion poles only (the nucleon pole is the iterated one-pion exchange)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{1}{(l_0+i\epsilon)(-l_0+i\epsilon)}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i} \left(\omega_{1}^{2} + \omega_{1} \omega_{2} + \omega_{2}^{2}\right)}{2 \omega_{1}^{3} \omega_{2}^{3} \left(\omega_{1} + \omega_{2}\right)}$
 - **energy integral of the crossed box (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{1}{(l_0+i\epsilon)^2}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = \frac{\mathrm{i} \left(\omega_{1}^{2} + \omega_{1} \omega_{2} + \omega_{2}^{2}\right)}{2 \omega_{1}^{3} \omega_{2}^{3} \left(\omega_{1} + \omega_{2}\right)}$
 - **energy integral of the triangle (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{l_0}{-l_0+i\epsilon}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i}}{2 \omega_{1} \omega_{2} \left(\omega_{1} + \omega_{2}\right)}$
 - **energy integral of the football (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{l_0^2}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i}}{2 \left(\omega_{1} + \omega_{2}\right)}$
+- **Spectral transform of sigma1.sigma2 (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{V}_{\sigma}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[\frac{g_{A}^{4} \mu^{2} \sqrt{- 2 m_{\pi} + \mu} \sqrt{2 m_{\pi} + \mu}}{128 \pi^{3} F^{4} r}\right]$
+- **coordinate space, sigma1.sigma2 (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{V}_{\sigma}(r) = \frac{g_{A}^{4} m_{\pi} \left(2 m_{\pi}^{2} r^{2} \operatorname{K}_{1}\left(2 m_{\pi} r\right) + 3 m_{\pi} r \operatorname{K}_{0}\left(2 m_{\pi} r\right) + 3 \operatorname{K}_{1}\left(2 m_{\pi} r\right)\right)}{32 \pi^{3} F^{4} r^{4}}$
+- **Spectral transform of tensor S_12(r) (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{V}_{T}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[- \frac{g_{A}^{4} \sqrt{- 2 m_{\pi} + \mu} \sqrt{2 m_{\pi} + \mu} \left(\mu^{2} r^{2} + 3 \mu r + 3\right)}{256 \pi^{3} F^{4} r^{3}}\right]$
+- **coordinate space, tensor S_12(r) (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{V}_{T}(r) = - \frac{g_{A}^{4} m_{\pi} \left(4 m_{\pi}^{2} r^{2} \operatorname{K}_{1}\left(2 m_{\pi} r\right) + 12 m_{\pi} r \operatorname{K}_{0}\left(2 m_{\pi} r\right) + 15 \operatorname{K}_{1}\left(2 m_{\pi} r\right)\right)}{128 \pi^{3} F^{4} r^{4}}$
+- **Spectral transform of central, times tau1.tau2 (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{W}_{C}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[- \frac{128 g_{A}^{4} m_{\pi}^{4} - 112 g_{A}^{4} m_{\pi}^{2} \mu^{2} + 23 g_{A}^{4} \mu^{4} - 64 g_{A}^{2} m_{\pi}^{4} + 56 g_{A}^{2} m_{\pi}^{2} \mu^{2} - 10 g_{A}^{2} \mu^{4} - 16 m_{\pi}^{4} + 8 m_{\pi}^{2} \mu^{2} - \mu^{4}}{1536 \pi^{3} F^{4} r \sqrt{- 2 m_{\pi} + \mu} \sqrt{2 m_{\pi} + \mu}}\right]$
+- **coordinate space, central, times tau1.tau2 (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{W}_{C}(r) = \frac{m_{\pi} \left(- 4 g_{A}^{4} m_{\pi}^{3} r^{3} \operatorname{K}_{0}\left(2 m_{\pi} r\right) - 12 g_{A}^{4} m_{\pi}^{2} r^{2} \operatorname{K}_{1}\left(2 m_{\pi} r\right) - 23 g_{A}^{4} m_{\pi} r \operatorname{K}_{0}\left(2 m_{\pi} r\right) - 23 g_{A}^{4} \operatorname{K}_{1}\left(2 m_{\pi} r\right) + 4 g_{A}^{2} m_{\pi}^{2} r^{2} \operatorname{K}_{1}\left(2 m_{\pi} r\right) + 10 g_{A}^{2} m_{\pi} r \operatorname{K}_{0}\left(2 m_{\pi} r\right) + 10 g_{A}^{2} \operatorname{K}_{1}\left(2 m_{\pi} r\right) + m_{\pi} r \operatorname{K}_{0}\left(2 m_{\pi} r\right) + \operatorname{K}_{1}\left(2 m_{\pi} r\right)\right)}{128 \pi^{3} F^{4} r^{4}}$
 - **Check:** isospin and spin structures of every diagram sum are isotropic (exact)
 - **Check:** no operator structure outside 1, tau1.tau2, sigma1.sigma2, (sigma1.q)(sigma2.q) (exact)
 - **Check:** W_C, coefficient of 1: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-10)
@@ -4362,25 +4545,141 @@ Derive a stable quadratic oscillator or scalar mode, check its Euclidean covaria
 - **Check:** W_C, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-11)
 - **Check:** V_S, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
 - **Check:** V_T, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
-- **Check:** spectral function of W_C: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
-- **Check:** spectral function of V_S: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
-- **Check:** spectral function of V_T: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of W_C: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of V_S: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of V_T: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** sigma1.sigma2: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
+- **Check:** tensor S_12(r): Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
+- **Check:** central, times tau1.tau2: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
 - V = V_C + tau1.tau2 W_C + (V_S + tau1.tau2 W_S) sigma1.sigma2 + (V_T + tau1.tau2 W_T)(sigma1.q)(sigma2.q), q = p' - p
 - F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
 - static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
 - the irreducible part: the iterated one-pion exchange (the nucleon pole of the planar box) is not part of V
 
-#### One-pion exchange in momentum and coordinate space, with the tensor force and the contact term
+#### The subleading static two-pion contribution in momentum and coordinate space
 
-- **Tool arguments:** `{"action": "one_pion_exchange", "coordinate_space": true}`
+- **Tool arguments:** `{"action": "two_pion_exchange", "coordinate_space": true, "order": "NNLO"}`
 - **Status:** `ok`
+- **NNLO two-pion exchange, V_C (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $V_{C}(q) = - \frac{3 g_{A}^{2}}{16 \pi F^{4}}\,\left[\left(2 m_{\pi}^{2} + q^{2}\right) \left(- c_{3} q^{2} + 2 m_{\pi}^{2} \left(2 c_{1} - c_{3}\right)\right)\right]\,A(q)$
+- **NNLO two-pion exchange, W_S (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $W_{S}(q) = \frac{c_{4} g_{A}^{2}}{32 \pi F^{4}}\,\left[q^{2} \left(4 m_{\pi}^{2} + q^{2}\right)\right]\,A(q)$
+- **NNLO two-pion exchange, W_T (dimensional regularisation; polynomial terms in q^2 (contact terms) dropped):** $W_{T}(q) = - \frac{c_{4} g_{A}^{2}}{32 \pi F^{4}}\,\left[4 m_{\pi}^{2} + q^{2}\right]\,A(q)$
+- **structures that vanish at this order:** $W_{C} = 0, V_{S} = 0, V_{T} = 0$
+- **loop functions:** $L(q) = \frac{\sqrt{4m_\pi^2+q^2}}{q}\ln\frac{\sqrt{4m_\pi^2+q^2}+q}{2m_\pi},\quad A(q) = \frac{1}{2q}\arctan\frac{q}{2m_\pi}$
+- **spectral function of V_C (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} V_{C}(0^+-i\mu) = - \frac{3 g_{A}^{2} \left(2 m_{\pi}^{2} - \mu^{2}\right) \left(4 c_{1} m_{\pi}^{2} - 2 c_{3} m_{\pi}^{2} + c_{3} \mu^{2}\right)}{64 F^{4} \mu}$
+- **spectral function of W_S (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} W_{S}(0^+-i\mu) = - \frac{c_{4} g_{A}^{2} \mu \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}{128 F^{4}}$
+- **spectral function of W_T (mu > 2 m_pi) (Im V(q = 0+ - i mu)):** $\operatorname{Im} W_{T}(0^+-i\mu) = - \frac{c_{4} g_{A}^{2} \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}{128 F^{4} \mu}$
+- **energy integral of the triangle with c_i (exact, by residues) (omega_i = sqrt(l_i^2 + m_pi^2)):** $\int\frac{dl_0}{2\pi}\,\frac{\frac{1}{-l_0+i\epsilon}}{(l_0^2-\omega_1^2)(l_0^2-\omega_2^2)} = - \frac{\mathrm{i}}{2 \omega_{1}^{2} \omega_{2}^{2}}$
+- **Spectral transform of central (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{V}_{C}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[- \frac{3 g_{A}^{2} \left(2 m_{\pi}^{2} - \mu^{2}\right) \left(4 c_{1} m_{\pi}^{2} - 2 c_{3} m_{\pi}^{2} + c_{3} \mu^{2}\right)}{128 \pi^{2} F^{4} r}\right]$
+- **coordinate space, central (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{V}_{C}(r) = \frac{3 g_{A}^{2} \left(2 c_{1} m_{\pi}^{4} r^{4} + 4 c_{1} m_{\pi}^{3} r^{3} + 2 c_{1} m_{\pi}^{2} r^{2} + c_{3} m_{\pi}^{4} r^{4} + 4 c_{3} m_{\pi}^{3} r^{3} + 10 c_{3} m_{\pi}^{2} r^{2} + 12 c_{3} m_{\pi} r + 6 c_{3}\right) \mathrm{e}^{- 2 m_{\pi} r}}{32 \pi^{2} F^{4} r^{6}}$
+- **Spectral transform of sigma1.sigma2 tau1.tau2 (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{W}_{\sigma}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[- \frac{c_{4} g_{A}^{2} \mu^{2} \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right)}{384 \pi^{2} F^{4} r}\right]$
+- **coordinate space, sigma1.sigma2 tau1.tau2 (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{W}_{\sigma}(r) = \frac{c_{4} g_{A}^{2} \left(2 m_{\pi}^{3} r^{3} + 5 m_{\pi}^{2} r^{2} + 6 m_{\pi} r + 3\right) \mathrm{e}^{- 2 m_{\pi} r}}{48 \pi^{2} F^{4} r^{6}}$
+- **Spectral transform of tensor S_12(r) tau1.tau2 (r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.):** $\tilde{W}_{T}(r)=\int_{2m_\pi}^\infty d\mu\, e^{-\mu r}\left[\frac{c_{4} g_{A}^{2} \left(2 m_{\pi} - \mu\right) \left(2 m_{\pi} + \mu\right) \left(\mu^{2} r^{2} + 3 \mu r + 3\right)}{768 \pi^{2} F^{4} r^{3}}\right]$
+- **coordinate space, tensor S_12(r) tau1.tau2 (r > 0) (r > 0 only: terms at r = 0 (contact terms) are not determined):** $\tilde{W}_{T}(r) = - \frac{c_{4} g_{A}^{2} \left(m_{\pi}^{3} r^{3} + 4 m_{\pi}^{2} r^{2} + 6 m_{\pi} r + 3\right) \mathrm{e}^{- 2 m_{\pi} r}}{48 \pi^{2} F^{4} r^{6}}$
+- **Check:** isospin and spin structures of every diagram sum are isotropic (exact)
+- **Check:** no operator structure outside 1, tau1.tau2, sigma1.sigma2, (sigma1.q)(sigma2.q) (exact)
+- **Check:** V_C, coefficient of c_1*g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
+- **Check:** V_C, coefficient of c_3*g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-7)
+- **Check:** W_S, coefficient of c_4*g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
+- **Check:** W_T, coefficient of c_4*g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)
+- **Check:** spectral function of V_C: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of W_S: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** spectral function of W_T: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)
+- **Check:** central: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
+- **Check:** sigma1.sigma2 tau1.tau2: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
+- **Check:** tensor S_12(r) tau1.tau2: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 (largest relative gap below 1e-13)
+- V = V_C + tau1.tau2 W_C + (V_S + tau1.tau2 W_S) sigma1.sigma2 + (V_T + tau1.tau2 W_T)(sigma1.q)(sigma2.q), q = p' - p
+- F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
+- static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
+- the irreducible part: the iterated one-pion exchange (the nucleon pole of the planar box) is not part of V
+- c_i of L^(2) = N^dagger [c_1 <chi_+> + c_3 u.u + c_4 [S^mu, S^nu] u_mu u_nu] N; NNLO counts the c_i triangles only (1/M corrections not included)
+
+#### First and second order shifts from one-pion exchange in a fixed-radius S and D model
+
+- **Tool arguments:** `{"action": "ope_fixed_radius_shifts", "wave": "3S1-3D1"}`
+- **Status:** `ok`
+- **Linear pion interaction in the heavy-baryon Lagrangian (expand g_A S.u to first order in the pion, with S = sigma/2):** $\mathcal L_{\pi NN}^{(1)}=-\frac{g_A}{2F}N^\dagger \tau^a \boldsymbol\sigma\cdot\nabla\pi^a N$
+- **pi N N vertex (pion a, momentum k incoming) (every pion incoming; an outgoing pion of momentum k: replace k -> -k):** $V_{\pi NN} = \tau^{a}\, \left(\frac{g_{A}}{2 F}\right) \boldsymbol{\sigma}\cdot\mathbf{k}$
+- **Static exchange from the two incoming-momentum vertices (q = p' - p for particle 1, V = -M):** $V_{1\pi}(\mathbf q)=\frac{\sum_a V_1^a(\mathbf q)V_2^a(-\mathbf q)}{\mathbf q^2+m_\pi^2}$
 - **one-pion exchange, momentum space (q = p' - p, the momentum transferred to nucleon 1; static limit (q^0 = 0)):** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{4F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{(\boldsymbol{\sigma}_1\cdot\mathbf{q})(\boldsymbol{\sigma}_2\cdot\mathbf{q})}{\mathbf{q}^2+m_\pi^2}$
 - **the same, spin-spin and tensor parts:** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{\mathbf{q}^2}{\mathbf{q}^2+m_\pi^2}\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{q}})\right]$
+- **Static propagator in position space (inverse Fourier transform with exp(i q.r) and measure d^3q/(2 pi)^3):** $Y(r) = \frac{e^{-m_\pi r}}{4\pi r}$
+- **The two momentum factors become minus the Hessian, cancelling the momentum-space minus sign:** $V_{1\pi}(\mathbf r)=\frac{g_A^2}{4 F^2}(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)(\boldsymbol\sigma_1\cdot\nabla)(\boldsymbol\sigma_2\cdot\nabla)Y(r)$
 - **one-pion exchange, coordinate space (the delta term comes from del^2 Y = m^2 Y - delta^3(r); it is usually absorbed in a contact term):** $V_{1\pi}(\mathbf{r}) = \frac{g_A^2 m_\pi^2}{48\pi F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{r}})\left(1+\frac{3}{m_\pi r}+\frac{3}{(m_\pi r)^2}\right)\right]\frac{e^{-m_\pi r}}{r} - \frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2\,\delta^{3}(\mathbf{r})$
+- **Angular derivative of the tensor operator (n is the unit separation vector, r > 0):** $\partial_k S_{12}=\frac{3}{r}\sum_{ij}\sigma_{1i}\sigma_{2j}(\delta_{ik}n_j+\delta_{jk}n_i-2n_i n_j n_k)$
+- **U radial force coefficient (r > 0; U and W multiply sigma1.sigma2 and S12 respectively, before tau1.tau2):** $-U'(r) = \frac{g_{A}^{2} m_{\pi}^{2} \left(m_{\pi} r + 1\right) \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r^{2}}$
+- **W radial force coefficient (r > 0; U and W multiply sigma1.sigma2 and S12 respectively, before tau1.tau2):** $-W'(r) = \frac{g_{A}^{2} \left(m_{\pi}^{3} r^{3} + 4 m_{\pi}^{2} r^{2} + 9 m_{\pi} r + 9\right) \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r^{4}}$
+- **Force on particle 1 for r = r1 - r2 (r > 0. S12 = 3 (sigma1.rhat)(sigma2.rhat) - sigma1.sigma2. The angular derivative acts on both unit vectors.):** $\mathbf F_1 = -(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)\left[\hat{\mathbf r}\left(U'\boldsymbol\sigma_1\cdot\boldsymbol\sigma_2+W'S_{12}\right)+W\nabla S_{12}\right]$
+- **channel (T from the Pauli principle: (-1)^{L+S+T} = -1):** $^{3}S_{1}:\; S = 1,\; L = 0,\; J = 1,\; T = 0$
+- **spin:** $\langle \boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2\rangle = 1$
+- **isospin:** $\langle \boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\rangle = -3$
+- **tensor operator in (^{3}S_{1}, ^{3}D_{1}):** $S_{12} = \left[\begin{matrix}0 & 2 \sqrt{2}\\2 \sqrt{2} & -2\end{matrix}\right]$
+- **OPE spin-spin coefficient at r:** $U = \frac{g_{A}^{2} m_{\pi}^{2} \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r}$
+- **OPE tensor coefficient at r:** $W = \frac{g_{A}^{2} m_{\pi}^{2} \left(1 + \frac{3}{m_{\pi} r} + \frac{3}{m_{\pi}^{2} r^{2}}\right) \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r}$
+- **Unperturbed energies in S, D order (positive gap Delta):** $H_0 = \operatorname{diag}(0,\Delta)$
+- **Projected interaction in H = H0 + epsilon V:** $V = \left[\begin{matrix}- 3 U & - 6 \sqrt{2} W\\- 6 \sqrt{2} W & - 3 U + 6 W\end{matrix}\right]$
+- **S first-order ket in S, D order:** $\psi_S^{(1)} = \left[\begin{matrix}0\\\frac{6 \sqrt{2} W}{\Delta}\end{matrix}\right]$
+- **S second-order ket in S, D order:** $\psi_S^{(2)} = \left[\begin{matrix}- \frac{36 W^{2}}{\Delta^{2}}\\- \frac{36 \sqrt{2} W^{2}}{\Delta^{2}}\end{matrix}\right]$
+- **S diagonal matrix element:** $E_S^{(1)} = - 3 U$
+- **S via D only (|V_DS|^2 divided by the signed energy gap):** $E_S^{(2)} = - \frac{72 W^{2}}{\Delta}$
+- **D first-order ket in S, D order:** $\psi_D^{(1)} = \left[\begin{matrix}- \frac{6 \sqrt{2} W}{\Delta}\\0\end{matrix}\right]$
+- **D second-order ket in S, D order:** $\psi_D^{(2)} = \left[\begin{matrix}\frac{36 \sqrt{2} W^{2}}{\Delta^{2}}\\- \frac{36 W^{2}}{\Delta^{2}}\end{matrix}\right]$
+- **D diagonal matrix element:** $E_D^{(1)} = - 3 U + 6 W$
+- **D via S only (|V_SD|^2 divided by the signed energy gap):** $E_D^{(2)} = \frac{72 W^{2}}{\Delta}$
+- **Check:** pi N N vertex: exponential and sigma-model parametrisations agree exactly
+- **Check:** pi N N vertex is tau^a times a spin structure (isospin reconstruction)
+- **Check:** pi pi N N vertex (LO): exponential and sigma-model parametrisations agree exactly
+- **Check:** pi pi N N vertex is symmetric under exchange of the two pions
+- **Check:** pi pi N N vertex = delta^{ab} A + epsilon^{abc} tau^c B (isospin reconstruction)
 - **Check:** the operator built from the derived pi N N vertices equals the closed form, every spin-isospin component, exactly
 - **Check:** (sigma1.q)(sigma2.q) = (q^2/3)(sigma1.sigma2 + S_12(q)) as 16 x 16 operators (exact)
 - **Check:** r-space spin-spin and tensor functions from exact derivatives of the Yukawa function equal the stated closed forms
 - **Check:** numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap below 1e-13)
+- **Check:** Vector force including the angular tensor derivative vs third Cartesian derivatives of the Yukawa kernel at two nonaxial positions
+- **Check:** sigma: closed formula 1 = explicit states 1.000000000000
+- **Check:** tau: closed formula -3 = explicit states -3.000000000000
+- **Check:** S12 <^{3}S_{1}|S12|^{3}S_{1}>: closed 0.000000000000 vs angular quadrature 0.000000000000
+- **Check:** S12 <^{3}S_{1}|S12|^{3}D_{1}>: closed 2.828427124746 vs angular quadrature 2.828427124746
+- **Check:** S12 <^{3}D_{1}|S12|^{3}S_{1}>: closed 2.828427124746 vs angular quadrature 2.828427124746
+- **Check:** S12 <^{3}D_{1}|S12|^{3}D_{1}>: closed -2.000000000000 vs angular quadrature -2.000000000000
+- **Check:** S coefficients equal the derivatives of the exact eigenvalue at zero coupling, divided by the factorial
+- **Check:** S normalized vector solves the eigenvalue equation through second order
+- **Check:** D coefficients equal the derivatives of the exact eigenvalue at zero coupling, divided by the factorial
+- **Check:** D normalized vector solves the eigenvalue equation through second order
+- F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
+- static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
+- pi N N vertex derived from L = N^dagger (g_A S.u) N
+- S_12(r) = 3 (sigma_1 . r)(sigma_2 . r)/r^2 - sigma_1 . sigma_2
+- states |(L S) J M>, M averaged out by rotational invariance
+- Fixed separation r > 0 in natural units, T = 0, J = 1. U and W exclude the isospin factor, which is included in V.
+- The shift is epsilon E^(1) + epsilon^2 E^(2) through second order about epsilon = 0. Require weak mixing compared with the positive gap.
+- Only the two angular channels are retained. No radial dynamics, contact interaction or physical binding energy is inferred.
+
+#### One-pion exchange in momentum and coordinate space, with the tensor force and the contact term
+
+- **Tool arguments:** `{"action": "one_pion_exchange", "coordinate_space": true}`
+- **Status:** `ok`
+- **Linear pion interaction in the heavy-baryon Lagrangian (expand g_A S.u to first order in the pion, with S = sigma/2):** $\mathcal L_{\pi NN}^{(1)}=-\frac{g_A}{2F}N^\dagger \tau^a \boldsymbol\sigma\cdot\nabla\pi^a N$
+- **pi N N vertex (pion a, momentum k incoming) (every pion incoming; an outgoing pion of momentum k: replace k -> -k):** $V_{\pi NN} = \tau^{a}\, \left(\frac{g_{A}}{2 F}\right) \boldsymbol{\sigma}\cdot\mathbf{k}$
+- **Static exchange from the two incoming-momentum vertices (q = p' - p for particle 1, V = -M):** $V_{1\pi}(\mathbf q)=\frac{\sum_a V_1^a(\mathbf q)V_2^a(-\mathbf q)}{\mathbf q^2+m_\pi^2}$
+- **one-pion exchange, momentum space (q = p' - p, the momentum transferred to nucleon 1; static limit (q^0 = 0)):** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{4F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{(\boldsymbol{\sigma}_1\cdot\mathbf{q})(\boldsymbol{\sigma}_2\cdot\mathbf{q})}{\mathbf{q}^2+m_\pi^2}$
+- **the same, spin-spin and tensor parts:** $V_{1\pi}(\mathbf{q}) = -\frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\frac{\mathbf{q}^2}{\mathbf{q}^2+m_\pi^2}\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{q}})\right]$
+- **Static propagator in position space (inverse Fourier transform with exp(i q.r) and measure d^3q/(2 pi)^3):** $Y(r) = \frac{e^{-m_\pi r}}{4\pi r}$
+- **The two momentum factors become minus the Hessian, cancelling the momentum-space minus sign:** $V_{1\pi}(\mathbf r)=\frac{g_A^2}{4 F^2}(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)(\boldsymbol\sigma_1\cdot\nabla)(\boldsymbol\sigma_2\cdot\nabla)Y(r)$
+- **one-pion exchange, coordinate space (the delta term comes from del^2 Y = m^2 Y - delta^3(r); it is usually absorbed in a contact term):** $V_{1\pi}(\mathbf{r}) = \frac{g_A^2 m_\pi^2}{48\pi F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{r}})\left(1+\frac{3}{m_\pi r}+\frac{3}{(m_\pi r)^2}\right)\right]\frac{e^{-m_\pi r}}{r} - \frac{g_A^2}{12F^2}\,\boldsymbol{\tau}_1\cdot\boldsymbol{\tau}_2\,\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2\,\delta^{3}(\mathbf{r})$
+- **Angular derivative of the tensor operator (n is the unit separation vector, r > 0):** $\partial_k S_{12}=\frac{3}{r}\sum_{ij}\sigma_{1i}\sigma_{2j}(\delta_{ik}n_j+\delta_{jk}n_i-2n_i n_j n_k)$
+- **U radial force coefficient (r > 0; U and W multiply sigma1.sigma2 and S12 respectively, before tau1.tau2):** $-U'(r) = \frac{g_{A}^{2} m_{\pi}^{2} \left(m_{\pi} r + 1\right) \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r^{2}}$
+- **W radial force coefficient (r > 0; U and W multiply sigma1.sigma2 and S12 respectively, before tau1.tau2):** $-W'(r) = \frac{g_{A}^{2} \left(m_{\pi}^{3} r^{3} + 4 m_{\pi}^{2} r^{2} + 9 m_{\pi} r + 9\right) \mathrm{e}^{- m_{\pi} r}}{48 \pi F^{2} r^{4}}$
+- **Force on particle 1 for r = r1 - r2 (r > 0. S12 = 3 (sigma1.rhat)(sigma2.rhat) - sigma1.sigma2. The angular derivative acts on both unit vectors.):** $\mathbf F_1 = -(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)\left[\hat{\mathbf r}\left(U'\boldsymbol\sigma_1\cdot\boldsymbol\sigma_2+W'S_{12}\right)+W\nabla S_{12}\right]$
+- **Check:** pi N N vertex: exponential and sigma-model parametrisations agree exactly
+- **Check:** pi N N vertex is tau^a times a spin structure (isospin reconstruction)
+- **Check:** pi pi N N vertex (LO): exponential and sigma-model parametrisations agree exactly
+- **Check:** pi pi N N vertex is symmetric under exchange of the two pions
+- **Check:** pi pi N N vertex = delta^{ab} A + epsilon^{abc} tau^c B (isospin reconstruction)
+- **Check:** the operator built from the derived pi N N vertices equals the closed form, every spin-isospin component, exactly
+- **Check:** (sigma1.q)(sigma2.q) = (q^2/3)(sigma1.sigma2 + S_12(q)) as 16 x 16 operators (exact)
+- **Check:** r-space spin-spin and tensor functions from exact derivatives of the Yukawa function equal the stated closed forms
+- **Check:** numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap below 1e-13)
+- **Check:** Vector force including the angular tensor derivative vs third Cartesian derivatives of the Yukawa kernel at two nonaxial positions
 - F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)
 - static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included
 - pi N N vertex derived from L = N^dagger (g_A S.u) N
@@ -4743,10 +5042,24 @@ Derivations from the field equations a user adopts as premises (Maxwell's equati
 
 - Cartesian coordinates, fields depending on x, y, z and t. The checks on exact solutions are not run in other coordinate systems.
 - Electrostatics with numbers the user gives (field, multipole, boundary_value, check_solution): point charges and a density over a box, Dirichlet problems on a rectangle, Cartesian coordinates. Fourier and Laplace transform methods, retarded Green's functions, finite elements, FDTD and general PDE solving are planned and not implemented.
-- Seven derivations are available; the wave equations for the potentials in the Lorenz gauge, interface conditions by a pillbox argument and Maxwell's equations in matter with a general constitutive relation are planned, and Minerva says so instead of improvising them.
+- Oriented SI laws require an explicit signed source, geometry and direction. In chat use e.g. ampere SI: isolated infinite steady vacuum wire along +z, I=4 A, r=2 m, cw. The circle is viewed from +z. Also available are a static point charge, a fixed loop with uniform axial field rate and the normal D jump at a regular interface. These are conditional applications.
+- Seven derivations are available; the wave equations for the potentials in the Lorenz gauge, general interface conditions beyond the normal displacement jump and Maxwell's equations in matter with a general constitutive relation are planned, and Minerva says so instead of improvising them.
 - A premise must match the handbook form exactly; a premise with another sign or form is treated as missing and asked for.
 - Identities that need equal mixed partial derivatives are applied only to fields the user declared twice continuously differentiable.
 - The handbook entries for Maxwell's equations are checked for units only (the operators contribute a length or a time); they are premises, not verified laws.
+
+#### Oriented magnetic field around an isolated infinite steady wire in vacuum
+
+- **Problem:** `{"kind": "integral_law", "law": "ampere", "geometry": "infinite_vacuum_wire", "source_si": "4", "radius_m": "2", "orientation": "negative"}` (plain text)
+- **Status:** `ok`
+- **Signed source (A) and radius (m):** $I=4,\quad r=2$
+- **Balance in the positive convention:** $4 \pi\,(B_\phi)=4 \mu_{0}$
+- **Requested projection or circulation (T):** $-B_\phi=- \frac{\mu_{0}}{\pi}$
+- **Check:** Exact agreement with Biot-Savart line integral with z = r tan(t). The physical premises remain conditional.
+- Balance in the positive convention: Positive direction: azimuthal around +z by the right hand rule.
+- Requested projection or circulation (T): opposite azimuthal around +z by the right hand rule.
+- Holds only given: Ampère law for an isolated infinite straight steady line current in vacuum along +z. Supplied by the user and not checked: not an identity.
+- Conditional on Ampère law for an isolated infinite straight steady line current in vacuum along +z. Result opposite azimuthal around +z by the right hand rule.
 
 #### The wave equation for E in vacuum, from Maxwell's equations as premises
 

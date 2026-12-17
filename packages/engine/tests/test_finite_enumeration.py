@@ -51,6 +51,14 @@ def test_the_same_identity_is_not_true_for_real_x(engine: Engine) -> None:
     assert on_three.counterexample.lhs_value == "4" and on_three.counterexample.rhs_value == "2"
 
 
+def test_e_is_a_constant_and_not_an_enumerated_variable(engine: Engine) -> None:
+    result = engine.check_identity(r"e^2 x = e e x", finite_domains={"x": [0, 1]})
+    assert result.verdict == "holds_on_all"
+    assert result.enumeration is not None and result.enumeration.symbols_left == []
+    invalid = engine.check_identity(r"e = 0", finite_domains={"e": [0, 1]})
+    assert invalid.status is Status.UNSUPPORTED
+
+
 def test_a_wrong_unary_update_gives_the_exact_failing_assignment(engine: Engine) -> None:
     # the last table entry is off: E(1,1) replaced by E(1,0)
     wrong = TABLE.replace("LAST", r"E_{uv}(1,0)")

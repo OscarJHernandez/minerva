@@ -1,0 +1,64 @@
+algebra	group_theory	Determine the centre and conjugacy classes of the symmetries of a regular pentagon.
+algebra	group_theory	Which subgroups of S4 survive conjugation by every permutation?
+algebra	group_theory	List the cosets of the rotations inside D6.
+algebra	group_theory	Compute a composition series for the alternating group on four letters.
+algebra	lie_algebra	Given structure constants, test the Jacobi identity and construct the adjoint matrices.
+algebra	lie_algebra	What is the Killing form of this real Lie algebra?
+algebra	galois_group	Determine the permutations of roots preserving rational relations for x^3-2 over Q.
+algebra	minimal_polynomial	Find the monic irreducible polynomial satisfied by sqrt(2)+sqrt(3).
+ml	neural_network	Backpropagate the squared error through two dense layers with a sigmoid output.
+ml	neural_network	Work out Adam's second weight update from the gradient history.
+ml	neural_network	Compute the backward pass through batch normalisation.
+ml	transformer	Derive the attention gradients with a causal mask and two heads.
+ml	transformer	How much memory does the KV cache consume for grouped query attention?
+ml	matrix_calculus	Differentiate the trace of X transpose A X with respect to the matrix X.
+ml	optimisation	Derive the dual of this quadratic programme with inequality constraints.
+ml	classifier	Recover the separating hyperplane from the support vector coefficients.
+ml	tree_ensemble	Calculate the impurity reduction for each candidate split of this decision tree.
+ml	information_theory	Derive mutual information in bits from this joint frequency distribution.
+ml	linear_algebra	Construct the best rank two approximation in Frobenius norm.
+ml	logistic_regression	Obtain the score and Hessian for a binary logit likelihood.
+statistics	hypothesis_test	Compare two sample variances under independent Gaussian sampling using an F test.
+statistics	statistical_model	Derive the Fisher information from the likelihood for an exponential sample.
+statistics	statistical_model	Derive the posterior for both unknown Gaussian parameters under a normal inverse gamma prior.
+statistics	linear_gaussian	Condition a linear state estimate on a noisy observation in a Kalman filter.
+statistics	multivariate_normal	Find the conditional covariance of a partitioned multivariate Gaussian vector.
+statistics	poisson_counts	What is the law of a weighted total of independent Poisson event counts?
+statistics	markov_chain	Compute the stationary measure of this finite transition matrix.
+statistics	causal_inference	Estimate an intervention effect by adjustment for a common cause.
+statistics	time_series	Find the autocovariance of a stationary AR process.
+statistics	random_variable_transform	Derive the density of the square of a standard normal random variable.
+statistics	lda_collapsed	Compute the conditional topic assignment for one token in collapsed Gibbs sampling.
+statistics	bayesian_computation	Work out a Metropolis Hastings acceptance probability for an asymmetric proposal.
+physics	electromagnetism	Compute the electric potential at the midpoint between two charges.
+physics	electromagnetism	Derive local conservation of electromagnetic energy from the supplied curl equations.
+physics	vector_calculus	Integrate the outward flux of this vector field over a closed sphere.
+physics	statistical_mechanics	Determine canonical occupation probabilities with unequal degeneracies.
+physics	analyze_lagrangian	Obtain equations of motion from a double pendulum Lagrangian.
+physics	spacetime_kinematics	Compare the simultaneity of these two events after a Lorentz boost.
+physics	quantum_perturbation	Find the first order energy shifts in a degenerate eigenspace.
+physics	hamiltonian_mechanics	Compute the Poisson bracket of two canonical observables.
+analysis	ode_analyze	Classify this ordinary differential equation without solving it.
+analysis	pde	Separate variables in a heat equation with fixed endpoints.
+analysis	limit	Evaluate the right hand limit as x approaches zero.
+analysis	integral_transform	Recover the signal by inverse Laplace transformation.
+analysis	complex_plane	Compute a contour integral by summing residues at enclosed poles.
+analysis	geometry	Construct the Ricci scalar for this diagonal spacetime metric.
+analysis	solve_recurrence	Find a closed form for a second order linear difference equation given two initial values.
+analysis	approximation	Obtain the large argument asymptotic expansion of a Bessel function.
+negative	-	Group these references by publication year.
+negative	-	What does the sentence mean in plain English?
+negative	-	Summarise the paper on attention span and sleep quality.
+negative	-	Check the spelling of the word transformer.
+negative	-	Where is the nearest train station?
+negative	-	Please rewrite my introduction to field research.
+negative	-	The matrix is a movie. Who directed it?
+negative	-	Check the grammar of this paragraph about neural networks.
+negative	-	Which experiment should we discuss at the group meeting?
+negative	-	What is the capital of Jordan?
+negative	-	Format a bibliography for my statistics course.
+negative	-	I need a better title for a paper on quantum computing.
+negative	-	How should I organise a table of contents?
+negative	-	Which package manages my virtual environment?
+negative	-	Convert this paragraph to British spelling.
+negative	-	Write an abstract for an article on causal inference.

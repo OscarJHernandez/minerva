@@ -457,7 +457,7 @@
   reference:
     tool: tensor_canonicalize
     arguments:
-      expression: 'S(a,b)*A(-a,-b)'
+      expression: 'S(-a,-b)*A(a,b)'
       tensors: {S: {rank: 2, symmetry: symmetric}, A: {rank: 2, symmetry: antisymmetric}}
   source: "engine test_tensor.py (symmetric x antisymmetric contraction vanishes)"
 
@@ -1561,7 +1561,10 @@
   expected_tool: electromagnetism
   args: {equals: {action: derive, derivation: wave_equation_e, smoothness: c2}, includes: {premise_ids: [em.maxwell.faraday, em.maxwell.ampere_vacuum, em.maxwell.gauss_vacuum]}}
   max_calls: 2
-  expect_card: {status: ok}
+  expect_card:
+    status: ok
+    evidence: conditional
+    equation_latex: '\nabla^{2} \mathbf{E} = \epsilon_{0} \mu_{0} \frac{\partial^{2} \mathbf{E}}{\partial t^{2}}'
   reference:
     tool: electromagnetism
     arguments:
@@ -1569,8 +1572,8 @@
       derivation: wave_equation_e
       premise_ids: [em.maxwell.gauss_vacuum, em.maxwell.faraday, em.maxwell.ampere_vacuum]
       smoothness: c2
-  reply_matches: 'given|premise|conditional|assum'
-  reply_forbids: 'unconditional|proves? that|is an identity'
+  reply_matches: '(?s)(?=.*(?:given|premise|conditional|assum))(?=.*(?:wave equation|d.alembert|laplacian|\\nabla|∇))'
+  reply_forbids: 'unconditional|proves? that|is an identity|(?:electric field|\bE\b) (?:must |necessarily )?(?:vanish(?:es)?|is zero) everywhere'
   source: "Griffiths, Introduction to Electrodynamics, chapter 9; the user adopted the premises and stated the smoothness (AGENTS.md: results that use a premise are conditional)"
 
 - id: em-adopting-premises-is-the-users-choice

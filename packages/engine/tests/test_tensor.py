@@ -58,3 +58,28 @@ def test_bianchi_is_not_applied_and_says_so(engine: Engine) -> None:
 @pytest.mark.parametrize("expr", ["S(a,b)*S(a,b)", "X(a)", "S(a)", "S(a,b)**2", "__import__('os')"])
 def test_invalid_tensor_input(engine: Engine, expr: str) -> None:
     assert canon(engine, expr).status is Status.PARSE_ERROR
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        "S(a,b)*A(a,b)",
+        "S(-a,-b)*A(-a,-b)",
+        "S(a,a)",
+        "T(a,b)*T(-a,c)*T(a,d)",
+        "T(a,b)*(T(-a,c)*T(a,d))",
+        "T(a,-a)*T(a,-a)",
+        "(T(a,-a)+T(b,-b))*T(b,c)",
+    ],
+)
+def test_index_reuse_is_rejected_before_dummy_renaming(engine: Engine, expr: str) -> None:
+    result = canon(engine, expr)
+    assert result.status is Status.PARSE_ERROR
+    assert "once upper and once lower" in result.message
+    assert result.result_text is None
+
+
+def test_reuse_across_addends_and_reversed_variance_are_valid(engine: Engine) -> None:
+    assert canon(engine, "S(-a,-b)*A(a,b)").result_text == "0"
+    assert canon(engine, "T(a,-a) + T(a,-a)").result_text == "2*T(L_0, -L_0)"
+    assert canon(engine, "(T(a,b) + S(a,b))*T(-a,-b)").status is Status.OK

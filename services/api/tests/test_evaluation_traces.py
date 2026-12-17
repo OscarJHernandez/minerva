@@ -123,11 +123,11 @@ def test_markdown_and_comparison_show_the_new_metrics() -> None:
     rows = [_result(result_ok=True), _result(case_id="e", turns=2)]
     doc = build_document({"label": "a"}, {"m": rows})
     text = render_markdown(doc)
-    assert "Verified-result coverage: 100.0%" in text and "### By expected tool" in text
+    assert "Expected-card coverage: 100.0%" in text and "### By expected tool" in text
     other = build_document({"label": "b"}, {"m": [_result(result_ok=False, llm_calls=3)]})
     table = compare(doc, other)
     assert "model calls per run (median)" in table and "tokens in (total)" in table
-    assert "verified-result coverage" in table
+    assert "expected-card coverage" in table
 
 
 # ------------------------------------------------------------------------------------------ the traces

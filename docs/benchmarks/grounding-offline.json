@@ -699,8 +699,8 @@
               "vector.grad_square",
               "rel.velocity_addition",
               "em.induction.rotating_rod_emf",
-              "em.induction.rod_velocity_decay",
               "nn.mse_output_gradient",
+              "em.induction.rod_velocity_decay",
               "vector.laplacian_scalar"
             ],
             "searched": true,
@@ -735,12 +735,13 @@
               "method.phys.dimensional_homogeneity"
             ],
             "result_sizes": [
-              4
+              5
             ],
             "retrieved": [
               "method.phys.dimensional_homogeneity",
               "test.z_power",
               "causal.sutva_consistency",
+              "em.lorentz_force",
               "causal.propensity_balancing"
             ],
             "searched": true,
@@ -2011,9 +2012,9 @@
               "method.phys.dimensional_homogeneity",
               "test.z_power",
               "causal.sutva_consistency",
+              "em.lorentz_force",
               "causal.propensity_balancing",
-              "geometry.geodesic",
-              "method.mech.euler_lagrange_higher_order"
+              "geometry.geodesic"
             ],
             "searched": true,
             "searches": 1,

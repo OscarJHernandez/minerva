@@ -194,3 +194,11 @@ def test_the_direct_route(authed: TestClient) -> None:
 
 def test_the_direct_route_requires_authentication(client: TestClient) -> None:
     assert client.post("/v1/compute/limit", json=BODY).status_code == 401
+
+
+def test_worst_sequence_error_is_not_a_pointwise_measurement(ctx):
+    out = execute("limit", {"latex": r"\frac{\sin(3x)}{x}", "variable": "x", "point": "0"}, ctx)
+    assert out.status == "ok"
+    assert "worst sampled error" in out.for_model
+    assert "distance in [1e-24, 1e-23)" in out.for_model
+    assert "4.329e-46 at 1e-24" not in out.for_model

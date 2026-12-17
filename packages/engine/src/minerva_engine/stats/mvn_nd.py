@@ -130,6 +130,7 @@ class NModel:
         if (
             len(names) != self.d
             or len(set(names)) != self.d
+            or "e" in names
             or not all(B._NAME.fullmatch(n) for n in names)
         ):
             raise B.MvnRefusal(

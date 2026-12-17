@@ -7,8 +7,8 @@ nearest center), and precision / recall / F1 / accuracy of a binary confusion ma
 confirmed by an independent second implementation (`minerva_engine.numeric.compute`); a value the two routes
 disagree on is never shown.
 
-What it is NOT: an identity, a proof or a formula about symbols. The card and the tool text say "computed exactly
-from the given numbers". Only the evaluated value of `evaluate` is the card's one result (`result_latex`, numbered
+The exact expression and its rounded decimal display have different roles. Neither establishes an identity.
+Only the evaluated value of `evaluate` is the card's one result (`result_latex`, numbered
 as a name like every single result); the rows of a summary, the distances and the metrics are not numbered
 (`card_equations.SINGLE_RESULT`: a card with no `result_latex` lists nothing), and nothing here has a result id
 (not in `refs.REFERENCEABLE_TOOLS`).
@@ -45,8 +45,8 @@ from .mathinput import SyntaxChoice
 from .tools import ToolContext, ToolOutput
 
 NOT_IDENTITY = (
-    "computed exactly from the given numbers and confirmed by an independent second computation; a numerical "
-    "fact about these numbers, not an identity"
+    "independent numerical check on these inputs, not an identity. Distinguish exact expressions "
+    "from rounded decimal approximations"
 )
 NOT_EXACT = (
     "a numerical root found in the user's bracket and confirmed by an independent route; not an exact value and "
@@ -334,11 +334,13 @@ def _lines(result: NumericResult) -> list[str]:
         if v.undefined:
             lines.append(f"{v.label}: {v.undefined}")
         else:
-            line = (
-                f"{v.label} = ${v.exact_latex}$ = {v.decimal}"
-                if v.exact_latex
-                else f"{v.label} = {v.decimal} (numerical, 12 significant digits)"
-            )
+            if v.exact_latex:
+                line = f"{v.label} = ${v.exact_latex}$"
+                if v.decimal and v.decimal != v.exact_latex:
+                    line += f" ≈ {v.decimal}"
+            else:
+                digits = result.digits if result.action == "root" else 12
+                line = f"{v.label} ≈ {v.decimal} (numerical, {digits} significant digits)"
             direction = result.directions.get(v.key)
             if direction == "zero":
                 line += " (daughter at rest in the lab at this collinear endpoint)"
@@ -374,7 +376,7 @@ def run_evaluate_numeric(args: NumericArgs, ctx: ToolContext) -> ToolOutput:
         id=uuid.uuid4().hex[:8],
         tool="evaluate_numeric",
         type="numeric",
-        title="Two-body decay" if result.action == "two_body_decay" else "Exact numbers",
+        title="Two-body decay" if result.action == "two_body_decay" else "Numerical results",
         data=data,
     )
     if status == "ok":

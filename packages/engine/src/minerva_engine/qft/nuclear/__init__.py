@@ -31,7 +31,14 @@ from ...quantum.common import Outcome
 from ..conventions import QftRefusal, refuse_q
 
 Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,15}'?$")]
-Action = Literal["spin_isospin", "channel", "vertices", "one_pion_exchange", "two_pion_exchange"]
+Action = Literal[
+    "spin_isospin",
+    "channel",
+    "vertices",
+    "one_pion_exchange",
+    "two_pion_exchange",
+    "ope_fixed_radius_shifts",
+]
 
 F_NOTE = "F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)"
 STATIC_NOTE = "static (heavy-baryon) limit: nucleon recoil and 1/M corrections are not included"
@@ -66,7 +73,7 @@ class NuclearForcesInput(BaseModel):
     wave: str | None = Field(
         default=None,
         max_length=20,
-        description="channel: a partial wave ^{2S+1}L_J such as '1S0', '3P0' or a coupled pair '3S1-3D1'.",
+        description="ope_fixed_radius_shifts: fixed positive gap with S below D, wave 3S1-3D1 only. channel: a partial wave ^{2S+1}L_J such as '1S0', '3P0' or a coupled pair '3S1-3D1'.",
     )
     order: Literal["LO", "NLO", "NNLO"] | None = Field(
         default=None,
@@ -128,9 +135,35 @@ def _vertices(req: NuclearForcesInput) -> Outcome:
 
 
 def _ope(req: NuclearForcesInput) -> Outcome:
-    from . import ope
+    from . import chiral, ope
 
-    rows, checks = ope.momentum_space()
+    if req.order not in (None, "LO"):
+        raise refuse_q(
+            "order_not_available",
+            "Only the leading static one-pion term is available.",
+            Status.UNSUPPORTED,
+            code=InputCode.INPUT_NOT_ACCEPTED,
+            field="order",
+            suggestions=["LO"],
+            recoverable=True,
+        )
+    vertices, checks = chiral.render_vertices("LO")
+    potential, tests = ope.momentum_space()
+    rows = [
+        FieldToolRow(
+            label="Linear pion interaction in the heavy-baryon Lagrangian",
+            latex=r"\mathcal L_{\pi NN}^{(1)}=-\frac{g_A}{2F}N^\dagger \tau^a \boldsymbol\sigma\cdot\nabla\pi^a N",
+            condition="expand g_A S.u to first order in the pion, with S = sigma/2",
+        ),
+        vertices[0],
+        FieldToolRow(
+            label="Static exchange from the two incoming-momentum vertices",
+            latex=r"V_{1\pi}(\mathbf q)=\frac{\sum_a V_1^a(\mathbf q)V_2^a(-\mathbf q)}{\mathbf q^2+m_\pi^2}",
+            condition="q = p' - p for particle 1, V = -M",
+        ),
+        *potential,
+    ]
+    checks.extend(tests)
     if req.coordinate_space:
         r2, c2 = ope.coordinate_space()
         rows += r2
@@ -142,6 +175,29 @@ def _ope(req: NuclearForcesInput) -> Outcome:
         exact=False,
         message="One-pion exchange derived from the pi N N vertex of the chiral Lagrangian.",
     )
+
+
+def _shifts(req: NuclearForcesInput) -> Outcome:
+    from . import shifts
+
+    _need(req.wave, "wave", "Specify the fixed-radius 3S1-3D1 model explicitly.", [shifts.WAVE])
+    if req.wave != shifts.WAVE:
+        raise refuse_q(
+            "wave_not_available",
+            "Only the fixed-radius 3S1-3D1 model is supported.",
+            Status.UNSUPPORTED,
+            code=InputCode.INPUT_NOT_ACCEPTED,
+            field="wave",
+            suggestions=[shifts.WAVE],
+            recoverable=True,
+        )
+    out = _ope(req.model_copy(update={"coordinate_space": True}))
+    example = shifts.fixed_radius()
+    out.rows.extend(example.rows)
+    out.checks.extend(example.checks)
+    out.conditions.extend(example.conditions)
+    out.message = example.message
+    return out
 
 
 def _tpe(req: NuclearForcesInput) -> Outcome:
@@ -197,7 +253,7 @@ def _tpe(req: NuclearForcesInput) -> Outcome:
             rows.append(
                 FieldToolRow(
                     label=f"spectral function of {structure} (mu > 2 m_pi)",
-                    latex=rf"\operatorname{{Im}} {structure[0]}_{{{structure[2]}}}(i\mu) = {tpe.spectral_latex(rho)}",
+                    latex=rf"\operatorname{{Im}} {structure[0]}_{{{structure[2]}}}(0^+-i\mu) = {tpe.spectral_latex(rho)}",
                     condition="Im V(q = 0+ - i mu)",
                 )
             )
@@ -235,6 +291,7 @@ def nuclear_forces(request: NuclearForcesInput) -> FieldToolReport:
         "vertices": _vertices,
         "one_pion_exchange": _ope,
         "two_pion_exchange": _tpe,
+        "ope_fixed_radius_shifts": _shifts,
     }
     try:
         outcome = acts[request.action](request)

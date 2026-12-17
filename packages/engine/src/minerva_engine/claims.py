@@ -749,6 +749,24 @@ class ClaimChecker:
         return exprs, used
 
     def check(self, latex: str) -> ClaimCheck:
+        if (
+            self.evidence is not None
+            and self.evidence.quantities
+            and not _BIG_O.search(latex)
+            and not self._is_vector(latex)
+            and not mentions_name(_text(latex), self.matrices)
+        ):
+            match = self.evidence.quantity(latex, self.assumptions, self.limits)
+            if match:
+                return ClaimCheck(
+                    status="supported",
+                    kind="relation",
+                    detail=match.detail,
+                    evidence_source=match.source or None,
+                    evidence_rule=match.rule,
+                    evidence_basis=match.basis,
+                    restrictions=list(match.restrictions),
+                )
         sides = split_equation(latex)
         if sides is None:
             return ClaimCheck(status="not_an_equation")
@@ -840,22 +858,14 @@ class ClaimChecker:
             )
         if outcome != "fails":
             return ClaimCheck(status="unverified", detail=detail)
-        # Prose uses e and i for Euler's number and the imaginary unit; the parser keeps them as plain
-        # symbols (see AGENTS.md). Give the claim the benefit of that reading, and say so.
-        used = {s.name for p in parsed for s in p.free_symbols}
-        if used & {"e", "i"}:
-            swap = {
-                s: (sp.E if s.name == "e" else sp.I)
-                for p in parsed
-                for s in p.free_symbols
-                if s.name in ("e", "i")
-            }
-            if _compare([p.subs(swap) for p in parsed])[0] == "holds":
-                return ClaimCheck(
-                    status="holds",
-                    detail="holds reading e as Euler's number and i as the imaginary unit",
-                    kind="identity",
-                )
+        # A plain i in prose may refer to the imaginary unit.
+        swap = {s: sp.I for p in parsed for s in p.free_symbols if s.name == "i"}
+        if swap and _compare([p.subs(swap) for p in parsed])[0] == "holds":
+            return ClaimCheck(
+                status="holds",
+                detail="holds reading i as the imaginary unit",
+                kind="identity",
+            )
         # The sides differ by the same nonzero number for every value: false whatever it means.
         if any(_nonzero_constant(parsed[0] - other) for other in parsed[1:]):
             return ClaimCheck(status="fails", detail=detail, kind="identity")

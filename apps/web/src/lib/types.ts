@@ -1102,7 +1102,7 @@ export interface VectorEMItem {
 }
 
 export interface VectorEMComputation {
-  kind: "field" | "multipole" | "boundary_value" | "check_solution";
+  kind: "field" | "multipole" | "boundary_value" | "check_solution" | "integral_law";
   items: VectorEMItem[];
   method: string;
   checks: string[];

@@ -37,6 +37,15 @@ def test_quadratic_forms_and_traces_are_scalars() -> None:
     assert isinstance(read("2*logdet(S) + tr(A)"), mx.SAdd)
 
 
+def test_e_is_eulers_constant_in_scalar_matrix_expressions() -> None:
+    assert read("e") == mx.SFun("exp", mx.ONE)
+    assert read("e**t") == read("exp(t)")
+    assert read("e**(-1)") == read("exp(-1)")
+    assert read("e**2*A") == mx.Scale(mx.SFun("exp", mx.Num(2)), mx.Var("A"))
+    with pytest.raises(mx.MatrixExprError):
+        mx.parse("e", mx.Context({"e": (2, 2)}))
+
+
 @pytest.mark.parametrize(
     "bad",
     [

@@ -595,3 +595,51 @@ def test_the_geometry_tool_computes_the_field_invariant(ctx: ToolContext) -> Non
     )
     assert out.status == "ok", out.for_model
     assert out.card.data
+
+
+def test_integral_law_uses_only_the_researchers_exact_input(ctx: ToolContext) -> None:
+    from dataclasses import replace
+
+    from minerva_api.agent.routing import RouteContext, plan_route
+
+    text = "ampere SI: isolated infinite steady vacuum wire along +z, I=4 A, r=2 m, cw"
+    route = plan_route(text, RouteContext(user_messages=[text]))
+    assert route and route.arguments == {"action": "integral_law"}
+    context = replace(ctx, user_messages=[text])
+    output = execute(route.tool, route.arguments, context)
+    assert output.status == "ok" and not output.known_latex and output.quoted_latex
+    assert output.card.data["result"]["evidence"] == "conditional"
+    assert "Biot-Savart" in output.for_model
+    assert (
+        execute(route.tool, {**route.arguments, "point": ["1", "2", "3"]}, context).status
+        == "error"
+    )
+    for other in (
+        text.replace("infinite", "finite"),
+        text[:-4],
+        text + " but now reverse it",
+        text.replace(" A,", " mA,"),
+    ):
+        assert plan_route(other, RouteContext(user_messages=[other])) is None
+        assert (
+            execute(route.tool, route.arguments, replace(ctx, user_messages=[text, other])).status
+            == "error"
+        )
+
+
+def test_each_integral_law_guide_example_round_trips_both_orientations() -> None:
+    from minerva_api.agent.integral_laws import LAW_GUIDE, read_law
+
+    intro, *examples = LAW_GUIDE.splitlines()
+    assert "seen from +z" in intro and len(examples) == 4
+    for template in examples:
+        prefix, directions = (
+            template.replace("<signed value>", "-2.5").replace("<radius>", "3").rsplit(", ", 1)
+        )
+        for orientation, direction in zip(
+            ("positive", "negative"), directions.split(" or "), strict=True
+        ):
+            text = f"{prefix}, {direction}"
+            problem = read_law(text)
+            assert problem and problem.orientation == orientation and problem.source_si == "-2.5"
+            assert read_law(text + " seen from -z") is None

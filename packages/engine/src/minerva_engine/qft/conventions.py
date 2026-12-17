@@ -92,6 +92,11 @@ def refuse_missing(
     text = f"{action} needs {', '.join(missing)}" + (f" ({detail})" if detail else "")
     if hint:
         text += f"; {hint}"
+    if not conv and "electron_mass" in missing:
+        text += (
+            "; set `electron_mass` to the mass the user specified, for example "
+            '`{"electron_mass":"m"}` if the user named it m; otherwise ask for the mass'
+        )
     return refuse_q(
         "missing_argument",
         text,

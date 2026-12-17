@@ -7,6 +7,7 @@ hand-written expectation disagree, one of them is wrong and the test suite says 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import sympy as sp
@@ -22,7 +23,7 @@ def same_expression(a: str, b: str) -> bool:
     Used only to score a result against the benchmark's expectation. The numeric leg compares the two
     forms at fixed complex points (a score, never a claim shown to a user).
     """
-    if "".join(a.split()) == "".join(b.split()):
+    if a.strip() == b.strip():
         return True
     try:
         left, right = parse_text(a), parse_text(b)
@@ -30,10 +31,14 @@ def same_expression(a: str, b: str) -> bool:
         return False
     if left == right:
         return True
+    if left.is_Rational and right.is_Rational:
+        return False  # distinct exact numbers must never pass a tolerance
     symbols = sorted(left.free_symbols | right.free_symbols, key=str)
     points = [
         {
-            s: sp.Rational(7 + 3 * i, 5 + i) + sp.I * sp.Rational(i, 3 + i) * (j % 2)
+            # Vary every coordinate. A single variable previously always received 7/5.
+            s: sp.Rational(7 + 3 * i + j * (i + 1), 5 + i + j * j)
+            + sp.I * sp.Rational(i + 1, 3 + i + j) * (j % 2)
             for i, s in enumerate(symbols)
         }
         for j in range(4)
@@ -42,7 +47,11 @@ def same_expression(a: str, b: str) -> bool:
         for point in points:
             diff = sp.N((left - right).subs(point), 30)
             scale = 1 + abs(sp.N(left.subs(point), 30))
-            if not diff.is_number or abs(diff) > sp.Float("1e-12") * scale:
+            if (
+                diff.is_finite is not True
+                or scale.is_finite is not True
+                or abs(diff) > sp.Float("1e-12") * scale
+            ):
                 return False
     except Exception:
         return False
@@ -86,6 +95,14 @@ def card_meets(
         got = card_result_text(data)
         if got is None or not same_expression(got, expect.result_text):
             problems.append(f"result {got!r}, expected {expect.result_text!r}")
+    if expect.evidence is not None and _field(data, "evidence") != expect.evidence:
+        problems.append(f"expected evidence {expect.evidence!r}")
+    if expect.equation_latex is not None:
+        equations = _field(data, "equations_latex")
+        if not isinstance(equations, list) or not any(
+            isinstance(eq, str) and eq.split() == expect.equation_latex.split() for eq in equations
+        ):
+            problems.append("missing expected derived equation")
     if expect.row_latex:
         rows = dict(_field(data, "expressions_latex") or {})
         rows.update({row["label"]: row["latex"] for row in _field(data, "rows") or []})
@@ -107,7 +124,9 @@ def check_reference(case: EvalCase, ctx: ToolContext) -> list[str]:
     """Run the case's reference call; report every way it fails to meet `expect_card`."""
     if case.reference is None or case.expect_card is None:
         return []
-    output = execute(case.reference.tool, case.reference.arguments, ctx)
+    output = execute(
+        case.reference.tool, case.reference.arguments, replace(ctx, user_messages=[case.prompt])
+    )
     card = output.card.model_dump(mode="json")
     if card["type"] == "error":
         return [f"reference call failed: {card['data'].get('message', '')}"]
@@ -118,9 +137,13 @@ def check_alternatives(case: EvalCase, ctx: ToolContext) -> list[str]:
     """Run each alternative's reference call; report every way one fails to meet that alternative's `expect_card`."""
     problems: list[str] = []
     for alternative in case.accept:
-        if alternative.reference is None or alternative.expect_card is None:
+        if alternative.reference is None:
             continue
-        output = execute(alternative.reference.tool, alternative.reference.arguments, ctx)
+        output = execute(
+            alternative.reference.tool,
+            alternative.reference.arguments,
+            replace(ctx, user_messages=[case.prompt]),
+        )
         card = output.card.model_dump(mode="json")
         if card["type"] == "error":
             problems.append(
@@ -130,7 +153,7 @@ def check_alternatives(case: EvalCase, ctx: ToolContext) -> list[str]:
             continue
         problems += [
             f"alternative {alternative.tool}: {p}"
-            for p in card_meets(alternative.expect_card, card, output.status)
+            for p in card_meets(alternative.expect_card or ExpectCard(), card, output.status)
         ]
     return problems
 

@@ -56,3 +56,74 @@ def test_missing_order_is_a_typed_refusal(ctx: ToolContext) -> None:
     out = execute("nuclear_forces", {"action": "two_pion_exchange"}, ctx)
     assert out.status == "parse_error"
     assert "missing_argument" in out.for_model
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Derive two-pion exchange in momentum space.",
+        "Derive 2-pion exchange through NNLO in coordinate space.",
+        "Derive 2-pion exchange at LO.",
+        "Derive the OPE in position space.",
+        "Derive the one-pion exchange force with a Gaussian regulator.",
+        "Derive the NNLO two-pion exchange force.",
+        "Derive the NLO two-pion exchange at NNLO.",
+        "Derive the one-pion exchange and the two-pion exchange potentials.",
+        "Derive the one-pion exchange potential for the deuteron binding energy.",
+    ],
+)
+def test_unbounded_pion_prompts_remain_open(text):
+    from minerva_api.agent.routing import static_pion_exchange
+
+    assert static_pion_exchange(text) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "order", "position"),
+    [
+        ("Derive the one-pion exchange potential in momentum space.", None, False),
+        ("Derive the 1-pion exchange force from the chiral Lagrangian.", None, True),
+        ("Derive NLO two-pion exchange in momentum space.", "NLO", False),
+        ("Derive 2-pion exchange at NLO in coordinate space.", "NLO", True),
+        ("Derive the NNLO two-pion exchange in momentum space.", "NNLO", False),
+        ("Derive the NNLO two-pion exchange in both momentum and coordinate space.", "NNLO", True),
+    ],
+)
+def test_exchange_requests_close_from_checked_cards(ctx, text, order, position):
+    import asyncio
+
+    from minerva_api.agent.loop import AgentLimits, TurnInfo, run_agent
+    from minerva_api.agent.replay import ReplayLLM
+    from minerva_api.agent.routing import RouteContext, static_pion_exchange
+
+    route = static_pion_exchange(text)
+    assert route and route.arguments.get("order") == order
+    assert bool(route.arguments.get("coordinate_space")) is position
+    assert static_pion_exchange(text, RouteContext(user_messages=["use a regulator", text])) is None
+
+    async def events():
+        return [
+            e
+            async for e in run_agent(
+                ReplayLLM([]),
+                [{"role": "user", "content": text}],
+                ctx,
+                AgentLimits(max_seconds=90),
+                info=TurnInfo(routing=True),
+            )
+        ]
+
+    final = next(e["data"] for e in asyncio.run(events()) if e["event"] == "message")
+    assert final["stop_reason"] == "completed"
+    assert final["debug"]["closing"] == "server_summary"
+    assert len(final["trace"]) == 1
+    step = final["trace"][0]
+    assert step["routed"] and step["name"] == "nuclear_forces" and step["status"] == "ok"
+    assert step["evidence"]["accepted"]
+    assert (
+        bool(
+            "coordinate space," in step["for_model"]
+            or "one-pion exchange, coordinate space" in step["for_model"]
+        )
+        is position
+    )

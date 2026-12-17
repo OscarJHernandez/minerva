@@ -315,3 +315,22 @@ def test_a_restated_msbar_counterterm_is_linked_to_the_tool(ctx: ToolContext) ->
 def test_a_refused_counterterm_lists_nothing(ctx: ToolContext) -> None:
     out = execute("dirac_algebra", {**COUNTERTERM, "scheme": None}, ctx)
     assert out.status != "ok" and out.known_latex == []
+
+
+def test_bilinear_missing_mass_can_retry_from_user_input(ctx: ToolContext) -> None:
+    args = {
+        "action": "bilinear",
+        **CONV,
+        "momenta": ["p_i", "p_f"],
+        "expression": r"\bar{u}(p_f)\gamma^\mu u(p_i)",
+        "other": r"\bar{u}(p_f)\gamma^\mu u(p_i)",
+    }
+    missing = execute("dirac_algebra", args, ctx)
+    assert missing.status == "parse_error"
+    assert '"code":"missing_argument"' in missing.for_model
+    assert '"field":"electron_mass"' in missing.for_model
+    assert '"recoverable":true' in missing.for_model
+    assert '{"electron_mass":"m"}' in missing.for_model
+    assert missing.for_model.endswith(RETRY_INSTRUCTION)
+    fixed = execute("dirac_algebra", args | {"electron_mass": "m"}, ctx)
+    assert fixed.status == "ok", fixed.for_model

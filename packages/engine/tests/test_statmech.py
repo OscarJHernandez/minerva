@@ -453,3 +453,22 @@ def test_a_heat_capacity_taken_as_du_dbeta_is_refused_and_du_dt_shown_in_beta() 
     )
     assert r.status is Status.OK
     assert value(r, "C", beta=b, epsilon=eps, k_B=kB) == pytest.approx(schottky)
+
+
+def test_energy_declaration_cannot_silently_turn_into_eulers_number() -> None:
+    def spectrum(energy: str, **kwargs: object) -> StatMechResult:
+        return run(
+            action="derive",
+            quantities=["Z"],
+            system={"kind": "levels", "levels": [{"energy": "0"}, {"energy": energy}]},
+            **kwargs,
+        )
+
+    bad = spectrum("2*E", assumptions={"E": ["positive"]})
+    assert bad.reason == "parse_error" and not bad.quantities
+    assert "latex" in bad.message
+    constant = spectrum("2*E")
+    assert value(constant, "Z", beta=1) == pytest.approx(1 + math.exp(-2 * math.e))
+    symbolic = spectrum("2E", format="latex", assumptions={"E": ["positive"]})
+    assert symbolic.status == Status.OK and symbolic.verification.passed
+    assert value(symbolic, "Z", beta=1, E=3) == pytest.approx(1 + math.exp(-6))

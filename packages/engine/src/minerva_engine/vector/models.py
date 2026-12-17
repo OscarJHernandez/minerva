@@ -260,7 +260,20 @@ class CheckProblem(BaseModel):
     conditions: list[FaceCondition] = Field(default_factory=list, max_length=6)
 
 
-EMProblem = FieldProblem | MultipoleProblem | BoundaryProblem | CheckProblem
+class IntegralLawProblem(BaseModel, extra="forbid"):
+    """One explicitly adopted SI law, geometry, signed source and orientation."""
+
+    kind: Literal["integral_law"]
+    law: Literal["gauss", "ampere", "faraday", "gauss_d"]
+    geometry: Literal[
+        "isolated_vacuum_point", "infinite_vacuum_wire", "fixed_uniform_disk", "regular_interface"
+    ]
+    source_si: str = Field(pattern=r"^[+-]?[0-9]{1,12}(?:[.][0-9]{1,12})?$")
+    radius_m: str | None = Field(default=None, pattern=r"^[0-9]{1,12}(?:[.][0-9]{1,12})?$")
+    orientation: Literal["positive", "negative"]
+
+
+EMProblem = FieldProblem | MultipoleProblem | BoundaryProblem | CheckProblem | IntegralLawProblem
 
 
 class VectorRule(BaseModel):
@@ -469,7 +482,7 @@ class EMItem(BaseModel):
 class EMComputation(BaseModel):
     """The result of a numerical or analytical electromagnetic computation, with how it was checked."""
 
-    kind: Literal["field", "multipole", "boundary_value", "check_solution"]
+    kind: Literal["field", "multipole", "boundary_value", "check_solution", "integral_law"]
     items: list[EMItem] = Field(default_factory=list)
     method: str = ""
     checks: list[str] = Field(default_factory=list)

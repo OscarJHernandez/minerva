@@ -158,8 +158,7 @@ def _convert(e: sp.Basic, names: frozenset[str]) -> list[Term]:
                 "(no inverses, roots or symbolic powers)"
             )
         raise ParseError(
-            "a matrix in an exponent needs the exponential function: write \\exp(tA) or "
-            "\\exponentialE^{tA}, because a bare e is an ordinary symbol"
+            "a matrix in an exponent needs the exponential function: write \\exp(tA) or e^{tA}"
         )
     if isinstance(e, sp.exp):
         return [_exp_factor(e.args[0], names)]

@@ -609,3 +609,24 @@ def test_a_statmech_name_is_never_the_models_own_label() -> None:
     # rule 3 (the name is the model's) is for conserved quantities only: `Y = <the Xi expression>` is not linked
     (result,) = run([XI.replace(r"\Xi", "Y")], XI_EVIDENCE)
     assert result.status != "supported"
+
+
+def test_plain_e_in_xi_matches_exp_and_a_wrong_sign_still_differs() -> None:
+    evidence = [
+        ClaimEvidence(
+            latex=r"\Xi = (1 + \exp(-\beta(\epsilon-\mu)))^2",
+            source="r1",
+            role="statmech_quantity",
+        )
+    ]
+    (result,) = run([r"\Xi = (1 + e^{-\beta(\epsilon-\mu)})^2"], evidence)
+    assert result.evidence_rule != "mismatch"
+    assert result.status == "supported"
+    (wrong,) = run([r"\Xi = (1 + \exp(\beta(\epsilon-\mu)))^2"], evidence)
+    assert wrong.evidence_rule == "mismatch"
+
+
+def test_declared_i_remains_an_ordinary_symbol_in_mismatch() -> None:
+    evidence = [ClaimEvidence(latex="U = 2 i", source="r1", role="statmech_quantity")]
+    (result,) = check_claims(["U = i"], {"i": ["positive"]}, [], budget_limits(), evidence=evidence)
+    assert result.evidence_rule == "mismatch"

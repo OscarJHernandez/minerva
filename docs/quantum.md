@@ -42,14 +42,14 @@ singlet/triplet spin results. The boson commutator, the ladder action and the ro
 
 ## Perturbation theory (`quantum_perturbation`)
 
-The user gives H0 and V and chooses the level. Nothing is defaulted. H0 and V are finite matrices (up to 12 by 12, H0
+The user gives H0 and V and chooses the level. Nondegenerate calculations default to second order. H0 and V are finite matrices (up to 12 by 12, H0
 diagonal) or an operator on a standard basis: the harmonic oscillator number states (V a polynomial in x, or in a and
-a-dagger, with the user's mass and frequency) or the infinite square well (V a polynomial in x, degree at most 8, with the
+a-dagger, with the user's mass and frequency) or the infinite square well (V a polynomial in x of degree at most 8 or one interior point interaction, with the
 user's mass and width). Results are formal series in the coupling; convergence is not claimed.
 
 | Action | Result | Independent check |
 |---|---|---|
-| `nondegenerate` | E^(1) = V_nn, E^(2) = sum |V_mn|^2 / (E_n - E_m), first order state (intermediate normalisation) | exact eigenvalues of H0 + lambda V at small lambda: a polynomial fit must give both coefficients and the residual must fall like lambda^3 |
+| `nondegenerate` | Energies and normalized kets through second order, or third with `order=3` | Numerical eigenvalues through second order and coefficientwise Schrödinger and normalization residuals through the requested order. Point interactions use derivative matching. |
 | `degenerate` | first order splitting and the good basis, from V diagonalised inside the degenerate subspace (at most 4 states, matrices only) | exact split slopes of the branches (Richardson in lambda), residual falling at the next order, good states unit eigenvectors of V |
 | `time_dependent` | first order amplitude c_f(T) = (1/(i hbar)) integral of V_fi(t) exp(i omega_fi t) dt, omega_fi = (E_f - E_i)/hbar, and P = |c_f|^2 | numerical Schroedinger integration (DOP853) at two couplings: the relative error of P must fall as the coupling squared |
 
@@ -58,10 +58,39 @@ Conventions and limits:
 - The nondegenerate action refuses a degenerate level (`degenerate_level`); the degenerate action refuses a nondegenerate one (`not_degenerate`).
 - Scalars are positive symbols, `hbar` is positive, `t` and `x` are real; `I` is the imaginary unit. Scalar names may not be reserved names (`x`, `p`, `a`, `L`, `J`, `S`, `sigma`, `i`, `pi`), so call a width `W`, not `L`.
 - `time_dependent` needs `values` (including `hbar`) for every symbol, since the check integrates numerically. If the closed form of the time integral is singular (resonance), the integral is recomputed at the stated values.
-- Square well: E^(1) is exact. E^(2) is a numerical sum of 4000 terms whose partial sums at 500, 1000, 2000 and 4000 terms must show shrinking differences, checked against a 150-state sine basis diagonalisation. No closed form is claimed, and every scalar needs a value.
+- Polynomial square well: E^(1) is exact. E^(2) is a numerical sum of 4000 terms whose partial sums at 500, 1000, 2000 and 4000 terms must show shrinking differences, checked against a 150-state sine basis diagonalisation. No closed form is claimed, and every scalar needs a value.
 - Evidence is `numerically checked`, never proved.
 
-Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, higher orders than the second, and time-dependent perturbation theory on the oscillator or well bases (`time_dependent_basis`).
+Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, higher orders than the third, and time-dependent perturbation theory on the well basis (`time_dependent_basis`).
+
+### Normalized states
+
+Write $u_0=|n\rangle$ and expand the eigenvector as $\sum_r \lambda^r u_r$ with real positive overlap
+with the reference state. At order $r$, form $b_r=Vu_{r-1}-\sum_{s=1}^{r-1} E^{(s)}u_{r-s}$.
+Projecting onto $n$ gives $E^{(r)}=\langle n|b_r\rangle$. For every $k\ne n$, divide
+$\langle k|b_r\rangle$ by $E_n^{(0)}-E_k^{(0)}$. The remaining component is
+$\langle n|u_r\rangle=-\tfrac12\sum_{s=1}^{r-1}\langle u_s|u_{r-s}\rangle$.
+The card shows signed intermediate energy terms and individual two-step paths. A vanishing total
+energy shift can coexist with mixing. Matrix labels start at 1, oscillator labels at 0.
+
+A polynomial well uses the first 150 sine functions for the normalized states and cubic energy.
+The separate second-order energy estimate extends to level 4000. Use `intermediate_levels` to
+select up to eight displayed energy terms without changing either cutoff.
+
+### Single point interaction
+
+For $V=g\delta(x-a)$ on $[0,L]$, set `basis="square_well"`, `delta_position="W/2"`,
+`delta_strength="g"`, `width="W"` and declare the symbols. Omit `potential`.
+The fraction $a/L$ must simplify to a rational interior point with denominator at most 1000.
+The strength has dimensions energy times length. Use `-g` for attraction with positive $g$.
+
+Here $V_{mn}=g\phi_m(a)\phi_n(a)$. The reduced Green function sums over the entire sine basis.
+With $f=a/L$ and $z=k^2$ in units of $\hbar^2/(2mL^2)$, remove the target pole from
+$-\sin(k f)\sin(k(1-f))/(k\sin k)$ before expanding. A separate check matches the two
+sine solutions continuously at $a$ with derivative jump $2m\lambda g\psi(a)/\hbar^2$.
+It compares the energy and sampled normalized projections at seven couplings. At a node,
+the jump vanishes identically and the unperturbed eigenfunction remains a solution.
+This does not cover higher-dimensional point interactions, derivatives of delta or multiple spikes.
 
 # WKB (semiclassical) analysis
 

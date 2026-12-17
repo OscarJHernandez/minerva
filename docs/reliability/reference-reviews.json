@@ -1,0 +1,27 @@
+{
+  "em.coulomb": {
+    "scope": "\u00a75.3, magnitude and attraction versus repulsion for signed charges.",
+    "sha256": "7c3a051a0eca2a5fddea6b65f7b1ab8332fcf96252fbceccaf7271d571f2ae0f",
+    "url": "https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law"
+  },
+  "em.lorentz_force": {
+    "scope": "Magnetic term for perpendicular motion. Aligned addition is a special case checked against the vector law in tests.",
+    "sha256": "3f1bbefc616ea1bb73b1da153957a3d2837fa7e6e548a5b96644ce2d1beda8b1",
+    "url": "https://openstax.org/books/college-physics-2e/pages/22-4-magnetic-field-strength-force-on-a-moving-charge-in-a-magnetic-field"
+  },
+  "groups.lagrange": {
+    "scope": "Theorem 6.2.2 and Corollary 6.2.3, subgroup index and order of each element.",
+    "sha256": "06448be7aa20832ac64904a8ff1e89a8acbaf13335e40aca38e41815faf3f383",
+    "url": "https://judsonbooks.org/aata-files/aata-html/cosets-section-lagranges-theorem.html"
+  },
+  "ml.gaussian_mle": {
+    "scope": "Gaussian likelihood and sample variance divisor. The excluded constant-sample boundary is independently tested against the engine.",
+    "sha256": "034717b99bdbe940ce9357b5b2ca9d29aa2076f847b88c271c343ce4ba1eac1a",
+    "url": "https://www.statlect.com/fundamentals-of-statistics/normal-distribution-maximum-likelihood"
+  },
+  "nn.backprop_chain_rule": {
+    "scope": "Chapter 2, BP2 and BP4, transposed weights and single-example weight derivative.",
+    "sha256": "07361c14774a1254a876ca47e7740721db3d30b83988d17c2f67b8734a22c12b",
+    "url": "https://neuralnetworksanddeeplearning.com/chap2.html"
+  }
+}

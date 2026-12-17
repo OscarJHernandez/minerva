@@ -87,6 +87,12 @@ def _fail(
 
 
 def read_model(data: StatModelInput, limits: Limits) -> Reading:
+    if data.observation == "e":
+        raise Refusal(
+            Status.PARSE_ERROR,
+            "parse_error",
+            "e denotes Euler's number; choose another observation name.",
+        )
     family = FAMILIES.get(data.family)
     if family is None and data.family in MULTIVARIATE_NAMES:
         raise Refusal(

@@ -155,8 +155,7 @@ export function ApproximationWorkbench() {
 
       <MathInput value={expression} onChange={setExpression} onSubmit={run} />
       <p className="-mt-3 text-xs text-muted">
-        For a sum, the summand; for a number, the number. Use \exp(x) for the exponential (a bare e
-        is a symbol).
+        For a sum, the summand; for a number, the number. Use \exp(x) or e^x for the exponential.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-3">

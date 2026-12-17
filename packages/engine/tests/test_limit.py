@@ -412,3 +412,37 @@ def test_the_result_carries_no_symbolic_zero_and_counts_points():
     assert result.verification.points_checked > 0
     assert result.verification.points_agreed == result.verification.points_checked
     assert result.verification.symbolic_zero is False
+
+
+def test_sequence_measurement_pairs_the_worst_sample_with_its_actual_window():
+    from minerva_engine.limit import LimitCheck, _fill
+
+    check = LimitCheck()
+    _fill(
+        check,
+        [
+            {"closest_error": 0.01, "closest_scale": 24},
+            {"closest_error": 0.03, "closest_scale": 18},
+        ],
+        "finite",
+        "right",
+    )
+    assert check.closest_scale == "1e-18"
+    assert "worst sampled error 0.03" in check.sequence_summary
+    assert "[1e-18, 1e-17)" in check.sequence_summary
+
+
+@pytest.mark.parametrize(
+    ("expr", "point", "scale"),
+    [
+        ("1/x", r"\infty", "1e+24"),
+        ("1/x", r"-\infty", "1e+24"),
+        ("1/x^2", "0", "1e-24"),
+    ],
+)
+def test_sample_scale_tracks_point_not_candidate(expr, point, scale):
+    result = run(expr, "x", point)
+    assert result.status is Status.OK
+    for side in result.sides:
+        assert side.check.closest_scale == scale
+        assert ("magnitude" if point != "0" else "distance") in side.check.sequence_summary

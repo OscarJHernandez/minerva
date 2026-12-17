@@ -231,3 +231,34 @@ def test_coordinate_space_agrees_with_a_regulated_fourier_transform() -> None:
 def test_order_is_required_and_lo_is_not_two_pion() -> None:
     assert run(action="two_pion_exchange")["diagnostic"]["code"] == "missing_argument"
     assert run(action="two_pion_exchange", order="LO")["status"] == Status.UNSUPPORTED.value
+
+
+def test_force_retains_angular_derivative_and_rejects_reversed_tensor():
+    spin, tensor = ope.radial_coefficients()
+    assert ope._check_force(spin, tensor)
+    assert not ope._check_force(spin, -tensor)
+    assert not ope._check_force(spin, 0 * tensor)
+    assert run(action="one_pion_exchange", order="NNLO")["status"] == "unsupported"
+
+
+def test_fixed_radius_angular_shifts_and_refusals():
+    assert run(action="ope_fixed_radius_shifts")["status"] == "parse_error"
+    assert run(action="ope_fixed_radius_shifts", wave="1S0")["status"] == "unsupported"
+    result = run(action="ope_fixed_radius_shifts", wave="3S1-3D1")
+    assert result["status"] == "ok"
+    rows = {r["label"]: r["latex"] for r in result["rows"]}
+    assert rows["S via D only"] == r"E_S^{(2)} = - \frac{72 W^{2}}{\Delta}"
+    assert rows["D via S only"] == r"E_D^{(2)} = \frac{72 W^{2}}{\Delta}"
+    assert rows["S diagonal matrix element"] == "E_S^{(1)} = - 3 U"
+    assert rows["D diagonal matrix element"] == "E_D^{(1)} = - 3 U + 6 W"
+    assert any("binding energy" in c for c in result["conditions"])
+
+
+@pytest.mark.parametrize("order", ["NLO", "NNLO"])
+def test_cut_direction_and_nonlocal_transform_are_visible(order):
+    result = run(action="two_pion_exchange", order=order, coordinate_space=True)
+    spec = [r for r in result["rows"] if r["label"].startswith("spectral function")]
+    weights = [r for r in result["rows"] if r["label"].startswith("Spectral transform")]
+    assert len(spec) == len(weights) == 3
+    assert all(r"(0^+-i\mu)" in r["latex"] for r in spec)
+    assert all(r"\int_{2m_\pi}^\infty" in r["latex"] and "r > 0" in r["condition"] for r in weights)

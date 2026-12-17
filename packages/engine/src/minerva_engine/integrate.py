@@ -340,8 +340,8 @@ def bound_conditions(
         return (
             Status.CONDITIONS_NOT_SATISFIED,
             "A bound that depends on parameters must be real, and the declared assumptions do not "
-            "imply that. Declare its parameters real or positive (a bare e or i is a symbol: write "
-            "\\exponentialE or \\imaginaryI for the constants) and try again.",
+            "imply that. Declare its parameters real or positive (a bare i is a symbol: write "
+            "\\imaginaryI for the imaginary unit) and try again.",
             [f"{to_latex(b)} \\in \\mathbb{{R}}" for b in unreal],
         )
     gap = upper - lower

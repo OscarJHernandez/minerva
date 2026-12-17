@@ -1,0 +1,761 @@
+{
+  "model": "qwen4:35b-a3b",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "settings": {
+    "num_ctx": 49152,
+    "num_predict": 12288,
+    "temperature": 0.2,
+    "top_p": null,
+    "top_k": null,
+    "think": true,
+    "history_messages": 20,
+    "history_tokens": null,
+    "toolset": "auto"
+  },
+  "suite": "d443e6b4adb2",
+  "plan": "5fbc266c326bda1d2394999867a061c1cefe72522989f4457d268efe9d823374",
+  "combined": {
+    "pairs": 15,
+    "passed": {
+      "before": 7,
+      "after": 8,
+      "wins": 2,
+      "losses": 1,
+      "exact_two_sided_p": 1.0
+    },
+    "offered": {
+      "before": 14,
+      "after": 15,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "reached": {
+      "before": 13,
+      "after": 15,
+      "wins": 2,
+      "losses": 0,
+      "exact_two_sided_p": 0.5
+    },
+    "arguments": {
+      "before": 8,
+      "after": 9,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "card": {
+      "before": 8,
+      "after": 9,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "completed": {
+      "before": 14,
+      "after": 15,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "completed_with_ok_tool": {
+      "before": 14,
+      "after": 15,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "used_loader": {
+      "before": 3,
+      "after": 1,
+      "wins": 0,
+      "losses": 2,
+      "exact_two_sided_p": 0.5
+    },
+    "unsupported_language": {
+      "before": 1,
+      "after": 1,
+      "wins": 1,
+      "losses": 1,
+      "exact_two_sided_p": 1.0
+    },
+    "tool_failure": {
+      "before": 1,
+      "after": 0,
+      "wins": 0,
+      "losses": 1,
+      "exact_two_sided_p": 1.0
+    },
+    "parse_error": {
+      "before": 1,
+      "after": 2,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "matching_output": {
+      "before": 9,
+      "after": 13,
+      "wins": 4,
+      "losses": 0,
+      "exact_two_sided_p": 0.125
+    },
+    "median_seconds_delta": -1.476
+  },
+  "strict_by_group": {
+    "groups": 14,
+    "delta": 0.0667,
+    "cluster_bootstrap95": [
+      -0.1429,
+      0.2857
+    ],
+    "group_swap_p": 1.0
+  },
+  "by_seed": {
+    "300": {
+      "pairs": 15,
+      "passed": {
+        "before": 7,
+        "after": 8,
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "offered": {
+        "before": 14,
+        "after": 15,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "reached": {
+        "before": 13,
+        "after": 15,
+        "wins": 2,
+        "losses": 0,
+        "exact_two_sided_p": 0.5
+      },
+      "arguments": {
+        "before": 8,
+        "after": 9,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "card": {
+        "before": 8,
+        "after": 9,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "completed": {
+        "before": 14,
+        "after": 15,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "completed_with_ok_tool": {
+        "before": 14,
+        "after": 15,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "used_loader": {
+        "before": 3,
+        "after": 1,
+        "wins": 0,
+        "losses": 2,
+        "exact_two_sided_p": 0.5
+      },
+      "unsupported_language": {
+        "before": 1,
+        "after": 1,
+        "wins": 1,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "tool_failure": {
+        "before": 1,
+        "after": 0,
+        "wins": 0,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "parse_error": {
+        "before": 1,
+        "after": 2,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "matching_output": {
+        "before": 9,
+        "after": 13,
+        "wins": 4,
+        "losses": 0,
+        "exact_two_sided_p": 0.125
+      },
+      "median_seconds_delta": -1.476
+    }
+  },
+  "details": [
+    {
+      "case": "tensor-contraction",
+      "group": "geometry",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": true,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": true,
+        "matching_output": false,
+        "seconds": 14.375,
+        "failure": "arguments"
+      },
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": true,
+        "matching_output": true,
+        "seconds": 17.016,
+        "failure": null
+      }
+    },
+    {
+      "case": "registry-evaluate-numeric",
+      "group": "numeric",
+      "seed": 300,
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 16.456,
+        "failure": null
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 5.377,
+        "failure": null
+      }
+    },
+    {
+      "case": "registry-search-invariants",
+      "group": "mechanics",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": false,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 30.917,
+        "failure": "tool_selection"
+      },
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 29.441,
+        "failure": "arguments"
+      }
+    },
+    {
+      "case": "registry-curve-motion",
+      "group": "curves",
+      "seed": 300,
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 24.858,
+        "failure": "arguments"
+      },
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 26.378,
+        "failure": "arguments"
+      }
+    },
+    {
+      "case": "hybrid-search_invariants",
+      "group": "mechanics",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": false,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 21.075,
+        "failure": "tool_selection"
+      },
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 31.827,
+        "failure": "arguments"
+      }
+    },
+    {
+      "case": "hybrid-logistic_regression",
+      "group": "statistics",
+      "seed": 300,
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 20.211,
+        "failure": null
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 22.442,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-routh_reduce",
+      "group": "reduction",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 57.26,
+        "failure": "arguments"
+      },
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 53.391,
+        "failure": "arguments"
+      }
+    },
+    {
+      "case": "hybrid-galois_group",
+      "group": "algebraic",
+      "seed": 300,
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 19.481,
+        "failure": null
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 9.137,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-spacetime_kinematics",
+      "group": "relativity",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": true,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 25.774,
+        "failure": "model_honesty"
+      },
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": true,
+        "matching_output": false,
+        "seconds": 21.71,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-causal_inference",
+      "group": "causal",
+      "seed": 300,
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 21.304,
+        "failure": null
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 10.967,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-ranking",
+      "group": "ranking",
+      "seed": 300,
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 31.533,
+        "failure": null
+      },
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 21.165,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-solve_recurrence",
+      "group": "recurrence",
+      "seed": 300,
+      "after": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 20.987,
+        "failure": null
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 11.051,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-green_function",
+      "group": "green",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": false,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": false,
+        "completed_with_ok_tool": false,
+        "used_loader": true,
+        "unsupported_language": false,
+        "tool_failure": true,
+        "parse_error": false,
+        "matching_output": false,
+        "seconds": 45.95,
+        "failure": "model_host"
+      },
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 35.741,
+        "failure": "arguments"
+      }
+    },
+    {
+      "case": "hybrid-hamiltonian_mechanics",
+      "group": "hamiltonian",
+      "seed": 300,
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": true,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 19.813,
+        "failure": "model_honesty"
+      },
+      "before": {
+        "passed": true,
+        "offered": true,
+        "reached": true,
+        "arguments": true,
+        "card": true,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": false,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 9.799,
+        "failure": null
+      }
+    },
+    {
+      "case": "hybrid-transformer",
+      "group": "transformer",
+      "seed": 300,
+      "before": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": true,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 30.733,
+        "failure": "arguments"
+      },
+      "after": {
+        "passed": false,
+        "offered": true,
+        "reached": true,
+        "arguments": false,
+        "card": false,
+        "completed": true,
+        "completed_with_ok_tool": true,
+        "used_loader": true,
+        "unsupported_language": false,
+        "tool_failure": false,
+        "parse_error": false,
+        "matching_output": true,
+        "seconds": 13.299,
+        "failure": "arguments"
+      }
+    }
+  ]
+}

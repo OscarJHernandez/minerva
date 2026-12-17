@@ -5,7 +5,7 @@ import sympy as sp
 from minerva_engine import ParseError, parse_latex
 from minerva_engine.latexprint import to_latex
 
-x, a, e, i, alpha, w0 = sp.symbols("x a e i alpha omega_0")
+x, a, e1, i, alpha, w0 = sp.symbols("x a e_1 i alpha omega_0")
 
 ROUND_TRIP = [
     sp.exp(sp.I * x),
@@ -23,9 +23,9 @@ ROUND_TRIP = [
     sp.Abs(x),
     x ** sp.Rational(1, 3),
     sp.E * x,
-    e * sp.E,  # symbol e and constant E stay distinct
+    e1 * sp.E,  # indexed symbol e_1 and constant E stay distinct
     i * sp.I,  # symbol i and constant I stay distinct
-    e**x * sp.exp(x),
+    e1**x * sp.exp(x),
 ]
 
 
@@ -38,7 +38,7 @@ def test_printed_latex_parses_back_to_the_same_expression(expr: sp.Expr) -> None
 
 def test_constants_are_upright_and_symbols_are_not() -> None:
     assert to_latex(sp.exp(sp.I * x)) == r"\mathrm{e}^{\mathrm{i} x}"
-    assert to_latex(e**x) == "e^{x}"
+    assert to_latex(e1**x) == "e_{1}^{x}"
     assert to_latex(i * x) == "i x"
     assert to_latex(sp.E) == r"\mathrm{e}"
 

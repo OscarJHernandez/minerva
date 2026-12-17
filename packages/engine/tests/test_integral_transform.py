@@ -404,3 +404,42 @@ def test_plancherel_alone_catches_a_wrong_prefactor_of_a_matching_shape() -> Non
     )
     assert r.verdict == "disagrees"
     assert any(d.point == "Plancherel identity" for d in r.disagreements)
+
+
+def test_fractional_integral_rejects_captured_output_parameter() -> None:
+    r = run(action="fractional_integral", expression="x", order="1/2", lower="0")
+    assert r.status is Status.PARSE_ERROR and r.reason == "variable_clash"
+    assert "result_variable" in r.message and r.result_latex is None
+    # The same expression is valid when x is explicitly the input variable.
+    ok = run(
+        action="fractional_integral",
+        expression="x",
+        variable="x",
+        result_variable="y",
+        order="1/2",
+        lower="0",
+    )
+    assert ok.status is Status.OK and ok.verification and ok.verification.passed
+
+
+def test_fractional_integral_preserves_unrelated_parameters() -> None:
+    r = run(
+        action="fractional_integral",
+        expression="c*t",
+        order="1/2",
+        lower="0",
+        assumptions={"c": ["positive"]},
+    )
+    assert r.status is Status.OK and r.verification and r.verification.passed
+    assert r.result_latex and "c" in r.result_latex
+
+
+def test_lower_terminal_cannot_capture_transform_variable() -> None:
+    r = run(
+        action="fractional_integral",
+        expression="t",
+        order="1/2",
+        lower="x",
+        assumptions={"x": ["real"]},
+    )
+    assert r.status is Status.PARSE_ERROR and r.reason == "variable_clash"

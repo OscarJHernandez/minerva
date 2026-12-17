@@ -25,7 +25,7 @@ from ..errors import LimitError, MinervaMathError, ParseError
 from ..field_report import FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits, Status
-from ..notation.refusals import BARE_E_MESSAGE, message_diagnostic, without_format_hint
+from ..notation.refusals import message_diagnostic, without_format_hint
 
 MAX_STATES = 12
 MAX_STEPS = 10**6
@@ -120,9 +120,10 @@ class _Chain:
         self.symbols: dict[str, sp.Symbol] = {}
         self.boxes: dict[str, tuple[sp.Rational, sp.Rational]] = {}
         for name, box in data.parameters.items():
-            if _PARAM.fullmatch(name) is None:
+            if _PARAM.fullmatch(name) is None or name == "e":
                 raise _Refuse(
-                    Status.PARSE_ERROR, "A parameter name is a letter then letters or digits."
+                    Status.PARSE_ERROR,
+                    "A parameter name is a letter then letters or digits, and cannot be e (Euler's number).",
                 )
             lo, hi = (
                 _rational(box.low, "A parameter bound"),
@@ -173,8 +174,7 @@ class _Chain:
                 Status.PARSE_ERROR,
                 f"Entry ({self.names[i]}, {self.names[j]}) uses undeclared symbols: "
                 + ", ".join(sorted(extra))
-                + ". Declare each parameter with an open interval."
-                + (f" {BARE_E_MESSAGE}." if "e" in extra else ""),
+                + ". Declare each parameter with an open interval.",
             )
         expr = expr.xreplace({s: self.symbols[s.name] for s in expr.free_symbols})
         if expr.has(sp.I) or not expr.is_rational_function(*self.symbols.values()):

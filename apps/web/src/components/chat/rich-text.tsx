@@ -188,7 +188,7 @@ function Formula({ seg }: { seg: Segment }) {
               }}
               aria-expanded={open}
               aria-label={`${differs(seg) ? DIFFERS_TEXT.label : status === "unchecked" ? "unchecked" : mark.label}: what this mark means`}
-              className={`text-[10px] font-medium ${mark.tone}`}
+              className={`min-h-6 min-w-6 text-[10px] leading-normal font-medium ${mark.tone}`}
             >
               {differs(seg) ? DIFFERS_TEXT.label : status === "unchecked" ? "?" : mark.label}
             </button>

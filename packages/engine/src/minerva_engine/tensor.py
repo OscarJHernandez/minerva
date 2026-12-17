@@ -61,7 +61,16 @@ def canonicalize(data: TensorInput, limits: Limits | None = None) -> tuple[Any, 
         idx = TensorIndex(node.id, index_type)
         return -idx if lower else idx
 
-    def conv(node: ast.AST, depth: int) -> Any:
+    index_error = (
+        "invalid index structure: each contracted index must occur exactly twice per term, "
+        "once upper and once lower (use -a for a lower index)"
+    )
+
+    def conv(node: ast.AST, depth: int) -> tuple[Any, set[TensorIndex]]:
+        # Keep original signed indices. SymPy renames contracted pairs immediately,
+        # so the tensor it returns cannot tell us whether a third occurrence followed.
+        # A sum carries the union across its terms. Multiplication distributes over
+        # them, so an overlap across factors is invalid in at least one product.
         if depth > _MAX_DEPTH:
             raise LimitError("expression is nested too deeply")
         d = depth + 1
@@ -72,31 +81,39 @@ def canonicalize(data: TensorInput, limits: Limits | None = None) -> tuple[Any, 
         ):
             if abs(node.value) > 10**9:
                 raise LimitError("coefficient too large")
-            return sp.Integer(node.value)
+            return sp.Integer(node.value), set()
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-            return -conv(node.operand, d)
+            value, indices = conv(node.operand, d)
+            return -value, indices
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.UAdd):
             return conv(node.operand, d)
         if isinstance(node, ast.BinOp):
-            if isinstance(node.op, ast.Add):
-                return conv(node.left, d) + conv(node.right, d)
-            if isinstance(node.op, ast.Sub):
-                return conv(node.left, d) - conv(node.right, d)
+            if not isinstance(node.op, (ast.Add, ast.Sub, ast.Mult)):
+                raise ParseError("only +, - and * are supported in tensor expressions")
+            left, lhs = conv(node.left, d)
+            right, rhs = conv(node.right, d)
             if isinstance(node.op, ast.Mult):
-                return conv(node.left, d) * conv(node.right, d)
-            raise ParseError("only +, - and * are supported in tensor expressions")
+                if lhs & rhs:
+                    raise ParseError(index_error)
+                return left * right, lhs | rhs
+            return (left + right if isinstance(node.op, ast.Add) else left - right), lhs | rhs
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in heads or node.keywords:
                 raise ParseError("unknown tensor; declare it in `tensors`")
             head = heads[node.func.id]
             if len(node.args) != head.rank:
                 raise ParseError(f"{node.func.id} has rank {head.rank}")
-            return head(*[index(a) for a in node.args])
+            slots = [index(a) for a in node.args]
+            if len(set(slots)) != len(slots):
+                raise ParseError(index_error)
+            return head(*slots), set(slots)
         raise ParseError(f"unsupported syntax: {type(node).__name__}")
 
     try:
-        parsed = conv(tree.body, 0)
+        parsed, _ = conv(tree.body, 0)
         canonical = parsed.canon_bp() if hasattr(parsed, "canon_bp") else parsed
     except (ValueError, TypeError) as exc:
-        raise ParseError("invalid index structure (an index may appear at most twice)") from exc
+        raise ParseError(
+            "invalid index structure: terms in a sum must have matching free indices"
+        ) from exc
     return parsed, canonical

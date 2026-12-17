@@ -46,8 +46,8 @@ from .expressions import (
     product,
 )
 
-# `E` and `I` are the constants e and i in text syntax and reserved symbol names elsewhere; a field
-# called E (the electric field) or I (a current) is the normal case here, so this builder allows them.
+# A field called E (the electric field) or I (a current) is common here. These names are
+# allowed for fields even when they denote constants in plain text syntax. Lowercase e is Euler's number.
 _ALLOWED_RESERVED = frozenset({"E", "I"})
 
 

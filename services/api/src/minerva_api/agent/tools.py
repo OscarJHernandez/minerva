@@ -145,6 +145,7 @@ class ToolContext:
     # The USER's messages of this conversation, oldest first (set by the chat route; None: not a chat
     # turn). The loop reads them to decide whether the user handed the choice of numbers to the assistant.
     user_messages: Sequence[str] | None = None
+    retired_results: int = 0
     # Set by the loop for the model's own calls only, never by the model and never by the card form
     # (which posts the user's numbers): whether the user handed the numbers over, and every number the
     # user wrote. `user_numbers is None` means the numbers came from the user.
@@ -323,8 +324,7 @@ class SeriesArgs(SimplifyArgs):
 class MatrixCalculusArgs(SimplifyArgs):
     latex: str = Field(
         max_length=MAX_INPUT,
-        description="Expression in LaTeX (plain text for gradient, jacobian, hessian and identity) in the declared matrices. Write exponentials as \\exp(tA), never as e^{tA} "
-        "(a bare e is an ordinary symbol). Products keep their order. Matrices are constant unless "
+        description="Expression in LaTeX (plain text for gradient, jacobian, hessian and identity) in the declared matrices. Write exponentials as \\exp(tA), or e^{tA}. Products keep their order. Matrices are constant unless "
         "declared with depends_on; a matrix that depends on the variable is written A(t), and tA "
         "always means t times A. For action evolve this is the generator A(t) of dU/dt = A(t)U.",
     )
@@ -640,17 +640,18 @@ class VectorCalculusArgs(BaseModel):
 class ElectromagnetismArgs(BaseModel):
     """Arguments of `electromagnetism`."""
 
-    action: Literal["setup", "derive", "field", "multipole", "boundary_value", "check_solution"] = (
-        Field(
-            description="setup: list the derivations Minerva can carry out, the field equations (premises) each "
-            "needs, and the field equations of the handbook the user may adopt. derive: carry one out. "
-            "field: potential and electric field of point charges and/or a charge density at a point. "
-            "multipole: monopole, dipole and quadrupole moments of point charges with a measured far-field "
-            "check. boundary_value: Laplace or Poisson on a rectangle with Dirichlet data (a numerical "
-            "approximation, shown only if two methods agree). check_solution: does a candidate potential "
-            "satisfy Poisson's equation and the stated face values. All positions, charges, sizes and "
-            "values come from the USER; never choose them. Units: k_e = 1/(4 pi epsilon_0). Cartesian only."
-        )
+    action: Literal[
+        "setup", "derive", "field", "multipole", "boundary_value", "check_solution", "integral_law"
+    ] = Field(
+        description="integral_law: read an oriented SI law from the user verbatim (Gauss, Ampere, Faraday or Gauss_D). "
+        "Pass only action. setup: list the derivations Minerva can carry out, the field equations (premises) each "
+        "needs, and the field equations of the handbook the user may adopt. derive: carry one out. "
+        "field: potential and electric field of point charges and/or a charge density at a point. "
+        "multipole: monopole, dipole and quadrupole moments of point charges with a measured far-field "
+        "check. boundary_value: Laplace or Poisson on a rectangle with Dirichlet data (a numerical "
+        "approximation, shown only if two methods agree). check_solution: does a candidate potential "
+        "satisfy Poisson's equation and the stated face values. All positions, charges, sizes and "
+        "values come from the USER; never choose them. Units: k_e = 1/(4 pi epsilon_0). Cartesian only."
     )
     derivation: str | None = Field(
         default=None,
@@ -715,7 +716,7 @@ class ElectromagnetismArgs(BaseModel):
         "check_solution: the source in laplacian(phi) = -source.",
     )
     sample_points: list[tuple[str, str]] = Field(
-        default_factory=list, max_length=8, description="boundary_value: interior points to report."
+        default_factory=list, max_length=6, description="boundary_value: interior points to report."
     )
     potential: str | None = Field(
         default=None, max_length=300, description="check_solution: candidate phi(x, y, z)."
@@ -980,7 +981,11 @@ class LagrangianArgs(BaseModel):
         max_length=16,
         description="Name of the time symbol; not a coordinate's name (with a coordinate `t`, use `s`).",
     )
-    assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    assumptions: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Only properties explicitly supplied by the user. Omit when unstated. "
+        "Never infer positive or nonzero from a physical name or a denominator.",
+    )
 
 
 class AnalyzeLagrangianArgs(LagrangianArgs):
@@ -1156,7 +1161,11 @@ class InvariantArgs(BaseModel):
         max_length=16,
         description="Name of the time symbol; not a coordinate's name (with a coordinate `t`, use `s`).",
     )
-    assumptions: dict[str, list[str]] = Field(default_factory=dict)
+    assumptions: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Only properties explicitly supplied by the user. Omit when unstated. "
+        "Never infer positive or nonzero from a physical name or a denominator.",
+    )
 
 
 class DiscoveryArgs(BaseModel):
@@ -2304,9 +2313,13 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     log_vector(result)  # status, reason, counters: never a field name or an expression
     card = Card(
         id=uuid.uuid4().hex[:8],
-        tool="vector_calculus",
+        tool="electromagnetism"
+        if request.action in ("em_compute", "em_derive")
+        else "vector_calculus",
         type="vector",
-        title="Vector calculus",
+        title="Electromagnetism"
+        if request.action in ("em_compute", "em_derive")
+        else "Vector calculus",
         data={
             "result": result.model_dump(mode="json"),
             # the whole problem (without the handbook rules), so a follow-up can resend it
@@ -2498,10 +2511,15 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             )
     if result.input_latex:
         known.append(result.input_latex)
-    lines.append(
-        "to compute more about THESE fields call vector_calculus again with the same coordinates, "
-        "fields, constants and premises."
-    )
+    if request.action == "em_compute":
+        lines.append(
+            "Keep the requested sign, orientation and units. For changed inputs rerun electromagnetism."
+        )
+    else:
+        lines.append(
+            "to compute more about THESE fields call vector_calculus again with the same coordinates, "
+            "fields, constants and premises."
+        )
     quoted: list[tuple[str, str]] = []
     if result.evidence == "conditional":
         # a result that holds only given the user's premises is shown, never marked as verified
@@ -2510,6 +2528,8 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             if result.derivation == "radial_weak_form"
             else "holds only given the premises you supplied"
         )
+        if result.given:
+            condition += " (" + "; ".join(result.given) + ")"
         quoted = [(x, condition) for x in known]
         known = []
     return ToolOutput(
@@ -2520,6 +2540,16 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
 def run_electromagnetism(args: ElectromagnetismArgs, ctx: ToolContext) -> ToolOutput:
     from minerva_engine.vector.em import PLANNED, TEMPLATES, describe
 
+    if args.action == "integral_law":
+        from .integral_laws import LAW_GUIDE, read_law
+
+        problem = read_law(ctx.user_messages[-1] if ctx.user_messages else "")
+        if problem is None or args.model_fields_set != {"action"}:
+            return _error("electromagnetism", LAW_GUIDE, "invalid_arguments", arguments_valid=False)
+        request = VectorInput(
+            expression="", format="text", coordinates="cartesian", action="em_compute", em=problem
+        )
+        return _vector_output(ctx.engine.vector_calculus(request), request)
     if args.action == "setup":
         options = premise_options(ctx.kb)
         entries = [ctx.kb.get(o.id) for o in options]
@@ -2550,6 +2580,9 @@ def run_electromagnetism(args: ElectromagnetismArgs, ctx: ToolContext) -> ToolOu
             "adoptable field equations (premise_ids): "
             + "; ".join(f"{o.id} = {o.equation}" for o in options)
         )
+        from .integral_laws import LAW_GUIDE
+
+        lines.append("For oriented SI applications use integral_law. " + LAW_GUIDE)
         lines.append("not available yet: " + "; ".join(PLANNED))
         return ToolOutput(card, "\n".join(lines), [], "ok")
     if args.action != "derive":
@@ -5419,6 +5452,14 @@ def _validation_message(
             if err["loc"]
         )
     )
+    if model is DifferentiateArgs and any(
+        err["type"] == "too_long" and err["loc"] == ("variables",) for _, (err, _) in shown
+    ):
+        advice += (
+            " This list requests a single mixed partial. For a gradient, request each component"
+            " separately. For backpropagation through specified network layers, load ml_models"
+            " and use neural_network with action forward_backward. Preserve the supplied inputs."
+        )
     if model is CheckIdentityArgs and any(
         err["type"] == "string_too_long" for _, (err, _) in shown
     ):
@@ -5438,12 +5479,6 @@ def _card_message(full: str) -> str:
     """The user-facing part of a validation message: what was wrong, without the schema hints for the model."""
     head = full.split(" It must be ", 1)[0]
     return head if len(head) <= CARD_MESSAGE_MAX else head[: CARD_MESSAGE_MAX - 1] + "…"
-
-
-# A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
-_BARE_E_POWER = re.compile(
-    r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
-)
 
 
 # After a calculation that ran out of time or memory. The same call would run out again, and the
@@ -5598,20 +5633,10 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     model; the card and the input are unchanged, and nothing is reinterpreted."""
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
-    if (
-        output.status
-        in ("unsupported", "unchanged", "parse_error", "not_verified", "conditions_not_satisfied")
-        and _BARE_E_POWER.search(text)
-        and "e" not in (arguments.get("assumptions") or {})
-    ):
-        hints.append(
-            "hint: `e` was read as an ordinary symbol, not Euler's number (so `log(e)` is not 1 and `e^x` is the "
-            "symbol e to the power x). If Euler's number was meant, write \\exponentialE or \\mathrm{e} (or "
-            "\\exp(...) for the exponential) and call again; nothing was rewritten."
-        )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: in text syntax E, I, pi and oo are reserved names. If a name denotes a user-defined "
+            "hint: in text syntax E, I, pi and oo are reserved names. Lowercase e is Euler's "
+            "number in both syntaxes. If a name denotes a user-defined "
             "quantity, use a distinct name consistently in the expression and declarations: `En` or "
             "`Ik` are single names in text syntax. (In LaTeX a bare E or I is an ordinary symbol and "
             "plain `En` or `Ik` is a product of letters; use `E_{n}` or `I_{k}` with assumption keys "
@@ -5632,8 +5657,9 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if name == "tensor_canonicalize" and output.status == "parse_error":
         hints.append(
-            "hint: write each index as a call, e.g. S(a,b)*A(-a,-b), with - for a lower index; "
-            "LaTeX subscripts such as S_{ab} are not read."
+            "hint: write each index as a call, with - for a lower index. Preserve the user's "
+            "index positions: S_{ab} A^{ab} is S(-a,-b)*A(a,b), while S^{ab} A_{ab} "
+            "is S(a,b)*A(-a,-b). LaTeX subscripts are not read."
         )
     if (
         name == "integrate"
@@ -6666,8 +6692,9 @@ TOOLS["evaluate_numeric"] = Tool(
     "sigma^2 = RSS/(N - p), R^2, fitted values, residuals, (X^T X)^-1) and one expression evaluated for each "
     "row of data columns with their sum or sum of squares (a \\sum), and (action root) one root of an equation in one "
     "unknown inside a bracket the user gave, found numerically (never an exact value; several sign changes, none, "
-    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Each value is "
-    "exact and confirmed by an independent second computation. Never invent a number: ask. Refuses (with a "
+    "or a pole are refused with a reason). Use it instead of doing any arithmetic yourself. Decimal displays "
+    "are rounded. Quote the requested digits with ≈ and reserve exactness for symbolic forms. "
+    "Never invent a number: ask. Refuses (with a "
     "reason) a missing value, a value that is not a number, and a point where the expression is undefined "
     "(division by zero): never report NaN or a value there.",
     NumericArgs,

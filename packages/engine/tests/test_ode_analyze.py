@@ -294,10 +294,10 @@ def test_unreadable_input_has_an_explicit_status_and_no_analysis(
     assert r.diagnostics.failure_reason == status.value
 
 
-def test_a_comparison_of_e_warns_that_e_is_a_symbol() -> None:
+def test_e_is_not_an_ode_parameter() -> None:
     r = run(r"y' = e^{-t}", independent="t")
     assert r.interpretation is not None
-    assert any("Euler" in n for n in r.interpretation.notes)
+    assert "e" not in r.interpretation.parameters
 
 
 # --- the sandboxed entry point and what the diagnostics may contain --------------------------

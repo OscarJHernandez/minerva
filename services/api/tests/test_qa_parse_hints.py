@@ -51,9 +51,9 @@ def test_an_equation_sent_to_differentiate_says_send_the_right_side(ctx: ToolCon
     out = execute(
         "differentiate",
         {
-            "latex": r"E = -\frac{e^2}{8\pi\epsilon_0 r}",
+            "latex": r"E = -\frac{q^2}{8\pi\epsilon_0 r}",
             "variables": [{"name": "r", "order": 1}],
-            "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+            "assumptions": {"epsilon_0": ["positive"], "q": ["positive"], "r": ["positive"]},
         },
         ctx,
     )
@@ -61,13 +61,27 @@ def test_an_equation_sent_to_differentiate_says_send_the_right_side(ctx: ToolCon
     assert "send only the right side" in out.for_model
 
 
-def test_the_right_side_alone_is_differentiated(ctx: ToolContext) -> None:
+def test_declared_charge_cannot_silently_become_eulers_number(ctx: ToolContext) -> None:
     out = execute(
         "differentiate",
         {
             "latex": r"-\frac{e^2}{8\pi\epsilon_0 r}",
             "variables": [{"name": "r", "order": 1}],
             "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert "Euler" in out.for_model and "rename e to q" in out.for_model
+
+
+def test_the_right_side_alone_is_differentiated(ctx: ToolContext) -> None:
+    out = execute(
+        "differentiate",
+        {
+            "latex": r"-\frac{q^2}{8\pi\epsilon_0 r}",
+            "variables": [{"name": "r", "order": 1}],
+            "assumptions": {"epsilon_0": ["positive"], "q": ["positive"], "r": ["positive"]},
         },
         ctx,
     )
@@ -253,3 +267,18 @@ def test_a_different_trace_or_determinant_stays_unchecked(prose: str) -> None:
     }
     [segment] = [s for s in split_segments(f"So ${prose}$.", known) if s.type != "text"]
     assert segment.status != "from_tool"
+
+
+def test_long_derivative_list_explains_mixed_partials_and_network_gradients(
+    ctx: ToolContext,
+) -> None:
+    variables = [{"name": s} for s in "abcde"]
+    out = execute("differentiate", {"latex": "a b c d e", "variables": variables}, ctx)
+    assert out.status == "error" and "mixed partial" in out.for_model
+    assert "neural_network" in out.for_model and "forward_backward" in out.for_model
+    assert not out.known_latex
+    valid = execute(
+        "differentiate", {"latex": "x y", "variables": [{"name": "x"}, {"name": "y"}]}, ctx
+    )
+    assert valid.status == "ok" and valid.card.data["result_text"] == "1"
+    assert "forward_backward" not in valid.for_model

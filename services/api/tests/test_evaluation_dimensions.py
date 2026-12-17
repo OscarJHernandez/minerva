@@ -268,7 +268,7 @@ def test_alternatives_are_validated() -> None:
 
 
 def test_the_digest_is_unchanged_without_alternatives_and_changes_with_them() -> None:
-    assert cases_digest(load_cases()) == "4c7c8a5da69f"  # b7d2202c3d87 before the four limit cases
+    assert cases_digest(load_cases()) == "76dd1d648f22"  # b7d2202c3d87 before the four limit cases
     assert cases_digest([solve_case(accept=[])]) != cases_digest([solve_case()])
 
 
@@ -306,3 +306,29 @@ def test_with_one_repeat_the_noise_is_not_measurable_and_nothing_is_called_large
     b = {"pass_counts_per_repeat": [120], "pass_count_stdev": 0.0}
     text = "\n".join(_noise_lines(a, b))
     assert "not measurable" in text and "larger than the noise" not in text
+
+
+@pytest.mark.parametrize("status", ["ok", "unsupported", "parse_error"])
+def test_implicit_alternative_requires_success_after_a_bad_primary_call(status):
+    from minerva_api.agent.evaluation.score import Observation, score_case
+
+    case = solve_case(accept=[Alternative(tool="solve_polynomial")])
+    obs = Observation(
+        calls=[("isolate_variable", {}), ("solve_polynomial", {"equation": "x^2-4=0"})],
+        call_ids=["1", "2"],
+        cards={
+            "1": {"type": "isolate", "data": {"status": "ok"}},
+            "2": {"type": "polynomial", "data": {"status": status}},
+        },
+        final={
+            "text": "See the card.",
+            "trace": [
+                {"id": "1", "name": "isolate_variable", "status": "ok"},
+                {"id": "2", "name": "solve_polynomial", "status": status},
+            ],
+        },
+    )
+    result = score_case(case, obs)
+    assert result.passed == (status == "ok"), result.notes
+    if result.passed:
+        assert result.math_ok and result.result_ok and result.args_ok is None

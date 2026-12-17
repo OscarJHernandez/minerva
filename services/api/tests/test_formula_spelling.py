@@ -112,3 +112,22 @@ def test_dot_spellings_are_still_two_keys_a_known_gap() -> None:
     keys were unified, that is the deliberate pin change the maintainer approved: update it with the pin."""
     assert normalize(r"\dot{\theta}") != normalize(r"\dot\theta")
     assert normalize(r"\dot{x}") != normalize(r"\dot x")
+
+
+def test_logistic_score_fraction_styles_preserve_only_the_same_claim() -> None:
+    printed = r"\frac{\partial \ell}{\partial b}=\frac{1}{\mathrm{e}^{b} + 1} - \frac{2}{1 + \mathrm{e}^{- 2 b}}"
+    known = {normalize(printed)}
+    display = r"\dfrac{\partial \ell}{\partial b} = \dfrac{1}{\mathrm{e}^{b}+1} - \dfrac{2}{1+\mathrm{e}^{-2b}}"
+
+    def marks(expr: str) -> list[str | None]:
+        return [s.status for s in split_segments(f"$${expr}$$", known) if s.type != "text"]
+
+    assert marks(display) == marks(display.replace("dfrac", "tfrac")) == ["from_tool"]
+    for wrong in (
+        display.replace(" - ", " + "),
+        display.replace("-2b", "2b"),
+        display.replace("partial b", "partial x"),
+        display.replace("dfrac", "dfracx"),
+        display.replace(r"\dfrac", r"\\dfrac"),
+    ):
+        assert marks(wrong) == ["unchecked"]

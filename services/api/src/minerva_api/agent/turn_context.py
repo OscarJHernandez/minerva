@@ -44,6 +44,7 @@ from .events import Card
 from .field_followup import earlier_field_card
 from .loop import matrix_names, momentum_names, vector_names
 from .refs import reference_note
+from .research_scope import research_scope
 from .scope import ExplorationState, exploration_of_blocks
 from .segments import normalize, split_segments
 from .selected_product import selected_product
@@ -464,6 +465,7 @@ class TurnContext:
     # `agent_kwargs`, for a conversation without any, so nothing else about the turn changes.
     exploration: ExplorationState = field(default_factory=ExplorationState)
     earlier_field_card: Card | None = None
+    retired_results: int = 0
 
     def agent_kwargs(self) -> dict[str, Any]:
         """The keyword arguments `run_agent` takes from the conversation (not the model parameters or info)."""
@@ -488,6 +490,7 @@ class TurnContext:
     def apply_to(self, ctx: ToolContext) -> None:
         """Set on the tool context what tools read from the conversation: the user's messages and the verified
         constants of earlier discovery results (from the stored cards, never from the model's text)."""
+        ctx.retired_results = self.retired_results
         ctx.user_messages = self.user_messages
         ctx.constants = self.constants
         ctx.selected_comparisons = dict(self.selected_comparisons)
@@ -512,6 +515,27 @@ def turn_context(
     of the steps is the chat route's: references in `text` are resolved against the numbers that existed before
     it, then its own displayed formulas are numbered.
     """
+    # Retire prior evidence and handles together. Never renumber a retired handle.
+    prior_groups = conversation_groups(_conversation_events(previous, text))
+    current = len(previous)
+    boundary, scope = research_scope(
+        [(i, str(m.content.get("text", ""))) for i, m in enumerate(previous) if m.role == "user"]
+        + [(current, text)]
+    )
+    retired = previous[:boundary]
+    retired_results = max(
+        (
+            int(match[1])
+            for m in retired
+            if m.role == "assistant"
+            for step in m.content.get("trace", [])
+            if (match := re.fullmatch(r"r([0-9]{1,12})", str(step.get("result_id", ""))))
+        ),
+        default=0,
+    )
+    if retired:
+        counter = build_table(retired, counter).counter
+        previous = previous[boundary:]
     equations = build_table(previous, counter)
     # What "equation 3" in this message means (resolved before this message's own formulas are numbered).
     shown_references, reference_note_text = resolve_references(find_references(text), equations)
@@ -532,7 +556,6 @@ def turn_context(
     history, prior_known, prior_quoted, prior_results, prior_restrictions = _history(
         previous, max_messages=max_messages, max_tokens=max_tokens
     )
-    prior_groups = conversation_groups(_conversation_events(previous, text))
     prior_unverified = unverified_inputs(previous)
     prior_relations, prior_assumptions = _claim_context(previous, text)
     steps, entries = _declaration_inputs(previous, text)
@@ -548,7 +571,11 @@ def turn_context(
         history[-1] = {"role": "user", "content": history[-1]["content"] + "\n\n" + text}
     else:
         history.append({"role": "user", "content": text})
-    notes = [n for n in (reference_note_text, handles_note(user_equations)) if n]
+    notes = [n for n in (reference_note_text, handles_note(user_equations), scope) if n]
+    if retired and boundary == current:
+        notes.append(
+            "Earlier results belong to a different assumption set. Recompute from the new premises. Ask for any missing inputs."
+        )
     if notes:  # for the model only: the stored message stays as the user typed it
         history[-1] = {
             "role": "user",
@@ -556,6 +583,7 @@ def turn_context(
         }
     return TurnContext(
         history=history,
+        retired_results=retired_results,
         equations=equations,
         user_equations=user_equations,
         shown_references=shown_references,

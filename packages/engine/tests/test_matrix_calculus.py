@@ -100,6 +100,14 @@ def test_exponential_of_a_diagonal_matrix(engine: Engine) -> None:
     assert r.method == "exp_explicit" and "mpmath.expm" in r.verification.method
 
 
+def test_e_to_a_matrix_is_the_matrix_exponential(engine: Engine) -> None:
+    actual = mc(engine, r"e^{tA}", [DIAG], action="evaluate")
+    expected = mc(engine, r"\exp(tA)", [DIAG], action="evaluate")
+    assert actual.status is expected.status is Status.OK
+    assert same(entries(actual), entries(expected))
+    assert actual.verification is not None and actual.verification.passed
+
+
 def test_exponential_of_a_non_diagonalisable_matrix(engine: Engine) -> None:
     r = mc(engine, r"\exp(tB)", [NILPOTENT], action="evaluate")
     assert r.status is Status.OK
@@ -452,7 +460,6 @@ def test_dimension_mismatches(engine: Engine) -> None:
 
 def test_invalid_expressions(engine: Engine) -> None:
     cases = {
-        r"e^{tA}": Status.PARSE_ERROR,  # a bare e is an ordinary symbol
         r"\exp(tA": Status.PARSE_ERROR,
         r"A^{-1}": Status.UNSUPPORTED,
         r"\sin(A)": Status.UNSUPPORTED,

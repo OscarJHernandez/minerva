@@ -250,3 +250,18 @@ def test_compute_route_returns_isotropic_heat_kernel(authed: TestClient) -> None
     assert report["status"] == "ok"
     assert all(check["passed"] for check in report["checks"])
     assert any(row["label"] == "heat_kernel_displaced_radial_density" for row in report["rows"])
+
+
+@pytest.mark.parametrize("action", ["canonical", "all", "euclidean_kernel"])
+def test_mode_guidance_distinguishes_mass_normalization_from_frequency(action, tool_context):
+    out = execute(
+        "field_quantization",
+        dict(coordinates=["q"], mass_matrix=[["3"]], stiffness_matrix=[["12"]], action=action),
+        tool_context,
+    )
+    assert out.status == "ok"
+    assert ("stop at those rows" in out.for_model) == (action != "euclidean_kernel")
+    if action != "euclidean_kernel":
+        assert "does not imply unit frequency" in out.for_model
+        assert "original mass matrix to normalized velocities" in out.for_model
+        assert "stop at those rows" not in str(out.card.data)

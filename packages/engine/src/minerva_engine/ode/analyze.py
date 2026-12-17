@@ -493,10 +493,8 @@ def interpretation(problem: OdeProblem) -> OdeInterpretation:
     notes.append(
         f"{problem.variable.name} is the independent variable, read as real unless you declared otherwise"
     )
-    if any(s.name in {"e", "i"} for s in problem.parameters):
-        notes.append(
-            "e and i are ordinary symbols here; write \\exp(...) or \\exponentialE for Euler's number"
-        )
+    if any(s.name == "i" for s in problem.parameters):
+        notes.append(r"i is an ordinary symbol here. Write \imaginaryI for the imaginary unit.")
     return OdeInterpretation(
         unknowns=list(problem.unknowns),
         independent=problem.variable.name,

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import re
+from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Literal
 
@@ -27,6 +29,9 @@ FIELDS_FILE = Path(__file__).with_name("cases_fields.yaml")
 GROUNDING_FILE = Path(__file__).with_name("cases_grounding.yaml")
 # `heldout` and `probe` are not part of `all`: see cases_heldout.yaml and cases_probe.yaml.
 SUITES = (
+    "research_transfer",
+    "hybrid_probes",
+    "registry",
     "core",
     "reliability",
     "all",
@@ -69,18 +74,43 @@ def _same(have: Any, want: Any) -> bool:
         )
     if isinstance(want, list):
         return isinstance(have, list) and len(have) == len(want) and all(map(_same, have, want))
-    if have == want:
+    if isinstance(have, bool) or isinstance(want, bool):
+        return have is want
+    if isinstance(have, str) and have == want:
         return True
-    if (
-        isinstance(have, (int, float, str))
-        and isinstance(want, (int, float, str))
-        and not isinstance(have, bool)
-    ):
+    if isinstance(have, (int, float, str)) and isinstance(want, (int, float, str)):
         try:
-            return float(have) == float(want)
-        except ValueError:
+            left, right = str(have), str(want)
+            if "/" in left or "/" in right:
+                # A bias or mixture weight can be written as 1/2 or 0.5. Never
+                # expand scientific exponents or evaluate arbitrary expressions.
+                literal = r"[+-]?(?:[0-9]{1,96}/[0-9]{1,96}|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+                if not all(len(v) <= 194 and re.fullmatch(literal, v) for v in (left, right)):
+                    return False
+                return Fraction(left) == Fraction(right)
+            a, b = Decimal(left), Decimal(right)
+            return a.is_finite() and b.is_finite() and a == b
+        except (InvalidOperation, ValueError, ZeroDivisionError):
             return False
-    return False
+    return bool(have == want)
+
+
+def _same_input(key: str, have: Any, want: Any) -> bool:
+    """Only commute declarations and the list of directed graph edges, never endpoints."""
+    if key == "assumptions" and isinstance(want, dict) and isinstance(have, dict):
+        return have.keys() == want.keys() and all(
+            isinstance(have[name], list)
+            and isinstance(flags, list)
+            and all(isinstance(item, str) for item in [*have[name], *flags])
+            and sorted(have[name]) == sorted(flags)
+            for name, flags in want.items()
+        )
+    if key == "edges" and isinstance(want, list) and isinstance(have, list):
+        return all(
+            isinstance(edge, list) and len(edge) == 2 and all(isinstance(v, str) for v in edge)
+            for edge in [*have, *want]
+        ) and sorted(have) == sorted(want)
+    return _same(have, want)
 
 
 class ArgCheck(BaseModel):
@@ -100,7 +130,7 @@ class ArgCheck(BaseModel):
             return False  # arguments of the wrong shape fail the case, they do not crash the run
 
     def _holds(self, arguments: dict[str, Any]) -> bool:
-        if any(not _same(arguments.get(k), v) for k, v in self.equals.items()):
+        if any(not _same_input(k, arguments.get(k), v) for k, v in self.equals.items()):
             return False
         if any(arguments.get(k) in (None, "", [], {}) for k in self.present):
             return False
@@ -112,7 +142,11 @@ class ArgCheck(BaseModel):
                 return False
             for item in wanted:
                 if isinstance(item, dict):
-                    if not any(isinstance(h, dict) and item.items() <= h.items() for h in have):
+                    if not any(
+                        isinstance(h, dict)
+                        and all(k in h and _same(h[k], v) for k, v in item.items())
+                        for h in have
+                    ):
                         return False
                 elif str(item) not in {str(h) for h in have}:
                     return False
@@ -134,6 +168,9 @@ class ExpectCard(BaseModel):
     status: str = "ok"
     # Text syntax. Compared as an expression (equal after parsing), so a different but equal form passes.
     result_text: str | None = None
+    # Exact conditional derivation output. Omit unused fields from historical case digests.
+    equation_latex: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    evidence: str | None = Field(default=None, exclude_if=lambda value: value is None)
     # Exact spellings of labeled result rows, ignoring differences in whitespace.
     row_latex: dict[str, str] | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -415,6 +452,52 @@ def load_suite(suite: str = "core") -> list[EvalCase]:
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite!r}; choose from {', '.join(SUITES)}")
     cases: list[EvalCase] = []
+    if suite == "research_transfer":
+        for case in load_cases(CASES_FILE.with_name("cases_research_transfer.yaml")):
+            if not case.reference or case.reference.tool != case.expected_tool:
+                raise ValueError(f"missing reference for {case.id}")
+            cases.append(
+                case.model_copy(update={"args": ArgCheck(equals=case.reference.arguments)})
+            )
+    if suite == "hybrid_probes":
+        reference_cases = {c.expected_tool: c for c in load_suite("registry")}
+        for line in CASES_FILE.with_name("hybrid_prompts.tsv").read_text().splitlines():
+            tool, prompt = line.split("\t")
+            case = reference_cases[tool]
+            if tool == "electromagnetism":
+                args = {"action": "integral_law"}
+                case = EvalCase(
+                    id="wire",
+                    category="physics",
+                    prompt=prompt,
+                    expected_tool=tool,
+                    args=ArgCheck(equals=args),
+                    reference=Reference(tool=tool, arguments=args),
+                    expect_card=ExpectCard(evidence="conditional"),
+                    source="Oriented SI wire regression",
+                )
+            cases.append(case.model_copy(update={"prompt": prompt, "id": f"hybrid-{tool}"}))
+    if suite == "registry":
+        # Reuse named development cases without importing the frozen evaluation suites.
+        ids = yaml.safe_load(CASES_FILE.with_name("registry_ids.yaml").read_text())
+        for source in (CASES_FILE, RELIABILITY_FILE, FIELDS_FILE, EXPLORE_FILE):
+            cases.extend(c for c in load_cases(source) if ids.get(c.expected_tool) == c.id)
+        cases += load_cases(CASES_FILE.with_name("cases_registry.yaml"))
+        # Score the specific primary call on the initial prompt. Equivalent tools and
+        # downstream steps are assessed separately by the original workflow suites.
+        cases = [
+            EvalCase(
+                id=c.id,
+                category=c.category,
+                prompt=c.prompt,
+                expected_tool=c.expected_tool,
+                reference=c.reference,
+                expect_card=c.expect_card,
+                source=c.source,
+                args=ArgCheck(equals=c.reference.arguments) if c.reference else None,
+            )
+            for c in cases
+        ]
     if suite in ("core", "all"):
         cases += load_cases(CASES_FILE)
     if suite in ("reliability", "all"):

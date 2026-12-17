@@ -80,10 +80,9 @@ def test_refusals_of_different_mistakes_have_different_signatures(ctx: ToolConte
     )  # four different names are four different mistakes, not one repeated one
 
 
-def test_a_bare_e_names_exactly_what_to_write(ctx: ToolContext) -> None:
-    out = execute("wkb", {**WKB, "potential": "e^(-x^2)"}, ctx)
-    assert out.reason_code == "bare_e_symbol"
-    assert "exp(" in out.for_model and "mathrm{e}" in out.for_model
+def test_e_is_eulers_constant_in_field_tools(ctx: ToolContext) -> None:
+    out = execute("wkb", {**WKB, "potential": "e*x^2"}, ctx)
+    assert out.status == "ok", out.for_model
     density = execute(
         "random_variable_transform",
         {
@@ -96,8 +95,7 @@ def test_a_bare_e_names_exactly_what_to_write(ctx: ToolContext) -> None:
         },
         ctx,
     )
-    assert density.reason_code == "bare_e_symbol"
-    assert "format" not in density.for_model.split("diagnostic:")[0]
+    assert density.status == "ok", density.for_model
 
 
 def test_a_text_only_field_never_advises_a_format_argument(ctx: ToolContext) -> None:

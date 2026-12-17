@@ -88,7 +88,7 @@ export function ExampleView({ ex }: { ex: Example }) {
         ))}
       </dl>
       {(ex.checks.length > 0 || ex.notes.length > 0) && (
-        <ul className="mt-4 space-y-1 border-t border-rule pt-3 text-sm text-muted">
+        <ul className="mt-4 space-y-1 border-t border-rule pt-3 text-sm text-muted [overflow-wrap:anywhere]">
           {ex.checks.map((c) => (
             <li key={c}>
               <span className="font-medium text-ink">Check:</span> {c}

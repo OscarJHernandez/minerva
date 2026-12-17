@@ -1,0 +1,36 @@
+search_invariants	For $L=\frac12 m(\dot{r}^2+r^2\dot{\theta}^2)+\frac{k}{r}$, r radial and theta angular, can you search for hidden constants of the motion?
+limit	What number does $(1-\cos x)/x^2$ approach as x tends to zero from both directions?
+tensor_canonicalize	Under swapping their two slots S is unchanged while A flips sign. Reduce the contraction $S_{ab}A^{ab}$.
+matrix_calculus	Let A and B be commuting square arrays of size two. Can $\exp(A)\exp(B)$ be combined into one exponential?
+statistical_mechanics	For a canonical ensemble with energies zero and positive epsilon, give Z, Helmholtz free energy and the average energy.
+convert_units	How many ergs are equivalent to one GeV?
+check_identity	For arbitrary scalars x,y can the cross term be dropped, i.e. $(x+y)^2=x^2+y^2$?
+distribution	Over the real line, integrate x squared against a Dirac impulse with argument x²−4.
+logistic_regression	For independent binary observations (1,0) with log odds b and 2b respectively, derive the score with respect to b.
+electromagnetism	ampere SI: isolated infinite steady vacuum wire along +z, I=4 A, r=2 m, cw
+ode_analyze	For y(t) classify y'' + 0.2 y' + y + y^3 = 0 and list possible methods, stopping short of a solution.
+variation	If my action is the time integral of $\frac{m}{2}\dot{x}^2+\frac{\alpha}{2}\ddot{x}^2-V(x)$ for a given V, which interior condition makes it stationary?
+approximation	Keep terms through (v/c)^4 in $\frac{m c^2}{\sqrt{1-v^2/c^2}}$ for a small speed ratio, real v and positive m,c.
+routh_reduce	Eliminate cyclic t at fixed conjugate momentum in $L=\frac12(-(1-2M/r)\dot{t}^2+\dot r^2/(1-2M/r)+r^2\dot\theta^2+r^2\sin^2\theta\dot\phi^2)$ with coordinates t,r,theta,phi and parameter s.
+plot	Draw a graph of the sine of x for x between zero and six.
+galois_group	Which root permutations of $x^3+3x+1$ preserve every rational algebraic relation?
+group_theory	Enumerate the subgroups of S3. Identify the ones invariant under conjugation.
+stochastic_process	Let W be standard Brownian motion. Give the mean and variance of X(t) for dX=3dt+2dW and X(0)=1.
+field_quantization	Obtain the conjugate momentum and Hamiltonian of a single quadratic field mode q with inertia [[2]] and stiffness [[8]].
+spacetime_kinematics	With c=5 a clock moves at +3 from start (t,x)=(2,11) to end (7,26). Find the end event and elapsed time in its own frame with origin at start.
+linear_algebra	Factor [[3,0],[4,5]] into left and right singular vectors and singular values.
+bayesian_computation	For two univariate normal components at means 0,2, both unit variance and equally weighted, update all parameters once using responsibilities for data 0,2.
+causal_inference	For arrows Z→X, X→Y, Z→Y, does controlling Z block the spurious paths when estimating the effect of X on Y?
+ranking	Under the Bradley and Terry model take five iterations from unit strengths for win counts [[0,3,1],[1,0,2],[2,1,0]] with item zero as reference.
+neural_network	Differentiate half the sum of squared residuals through a rectified layer W=[[1,-1],[2,1]], bias [0,1/2], then linear W=[[1,2]], bias [-1]. Input [1,2], target [1].
+transformer	Give the masked attention output using query and key arrays both equal to the order-two identity and values [[1,2],[3,4]]. No scaling, no looking ahead.
+evaluate_numeric	Report the square root of two to twelve significant digits.
+classic_problem	Just one hint for the classical fastest descent problem, please.
+complex_plane	Render 1/(z²+1) over real and imaginary ranges -3 to 3, at resolution 64, using the complex plane.
+solve_recurrence	Express P_m in closed form if P_m=p P_{m+1}+q P_{m-1}+r P_m, P_0=0,P_N=1, r=1-p-q, p,q positive, r nonnegative and N a positive integer.
+curve_motion	Write the travel time integral for a particle released from rest on x=u,y=-u between 0 and 1 in potential g*y with g=1.
+green_function	Construct the inverse kernel of -d²/dx² on (0,L) with L positive, zero values at both ends.
+hamiltonian_mechanics	Does the change from x,p to Q=p and P=-x preserve the canonical symplectic structure?
+quantum_operators	Using the canonical relation, simplify xp-px as a commutator of position and momentum.
+dirac_algebra	In four dimensions with metric +--- and Clifford sign +, take the gamma matrix trace of slash p times slash q.
+integral_transform	Give the left Riemann-Liouville half integral of the constant one with lower endpoint zero.

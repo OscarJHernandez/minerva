@@ -93,36 +93,38 @@ def test_a_wrong_shaped_condition_is_one_clear_problem_not_sixteen(ctx: ToolCont
     assert out.for_model.count("Field required") <= 3
 
 
-def test_a_bare_e_power_gets_a_hint_but_is_never_reinterpreted(ctx: ToolContext) -> None:
-    out = execute("integrate", {"latex": r"e^{-x^2}", "variable": "x"}, ctx)
-    assert out.status == "unsupported" and "ordinary symbol" in out.for_model
-    assert "\\exp" in out.for_model
-    out = execute("integrate", {"latex": r"\exp(-x^2)", "variable": "x"}, ctx)
-    assert "ordinary symbol" not in out.for_model
-
-
-@pytest.mark.parametrize("latex", [r"\log(e)", r"\ln e", r"\log(e^{x})"])
-def test_a_bare_e_in_a_logarithm_gets_the_euler_hint_and_is_not_rewritten(
-    ctx: ToolContext, latex: str
-) -> None:
-    out = execute("simplify", {"latex": latex}, ctx)
-    assert out.status == "unchanged"  # e is the user's symbol: log(e) stays log(e)
-    assert "ordinary symbol" in out.for_model and "\\exponentialE" in out.for_model
-    assert "\\mathrm{e}" in out.for_model and "nothing was rewritten" in out.for_model
-
-
-def test_the_euler_hint_is_not_said_for_a_declared_e_or_for_the_constant(ctx: ToolContext) -> None:
-    declared = execute("simplify", {"latex": r"\log(e)", "assumptions": {"e": ["positive"]}}, ctx)
-    assert "ordinary symbol" not in declared.for_model
-    constant = execute("simplify", {"latex": r"\log(\exponentialE)"}, ctx)
-    assert "ordinary symbol" not in constant.for_model
-    plain = execute("simplify", {"latex": r"\log(x)"}, ctx)
+def test_bare_e_is_euler_number(ctx: ToolContext) -> None:
+    plain = execute("integrate", {"latex": r"e^{-x^2}", "variable": "x"}, ctx)
+    explicit = execute("integrate", {"latex": r"\exp(-x^2)", "variable": "x"}, ctx)
+    assert plain.status == explicit.status
     assert "ordinary symbol" not in plain.for_model
+    assert "ordinary symbol" not in explicit.for_model
+
+
+@pytest.mark.parametrize("latex", [r"\log(e)", r"\ln e"])
+def test_bare_e_in_logarithm_needs_no_hint(ctx: ToolContext, latex: str) -> None:
+    out = execute("simplify", {"latex": latex}, ctx)
+    assert out.status in ("ok", "unchanged")
+    assert "ordinary symbol" not in out.for_model
+    assert "nothing was rewritten" not in out.for_model
+
+
+@pytest.mark.parametrize("latex", [r"\log(e^{x})", r"\log(\exp(x))"])
+def test_log_of_exponential_preserves_the_domain_check(ctx: ToolContext, latex: str) -> None:
+    unrestricted = execute("simplify", {"latex": latex}, ctx)
+    assert unrestricted.status == "conditions_not_satisfied"
+    assert unrestricted.card.data["result_latex"] == unrestricted.card.data["input_latex"] != "x"
+    assert "ordinary symbol" not in unrestricted.for_model
+
+    real = execute("simplify", {"latex": latex, "assumptions": {"x": ["real"]}}, ctx)
+    assert real.status == "unchanged"
+    assert real.card.data["input_latex"] == "x"
 
 
 def test_reserved_names_and_tensor_syntax_get_a_fix(ctx: ToolContext) -> None:
     tensor = execute("tensor_canonicalize", {"expression": "S_{ab}A^{ab}"}, ctx)
     if tensor.status == "parse_error":
+        assert "S(-a,-b)*A(a,b)" in tensor.for_model
         assert "S(a,b)*A(-a,-b)" in tensor.for_model
 
 
@@ -473,7 +475,7 @@ def test_what_is_not_a_quantity_name_is_still_refused(quantities: str, ctx: Tool
     assert msg["trace"][0]["status"] in ("error", "parse_error"), msg["trace"][0]["for_model"]
 
 
-# --- a bare `e` in a call that is not verified (QA seed 1216: the convolution of two exponentials) -----------
+# --- Euler notation in the convolution of two exponentials ----------------------------------------
 def _bare_e_call(ctx: ToolContext, latex: str):
     return execute(
         "integrate",
@@ -488,11 +490,11 @@ def _bare_e_call(ctx: ToolContext, latex: str):
     )
 
 
-def test_a_bare_e_that_fails_verification_gets_the_euler_hint(ctx: ToolContext) -> None:
-    out = _bare_e_call(ctx, r"2 e^{-2x} \cdot 3 e^{-3(z-x)}")
-    assert out.status == "not_verified"
-    assert "`e` was read as an ordinary symbol, not Euler's number" in out.for_model
-    assert "\\mathrm{e}" in out.for_model
+def test_bare_e_and_explicit_e_give_the_same_integral(ctx: ToolContext) -> None:
+    plain = _bare_e_call(ctx, r"2 e^{-2x} \cdot 3 e^{-3(z-x)}")
+    explicit = _bare_e_call(ctx, r"2 \mathrm{e}^{-2x} \cdot 3 \mathrm{e}^{-3(z-x)}")
+    assert plain.status == explicit.status == "ok"
+    assert "ordinary symbol, not Euler's number" not in plain.for_model
 
 
 def test_the_euler_number_spelt_right_is_verified_and_has_no_hint(ctx: ToolContext) -> None:

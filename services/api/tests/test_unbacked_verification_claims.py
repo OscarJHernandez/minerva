@@ -250,3 +250,23 @@ def test_a_formula_in_the_next_sentence_is_not_attributed_to_the_claim() -> None
         ],
     )
     assert unchecked_formula_claims([block], [], EVIDENCE) == 0
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [("get_entry", {"id": "em.coulomb"}), ("electromagnetism", {"action": "setup"})],
+)
+def test_lookup_or_setup_does_not_establish_a_computation(
+    ctx: ToolContext, tool: str, arguments: dict[str, Any]
+) -> None:
+    msg = final(play(ReplayLLM([call(tool, arguments), say(REPLY)]), ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == 1
+    assert msg["text"] == REPLY
+
+
+def test_proposed_follow_up_is_not_a_completed_check() -> None:
+    assert count_claims("Use a second tool to independently derive the kernel.") == 0
+    assert count_claims("To cross-check, run the integral again.") == 0
+    assert count_claims("Use a tool to independently derive it, as I already verified it.") == 1
+    assert count_claims("I independently derived the kernel.") == 1

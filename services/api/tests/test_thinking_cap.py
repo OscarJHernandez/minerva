@@ -384,12 +384,14 @@ def test_a_cut_while_writing_the_answer_gets_no_second_answer(ctx: ToolContext) 
     class SlowWriter(SlowThinker):
         async def chat(self, messages: Any, tools: Any) -> Any:
             self.log.append("write")
-            for _ in range(10_000):
-                await asyncio.sleep(0.01)
-                yield Chunk(text="word ")
+            yield Chunk(text="word ")
+            # Expire only after the first token. A short wall clock budget could
+            # expire before chat even started on a busy runner.
+            async with asyncio.timeout(0):
+                await asyncio.sleep(0)
 
     llm = SlowWriter()
-    limits = AgentLimits(retry_delay_seconds=0, max_seconds=0.5, wrap_up_grace_seconds=10)
+    limits = AgentLimits(retry_delay_seconds=0, max_seconds=30, wrap_up_grace_seconds=10)
     msg = play(llm, ctx, limits)
     assert msg["stop_reason"] == "time_limit"
     assert llm.log == ["write"]

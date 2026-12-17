@@ -251,6 +251,15 @@ def _convert(node: ast.AST, b: Builder, depth: int) -> sp.Expr:
     if isinstance(node, ast.Name):
         name = node.id.removesuffix(_KEYWORD_SUFFIX)
         if name in CONSTANTS:
+            if name in {"E", "I"} and b.declares(name):
+                raise ParseError(
+                    f"Text syntax reserves {name} as a constant, but your assumptions declare "
+                    f"{name} as a symbol. Use format latex or rename the symbol in both places.",
+                    code=InputCode.AMBIGUOUS_CONSTANT,
+                    symbols=[name],
+                    suggestions=["format latex", f"rename {name}"],
+                    recoverable=True,
+                )
             return CONSTANTS[name]
         return b.symbol(name)
 

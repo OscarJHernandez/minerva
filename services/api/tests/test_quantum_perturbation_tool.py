@@ -25,6 +25,8 @@ def test_group_is_discoverable() -> None:
         "Fermi golden rule",
         "transition probability",
         "first-order correction",
+        "third order wavefunction",
+        "delta function perturbation",
     ):
         assert re.search(GROUP_KEYWORDS["quantum"], text, re.IGNORECASE), text
     required = TOOLS["quantum_perturbation"].schema()["function"]["parameters"]["required"]
@@ -84,3 +86,65 @@ def test_degenerate_splitting(ctx: ToolContext) -> None:
     )
     assert out.status == "ok"
     assert out.evidence is not None and out.evidence.accepted
+
+
+def test_delta_well_third_order(ctx: ToolContext) -> None:
+    out = execute(
+        "quantum_perturbation",
+        dict(
+            action="nondegenerate",
+            basis="square_well",
+            mass="1",
+            width="1",
+            level=1,
+            order=3,
+            delta_position="1/2",
+            delta_strength="-1",
+        ),
+        ctx,
+    )
+    assert out.status == "ok"
+    assert out.evidence is not None and out.evidence.accepted
+    assert "c_{j}^{(3)}" in out.for_model
+    assert "derivative-jump" in out.for_model
+
+
+def test_well_state_arrays_stay_in_card(ctx: ToolContext) -> None:
+    out = execute(
+        "quantum_perturbation",
+        dict(
+            action="nondegenerate",
+            basis="square_well",
+            mass="1",
+            width="1",
+            level=1,
+            order=3,
+            values={"hbar": "1"},
+            potential="x",
+        ),
+        ctx,
+    )
+    assert out.status == "ok"
+    assert "c^{(3)}_{141:150}" in str(out.card.data)
+    assert "c^{(3)}_{141:150}" not in out.for_model
+    assert "Selected state coefficients, order 3" in out.for_model
+
+
+def test_expansion_parameter_retry_does_not_invent_a_coupling(ctx: ToolContext) -> None:
+    out = execute(
+        "quantum_perturbation",
+        dict(
+            action="nondegenerate",
+            basis="square_well",
+            mass="1",
+            width="1",
+            level=1,
+            order=3,
+            potential="lambda*x",
+            scalars=["lambda"],
+        ),
+        ctx,
+    )
+    assert out.status == "parse_error" and not out.card.data["rows"]
+    assert "If lambda is the expansion parameter" in out.for_model
+    assert "Keep all physical coefficients" in out.for_model

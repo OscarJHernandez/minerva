@@ -159,7 +159,7 @@ def gauss_legendre(lo: float, hi: float, panels: int, nodes: int) -> tuple[Any, 
 ROUND_OFF = 1e-14
 
 
-def worst_label(worst: object, *, round_off: bool = False) -> str:
+def worst_label(worst: object) -> str:
     """The worst residual as a power-of-ten bound, so the wording is identical on every platform.
 
     The raw value differs in its last digits between machines (libm, BLAS), which made generated reports
@@ -172,7 +172,7 @@ def worst_label(worst: object, *, round_off: bool = False) -> str:
         return "worst 0"
     if not math.isfinite(value):
         return f"worst {value}"
-    if (round_off or isinstance(worst, float | np.floating)) and value < ROUND_OFF:
+    if isinstance(worst, float | np.floating) and value < ROUND_OFF:
         # A residual at working precision this small is round-off; its power of ten differed between macOS and Linux.
         return f"worst below {ROUND_OFF:.0e}"
     return f"worst below 1e{math.floor(math.log10(value)) + 1}"

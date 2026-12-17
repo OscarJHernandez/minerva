@@ -20,10 +20,10 @@ def test_equation_keeps_both_sides() -> None:
     assert r.read_as == r"x^{5} - x - 1 = 0"
 
 
-def test_e_stays_a_plain_symbol() -> None:
+def test_e_is_displayed_as_euler() -> None:
     (r,) = read(r"e^{x}")
     assert r.status is Status.OK and r.read_as is not None
-    assert "e^{x}" in r.read_as  # not Euler's number: AGENTS.md convention
+    assert r"\mathrm{e}^{x}" in r.read_as
 
 
 def test_ambiguous_notation_is_a_parse_error_with_a_message() -> None:

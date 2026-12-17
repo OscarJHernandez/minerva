@@ -196,11 +196,11 @@ def test_time_dependent_oscillator_drive_off_resonance() -> None:
     r = run(
         action="time_dependent",
         basis="oscillator",
-        scalars=["m", "omega", "e", "wd", "T"],
-        values={"hbar": "1", "m": "1", "omega": "1", "e": "1/10", "wd": "3/2", "T": "2"},
+        scalars=["m", "omega", "g", "wd", "T"],
+        values={"hbar": "1", "m": "1", "omega": "1", "g": "1/10", "wd": "3/2", "T": "2"},
         mass="m",
         omega="omega",
-        potential="e*x",
+        potential="g*x",
         envelope="cos(wd*t)",
         initial=0,
         final=1,
@@ -330,3 +330,170 @@ def test_user_named_lambda_is_not_the_bookkeeping_parameter() -> None:
         potential="varepsilon*x^4",
     )
     assert r"\eta" in rows(r2)["E_{0}"]
+
+
+def test_second_order_rows_show_signed_terms_even_when_they_cancel():
+    report = run(
+        action="nondegenerate",
+        basis="matrix",
+        level=2,
+        h0=[["-1", "0", "0"], ["0", "0", "0"], ["0", "0", "1"]],
+        v=[["0", "1", "0"], ["1", "0", "1"], ["0", "1", "0"]],
+    )
+    assert report.status == Status.OK
+    data = rows(report)
+    assert data["E_{2}^{(2)}"] == "0"
+    assert data["E_{2}^{(0)}-E_{1}^{(0)}"] == "1"
+    assert data["E_{2}^{(0)}-E_{3}^{(0)}"] == "-1"
+    assert data["E_{2,1}^{(2)}"] == "1"
+    assert data["E_{2,3}^{(2)}"] == "-1"
+    assert any("state 1: matrix element" in c.name and c.passed for c in report.checks)
+    assert any("state 3: matrix element" in c.name and c.passed for c in report.checks)
+
+
+def test_individual_checks_reject_wrong_sign_element_and_zero_gap():
+    import sympy as sp
+    from minerva_engine.quantum.perturbation import _term_checks
+
+    e = np.array([0.0, 2.0])
+    v = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    index = {1: 0, 2: 1}
+    good = (sp.I, sp.Integer(-2), sp.Rational(-1, 2))
+    assert _term_checks({2: good}, e, v, index, 0, {}, "test")[0].passed
+    for wrong in (
+        (-sp.I, good[1], good[2]),
+        (good[0], -good[1], good[2]),
+        (good[0], good[1], -good[2]),
+    ):
+        assert not _term_checks({2: wrong}, e, v, index, 0, {}, "test")[0].passed
+    assert not _term_checks({2: good}, np.zeros(2), v, index, 0, {}, "test")[0].passed
+
+
+def test_well_individual_terms_and_rejects_bad_levels():
+    common = dict(
+        action="nondegenerate",
+        basis="square_well",
+        level=2,
+        mass="1",
+        width="1",
+        potential="x",
+        values={"hbar": "1"},
+    )
+    result = run(**common, intermediate_levels=[1, 3, 4000])
+    assert result.status == Status.OK
+    data = rows(result)
+    assert "V_{1,2}" in data and "V_{4000,2}" in data
+    assert "E_{2,1}^{(2)}" in data and "E_{2,3}^{(2)}" in data
+    assert sum("exact integral, signed gap" in c.name and c.passed for c in result.checks) == 3
+    for levels in ([2], [0], [4001], [1, 1], []):
+        assert run(**common, intermediate_levels=levels).status == Status.PARSE_ERROR
+    assert (
+        run(action="nondegenerate", basis="matrix", intermediate_levels=[1]).status
+        == Status.UNSUPPORTED
+    )
+
+
+def test_unresolved_gap_returns_no_candidate():
+    result = run(
+        action="nondegenerate",
+        basis="matrix",
+        level=1,
+        h0=[["0", "0"], ["0", "0.00000001"]],
+        v=[["0", "1"], ["1", "0"]],
+    )
+    assert result.status == Status.NOT_VERIFIED
+    assert not result.rows
+
+
+def test_third_order_complex_two_level_exact_eigenvector() -> None:
+    # V21=i, gap -1. Expanding the normalized lower eigenvector gives
+    # (1 - l^2/2, -i*l + 3*i*l^3/2), with positive overlap.
+    r = run(
+        action="nondegenerate",
+        basis="matrix",
+        level=1,
+        order=3,
+        h0=[["0", "0"], ["0", "1"]],
+        v=[["0", "-I"], ["I", "0"]],
+    )
+    assert r.status == Status.OK
+    assert rows(r)["E_{1}^{(3)}"] == "0"
+    assert rows(r)["c_{1}^{(2)}"] == r"- \frac{1}{2}"
+    assert rows(r)[r"\left|1^{(3)}\right\rangle"] == r"\frac{3 \mathrm{i}}{2}\,\left|2\right\rangle"
+
+
+def test_multihop_and_third_order_energy() -> None:
+    r = run(
+        action="nondegenerate",
+        basis="matrix",
+        level=1,
+        order=3,
+        h0=[["0", "0", "0"], ["0", "1", "0"], ["0", "0", "2"]],
+        v=[["1", "1", "0"], ["1", "3", "1"], ["0", "1", "0"]],
+    )
+    assert r.status == Status.OK
+    assert rows(r)["E_{1}^{(3)}"] == "2"
+    assert rows(r)[r"c_{3\leftarrow 2\leftarrow 1}^{(2)}"] == r"\frac{1}{2}"
+    assert rows(r)["c_{1}^{(3)}"] == "2"
+    osc = run(
+        action="nondegenerate",
+        basis="oscillator",
+        level=0,
+        mass="1",
+        omega="1",
+        potential="x^4",
+        order=3,
+    )
+    assert osc.status == Status.OK
+    assert r"\left|8\right\rangle" in rows(osc)[r"\left|0^{(2)}\right\rangle"]
+    assert r"\left|12\right\rangle" in rows(osc)[r"\left|0^{(3)}\right\rangle"]
+    assert rows(osc)["E_{0}^{(3)}"] == r"\frac{333 \hbar^{4}}{16}"
+
+
+def test_wavefunction_check_rejects_wrong_sign_phase_and_missing_normalisation() -> None:
+    from minerva_engine.quantum.perturbation import _state_checks
+
+    states = [{1: sp.S.One}, {2: -sp.I}, {1: -sp.S.Half}, {2: 3 * sp.I / 2}]
+
+    def check() -> list[bool]:
+        return [
+            c.passed
+            for c in _state_checks(
+                [sp.S.Zero, sp.S.Zero, -sp.S.One, sp.S.Zero],
+                states,
+                np.array([0.0, 1.0]),
+                np.array([[0, -1j], [1j, 0]]),
+                {1: 0, 2: 1},
+                0,
+                {},
+                "test",
+            )
+        ]
+
+    assert check() == [True] * 3
+    states[3][2] *= -1
+    assert not check()[2]
+    states[3][2] *= -1
+    states[3][1] = sp.I
+    assert not check()[2]
+    states[2].clear()
+    assert not check()[1]
+
+
+def test_lowering_operator_is_not_hermitian_even_on_vacuum() -> None:
+    for op in ("a", "a^2", "I*a^dagger*a", "a_2"):
+        r = run(
+            action="nondegenerate", basis="oscillator", level=0, mass="1", omega="1", potential=op
+        )
+        assert r.status in (Status.PARSE_ERROR, Status.UNSUPPORTED) and not r.rows
+
+
+def test_roundoff_does_not_establish_a_cubic_residual() -> None:
+    checks = check_nondegenerate(
+        np.array([0.0, 1.0, 2.0]),
+        np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 1.0], [0.0, 1.0, 0.0]]),
+        1,
+        (1.0, 0.0, 0.0),
+        "test",
+    )
+    assert checks[-1].passed and "no scaling exponent" in checks[-1].name

@@ -20,12 +20,7 @@ _CODES: dict[str, InputCode] = {
     "reserved_name": InputCode.RESERVED_NAME,
     "undeclared_symbol": InputCode.UNDECLARED_SYMBOL,
     "missing_argument": InputCode.MISSING_ARGUMENT,
-    "bare_e_symbol": InputCode.BARE_E_SYMBOL,
 }
-BARE_E_MESSAGE = (
-    "a bare `e` is a plain symbol here, not Euler's number: for Euler's number write `\\mathrm{e}` or `\\exp(...)` "
-    "in LaTeX and `exp(...)` in text syntax (`E` is the constant there); a different quantity needs another name"
-)
 _FORMAT_HINT = re.compile(r";?\s*set format latex to write LaTeX")
 
 

@@ -1,0 +1,8 @@
+{
+  "signals": ["bm25", "lsa", "minilm", "keyword", "model"],
+  "weights": [0.5, 0.5, 1, 0.5, 1],
+  "gate": [0, 0.5],
+  "weight_candidates": 108,
+  "gate_candidates": 42,
+  "primary_comparison": "fusion vs minilm, first rank, combined evaluation positives"
+}

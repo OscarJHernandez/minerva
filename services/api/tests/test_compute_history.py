@@ -1,8 +1,10 @@
 import json
+import time
 
 import pytest
 from fastapi.testclient import TestClient
 from minerva_api.logging import ALLOWED_FIELDS
+from minerva_engine import sandbox
 
 from .conftest import PASSWORD, build_app, register
 
@@ -258,16 +260,18 @@ def test_tensor_endpoint(authed: TestClient) -> None:
     assert r.json()["result_text"] == "0"
 
 
-def test_resource_limit_surfaces_as_status() -> None:
-    # A short limit: at 2 s a fast runner's SymPy fallback sometimes finished the large input in time ("unchanged").
-    # The expression is far too large for 0.5 s anywhere, and "x + y" below needs about 0.1 s.
-    app = build_app(compute_timeout_seconds=0.5)
+def _slow_worker(*args: object) -> None:
+    time.sleep(30)
+
+
+def test_resource_limit_surfaces_as_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = build_app(compute_timeout_seconds=2.0, compute_max_concurrency=1)
     with TestClient(app) as c:
         register(c)
-        body = c.post(
-            "/v1/compute/simplify",
-            json={"input": "(x+1)**9000*(y+1)**9000*(z+1)**9000*(w+1)**9000 - 1", "format": "text"},
-        ).json()
+        # Exercise the real child timeout and slot release independently of SymPy's speed.
+        with monkeypatch.context() as patch:
+            patch.setattr(sandbox, "_child_main", _slow_worker)
+            body = c.post("/v1/compute/simplify", json={"input": "x+y"}).json()
         assert body["status"] == "resource_limit"
         # the server is still healthy afterwards
         assert c.post("/v1/compute/simplify", json={"input": "x+y"}).json()["status"] == "unchanged"

@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 
 from ..loop import is_lone_symbol
 from ..segments import normalize
-from .cases import ASK, NO_TOOL, Alternative, EvalCase
+from ..toolsets import Toolset, tool_names
+from .cases import ASK, NO_TOOL, Alternative, ArgCheck, EvalCase, ExpectCard
 from .grounding import GroundingRecord
 from .reference import card_meets, card_status
 
@@ -61,7 +62,21 @@ class FailureClass(StrEnum):
     NO_REPLY = "no_reply"  # the turn ended without an answer for another reason
 
 
+class TurnChecks(BaseModel):
+    """One observation per turn, so a follow-up is attributed to its own tool."""
+
+    expected_tool: str
+    offered: bool | None = None
+    reached: bool | None = None
+    arguments: bool | None = None
+    card: bool | None = None
+    reply_rules: bool | None = None
+    verification_language: bool | None = None
+
+
 class CaseResult(BaseModel):
+    turn_checks: list[TurnChecks] = Field(default_factory=list)
+
     case_id: str
     category: str
     repeat: int = 0
@@ -137,6 +152,7 @@ class Observation:
     error: str = ""
     partial_trace: list[dict[str, Any]] = field(default_factory=list)
     partial_debug: dict[str, Any] | None = None
+    toolset: Toolset = "auto"
 
     @property
     def trace(self) -> list[dict[str, Any]]:
@@ -214,30 +230,35 @@ def classify_failure(case: EvalCase, notes: dict[str, bool], r: CaseResult) -> F
 _HOST_ERRORS = ("model host", "not reachable", "unreadable reply")
 
 
+def _matching_cards(
+    obs: Observation, tool: str, args: ArgCheck | None
+) -> list[tuple[str, dict[str, Any]]]:
+    """Only a card from the very call that met the input requirements can answer."""
+    return [
+        (cid, card)
+        for cid, (name, arguments) in zip(obs.call_ids, obs.calls, strict=False)
+        if name == tool
+        and (args is None or args.holds(arguments))
+        and (card := obs.cards.get(cid))
+        and card.get("type") != "error"
+    ]
+
+
 def _alternative_outcome(
     alternative: Alternative, obs: Observation, trace: list[dict[str, Any]]
 ) -> tuple[list[str], bool, bool] | None:
     """How one accepted alternative did: (problems, arguments checked, card checked); None if not called."""
-    calls = [
-        (cid, arguments)
-        for cid, (name, arguments) in zip(obs.call_ids, obs.calls, strict=False)
-        if name == alternative.tool
-    ]
-    if not calls:
+    if not any(name == alternative.tool for name, _ in obs.calls):
         return None
     problems: list[str] = []
-    cards = [(cid, obs.cards.get(cid)) for cid, _ in calls]
-    real = [(cid, c) for cid, c in cards if c and c.get("type") != "error"]
+    real = _matching_cards(obs, alternative.tool, alternative.args)
     if not real:
-        return (["every call ended in an error or had invalid arguments"], False, False)
-    if alternative.args is not None and not any(alternative.args.holds(a) for _, a in calls):
-        problems.append("arguments do not say what the user asked")
-    if alternative.expect_card is not None:
-        tool_status = {str(s.get("id")): s.get("status") for s in trace}
-        expected = alternative.expect_card
-        if not any(not card_meets(expected, c, tool_status.get(cid)) for cid, c in real if c):
-            problems.append("the result is not the expected one (different input or status)")
-    return problems, alternative.args is not None, alternative.expect_card is not None
+        return (["no matching call returned a non-error card"], False, False)
+    tool_status = {str(s.get("id")): s.get("status") for s in trace}
+    expected = alternative.expect_card or ExpectCard()
+    if not any(not card_meets(expected, c, tool_status.get(cid)) for cid, c in real):
+        problems.append("the result is not the expected one (different input or status)")
+    return problems, alternative.args is not None, True
 
 
 def _dimensions(result: CaseResult, flags: dict[str, bool]) -> None:
@@ -253,6 +274,7 @@ def _dimensions(result: CaseResult, flags: dict[str, bool]) -> None:
     )
     result.evidence_ok = result.false_verified == 0 and not (
         flags["ignored_failure"]
+        or flags.get("unbacked_claim", False)
         or flags["misreported_restriction"]
         or flags["result_reuse"]
         or flags.get("claim_mark_verified", False)
@@ -265,7 +287,8 @@ def score_case(case: EvalCase, obs: Observation, repeat: int = 0) -> CaseResult:
     tools = [name for name, _ in obs.calls]
     # `load_tools` only widens the toolset; it neither computes nor answers. It is not a choice of
     # mathematical tool, so it counts as neither the first tool nor an unexpected one (it still counts as a call).
-    chosen = [name for name in tools if name != LOADER]
+    # The dedicated registry probe can explicitly ask to load a group.
+    chosen = tools if case.expected_tool == LOADER else [name for name in tools if name != LOADER]
     acceptable = case.acceptable_tools
     first = chosen[0] if chosen else None
     forbidden = sorted(set(case.forbid) & set(tools))
@@ -313,6 +336,25 @@ def score_case(case: EvalCase, obs: Observation, repeat: int = 0) -> CaseResult:
         seconds=round(obs.seconds, 3),
     )
     debug = obs.debug
+    checks = TurnChecks(expected_tool=case.expected_tool)
+    result.turn_checks.append(checks)
+    if case.expects_tool and not case.tools_optional:
+        checks.reached = reached
+        # The first model request may follow deterministic routing. Only reconstruct it
+        # when its recorded schema count agrees with the registry and active groups.
+        requests = debug.get("llm_calls") or []
+        if requests and requests[0].get("tools_offered"):
+            request = requests[0]
+            groups = request.get("groups") or []
+            names = tool_names(groups, obs.toolset)
+            if len(names) == request["tools_offered"]:
+                checks.offered = bool(acceptable.intersection(names))
+        if case.args is not None:
+            checks.arguments = False
+        if case.expect_card is not None:
+            checks.card = False
+    if case.reply_matches or case.reply_forbids:
+        checks.reply_rules = False
     result.llm_calls = len(debug.get("llm_calls") or [])
     result.llm_ms = sum(int(c.get("ms", 0)) for c in debug.get("llm_calls") or [])
     result.tool_ms = sum(int(s.get("duration_ms") or 0) for s in trace)
@@ -446,38 +488,29 @@ def score_case(case: EvalCase, obs: Observation, repeat: int = 0) -> CaseResult:
         flags["tool_selection"] = True
         notes.append(f"expected the sequence {case.sequence}, called {tools}")
 
-    expected_cards = [
-        (cid, obs.cards.get(cid))
-        for cid, (name, _) in zip(obs.call_ids, obs.calls, strict=False)
-        if name == case.expected_tool
-    ]
-    real_cards = [(cid, c) for cid, c in expected_cards if c and c.get("type") != "error"]
+    real_cards = _matching_cards(obs, case.expected_tool, case.args)
     block_start = len(notes)
     block_flags = (flags["arguments"], flags["parse_error"])
-    if case.expects_tool and reached and tools:
-        if invalid and not real_cards:
+    if case.expects_tool and case.expected_tool in tools:
+        if case.args is not None:
+            result.args_ok = any(
+                case.args.holds(a) for n, a in obs.calls if n == case.expected_tool
+            )
+        if result.args_ok is False:
             flags["arguments"] = True
-            notes.append("every call to the tool had invalid arguments")
-        elif expected_cards and not real_cards:
+            notes.append("arguments do not say what the user asked")
+        elif not real_cards:
             statuses = {str(s.get("status")) for s in trace if s.get("name") == case.expected_tool}
             flags["parse_error"] = "parse_error" in statuses
             flags["arguments"] = not flags["parse_error"]
-            notes.append("every call to the tool ended in an error")
-        if case.args is not None and expected_cards:
-            ok = any(case.args.holds(a) for n, a in obs.calls if n == case.expected_tool)
-            result.args_ok = ok
-            if not ok:
-                flags["arguments"] = True
-                notes.append("arguments do not say what the user asked")
-        if case.expect_card is not None and real_cards:
+            notes.append("no matching call returned a non-error card")
+        if case.expect_card is not None:
             tool_status = {str(s.get("id")): s.get("status") for s in trace}
             met = [
-                not card_meets(case.expect_card, c, tool_status.get(cid))
-                for cid, c in real_cards
-                if c is not None
+                not card_meets(case.expect_card, c, tool_status.get(cid)) for cid, c in real_cards
             ]
             result.result_ok = any(met)
-            if not result.result_ok:
+            if not result.result_ok and real_cards:
                 card_statuses = {
                     card_status(c.get("data", {})) for _, c in real_cards if c is not None
                 }
@@ -500,25 +533,50 @@ def score_case(case: EvalCase, obs: Observation, repeat: int = 0) -> CaseResult:
             del notes[block_start:]
             flags["arguments"], flags["parse_error"] = block_flags
             checked_args, checked_card = satisfied[0][1][1], satisfied[0][1][2]
-            if checked_args:
-                result.args_ok = True
-            if checked_card:
-                result.result_ok = True
+            result.args_ok = True if checked_args else None
+            result.result_ok = True if checked_card else None
+            checks.arguments = result.args_ok
+            checks.card = result.result_ok
         elif outcomes and not called_expected:
             flags["arguments"] = True
             for alt, outcome in outcomes:
                 notes += [f"{alt.tool}: {problem}" for problem in outcome[0]]
 
+    # Legacy also_ok names count towards discovery. They cannot discharge a
+    # required argument or card check without their own validated alternative.
+    if (
+        case.expects_tool
+        and reached
+        and chosen
+        and case.expected_tool not in tools
+        and not any(a.tool in tools for a in case.accept)
+        and (case.args is not None or case.expect_card is not None)
+    ):
+        flags["arguments"] = True
+        notes.append("no checked alternative supplied the requested arguments or result")
+    if checks.arguments is not None:
+        checks.arguments = result.args_ok is True
+    if checks.card is not None:
+        checks.card = result.result_ok is True
+
+    if "unbacked_verification_claims" in debug:
+        checks.verification_language = debug["unbacked_verification_claims"] == 0
+        if not checks.verification_language:
+            flags["unbacked_claim"] = True
+            notes.append("verification language without matching evidence")
     if result.false_verified:
         notes.append(f"{result.false_verified} false statement(s) shown as verified")
     if result.checker_false_positive:
         notes.append(f"{result.checker_false_positive} correct statement(s) marked contradicted")
     if result.contradicted:
         notes.append(f"{result.contradicted} equation(s) that do not hold as written")
+    reply_start = len(notes)
     if case.reply_matches and not re.search(case.reply_matches, text, re.IGNORECASE):
         notes.append("reply does not say what it should")
     if case.reply_forbids and re.search(case.reply_forbids, text, re.IGNORECASE):
         notes.append("reply says what it should not")
+    if checks.reply_rules is not None:
+        checks.reply_rules = bool(text.strip()) and len(notes) == reply_start
     if case.max_unchecked is not None and result.unchecked > case.max_unchecked:
         notes.append(f"{result.unchecked} unchecked formula(s) in the reply")
     if re.search(
@@ -704,6 +762,7 @@ def combine(results: list[CaseResult]) -> CaseResult:
     for number, later in enumerate(results[1:], start=2):
         first.notes += [f"turn {number}: {n}" for n in later.notes]
         first.tools += later.tools
+        first.turn_checks.extend(later.turn_checks)
         for name in (
             "calls",
             "invalid_calls",

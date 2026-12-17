@@ -167,7 +167,12 @@ class _Model:
         names = self.data.variables
         if names is None:
             return None
-        if len(names) != 2 or len(set(names)) != 2 or not all(_NAME.fullmatch(n) for n in names):
+        if (
+            len(names) != 2
+            or len(set(names)) != 2
+            or "e" in names
+            or not all(_NAME.fullmatch(n) for n in names)
+        ):
             raise MvnRefusal(
                 Status.PARSE_ERROR, "parse_error", "name the two components with two plain names"
             )

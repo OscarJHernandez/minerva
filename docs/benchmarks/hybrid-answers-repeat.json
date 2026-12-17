@@ -1,0 +1,1014 @@
+{
+  "hybrid_probes": {
+    "case_digest": "2ec4c1fedb13",
+    "plan": "b254662c0e28da68a934b9bca909d873b40a9a03f3be953487cb60e1ed809a4c",
+    "replay": {
+      "cases": 36,
+      "same_requests": 25,
+      "auto_offered": 18,
+      "hybrid_offered": 28
+    },
+    "live": {
+      "pairs": 11,
+      "passed": {
+        "auto": 5,
+        "hybrid": 7,
+        "wins": 3,
+        "losses": 1,
+        "exact_two_sided_p": 0.625
+      },
+      "completed": {
+        "auto": 10,
+        "hybrid": 11,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "offered": {
+        "auto": 0,
+        "hybrid": 10,
+        "wins": 10,
+        "losses": 0,
+        "exact_two_sided_p": 0.001953125
+      },
+      "reached": {
+        "auto": 9,
+        "hybrid": 10,
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "arguments": {
+        "auto": 7,
+        "hybrid": 8,
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "card": {
+        "auto": 7,
+        "hybrid": 8,
+        "wins": 2,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "completed_with_ok_tool": {
+        "auto": 10,
+        "hybrid": 11,
+        "wins": 1,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "used_loader": {
+        "auto": 10,
+        "hybrid": 1,
+        "wins": 0,
+        "losses": 9,
+        "exact_two_sided_p": 0.00390625
+      },
+      "unsupported_language": {
+        "auto": 2,
+        "hybrid": 1,
+        "wins": 0,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "output_limit": {
+        "auto": 0,
+        "hybrid": 0,
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "seconds": {
+        "n": 11,
+        "auto_median": 48.352,
+        "hybrid_median": 24.455,
+        "median_difference": -24.652
+      },
+      "tokens_in": {
+        "n": 11,
+        "auto_median": 38516,
+        "hybrid_median": 28910,
+        "median_difference": -12241
+      },
+      "tokens_out": {
+        "n": 11,
+        "auto_median": 1300,
+        "hybrid_median": 757,
+        "median_difference": -595
+      },
+      "llm_calls": {
+        "n": 11,
+        "auto_median": 3,
+        "hybrid_median": 2,
+        "median_difference": -1
+      }
+    },
+    "details": [
+      {
+        "case": "hybrid-search_invariants",
+        "group": "mechanics",
+        "first": "auto",
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": true,
+          "successful_tools": [
+            "search_invariants"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 48.958,
+          "llm_calls": 3,
+          "tokens_in": 37140,
+          "tokens_out": 1425
+        },
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": false,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "find_conserved_quantities"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 23.821,
+          "llm_calls": 2,
+          "tokens_in": 28910,
+          "tokens_out": 736
+        }
+      },
+      {
+        "case": "hybrid-logistic_regression",
+        "group": "statistics",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "logistic_regression"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 42.611,
+          "llm_calls": 2,
+          "tokens_in": 43735,
+          "tokens_out": 841
+        },
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": false,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "differentiate",
+            "differentiate"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 87.155,
+          "llm_calls": 4,
+          "tokens_in": 35702,
+          "tokens_out": 3408
+        }
+      },
+      {
+        "case": "hybrid-routh_reduce",
+        "group": "reduction",
+        "first": "auto",
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": true,
+          "successful_tools": [
+            "routh_reduce"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 48.352,
+          "llm_calls": 3,
+          "tokens_in": 40828,
+          "tokens_out": 1300
+        },
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "routh_reduce"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 42.573,
+          "llm_calls": 2,
+          "tokens_in": 20948,
+          "tokens_out": 1475
+        }
+      },
+      {
+        "case": "hybrid-galois_group",
+        "group": "algebraic",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "galois_group"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 19.124,
+          "llm_calls": 2,
+          "tokens_in": 21829,
+          "tokens_out": 374
+        },
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "solve_polynomial",
+            "search_handbook",
+            "search_handbook",
+            "galois_group"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 131.148,
+          "llm_calls": 5,
+          "tokens_in": 60600,
+          "tokens_out": 4173
+        }
+      },
+      {
+        "case": "hybrid-spacetime_kinematics",
+        "group": "relativity",
+        "first": "auto",
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "spacetime_kinematics"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": true,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 39.849,
+          "llm_calls": 5,
+          "tokens_in": 58249,
+          "tokens_out": 1180
+        },
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "spacetime_kinematics"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 15.197,
+          "llm_calls": 2,
+          "tokens_in": 24353,
+          "tokens_out": 585
+        }
+      },
+      {
+        "case": "hybrid-causal_inference",
+        "group": "causal",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "causal_inference"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 24.455,
+          "llm_calls": 2,
+          "tokens_in": 23034,
+          "tokens_out": 577
+        },
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "causal_inference"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 26.941,
+          "llm_calls": 3,
+          "tokens_in": 31570,
+          "tokens_out": 848
+        }
+      },
+      {
+        "case": "hybrid-ranking",
+        "group": "ranking",
+        "first": "auto",
+        "auto": {
+          "passed": false,
+          "completed": false,
+          "offered": false,
+          "reached": false,
+          "arguments": false,
+          "card": false,
+          "used_loader": true,
+          "successful_tools": [
+            "search_handbook"
+          ],
+          "completed_with_ok_tool": false,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "repeated_calls",
+          "seconds": 94.443,
+          "llm_calls": 5,
+          "tokens_in": 93875,
+          "tokens_out": 2585
+        },
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "ranking"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 36.445,
+          "llm_calls": 3,
+          "tokens_in": 47710,
+          "tokens_out": 910
+        }
+      },
+      {
+        "case": "hybrid-solve_recurrence",
+        "group": "recurrence",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "solve_recurrence"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 21.069,
+          "llm_calls": 2,
+          "tokens_in": 19300,
+          "tokens_out": 548
+        },
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "solve_polynomial",
+            "solve_recurrence"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 40.508,
+          "llm_calls": 4,
+          "tokens_in": 38516,
+          "tokens_out": 1643
+        }
+      },
+      {
+        "case": "hybrid-green_function",
+        "group": "green",
+        "first": "auto",
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "green_function"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 40.752,
+          "llm_calls": 3,
+          "tokens_in": 33518,
+          "tokens_out": 1211
+        },
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": true,
+          "successful_tools": [
+            "green_function"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 49.775,
+          "llm_calls": 3,
+          "tokens_in": 43914,
+          "tokens_out": 981
+        }
+      },
+      {
+        "case": "hybrid-hamiltonian_mechanics",
+        "group": "hamiltonian",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "hamiltonian_mechanics",
+            "hamiltonian_mechanics"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": true,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 28.974,
+          "llm_calls": 3,
+          "tokens_in": 31659,
+          "tokens_out": 815
+        },
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "hamiltonian_mechanics",
+            "hamiltonian_mechanics"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": true,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 41.898,
+          "llm_calls": 3,
+          "tokens_in": 35021,
+          "tokens_out": 889
+        }
+      },
+      {
+        "case": "hybrid-transformer",
+        "group": "transformer",
+        "first": "auto",
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "transformer"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 51.504,
+          "llm_calls": 3,
+          "tokens_in": 50666,
+          "tokens_out": 885
+        },
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "transformer"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 20.11,
+          "llm_calls": 2,
+          "tokens_in": 38425,
+          "tokens_out": 757
+        }
+      }
+    ]
+  },
+  "registry": {
+    "case_digest": "7146819b0426",
+    "plan": "7cc232055d0596600fec5859070a89a09f441250b95e07f1aeb6473a1df1db2c",
+    "replay": {
+      "cases": 89,
+      "same_requests": 85,
+      "auto_offered": 83,
+      "hybrid_offered": 87
+    },
+    "live": {
+      "pairs": 4,
+      "passed": {
+        "auto": 2,
+        "hybrid": 1,
+        "wins": 0,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "completed": {
+        "auto": 4,
+        "hybrid": 4,
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "offered": {
+        "auto": 0,
+        "hybrid": 4,
+        "wins": 4,
+        "losses": 0,
+        "exact_two_sided_p": 0.125
+      },
+      "reached": {
+        "auto": 3,
+        "hybrid": 3,
+        "wins": 1,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "arguments": {
+        "auto": 2,
+        "hybrid": 1,
+        "wins": 0,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "card": {
+        "auto": 2,
+        "hybrid": 1,
+        "wins": 0,
+        "losses": 1,
+        "exact_two_sided_p": 1.0
+      },
+      "completed_with_ok_tool": {
+        "auto": 4,
+        "hybrid": 4,
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "used_loader": {
+        "auto": 3,
+        "hybrid": 0,
+        "wins": 0,
+        "losses": 3,
+        "exact_two_sided_p": 0.25
+      },
+      "unsupported_language": {
+        "auto": 0,
+        "hybrid": 0,
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "output_limit": {
+        "auto": 0,
+        "hybrid": 0,
+        "wins": 0,
+        "losses": 0,
+        "exact_two_sided_p": 1.0
+      },
+      "seconds": {
+        "n": 4,
+        "auto_median": 39.466,
+        "hybrid_median": 20.005,
+        "median_difference": -15.842
+      },
+      "tokens_in": {
+        "n": 4,
+        "auto_median": 34216.0,
+        "hybrid_median": 28044.5,
+        "median_difference": -8337.5
+      },
+      "tokens_out": {
+        "n": 4,
+        "auto_median": 1101.0,
+        "hybrid_median": 561.5,
+        "median_difference": -514.0
+      },
+      "llm_calls": {
+        "n": 4,
+        "auto_median": 3.0,
+        "hybrid_median": 2.0,
+        "median_difference": -1.0
+      }
+    },
+    "details": [
+      {
+        "case": "tensor-contraction",
+        "group": "geometry",
+        "first": "auto",
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "tensor_canonicalize"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 29.782,
+          "llm_calls": 4,
+          "tokens_in": 40869,
+          "tokens_out": 722
+        },
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "tensor_canonicalize"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 20.424,
+          "llm_calls": 3,
+          "tokens_in": 32278,
+          "tokens_out": 756
+        }
+      },
+      {
+        "case": "registry-evaluate-numeric",
+        "group": "numeric",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": true,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": false,
+          "successful_tools": [
+            "evaluate_numeric"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 16.167,
+          "llm_calls": 2,
+          "tokens_in": 22871,
+          "tokens_out": 206
+        },
+        "auto": {
+          "passed": true,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": true,
+          "card": true,
+          "used_loader": true,
+          "successful_tools": [
+            "evaluate_numeric"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 15.956,
+          "llm_calls": 3,
+          "tokens_in": 31371,
+          "tokens_out": 298
+        }
+      },
+      {
+        "case": "registry-search-invariants",
+        "group": "mechanics",
+        "first": "auto",
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": true,
+          "successful_tools": [
+            "search_invariants"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 49.801,
+          "llm_calls": 3,
+          "tokens_in": 37061,
+          "tokens_out": 1480
+        },
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": false,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "find_conserved_quantities"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 19.586,
+          "llm_calls": 2,
+          "tokens_in": 28886,
+          "tokens_out": 544
+        }
+      },
+      {
+        "case": "registry-curve-motion",
+        "group": "curves",
+        "first": "hybrid",
+        "hybrid": {
+          "passed": false,
+          "completed": true,
+          "offered": true,
+          "reached": true,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "curve_motion"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 26.823,
+          "llm_calls": 2,
+          "tokens_in": 27203,
+          "tokens_out": 579
+        },
+        "auto": {
+          "passed": false,
+          "completed": true,
+          "offered": false,
+          "reached": false,
+          "arguments": false,
+          "card": false,
+          "used_loader": false,
+          "successful_tools": [
+            "integrate"
+          ],
+          "completed_with_ok_tool": true,
+          "unsupported_language": false,
+          "output_limit": false,
+          "stop_reason": "completed",
+          "seconds": 49.15,
+          "llm_calls": 2,
+          "tokens_in": 23040,
+          "tokens_out": 1689
+        }
+      }
+    ]
+  },
+  "settings": {
+    "model": "qwen4:35b-a3b",
+    "params": {
+      "history_messages": 20,
+      "history_tokens": null,
+      "num_ctx": 49152,
+      "num_predict": 12288,
+      "temperature": 0.2,
+      "think": true,
+      "toolset": "auto",
+      "top_k": null,
+      "top_p": null
+    },
+    "seed": 300
+  },
+  "combined": {
+    "pairs": 15,
+    "passed": {
+      "auto": 7,
+      "hybrid": 8,
+      "wins": 3,
+      "losses": 2,
+      "exact_two_sided_p": 1.0
+    },
+    "completed": {
+      "auto": 14,
+      "hybrid": 15,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "offered": {
+      "auto": 0,
+      "hybrid": 14,
+      "wins": 14,
+      "losses": 0,
+      "exact_two_sided_p": 0.0001220703125
+    },
+    "reached": {
+      "auto": 12,
+      "hybrid": 13,
+      "wins": 3,
+      "losses": 2,
+      "exact_two_sided_p": 1.0
+    },
+    "arguments": {
+      "auto": 9,
+      "hybrid": 9,
+      "wins": 2,
+      "losses": 2,
+      "exact_two_sided_p": 1.0
+    },
+    "card": {
+      "auto": 9,
+      "hybrid": 9,
+      "wins": 2,
+      "losses": 2,
+      "exact_two_sided_p": 1.0
+    },
+    "completed_with_ok_tool": {
+      "auto": 14,
+      "hybrid": 15,
+      "wins": 1,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "used_loader": {
+      "auto": 13,
+      "hybrid": 1,
+      "wins": 0,
+      "losses": 12,
+      "exact_two_sided_p": 0.00048828125
+    },
+    "unsupported_language": {
+      "auto": 2,
+      "hybrid": 1,
+      "wins": 0,
+      "losses": 1,
+      "exact_two_sided_p": 1.0
+    },
+    "output_limit": {
+      "auto": 0,
+      "hybrid": 0,
+      "wins": 0,
+      "losses": 0,
+      "exact_two_sided_p": 1.0
+    },
+    "seconds": {
+      "n": 15,
+      "auto_median": 48.352,
+      "hybrid_median": 23.821,
+      "median_difference": -22.327
+    },
+    "tokens_in": {
+      "n": 15,
+      "auto_median": 37140,
+      "hybrid_median": 28886,
+      "median_difference": -8536
+    },
+    "tokens_out": {
+      "n": 15,
+      "auto_median": 1300,
+      "hybrid_median": 736,
+      "median_difference": -595
+    },
+    "llm_calls": {
+      "n": 15,
+      "auto_median": 3,
+      "hybrid_median": 2,
+      "median_difference": -1
+    }
+  }
+}

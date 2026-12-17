@@ -688,6 +688,15 @@ def _run(
     if action in FOURIER_ACTIONS:
         return _run_fourier(data, expr, var, out, assumptions, limits, budget, deadline)
 
+    # A free parameter with the result's name would be captured by the
+    # transform's output variable. Keep its meaning explicit for the caller.
+    if out != var and any(s.name == out for s in expr.free_symbols):
+        return _fail(
+            Status.PARSE_ERROR,
+            f"The input contains the result variable {out} as a free parameter. "
+            "Choose a different result_variable or rename the parameter.",
+            "variable_clash",
+        )
     needs_order = action in {
         "abel_forward",
         "abel_invert",
@@ -735,6 +744,13 @@ def _run(
         except MinervaMathError:
             return _fail(
                 Status.PARSE_ERROR, "The lower terminal could not be read.", "lower_unreadable"
+            )
+        if any(s.name in {var, out} for s in lower_expr.free_symbols):
+            return _fail(
+                Status.PARSE_ERROR,
+                "The lower terminal must be independent of the function and result variables. "
+                "Choose distinct variable names or rename the terminal.",
+                "variable_clash",
             )
         if any(s.is_real is not True for s in lower_expr.free_symbols):
             return _fail(

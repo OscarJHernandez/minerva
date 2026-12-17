@@ -120,6 +120,11 @@ uv run python scripts/eval_models.py --suite reliability --check-cases   # live 
 uv run python scripts/eval_models.py --base-url http://HOST:11434 --models a --suite reliability --repeat 3 --seed 7 --label NAME --traces-dir eval-traces/NAME   # also writes every failed turn as a debug report (local, git-ignored) for scripts/replay_trace.py; --traces all writes every turn
 uv run python scripts/bench_invariants.py check|run|compare|sweep|promote   # generated-Hamiltonian discovery benchmarks (docs/conserved-quantities.md)
 uv run python scripts/eval_models.py --matrix a.json b.json [--out M.md]   # one table across saved reports: model, digest, thinking, reply budget, GPU share, the chat latency ceiling and the written decision rule (docs/reliability/model-comparison.md); runs nothing
+uv run python scripts/eval_models.py --suite registry --check-cases  # one real reference call per registered tool
+uv run python scripts/eval_models.py --suite hybrid_probes --hybrid-tools PATH --tool-coverage  # prepare local observations per docs/reliability/hybrid-answers.md
+uv run python scripts/eval_models.py --suite research_transfer --check-cases  # paired revision study in docs/reliability/research-transfer.md
+uv run python scripts/bench_tool_discovery.py --check  # selector coverage and ranking, docs/reliability/tool-discovery.md
+uv run python scripts/reference_audit.py  # citation completeness and stale independent reviews
 uv run python scripts/eval_models.py --check-cases    # the agent benchmark's ground truth against the engine (also: make eval-check)
 # evaluation statistics (intervals, paired comparison, power): `minerva_knowledge.evalstats`, used by `--compare`; docs/reliability/statistics.md
 uv run python scripts/eval_corruptions.py [--check|--full|--without-cleaning]   # every known model mistake on every benchmark reference call (`make eval-corruptions`; PR tier runs the engine once per operator and tool)
@@ -191,6 +196,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
   claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
   shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
+  A bare i that the user did not declare and the verified expression did not use cannot establish a
+  mismatch. Counterterms, irrep values and gas expansions use a fixed quantity label and an equivalent
+  right side. Keep the approximation sign, representation and normalization explicit. See the
+  [six-chat replay](docs/reliability/claim-label-replay.md).
   A Taylor series is the fourth kind and has its own typed record (`SeriesEvidence`, `claim_evidence.SeriesIndex`, built by
   `run_series` from the engine's own result into `ToolOutput.series` / `TraceStep.series`, read by `loop.series_evidence`
   and `turn_context._prior_evidence`): `f(x) = P(x) + O((x-a)^{n+1})` is `supported` (`evidence_rule: "series"`) only if
@@ -238,7 +247,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
   `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > value > winding > picture (`value at <point>` is f at a point, evaluated numerically at 30 and 60 digits, no number and no handle), every value the user's own text, else None), and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
-  "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
+  "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
   keeps `unsupported` (calculus) or `unchanged`/`conditions_not_satisfied` (simplify) as the answer). A rule
   needs every argument from what the user wrote (a variable they named or the result's one plain letter, bounds they
@@ -633,6 +642,12 @@ loop integrals of the diagrams built from the tool's own derived vertices agree 
 monomial, so the undetermined polynomial never decides); r-space forms are checked against the spectral integral, partial
 waves against explicit states, spin-isospin identities by exact 16 x 16 algebra. F is the 92 MeV constant, stated with the
 result. Do not loosen `tpe.TOLERANCE` (its tests include a 1e-6 coefficient error, the c_4 factor 2 and a wrong sign).
+For `quantum_perturbation`, give normalized nondegenerate kets through second order by default
+or third order with `order=3`. Preserve the signed denominators and the reference component.
+A polynomial well uses 150 states for the kets and cubic energy. A single interior 1D delta
+uses the reduced Green function with a separate derivative-jump check. See [the quantum guide](docs/quantum.md).
+Degenerate splitting and time-dependent transitions remain first order. The fixed-radius
+`nuclear_forces` S-D example has no radial dynamics and cannot establish a binding energy.
 `stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
 `stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
 no default. A result is shown only if central differences of the original function or Gaussian expectations by
@@ -1301,8 +1316,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   times; explicit entries that do not are solved numerically (`evolution_numeric`, `result_kind` numeric,
   `evaluated=false`) only on an end time the user gave, shown only if RK4 agrees, integrating backwards returns I and
   Liouville's formula holds, and always described as a numerical approximation on that span. Time-ordered
-  exponentials, Dyson series and Magnus terms for abstract generators are `unsupported`. `e^{tA}` is a `parse_error`
-  (a bare e is a symbol; write `\exp(tA)`). Do not loosen the numeric tolerance, add an unverified shortcut, or let
+  exponentials, Dyson series and Magnus terms for abstract generators are `unsupported`. `e^{tA}` denotes the same matrix exponential
+  as `\exp(tA)`. Do not loosen the numeric tolerance, add an unverified shortcut, or let
   `_invents_structure`-style filters be bypassed; the tests include wrong merges, reordered products, wrong
   derivatives (`X' exp(X)` for non-commuting X), `exp(integral A)` for a non-commuting generator and 1e-6 errors.
   Every result has `diagnostics` (`MatrixDiagnostics`): ids, enums and numbers only, never names, entries, expressions
@@ -1924,7 +1939,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
   `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
   exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
-  `e`, `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
+  Lowercase `e` is Euler’s number in both syntaxes. Rename a variable such as charge to `q`. Indexed `e_1` remains a symbol.
+  `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
   applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
@@ -1944,7 +1960,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants
-  print as `\mathrm{e}` / `\mathrm{i}` (the parser reads them back as the constants), so a bare `e` or `i` in
+  print as `\mathrm{e}` / `\mathrm{i}` (the parser reads them back as the constants), so a bare `i` in
   output is always a symbol. Handbook `statement_latex` follows the same convention (a test enforces it).
   `\exponentialE` / `\imaginaryI` are input aliases only; KaTeX gets display macros for them. LaTeX that
   KaTeX cannot render is shown as marked source (`data-math-error`), never as a formula. Chat formulas are split by

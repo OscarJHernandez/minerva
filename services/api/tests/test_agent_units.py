@@ -1345,6 +1345,7 @@ def test_a_hallucinated_formula_is_never_marked_as_checked(ctx: ToolContext) -> 
         (r"a\:b\>c\!d", "abcd"),
         (r"\pi\,r^2", r"\pi r^2"),
         (r"\exponentialE^{x}", r"\mathrm{e}^{x}"),
+        (r"e^{x}", r"\mathrm{e}^{x}"),
         (r"\imaginaryI x", r"\mathrm{i}x"),
         ("{{x}}", "x"),
         (r"\int_0^\infty \mathrm{e}^{-a x}\,dx", r"\int_0^\infty\mathrm{e}^{-ax}\;dx"),
@@ -1366,7 +1367,8 @@ def test_normalize_treats_these_as_the_same_formula(a: str, b: str) -> None:
         (r"\leftrightarrow", r"\rightarrow"),
         (r"\in t", r"\int"),
         (r"a \\ b", "ab"),  # a line break is not spacing
-        ("e^{x}", r"\mathrm{e}^{x}"),  # a bare e is a variable, not the constant
+        (r"e_1", r"\mathrm{e}_1"),
+        (r"\nu\mathrm{e}", r"\nue"),
         ("i x", r"\mathrm{i}x"),
         (r"\mathrm{e}", r"\mathrm{i}"),
         (r"\sin xy", r"\sin(xy)"),  # sin(x) times y is not sin(xy)
@@ -1399,10 +1401,11 @@ def test_prices_are_text_and_multiline_display_math_is_found() -> None:
 def test_a_handbook_formula_matches_whatever_its_spacing() -> None:
     known = {normalize(r"\int_0^\infty \mathrm{e}^{-a x}\,dx = \frac{1}{a}")}
     segs = split_segments(
-        r"$$\int_0^\infty \exponentialE^{-ax} dx = \frac{1}{a}$$ and $\int_0^\infty e^{-ax}dx=\frac1a$.",
+        r"$$\int_0^\infty \exponentialE^{-ax} dx = \frac{1}{a}$$ and $\int_0^\infty e^{-ax}dx=\frac1a$."
+        r" Compare $\int_0^\infty e^{ax}dx=\frac1a$.",
         known,
     )
-    assert [s.status for s in segs if s.type != "text"] == ["from_tool", "unchecked"]
+    assert [s.status for s in segs if s.type != "text"] == ["from_tool", "from_tool", "unchecked"]
 
 
 ROTATING_DISK = (

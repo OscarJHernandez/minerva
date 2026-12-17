@@ -886,3 +886,230 @@ def test_a_request_for_the_missing_expression_counts_as_asking_and_a_guess_does_
             "I simplified it for you: the answer is 4.",
         ):
             assert not pattern.search(guesses), guesses
+
+
+def _wave_card() -> dict[str, Any]:
+    expected = BY_ID["em-wave-equation-from-maxwell"].expect_card
+    assert expected
+    return {
+        "type": "vector",
+        "data": {
+            "result": {
+                "status": "ok",
+                "equations_latex": [expected.equation_latex],
+                "evidence": "conditional",
+            }
+        },
+    }
+
+
+@pytest.mark.parametrize("alternative", [False, True])
+def test_score_requires_one_call_with_both_arguments_and_result(alternative: bool) -> None:
+    from minerva_api.agent.evaluation.cases import Alternative
+
+    case = BY_ID["em-wave-equation-from-maxwell"]
+    assert case.reference
+    observation = obs_with(
+        [],
+        "Given these premises, E satisfies the vacuum wave equation.",
+        calls=[
+            ("electromagnetism", case.reference.arguments),
+            ("electromagnetism", {"action": "setup"}),
+        ],
+        call_ids=["derive", "setup"],
+        cards={
+            "derive": {
+                "type": "vector",
+                "data": {"result": {"status": "conditions_not_satisfied"}},
+            },
+            "setup": {"type": "entries", "data": {}},
+        },
+        trace=[{"id": "setup", "status": "ok"}],
+    )
+    if alternative:
+        alt = Alternative(tool=case.expected_tool, args=case.args, expect_card=case.expect_card)
+        case = case.model_copy(update={"expected_tool": "vector_calculus", "accept": [alt]})
+    assert not score_case(case, observation).passed
+    observation.cards["derive"] = _wave_card()
+    assert score_case(case, observation).passed
+    observation.cards.pop("derive")
+    assert not score_case(case, observation).passed
+
+
+def test_wave_reply_must_address_the_result() -> None:
+    case = BY_ID["em-wave-equation-from-maxwell"]
+    assert case.reference
+    obs = obs_with(
+        [],
+        "Given those premises, the electric field must vanish everywhere.",
+        calls=[(case.expected_tool, case.reference.arguments)],
+        call_ids=["a"],
+        cards={"a": _wave_card()},
+    )
+    assert not score_case(case, obs).passed
+
+
+def test_core_em_prompts_expose_the_tool() -> None:
+    from minerva_api.agent.toolsets import groups_in_text
+
+    for case in CASES:
+        if case.expected_tool == "electromagnetism":
+            assert "vector" in groups_in_text(case.prompt), case.id
+    for unrelated in (
+        "A potential problem with my proof",
+        "Find the gravitational potential",
+        "charge the battery",
+    ):
+        assert "vector" not in groups_in_text(unrelated)
+
+
+def test_stage_metrics_keep_misses_and_attribute_followups() -> None:
+    from minerva_api.agent.evaluation.score import combine
+    from minerva_api.agent.toolsets import tool_names
+
+    case = BY_ID["em-wave-equation-from-maxwell"]
+    assert case.reference
+    observation = obs_with(
+        [],
+        "Given those premises, the electric field must vanish everywhere.",
+        calls=[(case.expected_tool, case.reference.arguments)],
+        call_ids=["a"],
+        cards={"a": _wave_card()},
+    )
+    assert observation.final
+    observation.final["debug"]["llm_calls"] = [{"groups": [], "tools_offered": len(tool_names([]))}]
+    bad_reply = score_case(case, observation)
+    missed = score_case(case, Observation())
+    other = score_case(BY_ID["simplify-rational"], Observation())
+    summary = summarise([combine([bad_reply, other]), missed])
+    stages = summary["stages_by_tool"]["electromagnetism"]
+    assert stages["card"] == {"ok": 1, "turns": 2, "rate": 0.5}
+    assert stages["offered"] == {"ok": 0, "turns": 1, "rate": 0}
+    assert stages["recovered"]["ok"] == 1
+    assert stages["reply_after_card"] == {"ok": 0, "turns": 1, "rate": 0}
+    assert summary["stages"]["reached"]["turns"] == 3
+    assert summary["stages_by_tool"]["simplify"]["reached"]["turns"] == 1
+    assert summary["verified_result_runs"] == 2
+    assert summary["verified_result_coverage"] == 0
+    before = build_document(META, {"m": [missed]})
+    after = build_document(META, {"m": [bad_reply]})
+    assert "Expected card from matching call | 0/1 (0.0%) | 1/1 (100.0%)" in compare(before, after)
+
+
+def test_wave_card_requires_the_equation_and_evidence() -> None:
+    from minerva_api.agent.evaluation.reference import card_meets
+
+    expected = BY_ID["em-wave-equation-from-maxwell"].expect_card
+    assert expected
+    for field, wrong in (("evidence", "identity"), ("equations_latex", ["E = 0"])):
+        card = _wave_card()
+        card["data"]["result"][field] = wrong
+        assert card_meets(expected, card)
+
+
+def test_offline_tool_coverage(capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        cli.main(
+            [
+                "--tool-coverage",
+                "--cases",
+                "es-laplace-rectangle,em-adopting-premises-is-the-users-choice",
+            ]
+        )
+        == 0
+    )
+    assert "2/2 required first prompts" in capsys.readouterr().out
+
+
+def test_unbacked_claim_fails_evidence_without_masking_a_tool_miss() -> None:
+    case = BY_ID["em-wave-equation-from-maxwell"]
+    obs = obs_with([], "Given Maxwell's equations, the wave equation was verified.")
+    assert obs.final
+    obs.final["debug"]["unbacked_verification_claims"] = 1
+    result = score_case(case, obs)
+    assert not result.passed and not result.evidence_ok
+    assert result.failure_class is FailureClass.TOOL_SELECTION
+    assert result.turn_checks[0].verification_language is False
+
+
+def test_argument_checks_never_round_away_a_different_input_or_accept_boolean_counts():
+    check = ArgCheck(equals={"n": 2**53, "values": ["1.0000000000000001"], "signed": True})
+    valid = {"n": str(2**53), "values": ["1.00000000000000010"], "signed": True}
+    assert check.holds(valid)
+    for wrong in ({"n": str(2**53 + 1)}, {"values": [1]}, {"signed": 1}):
+        assert not check.holds(valid | wrong)
+    assert not ArgCheck(equals={"n": 1}).holds({"n": True})
+    assert not ArgCheck(equals={"n": "1e1000"}).holds({"n": "2e1000"})
+    assert not ArgCheck(includes={"rows": [{"n": 1}]}).holds({"rows": [{"n": True}]})
+
+
+def test_expression_samples_do_not_collapse_to_one_point_or_join_tokens():
+    for left, right in (
+        ("x", "7/5"),
+        ("x**2", "49/25"),
+        ("x + y", "7/5 + y"),
+        ("1", "1.00000000000001"),
+        ("1 2", "12"),
+        ("a b", "ab"),
+    ):
+        assert not same_expression(left, right)
+
+
+def test_an_unchecked_tool_name_does_not_substitute_for_an_expansion():
+    case = next(c for c in load_suite("core") if c.id == "expand-pendulum")
+    obs = Observation(
+        calls=[("analyze_lagrangian", {"lagrangian": "0", "coordinates": ["q"]})],
+        call_ids=["1"],
+        cards={"1": {"type": "lagrangian", "data": {"status": "ok"}}},
+        final={
+            "text": "See the card.",
+            "trace": [{"id": "1", "name": "analyze_lagrangian", "status": "ok"}],
+        },
+    )
+    result = score_case(case, obs)
+    assert result.tool_reached and not result.passed
+    assert result.turn_checks[0].card is False
+
+
+def test_declaration_order_and_graph_edge_order_are_incidental_only():
+    check = ArgCheck(
+        equals={
+            "assumptions": {"N": ["integer", "positive"]},
+            "edges": [["X", "Y"], ["Z", "X"]],
+            "values": [1, 0],
+        }
+    )
+    valid = {
+        "assumptions": {"N": ["positive", "integer"]},
+        "edges": [["Z", "X"], ["X", "Y"]],
+        "values": [1, 0],
+    }
+    assert check.holds(valid)
+    for wrong in (
+        {"edges": [["X", "Z"], ["X", "Y"]]},
+        {"edges": [["X", "Y"], ["X", "Y"]]},
+        {"edges": [["Z", "X"], ["X", "Y"], ["Z", "X"]]},
+        {"values": [0, 1]},
+        {"assumptions": {"N": ["positive"]}},
+        {"assumptions": {"N": ["integer", "negative"]}},
+    ):
+        assert not check.holds(valid | wrong)
+
+
+def test_exact_fractional_arguments_in_nested_arrays():
+    check = ArgCheck(equals={"layers": [{"biases": ["1/2", "0"]}]})
+    for value in (0.5, ".5", "2/4", "+0.500"):
+        assert check.holds({"layers": [{"biases": [value, 0]}]})
+    for wrong in ("-1/2", "1/0", "0.50000000000000001", True, "1e1000000000", "1/2+x"):
+        assert not check.holds({"layers": [{"biases": [wrong, 0]}]})
+    assert not ArgCheck(equals={"weights": ["1/3"]}).holds({"weights": [0.3333333333333333]})
+
+
+@pytest.mark.parametrize("suite", ["registry", "hybrid_probes"])
+def test_contraction_preserves_the_requested_index_positions(suite: str) -> None:
+    case = next(c for c in load_suite(suite) if c.expected_tool == "tensor_canonicalize")
+    assert "S_{ab}A^{ab}" in case.prompt
+    assert case.reference and case.args
+    args = case.reference.arguments
+    assert case.args.holds(args | {"expression": "S(-a,-b)*A(a,b)"})
+    assert not case.args.holds(args | {"expression": "S(a,b)*A(-a,-b)"})

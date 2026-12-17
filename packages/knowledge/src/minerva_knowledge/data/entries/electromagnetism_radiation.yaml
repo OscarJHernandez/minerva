@@ -29,7 +29,7 @@
   section: radiation
   verification: dimensional
   statement_latex: '\langle P\rangle = \frac{p_0^{2}\,\omega^{4}}{12\pi\varepsilon_0 c^{3}}'
-  validity: "Point electric dipole p(t) = p₀ cos ωt, much smaller than the wavelength c/ω. Radiation zone. SI units."
+  validity: "Electric dipole p(t) = p₀ cos ωt with source size much smaller than the reduced wavelength c/ω (λ = 2πc/ω). Radiation zone. SI units."
   check:
     kind: equation
     lhs: "P"

@@ -4,12 +4,12 @@
   chapter: physics.electromagnetism
   section: forces
   verification: dimensional
-  statement_latex: 'F = \frac{q_1 q_2}{4\pi\varepsilon_0 r^2}'
-  validity: "Point charges at rest in vacuum. SI units."
+  statement_latex: 'F = \frac{|q_1 q_2|}{4\pi\varepsilon_0 r^2}'
+  validity: "Point charges at rest in vacuum with separation r > 0. SI units."
   check:
     kind: equation
     lhs: "F"
-    rhs: "q1*q2/(4*pi*epsilon0*r**2)"
+    rhs: "abs(q1*q2)/(4*pi*epsilon0*r**2)"
     units: {F: "kg*m/s**2", q1: "A*s", q2: "A*s", epsilon0: "A**2*s**4/(kg*m**3)", r: m}
   symbols:
     - {name: F, meaning: force magnitude, unit: "kg*m/s**2"}
@@ -19,29 +19,29 @@
     - {name: r, meaning: separation, unit: m}
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§2.1.2 (Coulomb's law)"}
   keywords: [coulomb, electrostatics, charge, force]
-  notes: "F is the force magnitude between charges q₁ and q₂ a distance r apart; ε₀ is the vacuum permittivity."
+  notes: "F is the force magnitude between charges q₁ and q₂ a distance r apart. Like charges repel and opposite charges attract. ε₀ is the vacuum permittivity. The check covers units only."
 - id: em.lorentz_force
-  title: Lorentz force (collinear magnitude form)
+  title: Lorentz force (magnitude for aligned contributions)
   kind: equation
   chapter: physics.electromagnetism
   section: forces
   verification: dimensional
-  statement_latex: 'F = q\,(E + v B)'
-  validity: "Magnitude form, for E, v and B chosen so that the three terms point along one line. The general vector law is F = q(E + v × B)."
+  statement_latex: 'F = |q|\,(E + v B)'
+  validity: "SI magnitudes. Velocity must be perpendicular to the magnetic field, with E and v × B pointing in the same direction when both are nonzero."
   check:
     kind: equation
     lhs: "F"
-    rhs: "q*(Ef + v*B)"
+    rhs: "abs(q)*(Ef + v*B)"
     units: {F: "kg*m/s**2", q: "A*s", Ef: "kg*m/(A*s**3)", v: "m/s", B: "kg/(A*s**2)"}
   symbols:
-    - {name: F, meaning: force, unit: "kg*m/s**2"}
+    - {name: F, meaning: force magnitude, unit: "kg*m/s**2"}
     - {name: q, meaning: charge, unit: "A*s"}
     - {name: Ef, meaning: electric field, unit: "kg*m/(A*s**3)"}
     - {name: v, meaning: speed, unit: "m/s"}
     - {name: B, meaning: magnetic flux density, unit: "kg/(A*s**2)"}
   reference: {source: "Griffiths, Introduction to Electrodynamics, 4th ed. (Cambridge University Press, 2017)", locator: "§5.1 (the Lorentz force law)"}
   keywords: [lorentz, electromagnetic force, field, charge]
-  notes: "F is the force on a charge q moving at speed v in an electric field E and magnetic flux density B."
+  notes: "For a moving charge in an electric field and a magnetic field, use F = q(E + v × B) in vector form to determine direction or handle other geometries. The check covers units only."
 
 # ---------------------------------------------------------------------------- Maxwell's equations (SI)
 # Field equations are *premises*: a user may adopt one in a derivation, and any result that uses it holds

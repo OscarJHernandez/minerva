@@ -1,0 +1,48 @@
+stochastic_process	Starting from X(0)=2 and dX=dt+3dW, obtain the transition variance at time 4.
+gaussian_functional	Differentiate a centred Gaussian generating functional with kernel [[3]] six times at zero source.
+expand_motion	For a simple pendulum with L=theta_dot^2/2+cos(theta), expand its equation of motion through fifth degree in theta.
+ode_analyze	Identify the type of differential equation y''+y³=sin(t). Stop at classification.
+variation	What bulk equation follows when I extremise the functional with density (x'')² under fixed endpoint data?
+matrix_calculus	For invertible square A, simplify the ordered matrix product A B A^{-1} A.
+electromagnetism	faraday SI: fixed circular loop in uniform axial field along +z, dBz/dt=5 T/s, r=3 m, cw
+geometry	For the line element dr²+r²dθ², compute the Christoffel symbols away from the pole.
+statistical_mechanics	For energies 0,1,1 in units with k_B=1, how do canonical level probabilities depend on T?
+logistic_regression	For independent Bernoulli labels 0,1 and features 3,4, derive the score with log odds b times the feature.
+distribution	Integrate exp(-x²) times DiracDelta(x-2) over the real axis.
+approximation	Develop the nonrelativistic approximation of the Lorentz factor to sixth order in v/c.
+convert_units	How many ergs correspond to 8 GeV?
+check_equation_step	Over the reals does replacing x(x-1)=0 by x-1=0 preserve the solution set?
+complex_plane	Calculate the residue at z=0 of exp(z)/z³.
+plot	Graph cos(x) and its square together for x from -2 to 2.
+solve_recurrence	With u_0=3 and u_{n+1}=2u_n+1, express u_n directly in terms of n.
+optimisation	Derive the KKT multipliers for minimizing (x-2)² under x≤1.
+time_series	For AR(1) coefficient 0.6 and unit innovation variance, give the autocorrelation at lag four.
+causal_inference	The only arrows are U→A, U→B and A→B. Does adjusting for U remove confounding of A on B?
+ranking	Under Bradley and Terry's model, estimate relative strengths from paired victories [[0,2],[5,0]].
+neural_network	Backpropagate half squared error for input 2 and target 3 through a linear neuron of weight 4 and bias 1.
+transformer	Find the attention output of a single unscaled causal head when Q, K and V are the two by two identity.
+galois_group	Give the Frobenius cycle types for x³−3x+1 and compare with its Galois group.
+group_theory	Determine the Sylow 2 subgroups of S4.
+limit	Does sin(x)/x have a common left and right limit at the origin?
+integral_transform	Evaluate the fractional integral of x from zero with order one half.
+curve_motion	Form the descent time integral on the track (u,-u²) from u=1 to 2 starting at rest in uniform gravity.
+pde	For the planar Laplace operator construct a free space fundamental solution with a unit delta on the right.
+hamiltonian_mechanics	For canonical x,p evaluate the Poisson bracket of x² and p².
+routh_reduce	Form the Routhian by eliminating theta in L=(r_dot²+r² theta_dot²)/2 at fixed angular momentum.
+quantum_operators	Using the canonical relation, commute x through p².
+dirac_algebra	Take the four dimensional trace of slash a slash b using the mostly minus gamma convention.
+spacetime_kinematics	Two events occur at (t,x)=(0,0) and (5,2). Transform both to a frame moving at 0.2 with c=1.
+evaluate_numeric	Give 15 decimal digits of the value of sqrt(7)+log(3).
+classic_problem	Show only the statement of the classical tautochrone problem.
+-	Please translate the title of my dissertation into Italian.
+-	Is the author of this textbook a good public speaker?
+-	Sort the acknowledgments by surname.
+-	Who designed the logo for the research group?
+-	Can you make this paragraph about eigenvalues less formal?
+-	Does the word variance need a capital letter in this heading?
+-	Outline a lab meeting agenda for the transformer team.
+-	Suggest a filename for notes from my course on gravitation.
+-	Where does the introduction to this thesis end?
+-	Fix the punctuation of my sentence about causality.
+-	How should I address the editor of a probability journal?
+-	Convert my reference list to Chicago style.

@@ -1,0 +1,25 @@
+search_handbook	Look up a handbook reference for the sine addition formula.
+get_entry	Open the handbook record with ID em.coulomb.
+simplify	Reduce the fraction $(z^2-9)/(z-3)$ and retain the excluded point.
+find_identities	Find applicable handbook identities for $\sin^2 t + \cos^2 t$.
+isolate_variable	Rearrange $u=mv+b$ to leave v alone and record any condition.
+solve_polynomial	Find all roots and their multiplicities for $x^3-3x+2=0$.
+differentiate	Give the second derivative of $x^2\cos x$ with respect to x.
+series	Give the Maclaurin polynomial of exp(2x) through degree six.
+integrate	Compute the definite integral of t² from 1 to 5.
+creative_telescoping	Use creative telescoping to derive a differential equation for a Gaussian parameter integral.
+substitute	Substitute $u=2v+3$ in $u^2-v$.
+rewrite_part	Factor only the selected numerator $y^2-25$.
+load_tools	Please make the statistics tool group available for my next question.
+-	Differentiate my expression with respect to time. I have not supplied it yet. Ask for it first.
+-	I have two samples. Ask what assumptions and observations I can provide before choosing a test.
+-	Can you help me with my equation? Please ask me to paste it.
+-	I need an electromagnetic field value. Ask for my geometry and units before calculating anything.
+-	Which variables should I send you to set up my logistic regression? No computation yet.
+-	Please clarify what I mean by group before calculating any invariants.
+-	Wait for my next message before solving this ODE.
+-	Do not compute anything yet. What information do you need to compare two classifiers?
+-	I forgot to attach my data set. Ask for the file.
+-	Do not run a tool. Ask me which integration variable to use.
+-	First ask me which direction I want for the loop orientation.
+-	I have not given you the matrix. Ask for it before doing any decomposition.

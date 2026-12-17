@@ -1894,16 +1894,8 @@ def _check(
         read_sides = [_read_side(t, assumptions, limits) for t in texts]
     except MinervaMathError as exc:
         return _failure(Status.PARSE_ERROR, str(exc), diagnostic=diagnostic_of(exc, "before"))
-    # `e` is Euler's number unless the user declared it (or it is the unknown), as in the claim checker.
-    euler = {
-        s
-        for expr, sink in read_sides
-        for s in expr.free_symbols.union(*(p.free_symbols for p in sink))
-        if s.name == "e" and "e" not in flags and var != "e"
-    }
-    swap: dict[sp.Basic, sp.Basic] = {s: sp.E for s in euler}
-    sides = [expr.xreplace(swap) for expr, _sink in read_sides]
-    sinks = [[_rationalize_floats(p.xreplace(swap)) for p in sink] for _expr, sink in read_sides]
+    sides = [expr for expr, _sink in read_sides]
+    sinks = [[_rationalize_floats(p) for p in sink] for _expr, sink in read_sides]
     lhs1, rhs1, lhs2, rhs2 = (_rationalize_floats(s) for s in sides)
     poles1 = [*sinks[0], *sinks[1]]
     poles2 = [*sinks[2], *sinks[3]]
