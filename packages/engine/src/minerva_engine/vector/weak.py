@@ -6,9 +6,9 @@ This module computes those integrals by quadrature in spherical shells centred o
 *callable that reads the user's input field*, and knows nothing about how the coefficient or the source were
 found (`singular_fields.match_kernel`): it cannot agree with a wrong coefficient by sharing the mistake.
 
-The test functions are Gaussian windows times polynomials (rapidly decreasing, smooth: they stand in for
-compactly supported functions, whose pairings differ by far less than the tolerance), with different values
-at the source, including 0, and one centred away from it. The quadrature (composite Gauss-Legendre in the
+The four Gaussian windows times polynomials take different values at the source, including zero.
+One is centred away from the source. Radial profiles can grow at infinity, so their probes also
+include a smooth compact cutoff. The quadrature (composite Gauss-Legendre in the
 radius, Gauss-Legendre in cos(theta) times the trapezoid rule in the azimuth) is spectrally accurate for
 these integrands. Agreement is evidence on sampled constants, never a proof.
 """
@@ -49,12 +49,15 @@ class TestFunction:
     expr: sp.Expr
     center: Point
     width: float
+    support_radius: float | None = None
 
     def value_at(self, p: Point) -> float:
         return float(self.expr.subs({X: p[0], Y: p[1], Z: p[2]}))
 
     def reach(self, source: Point) -> float:
         """A radius around `source` beyond which the function is below 1e-14 of its peak."""
+        if self.support_radius is not None:
+            return self.support_radius
         return math.dist(self.center, source) + 9.0 * self.width
 
     def gradient(self) -> tuple[ScalarField, ScalarField, ScalarField]:
@@ -108,6 +111,27 @@ def standard_test_functions(source: Point) -> list[TestFunction]:
             0.8,
         ),
         TestFunction(r"u\,e^{-|\mathbf r-\mathbf a|^2/2}", at_zero, source, 1.0),
+    ]
+
+
+def radial_test_functions() -> list[TestFunction]:
+    """Localise the four probes for origin-centred fields of unrestricted growth.
+
+    The bump is one at the origin and flat at the unit sphere. Differentiate
+    the entire product so the weak pairing includes the cutoff derivatives.
+    """
+    origin = (0.0, 0.0, 0.0)
+    s = X**2 + Y**2 + Z**2
+    bump = sp.Piecewise((sp.exp(-s / (1 - s)), s < 1), (0, True))
+    return [
+        TestFunction(
+            rf"\left({phi.label_latex}\right)\begin{{cases}}e^{{-r^2/(1-r^2)}}&r<1\\0&r\ge1\end{{cases}}",
+            phi.expr * bump,
+            phi.center,
+            phi.width,
+            support_radius=1.0,
+        )
+        for phi in standard_test_functions(origin)
     ]
 
 

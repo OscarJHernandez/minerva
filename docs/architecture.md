@@ -269,6 +269,17 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
     `diagnostics` because the sandbox child cannot log; the API turns them into allow-listed log lines (trace id,
     operation, stage, status, duration, enumerated reason) and never logs expressions. Benchmark:
     `docs/distribution-benchmark.md`.
+  - For spherical fields $h(r)\hat{\mathbf r}/r^2$ and potentials $u(r)/r$,
+    [the radial profile check](../packages/engine/src/minerva_engine/vector/radial_weak.py)
+    builds smooth functions from sums, products, integer powers, exponentials, sines and cosines.
+    Reciprocals require a denominator known to be nonzero on $[0,\infty)$.
+    [The distributional calculation](../packages/engine/src/minerva_engine/vector/singular_fields.py)
+    checks the ordinary derivative away from zero and the limiting flux separately. The point
+    coefficients are $4\pi h(0)$ for divergence and $-4\pi u(0)$ for the Laplacian.
+    [Independent quadrature](../packages/engine/src/minerva_engine/vector/weak.py) compares both
+    contributions with the input field using four smooth test functions supported in the unit ball.
+    The cutoff and its derivatives vanish at the boundary, so the checks also apply to growing fields.
+    Two finite-radius flux checks and the classical finite-difference check must agree as well.
   - `spacetime.py` (`spacetime_kinematics`, `POST /v1/compute/spacetime-kinematics`) checks collinear
     Lorentz transformations of named `(t, x)` events. The direction is the signed target velocity in
     source coordinates, and a named event sets the target origin. The inverse check uses null

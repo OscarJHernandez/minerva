@@ -10,19 +10,42 @@ from .inverse_powers import inverse_power_pairings
 from .models import VectorResult
 
 
+def _has_radial_root(expr: sp.Expr, radius: sp.Symbol) -> bool | None:
+    """Decide zeros on [0, infinity) exactly for univariate rational polynomials."""
+    if expr.free_symbols == {radius} and expr.is_polynomial(radius):
+        polynomial = sp.Poly(expr, radius)
+        if polynomial.domain.is_ZZ or polynomial.domain.is_QQ:
+            return bool(polynomial.count_roots(0, sp.oo))
+    return None
+
+
 def smooth_profile(profile: sp.Expr, radius: sp.Symbol, constants: set[sp.Symbol]) -> bool:
-    """A closed smooth family on the entire half-line. A positive-radius pole invalidates the identity."""
-    if profile.free_symbols - {radius} - constants:
+    """Certify analyticity on the closed radial half-line by composition.
+
+    The coordinate itself is positive in the punctured chart. Include zero
+    explicitly when certifying reciprocals, since the boundary flux uses it.
+    """
+    if profile.free_symbols - {radius} - constants or profile.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
         return False
-    generators = {}
-    for fn in profile.atoms(sp.Function):
-        if fn.func not in (sp.exp, sp.sin, sp.cos):
-            return False
-        arg = fn.args[0]
-        if not arg.is_polynomial(radius) or sp.degree(arg, radius) > 1:
-            return False
-        generators[fn] = sp.Dummy()
-    return bool(profile.xreplace(generators).is_polynomial(radius, *generators.values()))
+    nonnegative_r = sp.Dummy(nonnegative=True)
+
+    def analytic(expr: sp.Expr) -> bool:
+        if not expr.has(radius) or expr == radius:
+            return True
+        if expr.is_Add or expr.is_Mul:
+            return all(analytic(term) for term in expr.args)
+        if expr.func in (sp.exp, sp.sin, sp.cos):
+            return analytic(expr.args[0])
+        if expr.is_Pow:
+            base, power = expr.args
+            if not power.is_Integer or not analytic(base):
+                return False
+            if power >= 0 or base.subs(radius, nonnegative_r).is_zero is False:
+                return True
+            return _has_radial_root(base, radius) is False
+        return False
+
+    return analytic(profile)
 
 
 def _green_rows(r: sp.Symbol, potential: sp.Expr) -> list[str]:
@@ -61,21 +84,8 @@ def radial_weak(ctx: Context, expr: sp.Expr, potential: sp.Expr, result: VectorR
     if smooth_profile(sp.cancel(r * potential), r, constants):
         return False  # Preserve the existing Coulomb derivation and target checks.
     analytic = smooth_profile(profile, r, constants)
-    denominator = sp.denom(profile)
-    if not analytic and denominator.has(r):
-        positive_r = sp.Dummy(positive=True)
-        if denominator.subs(r, positive_r).is_zero is False:
-            analytic = (
-                denominator.subs(r, 0).is_zero is False
-                and smooth_profile(sp.numer(profile), r, constants)
-                and smooth_profile(denominator, r, constants)
-            )
-        elif denominator.is_polynomial(r) and denominator.free_symbols == {r}:
-            polynomial = sp.Poly(denominator, r)
-            if (polynomial.domain.is_ZZ or polynomial.domain.is_QQ) and polynomial.count_roots(
-                0, sp.oo
-            ):
-                return False  # A further singular sphere needs its own analysis.
+    if not analytic and _has_radial_root(sp.denom(profile), r):
+        return False  # A further singular sphere needs its own analysis.
     rows = _green_rows(r, potential)
     result.derivation = "radial_weak_form"
     result.equations_latex = rows

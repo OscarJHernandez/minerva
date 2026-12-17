@@ -19,11 +19,27 @@ the flux of that gradient, which tends to `−4π`.
 For a radial potential `u(r)/r` with a smooth profile on the half-line, Minerva uses
 `Δ(u/r) = u″/r − 4πu(0)δ⁽³⁾`. For a radial vector field `h(r) r̂/r²`, it uses
 `div F = h′/r² + 4πh(0)δ⁽³⁾`. In spherical coordinates the engine recognises
-polynomials and polynomial combinations of exponentials, sines and cosines with affine
-radial arguments. It checks the bulk derivative, the limiting flux, and independent
+compositions of polynomials, exponentials, sines and cosines. A reciprocal is admissible
+when the engine can establish that its denominator stays nonzero for every $r\ge 0$. It checks the bulk derivative, the limiting flux, and independent
 test-function pairings. A zero value of the profile at the origin gives zero delta
 coefficient. For instance `Δ(sin(r)/r) = −sin(r)/r`. An additional pole at positive
 radius is outside this calculation.
+
+## Gaussian radial field
+
+For $h(r)=(1+2ar^2)e^{-ar^2}$ the flux through a sphere of radius $R$ is $4\pi h(R)$.
+Since $h(0)=1$, the point source survives even when the field decays rapidly at infinity.
+
+$$
+\nabla\cdot\left(\frac{h(r)}{r^2}\hat{\mathbf r}\right)
+=\frac{2a(1-2ar^2)e^{-ar^2}}{r}+4\pi\delta^{(3)}(\mathbf r).
+$$
+
+For negative $a$ the field grows and a Gaussian test function alone may leave a divergent
+integral. For radial profiles Minerva multiplies each probe by $e^{-r^2/(1-r^2)}$ inside
+the unit ball and sets it to zero elsewhere. All derivatives vanish at the boundary.
+The quadrature differentiates the full product and compares the input against the sum
+of the volume and point contributions.
 
 ## Screened Coulomb electric field
 
