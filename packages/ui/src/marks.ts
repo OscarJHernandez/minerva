@@ -37,6 +37,17 @@ export const MARK_TEXT: Record<FormulaStatus, { label: string | null; title: str
   },
 };
 
+/**
+ * An unchecked formula that reuses the name of a result a tool verified (`\Xi = ...` after a statistical
+ * mechanics card) with a right side that provably differs. It is not marked wrong: the note names the verified
+ * equation to compare with.
+ */
+export const DIFFERS_TEXT = {
+  label: "differs",
+  title:
+    "Written by the language model. It uses the name of a result a tool verified, but its expression differs from the verified one (see the note). Minerva has not called it wrong; compare it with the tool's result.",
+};
+
 /** An equation or inequality is a claim Minerva can test; a lone symbol such as `r` or `\\theta` is not. */
 const RELATION = /=|<|>|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|propto|to|implies)\b/;
 export const isClaim = (latex: string) => RELATION.test(latex);

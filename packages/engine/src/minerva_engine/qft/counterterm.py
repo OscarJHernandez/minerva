@@ -233,7 +233,9 @@ def counterterm(args: Any) -> Outcome:
     delta = (
         r"\frac{1}{\epsilon}"
         if args.scheme == "MS"
-        else r"\left(\frac{1}{\epsilon} - \gamma_E + \ln 4\pi\right)"
+        # `\ln(4\pi)`, never `\ln 4\pi`: the claim parser refuses an unbracketed argument of `\ln` as ambiguous,
+        # so a reply restating the counterterm could not be linked to it (QA re-test).
+        else r"\left(\frac{1}{\epsilon} - \gamma_E + \ln(4\pi)\right)"
     )
 
     out = Outcome(exact=False)

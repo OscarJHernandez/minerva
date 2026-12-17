@@ -1307,6 +1307,11 @@ export interface Segment {
   note?: string | null;
   /** The equation number of a displayed formula, counted over the whole conversation. */
   number?: number | null;
+  /**
+   * The formula reuses the name of a result a tool verified, with a right side that provably differs. Still
+   * `unchecked` (never `contradicted`); `note` names the verified equation. Absent on every other formula.
+   */
+  differs?: boolean | null;
 }
 
 /** A tool result card; `number` is its equation number when it has a primary result formula. */

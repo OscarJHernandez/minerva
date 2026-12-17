@@ -70,7 +70,11 @@ contraction algebra only proposes; the deciding check builds explicit Dirac and 
 momenta and every value of each free index (40 digits, the equal verdict repeated at 80). A disagreement is reported
 with its witness only if it survives the second precision. Free indices must match on both sides, `\gamma^0`..`\gamma^3`
 are read as explicit matrices, and `dimension: d` is refused. `\gamma^\mu\gamma^\nu\gamma^\rho\gamma^\sigma\gamma_\mu =
--2\gamma^\sigma\gamma^\rho\gamma^\nu` is equal; the flipped sign and the swapped pair are not.
+-2\gamma^\sigma\gamma^\rho\gamma^\nu` is equal; the flipped sign and the swapped pair are not. In `equivalent` only,
+`p\cdot q` between two declared momenta is their scalar product in the user's signature, evaluated from the same exact
+momenta as the slashes (`\gamma^\mu\slashed{p}\slashed{q}\gamma_\mu = 4p\cdot q` in `+---`; `2p\cdot q` gives a
+witness); `\cdot` between anything else is a product. A declared momentum may carry one or two primes (`p'`, `p''` or
+`p^{\prime}`): it is the momentum `p_prime` (`p_prime_prime`) of every reader.
 
 `bilinear` checks an identity between spinor bilinears written `\bar{u}(p_f)[...]u(p_i)` (or `v`), with `definitions`
 such as `q = p_f - p_i` and the masses `electron_mass` (initial) and `muon_mass` (final, optional). Both sides are

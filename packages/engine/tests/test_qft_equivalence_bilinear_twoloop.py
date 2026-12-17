@@ -119,3 +119,50 @@ def test_the_spinor_mass_is_declared_by_electron_mass_but_other_names_are_not() 
     assert "`scalars`" in wrong.message
     assert wrong.diagnostic is not None and wrong.diagnostic.recoverable
     assert wrong.diagnostic.symbols == ["M"]
+
+
+CONTRACTED = (
+    r"\gamma^\mu\slashed{p}\slashed{q}\gamma_\mu + \slashed{p}\slashed{q} - \slashed{q}\slashed{p}"
+)
+
+
+@pytest.mark.parametrize("dot", [r"4p\cdot q", r"4 p \cdot q", r"4\,q\cdot p"])
+def test_equivalent_reads_the_scalar_product_of_two_declared_momenta(dot: str) -> None:
+    """QA re-test: `p\\cdot q` was refused as unread notation. Between two declared momenta it is their
+    scalar product in the user's metric, evaluated from the same momenta as the slashes."""
+    kw = {**EQ, "momenta": ["p", "q"], "expression": CONTRACTED}
+    ok = run(**kw, other=rf"{dot} + \slashed{{p}}\slashed{{q}} - \slashed{{q}}\slashed{{p}}")
+    assert ok.status == "ok" and ok.message.startswith("equal"), ok.message
+    # wrong twin: 2 p.q instead of 4 p.q
+    bad = run(
+        **kw,
+        other=rf"{dot.replace('4', '2')} + \slashed{{p}}\slashed{{q}} - \slashed{{q}}\slashed{{p}}",
+    )
+    assert bad.status == "ok" and bad.message.startswith("not equal")
+    assert any(x.label == "Witness" for x in bad.rows)
+
+
+def test_the_scalar_product_follows_the_users_signature() -> None:
+    """With -+++ and {gamma, gamma} = -2g, pslash qslash + qslash pslash = -2 p.q in that metric."""
+    kw = {
+        **EQ,
+        "signature": "-+++",
+        "clifford": "-",
+        "momenta": ["p", "q'"],
+        "expression": r"\slashed{p}\slashed{q'} + \slashed{q'}\slashed{p}",
+    }
+    assert run(**kw, other=r"-2 p\cdot q'").message.startswith("equal")
+    assert run(**kw, other=r"2 p\cdot q'").message.startswith("not equal")
+
+
+def test_a_cdot_between_names_that_are_not_both_momenta_is_not_a_scalar_product() -> None:
+    r = run(
+        **EQ,
+        momenta=["p"],
+        scalars=["m"],
+        expression=r"m \cdot \slashed{p}",
+        other=r"\slashed{p} m",
+    )
+    assert r.message.startswith("equal"), r.message
+    refused = run(**EQ, momenta=["p"], expression=r"p\cdot k", other=r"\gamma^1")
+    assert refused.status != "ok"

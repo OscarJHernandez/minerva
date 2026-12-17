@@ -242,7 +242,7 @@ def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
 
 
 def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[str]:
-    """The formulas a passed `two_loop`, `bilinear` or `equivalent` result established, so that the reply can
+    """The formulas a passed `two_loop`, `bilinear`, `equivalent` or `counterterm` result established, so that the reply can
     restate them as checked (QA 2026-12-16: verified two-loop forms and Gordon identities were marked unchecked).
     Only when every check passed; an input as read, a witness or a failed identity is never listed."""
     checks = data.get("checks")
@@ -266,6 +266,9 @@ def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[st
     )
     if args.action in ("bilinear", "equivalent") and args.expression and args.other and verdict:
         return [f"{args.expression} = {args.other}"]
+    if args.action == "counterterm":
+        # Each counterterm row is the coefficient the epsilon extrapolation confirmed (delta Z = 0 by structure).
+        return [str(r["latex"]) for r in rows if "counterterm (" in str(r.get("label", ""))]
     if args.action == "bilinear_decompose" and message.startswith("decomposed"):
         return [str(r["latex"]) for r in rows if r.get("label") == "Decomposition"]
     return []

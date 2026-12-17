@@ -2351,16 +2351,18 @@ async def _run_turn(
                     for index, formula in introduced_premises(closing_segments)
                     if formula in user_premises
                 }
+                # Chosen once, before the check: the check marks a claim it links to a tool result
+                # `from_tool`, so a second selection after it would be shorter than `claims.segments`.
+                claim_indices = [
+                    index
+                    for index, segment in enumerate(closing_segments)
+                    if segment.type != "text"
+                    and is_claim(segment.value)
+                    and segment.status != "from_tool"
+                    and index not in cited_premises
+                ]
                 claims = Block(
-                    kind="text",
-                    segments=[
-                        segment
-                        for index, segment in enumerate(closing_segments)
-                        if segment.type != "text"
-                        and is_claim(segment.value)
-                        and segment.status != "from_tool"
-                        and index not in cited_premises
-                    ],
+                    kind="text", segments=[closing_segments[index] for index in claim_indices]
                 )
                 if claims.segments and not no_evidence:
                     await _check_claims_in_budget(
@@ -2382,14 +2384,6 @@ async def _run_turn(
                     if segment.type != "text":
                         ordinal[index] = count
                         count += 1
-                claim_indices = [
-                    index
-                    for index, segment in enumerate(closing_segments)
-                    if segment.type != "text"
-                    and is_claim(segment.value)
-                    and segment.status != "from_tool"
-                    and index not in cited_premises
-                ]
                 left_out = {
                     ordinal[index]
                     for index, segment in zip(claim_indices, claims.segments, strict=True)
@@ -3014,7 +3008,11 @@ async def check_model_claims(
     # A name a verified tool result typed as a scalar (`C_3` of a discovery result, a coordinate) is not a vector
     # because the reply calls the constants "the Laplace-Runge-Lenz vector" (#146). Only the reply's own prose is
     # corrected: a vector_calculus field, a user declaration and the notation test in `claims` are untouched.
-    said_vectors -= typed_scalar_names([*prior_evidence, *(s.model_dump() for s in trace)])
+    typed = typed_scalar_names([*prior_evidence, *(s.model_dump() for s in trace)])
+    said_vectors -= typed
+    # Likewise for matrices: "with the transfer matrix, $Z = \\mathrm{tr}\\, T^N$" does not make the verified
+    # statistical-mechanics quantities `Z` and `N` matrices (QA re-test).
+    said_matrices -= typed
     matrices = matrix_names(trace) | set(prior_matrices) | said_matrices
     results = await run_in_threadpool(
         ctx.engine.check_claims,
@@ -3053,6 +3051,11 @@ async def check_model_claims(
             segment.note = result.detail
         elif result.status == "fails":
             segment.status = "contradicted"
+            segment.note = result.detail
+        elif result.evidence_rule == "mismatch":
+            # The tool's own name with a provably different right side: still unchecked (never "false"), but
+            # marked so the reader sees that it differs from the verified equation the note names.
+            segment.differs = True
             segment.note = result.detail
         elif result.status == "not_identity" or result.kind == "relation":
             segment.note = result.detail  # stays unchecked; the reason is shown, never "false"

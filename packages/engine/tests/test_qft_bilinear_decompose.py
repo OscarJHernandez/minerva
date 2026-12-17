@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput, dirac_algebra
 
 BASE = {
@@ -124,6 +125,58 @@ def test_the_mass_need_not_be_listed_in_scalars() -> None:
             **GORDON,  # type: ignore[arg-type]
             expression=V,
             other=r"\bar{u}(p_f)\left[\frac{P^\mu}{2m} + i\sigma^{\mu\nu}\frac{q_\nu}{2m}\right]u(p_i)",
+        )
+    )
+    assert r.status == "ok" and r.message.startswith("holds"), r.message
+
+
+def _gordon_with(mark: str, kw: dict[str, object], sign: str):  # type: ignore[no-untyped-def]
+    return dirac_algebra(
+        DiracAlgebraInput(
+            **{**GORDON, **kw},  # type: ignore[arg-type]
+            expression=rf"\bar{{u}}({mark})\gamma^\mu u(p)",
+            other=rf"\bar{{u}}({mark})\left[\frac{{P^\mu}}{{2m}} {sign} i\sigma^{{\mu\nu}}"
+            rf"\frac{{q_\nu}}{{2m}}\right]u(p)",
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("declared", "mark"), [("p'", "p'"), (r"p^{\prime}", "p'"), ("p''", "p''")]
+)
+def test_a_primed_momentum_may_be_declared_with_its_prime(declared: str, mark: str) -> None:
+    """QA re-test: `momenta: ["p'", "p"]` was refused by the schema although the reader reads `p'` in the
+    expression. A declared `p'` (one or two primes, or `p^{\\prime}`) is the reader's `p_prime`."""
+    kw: dict[str, object] = {
+        "momenta": [declared, "p"],
+        "definitions": [f"q = {mark} - p", f"P = {mark} + p"],
+    }
+    ok = _gordon_with(mark, kw, "+")
+    assert ok.status == "ok" and ok.message.startswith("holds"), ok.message
+    wrong = _gordon_with(mark, kw, "-")
+    assert wrong.status == "ok" and wrong.message.startswith("fails")
+    dec = dirac_algebra(
+        DiracAlgebraInput(
+            action="bilinear_decompose",
+            **{**BASE, **kw},  # type: ignore[arg-type]
+            expression=rf"\bar{{u}}({mark})\gamma^\mu u(p)",
+            structures=[
+                rf"\bar{{u}}({mark})\frac{{P^\mu}}{{2m}}u(p)",
+                rf"\bar{{u}}({mark})\frac{{i\sigma^{{\mu\nu}}q_\nu}}{{2m}}u(p)",
+            ],
+        )
+    )
+    assert dec.status == "ok", dec.message
+    assert coefs(dec) == ["1", "1"]
+
+
+def test_one_and_two_primes_are_different_momenta() -> None:
+    kw = {"momenta": ["p''", "p'"], "definitions": ["q = p'' - p'", "P = p'' + p'"]}
+    r = dirac_algebra(
+        DiracAlgebraInput(
+            **{**GORDON, **kw},  # type: ignore[arg-type]
+            expression=r"\bar{u}(p'')\gamma^\mu u(p')",
+            other=r"\bar{u}(p'')\left[\frac{P^\mu}{2m} + i\sigma^{\mu\nu}\frac{q_\nu}{2m}\right]u(p')",
         )
     )
     assert r.status == "ok" and r.message.startswith("holds"), r.message

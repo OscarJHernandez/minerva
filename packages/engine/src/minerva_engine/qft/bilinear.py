@@ -35,7 +35,7 @@ FAIL_TOL = mp.mpf("1e-12")
 POINTS = 3
 
 _IDX = rf"\\?(?:{GREEK_RE})|[0-3]"
-_NAME = r"[A-Za-z][A-Za-z0-9]*(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]+)?'?"
+_NAME = r"[A-Za-z][A-Za-z0-9]*(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]+)?'{0,2}"
 _TOKEN = re.compile(
     "|".join(
         [
@@ -105,7 +105,8 @@ _COMMUTATOR = re.compile(
     rf"\\gamma\s*\^\s*\{{?\s*({_IDX})\s*\}}?\s*(?:\\right\s*)?\]"
 )
 _PRIME = re.compile(
-    r"([A-Za-z][A-Za-z0-9]*(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]+)?)\s*\^\s*\{?\s*\\prime\s*\}?"
+    r"([A-Za-z][A-Za-z0-9]*(?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]+)?)\s*\^\s*"
+    r"(?:\{\s*\\prime\s*\\prime\s*\}|\{?\s*\\prime\s*\}?)"
 )
 
 
@@ -113,19 +114,19 @@ def closed_spellings(text: str) -> str:
     """Two spellings read by closed rules (nothing else is rewritten): ``(i/2)[gamma^a, gamma^b]`` is
     ``sigma^{ab}`` (the definition the result states), and ``p^{\\prime}`` is the primed momentum ``p'``."""
     text = _COMMUTATOR.sub(lambda m: "\\sigma^{" + m.group(1) + m.group(2) + "}", text)
-    return _PRIME.sub(lambda m: m.group(1) + "'", text)
+    return _PRIME.sub(lambda m: m.group(1) + "'" * m.group(0).count("\\prime"), text)
 
 
 def canon(raw: str) -> str:
     raw = raw.strip()
-    prime = raw.endswith("'")
+    primes = len(raw) - len(raw.rstrip("'"))
     raw = raw.rstrip("'")
     m = re.fullmatch(r"([A-Za-z][A-Za-z0-9]*)(?:_\{([A-Za-z0-9]+)\}|_([A-Za-z0-9]+))?", raw)
     out = raw
     if m:
         sub = m.group(2) or m.group(3)
         out = m.group(1) + (f"_{sub}" if sub else "")
-    return out + ("_prime" if prime else "")
+    return out + "_prime" * primes
 
 
 # ------------------------------------------------------------------------------------------ evaluation context

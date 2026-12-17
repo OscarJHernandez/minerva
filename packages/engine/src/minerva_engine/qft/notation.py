@@ -59,7 +59,7 @@ SPELLINGS = [
     r"\gamma^5",
 ]
 
-_NAME = r"[A-Za-z](?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]|[0-9]*)"
+_NAME = r"[A-Za-z](?:_\{[A-Za-z0-9]+\}|_[A-Za-z0-9]|[0-9]*)'{0,2}"
 _IDX = rf"\\?(?:{GREEK_RE})"
 
 _TOKEN = re.compile(
@@ -77,6 +77,7 @@ _TOKEN = re.compile(
             rf"(?P<sl3>(?P<n3>{_NAME})\\!\\!\\!\s*/)",
             rf"(?P<sl4>(?P<n4>{_NAME})slash)",
             r"(?P<frac>\\frac\s*\{(?P<fa>\d+)\}\s*\{(?P<fb>\d+)\})",
+            rf"(?P<dot>(?P<da>{_NAME})\s*\\cdot\s*(?P<db>{_NAME}))",
             r"(?P<num>\d+(?:/\d+)?)",
             r"(?P<imag>\\mathrm\{i\}|\bi\b)",
             r"(?P<mul>\\cdot|\*)",
@@ -91,11 +92,43 @@ _TOKEN = re.compile(
 
 
 def canon_momentum(raw: str) -> str:
-    m = re.fullmatch(r"([A-Za-z])(?:_\{([A-Za-z0-9]+)\}|_([A-Za-z0-9])|([0-9]*))", raw)
+    """The internal name of a momentum: ``p_{f}`` and ``p_f`` are ``p_f``; a trailing prime is ``_prime``
+    (``p'`` is ``p_prime``, ``p''`` is ``p_prime_prime``), the names the bilinear reader uses."""
+    base = raw.rstrip("'")
+    primes = "_prime" * (len(raw) - len(base))
+    m = re.fullmatch(r"([A-Za-z])(?:_\{([A-Za-z0-9]+)\}|_([A-Za-z0-9])|([0-9]*))", base)
     if not m:
-        return raw
+        return base + primes
     sub = m.group(2) or m.group(3) or m.group(4)
-    return m.group(1) + (f"_{sub}" if sub else "")
+    return m.group(1) + (f"_{sub}" if sub else "") + primes
+
+
+def momentum_tex(name: str) -> str:
+    """A momentum's internal name as it is written: ``p_prime`` is ``p'``."""
+    return name.replace("_prime", "'")
+
+
+_PLAIN_NAME = re.compile(r"[A-Za-z][A-Za-z0-9]{0,15}")
+_DOTS: dict[sp.Symbol, tuple[str, str]] = {}
+
+
+def dot_symbol(a: str, b: str) -> sp.Symbol:
+    """The scalar product ``a . b`` of two declared momenta (the user's metric), as an opaque real symbol whose
+    value the numerical route computes from the momenta (`dot_values`)."""
+    x, y = sorted((a, b))
+    sym = sp.Symbol(f"{momentum_tex(x)} \\cdot {momentum_tex(y)}", real=True)
+    _DOTS[sym] = (x, y)
+    return sym
+
+
+def dot_pairs(poly: WPoly) -> dict[sp.Symbol, tuple[str, str]]:
+    """The scalar-product symbols ``dot_symbol`` made that occur in the coefficients of ``poly``."""
+    out: dict[sp.Symbol, tuple[str, str]] = {}
+    for coef in poly.values():
+        for sym in coef.free_symbols:
+            if isinstance(sym, sp.Symbol) and sym in _DOTS:
+                out[sym] = _DOTS[sym]
+    return out
 
 
 def canon_index(raw: str) -> str:
@@ -124,8 +157,10 @@ class _Parser:
         momenta: set[str],
         scalars: dict[str, sp.Symbol],
         numeric_indices: bool = False,
+        dot_products: bool = False,
     ) -> None:
         self.numeric_indices = numeric_indices
+        self.dot_products = dot_products
         self.momenta = momenta
         self.scalars = scalars
         self.tokens: list[tuple[str, str, dict[str, str | None]]] = []
@@ -157,6 +192,7 @@ class _Parser:
                 "minus",
                 "lp",
                 "rp",
+                "dot",
                 "name",
             ):
                 if outer in groups:
@@ -164,6 +200,16 @@ class _Parser:
                     break
             if not (kind is not None):
                 raise TypeError("internal: an input that was validated earlier is missing")
+            if kind == "dot" and not (
+                dot_products
+                and canon_momentum(groups.get("da") or "") in momenta
+                and canon_momentum(groups.get("db") or "") in momenta
+            ):
+                # Not a product of two declared momenta: read the first name alone; `\cdot` is then a product.
+                m = _PLAIN_NAME.match(text, pos)
+                if m is None:  # pragma: no cover - the dot token starts with a name
+                    raise _unread(text, text[pos : pos + 12])
+                kind, groups = "name", {"name": m.group(0)}
             if kind != "ws":
                 self.tokens.append((kind, m.group(0), dict(groups)))
             pos = m.end()
@@ -254,6 +300,10 @@ class _Parser:
                     recoverable=True,
                 )
             return {(("p", name),): one}
+        if kind == "dot":
+            a = canon_momentum(g.get("da") or "")
+            b = canon_momentum(g.get("db") or "")
+            return {(): dot_symbol(a, b)}
         if kind == "frac":
             return {(): sp.Rational(int(g["fa"] or 0), int(g["fb"] or 1))}
         if kind == "num":
@@ -299,13 +349,15 @@ def read_dirac(
     momenta: list[str],
     scalars: dict[str, sp.Symbol],
     numeric_indices: bool = False,
+    dot_products: bool = False,
 ) -> WPoly:
     """Parse and validate index use. Returns words of items ``("i", label)``, ``("p", name)``, ``("5",)``.
 
     With ``numeric_indices`` the upper spellings ``\\gamma^0`` ... ``\\gamma^3`` are read as the fixed matrices
-    (label ``#k``): never free and never summed."""
+    (label ``#k``): never free and never summed. With ``dot_products`` ``p \\cdot q`` of two declared momenta is
+    their scalar product, a coefficient (`dot_symbol`) the caller must evaluate in the user's metric."""
     mom = {canon_momentum(m) for m in momenta}
-    raw = _Parser(text, mom, scalars, numeric_indices).parse()
+    raw = _Parser(text, mom, scalars, numeric_indices, dot_products).parse()
     free_sets: set[frozenset[str]] = set()
     out: WPoly = {}
     for word, coef in raw.items():

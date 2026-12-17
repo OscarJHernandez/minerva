@@ -24,7 +24,15 @@ from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from . import algebra, exactmat
 from .conventions import Convention, need_conventions, refuse_missing, refuse_q
-from .notation import GREEK, WPoly, canon_momentum, free_labels, read_dirac
+from .notation import (
+    GREEK,
+    WPoly,
+    canon_momentum,
+    dot_pairs,
+    free_labels,
+    momentum_tex,
+    read_dirac,
+)
 
 EQUAL_TOL = mp.mpf("1e-30")
 FAIL_TOL = mp.mpf("1e-12")
@@ -147,8 +155,8 @@ def equivalent(args: Any) -> Outcome:
         )
     sc = _scalars(args.scalars)
     moms = [canon_momentum(m) for m in args.momenta]
-    left = read_dirac(args.expression, moms, sc, numeric_indices=True)
-    right = read_dirac(args.other, moms, sc, numeric_indices=True)
+    left = read_dirac(args.expression, moms, sc, numeric_indices=True, dot_products=True)
+    right = read_dirac(args.other, moms, sc, numeric_indices=True, dot_products=True)
     fl, fr = _free_of(left), _free_of(right)
     if left and right and fl != fr:
         raise _refuse_free(fl, fr)
@@ -243,7 +251,7 @@ def equivalent(args: Any) -> Outcome:
         )
         fv = ", ".join(f"{k} = {v}" for k, v in witness["free"].items()) or "no free index"
         mv_tex = r",\quad ".join(
-            f"{canon_momentum(n)} = {exactmat.vec_latex(v)}" for n, v in witness["moms"].items()
+            f"{momentum_tex(n)} = {exactmat.vec_latex(v)}" for n, v in witness["moms"].items()
         )
         sv_tex = r",\quad ".join(
             f"{to_latex(s)} = {to_latex(sp.Rational(v.numerator, v.denominator))}"
@@ -298,6 +306,15 @@ def _diff(
     free: dict[str, int],
     dps: int,
 ) -> tuple[mp.mpf, mp.mpf]:
+    # A scalar product p.q the user wrote is computed from the same momenta in the user's metric: sum eta_mu p^mu q^mu.
+    dots = {**dot_pairs(left), **dot_pairs(right)}
+    sv = {
+        **sv,
+        **{
+            sym: sum((Fraction(eta[mu]) * mv[a][mu] * mv[b][mu] for mu in range(4)), Fraction(0))
+            for sym, (a, b) in dots.items()
+        },
+    }
     with mp.workdps(dps):
         moms = {n: [exactmat.frac_mp(x) for x in v] for n, v in mv.items()}
         lm, ls = eval_poly(left, gam, g5, eta, moms, sv, free, dps)

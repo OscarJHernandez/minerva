@@ -29,6 +29,18 @@ class Segment(BaseModel):
     note: str | None = None  # e.g. "false in general, but holds if x is positive"
     # The equation number of a displayed formula (see equations.py): a name, never a verification.
     number: int | None = None
+    # True when the formula reuses the name of a quantity a tool verified (`Xi = ...` after a statmech card) with a
+    # right side that provably differs (`claim_evidence` rule `mismatch`). The status stays "unchecked", never
+    # "contradicted"; `note` names the verified equation, and the reader is shown that it differs.
+    differs: bool | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_differs(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Only a segment that differs stores the key: every other stored segment keeps the shape it had."""
+        data: dict[str, Any] = handler(self)
+        if data.get("differs") is None:
+            data.pop("differs", None)
+        return data
 
 
 class Card(BaseModel):

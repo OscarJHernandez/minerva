@@ -323,4 +323,29 @@ describe("copying a formula from a reply", () => {
     expect(screen.getAllByRole("button", { name: "Copy LaTeX" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Edit in chat" })).toBeNull();
   });
+
+  it("shows a formula that reuses a verified result's name with another expression as differing", () => {
+    const note =
+      "the verified result is $\\Xi = (1 + x)^2$. Compare them before relying on this equation.";
+    const { container } = render(
+      <RichText
+        segments={[
+          { ...seg("math", "\\Xi = 1 + x", "unchecked"), differs: true, note },
+          { ...seg("display_math", "\\Xi = 1 + 2x", "unchecked"), differs: true, note },
+          seg("math", "a = b", "unchecked"),
+        ]}
+      />,
+    );
+    // still unchecked, never contradicted; the inline mark says it differs instead of "?"
+    expect(container.querySelectorAll('[data-status="contradicted"]')).toHaveLength(0);
+    expect(
+      screen.getByRole("button", { name: "differs: what this mark means" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("?")).toHaveLength(1);
+    expect(
+      screen.getByText(/differs from a result a tool verified: the verified result/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "differs: what this mark means" }));
+    expect(screen.getByTestId("mark-explanation").textContent).toContain("the verified result is");
+  });
 });
