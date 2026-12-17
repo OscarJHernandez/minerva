@@ -73,16 +73,27 @@ Now ask for the Ricci tensor. In the exterior vacuum, every component vanishes, 
 
 ## How it works
 
+The Next.js app gives **chat** and the **workbench** access to the same math engine. In chat, the model can ask for a missing assumption, request a calculation and explain the result. In the workbench, you choose the operation directly. The workbench and handbook both work without a chat model.
+
 ```mermaid
 flowchart TD
-    Web["Chat and workbench · Next.js"] <-->|"Questions and result cards"| API["Python API · FastAPI"]
-    API -.->|"Chat only"| Model["Your local model · Ollama"]
-    API <-->|"Compute and verify"| Engine["Sandboxed math engine · SymPy"]
-    API <-->|"Find identities and citations"| Book["Handbook · SQLite FTS5"]
-    API <-->|"Save and reopen work"| DB["Accounts and history · PostgreSQL"]
+    Chat["Chat"] <-->|"Questions and replies"| API["FastAPI"]
+    Work["Workbench"] <-->|"Operations and results"| API
+    API <-->|"Chat only"| Model["Ollama or OpenRouter"]
+    API <-->|"Find candidates"| Book["Handbook"]
+    API <-->|"Compute and verify"| Engine["Sandboxed engine · SymPy"]
+    API <-->|"Accounts and history"| DB["PostgreSQL"]
+    Book --> Index["SQLite FTS5"]
+    Book -.->|"Optional semantic search"| Embed["Ollama embeddings"]
 ```
 
-In chat, the model chooses a tool or asks for a missing assumption. The engine computes the result and checks it. If the handbook suggests an identity, the engine checks its conditions before applying it. The result card shows the evidence, such as a symbolic proof or numerical agreement. The model explains the steps, and equations in its reply that lack supporting evidence are marked *unchecked*. [Architecture and dependencies](docs/architecture.md#dependencies)
+### From a question to a checked result
+
+1. **Choose a tool.** By default, chat starts with core tools and adds specialist groups based on your questions and earlier calls. For example, asking about the Schwarzschild metric makes geometry tools available.
+2. **Find relevant mathematics.** For handbook questions, SQLite FTS5 ranks text matches. Optional hybrid search combines those matches with semantic similarity from Ollama embeddings. For identity searches, the engine extracts mathematical features from the expression and the handbook matches them in FTS5 without embeddings.
+3. **Check the calculation.** The engine checks a candidate rule’s conditions before applying it. For example, cancelling a factor in $\frac{x^2-1}{x-1}$ gives $x+1$ only where $x\ne 1$. The result card distinguishes symbolic proof from numerical agreement. The chat marks unsupported formulas as *unchecked*.
+
+[Architecture and search configuration](docs/architecture.md#handbook-search) · [Retrieval benchmarks](docs/retrieval-benchmark.md)
 
 ## Run locally
 
@@ -112,6 +123,6 @@ MINERVA_LLM_MODEL=qwen3.5:35b
 
 On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.
 
-With local Ollama, your conversations and tool results stay on your machine. Cloud chat is an explicit opt-in. [Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)
+With local Ollama, your conversations and tool results stay on your machine. If you enable [hybrid search](docs/architecture.md#handbook-search), use a local embedding host as well. Cloud chat is an explicit opt-in. [Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)
 
 [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0 licence](LICENSE) ([provisional](docs/licensing.md))

@@ -22,7 +22,7 @@ handbook entries. Both Next.js apps use `@minerva/ui` for shared math rendering 
 | API and agent | FastAPI serves the HTTP API through Uvicorn. Pydantic validates requests, pydantic-settings loads configuration, HTTPX connects to model providers, and structlog records events. Ollama runs the local model. OpenRouter is opt-in. | [API manifest](../services/api/pyproject.toml) |
 | Accounts and history | SQLAlchemy manages records, Alembic migrates the schema, and psycopg connects to PostgreSQL. SQLite also supports local development. argon2-cffi hashes passwords and email-validator validates account addresses. | [API manifest](../services/api/pyproject.toml) |
 | Web app and public site | Next.js runs on Node.js and uses React and react-dom. MathLive edits formulas and KaTeX renders them. Inter and Newsreader ship locally through `@fontsource-variable/inter` and `@fontsource-variable/newsreader`. The app uses `server-only` to guard server modules. | [Web](../apps/web/package.json) · [Site](../apps/site/package.json) · [Shared UI](../packages/ui/package.json) |
-| Deployment | Docker Compose starts the app, API, PostgreSQL and an nginx server for the static site. The Helm chart supports Kubernetes installations. Ollama runs separately and is needed only for local chat. | [Compose services](../docker-compose.yml) · [Deployment guide](../deploy/README.md) |
+| Deployment | Docker Compose starts the app, API, PostgreSQL and an nginx server for the static site. The Helm chart supports Kubernetes installations. Ollama runs separately for local chat and optional hybrid handbook search. | [Compose services](../docker-compose.yml) · [Deployment guide](../deploy/README.md) |
 
 ### Build and test tools
 
@@ -389,7 +389,7 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
   claim more than it was checked for. `stated` entries are literature records, never applied.
 - Retrieval (`kb.py`): a `Retriever` protocol with an `Fts5Retriever` (SQLite FTS5, BM25 over title,
   keywords, tags, text, plus structural feature tokens such as `f:log` or `op:square` derived from each
-  rule's left-hand side). Semantic or structural-embedding retrievers can implement the same protocol.
+  rule's left-hand side). The optional [hybrid retriever](#handbook-search) combines text matches with Ollama embeddings.
   Retrieval only **proposes**; the engine decides.
 - `identities.find_identities` orchestrates: features (sandbox) → candidates (FTS5) → apply (sandbox).
   `identities.simplify_expression` / `transform_expression` do the same for chains: candidates come from
@@ -414,6 +414,49 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
   accuracy, median/p95/max time, resource limits, residuals and the observed order of the RK4 cross-check, with
   `python -m minerva_knowledge matrix-benchmark [--repeat N] [--trace] [--convergence] [--section L --out F]`;
   baseline and after in `docs/matrix-benchmark.md`.
+
+### Handbook search
+
+Chat and the handbook page share a knowledge base. Choosing a chat tool and finding a handbook entry
+are separate decisions. For instance, a request for the Schwarzschild curvature can go straight to
+the geometry tool. It does not need a handbook hit.
+
+| Request | How Minerva finds candidates | What establishes the result |
+| --- | --- | --- |
+| Search by topic | SQLite FTS5 ranks words with BM25. Optional hybrid search also compares the question with entry embeddings. | Each entry has a source and a verification level. A high search rank says nothing about validity. |
+| Find an identity for an expression | The engine extracts features such as function names and powers. FTS5 matches these against indexed rules, even when hybrid search is enabled. | The sandbox matches the rule, checks its conditions and verifies the rewrite. |
+
+The API uses FTS5 by default. With an embedding model configured, it builds entry vectors in the
+background. For eligible text queries it combines lexical and semantic scores by default, with
+reciprocal rank fusion available as an alternative. While vectors are loading or if the embedding
+host fails, search falls back to FTS5. See the [API setup](../services/api/src/minerva_api/embedding.py),
+[ranking code](../packages/knowledge/src/minerva_knowledge/dense.py) and [retrieval evaluation](retrieval-benchmark.md).
+
+#### Enable hybrid text search with Docker Compose
+
+Install an embedding model on an Ollama host reachable from the API container. Set
+`MINERVA_EMBED_MODEL` in `.env` to its installed name. Set `MINERVA_EMBED_BASE_URL` to that host's
+base URL, or leave it empty to reuse `MINERVA_LLM_BASE_URL` if it already points to Ollama.
+
+The base Compose file does not forward these two variables. Add the following to a local
+`compose.hybrid.yaml` alongside `docker-compose.yml`.
+
+```yaml
+services:
+  api:
+    environment:
+      MINERVA_EMBED_MODEL: ${MINERVA_EMBED_MODEL:?Set an Ollama embedding model}
+      MINERVA_EMBED_BASE_URL: ${MINERVA_EMBED_BASE_URL:-}
+```
+
+Start the API with both files and include both on subsequent Compose runs that recreate it.
+
+```sh
+docker compose -f docker-compose.yml -f compose.hybrid.yaml up -d api
+```
+
+The embedding host receives handbook entry text and eligible search queries. Use a local host to keep
+that data on your machine. A chat model is optional for handbook search.
 
 ## C. The conversational agent (`services/api/src/minerva_api/agent/`)
 

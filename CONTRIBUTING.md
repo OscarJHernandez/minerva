@@ -22,6 +22,9 @@ For PostgreSQL integration tests, set `MINERVA_TEST_DATABASE_URL` to a dedicated
 
 ## Before you open a pull request
 
+Follow the [README review rule](AGENTS.md#keep-the-readme-current) for every change. Update affected
+sections in the same pull request or explain why the current README still applies.
+
 `make check` runs everything below (and `make help` lists the other shortcuts). `uvx pre-commit install`
 adds optional git hooks (ruff, prettier, gitleaks).
 
