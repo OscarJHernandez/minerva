@@ -71,18 +71,38 @@ $$
 
 ## How it works
 
-The Next.js app offers two ways to work. In **chat**, the model asks for missing assumptions, calls tools and explains results. In the **workbench**, you choose the operation directly. Both use the same sandboxed engine.
+In **chat**, the model chooses a tool and supplies its arguments. In the **workbench**, you choose the operation directly. Both use the same FastAPI backend, which returns a result card showing the calculation and its checks.
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/media/architecture-mobile.png">
-  <img src="docs/media/architecture.svg" width="1020" alt="Chat and the workbench share FastAPI. Only chat uses a language model. FastAPI retrieves handbook candidates, runs calculations in a sandbox and stores history in PostgreSQL.">
-</picture>
+For example, ask Minerva to simplify $\frac{x^2-1}{x-1}$. Here’s what happens inside the [simplify tool](packages/knowledge/src/minerva_knowledge/identities.py).
 
-**Tool selection.** Chat starts with core tools and adds specialist groups as the conversation develops. Asking about the Schwarzschild metric makes geometry tools available.
+```mermaid
+sequenceDiagram
+    participant A as API
+    participant E as Math engine
+    participant H as Handbook
+    A->>E: Parse (x² − 1)/(x − 1)
+    E-->>A: Quotient and square
+    A->>H: Find rules for those features
+    H-->>A: Difference of squares and other rules
+    A->>E: Try the rules and verify each step
+    E-->>A: x + 1, provided x ≠ 1
+```
 
-**Handbook search.** SQLite FTS5 ranks text matches. Optional [hybrid search](docs/architecture.md#handbook-search) combines those matches with Ollama embeddings. For mathematical identities, the engine extracts structural features from the expression and the handbook matches them in FTS5 without embeddings.
+The sandboxed engine uses SymPy to verify the rewrite. Cancelling the common factor removes the denominator, but the original expression is still undefined at $x=1$.
 
-**Verification.** The engine checks a rule’s conditions before applying it. Result cards distinguish symbolic proof from numerical agreement. Chat marks unsupported formulas as *unchecked*.
+$$
+\frac{x^2-1}{x-1}=\frac{(x-1)(x+1)}{x-1}=x+1,\quad x\ne 1.
+$$
+
+In the [worked example](docs/capabilities.md#cancelling-a-factor-keeps-its-restriction), the engine proved the difference was zero on the stated domain and confirmed agreement at 20 sample points.
+
+### Where retrieval fits
+
+- **Finding a tool.** Chat starts with core tools and adds specialist groups as needed. Asking about the Schwarzschild metric makes geometry tools available. A curvature calculation can run without a handbook lookup.
+- **Finding an identity.** The engine extracts features such as `op:quotient` and `op:square`. The handbook uses SQLite FTS5 to match them against indexed rules. Only the engine decides whether a rule applies.
+- **Searching by topic.** FTS5 ranks text matches by default. Optional [hybrid search](docs/architecture.md#handbook-search) combines text matches with Ollama embeddings. Embeddings are never used for structural rule matching.
+
+The model receives a summary of the tool result to explain in chat. Minerva marks unsupported formulas in that explanation as *unchecked*.
 
 [Architecture guide](docs/architecture.md) · [Retrieval benchmarks](docs/retrieval-benchmark.md)
 
