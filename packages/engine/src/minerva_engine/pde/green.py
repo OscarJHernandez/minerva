@@ -566,7 +566,12 @@ def _check_rows(ty: Tally, names: dict[str, str]) -> tuple[bool, list[FieldToolC
         worst = ty.get(key)
         passed = bool(worst <= (TOL_FD if key in {"harmonic", "residual"} else TOL))
         ok = ok and passed
-        checks.append(FieldToolCheck(name=f"{label} ({worst_label(worst)})", passed=passed))
+        # The flux is a sum at mpmath's default precision: below ROUND_OFF its digits are platform noise.
+        checks.append(
+            FieldToolCheck(
+                name=f"{label} ({worst_label(worst, round_off=key == 'flux')})", passed=passed
+            )
+        )
     return ok, checks
 
 

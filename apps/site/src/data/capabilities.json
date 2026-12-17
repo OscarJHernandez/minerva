@@ -5228,14 +5228,14 @@
           "checks": [
             "isospin and spin structures of every diagram sum are isotropic (exact)",
             "no operator structure outside 1, tau1.tau2, sigma1.sigma2, (sigma1.q)(sigma2.q) (exact)",
-            "W_C, coefficient of 1: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap 1.2e-11)",
-            "W_C, coefficient of g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap 9.0e-12)",
-            "W_C, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap 7.3e-12)",
-            "V_S, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap 4.2e-15)",
-            "V_T, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap 1.7e-14)",
-            "spectral function of W_C: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap 8.6e-26)",
-            "spectral function of V_S: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap 1.3e-25)",
-            "spectral function of V_T: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap 1.0e-25)"
+            "W_C, coefficient of 1: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-10)",
+            "W_C, coefficient of g_A**2: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-11)",
+            "W_C, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-11)",
+            "V_S, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)",
+            "V_T, coefficient of g_A**4: d^3/d(q^2)^3 of the closed form vs the loop integral from the derived vertices at q/m_pi = 1.3, 2.1, 3.7 (largest relative gap below 1e-13)",
+            "spectral function of W_C: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)",
+            "spectral function of V_S: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)",
+            "spectral function of V_T: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu at 40 digits (largest relative gap below 1e-13)"
           ],
           "notes": [
             "V = V_C + tau1.tau2 W_C + (V_S + tau1.tau2 W_S) sigma1.sigma2 + (V_T + tau1.tau2 W_T)(sigma1.q)(sigma2.q), q = p' - p",
@@ -5274,7 +5274,7 @@
             "the operator built from the derived pi N N vertices equals the closed form, every spin-isospin component, exactly",
             "(sigma1.q)(sigma2.q) = (q^2/3)(sigma1.sigma2 + S_12(q)) as 16 x 16 operators (exact)",
             "r-space spin-spin and tensor functions from exact derivatives of the Yukawa function equal the stated closed forms",
-            "numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap 4.5e-16)"
+            "numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap below 1e-13)"
           ],
           "notes": [
             "F is the pion decay constant normalised to about 92 MeV; with f_pi = sqrt(2) F (about 130 MeV) replace F by f_pi/sqrt(2)",
@@ -5302,7 +5302,7 @@
           ],
           "checks": [
             "exact 16 x 16 matrix algebra over symbolic vector components: difference is zero",
-            "floating-point matrices in random Pauli frames at 3 random vector sets agree with the exact verdict (largest relative gap 3.9e-16)"
+            "floating-point matrices in random Pauli frames at 3 random vector sets agree with the exact verdict (largest relative gap below 1e-13)"
           ],
           "notes": [
             "sigma_i, tau_i: Pauli matrices of nucleon i; vectors are c-numbers"
@@ -12938,7 +12938,7 @@
           ],
           "checks": [
             "lap G = 0 away from the source (finite differences) (worst below 1e-31)",
-            "the flux of grad G around the source equals the stated sign (worst below 1e-15)",
+            "the flux of grad G around the source equals the stated sign (worst below 1e-14)",
             "G(x, xi) = G(xi, x) (worst 0)",
             "G -> 0 as |x| -> infinity (worst below 1e-11)"
           ],

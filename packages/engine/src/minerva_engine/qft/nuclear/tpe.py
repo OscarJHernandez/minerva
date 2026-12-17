@@ -29,6 +29,7 @@ from ...field_report import FieldToolCheck, FieldToolRow
 from ...latexprint import to_latex
 from . import chiral, jets
 from .chiral import C1, C3, C4, GA, MPI, F
+from .report import gap_label
 
 Q = sp.Symbol("q", positive=True)
 L0 = sp.Symbol("l_0", real=True)
@@ -362,7 +363,7 @@ def compare(order: str) -> list[FieldToolCheck]:
             checks.append(
                 FieldToolCheck(
                     name=f"{structure}, coefficient of {mono}: d^3/d(q^2)^3 of the closed form vs the loop integral from "
-                    f"the derived vertices at q/m_pi = {', '.join(map(str, MOMENTA))} (largest relative gap {worst:.1e})",
+                    f"the derived vertices at q/m_pi = {', '.join(map(str, MOMENTA))} ({gap_label(worst)})",
                     passed=worst < TOLERANCE,
                 )
             )
@@ -407,7 +408,7 @@ def check_spectral(order: str) -> list[FieldToolCheck]:
         checks.append(
             FieldToolCheck(
                 name=f"spectral function of {structure}: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu "
-                f"at 40 digits (largest relative gap {float(worst):.1e})",
+                f"at 40 digits ({gap_label(worst)})",
                 passed=worst < 1e-15,
             )
         )
@@ -542,7 +543,7 @@ def coordinate_space(
         checks.append(
             FieldToolCheck(
                 name=f"{label}: Bessel-function closed form vs numerical spectral integral at m_pi r = 0.7, 1.4, 2.9 "
-                f"(largest relative gap {float(worst):.1e})",
+                f"({gap_label(worst)})",
                 passed=worst < 1e-12,
             )
         )

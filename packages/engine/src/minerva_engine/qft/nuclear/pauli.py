@@ -28,6 +28,7 @@ from ...models import Status
 from ...notation.models import InputCode
 from ...quantum.common import Outcome
 from ..conventions import refuse_q
+from .report import gap_label
 
 NP = np.ndarray
 
@@ -562,7 +563,7 @@ def identity_check(identity: str, vectors: list[str], scalars: list[str]) -> Out
             passed=exact_zero,
         ),
         FieldToolCheck(
-            name=f"floating-point matrices in random Pauli frames at 3 random vector sets agree with the exact verdict (largest relative gap {worst:.1e})",
+            name=f"floating-point matrices in random Pauli frames at 3 random vector sets agree with the exact verdict ({gap_label(worst)})",
             passed=numeric_zero == exact_zero,
         ),
     ]
