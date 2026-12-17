@@ -2074,11 +2074,19 @@ skill before changing that area. See `.agents/skills/README.md` before writing a
 Python: `uv add --package <member> <dep>`; JS: `pnpm --filter <pkg> add <dep>`. Commit the lockfile.
 Check licence, maintenance, and whether the standard library or an existing dependency already covers it.
 
+## Keep the README current
+
+Review the root [README](README.md) against every change before marking it complete. In the same PR,
+update any affected claims, architecture diagrams, defaults, setup commands, examples, limitations,
+links and demo media. Distinguish default behaviour from optional and experimental features. Verify
+the affected instructions and examples against the implementation. If the README remains accurate,
+explain why in the PR instead of making a cosmetic edit. This also applies to small fixes and follow-ups.
+
 ## Definition of done
 
 1. Behaviour implemented with real computation; unsupported cases return an explicit status.
 2. Tests: unit + regression (mathematical cases with expected values, negative cases, assumption cases).
 3. `ruff`, `mypy`, `pytest`, `eslint`, `tsc`, `vitest` pass; `python -m minerva_knowledge verify` passes.
 4. No secrets, user data or copyrighted text added; licence impact of new dependencies checked.
-5. Docs updated (this file if commands/architecture changed; `docs/` for design decisions).
+5. [README reviewed](#keep-the-readme-current). Update this file for command or architecture changes and `docs/` for design decisions.
 6. UI changes checked in a browser in light and dark themes at phone width.
