@@ -77,15 +77,15 @@ For example, ask Minerva to simplify $\frac{x^2-1}{x-1}$. Here’s what happens 
 
 ```mermaid
 sequenceDiagram
-    participant A as API
     participant E as Math engine
+    participant A as API
     participant H as Handbook
-    A->>E: Parse (x² − 1)/(x − 1)
-    E-->>A: Quotient and square
-    A->>H: Find rules for those features
-    H-->>A: Difference of squares and other rules
-    A->>E: Try the rules and verify each step
-    E-->>A: x + 1, provided x ≠ 1
+    A->>E: Extract features
+    E-->>A: Quotient, square
+    A->>H: Find matching rules
+    H-->>A: Difference of squares<br/>and other candidates
+    A->>E: Apply and verify
+    E-->>A: x + 1 where x ≠ 1
 ```
 
 The sandboxed engine uses SymPy to verify the rewrite. Cancelling the common factor removes the denominator, but the original expression is still undefined at $x=1$.
