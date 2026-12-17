@@ -18,6 +18,7 @@ from ...field_report import FieldToolCheck, FieldToolRow
 from ...latexprint import to_latex
 from . import chiral, pauli, tpe
 from .chiral import GA, MPI, F
+from .report import gap_label
 
 QX, QY, QZ = sp.symbols("q_x q_y q_z", real=True)
 QVEC = sp.Matrix([QX, QY, QZ])
@@ -153,7 +154,7 @@ def coordinate_space() -> tuple[list[FieldToolRow], list[FieldToolCheck]]:
     checks.append(
         FieldToolCheck(
             name="numerical Hankel transforms (j_0 and j_2, oscillatory quadrature) of the "
-            f"momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 (largest relative gap {float(worst):.1e})",
+            f"momentum-space parts agree at m_pi r = 0.6, 1.5, 3.2 ({gap_label(worst)})",
             passed=worst < 1e-9,
         )
     )
