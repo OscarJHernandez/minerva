@@ -73,17 +73,10 @@ $$
 
 The Next.js app offers two ways to work. In **chat**, the model asks for missing assumptions, calls tools and explains results. In the **workbench**, you choose the operation directly. Both use the same sandboxed engine.
 
-```mermaid
-flowchart TD
-    Chat["Chat"] <-->|"Questions and replies"| API["FastAPI"]
-    Work["Workbench"] <-->|"Operations and results"| API
-    API <-->|"Chat only"| Model["Ollama or OpenRouter"]
-    API <-->|"Find candidates"| Book["Handbook"]
-    API <-->|"Compute and verify"| Engine["Sandboxed engine · SymPy"]
-    API <-->|"Accounts and history"| DB["PostgreSQL"]
-    Book --> Index["SQLite FTS5"]
-    Book -.->|"Optional semantic search"| Embed["Ollama embeddings"]
-```
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/architecture-mobile.png">
+  <img src="docs/media/architecture.svg" width="1020" alt="Chat and the workbench share FastAPI. Only chat uses a language model. FastAPI retrieves handbook candidates, runs calculations in a sandbox and stores history in PostgreSQL.">
+</picture>
 
 **Tool selection.** Chat starts with core tools and adds specialist groups as the conversation develops. Asking about the Schwarzschild metric makes geometry tools available.
 
