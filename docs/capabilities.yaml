@@ -45,8 +45,9 @@
 #                conditional | affine), keep, given {component: value}, matrix [[2] x 1 or 2], offset, assumptions
 #   plot         curves [{expression, variable, format | family, parameters}], window {lower, upper}, or
 #                contour {mean [2], covariance [[2 x 2]], probabilities [text], window {x, y}}
-#   complex_plane action (picture | contour | integrate | residue | value), expression (text syntax), window {re [lo, hi], im [lo, hi]},
-#                branch_cuts {log | sqrt | pow: angle text}, contour {kind and its numbers, see docs/complex-plane.md}, point
+#   complex_plane action (picture | contour | integrate | residue | value | laurent), expression (text syntax), window {re [lo, hi], im [lo, hi]},
+#                branch_cuts {log | sqrt | pow: angle text}, contour {kind and its numbers, see docs/complex-plane.md}, point,
+#                laurent: center, r_inner, r_outer (oo for none), n_min, n_max (all the user's)
 #   numeric      action (evaluate | summary | distances | classification | regression | evaluate_rows | root), expression, format, values {symbol: number}, variable, lower, upper (root),
 #                assumptions, digits, data [numbers], variance (population | sample | both), points [[numbers]],
 #                centers [[numbers]], counts {tp, fp, fn, tn}, columns {name: [numbers]}, response, predictors [names],
@@ -1534,6 +1535,63 @@ capabilities:
           scalars: [m]
           masses: [m]
           invariants: ["0"]
+      - id: dirac-equivalent
+        title: Are two gamma-matrix expressions equal as 4x4 matrices
+        op: dirac_algebra
+        request:
+          action: equivalent
+          signature: "+---"
+          clifford: "+"
+          dimension: "4"
+          expression: "\\gamma^\\mu\\gamma^\\nu\\gamma^\\rho\\gamma^\\sigma\\gamma_\\mu"
+          other: "-2\\gamma^\\sigma\\gamma^\\rho\\gamma^\\nu"
+      - id: dirac-gordon
+        title: A vector Gordon identity between on-shell spinor bilinears
+        op: dirac_algebra
+        request:
+          action: bilinear
+          signature: "+---"
+          clifford: "+"
+          momenta: [p_f, p_i]
+          scalars: [m]
+          electron_mass: m
+          definitions: ["q = p_f - p_i", "P = p_f + p_i"]
+          expression: "\\bar{u}(p_f)\\gamma^\\mu u(p_i)"
+          other: "\\bar{u}(p_f)\\left[\\frac{P^\\mu}{2m} + i\\sigma^{\\mu\\nu}\\frac{q_\\nu}{2m}\\right]u(p_i)"
+      - id: dirac-axial-gordon-decompose
+        title: The axial bilinear written in the allowed structures (an axial Gordon decomposition)
+        op: dirac_algebra
+        request:
+          action: bilinear_decompose
+          signature: "+---"
+          clifford: "+"
+          momenta: [p_f, p_i]
+          electron_mass: m
+          definitions: ["q = p_f - p_i", "P = p_f + p_i"]
+          expression: "\\bar{u}(p_f)\\gamma^\\mu\\gamma^5 u(p_i)"
+          structures:
+            - "\\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i)"
+            - "\\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i)"
+      - id: dirac-massless-sunset
+        title: The massless two-loop sunset at spacelike p^2 (a single 1/epsilon pole)
+        op: dirac_algebra
+        request:
+          action: two_loop
+          signature: "+---"
+          loop_dimension: 4-2eps
+          two_loop_kind: sunset
+          momentum_squared: "-3"
+      - id: dirac-phi4-counterterms
+        title: One-loop MS counterterms of lambda phi^4 theory, with 1/(16 pi^2) kept
+        op: dirac_algebra
+        request:
+          action: counterterm
+          signature: "+---"
+          loop_dimension: 4-2eps
+          scheme: MS
+          interaction: "-\\frac{\\lambda}{4!}\\phi^4"
+          scalars: [lambda, m]
+          masses: [m]
 
   - id: two-body-decay
     title: Two-body decay in flight
@@ -1597,6 +1655,28 @@ capabilities:
         title: A four-point function with a non-diagonal Gaussian covariance
         op: gaussian_functional
         request: { action: correlator, kernel: [["3", "1"], ["1", "2"]], indices: [0, 0, 1, 1] }
+      - id: feynman-phi4-two-point
+        title: Diagrams of the connected 2-point function at order lambda squared with their symmetry factors
+        op: feynman_diagrams
+        request:
+          action: diagrams
+          fields: { phi: real_scalar }
+          couplings: [lambda]
+          interaction: ["-\\frac{\\lambda}{4!}\\phi^4"]
+          external: [phi, phi]
+          order: { lambda: 2 }
+          select: connected
+          amputated: false
+      - id: fresnel-gaussian
+        title: An oscillatory Gaussian integral with an indefinite kernel
+        op: gaussian_functional
+        request:
+          {
+            action: oscillatory,
+            regularisation: gaussian_damping,
+            kernel: [["2", "1"], ["1", "-3"]],
+            source: ["1", "1/2"],
+          }
       - id: retarded-free-mode
         title: Verify the causal support and delta-source normalization of a retarded mode
         op: free_field_kernel
@@ -1640,6 +1720,34 @@ capabilities:
             initial_value: "1",
             sample_times: ["1", "2"],
             source_weights: ["1", "-1"],
+          }
+
+  - id: stochastic-calculus-brownian
+    title: Itô's lemma, Itô and Stratonovich integrals of Brownian motion
+    status: available
+    group: statistics
+    where: [chat, api]
+    summary: Apply Itô's lemma to an SDE and a function, evaluate Itô and Stratonovich integrals of polynomial or exponential functions of W, give the Itô isometry and convert an SDE between the two conventions. The interpretation, coefficients, function and horizon are the researcher's.
+    limits:
+      - Integrands are polynomials in W times exponentials of an affine function of W; a path functional left over is shown as such, never as a closed form.
+      - The Gaussian-expectation check of Itô's lemma runs only for constant drift and amplitude; the generator check by central differences always runs.
+    examples:
+      - id: ito-integral-w-dw
+        title: The Itô integral of W dW and its isometry
+        op: stochastic_process
+        request: { action: ito_integral, function: "x", horizon: T }
+      - id: ito-lemma-gbm-log
+        title: Itô's lemma for log of geometric Brownian motion
+        op: stochastic_process
+        request:
+          {
+            action: ito_lemma,
+            drift: "mu*x",
+            diffusion: "sigma*x",
+            function: "log(x)",
+            calculus: ito,
+            state_domain: positive,
+            parameters: { mu: real, sigma: positive },
           }
 
   - id: statistical-mechanics
@@ -1851,6 +1959,52 @@ capabilities:
           method: stirling
         note: >-
           The result is asymptotic, never exact: its error table shows N times the error of ln N! approaching 1/12.
+      - id: fermi-gas-sommerfeld
+        title: Sommerfeld expansion of a three-dimensional spin-1/2 Fermi gas
+        op: statmech
+        request:
+          system:
+            kind: density_of_states
+            variable: En
+            density: "(1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2)"
+            lower: "0"
+            upper: oo
+          assumptions: { m: [positive], hbar: [positive], n: [positive] }
+          action: approximate
+          method: sommerfeld
+          degeneracy: "2"
+          number_density: n
+          order: 2
+        note: >-
+          E_F, mu(T), U(T) and C_V(T) are checked numerically against the exact Fermi-Dirac integrals, with the
+          error falling like (kT/E_F)^4. The degeneracy and the density are yours to give.
+      - id: bose-condensation-temperature
+        title: Condensation temperature of a three-dimensional Bose gas
+        op: statmech
+        request:
+          system:
+            kind: density_of_states
+            variable: En
+            density: "(1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2)"
+            lower: "0"
+            upper: oo
+          assumptions: { m: [positive], hbar: [positive], n: [positive] }
+          action: approximate
+          method: bec
+          gas_statistics: bose
+          degeneracy: "1"
+          number_density: n
+      - id: no-condensation-in-two-dimensions-declined
+        title: A constant density of states has no condensation transition
+        op: statmech
+        request:
+          system: { kind: density_of_states, variable: En, density: A, lower: "0", upper: oo }
+          assumptions: { A: [positive], n: [positive] }
+          action: approximate
+          method: bec
+          gas_statistics: bose
+          degeneracy: "1"
+          number_density: n
       - id: expansion-at-a-singular-point-declined
         title: An expansion where ln Z is not analytic is declined
         op: statmech
@@ -3314,6 +3468,29 @@ capabilities:
         op: groups
         action: order
         n: 15
+      - id: group-character-table
+        title: Q8 has the same character table as D4, but a quaternionic irrep (Frobenius-Schur indicator -1)
+        op: groups
+        action: character_table
+        group: Q8
+      - id: group-decompose
+        title: The permutation representation of S3 on three points is the trivial plus the 2-dimensional irrep
+        op: groups
+        action: decompose
+        group: S3
+        representation: natural
+      - id: lie-su3-product
+        title: In su(3), 8 x 8 = 27 + 10 + 10bar + 2 x 8 + 1, with weights and characters recomputed
+        op: lie_algebra
+        action: tensor_product
+        algebra: su(3)
+        irreps: ["8", "8"]
+      - id: lie-su3-irrep
+        title: The 3 of su(3) has Casimir 4/3 and Dynkin index 1/2 (tr T^a T^b = delta/2)
+        op: lie_algebra
+        action: irrep
+        algebra: su(3)
+        irreps: ["3"]
 
   - id: limits
     title: Limits
@@ -3449,6 +3626,7 @@ capabilities:
       - A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.
       - Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.
       - No pair of homogeneous solutions found says only that this method found none.
+      - The eigenfunction series (`kind=eigen_expansion`) reads constant coefficients and the Euler form with numbers only; the weight and the number of terms are the user's, a Robin root is numerical, and the truncation error is a measurement.
     examples:
       - id: green-function-dirichlet-laplacian
         title: Green's function of -y'' on [0, L] with Dirichlet ends
@@ -3473,6 +3651,21 @@ capabilities:
           a0: "\\omega^2"
           lower: "0"
           assumptions: { omega: [positive] }
+      - id: green-function-eigen-expansion
+        title: The eigenfunction series of the Green's function of -y'' on [0, 1], with a source
+        op: green_function
+        request:
+          kind: eigen_expansion
+          a2: "-1"
+          a1: "0"
+          a0: "0"
+          weight: "1"
+          lower: "0"
+          upper: "1"
+          left: { kind: dirichlet }
+          right: { kind: dirichlet }
+          terms: 8
+          forcing: "x"
 
   - id: pde
     title: Linear PDEs, Green's functions and characteristics
@@ -5302,6 +5495,16 @@ capabilities:
         action: integrate
         expression: "1/(z**2+1)"
         contour: { kind: circle, center: "0", radius: "1" }
+      - id: complex-laurent-annulus
+        title: Laurent series of 1/((z-1)(z-2)) in the annulus 1 < |z| < 2
+        op: complex_plane
+        action: laurent
+        expression: "1/((z-1)*(z-2))"
+        center: "0"
+        r_inner: "1"
+        r_outer: "2"
+        n_min: -3
+        n_max: 3
 
   - id: exact-numbers
     title: Exact arithmetic on your numbers

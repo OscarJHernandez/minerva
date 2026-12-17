@@ -96,7 +96,10 @@ def render_reply(message: Mapping[str, Any] | None) -> str:
                 lone = seg.get("status") == "unchecked" and is_lone_formula(
                     str(seg.get("value", ""))
                 )
-                if mark and kind != "text" and not lone:
+                if seg.get("differs") and kind != "text":
+                    # The tool's own name with a different expression: say so and name the verified one.
+                    value += f" [differs from a result Minerva verified: {seg.get('note') or ''}]"
+                elif mark and kind != "text" and not lone:
                     value += f" [{mark}]"
                 out.append(value)
             parts.append("".join(out))

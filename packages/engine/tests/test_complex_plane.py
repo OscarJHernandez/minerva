@@ -239,6 +239,9 @@ def residue(engine, expression, point, **extra):
     "expression, point, order, res",
     [
         ("1/(z**2+1)", "I", 1, -0.5j),
+        ("1/(z**2+1)", "i", 1, -0.5j),  # a point's lone `i` is the imaginary unit (QA 2026-12-16)
+        ("1/(z**2+1)", "-i", 1, 0.5j),
+        ("1/(z-1-2*I)", "1+2*i", 1, 1.0),
         ("exp(z)/z**3", "0", 3, 0.5),
         ("tan(z)", "pi/2", 1, -1.0),
         ("1/(z**2*(z-1))", "0", 2, -1.0),
@@ -250,6 +253,11 @@ def test_residues_against_hand_values(engine, expression, point, order, res):
     assert r.order == order
     assert abs(complex(r.residue_re, r.residue_im) - res) < 1e-12
     assert r.check is not None and r.check.agree is True
+
+
+def test_a_point_with_another_letter_is_still_refused(engine):
+    r = residue(engine, "1/(z**2+1)", "j")
+    assert r.status is Status.PARSE_ERROR
 
 
 def test_removable_point_has_zero_residue(engine):

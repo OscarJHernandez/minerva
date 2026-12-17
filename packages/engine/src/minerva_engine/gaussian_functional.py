@@ -27,8 +27,17 @@ class GaussianFunctionalInput(BaseModel):
         min_length=1, max_length=4, description="Quadratic kernel K as exact integers or fractions."
     )
     statistics: Literal["boson", "fermion"] = "boson"
-    action: Literal["generating_functional", "correlator", "connected", "perturbation"] = (
-        "generating_functional"
+    action: Literal[
+        "generating_functional", "correlator", "connected", "perturbation", "oscillatory"
+    ] = "generating_functional"
+    regularisation: Literal["gaussian_damping"] | None = Field(
+        default=None,
+        description="oscillatory only, required: gaussian_damping = convergence factor exp(-eps x^T x), eps -> 0+.",
+    )
+    source: list[Entry] | None = Field(
+        default=None,
+        max_length=4,
+        description="oscillatory only: real source J as exact rationals (omit for J = 0).",
     )
     indices: list[Index] = Field(
         default_factory=list,
@@ -310,6 +319,75 @@ def _fermions(args: GaussianFunctionalInput, kernel: Any, inverse: Any) -> dict[
     )
 
 
+def matrix_of(args: GaussianFunctionalInput) -> Any:
+    return sp.Matrix([[sp.Rational(Fraction(x.strip())) for x in row] for row in args.kernel])
+
+
+def _oscillatory(args: GaussianFunctionalInput, matrix: Any, n: int) -> dict[str, Any]:
+    from . import oscillatory_gaussian as osc
+
+    if args.regularisation is None:
+        return _result(
+            "parse_error",
+            "Name the regularisation: the value is defined by a convergence factor, "
+            "regularisation=gaussian_damping (exp(-eps x^T x), eps -> 0+). There is no default.",
+        )
+    if (
+        args.statistics != "boson"
+        or args.indices
+        or args.interaction
+        or "order" in args.model_fields_set
+    ):
+        return _result(
+            "unsupported", "The oscillatory action takes only a real bosonic kernel and source."
+        )
+    source_entries = args.source if args.source is not None else ["0"] * n
+    if len(source_entries) != n or any(not _RATIONAL.fullmatch(x.strip()) for x in source_entries):
+        return _result("parse_error", "The source needs one exact rational per kernel row.")
+    if matrix != matrix.T:
+        return _result(
+            "unsupported", "The kernel A must be real symmetric; it is never symmetrised."
+        )
+    if matrix.det() == 0:
+        return _result(
+            "unsupported",
+            "A is degenerate: a zero mode makes the oscillatory integral divergent or ill-defined.",
+        )
+    source = sp.Matrix([sp.Rational(Fraction(x.strip())) for x in source_entries])
+    value, sgn, det = osc.closed_form(matrix, source)
+    checks = osc.check(matrix, source, value)
+    if not all(checks.values()):
+        return _result(
+            "not_verified",
+            "The oscillatory Gaussian closed form disagreed with an independent check.",
+            checks=[f"{k}: {'passed' if v else 'FAILED'}" for k, v in checks.items()],
+        )
+    return _result(
+        "ok",
+        "Computed the oscillatory Gaussian integral, checked numerically.",
+        rows=[
+            {
+                "label": "Oscillatory integral",
+                "latex": osc.closed_form_latex(
+                    n, sgn, det, sp.nsimplify((source.T * matrix.inv() * source)[0, 0])
+                ),
+            },
+            {"label": "Signature (positive minus negative)", "latex": str(sgn)},
+            {"label": "Determinant of A", "latex": sp.latex(det)},
+        ],
+        checks=[
+            "Contour rotation x = exp(i pi sgn/4) y in each numerical eigen-direction, Gaussian quadrature.",
+            "The damped integral exp(-eps x^2) by composite quadrature, error shrinking at eps = 0.08, 0.04, 0.02."
+            + (" mpmath Fresnel integrals agree." if n == 1 else ""),
+        ],
+        conditions=[
+            "Defined by the convergence factor exp(-eps x^T x) as eps -> 0+ (the researcher's choice); "
+            "value = (2 pi)^{n/2} |det A|^{-1/2} exp(i pi sgn(A)/4) exp(-i J^T A^{-1} J / 2).",
+            "A real symmetric nondegenerate; J real. Not an absolutely convergent integral.",
+        ],
+    )
+
+
 def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         args = GaussianFunctionalInput.model_validate(payload.get("input", payload))
@@ -329,6 +407,10 @@ def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
             "parse_error",
             "Kernel entries must be bounded exact integers or fractions with positive denominator.",
         )
+    if args.action == "oscillatory":
+        return _oscillatory(args, matrix_of(args), n)
+    if args.regularisation is not None or args.source is not None:
+        return _result("unsupported", "regularisation and source belong to the oscillatory action.")
     if (args.interaction or "order" in args.model_fields_set) and args.action != "perturbation":
         return _result("unsupported", "Interaction inputs require the perturbation action.")
     if args.action == "generating_functional" and args.indices:

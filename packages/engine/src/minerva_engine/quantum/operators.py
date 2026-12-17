@@ -271,23 +271,36 @@ def _ladder(args: QuantumOperatorsInput) -> Outcome:
         m_value: sp.Expr | None = None
     else:
         m_text = args.m.strip()
-        m_value = (
-            sp.Symbol("m", integer=True, nonnegative=True)
-            if m_text.isidentifier()
-            else sp.Integer(int(m_text))
-        )
-        if n_value.is_Integer and m_value.is_Integer:
-            value = ket.get(int(m_value - n_value), sp.S.Zero)
-            out.rows.append(_row(f"<{m_value}| f |{n_value}>", to_latex(value)))
+        m_offset = ladder.read_label_offset(m_text)
+        if m_offset is not None:
+            # a label n + k of the ket's own symbol: only the term that moves n to n + k contributes
+            m_value = n_value + m_offset
+            if m_value.is_Integer and m_value < 0:
+                raise refuse(
+                    "state_label",
+                    "the bra label n + k must not be negative",
+                    Status.PARSE_ERROR,
+                    field="m",
+                )
+            shown = to_latex(m_value)
+            value = ket.get(m_offset, sp.S.Zero)
+            out.rows.append(_row(f"<{shown}| f |{to_latex(n_value)}>", to_latex(value)))
         else:
-            terms = []
-            for k in sorted(ket, reverse=True):
-                c = to_latex(ket[k])
-                c = f"\\left({c}\\right)" if isinstance(ket[k], sp.Add) else c
-                terms.append(f"{c}\\,\\delta_{{{to_latex(m_value)},\\,{to_latex(n_value + k)}}}")
-            out.rows.append(
-                _row("<m| f |n>", " + ".join(terms).replace("+ -", "-") if terms else "0")
-            )
+            m_value = ladder.read_bra_label(m_text)
+            if n_value.is_Integer and m_value.is_Integer:
+                value = ket.get(int(m_value - n_value), sp.S.Zero)
+                out.rows.append(_row(f"<{m_value}| f |{n_value}>", to_latex(value)))
+            else:
+                terms = []
+                for k in sorted(ket, reverse=True):
+                    c = to_latex(ket[k])
+                    c = f"\\left({c}\\right)" if isinstance(ket[k], sp.Add) else c
+                    terms.append(
+                        f"{c}\\,\\delta_{{{to_latex(m_value)},\\,{to_latex(n_value + k)}}}"
+                    )
+                out.rows.append(
+                    _row("<m| f |n>", " + ".join(terms).replace("+ -", "-") if terms else "0")
+                )
     out.checks.append(ladder.verify_fock(poly, n_value, ket, values))
     if args.mass is not None and args.omega is not None:
         mass_arg, omega_arg = mass, omega

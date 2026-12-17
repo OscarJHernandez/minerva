@@ -8,10 +8,11 @@ statistics of a Fierz identity) are the user's and have no default. See ``docs/q
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
 import sympy as sp
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
@@ -25,6 +26,24 @@ from .notation import GREEK, canon_momentum, read_dirac
 
 Text = Annotated[str, Field(min_length=1, max_length=400)]
 Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_]{0,15}$")]
+_TEX_PRIME = re.compile(r"\s*\^\s*(?:\{\s*\\prime\s*\\prime\s*\}|\{?\s*\\prime\s*\}?)\s*$")
+
+
+def primed_name(raw: str) -> str:
+    """A declared momentum with one or two trailing primes as its internal name (``p'`` is ``p_prime``,
+    ``p_{f}''`` is ``p_f_prime_prime``); any other name is returned unchanged."""
+    text = raw.strip()
+    m = _TEX_PRIME.search(text)
+    if m:
+        text = text[: m.start()] + "'" * m.group(0).count("\\prime")
+    base = text.rstrip("'")
+    primes = len(text) - len(base)
+    if primes == 0 or primes > 2:
+        return raw
+    base = re.sub(r"^([A-Za-z][A-Za-z0-9]*)_\{([A-Za-z0-9]+)\}$", r"\1_\2", base)
+    return base + "_prime" * primes
+
+
 Signature = Literal["+---", "-+++"]
 Action = Literal[
     "trace",
@@ -41,6 +60,11 @@ Action = Literal[
     "four_point",
     "triangle_reduction",
     "qed_vertex",
+    "equivalent",
+    "bilinear",
+    "bilinear_decompose",
+    "two_loop",
+    "counterterm",
 ]
 
 
@@ -67,9 +91,38 @@ class DiracAlgebraInput(BaseModel):
     )
     dimension: Literal["4", "d"] | None = Field(
         default=None,
-        description="trace, contract: 4, or d (symbolic, tr 1 = 4 kept). gamma5 needs 4. No default.",
+        description=(
+            "trace, contract: the dimension of the gamma algebra, 4 or d (symbolic, tr 1 = 4 kept). gamma5 needs 4. "
+            "No default. The loop regulator 4-2eps is NOT a value of this field: it is `loop_dimension`."
+        ),
     )
-    momenta: list[Name] = Field(default_factory=list, max_length=8)
+
+    @field_validator("dimension", mode="before")
+    @classmethod
+    def _dimension_names_the_loop_field(cls, v: Any) -> Any:
+        if isinstance(v, str) and v not in ("4", "d"):
+            raise ValueError(
+                "`dimension` is the dimension of the gamma algebra and takes '4' or 'd' (symbolic) only; a "
+                "regulator such as 4-2eps is the user's choice of the loop dimension and goes in `loop_dimension` "
+                "('d' or '4-2eps') of the loop actions, not here"
+            )
+        return v
+
+    momenta: list[Name] = Field(
+        default_factory=list,
+        max_length=8,
+        description="Declared momenta, e.g. p, q, p_f; a primed momentum may be written p' or p'' (also p^{\\prime}).",
+    )
+
+    @field_validator("momenta", mode="before")
+    @classmethod
+    def _primed_momenta(cls, v: Any) -> Any:
+        """``p'`` (one or two primes, or ``p^{\\prime}``) is the momentum ``p_prime`` (``p_prime_prime``): the
+        name the gamma-expression and bilinear readers give ``p'`` in an expression."""
+        if not isinstance(v, list):
+            return v
+        return [primed_name(x) if isinstance(x, str) else x for x in v]
+
     scalars: list[Name] = Field(
         default_factory=list,
         max_length=8,
@@ -109,7 +162,9 @@ class DiracAlgebraInput(BaseModel):
     denominator_power: int | None = Field(default=None, ge=1, le=8)
     delta: Text | None = None
     momentum_squared: Text | None = Field(
-        default=None, description="p^2 in the user's signature, a declared scalar name or a number"
+        default=None,
+        description="loop_integral (bubble) and passarino_veltman only: p^2 in the user's signature, a declared "
+        "scalar name or a number. The C_0 / D_0 / vertex actions take `invariants` instead.",
     )
     loop_dimension: Literal["d", "4-2eps"] | None = None
     invariants: list[Text] = Field(
@@ -117,10 +172,48 @@ class DiracAlgebraInput(BaseModel):
         max_length=6,
         description="External invariants in the user's signature, Denner's order: C_0 takes p1^2, (p2-p1)^2, p2^2; "
         "D_0 takes p1^2, (p2-p1)^2, (p3-p2)^2, p3^2, p2^2, (p3-p1)^2. A number, a declared name or k times a declared "
-        "name squared (-2, s, 4 m^2). qed_vertex takes one: q^2.",
+        "name squared (-2, s, 4 m^2). qed_vertex takes one: q^2. The bubble and passarino_veltman take "
+        "`momentum_squared` instead.",
     )
     tensor_rank: Literal[1, 2] | None = Field(
         default=None, description="triangle_reduction: 1 or 2"
+    )
+    other: Text | None = Field(
+        default=None,
+        description=(
+            r"equivalent: the second gamma-matrix expression (gamma^0..gamma^3 may be written; same free indices as "
+            r"`expression`). bilinear: the right side of the stated identity, `expression` being the left side."
+        ),
+    )
+    definitions: list[Text] = Field(
+        default_factory=list,
+        max_length=4,
+        description="bilinear: user combinations of declared momenta, e.g. 'q = p_f - p_i'.",
+    )
+    scheme: Literal["MS", "MSbar"] | None = Field(
+        default=None,
+        description="counterterm: MS (the pole in epsilon only) or MSbar (the pole with -gamma_E + ln 4 pi). The user's choice; no default.",
+    )
+    interaction: Text | None = Field(
+        default=None,
+        description=r"counterterm: the interaction term of the real scalar Lagrangian as the user wrote it, e.g. -\frac{\lambda}{4!}\phi^4 (normalisation required; the coupling and the mass in scalars, the mass in masses, loop_dimension 4-2eps).",
+    )
+    structures: list[Text] = Field(
+        default_factory=list,
+        max_length=6,
+        description=(
+            r"bilinear_decompose: the allowed structures, each a full bilinear with the spinors of `expression`, "
+            r"e.g. \bar{u}(p_f)\gamma^\mu\gamma^5 u(p_i); the coefficient factors such as 1/(2m) are written in "
+            "them and the fitted coefficients are constants."
+        ),
+    )
+    two_loop_kind: Literal["sunset", "vacuum", "tadpole_product", "bubble_product"] | None = Field(
+        default=None,
+        description=(
+            "two_loop (loop_dimension d or 4-2eps, Euclidean measure d^dk d^dl/(2pi)^2d): sunset (massless, "
+            "momentum_squared spacelike), vacuum (3 masses, one nonzero), tadpole_product (2 masses), "
+            "bubble_product (massless, momentum_squared)."
+        ),
     )
 
 
@@ -431,6 +524,11 @@ def _actions() -> dict[str, Any]:
         "four_point": _module("triangle", "four_point"),
         "triangle_reduction": _module("triangle", "triangle_reduction"),
         "qed_vertex": _module("vertex", "qed_vertex"),
+        "equivalent": _module("equivalence", "equivalent"),
+        "bilinear": _module("bilinear", "bilinear"),
+        "bilinear_decompose": _module("bilinear", "bilinear_decompose"),
+        "two_loop": _module("twoloop", "two_loop"),
+        "counterterm": _module("counterterm", "counterterm"),
     }
     return acts
 

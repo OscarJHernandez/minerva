@@ -19,7 +19,15 @@ Ensemble = Literal["canonical", "grand_canonical", "microcanonical"]
 Action = Literal[
     "analyze", "partition", "derive", "expectation", "evaluate", "approximate", "scale_entropy"
 ]
-Method = Literal["high_temperature", "low_temperature", "stirling", "thermodynamic_limit"]
+Method = Literal[
+    "high_temperature",
+    "low_temperature",
+    "stirling",
+    "thermodynamic_limit",
+    "sommerfeld",
+    "fugacity",
+    "bec",
+]
 TemperatureVariable = Literal["beta", "T"]
 BaseQuantity = Literal["Z", "lnZ", "F", "U", "S", "Var_E", "Xi", "lnXi", "Omega", "N", "Var_N"]
 Statistic = Literal["mean", "moment", "central_moment", "cumulant", "variance", "covariance"]
@@ -252,6 +260,11 @@ class StatMechInput(BaseModel):
     # approximate: which approximation to apply (the order of an expansion is `order`)
     method: Method | None = None
     energy_scale: str | None = Field(default=None, max_length=32)
+    # sommerfeld / fugacity / bec (ideal quantum gas with the power-law density of states A En^a of the
+    # `density_of_states` system, per internal state): every one is the user's, none has a default
+    degeneracy: str | None = Field(default=None, max_length=32)
+    number_density: str | None = Field(default=None, max_length=64)
+    gas_statistics: Literal["bose", "fermi"] | None = None
 
 
 class StatStep(BaseModel):

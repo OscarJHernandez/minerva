@@ -1,6 +1,11 @@
 """Finite-register Gaussian physics against independent exact moments and signed minors."""
 
+import cmath
+import math
+
 import pytest
+import sympy as sp
+from minerva_engine import oscillatory_gaussian as osc
 from minerva_engine.gaussian_functional import op_gaussian_functional
 
 
@@ -86,3 +91,63 @@ def test_invalid_or_unimplemented_cases_withhold_rows(fields, status):
     result = calculate(**fields)
     assert result["status"] == status
     assert result["rows"] == []
+
+
+# ---- oscillatory (Fresnel) Gaussian integrals
+
+
+def oscillatory(**fields):
+    request = {"action": "oscillatory", "regularisation": "gaussian_damping", **fields}
+    return op_gaussian_functional({"input": request})
+
+
+def test_fresnel_pins_one_dimension():
+    plus = oscillatory(kernel=[["1"]])
+    assert plus["status"] == "ok"
+    assert plus["rows"][1]["latex"] == "1"
+    minus = oscillatory(kernel=[["-2"]])
+    assert minus["status"] == "ok"
+    assert minus["rows"][1]["latex"] == "-1"
+    # sqrt(2 pi) e^{i pi/4} and sqrt(pi) e^{-i pi/4} from the closed form object
+    value, _sgn, _ = osc.closed_form(sp.Matrix([[1]]), sp.Matrix([0]))
+    assert abs(complex(value) - math.sqrt(2 * math.pi) * cmath.exp(1j * math.pi / 4)) < 1e-12
+    value, _sgn, _ = osc.closed_form(sp.Matrix([[-2]]), sp.Matrix([0]))
+    assert abs(complex(value) - math.sqrt(math.pi) * cmath.exp(-1j * math.pi / 4)) < 1e-12
+
+
+def test_indefinite_signature_and_source():
+    result = oscillatory(kernel=[["2", "1"], ["1", "-3"]], source=["1", "1/2"])
+    assert result["status"] == "ok"
+    assert result["rows"][1]["latex"] == "0"
+    assert result["rows"][2]["latex"] == "-7"
+    assert osc.signature(sp.Matrix([[0, 1], [1, 0]])) == (1, 1)
+
+
+def test_wrong_twins_are_rejected_by_the_independent_checks():
+    matrix, source = sp.Matrix([[2, 1], [1, -3]]), sp.Matrix([1, sp.Rational(1, 2)])
+    good, _, _ = osc.closed_form(matrix, source)
+    assert all(osc.check(matrix, source, good).values())
+    flipped = sp.conjugate(good)
+    assert not all(osc.check(matrix, source, flipped).values())
+    no_det = good * sp.sqrt(7)
+    assert not all(osc.check(matrix, source, no_det).values())
+    plus_sign = good * sp.exp(sp.I * sp.Rational(1, 2) * sp.Rational(1, 2))
+    assert not all(osc.check(matrix, source, plus_sign).values())
+    one = sp.Matrix([[1]])
+    flipped_one = sp.sqrt(2 * sp.pi) * sp.exp(-sp.I * sp.pi / 4)
+    assert not all(osc.check(one, sp.Matrix([0]), flipped_one).values())
+    assert all(
+        osc.check(one, sp.Matrix([0]), sp.sqrt(2 * sp.pi) * sp.exp(sp.I * sp.pi / 4)).values()
+    )
+
+
+def test_oscillatory_refusals():
+    assert oscillatory(kernel=[["1", "1"], ["1", "1"]])["status"] == "unsupported"
+    assert oscillatory(kernel=[["1", "2"], ["0", "1"]])["status"] == "unsupported"
+    assert oscillatory(kernel=[["1"]], source=["1", "2"])["status"] == "parse_error"
+    missing = op_gaussian_functional({"input": {"action": "oscillatory", "kernel": [["1"]]}})
+    assert missing["status"] == "parse_error"
+    other = op_gaussian_functional(
+        {"input": {"action": "correlator", "kernel": [["1"]], "indices": [0, 0], "source": ["1"]}}
+    )
+    assert other["status"] == "unsupported"

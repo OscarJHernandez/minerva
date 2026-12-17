@@ -471,3 +471,31 @@ def test_what_is_not_a_quantity_name_is_still_refused(quantities: str, ctx: Tool
         ctx,
     )
     assert msg["trace"][0]["status"] in ("error", "parse_error"), msg["trace"][0]["for_model"]
+
+
+# --- a bare `e` in a call that is not verified (QA seed 1216: the convolution of two exponentials) -----------
+def _bare_e_call(ctx: ToolContext, latex: str):
+    return execute(
+        "integrate",
+        {
+            "latex": latex,
+            "variable": "x",
+            "lower": "0",
+            "upper": "z",
+            "assumptions": {"x": ["positive"], "z": ["positive"]},
+        },
+        ctx,
+    )
+
+
+def test_a_bare_e_that_fails_verification_gets_the_euler_hint(ctx: ToolContext) -> None:
+    out = _bare_e_call(ctx, r"2 e^{-2x} \cdot 3 e^{-3(z-x)}")
+    assert out.status == "not_verified"
+    assert "`e` was read as an ordinary symbol, not Euler's number" in out.for_model
+    assert "\\mathrm{e}" in out.for_model
+
+
+def test_the_euler_number_spelt_right_is_verified_and_has_no_hint(ctx: ToolContext) -> None:
+    out = _bare_e_call(ctx, r"2 \mathrm{e}^{-2x} \cdot 3 \mathrm{e}^{-3(z-x)}")
+    assert out.status == "ok"
+    assert "ordinary symbol, not Euler's number" not in out.for_model

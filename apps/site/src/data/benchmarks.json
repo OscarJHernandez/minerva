@@ -64,9 +64,9 @@
       "id": "statmech",
       "title": "Statistical mechanics",
       "what": "Partition functions and the quantities derived from them against closed forms, with refusals that must carry a named reason (a divergent sum, a substituted ensemble).",
-      "total": 49,
-      "correct": 27,
-      "refused": 22,
+      "total": 58,
+      "correct": 31,
+      "refused": 27,
       "rejected": 0,
       "pending": 0,
       "sources": [

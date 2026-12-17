@@ -7,7 +7,9 @@ explicit held-fixed set, and shows a formula only if an independent numerical ev
 Four things are the user's and are NOT arguments of this tool, so the model cannot supply them: the
 phase-space cell of a classical system, whether copies are indistinguishable, the numbers for a
 numerical evaluation, and a sweep. They reach the engine only through `ToolContext.statmech_answers`,
-which the direct-post route fills from a card's buttons and form.
+which the direct-post route fills from a card's buttons and form. The first two may also be stated by the
+user in words (`statmech_conventions.read_conventions`, the user's own messages and closed phrases only);
+a card answer wins, and a convention read from words is named in the result's notes and the tool text.
 """
 
 from __future__ import annotations
@@ -32,7 +34,10 @@ from minerva_engine.statmech.models import (
 from pydantic import BaseModel, Field
 
 from .events import Card
+from .statmech_conventions import read_conventions
 from .tools import ToolContext, ToolOutput
+
+STATMECH_QUANTITY_ROLE = "statmech_quantity"
 
 
 class AgentClassical(BaseModel):
@@ -173,8 +178,19 @@ class StatMechArgs(BaseModel):
         description="For action approximate: high_temperature (Taylor series of ln Z in beta, "
         "needs ln Z analytic at beta = 0), low_temperature (levels with a decided order), stirling "
         "(needs N indistinguishable copies, whose ln N! it replaces) or thermodynamic_limit (a chain "
-        "with a symbolic length N). `order` is the order of the expansion.",
+        "with a symbolic length N). Quantum gases: sommerfeld (Fermi), fugacity (Bose or Fermi), bec "
+        "(Bose); give system density_of_states `A*En**a`, `degeneracy`, `gas_statistics`, and "
+        "`number_density` (sommerfeld, bec). `order` is the order of the expansion.",
     )
+    degeneracy: str | None = Field(
+        default=None,
+        max_length=32,
+        description="Gas methods: internal states per level, the user's.",
+    )
+    number_density: str | None = Field(
+        default=None, max_length=64, description="Gas methods: n, the user's."
+    )
+    gas_statistics: Literal["bose", "fermi"] | None = Field(default=None)
     observable: str = Field(default="E", max_length=32)
     statistic: Statistic = "mean"
     order: int = Field(default=1, ge=1, le=4)
@@ -210,6 +226,9 @@ def build_request(args: StatMechArgs, answers: dict[str, Any]) -> StatMechInput:
         observable=args.observable,
         statistic=args.statistic,
         order=args.order,
+        degeneracy=args.degeneracy,
+        number_density=args.number_density,
+        gas_statistics=args.gas_statistics,
         other_observable=args.other_observable,
         coupling=args.coupling.model_dump() if args.coupling else None,
         values=dict(answers.get("values") or {}),
@@ -224,10 +243,51 @@ def _head(result: StatMechResult) -> str:
     return "; ".join(parts) + ". "
 
 
+def _quantity_equations(result: StatMechResult) -> list[str]:
+    """`SYMBOL = formula` for each exact base quantity of an accepted result whose every check passed, so a reply
+    that restates `Z = ...`, `\\ln \\Xi = ...` or the user's own label of a partial (`C = ...`) is marked checked
+    (QA 2026-12-16). Never from a refused result, an undecided or failed check, or a non-exact kind."""
+    from .card_equations import statmech_symbol
+
+    if result.status.value != "ok":
+        return []
+    out: list[str] = []
+    for q in result.quantities:
+        if not q.latex or q.result_kind != "exact" or not q.checks:
+            continue
+        if not all(c.passed is True for c in q.checks):
+            continue
+        data = q.model_dump(mode="json")
+        symbol = statmech_symbol(data)
+        if symbol is None and q.variable is not None and q.name:
+            symbol = q.name  # the user's own label of a partial derivative
+        if symbol:
+            out.append(f"{symbol} = {q.latex}")
+    return out
+
+
 def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutput:
     answers = dict(ctx.statmech_answers)
+    typed = read_conventions(ctx.user_messages)
+    sources: dict[str, str] = typed.get("sources", {})
+    used_typed: dict[str, str] = {}
+    wanted = {
+        "phase_space_cell": args.system.kind == "classical",
+        "identical": bool(args.copies_count),
+    }
+    for key, quote in sources.items():
+        if wanted.get(key) and answers.get(key) is None:
+            answers[key] = typed[key]
+            used_typed[key] = quote
     request = build_request(args, answers)
     result = ctx.engine.statmech(request)
+    for key, quote in used_typed.items():
+        what = (
+            f"phase-space cell {typed[key]}"
+            if key == "phase_space_cell"
+            else ("indistinguishable copies" if typed[key] else "distinguishable copies")
+        )
+        result.notes.append(f"convention read from your message ({what}): \u201c{quote}\u201d")
     lines = [_head(result) + result.message]
     if result.action == "scale_entropy" and result.verification.passed:
         lines.append(
@@ -279,6 +339,8 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
         )
     inputs = [{"input_latex": s.latex} for s in result.steps if s.name == "levels" and s.latex]
     known: list[str] = [q.latex for q in result.quantities if q.latex]
+    equations = _quantity_equations(result)
+    known += equations
     known += [row.probability_latex for row in result.level_probabilities]
     known += [
         row.fixed_temperature_zero_scale_latex
@@ -296,7 +358,12 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
             "result": result.model_dump(mode="json"),
             "args": args.model_dump(mode="json"),
             "answers": answers,
+            "typed_conventions": used_typed,
             "inputs": inputs,
         },
     )
-    return ToolOutput(card, "\n".join(lines), known, result.status.value)
+    output = ToolOutput(card, "\n".join(lines), known, result.status.value)
+    # `Xi = ...` is the tool's own name for a quantity: a reply that reuses it with an expression that provably
+    # differs is told so (claim_evidence's "mismatch"), never called false
+    output.formula_roles = {eq: STATMECH_QUANTITY_ROLE for eq in equations}
+    return output

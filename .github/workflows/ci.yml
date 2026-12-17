@@ -15,6 +15,12 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Tests that expect a result get this budget (minerva_engine.testing.budget_limits). The shared runners are
+  # several times slower under load: at 60 s a time-limited search (the Schwarzschild Killing vectors) found
+  # only part of its answer. Correctness assertions are unchanged; only the time allowed grows.
+  MINERVA_TEST_TIMEOUT_SECONDS: "180"
+
 jobs:
   # Decides which jobs a pull request needs, so a docs-only change does not start the cluster runners.
   # Everything runs for pushes to main and for the Deploy workflow. Plain git, no third-party action;
@@ -427,9 +433,10 @@ jobs:
           package-manager-cache: false
       - if: ${{ needs.changes.outputs.deps == 'true' }}
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # pnpm audit reads the lockfile only, so nothing is installed (an install timed out on a busy runner).
       - name: JavaScript dependencies (high and above)
         if: ${{ needs.changes.outputs.deps == 'true' }}
-        run: pnpm install --frozen-lockfile --ignore-scripts && pnpm audit --audit-level high
+        run: pnpm audit --audit-level high
       - name: Secret scan
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:

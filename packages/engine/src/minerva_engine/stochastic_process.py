@@ -74,8 +74,24 @@ class StochasticProcessInput(BaseModel):
     noise: str = Field(
         default="brownian", max_length=32, description="Only standard Brownian noise is supported."
     )
+    function: Formula | None = Field(
+        default=None,
+        description="ito_lemma: f(t, x); ito_integral and stratonovich_integral: the integrand g(t, x) with x the Brownian W_t. Plain text syntax.",
+    )
+    horizon: Formula | None = Field(
+        default=None,
+        description="Integral actions only: the upper limit T > 0 of the integral from 0, plain text syntax.",
+    )
     action: Literal[
-        "analyze", "characteristic", "generator", "multivariate", "isotropic_diffusion"
+        "analyze",
+        "characteristic",
+        "generator",
+        "multivariate",
+        "isotropic_diffusion",
+        "ito_lemma",
+        "ito_integral",
+        "stratonovich_integral",
+        "convert",
     ] = "analyze"
     sample_times: list[Formula] = Field(
         default_factory=list,
@@ -527,6 +543,197 @@ def _generator(
     return rows, checks, conditions
 
 
+_CALCULUS_ACTIONS = ("ito_lemma", "ito_integral", "stratonovich_integral", "convert")
+_CALCULUS_FIELDS = {
+    "ito_lemma": {"drift", "diffusion", "function", "calculus"},
+    "convert": {"drift", "diffusion", "calculus"},
+    "ito_integral": {"function", "horizon"},
+    "stratonovich_integral": {"function", "horizon"},
+}
+
+
+def _calculus(
+    request: StochasticProcessInput, limits: Limits
+) -> tuple[str, list[dict[str, str]], dict[str, bool], list[str]]:
+    from . import stochastic_calculus as sc
+
+    action = request.action
+    stray = (
+        request.model_fields_set
+        - _CALCULUS_FIELDS[action]
+        - {
+            "action",
+            "time",
+            "state",
+            "parameters",
+            "state_domain",
+        }
+    )
+    if stray:
+        raise _Refusal(
+            Status.PARSE_ERROR,
+            f"Action {action} does not take: {', '.join(sorted(stray))}.",
+        )
+    if request.state == request.time or request.state in request.parameters:
+        raise _Refusal(Status.PARSE_ERROR, "Use distinct state, time and parameter names.")
+    needed = _CALCULUS_FIELDS[action]
+    missing = [name for name in sorted(needed) if getattr(request, name) is None]
+    if missing:
+        raise _Refusal(
+            Status.PARSE_ERROR,
+            f"Action {action} needs {', '.join(missing)} from the researcher "
+            "(there is no default for a coefficient, function, horizon or interpretation).",
+        )
+    x = sp.Symbol("x", **{request.state_domain: True})
+    try:
+        return _calculus_run(request, limits, sc, x)
+    except sc.CalculusRefusal as exc:
+        raise _Refusal(Status(exc.status), str(exc)) from exc
+
+
+def _calculus_run(
+    request: StochasticProcessInput, limits: Limits, sc: Any, x: sp.Symbol
+) -> tuple[str, list[dict[str, str]], dict[str, bool], list[str]]:
+    action = request.action
+    if action in ("ito_integral", "stratonovich_integral"):
+        return _integral_action(request, limits, sc, x)
+    if request.drift is None or request.diffusion is None or request.calculus is None:
+        raise _Refusal(Status.PARSE_ERROR, "Give drift, diffusion and calculus.")
+    mu = _read(request.drift, "drift", request, limits, time=True, state=x)
+    sigma = _read(request.diffusion, "diffusion", request, limits, time=True, state=x)
+    strat = request.calculus == "stratonovich"
+    mu_ito = mu + sigma * sp.diff(sigma, x) / 2 if strat else mu
+    rows: list[dict[str, str]] = []
+    checks: dict[str, bool] = {}
+    conditions: list[str] = []
+    if action == "convert":
+        mu_strat = mu if strat else mu - sigma * sp.diff(sigma, x) / 2
+        samples = sc.parameter_samples([mu, sigma], {request.time, request.state})
+        sym = sp.simplify(
+            mu_strat * sp.Function("p")(x).diff(x)
+            + sigma * sp.diff(sigma * sp.Function("p")(x).diff(x), x) / 2
+            - mu_ito * sp.Function("p")(x).diff(x)
+            - sigma**2 * sp.Function("p")(x).diff(x, 2) / 2
+        )
+        checks["generator_symbolic_identity"] = sym == 0
+        checks["generator_central_differences"] = sc.check_conversion(
+            sigma, mu_ito, mu_strat, _t, x, samples
+        )
+        rows.append(_row("ito_drift", sp.expand(mu_ito)))
+        rows.append(_row("stratonovich_drift", sp.expand(mu_strat)))
+        rows.append(_row("correction", sp.expand(sigma * sp.diff(sigma, x) / 2)))
+        conditions.append(
+            "Same diffusion amplitude in both; mu_S = mu_I - sigma sigma_x / 2. The two SDEs "
+            "have the same generator on smooth test functions (checked numerically)."
+        )
+        return "Itô and Stratonovich forms of one SDE.", rows, checks, conditions
+    if request.function is None:
+        raise _Refusal(Status.PARSE_ERROR, "Give the function.")
+    f = _read(request.function, "function", request, limits, time=True, state=x)
+    drift_coeff = sp.expand(
+        sp.diff(f, _t) + mu_ito * sp.diff(f, x) + sigma**2 * sp.diff(f, x, 2) / 2
+    )
+    noise = sp.expand(sigma * sp.diff(f, x))
+    samples = sc.parameter_samples([f, mu, sigma], {request.time, request.state})
+    checks["generator_central_differences"] = sc.check_ito_generator(
+        f, mu_ito, sigma, drift_coeff, noise, _t, x, samples
+    )
+    if strat:
+        mu_s_term = sp.diff(f, _t) + mu * sp.diff(f, x)
+        converted = mu_s_term + sigma * sp.diff(sigma * sp.diff(f, x), x) / 2
+        checks["stratonovich_chain_rule_agrees"] = _zero(converted - drift_coeff)
+        rows.append(_row("stratonovich_dt_coefficient", sp.expand(mu_s_term)))
+    expectation = sc.check_ito_expectation(f, drift_coeff, mu_ito, sigma, _t, x, samples)
+    if expectation is None:
+        conditions.append(
+            "The Gaussian expectation check applies only to constant drift and amplitude with "
+            "convergent moments; it was not run, the generator check alone decides."
+        )
+    else:
+        checks["expectation_by_heat_kernel_quadrature"] = expectation
+    rows += [
+        _row("dt_coefficient", drift_coeff),
+        _row("dW_coefficient", noise),
+    ]
+    conditions.append(
+        "df = (f_t + mu f_x + sigma^2 f_xx / 2) dt + sigma f_x dW for the Itô form of the SDE "
+        "(Stratonovich input is converted first); f must be C^{1,2}."
+    )
+    return "Itô's lemma for the stated SDE and function.", rows, checks, conditions
+
+
+def _integral_action(
+    request: StochasticProcessInput, limits: Limits, sc: Any, x: sp.Symbol
+) -> tuple[str, list[dict[str, str]], dict[str, bool], list[str]]:
+    if request.function is None or request.horizon is None:
+        raise _Refusal(Status.PARSE_ERROR, "Give the function and horizon.")
+    kind = "ito" if request.action == "ito_integral" else "stratonovich"
+    scoped = request
+    if "T" not in request.parameters:
+        scoped = request.model_copy(update={"parameters": {**request.parameters, "T": "positive"}})
+    g = _read(request.function, "function", scoped, limits, time=True, state=x)
+    horizon = _read(request.horizon, "horizon", scoped, limits, time=False)
+    if horizon.is_positive is not True:
+        raise _Refusal(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "The horizon must be provably positive (a positive number or a declared positive parameter).",
+        )
+    if not sc.supported_integrand(g, x):
+        raise _Refusal(
+            Status.UNSUPPORTED,
+            "Integrands must be polynomials in the Brownian variable times exponentials "
+            "of an affine function of it, with coefficients depending on time.",
+        )
+    samples = sc.parameter_samples([g, horizon], {request.time, request.state})
+    out = sc.stochastic_integral(g, kind, horizon, _t, x, samples)
+    w = sp.Symbol("W_T", real=True)
+    checks = dict(out["checks"])
+    rows: list[dict[str, str]] = []
+    conditions: list[str] = []
+    s = sp.Symbol("s", nonnegative=True)
+    lhs = "int_0^T g dW" if kind == "ito" else "int_0^T g o dW"
+    if out["closed"] is not None:
+        rows.append(_row("closed_form", out["closed"], f"{lhs}, W_T = W(T)"))
+        if kind == "ito":
+            checks["second_moment_of_closed_form_equals_isometry"] = (
+                sc.second_moment_of_closed_form(
+                    out["closed"].xreplace({w: x}), g, horizon, x, _t, x, samples
+                )
+            )
+    else:
+        rows.append(_row("boundary_term", out["boundary"], "W_T = W(T)"))
+        rows.append(
+            _row(
+                "path_integrand",
+                out["remainder"].xreplace({_t: s}).xreplace({x: sp.Symbol("W_s", real=True)}),
+                f"{lhs} = boundary_term - int_0^T path_integrand ds, a path functional with no closed form in W_T",
+            )
+        )
+    rows.append(
+        _row(
+            "conversion_integrand",
+            out["conversion"].xreplace({x: sp.Symbol("W_t", real=True)}),
+            "Stratonovich = Itô + int_0^T conversion_integrand(s, W_s) ds",
+        )
+    )
+    if kind == "ito":
+        iso = out["isometry"]
+        rows.append(_row("isometry", iso, "E[(int_0^T g dW)^2] = int_0^T E[g^2] ds"))
+        checks["isometry_by_heat_kernel_quadrature"] = sc.check_isometry_claim(
+            g, iso, horizon, _t, x, samples
+        )
+        conditions.append("Itô isometry needs int_0^T E[g^2] ds finite; checked at sampled values.")
+    else:
+        conditions.append(
+            "The Stratonovich integral has no isometry; its mean is the conversion term."
+        )
+    if request.horizon.strip() == "T" and "T" not in request.parameters:
+        conditions.append("T is read as a positive symbol.")
+    conditions.append("W is standard Brownian motion with W(0) = 0.")
+    name = "Itô" if kind == "ito" else "Stratonovich"
+    return f"{name} integral of the stated function of Brownian motion.", rows, checks, conditions
+
+
 def _result(
     status: Status,
     message: str,
@@ -596,6 +803,21 @@ def stochastic_process(request: StochasticProcessInput, limits: Limits) -> dict[
             return _result(
                 Status.OK,
                 "Exact finite-time linear Gaussian law with correlated noise.",
+                rows=rows,
+                checks=checks,
+                conditions=conditions,
+            )
+        if request.action in _CALCULUS_ACTIONS:
+            message, rows, checks, conditions = _calculus(request, limits)
+            if not all(checks.values()):
+                return _result(
+                    Status.NOT_VERIFIED,
+                    "Could not verify the stochastic-calculus result.",
+                    checks=checks,
+                )
+            return _result(
+                Status.OK,
+                message + " Checked numerically (central differences or Gaussian quadrature).",
                 rows=rows,
                 checks=checks,
                 conditions=conditions,

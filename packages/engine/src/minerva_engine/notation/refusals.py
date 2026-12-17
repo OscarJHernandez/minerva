@@ -53,7 +53,7 @@ def refusal_diagnostic(
     code = _CODES.get(reason)
     if code is None:
         code = InputCode.INPUT_NOT_ACCEPTED
-        names = [reason, *names]
+        names = names if symbols is not None else [reason, *names]
     return InputDiagnostic(
         code=code, field=field, symbols=names[:4], suggestions=[], recoverable=recoverable
     )

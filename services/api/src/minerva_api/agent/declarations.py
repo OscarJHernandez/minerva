@@ -27,7 +27,9 @@ _KEYWORD = re.compile(
     r"\b(?:matri(?:x|ces)|operators?|noncommut\w*|non-commut\w*|(?:do|does|don't|not)\s+commute)\b",
     re.IGNORECASE,
 )
-_VECTOR_KEYWORD = re.compile(r"\b(?:vectors?|vector[- ]fields?)\b", re.IGNORECASE)
+_VECTOR_KEYWORD = re.compile(
+    r"\b(?:vectors?|vector[- ]fields?|four[- ]?momentum|four[- ]?momenta)\b", re.IGNORECASE
+)
 _SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\n+")
 _MATH = re.compile(r"\$\$(.+?)\$\$|\$(.+?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]", re.DOTALL)
 # A size such as 3x3 or n \times n must not make `n` or `N` a matrix name.
@@ -193,11 +195,47 @@ def bare_name(text: str) -> str | None:
     return _name_of(match) if match else None
 
 
+_AVERAGE = re.compile(
+    r"^\s*(?:\\langle\s*(?P<a>.+?)\s*\\rangle|(?:\\operatorname\{Var\}|\\mathrm\{Var\}|\\text\{Var\})"
+    r"\s*(?:\\left)?\s*[(\[]\s*(?P<v>.+?)\s*(?:\\right)?\s*[)\]])\s*$"
+)
+
+
+def _statmech_scalars(row: Mapping[str, Any]) -> set[str]:
+    """Names a verified `statistical_mechanics` result typed as scalars: the quantities it derived (the left side
+    of each `statmech_quantity` row: `Z`, `\\Xi`, `\\langle N \\rangle` names `N`), and the parameters the call
+    declared with an assumption (`N: [integer, positive]`, the chain length of a transfer-matrix ring). A reply
+    that calls the transfer matrix "the matrix" in a sentence with `$Z = \\mathrm{tr}\\, T^N$` made `Z` and `N`
+    matrices, and every later claim about them was skipped (QA re-test)."""
+    names: set[str] = set()
+    for latex, role in (row.get("formula_roles") or {}).items():
+        if role != "statmech_quantity":
+            continue
+        left = _left_of_equation(str(latex))
+        if left is None:
+            continue
+        average = _AVERAGE.match(left)
+        inner = (average.group("a") or average.group("v")) if average else left
+        name = bare_name(inner)
+        if name:
+            names.add(name)
+    arguments = row.get("arguments") or {}
+    declared = arguments.get("assumptions") if isinstance(arguments, Mapping) else None
+    if isinstance(declared, Mapping):
+        for raw, items in declared.items():
+            if isinstance(items, list) and "noncommutative" not in items:
+                name = bare_name(str(raw))
+                if name:
+                    names.add(name)
+    return names
+
+
 def typed_scalar_names(rows: Iterable[Mapping[str, Any]]) -> set[str]:
     """Names a *verified* tool result of this conversation typed as scalars (issue #146).
 
     The left-side names of rows the tool gave the role `conserved` or `momentum`, and the variables of that
-    system with their `_dot` and `_ddot` (a coordinate and its velocities are scalars). Read from the same
+    system with their `_dot` and `_ddot` (a coordinate and its velocities are scalars); for a statistical
+    mechanics result, its quantities and the parameters it declared (`_statmech_scalars`). Read from the same
     stored data the claim evidence reads (`status`, `repeated`, `formula_roles`, `variables`), never from the
     model's words; a result that was not accepted types nothing. The model's prose cannot make these names
     vectors ("the Laplace-Runge-Lenz vector ($C_3$)"): the tool's own typing wins. A user's declaration, a
@@ -208,6 +246,8 @@ def typed_scalar_names(rows: Iterable[Mapping[str, Any]]) -> set[str]:
             continue
         roles = row.get("formula_roles") or {}
         typed = False
+        if row.get("name") == "statistical_mechanics":
+            names |= _statmech_scalars(row)
         for latex, role in roles.items():
             if role not in ("conserved", "momentum"):
                 continue

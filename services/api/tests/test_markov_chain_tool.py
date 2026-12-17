@@ -80,3 +80,35 @@ def test_too_many_states_is_a_resource_limit(ctx: ToolContext) -> None:
         ctx,
     )
     assert out.status == "resource_limit"
+
+
+def test_the_matrix_as_read_is_shown_first_so_a_mistyped_row_is_visible(ctx: ToolContext) -> None:
+    # A walk on {0,1,2,3} stepping +-1; the model typed row 1 as a jump 1 -> 3 (QA 2026-12-16).
+    wrong = [
+        ["0", "1", "0", "0"],
+        ["0.6", "0", "0", "0.4"],
+        ["0", "0.5", "0", "0.5"],
+        ["0", "0", "0", "1"],
+    ]
+    out = execute(
+        "markov_chain",
+        {
+            "action": "absorption",
+            "time": "discrete",
+            "states": ["s0", "s1", "s2", "s3"],
+            "matrix": wrong,
+        },
+        ctx,
+    )
+    assert out.status == "ok"
+    first = out.card.data["rows"][0]
+    assert first["label"].startswith("Transition matrix P as read")
+    assert r"\frac{3}{5} & 0 & 0 & \frac{2}{5}" in first["latex"]
+    assert "Transition matrix P as read" in out.for_model
+    assert r"\frac{3}{5} & 0 & 0 & \frac{2}{5}" in out.for_model
+
+
+def test_the_markov_rule_tells_the_model_to_check_its_rows() -> None:
+    from minerva_api.agent.prompts import assemble
+
+    assert "every\n   row sums to 1 and has only the stated moves" in assemble(["statistics"])

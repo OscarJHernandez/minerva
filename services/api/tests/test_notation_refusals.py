@@ -199,3 +199,43 @@ def test_check_identity_reads_sample_means_only_when_declared(ctx: ToolContext) 
     assert "verdict=not_identity" in run_call("check_identity", arguments, ctx).for_model
     declared = run_call("check_identity", {**arguments, "sample_means": ["x"]}, ctx)
     assert "verdict=numerically_equal" in declared.for_model
+
+
+def test_leibniz_notation_in_differentiate_asks_for_the_operand_and_may_be_retried(
+    ctx: ToolContext,
+) -> None:
+    """QA 2026-12-16: \\frac{d}{dx} sent to `differentiate` was refused three times as unrecoverable."""
+    out = run_call(
+        "differentiate",
+        {"latex": r"\frac{d}{dx}\left(x^2 \sin x\right)", "variables": [{"name": "x"}]},
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert out.reason_code == "derivative_notation_not_read"
+    assert diagnostic(out)["recoverable"] is True
+    assert "without \\frac{d}{dx}" in out.for_model and "`variables`" in out.for_model
+    # elsewhere the refusal stays as it was: the operand is not the fix there
+    other = run_call("simplify", {"latex": r"\frac{d}{dx} x^2", "goal": "simplify"}, ctx)
+    assert other.reason_code == "derivative_notation_not_read"
+    assert diagnostic(other)["recoverable"] is False
+    # the operand alone is differentiated as usual
+    fixed = run_call("differentiate", {"latex": r"x^2 \sin x", "variables": [{"name": "x"}]}, ctx)
+    assert fixed.status == "ok", fixed.for_model
+
+
+def test_a_finite_numeric_sum_also_gives_its_decimal(ctx: ToolContext) -> None:
+    """QA 2026-12-16: no tool turned a long exact rational from `sums` into a decimal."""
+    from minerva_api.agent.stat_tools import rational_decimal
+
+    out = run_call(
+        "sums",
+        {"action": "evaluate_constant", "latex": r"\sum_{n=1}^{40} \frac{(-1)^{n+1}}{n^{3}}"},
+        ctx,
+    )
+    assert out.status == "ok", out.for_model
+    # 0.901535157534067: the partial sum in exact fractions (Python Fraction), eta(3) = 0.901543 less ~1/(2*41^3)
+    assert "decimal=0.901535157534067 " in out.for_model
+    assert rational_decimal(r"\frac{1}{3}") == "0.333333333333333"
+    assert rational_decimal(r"-\frac{22}{7}") == "-3.14285714285714"
+    assert rational_decimal("12") is None and rational_decimal(r"\frac{x}{3}") is None
+    assert rational_decimal(r"\frac{1}{3} + \pi") is None

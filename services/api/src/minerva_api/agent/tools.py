@@ -94,10 +94,12 @@ from .constants import KnownConstant, Refusal, expand_constants
 from .events import Card, Evidence
 from .evidence import evidence_for
 from .mathinput import (
+    ASK_USER_INSTRUCTION,
     FORMAT_DESCRIPTION,
     MATH_FIELDS,
     RETRY_INSTRUCTION,
     SyntaxChoice,
+    asks_user,
     diagnostic_line,
     input_lines,
     input_record,
@@ -5597,7 +5599,8 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
     if (
-        output.status in ("unsupported", "unchanged", "parse_error")
+        output.status
+        in ("unsupported", "unchanged", "parse_error", "not_verified", "conditions_not_satisfied")
         and _BARE_E_POWER.search(text)
         and "e" not in (arguments.get("assumptions") or {})
     ):
@@ -5813,6 +5816,7 @@ MATRIX_SAFE: dict[str, str] = {
     "dimensional_analysis": "dimensions of the declared quantities only",
     "expectation": "random variables the caller declares; a matrix is not one and undeclared symbols are refused",
     "statistical_model": "families and parameters typed by their own schema",
+    "lie_algebra": "irreps are named by dimension, Dynkin labels or spin in the tool's own closed grammar; the engine refuses any other text, so a declared matrix or vector name is never treated as an irrep",
     "group_theory": "finite groups of order at most 720 given by name or permutation generators: the engine reads a closed list of notations and refuses any other symbol, so a declared matrix or vector name is refused, never treated as a group",
     "galois_group": "a polynomial in one variable with rational coefficients only: the engine refuses any other symbol, so a declared matrix or vector name is refused, never treated as a number",
     "minimal_polynomial": "numbers only: the engine refuses every free symbol (`not an exact algebraic number`), so a declared matrix or vector name is refused, never treated as a number",
@@ -5835,6 +5839,7 @@ MATRIX_SAFE: dict[str, str] = {
     "linear_gaussian": "takes grids of exact numbers and rejects symbolic entries",
     "multivariate_normal": "a Normal of two to four components typed by its own schema: the entries of the mean and covariance are scalars of a distribution, and the engine refuses an asymmetric or non positive definite covariance",
     "gaussian_functional": "uses an explicit finite rational kernel, independent of chat declarations",
+    "feynman_diagrams": "field and coupling names are declared symbols of its own closed term grammar, independent of chat declarations",
     "statistical_mechanics": "systems typed by their own schema; refuses what it cannot build",
     "geometry": "explicit coordinates and metric components; the quantities are numbers or functions of them",
     "curve_motion": "coordinates, a metric and a potential typed by its own schema; every symbol needs a number in a numeric action (the engine refuses `value_missing`), so a matrix is never sampled as a number",
@@ -6046,6 +6051,19 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
     _classify_known(name, output)
     _add_hints(name, arguments, output)
     reading, diagnostic = input_record(output.card.data)
+    if (
+        name == "differentiate"
+        and diagnostic is not None
+        and diagnostic.code == InputCode.DERIVATIVE_NOTATION_NOT_READ
+    ):
+        # Inside `differentiate` the fix is mechanical: send the operand alone and name the variable
+        # (QA 2026-12-16: three identical refusals used up the tool's budget). Nothing is rewritten.
+        diagnostic = diagnostic.model_copy(update={"recoverable": True})
+        output.for_model += (
+            "\nhint: `differentiate` takes the expression to differentiate in `latex`, without "
+            "\\frac{d}{dx} or \\frac{d^n}{dx^n} in front of it; name the variable and its order in "
+            '`variables`, e.g. [{"name": "x", "order": 2}].'
+        )
     lines, code = input_lines(output.status, reading, diagnostic)
     if lines:
         output.for_model = "\n".join([output.for_model, *lines])
@@ -6056,7 +6074,9 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         if line is not None:
             output.for_model = f"{output.for_model}\n{line}"
         output.card.data["input_cleaned"] = [n.model_dump(mode="json") for n in ctx.input_notes]
-    if wants_retry(output.status, diagnostic, output.for_model):
+    if asks_user(diagnostic):
+        output.for_model = f"{output.for_model}\n{ASK_USER_INSTRUCTION}"
+    elif wants_retry(output.status, diagnostic, output.for_model):
         # last line, always the same: a refusal that can be fixed by respelling is not the end of the turn
         output.for_model = f"{output.for_model}\n{RETRY_INSTRUCTION}"
     return output
@@ -6458,11 +6478,26 @@ TOOLS["group_theory"] = Tool(
     "classes, centre, subgroups, normal subgroups, quotients, composition series), subgroup (cosets, normality "
     "with a witness, quotient), cayley_table, cayley_graph, homomorphism (isomorphic or not, or the user's map "
     "checked with kernel, image and the first isomorphism theorem), action (orbits, stabilisers, Burnside "
-    "counts for necklaces and the cube), sylow, and order (the groups of a given order n <= 60, derived or "
-    "looked up and labelled so). Never compose permutations, count subgroups, decide normality or identify a "
+    "counts for necklaces and the cube), sylow, order (the groups of a given order n <= 60, derived or "
+    "looked up and labelled so), character_table (exact irreducible characters, Frobenius-Schur indicators) and "
+    "decompose (a permutation representation or the user's character into irreducibles). Never compose permutations, count subgroups, decide normality or identify a "
     "quotient without it. It is checked by exhaustive computation, never a proof for all groups.",
     GroupArgs,
     run_group_theory,
+)
+
+
+from minerva_engine.lie import LieAlgebraInput  # noqa: E402
+
+from .lie_tools import run_lie_algebra  # noqa: E402
+
+TOOLS["lie_algebra"] = Tool(
+    "lie_algebra",
+    "Irreps of su(N) (N <= 6), so(5..11) and sp(4..10), checked by independent routes. irrep: dimension, "
+    "Casimir, Dynkin index, conjugate, N-ality, weights. tensor_product: decomposition of two or three irreps. "
+    "Name irreps as the user did (3, 3bar, Dynkin labels, adjoint, j=1/2); never pick among ambiguous ones.",
+    LieAlgebraInput,
+    run_lie_algebra,
 )
 
 
@@ -6522,7 +6557,9 @@ TOOLS["green_function"] = Tool(
     "symmetry for a self-adjoint operator): word it 'checked numerically', never 'proved'. Every coefficient "
     "(write 0 for a missing one), end, boundary condition and starting point is the USER's: never invent or "
     "default one, ask. A homogeneous problem with a nontrivial solution (a zero mode) has no Green's function "
-    "and is refused with that solution.",
+    "and is refused with that solution. kind=eigen_expansion: the eigenfunction series G = sum phi_n(x) phi_n(s) / "
+    "lambda_n of L phi = lambda w phi (needs the user's weight and number of terms; optional forcing f for "
+    "L u = w f), constant or Euler coefficients, numbers only.",
     GreenFunctionArgs,
     run_green_function,
 )
@@ -6606,7 +6643,8 @@ TOOLS["complex_plane"] = Tool(
     "The complex plane: a domain-colouring picture of f(z) with its confirmed zeros, poles, essential "
     "singularities, branch points and cuts; a contour (circle, rectangle, keyhole, Bromwich, Hankel ...) with "
     "its winding numbers; the contour integral of f (a value only when quadrature and the residue theorem "
-    "agree); the residue of f at a point with its order and Laurent terms; the value of f at a point "
+    "agree); the residue of f at a point with its order and Laurent terms; Laurent coefficients in a "
+    "user-given annulus (`laurent`); the value of f at a point "
     "(evaluated numerically at two precisions). f may use zeta (Riemann and Hurwitz), polylog, digamma, "
     "gamma, erf, Airy and Lambert W. A picture shows samples and is not "
     "a proof. The WINDOW, the CONTOUR, every number of it and the branch of log, sqrt and powers are the "

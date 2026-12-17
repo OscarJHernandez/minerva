@@ -3,27 +3,31 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from minerva_engine.field_quantization import FieldQuantizationInput
-from minerva_engine.field_report import FieldToolReport
+from minerva_engine.field_report import FieldToolReport, FieldToolRow
 from minerva_engine.formula_check import FormulaCheckInput
 from minerva_engine.four_vectors import FourVectorsInput
 from minerva_engine.free_field_kernel import FreeFieldKernelInput
 from minerva_engine.gaussian_functional import GaussianFunctionalInput
 from minerva_engine.hamiltonian import HamiltonianInput
+from minerva_engine.models import Status
 from minerva_engine.notation.names import clean_name
 from minerva_engine.notation.time_symbol import time_clash, time_clash_message
+from minerva_engine.qft.diagrams import FeynmanDiagramsInput
 from minerva_engine.qft.dirac_algebra import DiracAlgebraInput
 from minerva_engine.quantum.operators import QuantumOperatorsInput
 from minerva_engine.quantum.perturbation import QuantumPerturbationInput
 from minerva_engine.quantum.wkb import WkbInput
 from minerva_engine.spacetime import SpacetimeInput
-from minerva_engine.stats.markov import MarkovInput
+from minerva_engine.stats.markov import MarkovInput, matrix_as_read_tex
 from minerva_engine.stochastic_process import StochasticProcessInput
 from minerva_engine.unit_conversion import ConvertUnitsInput
 
 from .events import Card
 from .tools import Tool, ToolContext, ToolOutput
+from .verification_claims import GAMMA_VERDICT_TOOL_NOTE, states_gamma_equation
 
 
 def _output(tool: str, title: str, result: FieldToolReport) -> ToolOutput:
@@ -64,6 +68,10 @@ def run_gaussian_functional(args: GaussianFunctionalInput, ctx: ToolContext) -> 
     )
 
 
+def run_feynman_diagrams(args: FeynmanDiagramsInput, ctx: ToolContext) -> ToolOutput:
+    return _output("feynman_diagrams", "Feynman diagrams", ctx.engine.feynman_diagrams(args))
+
+
 def run_free_field_kernel(args: FreeFieldKernelInput, ctx: ToolContext) -> ToolOutput:
     return _output(
         "free_field_kernel", "Free-field vacuum kernel", ctx.engine.free_field_kernel(args)
@@ -77,7 +85,23 @@ def run_spacetime_kinematics(args: SpacetimeInput, ctx: ToolContext) -> ToolOutp
 
 
 def run_markov_chain(args: MarkovInput, ctx: ToolContext) -> ToolOutput:
-    return _output("markov_chain", "Markov chain", ctx.engine.markov_chain(args))
+    report = ctx.engine.markov_chain(args)
+    if report.status == Status.OK:
+        # The matrix as READ comes first, on the card and in the model's text, so a row the model mistyped (a jump the
+        # problem does not have) is visible next to every answer computed from it. Engine rows are unchanged.
+        kind = "Generator Q" if args.time == "continuous" else "Transition matrix P"
+        report = report.model_copy(
+            update={
+                "rows": [
+                    FieldToolRow(
+                        label=f"{kind} as read (rows and columns in the order {', '.join(args.states)})",
+                        latex=matrix_as_read_tex(args),
+                    ),
+                    *report.rows,
+                ]
+            }
+        )
+    return _output("markov_chain", "Markov chain", report)
 
 
 # Actions whose every check is an exact (symbolic or rational) zero test, not a numerical comparison.
@@ -207,7 +231,47 @@ def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
     if output.status == "ok":
         # Every result is confirmed by explicit matrices, spinors, amplitudes or quadrature; none is a symbolic proof.
         output.card.data["verification"] = {"symbolic_zero": False}
+        output.known_latex = _dirac_known_latex(args, output.card.data)
+        if (
+            args.action in ("contract", "trace")
+            and ctx.user_messages
+            and states_gamma_equation(ctx.user_messages[-1])
+        ):
+            output.for_model += "\n" + GAMMA_VERDICT_TOOL_NOTE
     return output
+
+
+def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[str]:
+    """The formulas a passed `two_loop`, `bilinear`, `equivalent` or `counterterm` result established, so that the reply can
+    restate them as checked (QA 2026-12-16: verified two-loop forms and Gordon identities were marked unchecked).
+    Only when every check passed; an input as read, a witness or a failed identity is never listed."""
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not all(
+        isinstance(c, dict) and c.get("passed") is True for c in checks
+    ):
+        return []
+    message = str(data.get("message", ""))
+    rows = [r for r in data.get("rows", []) if isinstance(r, dict)]
+    if args.action == "two_loop":
+        out: list[str] = []
+        for row in rows:
+            label, latex = str(row.get("label", "")), str(row.get("latex", ""))
+            if label.startswith(("Exact in d", "Expansion")):
+                out.append(latex)
+                if latex.startswith("I = "):
+                    out.append(latex[4:])
+        return out
+    verdict = message.startswith("holds") or (
+        message.startswith("equal") and args.action == "equivalent"
+    )
+    if args.action in ("bilinear", "equivalent") and args.expression and args.other and verdict:
+        return [f"{args.expression} = {args.other}"]
+    if args.action == "counterterm":
+        # Each counterterm row is the coefficient the epsilon extrapolation confirmed (delta Z = 0 by structure).
+        return [str(r["latex"]) for r in rows if "counterterm (" in str(r.get("label", ""))]
+    if args.action == "bilinear_decompose" and message.startswith("decomposed"):
+        return [str(r["latex"]) for r in rows if r.get("label") == "Decomposition"]
+    return []
 
 
 FIELD_TOOLS: tuple[Tool, ...] = (
@@ -301,7 +365,21 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "regulator is the user's. Four "
         "dimensions and explicit matrices only for the numerical route (d is covered at 2, 4, 6, 8 or at "
         "non-integer d for loops). The Wick rotation is a premise and is said so; a numerical agreement is "
-        "evidence, never a proof; an unreadable notation or a missing convention is refused and you must ask.",
+        "evidence, never a proof; an unreadable notation or a missing convention is refused and you must ask. "
+        "equivalent: `expression` and `other` equal as 4x4 matrices (dimension 4; equal / not equal with a "
+        "witness; \\gamma^0..\\gamma^3 allowed). bilinear: the user's identity `expression` = `other` between "
+        "\\bar{u}(p_f) [..] u(p_i) (or v) with \\sigma^{\\mu\\nu}, q^\\mu, q_\\nu, `definitions` such as "
+        "'q = p_f - p_i', `electron_mass` (and `muon_mass` for the final spinor): holds or fails, checked on explicit "
+        "on-shell spinors; sigma^{mu nu} may be written \\frac{i}{2}[\\gamma^\\mu,\\gamma^\\nu] and a primed "
+        "momentum p' (declared as p_prime); the mass in `electron_mass` need not be repeated in `scalars`. "
+        "bilinear_decompose: write the user's bilinear `expression` as constants times the allowed `structures` "
+        "(full bilinears; factors such as 1/(2m) written in them), or no_fit; the result states q's sign "
+        "convention. two_loop (`two_loop_kind` sunset or bubble_product with spacelike `momentum_squared`, "
+        "vacuum with masses (m,0,0), tadpole_product with two masses; `loop_dimension`): Euclidean Gamma-function "
+        "form and its expansion; massive sunsets are refused. counterterm: one-loop delta m^2, delta lambda "
+        "and delta Z of a real scalar phi^4 theory from the user's `interaction` term (normalisation theirs), "
+        "`scheme` MS or MSbar, loop_dimension 4-2eps, the mass in `masses` and the coupling and mass in "
+        "`scalars`; the 1/(16 pi^2) is part of the result.",
         DiracAlgebraInput,
         run_dirac_algebra,
     ),
@@ -402,7 +480,9 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "and Fokker-Planck density/current where available. Characteristic action takes sample_times and "
         "source_weights for a finite joint characteristic function. For a state-dependent diffusion or general scalar drift, "
         "use generator with explicit Itô/Stratonovich calculus and state domain; this does not establish a path law. "
-        "For a bounded multivariate linear system use multivariate with an explicit drift matrix and instantaneous noise covariance.",
+        "For a bounded multivariate linear system use multivariate with an explicit drift matrix and instantaneous noise covariance. "
+        "Brownian W itself: ito_lemma (drift, diffusion, function, calculus), ito_integral and stratonovich_integral "
+        "(function g(t,x) with x = W_t, horizon T), convert (Itô <-> Stratonovich drift). Nothing has a default.",
         StochasticProcessInput,
         run_stochastic_process,
     ),
@@ -421,9 +501,21 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "Calculate a finite centered bosonic or fermionic Gaussian generating functional, ordered correlator, "
         "connected correlator or supported formal perturbation coefficient. Enter the finite kernel as a grid of "
         "exact rationals in text syntax; indices are zero-based. For fermion correlators supply interleaved psi "
-        "and bar-psi indices. Bosonic perturbation takes monomial indices and order 1 or 2. State the finite-regulator scope.",
+        "and bar-psi indices. Bosonic perturbation takes monomial indices and order 1 or 2. State the finite-regulator scope. "
+        "action=oscillatory: int exp(i x^T A x/2 + i J^T x) for real symmetric nondegenerate A (kernel) and rational source J, "
+        "with regularisation=gaussian_damping required (the user's convergence factor).",
         GaussianFunctionalInput,
         run_gaussian_functional,
+    ),
+    Tool(
+        "feynman_diagrams",
+        "Guide perturbation theory of a real-scalar or Yukawa Lagrangian: Feynman rules (vertices), diagrams "
+        "with symmetry factors, loops and propagator counts, or Wick-contraction counts. Pass the user's own "
+        "interaction terms in LaTeX with their normalisation, the declared fields and couplings; for diagrams "
+        "and count also the external operators, the order in each coupling, select (connected, normalized, "
+        "all, one_particle_irreducible) and amputated: none has a default, ask. No loop integral is evaluated.",
+        FeynmanDiagramsInput,
+        run_feynman_diagrams,
     ),
     Tool(
         "free_field_kernel",

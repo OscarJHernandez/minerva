@@ -22,7 +22,7 @@ def ctx() -> ToolContext:
 
 
 def test_wiring() -> None:
-    assert GROUP_TOOLS["groups"] == ("group_theory",)
+    assert GROUP_TOOLS["groups"] == ("group_theory", "lie_algebra")
     assert group_of("group_theory") == "groups" and "group_theory" not in CORE_TOOLS
     assert "group_theory" not in REFERENCEABLE_TOOLS
     assert "group" in EXCLUDED_WITH_REASON
@@ -108,3 +108,25 @@ def test_refusals_are_answers_not_failures(ctx: ToolContext) -> None:
     assert out.status == "unsupported" and out.card.data["describe"] is None
     unknown = execute("group_theory", {"action": "describe", "group": "the monster"}, ctx)
     assert unknown.status == "parse_error" and "Accepted" in unknown.for_model
+
+
+def test_character_table_and_decomposition_through_the_tool(ctx: ToolContext) -> None:
+    out = execute("group_theory", {"action": "character_table", "group": "Q8"}, ctx)
+    assert out.status == "ok" and out.card is not None and out.card.type == "group"
+    assert "quaternionic" in out.for_model and "Frobenius-Schur" in out.for_model
+    dec = execute(
+        "group_theory", {"action": "decompose", "group": "S3", "representation": "natural"}, ctx
+    )
+    assert dec.status == "ok" and "degree 2" in dec.for_model and "orbits 1" in dec.for_model
+    notch = execute(
+        "group_theory", {"action": "decompose", "group": "S3", "character_values": [1, 1, -1]}, ctx
+    )
+    assert "NOT a character" in notch.for_model
+    params = TOOLS["group_theory"].schema()["function"]["parameters"]
+    assert "Never invent" in params["properties"]["character_values"]["description"]
+
+
+def test_character_words_load_the_group() -> None:
+    assert "groups" in groups_in_text(
+        "Give the character table of S_4 and decompose the permutation representation"
+    )

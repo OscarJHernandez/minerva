@@ -60,12 +60,14 @@ describe("settingsSummary", () => {
         prompt_estimate_tokens: 6000,
         llm_calls: [{ ms: 1, text_chars: 0, tool_calls: 0, prompt_tokens: 6175 }],
         history_dropped: 2,
+        history_shortened: 3,
       }),
     );
     expect(lines[0]).toContain("num_predict model default");
     expect(lines).toContain("tool groups loaded: matrix");
     expect(lines.join("\n")).toContain("host counted 6175");
     expect(lines.join("\n")).toContain("2 earlier message(s) left out");
+    expect(lines.join("\n")).toContain("3 earlier tool result(s) shortened");
     expect(lines.join("\n")).not.toContain("AT THE WINDOW");
   });
 

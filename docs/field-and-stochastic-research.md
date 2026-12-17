@@ -93,3 +93,22 @@ Two further live turns used the same two-component regulator with kernel $K=\lef
 On a repeat of the helicity exercise, the first turn ended honestly at the time limit. Its narrower follow-up produced the unchecked value 1 for a squared overlap that the independent calculation places at 32. It lost the spinor normalization, misstated the three-momentum and treated a global phase as a relative sign. Neither turn called a tool. The chat now withholds a new displayed equation when a deadline closes a turn with no current or earlier tool evidence. Replaying that actual erroneous closing reply confirmed it was neither streamed nor stored. This prevents a specific misleading answer. Constructing the spinors remains a distinct requirement.
 
 The scattering exercise also exposed a general matrix-verification bug. Given independently constructed spinors, an ordinary rectangular bra–ket product previously entered a square-matrix power path. Minerva now evaluates rectangular products directly, returns exact entries and labels the independent arithmetic check as numerical. The correctly signed input gives a squared overlap of 32. A relative-sign error gives 50. In an adaptive third live turn the researcher supplied those components. Qwen completed in 103.8 s, corrected its previous value, and returned cards for the overlap and its square. The matrix arithmetic check agreed at all eight independent numerical evaluations. The researcher constructed the spinors. Deriving helicity eigenstates and an interaction amplitude from kinematics is a separate step.
+
+## Brownian calculus and oscillatory Gaussian integrals
+
+`stochastic_process` takes four more actions, all with the researcher's own drift, amplitude, function, horizon and
+interpretation (nothing has a default): `ito_lemma` (the `dt` and `dW` coefficients of `f(t, X_t)`; a Stratonovich
+input is converted first), `ito_integral` and `stratonovich_integral` (integrands that are polynomials times
+exponentials of an affine function of `W`; the closed form, the Itô-to-Stratonovich conversion integrand
+`(1/2) g_x` and the Itô isometry `\int_0^T E[g^2] ds`) and `convert` (`mu_S = mu_I - sigma sigma_x / 2`). The
+proposals come from SymPy. They are shown only if an independent route agrees: central differences of the original
+function and coefficients, and exact Gaussian expectations evaluated by quadrature against the heat kernel
+(for example `E[(\int_0^T W dW)^2] = T^2/2`; a claimed `T^2/3` is rejected). When the remainder
+`\int r(s, W_s) ds` is a path functional, the card shows the boundary term and the remainder and no closed form.
+Not covered: several noise sources, jumps, integrands outside the class above.
+
+`gaussian_functional` with `action: oscillatory` evaluates `\int d^n x \exp(i x^T A x / 2 + i J^T x)` for a real
+symmetric nondegenerate `A` as `(2 pi)^{n/2} |det A|^{-1/2} e^{i pi sgn(A)/4} e^{-i J^T A^{-1} J/2}`. The value is
+defined by the convergence factor `\exp(-\epsilon x^T x)`, `\epsilon \to 0^+`, which the researcher must name
+(`regularisation: gaussian_damping`). Checks: contour rotation in each numerical eigen-direction, the damped
+integral at decreasing `\epsilon`, and for `n = 1` mpmath's Fresnel integrals. A degenerate `A` is refused.

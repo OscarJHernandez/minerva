@@ -214,6 +214,57 @@ def test_ladder_matrix_elements_integers():
     assert r.rows[-1].latex == "2"
 
 
+def _element(expression, m):
+    return run(action="ladder", quantity="matrix_element", expression=expression, n="n", m=m)
+
+
+def test_ladder_symbolic_fock_labels():
+    # <n-1| a |n> = sqrt(n), <n+1| a^dagger |n> = sqrt(n+1)
+    r = _element("a", "n-1")
+    assert r.status == Status.OK and r.rows[-1].latex == r"\sqrt{n}"
+    assert all(c.passed for c in r.checks)
+    r = _element("a^\\dagger", "n + 1")
+    assert r.status == Status.OK and r.rows[-1].latex == r"\sqrt{n + 1}"
+    assert all(c.passed for c in r.checks)
+    # zero off the one allowed label (wrong twins: a nonzero value there)
+    for expression, m in (
+        ("a", "n"),
+        ("a", "n-2"),
+        ("a", "n+1"),
+        ("a^\\dagger", "n"),
+        ("a^\\dagger", "n+2"),
+    ):
+        r = _element(expression, m)
+        assert r.status == Status.OK and r.rows[-1].latex == "0", (expression, m)
+        assert all(c.passed for c in r.checks)
+    # a^dagger a is diagonal
+    assert _element("a^\\dagger a", "n").rows[-1].latex == "n"
+
+
+def test_ladder_unreadable_bra_labels_are_typed_refusals():
+    for m in ("n*2", "n-100", "2n", "n+x", "1.5", "-3", "99"):
+        r = _element("a", m)
+        assert r.status == Status.PARSE_ERROR, m
+        assert r.diagnostic is not None and r.diagnostic.field == "m", m
+
+
+def test_ladder_wrong_symbolic_label_value_is_rejected():
+    a = poly("a", "boson")
+    values = ladder._values(a)
+    n = ladder.N
+    wrong = {-1: sp.sqrt(n + 1)}  # sqrt(n+1) where sqrt(n) belongs
+    m_value = n - 1
+    assert not ladder.verify_hermite(
+        a, n, m_value, wrong, sp.Integer(1), sp.Integer(1), values
+    ).passed
+    right = ladder.apply_ladder(a, n)
+    assert ladder.verify_hermite(a, n, m_value, right, sp.Integer(1), sp.Integer(1), values).passed
+    # <n|a|n> = 0 claimed as sqrt(n)
+    assert not ladder.verify_hermite(
+        a, n, n, {0: sp.sqrt(n)}, sp.Integer(1), sp.Integer(1), values
+    ).passed
+
+
 def test_x_squared_matrix_element_with_mass_and_frequency():
     # <4| x^2 |2> = (hbar/(2 m w)) sqrt(3*4) = sqrt(3) hbar/(m w)
     r = run(

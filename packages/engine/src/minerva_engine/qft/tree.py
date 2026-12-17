@@ -22,7 +22,7 @@ from ..notation.models import InputCode
 from ..quantum.common import Outcome
 from ..report_numbers import small_error
 from . import algebra
-from .conventions import NP, Convention, Rep, gammas4, refuse_q
+from .conventions import NP, Convention, Rep, gammas4, refuse_missing, refuse_q
 from .notation import read_dirac
 from .render import lt_name
 from .spinors import solution_basis
@@ -555,16 +555,10 @@ def _result_rows(
 
 def amplitude_squared(args: Any, conv: Convention, crossing_of: str | None = None) -> Outcome:
     _kappa(conv)
+    _need_process(
+        args, "amplitude_squared", ["ee_to_mumu", "compton", "emu_to_emu", "ee_to_gammagamma"]
+    )
     process = args.process
-    if process is None:
-        raise refuse_q(
-            "missing_argument",
-            "process is required",
-            Status.PARSE_ERROR,
-            code=InputCode.CONVENTION_MISSING,
-            field="process",
-            symbols=["process"],
-        )
     avg = _avg(args.spin_average)
     me, mm, me_n, mm_n = _masses_for(args, process)
     sym = source_sum(conv, process, me, mm)
@@ -643,8 +637,19 @@ def _ward_compton_symbolic(conv: Convention, m: sp.Expr) -> list[sp.Expr]:
     return [sp.simplify(sp.together(v.subs(sc["me"], m))) for v in coeffs.values()]
 
 
+def _need_process(args: Any, action: str, supported: list[str]) -> None:
+    if args.process is None:
+        raise refuse_missing(
+            action,
+            ["process"],
+            detail="the supported values are " + ", ".join(supported),
+            suggestions={"process": supported},
+        )
+
+
 def ward_identity(args: Any, conv: Convention) -> Outcome:
     _kappa(conv)
+    _need_process(args, "ward_identity", ["compton", "ee_to_mumu"])
     process = args.process
     if process not in ("compton", "ee_to_mumu"):
         raise refuse_q(
@@ -766,6 +771,7 @@ def _ward_ee_symbolic(conv: Convention, m: sp.Expr) -> bool:
 
 
 def crossing(args: Any, conv: Convention) -> Outcome:
+    _need_process(args, "crossing", ["emu_to_emu", "ee_to_gammagamma"])
     if args.process not in ("emu_to_emu", "ee_to_gammagamma"):
         raise refuse_q(
             "unsupported_process",

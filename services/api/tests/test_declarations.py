@@ -526,3 +526,58 @@ def test_a_declared_matrix_still_covers_its_subscripted_names(engine_ctx: ToolCo
     )
     assert execute("simplify", {"latex": r"A_x^2 + 1", "goal": "expand"}, ctx).status == "error"
     assert execute("simplify", {"latex": r"A_1^2 + 1", "goal": "expand"}, ctx).status == "error"
+
+
+# -- four-momenta are vectors for the claim checker (QA 2026-12-16, n4_c0_triangle) -------------------------
+
+_MOMENTA_STEP = {
+    "name": "dirac_algebra",
+    "arguments": {"action": "amplitude_squared", "momenta": ["p1", "p2", "p3", "p4"]},
+}
+_QFT_CLAIMS = ["p_1^2=p_2^2=0", "(p_1+p_2)^2=s", "(p_1-p_2)^2=-s"]
+
+
+def _claim_statuses(formulas: list[str], vectors: list[str]) -> list[str]:
+    from minerva_engine import Limits
+    from minerva_engine.claims import check_claims
+
+    return [
+        str(c.status)
+        for c in check_claims(formulas, {}, [], Limits(timeout_seconds=60), (), vectors)
+    ]
+
+
+def test_dirac_algebra_momenta_are_vectors_for_the_claims_in_both_spellings() -> None:
+    from minerva_api.agent.loop import momentum_names, vector_names
+    from minerva_api.agent.turn_context import _declaration_inputs, declarations_of
+
+    assert {"p1", "p_1", "p4", "p_4"} <= momentum_names([_MOMENTA_STEP])
+    assert (
+        momentum_names([{"name": "four_vectors", "arguments": {"momenta": [[1, 0, 0, 1]]}}])
+        == set()
+    )
+    rows = [_Row("assistant", {"text": "Done.", "trace": [_MOMENTA_STEP]})]
+    found = declarations_of(*_declaration_inputs(rows, "Now the triangle."))  # type: ignore[arg-type]
+    assert {"p_1", "p_2", "p1"} <= set(found.prior_vectors)
+    # never a tool refusal: the strict reading and `vector_names` stay as they were
+    assert "p1" not in found.declared_for_tools and not vector_names([_MOMENTA_STEP])
+
+
+def test_the_chat_sentences_about_four_momenta_are_unverified_never_contradicted() -> None:
+    plain = _claim_statuses(_QFT_CLAIMS, [])
+    assert plain[2] == "fails"  # the false "Minerva says this is wrong": p's sampled as scalars
+    with_vectors = _claim_statuses(_QFT_CLAIMS, ["p1", "p_1", "p2", "p_2"])
+    assert with_vectors == ["unverified"] * 3
+
+
+def test_a_scalar_relation_in_the_same_style_still_fails_when_wrong() -> None:
+    assert _claim_statuses(["(a+b)^2=s", "(a-b)^2=-s"], ["p1", "p_1"])[1] == "fails"
+    # a name that is not among the momenta is still a scalar
+    assert _claim_statuses(["(q_1+q_2)^2=s", "(q_1-q_2)^2=-s"], ["p1", "p_1"])[1] == "fails"
+
+
+def test_four_momenta_named_in_words_are_vectors_in_the_generous_reading() -> None:
+    assert {"p_1", "p_2"} <= declared_vectors(["Take the four-momenta $p_1$ and $p_2$ massless."])
+    assert declared_vectors(["Take the four-vector $p_1$."]) == {"p_1"}
+    # the strict reading (tool refusals) does not take them
+    assert strict("Take the four-momenta $p_1$ and $p_2$.") == set()

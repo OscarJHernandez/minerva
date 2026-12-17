@@ -35,12 +35,16 @@ class GroupArgs(BaseModel):
         "action",
         "sylow",
         "order",
+        "character_table",
+        "decompose",
     ] = Field(
         description="describe: orders, classes, centre, subgroups, normal subgroups, quotients, composition series. "
         "subgroup: one subgroup (cosets, normality with a witness, normaliser, quotient). cayley_table / "
         "cayley_graph: the table (order <= 24) or graph (order <= 48). homomorphism: isomorphic or not, or a map "
         "checked with kernel, image and the first isomorphism theorem. action: orbits, stabilisers and Burnside "
-        "counting. sylow: Sylow subgroups. order: the groups of order n (n <= 60)."
+        "counting. sylow: Sylow subgroups. order: the groups of order n (n <= 60). character_table: classes, exact "
+        "irreducible characters, Frobenius-Schur indicators (<= 40 classes). decompose: a representation into "
+        "irreducibles."
     )
     group: str | None = Field(
         default=None,
@@ -90,6 +94,17 @@ class GroupArgs(BaseModel):
     )
     cube_set: Literal["faces", "vertices", "edges"] | None = Field(
         default=None, description="For action_kind cube: what is coloured."
+    )
+    representation: Literal["natural", "regular", "conjugation", "cosets"] | None = Field(
+        default=None,
+        description="For `decompose`: the permutation representation to decompose (cosets needs `subgroup`). "
+        "Or give `character_values` instead.",
+    )
+    character_values: list[int] | None = Field(
+        default=None,
+        max_length=64,
+        description="For `decompose`: the values of a character the USER gives, one integer per conjugacy class in "
+        "the order a `character_table` card lists them (identity first). Never invent them.",
     )
     n: int | None = Field(
         default=None, ge=1, le=60, description="For action `order`: the order n (1 to 60)."
@@ -244,6 +259,40 @@ def _lines(report: GroupsReport) -> list[str]:
         )
         lines.extend(f"- [{st.kind}] {st.text}" for st in o.steps)
         lines.append(f"conclusion ({o.conclusion_kind}): {o.conclusion}")
+    ch = report.characters
+    if ch is not None:
+        lines.append(
+            "conjugacy classes (representative, size, element order), in the order of the columns: "
+            + "; ".join(f"{c.representative} ({c.size}, order {c.order})" for c in ch.classes)
+        )
+        for i, c in enumerate(ch.characters):
+            lines.append(
+                f"character {i + 1}: degree {c.degree}, values ${', '.join(c.values)}$, "
+                f"Frobenius-Schur indicator {c.indicator} ({c.kind})"
+            )
+        lines.append(
+            f"{ch.linear_characters} linear characters; {ch.square_roots_of_identity} solutions of g^2 = e "
+            "(sum of indicator times degree equals it, checked)"
+        )
+        dc = ch.decomposition
+        if dc is not None:
+            lines.append(
+                f"decomposing {dc.source}; values per class {dc.values}; dimension {dc.dimension}"
+            )
+            if dc.is_character:
+                lines.append(
+                    "multiplicities: "
+                    + ", ".join(
+                        f"{r.multiplicity} x character of degree {r.degree} (${r.character}$)"
+                        for r in dc.rows
+                    )
+                    + (f"; orbits {dc.orbits}" if dc.orbits is not None else "")
+                )
+            else:
+                lines.append(
+                    "NOT a character: "
+                    + ", ".join(f"<psi, chi> = {r.multiplicity}" for r in dc.rows)
+                )
     if report.checks:
         lines.append(
             "checks: "

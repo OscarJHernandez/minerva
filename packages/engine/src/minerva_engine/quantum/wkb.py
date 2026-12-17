@@ -152,14 +152,21 @@ def _juxtaposed_names(names: list[str], potential: str) -> None:
             )
 
 
-def _number(text: str, field: str = "values") -> sp.Expr:
+def _number(text: str, field: str = "values", name: str | None = None) -> sp.Expr:
     expr = _parse(text, "text", {}, field)
     if expr.free_symbols or expr.is_real is not True:
-        raise refuse("number_expected", f"`{text}` is not a real number", Status.PARSE_ERROR)
+        shown = sorted(s.name for s in expr.free_symbols) or ([name] if name else [])
+        raise refuse(
+            "number_expected",
+            f"`{text}` is not a real number",
+            Status.PARSE_ERROR,
+            field=field,
+            symbols=shown,
+        )
     return sp.nsimplify(expr, rational=True) if expr.is_Float else expr
 
 
-def _end(text: str) -> sp.Expr:
+def _end(text: str, assumptions: dict[str, list[str]]) -> sp.Expr:
     t = text.strip().lower().replace("$", "").replace(" ", "").replace("\\", "")
     t = (
         t.replace("∞", "infty")
@@ -171,7 +178,29 @@ def _end(text: str) -> sp.Expr:
         return sp.oo
     if t in ("-oo", "-infty"):
         return -sp.oo
+    expr = _parse(text, "text", assumptions, "domain")
+    if expr.free_symbols:
+        return expr  # declared names are checked by the caller, which reports every undeclared one at once
     return _number(text, "domain")
+
+
+def _undeclared(found: dict[str, list[str]]) -> Refusal | None:
+    """One refusal naming every undeclared name, field by field (the first field is the diagnostic's)."""
+    found = {field: names for field, names in found.items() if names}
+    if not found:
+        return None
+    parts = [
+        f"{field} uses " + ", ".join(f"`{n}`" for n in names) for field, names in found.items()
+    ]
+    first = next(iter(found))
+    every = list(dict.fromkeys(n for names in found.values() for n in names))
+    return refuse(
+        "undeclared_symbol",
+        "; ".join(parts) + ", not listed in `symbols`: add the names to `symbols`",
+        Status.PARSE_ERROR,
+        field=first,
+        symbols=every,
+    )
 
 
 def read_problem(args: WkbInput) -> Problem:
@@ -190,16 +219,12 @@ def read_problem(args: WkbInput) -> Problem:
     V = _parse(args.potential, args.format, assumptions)
     V = V.xreplace({s: X for s in V.free_symbols if s.name == "x"})
     syms: dict[str, sp.Symbol] = {}
+    missing_names: dict[str, list[str]] = {"potential": []}
     for s in sp.ordered(V.free_symbols - {X}):
         if s.name not in names and s.name != "hbar":
             if s.name == "e":
                 raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR, field="potential")
-            raise refuse(
-                "undeclared_symbol",
-                f"`{s.name}` is in the potential but is not listed in `symbols`",
-                Status.PARSE_ERROR,
-                field="potential",
-            )
+            missing_names["potential"].append(s.name)
     if V.atoms(AppliedUndef):
         raise refuse(
             "function_not_read", "an undeclared applied function is not read", Status.PARSE_ERROR
@@ -221,23 +246,37 @@ def read_problem(args: WkbInput) -> Problem:
         )
     m = _parse(args.mass, "text", assumptions, "mass")
     hbar = _parse(args.hbar, "text", assumptions, "hbar")
-    if m.free_symbols - {sp.Symbol(n, positive=True) for n in names}:
-        raise refuse(
-            "undeclared_symbol", "the mass uses a name not listed in `symbols`", Status.PARSE_ERROR
-        )
+    declared = {sp.Symbol(n, positive=True) for n in names}
+    missing_names["mass"] = sorted(s.name for s in m.free_symbols - declared)
     if hbar.free_symbols - {hbar_sym}:
         raise refuse("hbar_form", "hbar is the word hbar or a number", Status.PARSE_ERROR)
     energy = None
     if args.energy is not None:
         energy = _parse(args.energy, "text", assumptions, "energy")
-        if energy.free_symbols - {sp.Symbol(n, positive=True) for n in names}:
-            raise refuse(
-                "undeclared_symbol",
-                "the energy uses a name not listed in `symbols`",
-                Status.PARSE_ERROR,
-            )
+        missing_names["energy"] = sorted(s.name for s in energy.free_symbols - declared)
+    lo, hi = -sp.oo, sp.oo
+    if args.domain is not None:
+        lo, hi = _end(args.domain[0], assumptions), _end(args.domain[1], assumptions)
+        missing_names["domain"] = sorted(
+            {s.name for s in (lo.free_symbols | hi.free_symbols) if s not in declared}
+        )
+    refusal = _undeclared(missing_names)
+    if refusal is not None:
+        raise refusal
+    domain_symbols = lo.free_symbols | hi.free_symbols
+    if domain_symbols and args.action != "quantization":
+        raise refuse(
+            "domain_numbers",
+            "a symbolic domain end is supported for `quantization` only; give numbers or oo here",
+            Status.PARSE_ERROR,
+            field="domain",
+            symbols=sorted(s.name for s in domain_symbols),
+        )
     for s in (
-        V.free_symbols | m.free_symbols | (energy.free_symbols if energy is not None else set())
+        V.free_symbols
+        | m.free_symbols
+        | (energy.free_symbols if energy is not None else set())
+        | domain_symbols
     ) - {X}:
         syms[s.name] = s
     syms.setdefault("hbar", hbar_sym)
@@ -252,18 +291,24 @@ def read_problem(args: WkbInput) -> Problem:
                     "value_unknown_symbol",
                     f"`{key}` has a value but is not used",
                     Status.PARSE_ERROR,
+                    field="values",
+                    symbols=[key],
                 )
-        values[sym] = _number(text)
+        values[sym] = _number(text, "values", key)
         if values[sym].is_positive is not True:
             raise refuse(
                 "value_not_positive", f"`{key}` must be positive", Status.CONDITIONS_NOT_SATISFIED
             )
-    lo, hi = -sp.oo, sp.oo
     if args.domain is not None:
-        lo, hi = _end(args.domain[0]), _end(args.domain[1])
-        if lo.has(sp.Symbol) or hi.has(sp.Symbol):
-            raise refuse("domain_numbers", "domain ends are numbers or oo", Status.PARSE_ERROR)
-        if not lo < hi:
+        if domain_symbols and (hi - lo).is_positive is not True:
+            raise refuse(
+                "domain_order",
+                "the domain needs lo < hi, and with a symbol the order must follow from the symbols being positive",
+                Status.PARSE_ERROR,
+                field="domain",
+                symbols=sorted(s.name for s in domain_symbols),
+            )
+        if not domain_symbols and not lo < hi:
             raise refuse("domain_order", "the domain needs lo < hi", Status.PARSE_ERROR)
     return Problem(V, m, hbar, energy, syms, values, lo, hi, hbar_sym)
 
@@ -338,8 +383,8 @@ def build_ctx(problem: Problem, subs: dict[sp.Symbol, sp.Expr], user: bool) -> C
         hbar=float(hbar),
         m_mp=_to_mp(m),
         hbar_mp=_to_mp(hbar),
-        lo=float(problem.lo) if problem.lo != -sp.oo else -math.inf,
-        hi=float(problem.hi) if problem.hi != sp.oo else math.inf,
+        lo=float(problem.lo.xreplace(subs)) if problem.lo != -sp.oo else -math.inf,
+        hi=float(problem.hi.xreplace(subs)) if problem.hi != sp.oo else math.inf,
         kinks=_kinks(V),
         energy=energy,
         user=user,
@@ -744,6 +789,7 @@ def _missing(problem: Problem) -> list[str]:
     )
     if problem.energy is not None:
         needed |= set(problem.energy.free_symbols)
+    needed |= set(problem.lo.free_symbols) | set(problem.hi.free_symbols)
     return sorted(s.name for s in needed - {X} if s not in problem.values)
 
 

@@ -1,5 +1,5 @@
 {
-  "handbook_entries": 818,
+  "handbook_entries": 819,
   "groups": [
     {
       "id": "math",
@@ -4648,6 +4648,164 @@
             "Feynman gauge and a massless photon; F_2 is gauge invariant and needs no infrared regulator. F_1 is infrared divergent with a massless photon and is not computed: a photon mass or another regulator would be your choice.",
             "One loop, order alpha; the Wick rotation is a premise of the master formula and of the momentum-space check."
           ]
+        },
+        {
+          "id": "dirac-equivalent",
+          "title": "Are two gamma-matrix expressions equal as 4x4 matrices",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"equivalent\", \"clifford\": \"+\", \"dimension\": \"4\", \"expression\": \"\\\\gamma^\\\\mu\\\\gamma^\\\\nu\\\\gamma^\\\\rho\\\\gamma^\\\\sigma\\\\gamma_\\\\mu\", \"other\": \"-2\\\\gamma^\\\\sigma\\\\gamma^\\\\rho\\\\gamma^\\\\nu\", \"signature\": \"+---\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Verdict (no disagreement found at the points checked (evidence, not a proof for all momenta))",
+              "latex": "\\text{the two expressions are equal as }4\\times4\\text{ matrices}"
+            }
+          ],
+          "checks": [
+            "numerical: explicit 4x4 matrices in the Dirac and Weyl representations, 384 points (rational momenta and scalar values, every value of the free indices nu, rho, sigma), the matrices agree to 40 digits and the first point at 80"
+          ],
+          "notes": [
+            "exact route: the reduced words differ as written (the sides may still be equal after reordering gamma matrices); the explicit matrices decide",
+            "Metric signature +---; {gamma^mu, gamma^nu} = +2 g^(mu nu); p-slash = gamma^mu p_mu; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; four dimensions; summed indices are written out over 0..3."
+          ]
+        },
+        {
+          "id": "dirac-gordon",
+          "title": "A vector Gordon identity between on-shell spinor bilinears",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"bilinear\", \"clifford\": \"+\", \"definitions\": [\"q = p_f - p_i\", \"P = p_f + p_i\"], \"electron_mass\": \"m\", \"expression\": \"\\\\bar{u}(p_f)\\\\gamma^\\\\mu u(p_i)\", \"momenta\": [\"p_f\", \"p_i\"], \"other\": \"\\\\bar{u}(p_f)\\\\left[\\\\frac{P^\\\\mu}{2m} + i\\\\sigma^{\\\\mu\\\\nu}\\\\frac{q_\\\\nu}{2m}\\\\right]u(p_i)\", \"scalars\": [\"m\"], \"signature\": \"+---\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Verdict (explicit on-shell spinors; evidence at these points, not a proof for all momenta)",
+              "latex": "\\text{the identity holds for every spin pair at the points checked}"
+            }
+          ],
+          "checks": [
+            "numerical: both sides as explicit spinor bilinears, 24 (representation, momenta, free-index) points with exact rational on-shell momenta, all 16 pairs of spinors from the spanning set (columns of c p-slash + m); the sides agree to 40 digits and the first point at 80"
+          ],
+          "notes": [
+            "Spinors satisfy (c p-slash - m) w = 0 with c = +1; sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; metric +---; a bilinear is \\bar{w}(p_f) Gamma w(p_i) with \\bar{w} = w^dagger gamma^0."
+          ]
+        },
+        {
+          "id": "dirac-axial-gordon-decompose",
+          "title": "The axial bilinear written in the allowed structures (an axial Gordon decomposition)",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"bilinear_decompose\", \"clifford\": \"+\", \"definitions\": [\"q = p_f - p_i\", \"P = p_f + p_i\"], \"electron_mass\": \"m\", \"expression\": \"\\\\bar{u}(p_f)\\\\gamma^\\\\mu\\\\gamma^5 u(p_i)\", \"momenta\": [\"p_f\", \"p_i\"], \"signature\": \"+---\", \"structures\": [\"\\\\bar{u}(p_f)\\\\frac{q^\\\\mu\\\\gamma^5}{2m}u(p_i)\", \"\\\\bar{u}(p_f)\\\\frac{i\\\\sigma^{\\\\mu\\\\nu}P_\\\\nu\\\\gamma^5}{2m}u(p_i)\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Decomposition (constant coefficients fixed by explicit on-shell spinors, then checked at fresh points)",
+              "latex": "\\bar{u}(p_f)\\gamma^\\mu\\gamma^5 u(p_i) = \\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i) + \\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i)"
+            },
+            {
+              "label": "Coefficient 1 (of \\bar{u}(p_f)\\frac{q^\\mu\\gamma^5}{2m}u(p_i))",
+              "latex": "c_{1} = 1"
+            },
+            {
+              "label": "Coefficient 2 (of \\bar{u}(p_f)\\frac{i\\sigma^{\\mu\\nu}P_\\nu\\gamma^5}{2m}u(p_i))",
+              "latex": "c_{2} = 1"
+            }
+          ],
+          "checks": [
+            "route 1 (fit): the 16 spin pairs at 4 exact rational on-shell points and every value of a free index, solved at 50 digits, residual below 1e-30, coefficients rational",
+            "route 2 (fresh points): 3 new on-shell kinematic points in each of two gamma-matrix representations, residual below 1e-30 relative at 40 digits and one point at 80"
+          ],
+          "notes": [
+            "Spinors satisfy (c p-slash - m) w = 0 with c = +1; sigma^{mu nu} = (i/2)[gamma^mu, gamma^nu]; gamma5 = i gamma^0 gamma^1 gamma^2 gamma^3; metric +---; momentum combinations as the user defined them (q = p_f - p_i; P = p_f + p_i), so the sign of q = p' - p is the user's; coefficients are numbers, not form factors; evidence at these points, not a proof for all momenta."
+          ]
+        },
+        {
+          "id": "dirac-massless-sunset",
+          "title": "The massless two-loop sunset at spacelike p^2 (a single 1/epsilon pole)",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"two_loop\", \"loop_dimension\": \"4-2eps\", \"momentum_squared\": \"-3\", \"signature\": \"+---\", \"two_loop_kind\": \"sunset\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Integral (Euclidean (Wick-rotated) measure; d^dk d^dl/(2 pi)^{2d}, no mu factor)",
+              "latex": "\\int\\!\\frac{d^dk}{(2\\pi)^d}\\int\\!\\frac{d^dl}{(2\\pi)^d}\\frac{1}{k^2\\,l^2\\,(k+l+p)^2},\\quad P^2 = 3"
+            },
+            {
+              "label": "Exact in d",
+              "latex": "I = \\frac{3^{d - 3} \\left(4 \\pi\\right)^{- d} \\Gamma\\left(3 - d\\right) \\Gamma^{3}\\left(\\frac{d}{2} - 1\\right)}{\\Gamma\\left(\\frac{3 d}{2} - 3\\right)}"
+            },
+            {
+              "label": "Expansion, d = 4 - 2 epsilon (through the finite part; epsilon-dependent factors such as mu^{2 epsilon} are the user's normalisation)",
+              "latex": "I = \\frac{1}{(16\\pi^2)^2}\\left[3 \\left(- \\frac{13}{8} - \\log{\\left(2 \\right)} - \\frac{\\log{\\left(\\pi \\right)}}{2} + \\frac{\\gamma}{2} + \\frac{\\log{\\left(3 \\right)}}{2}\\right) - \\frac{3}{4 \\epsilon}\\right] + O(\\epsilon)"
+            }
+          ],
+          "checks": [
+            "numerical: closed form against the Schwinger/Feynman-parameter representation of the sunset (Gaussian momentum integrals done, the two-dimensional parameter integral by quadrature) at d = 2.4 and 2.7, where the integral converges; worst relative difference 4.4e-08",
+            "numerical: the expansion equals the closed form up to terms that fall like epsilon (1e-3 and 1e-4, 30 digits; remainder 1.2e-07)",
+            "symbolic: the Laurent series starts at 1/epsilon^1 (a single pole only; the Gamma functions of the closed form give 1)"
+          ],
+          "notes": [
+            "In your signature (+---) the Minkowski integral with the usual i0 prescription equals i^2 (-(+1))^3 = +1 times this Euclidean integral; the Wick rotation of both loop momenta is a premise. Dimensional regularisation: scaleless integrals are zero."
+          ]
+        },
+        {
+          "id": "dirac-phi4-counterterms",
+          "title": "One-loop MS counterterms of lambda phi^4 theory, with 1/(16 pi^2) kept",
+          "op": "dirac_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"counterterm\", \"interaction\": \"-\\\\frac{\\\\lambda}{4!}\\\\phi^4\", \"loop_dimension\": \"4-2eps\", \"masses\": [\"m\"], \"scalars\": [\"lambda\", \"m\"], \"scheme\": \"MS\", \"signature\": \"+---\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Mass counterterm (MS) (d = 4 - 2 epsilon; cancels the pole of the one-loop tadpole self-energy; 1/(16 pi^2) kept)",
+              "latex": "\\delta m^2 = \\frac{\\lambda m^{2}}{32 \\pi^{2}}\\,\\frac{1}{\\epsilon}"
+            },
+            {
+              "label": "Coupling counterterm (MS) (cancels the pole of the three one-loop bubbles (s, t and u channels) of the four-point function)",
+              "latex": "\\delta \\lambda = \\frac{3 \\lambda^{2}}{32 \\pi^{2}}\\,\\frac{1}{\\epsilon}"
+            },
+            {
+              "label": "Field-strength counterterm (MS) (the one-loop two-point function is the momentum-independent tadpole)",
+              "latex": "\\delta Z = 0"
+            }
+          ],
+          "checks": [
+            "enumeration: one-loop 1PI two-point diagrams 1 (tadpole, symmetry factor 2) and four-point diagrams 3 (bubbles, symmetry factors 2, 2, 2), by the automorphism count of feynman_diagrams",
+            "the two-point diagram has one vertex and a self-loop, so its value does not depend on the external momentum and has no p^2-dependent pole: delta Z = 0",
+            "numerical: the shown delta m^2 cancels the pole of the one-loop tadpole self-energy, with the tadpole integral evaluated by momentum-space quadrature at epsilon = 0.1 ... 0.0016 and extrapolated to epsilon = 0 (relative difference 4.3e-13)",
+            "numerical: the shown coupling counterterm cancels the pole of the three one-loop bubbles, with the bubble integral by momentum-space quadrature at zero momentum and by its Feynman-parameter integral at a spacelike momentum, extrapolated in epsilon (relative differences 1.2e-16, 4.7e-15)"
+          ],
+          "notes": [
+            "Vertex factor -i g with g = \\lambda read from your interaction term; real scalar, d = 4 - 2 epsilon; the counterterms are the pole parts only (no mu dependence) and each cancels the pole of its one-loop 1PI function.",
+            "Scheme MS: delta = (coefficient)/epsilon.",
+            "One loop only: the 1/(16 pi^2) is part of the counterterm (an A_0 or B_0 carries it outside)."
+          ]
         }
       ]
     },
@@ -4960,6 +5118,87 @@
           ]
         },
         {
+          "id": "feynman-phi4-two-point",
+          "title": "Diagrams of the connected 2-point function at order lambda squared with their symmetry factors",
+          "op": "feynman_diagrams",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"diagrams\", \"amputated\": false, \"couplings\": [\"lambda\"], \"external\": [\"phi\", \"phi\"], \"fields\": {\"phi\": \"real_scalar\"}, \"interaction\": [\"-\\\\frac{\\\\lambda}{4!}\\\\phi^4\"], \"order\": {\"lambda\": 2}, \"select\": \"connected\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "diagram:1 double scoop (both externals on one vertex, loop on the other) (vertices: 2 x vertex 1; internal propagators: 3 x phi; external propagators: 2 x phi; loops 2; symmetry factor 4; sign +; Wick contractions 288; structure: x1 -- v1 [phi]; x2 -- v1 [phi]; v1 -- v2 [phi] x2; v2 self-loop [phi])",
+              "latex": "- \\frac{\\lambda^{2}}{4}"
+            },
+            {
+              "label": "diagram:2 chain of two tadpoles (a loop on each vertex) (vertices: 2 x vertex 1; internal propagators: 3 x phi; external propagators: 2 x phi; loops 2; symmetry factor 4; sign +; Wick contractions 288; structure: x1 -- v1 [phi]; x2 -- v2 [phi]; v1 self-loop [phi]; v1 -- v2 [phi]; v2 self-loop [phi])",
+              "latex": "- \\frac{\\lambda^{2}}{4}"
+            },
+            {
+              "label": "diagram:3 sunset (three lines between the vertices) (vertices: 2 x vertex 1; internal propagators: 3 x phi; external propagators: 2 x phi; loops 2; symmetry factor 6; sign +; Wick contractions 192; structure: x1 -- v1 [phi]; x2 -- v2 [phi]; v1 -- v2 [phi] x3)",
+              "latex": "- \\frac{\\lambda^{2}}{6}"
+            },
+            {
+              "label": "total Wick contractions (all diagrams, before selection) (3 diagram(s) listed after the selection 'connected')",
+              "latex": "945"
+            }
+          ],
+          "checks": [
+            "every graph uses exactly the field slots of its vertices and external operators",
+            "symmetry factor equals the order of the graph's automorphism group",
+            "Wick-pairing count equals (vertex factorials x n!) / symmetry factor for every diagram",
+            "pairings of all diagrams add up to the closed-form total number of Wick pairings",
+            "no two listed diagrams are isomorphic (none is counted twice)",
+            "fermion sign equals (-1)^(closed loops) times the parity of the open-line matching"
+          ],
+          "notes": [
+            "Free parts are taken canonical (real scalar (1/2)(d phi)^2 - (1/2) m^2 phi^2, Dirac psibar (i d-slash - m) psi).",
+            "Vertex factor = i x (coefficient of the term as you wrote it) x prod n_a! over the n_a identical fields of the term.",
+            "A diagram's factor is the product of its vertex factors divided by its symmetry factor, times (-1) per closed fermion loop and for the ordering of open fermion lines; propagators and loop integrals are not evaluated.",
+            "Selection: connected; external propagators kept.",
+            "The grouping of external points in a bubble label is by the order you listed them."
+          ]
+        },
+        {
+          "id": "fresnel-gaussian",
+          "title": "An oscillatory Gaussian integral with an indefinite kernel",
+          "op": "gaussian_functional",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"oscillatory\", \"kernel\": [[\"2\", \"1\"], [\"1\", \"-3\"]], \"regularisation\": \"gaussian_damping\", \"source\": [\"1\", \"1/2\"]}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Oscillatory integral",
+              "latex": "\\left(2 \\pi\\right)^{1} \\left|-7\\right|^{-\\frac{1}{2}} e^{- \\frac{i}{2} \\left(\\frac{1}{2}\\right)}"
+            },
+            {
+              "label": "Signature (positive minus negative)",
+              "latex": "0"
+            },
+            {
+              "label": "Determinant of A",
+              "latex": "-7"
+            }
+          ],
+          "checks": [
+            "Contour rotation x = exp(i pi sgn/4) y in each numerical eigen-direction, Gaussian quadrature.",
+            "The damped integral exp(-eps x^2) by composite quadrature, error shrinking at eps = 0.08, 0.04, 0.02."
+          ],
+          "notes": [
+            "Defined by the convergence factor exp(-eps x^T x) as eps -> 0+ (the researcher's choice); value = (2 pi)^{n/2} |det A|^{-1/2} exp(i pi sgn(A)/4) exp(-i J^T A^{-1} J / 2).",
+            "A real symmetric nondegenerate; J real. Not an absolutely convergent integral."
+          ]
+        },
+        {
           "id": "retarded-free-mode",
           "title": "Verify the causal support and delta-source normalization of a retarded mode",
           "op": "free_field_kernel",
@@ -5223,6 +5462,92 @@
           ],
           "notes": [
             "Sample times may coincide; characteristic functions also cover singular joint laws."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stochastic-calculus-brownian",
+      "title": "Itô's lemma, Itô and Stratonovich integrals of Brownian motion",
+      "status": "available",
+      "group": "statistics",
+      "where": [
+        "chat",
+        "HTTP API"
+      ],
+      "needs_model": false,
+      "summary": "Apply Itô's lemma to an SDE and a function, evaluate Itô and Stratonovich integrals of polynomial or exponential functions of W, give the Itô isometry and convert an SDE between the two conventions. The interpretation, coefficients, function and horizon are the researcher's.",
+      "limits": [
+        "Integrands are polynomials in W times exponentials of an affine function of W; a path functional left over is shown as such, never as a closed form.",
+        "The Gaussian-expectation check of Itô's lemma runs only for constant drift and amplitude; the generator check by central differences always runs."
+      ],
+      "examples": [
+        {
+          "id": "ito-integral-w-dw",
+          "title": "The Itô integral of W dW and its isometry",
+          "op": "stochastic_process",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"ito_integral\", \"function\": \"x\", \"horizon\": \"T\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "closed_form (int_0^T g dW, W_T = W(T))",
+              "latex": "- \\frac{T}{2} + \\frac{W_{T}^{2}}{2}"
+            },
+            {
+              "label": "conversion_integrand (Stratonovich = Itô + int_0^T conversion_integrand(s, W_s) ds)",
+              "latex": "\\frac{1}{2}"
+            },
+            {
+              "label": "isometry (E[(int_0^T g dW)^2] = int_0^T E[g^2] ds)",
+              "latex": "\\frac{T^{2}}{2}"
+            }
+          ],
+          "checks": [
+            "mean_by_gaussian_quadrature",
+            "ito_stratonovich_closed_forms_differ_by_conversion",
+            "second_moment_of_closed_form_equals_isometry",
+            "isometry_by_heat_kernel_quadrature"
+          ],
+          "notes": [
+            "Itô isometry needs int_0^T E[g^2] ds finite; checked at sampled values.",
+            "T is read as a positive symbol.",
+            "W is standard Brownian motion with W(0) = 0."
+          ]
+        },
+        {
+          "id": "ito-lemma-gbm-log",
+          "title": "Itô's lemma for log of geometric Brownian motion",
+          "op": "stochastic_process",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"action\": \"ito_lemma\", \"calculus\": \"ito\", \"diffusion\": \"sigma*x\", \"drift\": \"mu*x\", \"function\": \"log(x)\", \"parameters\": {\"mu\": \"real\", \"sigma\": \"positive\"}, \"state_domain\": \"positive\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "dt_coefficient",
+              "latex": "\\mu - \\frac{\\sigma^{2}}{2}"
+            },
+            {
+              "label": "dW_coefficient",
+              "latex": "\\sigma"
+            }
+          ],
+          "checks": [
+            "generator_central_differences"
+          ],
+          "notes": [
+            "The Gaussian expectation check applies only to constant drift and amplitude with convergent moments; it was not run, the generator check alone decides.",
+            "df = (f_t + mu f_x + sigma^2 f_xx / 2) dt + sigma f_x dW for the Itô form of the SDE (Stratonovich input is converted first); f must be C^{1,2}."
           ]
         }
       ]
@@ -5591,7 +5916,7 @@
           "outputs": [
             {
               "label": "Mean particle number",
-              "latex": "\\frac{2 \\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) + \\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right) + \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right) \\mathrm{e}^{\\beta \\mu}}{\\left(\\mathrm{e}^{\\beta \\mu} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1\\right) \\left(\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1\\right)}"
+              "latex": "\\frac{2}{\\mathrm{e}^{\\beta \\left(2 eps - \\mu\\right)} + 1} + \\frac{1}{\\mathrm{e}^{\\beta \\left(eps - \\mu\\right)} + 1} + \\frac{1}{1 + \\mathrm{e}^{- \\beta \\mu}}"
             },
             {
               "label": "Internal energy",
@@ -5804,6 +6129,126 @@
             "Every result above agreed with an independent numerical evaluation.",
             "Verified against an independent numerical evaluation.",
             "The result is asymptotic, never exact: its error table shows N times the error of ln N! approaching 1/12."
+          ]
+        },
+        {
+          "id": "fermi-gas-sommerfeld",
+          "title": "Sommerfeld expansion of a three-dimensional spin-1/2 Fermi gas",
+          "op": "statmech",
+          "status": "ok",
+          "input": [
+            {
+              "label": "System",
+              "source": "rho(En) = (1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2), from 0 to oo",
+              "syntax": "text"
+            },
+            {
+              "label": "Method",
+              "source": "sommerfeld"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Fermi energy",
+              "latex": "E_{F} = \\frac{3^{\\frac{2}{3}} \\pi^{\\frac{4}{3}} \\hbar^{2} n^{\\frac{2}{3}}}{2 m}"
+            },
+            {
+              "label": "Chemical potential, order 2 in kT/E_F",
+              "latex": "\\mu \\simeq E_{F} \\left(1 - \\frac{\\pi^{2} T^{2} k_{B}^{2}}{12 E_{F}^{2}}\\right)"
+            },
+            {
+              "label": "Internal energy at fixed n, order 2 in kT/E_F",
+              "latex": "U/V \\simeq E_{F} n \\left(\\frac{3}{5} + \\frac{\\pi^{2} T^{2} k_{B}^{2}}{4 E_{F}^{2}}\\right)"
+            },
+            {
+              "label": "Heat capacity at fixed n, order 1 in kT/E_F",
+              "latex": "C_V/V \\simeq \\frac{\\pi^{2} T k_{B}^{2} n}{2 E_{F}}"
+            }
+          ],
+          "checks": [
+            "E_F: quadrature agreed",
+            "mu_series: residual order agreed",
+            "U_series: residual order agreed",
+            "CV_series: residual order agreed",
+            "3 of 3 sample points agree with an independent evaluation (evidence, not a proof)"
+          ],
+          "notes": [
+            "An approximation, not an identity. Expansion parameter: kT/E_F. Expected accuracy: mu and U to order (kT/E_F)^2, truncation error O((kT/E_F)^4); C_V to order (kT/E_F)^1, error O((kT/E_F)^3). Valid: an asymptotic series in (kT/E_F)^2, not convergent in general; it says nothing for kT comparable to E_F (the table shows the measured error at small kT/E_F only).",
+            "Assumes: Fermi statistics with the user's degeneracy and density of states A En^a (a > -1); kT is much less than mu (and than E_F); the particle density n is held fixed; the corrections that are exponentially small in E_F/kT are neglected.",
+            "Measured error against the independent evaluation (5 points; a measurement, not a bound).",
+            "Every result above agreed with an independent numerical evaluation.",
+            "Verified against an independent numerical evaluation.",
+            "E_F, mu(T), U(T) and C_V(T) are checked numerically against the exact Fermi-Dirac integrals, with the error falling like (kT/E_F)^4. The degeneracy and the density are yours to give."
+          ]
+        },
+        {
+          "id": "bose-condensation-temperature",
+          "title": "Condensation temperature of a three-dimensional Bose gas",
+          "op": "statmech",
+          "status": "ok",
+          "input": [
+            {
+              "label": "System",
+              "source": "rho(En) = (1/(4*pi**2))*(2*m/hbar**2)**(3/2)*En**(1/2), from 0 to oo",
+              "syntax": "text"
+            },
+            {
+              "label": "Method",
+              "source": "bec"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Condensation temperature",
+              "latex": "T_c = \\frac{2 \\pi \\hbar^{2} n^{\\frac{2}{3}}}{k_{B} m \\zeta^{\\frac{2}{3}}\\left(\\frac{3}{2}\\right)}"
+            },
+            {
+              "label": "Condensate fraction below T_c",
+              "latex": "\\frac{N_0}{N} = 1 - \\left(\\frac{T}{T_c}\\right)^{\\frac{3}{2}}"
+            },
+            {
+              "label": "Chemical potential at and below T_c",
+              "latex": "\\mu \\to 0^{-}\\ \\text{as } T \\to T_c^{+},\\quad \\mu = 0\\ \\text{for } T \\le T_c"
+            }
+          ],
+          "checks": [
+            "T_c: quadrature agreed",
+            "condensate_fraction: quadrature agreed",
+            "mu_at_tc: quadrature agreed",
+            "2 of 2 sample points agree with an independent evaluation (evidence, not a proof)"
+          ],
+          "notes": [
+            "An approximation, not an identity. Expansion parameter: T/T_c. Expected accuracy: the formulas are exact in the thermodynamic limit for this density of states; finite-size and interaction corrections are not described. Valid: a noninteracting gas whose density of states is A En^a; the fraction applies for T < T_c.",
+            "Assumes: Bose statistics with the user's degeneracy and density of states A En^a; the thermodynamic limit: the ground state is macroscopically occupied below T_c and mu = 0; the density of states is the continuum one (the ground state is counted separately).",
+            "Measured error against the independent evaluation (14 points; a measurement, not a bound).",
+            "Every result above agreed with an independent numerical evaluation.",
+            "Verified against an independent numerical evaluation."
+          ]
+        },
+        {
+          "id": "no-condensation-in-two-dimensions-declined",
+          "title": "A constant density of states has no condensation transition",
+          "op": "statmech",
+          "status": "conditions_not_satisfied",
+          "input": [
+            {
+              "label": "System",
+              "source": "rho(En) = A, from 0 to oo",
+              "syntax": "text"
+            },
+            {
+              "label": "Method",
+              "source": "bec"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [],
+          "notes": [
+            "Refused (divergent).",
+            "no condensation transition: the Bose integral at mu = 0 behaves like the integral of E^(-1) near E = 0, which diverges unless a > 0, so mu stays below 0 at every T > 0"
           ]
         },
         {
@@ -11599,6 +12044,140 @@
             "3 checks, each recomputed by a second route; exhaustive, not a proof"
           ],
           "notes": []
+        },
+        {
+          "id": "group-character-table",
+          "title": "Q8 has the same character table as D4, but a quaternionic irrep (Frobenius-Schur indicator -1)",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: character_table",
+              "source": "group = Q8",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "Character table of Q_8: 5 irreducible characters, degrees 1, 1, 1, 1, 2"
+            }
+          ],
+          "checks": [
+            "10 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "Q_8: order 8. the quaternion group {1, -1, i, -i, j, -j, k, -k} with i^2 = j^2 = k^2 = -1 and ij = k; the elements are written as permutations through right multiplication"
+          ]
+        },
+        {
+          "id": "group-decompose",
+          "title": "The permutation representation of S3 on three points is the trivial plus the 2-dimensional irrep",
+          "op": "groups",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Action: decompose",
+              "source": "group = S3, representation = natural",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "the permutation representation: S_3 acting on the points 1..3 decomposes into irreducibles"
+            }
+          ],
+          "checks": [
+            "13 checks, each recomputed by a second route; exhaustive, not a proof"
+          ],
+          "notes": [
+            "S_3: order 6. elements are permutations of 1..n in cycle notation; ab means first a, then b"
+          ]
+        },
+        {
+          "id": "lie-su3-product",
+          "title": "In su(3), 8 x 8 = 27 + 10 + 10bar + 2 x 8 + 1, with weights and characters recomputed",
+          "op": "lie_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "tensor_product in su(3)",
+              "source": "8, 8",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "Decomposition of the product of 8, 8 for su(3)"
+            },
+            {
+              "label": "Decomposition",
+              "text": "\\mathbf{8} \\otimes \\mathbf{8} = \\mathbf{27} \\oplus \\mathbf{10} \\oplus \\overline{\\mathbf{10}} \\oplus 2\\,\\mathbf{8} \\oplus \\mathbf{1}"
+            },
+            {
+              "label": "Multiplicity of 27",
+              "text": "1 (Dynkin labels [2,2], dimension 27, C2 = 8)"
+            },
+            {
+              "label": "Multiplicity of 10",
+              "text": "1 (Dynkin labels [3,0], dimension 10, C2 = 6)"
+            }
+          ],
+          "checks": [
+            "dimensions add up: 8 x 8 = 64",
+            "the weights (with multiplicity) of the constituents equal those of the product, exactly",
+            "the Weyl character formula for the product equals the sum over the constituents at random torus points (checked numerically)",
+            "Dynkin index sum rule: T(product) = sum d_j T_i (others' dimensions) = sum over constituents"
+          ],
+          "notes": [
+            "su(3): long roots have length squared 2, so C2 = (lambda, lambda + 2 rho)/2 (for su(N): tr(T^a T^b) = delta/2 in the fundamental, C2(fund) = (N^2 - 1)/(2N)) and the Dynkin index is T = dim C2 / dim g (T(fund of su(N)) = 1/2)"
+          ]
+        },
+        {
+          "id": "lie-su3-irrep",
+          "title": "The 3 of su(3) has Casimir 4/3 and Dynkin index 1/2 (tr T^a T^b = delta/2)",
+          "op": "lie_algebra",
+          "status": "ok",
+          "input": [
+            {
+              "label": "irrep in su(3)",
+              "source": "3",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Result",
+              "text": "The irrep 3 of su(3)"
+            },
+            {
+              "label": "Irrep",
+              "text": "\\mathbf{3} (Dynkin labels [1,0])"
+            },
+            {
+              "label": "Dimension (Weyl formula)",
+              "text": "3"
+            },
+            {
+              "label": "Quadratic Casimir C2",
+              "text": "\\frac{4}{3}"
+            }
+          ],
+          "checks": [
+            "Freudenthal weight multiplicities add up to the Weyl dimension 3",
+            "the weights reproduce the Weyl character formula at random torus points (checked numerically)",
+            "Casimir C2 = (lambda, lambda + 2 rho)/2 agrees with the one read from the weights (dim C2 = dim g T)",
+            "the weights of the conjugate are the negatives of these"
+          ],
+          "notes": [
+            "su(3): long roots have length squared 2, so C2 = (lambda, lambda + 2 rho)/2 (for su(N): tr(T^a T^b) = delta/2 in the fundamental, C2(fund) = (N^2 - 1)/(2N)) and the Dynkin index is T = dim C2 / dim g (T(fund of su(N)) = 1/2)"
+          ]
         }
       ]
     },
@@ -11963,7 +12542,8 @@
         "The checks are numerical evidence (\"checked numerically\"), never a proof.",
         "A homogeneous problem with a nontrivial solution (a zero mode, such as Neumann ends for y'') has no Green's function and is refused, with that solution named.",
         "Second order only, separated conditions only (no periodic or inhomogeneous ones); a leading coefficient that vanishes or changes sign on the interval is refused.",
-        "No pair of homogeneous solutions found says only that this method found none."
+        "No pair of homogeneous solutions found says only that this method found none.",
+        "The eigenfunction series (`kind=eigen_expansion`) reads constant coefficients and the Euler form with numbers only; the weight and the number of terms are the user's, a Robin root is numerical, and the truncation error is a measurement."
       ],
       "examples": [
         {
@@ -12065,6 +12645,66 @@
             "Convention: L_x G(x, s) = delta(x - s), so u(x) = int G(x, s) f(s) ds solves L u = f.",
             "Checked numerically (evidence, not a proof): the homogeneous solutions are exact symbolic zeros of L y.",
             "Causal: G = 0 for x < s; u(a) = u'(a) = 0."
+          ]
+        },
+        {
+          "id": "green-function-eigen-expansion",
+          "title": "The eigenfunction series of the Green's function of -y'' on [0, 1], with a source",
+          "op": "green_function",
+          "status": "ok",
+          "input": [
+            {
+              "label": "Tool arguments",
+              "source": "{\"a0\": \"0\", \"a1\": \"0\", \"a2\": \"-1\", \"forcing\": \"x\", \"kind\": \"eigen_expansion\", \"left\": {\"kind\": \"dirichlet\"}, \"lower\": \"0\", \"right\": {\"kind\": \"dirichlet\"}, \"terms\": 8, \"upper\": \"1\", \"weight\": \"1\"}"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [
+            {
+              "label": "Eigenvalues \\lambda_n (closed form) (n = 1, 2, ...)",
+              "latex": "\\lambda_{n} = \\pi^{2} n^{2}"
+            },
+            {
+              "label": "Normalised eigenfunctions \\varphi_n(x)",
+              "latex": "\\sqrt{2} \\sin{\\left(\\pi n x \\right)}"
+            },
+            {
+              "label": "Green's function (series), \\, L_x G = \\delta(x - s)",
+              "latex": "G(x, s) = \\sum_{n=1}^{8} \\frac{\\varphi_n(x)\\varphi_n(s)}{\\lambda_n}"
+            },
+            {
+              "label": "Closed-form G(x, s) for x < s",
+              "latex": "x \\left(1 - s\\right)"
+            },
+            {
+              "label": "Closed-form G(x, s) for x > s",
+              "latex": "s \\left(1 - x\\right)"
+            },
+            {
+              "label": "Coefficients b_n = \\langle f, \\varphi_n\\rangle_w / \\lambda_n (exact)",
+              "latex": "b_{n} = \\frac{\\left(-1\\right)^{n + 1} \\sqrt{2}}{\\pi^{3} n^{3}}"
+            },
+            {
+              "label": "Solution of L u = w f (series)",
+              "latex": "u(x) = \\sum_{n=1}^{8} b_n \\varphi_n(x)"
+            },
+            {
+              "label": "u(x) in closed form (L u - w f and both conditions are exact zeros)",
+              "latex": "\\frac{x \\left(1 - x^{2}\\right)}{6}"
+            }
+          ],
+          "checks": [
+            "each eigenpair satisfies L phi = lambda w phi and both boundary conditions (finite differences in x with your coefficients; worst relative errors 1.0e-30, 1.2e-30)",
+            "the eigenfunctions are orthonormal for the weight (quadrature, first 8; worst deviation 1.3e-34)",
+            "the truncated series sum phi_n(x) phi_n(s)/lambda_n agrees with the closed-form G at sample points and the worst error falls as N grows (N=2: 0.015, N=4: 0.0091, N=8: 0.002; a measurement, not a bound)",
+            "each b_n = <f, phi_n>_w / lambda_n agrees with quadrature of the original integral in x (worst relative error 1.3e-31)",
+            "the partial sums u_N = sum b_n phi_n agree with the solution of L u = w f (the exact u) and the error falls as N grows (N=2: 0.0027, N=4: 0.00039, N=8: 5.8e-5; a measurement)"
+          ],
+          "notes": [
+            "Convention: L phi = lambda w phi with phi_n orthonormal for the weight, L_x G = delta(x - s), so G = sum phi_n(x) phi_n(s) / lambda_n and L u = w f has u = int G w f ds.",
+            "8 terms: your truncation; the error against the closed form is a measurement on sampled points, never a bound.",
+            "Checked numerically (evidence, not a proof): the series was compared with the closed-form Green's function.",
+            "Constant coefficients."
           ]
         }
       ]
@@ -17753,6 +18393,27 @@
           "notes": [
             "Refused (contour_through_pole).",
             "the contour passes through a singular point: the integral is not defined there (the path passes through the pole at 0+1i)"
+          ]
+        },
+        {
+          "id": "complex-laurent-annulus",
+          "title": "Laurent series of 1/((z-1)(z-2)) in the annulus 1 < |z| < 2",
+          "op": "complex_plane",
+          "status": "ok",
+          "input": [
+            {
+              "label": "f(z)",
+              "source": "1/((z-1)*(z-2))",
+              "syntax": "text"
+            }
+          ],
+          "assumptions": null,
+          "outputs": [],
+          "checks": [
+            "evidence: checked numerically"
+          ],
+          "notes": [
+            "the coefficients were confirmed by circle integrals at two radii and two precisions"
           ]
         }
       ]

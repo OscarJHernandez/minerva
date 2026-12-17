@@ -252,3 +252,38 @@ def test_direct_route_validation_and_ownership(chat_client: tuple[TestClient, st
         json=TWO_LEVEL,
     )
     assert missing.status_code == 404
+
+
+def test_symbol_equations_are_known_latex(ctx: ToolContext) -> None:
+    out = execute("statistical_mechanics", TWO_LEVEL, ctx)
+    assert out.status == "ok"
+    z = next(f for f in out.known_latex if f.startswith("Z = "))
+    assert "\\mathrm{e}" in z
+    assert any(f.startswith("U = ") for f in out.known_latex)
+    refused = execute("statistical_mechanics", CLASSICAL, ctx)
+    assert refused.known_latex == []
+
+
+def test_quantity_equations_carry_the_mismatch_role(ctx: ToolContext) -> None:
+    out = execute("statistical_mechanics", TWO_LEVEL, ctx)
+    roles = {f: r for f, r in out.formula_roles.items() if r == "statmech_quantity"}
+    assert roles and all(f in out.known_latex for f in roles)
+
+
+def test_fermi_xi_is_also_given_as_a_product_of_level_factors(ctx: ToolContext) -> None:
+    body = {
+        "action": "derive",
+        "system": {
+            "kind": "occupation",
+            "statistics": "fermi",
+            "levels": [{"energy": "epsilon", "degeneracy": "2"}],
+            "mu": "mu",
+        },
+        "ensemble": "grand_canonical",
+        "quantities": ["Xi"],
+        "assumptions": {"epsilon": ["positive"], "mu": ["real"]},
+    }
+    out = execute("statistical_mechanics", body, ctx)
+    assert out.status == "ok"
+    step = next(s for s in out.card.data["result"]["steps"] if s["name"] == "Xi")
+    assert "\\prod_i" in step["latex"] and "^{g_i}" in step["latex"]

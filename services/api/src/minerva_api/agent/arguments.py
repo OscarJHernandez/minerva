@@ -132,6 +132,37 @@ def _split_names(text: str) -> list[str] | None:
     return None
 
 
+def _is_pair(info: Any) -> bool:
+    """A list field the schema fixes at exactly two items (an interval's ends)."""
+    low = high = None
+    for item in getattr(info, "metadata", ()):
+        low = getattr(item, "min_length", low)
+        high = getattr(item, "max_length", high)
+    return low == 2 and high == 2
+
+
+def _split_interval(text: str) -> list[str] | None:
+    """`[a, b]` or `(a, b)` (exactly two items, brackets balanced, quotes allowed) -> [a, b]; anything else None."""
+    body = text.strip()
+    if len(body) < 5 or (body[0], body[-1]) not in {("[", "]"), ("(", ")")}:
+        return None
+    depth, cuts = 0, []
+    for index, char in enumerate(body[1:-1], start=1):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif char == "," and depth == 0:
+            cuts.append(index)
+    if depth != 0 or len(cuts) != 1:
+        return None
+    pieces = [body[1 : cuts[0]].strip(), body[cuts[0] + 1 : -1].strip()]
+    pieces = [piece.strip("'\"").strip() for piece in pieces]
+    return pieces if all(pieces) and not any(p[:1] in "[{" for p in pieces) else None
+
+
 def repair_arguments(
     model: type[BaseModel], arguments: dict[str, Any]
 ) -> tuple[dict[str, Any], tuple[Normalization, ...]]:
@@ -232,6 +263,14 @@ def repair_arguments(
                 out[name] = decoded
                 notes.append(_note(name, "a JSON string", "dict", "this field takes a JSON object"))
             continue
+        if _is_list_of_str(annotation) and _is_pair(info):
+            ends = _split_interval(value)
+            if ends is not None:
+                out[name] = ends
+                notes.append(
+                    _note(name, repr(value), repr(ends), "this field takes a list of two ends")
+                )
+                continue
         if _is_list_of_str(annotation):
             if name in MATH_LIST_FIELDS:
                 out[name] = [value]
@@ -454,6 +493,12 @@ def _stringify(annotation: Any, value: Any) -> tuple[Any, bool]:
     if annotation is str:
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             return _plain_number(value), True
+        return value, False
+    if get_origin(annotation) is dict and isinstance(value, dict):
+        _, inner = get_args(annotation)
+        pairs = {key: _stringify(inner, item) for key, item in value.items()}
+        if any(changed for _, changed in pairs.values()):
+            return {key: item for key, (item, _) in pairs.items()}, True
         return value, False
     if get_origin(annotation) is list and isinstance(value, list):
         (inner,) = get_args(annotation)

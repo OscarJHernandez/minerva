@@ -42,7 +42,7 @@ from .equations import (
 )
 from .events import Card
 from .field_followup import earlier_field_card
-from .loop import matrix_names, vector_names
+from .loop import matrix_names, momentum_names, vector_names
 from .refs import reference_note
 from .scope import ExplorationState, exploration_of_blocks
 from .segments import normalize, split_segments
@@ -403,11 +403,17 @@ def declarations_of(steps: list[dict[str, Any]], entries: list[tuple[str, str]])
     # a `vector_calculus` field and a `noncommutative` assumption stay.
     dropped: set[str] = set()
     typed = typed_scalar_names(steps)
-    if typed & said_vector:
+    said_matrix = {n for n, d in generous.found.items() if d.kind == "matrix"}
+    if typed & (said_vector | said_matrix):
+        # The same holds for a matrix the model's sentence named: `N` of "the transfer matrix ... $T^N$" after a
+        # verified statistical-mechanics result that has `N` as a scalar (QA re-test).
         user_said = scan([(r, t) for r, t in entries if r == "user"], strict=False).found
-        dropped = {n for n in typed & said_vector if user_said.get(n) is None}
+        dropped = {n for n in typed & (said_vector | said_matrix) if user_said.get(n) is None}
         said_vector -= dropped
-    prior_vectors = ((tool_vectors - generous.cleared) | said_vector) - tool_matrices
+    # `dirac_algebra` momenta are four-vectors for the claim checker only (never for a tool refusal).
+    prior_vectors = (
+        (tool_vectors - generous.cleared) | said_vector | momentum_names(steps)
+    ) - tool_matrices
     prior = ((tool_matrices - generous.cleared) | (set(generous.found) - dropped)) - prior_vectors
     strict = scan(entries, strict=True)
     found, cleared = strict.found, strict.cleared

@@ -189,7 +189,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `find_conserved_quantities` or `search_invariants`, which set roles and variables) with a right side that provably
   differs (`counterexample.find_counterexample`: a gap confirmed at 60 and 120 digits, never noise, a pole or an
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
-  claims (`EvidenceIndex.mismatch`). The name must be the same: another name on the left is the model's own quantity.
+  claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
+  shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
   A Taylor series is the fourth kind and has its own typed record (`SeriesEvidence`, `claim_evidence.SeriesIndex`, built by
   `run_series` from the engine's own result into `ToolOutput.series` / `TraceStep.series`, read by `loop.series_evidence`
   and `turn_context._prior_evidence`): `f(x) = P(x) + O((x-a)^{n+1})` is `supported` (`evidence_rule: "series"`) only if
@@ -516,7 +517,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (90 s; 45 s left a busy host no time for its first token, QA after PR 312) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). A new model call is not started with less than `AgentLimits.wrap_up_reserve_seconds` (90 s), or the length of the turn's last model call when longer (at most a quarter of the turn), left, in a turn of at least four times the reserve (so the 420 s thinking turn, not the 180 s one): it goes straight to that closing call, whose notice then adds `TIME_LIMIT_WRAP_UP_NOTE` (answer in words, no equation no tool checked, a requested hint in words), because in a time-limited closing every equation no tool checked is left out (replaced by a fixed marker, the words kept, one closing line saying so; the equations kept only in `debug.withheld_equations`), and a closing with too little left is replaced by the fixed sentence (QA after PRs 311 and 313). An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (90 s; 45 s left a busy host no time for its first token, QA after PR 312) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). A new model call is not started with less than `AgentLimits.wrap_up_reserve_seconds` (90 s), or the length of the turn's last model call when longer (at most a quarter of the turn), left, in a turn of at least four times the reserve (so the 420 s thinking turn, not the 180 s one): it goes straight to that closing call, whose notice then adds `TIME_LIMIT_WRAP_UP_NOTE` (answer in words and from the checked results; equations no tool checked will be marked), because in a time-limited closing every equation no tool checked is kept but tagged ` (not checked by a tool)` right after the formula (outside its delimiters, so it is still parsed and shown unchecked), with one closing line saying the marked equations are the assistant's own (`CLOSING_UNCHECKED_MARK`, `CLOSING_UNCHECKED_NOTE`; a copy in `debug.withheld_equations`), and a closing with too little prose outside its equations is replaced by the fixed sentence (QA after PRs 311 and 313). An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
@@ -542,8 +543,11 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   tool printed"; `ToolOutput.evidence` is read from the engine's own result, never from the model.
 - `statistical_mechanics` is one tool with an `action`, not one tool per quantity. Its arguments deliberately exclude
   the phase-space cell, the indistinguishability of copies, the numbers of a numerical evaluation and a sweep: the
-  model must ask, never pick them. The card's buttons and form post them to
-  `POST /v1/chat/conversations/{id}/tools/statistical_mechanics`; a test checks the tool schema has no such field.
+  model never picks them. The user supplies them on the card (buttons and form post them to
+  `POST /v1/chat/conversations/{id}/tools/statistical_mechanics`) or, for the cell and the distinguishability of copies
+  only, in their own words (`agent/statmech_conventions.py`, closed phrases, the user's messages only, never the model's
+  text; a negation, two different values or any other form is not read; the card wins, and the result's notes quote the
+  phrase it was read from); a test checks the tool schema has no such field.
 - `creative_telescoping` (parameterised definite integrals) takes the integrand, variable, parameter, bounds and declared
   assumptions only: its arguments have no field for an operator, certificate, equation or constant, and the search bounds
   are the engine's. The card says whether a certificate, an equation or a value was established; a partial result is never
@@ -619,6 +623,18 @@ An exact finite-regulator calculation, a formal expansion through a fixed order 
 distribution have distinct scopes. Exercise the wrong sign, prescription, pairing or
 stochastic convention when extending these operations. The supported workflows and API examples
 are in [the field and stochastic research guide](docs/field-and-stochastic-research.md).
+`feynman_diagrams` (`qft/diagrams.py`, group `quantum_fields`, [docs/feynman-diagrams.md](docs/feynman-diagrams.md)) reads the
+user's own interaction terms (normalisation never assumed; external operators, order, selection and amputation have no
+default) and lists diagrams only if a second route agrees: automorphism-group symmetry factors, closed-form Wick totals and
+the fermion sign from loops and open-line matching. It evaluates no propagator or loop integral. Wrong twins: `test_feynman_diagrams.py`.
+`stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
+`stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
+no default. A result is shown only if central differences of the original function or Gaussian expectations by
+quadrature against the heat kernel agree (Itô isometry `E[(\int_0^T W dW)^2] = T^2/2`, never `T^2/3`); a leftover path
+functional is shown as a remainder, never as a closed form. `gaussian_functional` takes `action: oscillatory`
+(`oscillatory_gaussian.py`): `\int d^n x e^{i x^T A x/2 + i J^T x}` for the user's real symmetric nondegenerate `A`,
+defined by the required `regularisation: gaussian_damping` (`e^{-eps x^T x}`, eps to 0+) and checked by contour rotation, the
+damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a degenerate `A` is refused.
 
 ## Mathematical correctness (non-negotiable)
 
@@ -958,6 +974,16 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   k^m is at most 200000, else labelled unconfirmed. The tool is not referenceable (no `@rN`), nothing on the card is numbered
   (`EXCLUDED_WITH_REASON["group"]`), the evidence class is `numeric`, and handbook entries `groups.*` in
   `methods_groups.yaml` are `stated`. Wrong twins: `packages/engine/tests/test_groups.py`, `services/api/tests/test_group_tool.py`.
+- Character tables (`groups/characters.py`, actions `character_table` and `decompose` of `group_theory`): classes, exact irreducible
+  characters (cyclotomic values), degrees and Frobenius-Schur indicators for at most 40 classes (`resource_limit` above). The Burnside-Dixon
+  eigenproblem only proposes; a table is shown only if exact row and column orthogonality, the regular character, the linear-character
+  count (SymPy's derived subgroup) and the indicators (a direct count of `g^2 = e`) agree. `decompose` of a permutation character or of
+  the user's values must give non-negative integers, else "not a character". Wrong twins: `test_group_characters.py`. `docs/lie-algebras.md`.
+- Lie algebra irreps (`lie.py`, operation and tool `lie_algebra`, in the group `groups`, generic `field_tool` card): su(N) (N <= 6),
+  so(5..11), sp(4..10), irreps named by dimension, Dynkin labels or spin, no default and no guess among ambiguous dimensions. Weyl
+  dimension, Casimir and Klimyk only propose; a result needs Freudenthal's weight multiset (exact convolution against the constituents'),
+  the Weyl character formula at random points, the index sum rule and the Casimir read from the weights. Normalisation is stated on the card.
+  Wrong twins (a multiplicity, a Casimir off by 2): `test_lie_algebra.py`. No branching rules.
 - Galois groups (`galois.py`, operation `galois`, tool `galois_group` in the group `algebraic`, card `galois`): the group
   over Q of one polynomial of degree at most 5 (rational coefficients, at most 12 digits), as permutations of its roots
   numbered r_1..r_n in a fixed order (real roots first, by value). The polynomial is scaled to a monic integer one
@@ -1020,7 +1046,17 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   data pass (residual off the source, flux or mass, boundary, causality, reciprocity, a Fourier/ODE leg for the wave
   kernel, quadrature projections, an ODE along each characteristic); "checked numerically", never proved, and series
   errors are measurements. Wrong twins (a sign, a missing 1/(4 pi), the wrong image sign, 1e-6) must stay `not_verified`.
-  Nonlinear equations, variable coefficients, systems and other domains are refused.
+  Nonlinear equations, variable coefficients, systems and other domains are refused. `green_function` `kind=eigen_expansion`
+  (`ode/green_eigen.py`) gives the Sturm-Liouville eigenfunction series of G (constant or Euler coefficients, numbers only;
+  the weight and number of terms are the user's; a Robin root is numerical; a zero mode is refused with its solvability
+  condition), shown only if the eigenpairs, orthonormality, the truncated series against the closed-form G and each b_n
+  agree with independent quadrature (the error against N is a measurement). Wrong twins in `test_green_eigen.py`.
+- Laurent series in an annulus (`complex_plane/laurent.py`, action `laurent` of `complex_plane`, `docs/complex-plane.md`): the
+  centre, annulus (`oo` allowed for the outer radius) and powers are the user's; a singular point inside the annulus and a
+  branch cut across it are refused. SymPy (partial fractions, series about the centre or infinity; never `sympy.series` for
+  a general annulus) only proposes; a coefficient is shown only if circle integrals at two radii and two precisions, the
+  reconstruction at sample points and a_{-1} = the residues inside r_inner agree, else the verified numbers are labelled
+  numerical. "Checked numerically", never proved. Wrong twins (the other regions' coefficients) in `test_laurent.py`.
 - Series (`series.py`) are Taylor polynomials about a finite real point, shown only if two checks that do not
   use `sympy.series` both pass: the coefficients against a Cauchy-integral estimate (trapezoid on circles,
   trusted only where the estimates at r and r/2 agree, tolerance per coefficient) and the h^(N+1) decay of the
@@ -1336,7 +1372,7 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   `distributional` and no `rule`. Do not loosen the pairing tolerance (`pairing.TOLERANCE`): its tests include a 1e-6
   relative error, a missing `1/|g'|`, a dropped root and a wrong jump. Logs carry stage events with enumerated reasons
   only, never expressions.
-- Dirac algebra and one-loop integrals (`qft/`, tool and endpoint `dirac_algebra` / `POST /v1/compute/dirac-algebra`, group `qft` outside the core, `docs/qft.md`): traces, contractions in d dimensions, spin sums, Fierz, spin-averaged `|M|^2` for `ee_to_mumu` and `compton` with crossing and the Ward identity, Feynman parameters, the master formula, `A0`, `B0` and Passarino-Veltman `B_1`, `B_00`, `B_11`. The exact SymPy route only proposes; a result is shown only if an independent numeric route that shares no code with it agrees (explicit Dirac and Weyl matrices, random momenta, explicit index sums, explicit spinors and polarisations, or quadrature), the two reported as separate checks; never "proved". The signature, the Clifford sign, the epsilon convention, the spin average and the masses are the USER's: no default, a missing one is the typed refusal `convention_missing`. gamma5 traces are `d = 4` only (`gamma5_scheme` refusal, no scheme chosen); spinors, Fierz and tree level need `sigma * c = +1`. Wick rotation is a stated premise. Scalar `C0`/`D0`, the rank-1 and rank-2 triangle reduction and the QED vertex `F_2` (actions `three_point`, `four_point`, `triangle_reduction`, `qed_vertex`, `qft/triangle.py`, `qft/vertex.py`) give values only where `Delta > 0` on the simplex (decided exactly), refuse massless propagators and points above threshold (the regulator is the user's), and compute `F_2(0) = alpha/(2 pi)` from the parameter integral (`test_qft_loops3.py`). Wrong twins (dropped gamma5 sign, wrong d-dependence, missing 1/4, wrong-signature spin sum, a Passarino-Veltman coefficient off by a factor, 1e-6 perturbations) are in `test_qft_dirac.py`, `test_qft_tree_loops.py`.
+- Dirac algebra and one-loop integrals (`qft/`, tool and endpoint `dirac_algebra` / `POST /v1/compute/dirac-algebra`, group `qft` outside the core, `docs/qft.md`): traces, contractions in d dimensions, spin sums, Fierz, spin-averaged `|M|^2` for `ee_to_mumu` and `compton` with crossing and the Ward identity, Feynman parameters, the master formula, `A0`, `B0` and Passarino-Veltman `B_1`, `B_00`, `B_11`. The exact SymPy route only proposes; a result is shown only if an independent numeric route that shares no code with it agrees (explicit Dirac and Weyl matrices, random momenta, explicit index sums, explicit spinors and polarisations, or quadrature), the two reported as separate checks; never "proved". The signature, the Clifford sign, the epsilon convention, the spin average and the masses are the USER's: no default, a missing one is the typed refusal `convention_missing` (not recoverable). Missing data (`masses`, `invariants`, `momentum_squared`, `process`) and undeclared scalars are `missing_argument` / `undeclared_symbol`, recoverable, and each refusal lists every such name of the call (`conventions.refuse_missing`, `refuse_undeclared`); `dimension` takes 4 or d only (the 4-2eps regulator is `loop_dimension`). gamma5 traces are `d = 4` only (`gamma5_scheme` refusal, no scheme chosen); spinors, Fierz and tree level need `sigma * c = +1`. Wick rotation is a stated premise. Scalar `C0`/`D0`, the rank-1 and rank-2 triangle reduction and the QED vertex `F_2` (actions `three_point`, `four_point`, `triangle_reduction`, `qed_vertex`, `qft/triangle.py`, `qft/vertex.py`) give values only where `Delta > 0` on the simplex (decided exactly), refuse points above threshold and every IR-divergent or undecided massless propagator (the regulator is the user's; `C0` evaluates one massless line only where Delta vanishes at that corner alone and every `m_j^2 - s_ij > 0`, `classify_massless`), and compute `F_2(0) = alpha/(2 pi)` from the parameter integral (`test_qft_loops3.py`). Wrong twins (dropped gamma5 sign, wrong d-dependence, missing 1/4, wrong-signature spin sum, a Passarino-Veltman coefficient off by a factor, 1e-6 perturbations) are in `test_qft_dirac.py`, `test_qft_tree_loops.py`. Actions `equivalent`, `bilinear` and `two_loop` (`qft/equivalence.py`, `bilinear.py`, `twoloop.py`, `exactmat.py`; `docs/qft.md`): `equivalent` decides two gamma expressions on explicit Dirac and Weyl matrices at exact rational momenta and every free-index value (a witness only if confirmed at a second precision; free indices must match; `\gamma^0..3` allowed); `bilinear` checks Gordon-type identities on explicit on-shell spinors for every spin pair (the axial sign was found numerically, never assumed); `two_loop` gives the Euclidean Gamma-function forms of the massless sunset (a SINGLE 1/epsilon pole), the (m,0,0) vacuum bubble and tadpole/bubble products, checked by Feynman-parameter or explicit quadrature at non-integer d; massive sunsets and timelike p^2 are refused. In `equivalent` only, `p\cdot q` of two declared momenta is their Minkowski scalar product in the stated signature (any other `\cdot` stays a product); momenta may carry one or two primes (`p'`, `p''`, `p^{\prime}`), read as `p_prime`, `p_prime_prime`. Wrong twins: `test_qft_equivalence_bilinear_twoloop.py`.
 - Relations in claims (`claims.py`): an equation with a symbol on one side only or a time derivative (`\theta=\phi+\omega t`,
   `L=T`, `F=ma`, `m\ddot x=-kx`) is a *relation*, not an identity, and is never tested by independent sampling. Definitions
   stated earlier in the conversation (`symbol = expression`, from the user or the model, not verified by Minerva) are
@@ -1809,8 +1845,9 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   (the integrator now accepts symbolic bounds, but statmech's own exact mapping is what its checks rely on). A classical Hamiltonian is split term by term and a
   term that couples two variables is `not_separable`; no normal-mode change of variables is attempted. The
   phase-space cell and whether copies are indistinguishable are conventions only the user chooses: they have no
-  default and are not arguments of the chat tool (they arrive through the card, `ToolContext.statmech_answers`), a
-  missing one is `convention_unconfirmed` with the question, and indistinguishable copies are the classical-limit
+  default and are not arguments of the chat tool (they arrive through the card, `ToolContext.statmech_answers`, or, for the
+  cell and distinguishability only, from the user's own typed phrase read by `statmech_conventions.read_conventions` and
+  quoted in the result's notes), a missing one is `convention_unconfirmed` with the question, and indistinguishable copies are the classical-limit
   `N!` counting, never exact Bose or Fermi statistics. Numerical values and sweeps are the user's too. A series or
   integral without a closed form is `numeric` only, never an identity. The fluctuation-response relation needs
   `dE_i/dh = -A_i` with `A_i` independent of `h` (`coupling_not_linear` otherwise). Text syntax reads `E` as Euler's
@@ -1830,6 +1867,10 @@ are in [the field and stochastic research guide](docs/field-and-stochastic-resea
   not a bound), its claimed order is a deciding check, and it is `asymptotic`; `high_temperature` is verified with
   `check_series` and refused where ln Z is not analytic at beta = 0, `low_temperature` needs a decided level order,
   `stirling` needs an indistinguishable-copies ln N!, `thermodynamic_limit` needs a chain with a symbolic length.
+  Quantum gases (`quantum_gas.py`, methods `sommerfeld`, `fugacity`, `bec` of `approximate`): a power-law density of
+  states `A En^a` per internal state, `degeneracy`, `number_density` and `gas_statistics` are the USER's with no default
+  (typed refusals); results are shown only if mpmath quadrature of the exact Fermi-Dirac or Bose integrals agrees with the
+  truncated series at the claimed order, "checked numerically"; BEC with `a <= 0` is a `divergent` refusal.
   The chain's transfer matrix is verified against brute-force enumeration of every configuration (at most 14 sites).
   Sample points are generic (never exactly zero): closed forms from eigenvalues and derivatives are 0/0 at special
   points. Not supported yet (reported by `analyze`, never guessed): saddle-point and Laplace methods, Legendre

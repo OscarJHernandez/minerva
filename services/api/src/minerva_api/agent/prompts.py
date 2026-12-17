@@ -68,7 +68,7 @@ Quote formulas only from tool results or handbook entries, and cite the entry id
 When a result says `unchanged`, `not_verified`, `unsupported`, `parse_error`, `resource_limit` or
    `conditions_not_satisfied`, report that honestly. Do not substitute a plausible answer. Say a tool
    "confirmed" or "verified" something (the user's steps too) only when an ok result shows it.
-   Call the user's result wrong only if a tool showed it.\
+   Call the user's result wrong only if a tool showed it, else say it was not compared.\
 """,
     """\
 Report only checks that a tool result of THIS conversation shows, in words ("checked numerically",
@@ -184,7 +184,9 @@ GROUP_RULES: dict[str, tuple[str, ...]] = {
         "Preserve a named initial value on a retry. For a state-dependent noise generator use the stated "
         "Itô or Stratonovich convention. If it is missing, ask. For a path functional distinguish "
         "real moment sources from imaginary characteristic sources. In an exploration, check the "
-        "requested step and explain which assumptions a follow-up can vary.",
+        "requested step and explain which assumptions a follow-up can vary. "
+        "For Itô's lemma, Itô or Stratonovich integrals of W and drift conversion, ask for each coefficient, "
+        "function, horizon and interpretation; state which Itô isometry or conversion term the card checked.",
     ),
     "quantum_fields": (
         "For finite quadratic mode quantization, call `field_quantization`. For a centered finite Gaussian "
@@ -192,7 +194,10 @@ GROUP_RULES: dict[str, tuple[str, ...]] = {
         "call `gaussian_functional`. For supported free scalar or photon vacuum kernels in mixed time and "
         "spatial momentum, call `free_field_kernel`. Keep the regulator and ordering conventions explicit. "
         "When guiding an exploration, check the step the researcher chose; ask about an ordering, state "
-        "or gauge if the result depends on an unspecified choice. Keep the scope of each check visible.",
+        "or gauge if the result depends on an unspecified choice. Keep the scope of each check visible. "
+        "For Feynman rules or diagrams call `feynman_diagrams` with the user's own terms; ask for the order, "
+        "externals and selection, and never evaluate a loop integral.",
+        "An oscillatory Fresnel Gaussian integral is `gaussian_functional` action oscillatory: ask the researcher for the convergence factor.",
     ),
     "mechanics": (
         """\
@@ -419,7 +424,8 @@ For reversible adiabatic temperature changes or comparisons of fixed entropy and
    refused. Quantum matrices are never assumed to commute: a response relation beyond the first derivative is
    refused for operators that do not commute with H. An approximation (`approximate`) is not an identity:
    repeat its assumptions, expansion parameter, order and validity from the result, call it asymptotic, never
-   exact, and give the measured error table rather than a bound.\
+   exact, and give the measured error table rather than a bound. Gas expansions (`sommerfeld`, `fugacity`, `bec`) take
+   the user's density of states, degeneracy and n; never pick one.\
 """,
     ),
     "statistics": (
@@ -466,7 +472,8 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    n-step laws. The state names, the matrix P or generator Q, the time model, the targets, n and any initial
    law are the user's: ask, never invent. Say whether a stationary law is unique only as the tool states
    (one closed class), report an infinite hitting time as infinite, and note a symbolic result is checked at
-   sampled parameter values.
+   sampled parameter values. Write each row of the matrix from the problem's own transitions and check that every
+   row sums to 1 and has only the stated moves; the card shows the matrix as read.
    Use `poisson_counts` for the PGF or specific probabilities of a weighted total of Poisson counts.
    Pass all terms and the requested counts together, retain symbolic rates, and set independence only when
    the user stated it. Grouping into clusters does not establish a joint law or Poisson marginals.
@@ -602,7 +609,8 @@ The complex plane. `complex_plane` draws f(z) by domain colouring, builds a cont
    unconfirmed point is not marked: say so), the winding numbers it measured, and the integral only if the tool
    returned one (two routes agreed; `numerical_estimate` is an estimate, not an exact value). A contour that
    passes through a pole or crosses a branch cut is refused: relay the refusal and ask for another contour,
-   never move it yourself. An essential singularity is not a pole. Truncation of an infinite contour is a
+   never move it yourself. `laurent` takes the centre, annulus and powers from the user (never the region you
+   prefer); a coefficient marked numerical is not a formula. An essential singularity is not a pole. Truncation of an infinite contour is a
    measurement, never a bound. Write no value of an integral or residue that a tool did not return.\
 """,
     ),
@@ -733,7 +741,8 @@ Finite groups. A question about a named finite group (S_4, A_5, D_4, C_6, Q8, V4
    group as permutations; if neither shows it, say it was not checked and never count by hand. A not-isomorphic verdict comes with the invariant that differs: quote it. The `order` action says,
    for each step, whether it was derived (a theorem applied, named) or looked up (the count of groups, OEIS
    A000001): say which. Word results as "checked by exhaustive computation", never as proved in general; for
-   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.\
+   the theorems (Lagrange, orbit-stabiliser, Burnside, Sylow) search the handbook and cite the entry.
+   Irreps and tensor products of su(N), so(N), sp(2n): call `lie_algebra`, never decompose from memory; use the user's names, ask when a dimension is ambiguous.\
 """,
     ),
     "limit": (
@@ -780,7 +789,8 @@ A mass released from rest on a curve the user proposes (descent or travel time, 
         """\
 For the Green's function of a linear second-order operator (boundary-value or causal) call
    `green_function`; the coefficients, ends and boundary conditions are the user's, ask; a zero mode means there
-   is none; word it as checked numerically, never proved. For the heat, wave or Laplace equation (a Green's
+   is none; word it as checked numerically, never proved. `kind=eigen_expansion` gives the eigenfunction series
+   (Sturm-Liouville); the weight and the number of terms are the user's, ask. For the heat, wave or Laplace equation (a Green's
    function, separation of variables) or a linear first-order PDE by characteristics call `pde`: the
    dimension, domain, boundary condition, sign convention, wave-operator form, coefficients, number of terms
    and data are the user's, ask; state the convention with the result; a measured truncation error is not a
@@ -842,7 +852,12 @@ For quantum field theory algebra call `dirac_algebra`: traces and contractions o
    loop normalisation is (16 pi^2 / i) mu^(4-d) times the integral. C_0, D_0 (three_point, four_point),
    triangle_reduction and qed_vertex take the user's masses and invariants (Denner's order); a massless
    propagator, a point above threshold or a photon mass are the user's to decide: report the refusal, never
-   pick a regulator or continue past a threshold.\
+   pick a regulator or continue past a threshold. `equivalent` (two gamma expressions), `bilinear`
+   (Gordon-type identities, written \\bar{u}(p_f)[...]u(p_i)) and `two_loop` (sunset, vacuum, products)
+   are verdicts on the user's own statement; a wrong one is shown with its witness. Before telling the
+   user a gamma identity of theirs is wrong, check that exact statement with `equivalent` in their
+   dimension: a `contract` result in d dimensions does not refute a four-dimensional statement.
+   Counterterms (`counterterm`) keep the 1/(16 pi^2): never restate one without it.\
 """,
     ),
     "relativity": (
@@ -942,7 +957,7 @@ GROUP_ROUTER: dict[str, str] = {
     "matrix": "matrices: `matrix_calculus`.",
     "vector": "vector fields (grad, div, curl, coordinate systems): `vector_calculus`; electromagnetic derivations: `electromagnetism`.",
     "geometry": "index symmetries: `tensor_canonicalize` (indices written S(a,b)*A(-a,-b)).",
-    "statmech": "partition functions, free energy, heat capacity, thermal averages, and fixed-entropy scaling: `statistical_mechanics`.",
+    "statmech": "partition functions, free energy, heat capacity, thermal averages, fixed-entropy scaling, Fermi/Bose occupations (kind `occupation`), Ising chains (kind `chain`): `statistical_mechanics`.",
     "statistics": "finite sums and products, expectation, variance, likelihood, estimators: `sums`, `expectation`, `statistical_model`; a bivariate Normal (density, marginal, conditional, linear map): `multivariate_normal`; finite LDA: `lda_collapsed`; finite binary logistic likelihood and score: `logistic_regression`; transformed densities, sums, order statistics: `random_variable_transform`; finite Markov chains: `markov_chain`.",
     "distributions": "delta or step functions: `distribution`.",
     "approximation": "approximating an expression (Pade, Chebyshev, Fourier, Laurent, large x, small parameter, large sums, a number by fractions): `approximation`.",
@@ -953,7 +968,7 @@ GROUP_ROUTER: dict[str, str] = {
     "recurrence": "a linear recurrence: `solve_recurrence`.",
     "hamiltonian": "Hamilton's equations, Poisson brackets, canonical maps, action-angle: `hamiltonian_mechanics`.",
     "reduction": "remove a cyclic coordinate of a Lagrangian (Routh reduction): `routh_reduce`; radial effective potential of geodesics: `effective_potential`.",
-    "qft": "gamma-matrix traces, spin sums, Fierz, tree-level |M|^2, one-loop integrals, Passarino-Veltman: `dirac_algebra`.",
+    "qft": "gamma-matrix traces, spin sums, Fierz, tree-level |M|^2, one-loop integrals, Passarino-Veltman (action `passarino_veltman`): `dirac_algebra`.",
     "relativity": "Lorentz boosts, inertial clocks and simultaneous distances: `spacetime_kinematics`; 3-D boosts, invariants, decays, thresholds: `four_vectors`.",
     "quantum": "commutators, ladder operators, angular momentum, spin, Clebsch-Gordan: `quantum_operators`; perturbation theory: `quantum_perturbation`; WKB, tunneling: `wkb`.",
     "numeric": "arithmetic and two-body decay kinematics on given data: `evaluate_numeric`.",
@@ -1011,7 +1026,12 @@ GROUP_SUMMARY: dict[str, str] = {
 
 GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "stochastic": ("stochastic_process",),
-    "quantum_fields": ("field_quantization", "gaussian_functional", "free_field_kernel"),
+    "quantum_fields": (
+        "field_quantization",
+        "gaussian_functional",
+        "free_field_kernel",
+        "feynman_diagrams",
+    ),
     "mechanics": (
         "analyze_lagrangian",
         "time_derivative",
@@ -1049,7 +1069,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "reduction": ("routh_reduce", "effective_potential"),
     "recurrence": ("solve_recurrence",),
     "algebraic": ("minimal_polynomial", "galois_group"),
-    "groups": ("group_theory",),
+    "groups": ("group_theory", "lie_algebra"),
     "ml": ("linear_algebra", "optimisation", "information_theory"),
     "bayes_time": ("bayesian_computation", "time_series"),
     "causal": ("causal_inference",),
@@ -1069,16 +1089,16 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 }
 
 GROUP_KEYWORDS: dict[str, str] = {
-    "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
-    "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel",
+    "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|it[oô]['\u2019]?s? lemma|stratonovich|\bito (?:integral|calculus|isometry|formula)|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
+    "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|fresnel|oscillatory (?:gaussian|path|integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
     "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
-    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution",
+    "green": "green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|poynting|gauge|flux|line integral|surface integral|poisson(?! bracket)|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",
     "geometry": "metric tensor|metric signature|line element|\\bds\\^|\\bg_\\{|christoffel|curvature|riemann|ricci|geodesic|einstein tensor|schwarzschild|covariant derivative|(?:ricci|stress[- ]energy|einstein|riemann|weyl|killing) tensor|tensor (?:expression|canonical|symmetr|index|indices)|abstract index|riemannian manifold|differentiable manifold|spacetime|minkowski|killing|isometr|\\\\nabla_\\{?\\\\(?:mu|nu|rho|sigma|lambda|alpha|beta|kappa)|(?:kerr|flat|lorentzian|de sitter|friedmann|robertson|diagonal|polar|spherical|euclidean|2-sphere|sphere) metric|\\bthe metric\\b.{0,30}\\bds\\b",
-    "statmech": "adiabatic demagnetization|adiabatic demagnetisation|fixed[- ]entropy|partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states",
+    "statmech": "adiabatic demagnetization|adiabatic demagnetisation|fixed[- ]entropy|partition function|statistical mechanic|canonical ensemble|(?:grand[- ]canonical|micro[- ]?canonical|gibbs|statistical) ensemble|(?:helmholtz|gibbs) free energy|free energy of (?:the |an? )?(?:ising|ideal|gas|system|spin)|heat capacity|boltzmann(?! machine)|thermodynamic entropy|entropy of (?:an? |the )?(?:ideal gas|gas|mixing|spin|crystal|ising)|\\bising\\b|thermodynamic|fermi[- ]dirac|bose[- ]einstein|microcanonical|density of states|transfer matrix|chemical potential|fermi (?:energy|level|gas|sea)|bose (?:gas|condensat)|\\bbec\\b|fugacity|sommerfeld|occupation numbers?",
     "statistics": "change of variables|density of [xyz]\\b|convolution|sum of independent|order statistic|distribution of the (?:max|min)\\w*|\\bwilks\\b|gauss[- \\u2013\\u2014]markov|hypothesis test|statistical test|[ztf][- ]test|anova|ancova|welch|mann.whitney|wilcoxon|kruskal|friedman|mcnemar|shapiro|kolmogorov.smirnov|anderson.darling|levene|bartlett|spearman|breusch.pagan|ljung.box|wald test|permutation test|fisher.s exact|chi.squared|chi.square|pearson correlation|markov|transition matrix|stationary distribution|absorbing|hitting time|generator matrix|latent dirichlet allocation|collapsed gibbs|topic model|\\blda\\b|logistic[- ](?:regression|likelihood|score)|kalman|linear[- ]gaussian|bayesian linear regression|moment[- ]generating|probability[- ]generating|\\bpgfs?\\b|\\bmgfs?\\b|expectation|\\b(?:co)?variances?\\b|likelihood|estimator|posterior|\\bprior\\b|fisher information|random variable|probabilit|\\bmle\\b|\\bi\\.?i\\.?d\\b|\\\\sum|summation|finite sum|finite product|"
     r"(?:\\prod(?:uct)?(?![a-z])|\bproduct\s*\()[^$\n]*?(?:\bexp\b|\be\s*\^)|"
     "product of (?:scalar )?exponentials|\\bsum of (?:the )?(?:first|squares|cubes|powers|terms|series|\\w+ terms)|\\bmean of\\b|normal distribution|multivariate (normal|gaussian)|bivariate (normal|gaussian)|joint normal|poisson(?! bracket)|binomial|lognormal|log-normal|weibull|pareto|gamma distribution|beta distribution|chi-squared distribution|student'?s? t distribution|bernoulli|gaussian",
@@ -1086,21 +1106,21 @@ GROUP_KEYWORDS: dict[str, str] = {
     "approximation": "(?<!universal )approximat(?!e (?:inference|nearest|bayesian))|pad[eé]|chebyshev|fourier (?:series|coefficient|approximat|expansion|mode)|legendre|laurent|maclaurin|spline|interpolat|continued fraction|convergent|asymptotic|large[- ]?x|large distance|far[- ]field|leading[- ]order|leading term|to (first|second|third|fourth) order|small (?:parameter|x|angle)|residue|\\bpole\\b|(?<!central )(?<!time )(?<!memory )(?<!rate )\\blimit\\b(?! theorem)|(?:series|taylor|binomial|asymptotic|laurent|multipole|perturbation|power|large[- ]x|small[- ]x)\\w* expansion|expansion (?:about|around|in powers)|euler[- ]maclaurin|laplace'?s? method|accurate to|decimal places?|error tolerance|within a tolerance|tolerance of|sums? for large",
     "identity": "is (it|that|this) (true|correct|right)|confirm that|does .{1,80}\\bhold\\b|\\bidentit(y|ies)\\b|is .{1,60} equal to|\\bfor (?:every|all|any) (?:real|complex|positive|nonzero|\\$|\\\\)|\\b(right|correct|true)\\?|inequalit|extraneous|same solutions|equivalent equation|\\bsign (?:of|condition)|(?:is|are|stays?|remains?) (?:it |this |that |the \\w+ )?(?:strictly )?(?:positive|negative|nonnegative|non-negative|nonpositive|non-positive)\\b|\\\\(?:ge|le|geq|leq)\\b|>=|<=|\\btail bound|upper bound|lower bound|bounded (?:above|below|by)",
     "units": "\\bunits? (?:check|analysis|consisten|conversion)|check (?:the |its )?units|\\bsi units?|\\bin si\\b|\\bunits? of (?:a |the )?(?:force|energy|power|pressure|momentum|velocity|acceleration|torque|charge|viscosity|action)|dimensional (?:analysis|consisten|check|homogene)|dimensionless|convert (?:\\d|a |the )|\\bin (?:gev|mev|ev|ergs?|cgs)\\b|natural units|limiting (?:case|behaviou?r)|check (?:this|the|my) formula|buckingham|\\bsi\\b|\\bmetres?\\b|\\bmeters?\\b|\\bnewtons?\\b(?!['\u2019]s? ?(?:method|iteration|raphson))|\\bjoules?\\b|kilogram|nondimensional",
-    "complex": "complex plane|\\bcontour (?:integra|of integration)|\\bclosed contour|\\bresidues?\\b|residue theorem|keyhole|bromwich|hankel contour|branch cuts?|winding numbers?|domain colou?ring|cauchy'?s? (?:residue|integral)|\\bessential singularit|\\bpoles? (?:and|or) zeros|riemann zeta|zeta[- ]function|hurwitz zeta|\\bζ\\s*\\(|\\\\zeta\\s*\\(|\\\\zeta\\s*\\\\left\\(|dirichlet eta|polylog|lambert w|critical (?:line|strip)|non-?trivial zeros|analytic continuation|complex (?:function|plane)",
+    "complex": "complex plane|\\bcontour (?:integra|of integration)|\\bclosed contour|\\bresidues?\\b|residue theorem|keyhole|bromwich|hankel contour|branch cuts?|winding numbers?|domain colou?ring|cauchy'?s? (?:residue|integral)|\\bessential singularit|\\blaurent\\b|\\bannul(?:us|i)\\b|\\bpoles? (?:and|or) zeros|riemann zeta|zeta[- ]function|hurwitz zeta|\\bζ\\s*\\(|\\\\zeta\\s*\\(|\\\\zeta\\s*\\\\left\\(|dirichlet eta|polylog|lambert w|critical (?:line|strip)|non-?trivial zeros|analytic continuation|complex (?:function|plane)",
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "hamiltonian": "poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform|\\bhamiltonian mechanics|phase[- ]space flow",
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral",
+    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral|\bc_?0\b.{0,20}triangle|triangle.{0,20}\bc_?0\b|qed vertex|\bf_?2 ?\( ?0 ?\)|counterterms?|self[- ]energy|renormali[sz]|sunset|two[- ]loop|gordon|spinor bilinear|bilinear identit|gamma[- ]matri\w* (?:identity|equal)",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|threshold (?:beam )?(?:energy|momentum)|beam energy|fixed[- ]target|cent(?:er|re)[- ]of[- ]mass energy|two-body decay",
-    "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b",
+    "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b|infinite (?:square )?(?:potential )?well|square well|particle in a (?:box|well)|hard[- ]walls?",
     "numeric": r"\btwo[- ]body decay\b|"
     "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
     "transforms": "\\babel\\b(?!ian)|fractional (?:integral|derivative|calculus|order)|riemann[- ]liouville|\\bcaputo\\b|laplace[- ]transform|inverse laplace|fourier[- ](?:sine |cosine )?transform|\\bfourier\\b.{0,20}\\bplancherel|inverse fourier|\\blaplace\\b(?!'?s? (?:method|equation|expansion))|\\bconvolutions?\\b|integral equation",
     "curves": "tautochron|brachistochron|isochron|descent time|travel time|\\bbead\\b|arc[- ]?length|along the curve",
     "algebraic": "minimal polynomial|algebraic numbers?|(integer|rational) coefficients|\\bconjugates? of\\b|roots? of (an? )?(integer|rational) polynomial|galois|fixed fields?|radical (?:tower|formula)s?|lagrange resolvents?|intermediate fields?|subfields?|frobenius|\\bmod(ulo)? (a )?(prime )?p\\b|chebotarev|dedekind|by radicals|solvable by radicals|\\bsolvab(le|ility)\\b|splitting field|permut\\w* (of )?(the )?roots|composition series|\\bquintic\\b|group (properties|structure|theory) of (the )?roots|symmetr\\w* (of|among) (the )?roots",
-    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b",
+    "groups": "finite groups?|\\b(?:sub|quotient|abelian|cyclic|dihedral|symmetric|alternating|quaternion|klein|simple|normal) ?groups?\\b|\\bnormal subgroups?\\b|\\bsubgroups?\\b|cayley (?:table|graph)|\\bcosets?\\b|lagrange'?s? theorem|orbit[- ]stabili[sz]er|burnside|necklaces?|\\bsylow\\b|isomorphic|isomorphism theorem|conjugacy class|groups? of order|\\b[sad]_\\{?[3-9]\\}?\\b|\\bQ_?8\\b|\\bklein|\\bsym\\(|\\bz/\\d+z\\b|character tables?|irreducible representations?|\\birreps?\\b|\\blie algebras?\\b|\\bsu\\(\\d\\)|\\bso\\(\\d+\\)|\\bsp\\(\\d+\\)|casimir|dynkin|tensor products? of (?:irreps|irreducible|representations)|weight diagrams?",
     "ml": "eigen(?:value|vector|decomposition)s?|\\bsvd\\b|singular values?|\\bqr (?:decomposition|factori[sz]ation)|cholesky|\\blu decomposition|\\bpca\\b|principal components?|pseudo-?inverse|woodbury|sherman[- ]morrison|projection matrix|column space|null ?space|spectral decomposition|positive (?:semi-?)?definite|eckart|\\bhessian\\b|stationary points?|lagrange multipliers?|\\bkkt\\b|karush|\\bslater\\b|dual(?:ity| problem)|gradient descent|newton'?s? (?:method|step|iteration)|quadratic program|cross[- ]entropy|\\bkl\\b|kullback|relative entropy|jensen[- ]shannon|mutual information|\\bconvex(?:ity)?\\b",
     "bayes_time": "\\bem (?:algorithm|step|update)s?\\b|expectation[- ]maximi[sz]ation|gaussian mixture|\\bgmm\\b|\\belbo\\b|evidence lower bound|variational (?:inference|bayes)|mean[- ]field|\\bcavi\\b|metropolis|detailed balance|gibbs sampl|\\bmcmc\\b|hamiltonian monte carlo|\\bhmc\\b|leapfrog|autocorrelation|autocovariance|\\bacf\\b|\\barma\\b|\\barima\\b|\\bar\\(\\d\\)|\\bma\\(\\d\\)|autoregressive|yule[- ]walker|spectral density|kalman|rauch[- ]tung|\\brts smoother|state[- ]space model|time series",
     "causal": "causal (?:effect|graph|inference|diagram|dag)|d-?separat|back-?door|front-?door|\\bdo\\(|do-?calculus|confound|collider|average treatment effect|\\b(?:ate|att|atc)\\b|propensity|inverse[- ]probability weight|\\bipw\\b|\\baipw\\b|doubly robust|instrumental variable|\\blate\\b|complier|difference[- ]in[- ]differences?|parallel trends|potential outcomes?|ignorability|unconfoundedness|adjustment (?:set|formula)|g-formula|simpson'?s paradox",

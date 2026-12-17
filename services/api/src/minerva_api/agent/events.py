@@ -29,6 +29,18 @@ class Segment(BaseModel):
     note: str | None = None  # e.g. "false in general, but holds if x is positive"
     # The equation number of a displayed formula (see equations.py): a name, never a verification.
     number: int | None = None
+    # True when the formula reuses the name of a quantity a tool verified (`Xi = ...` after a statmech card) with a
+    # right side that provably differs (`claim_evidence` rule `mismatch`). The status stays "unchecked", never
+    # "contradicted"; `note` names the verified equation, and the reader is shown that it differs.
+    differs: bool | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_differs(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Only a segment that differs stores the key: every other stored segment keeps the shape it had."""
+        data: dict[str, Any] = handler(self)
+        if data.get("differs") is None:
+            data.pop("differs", None)
+        return data
 
 
 class Card(BaseModel):
@@ -318,13 +330,16 @@ class TurnDebug(BaseModel):
     # Equation labels the model wrote on its displayed formulas and the server removed (`equations.strip_label`):
     # conversation content like the arguments, stored with the message and shown in debug mode, never logged.
     removed_labels: list[str] = Field(default_factory=list)
-    # Equations the model wrote in a time-limited closing that no tool checked, left out of the reply shown
-    # (`loop.CLOSING_FORMULA_LEFT_OUT`): conversation content, stored with the message for triage and shown in
-    # debug mode only, never logged.
+    # Equations the model wrote in a time-limited closing that no tool checked. They stay in the reply, marked
+    # (`loop.CLOSING_UNCHECKED_MARK`); the field keeps its old name. Conversation content, stored with the
+    # message for triage and shown in debug mode only, never logged.
     withheld_equations: list[str] = Field(default_factory=list)
     # Sentences of the reply that say a result was verified, cross-checked or computed independently while no
     # tool result in the conversation was (`verification_claims.py`). A count only; the reply is not changed.
     unbacked_verification_claims: int = 0
+    # Sentences that tell the user their gamma-matrix identity is wrong although no `equivalent` or `bilinear` call of
+    # the turn compared it (`verification_claims.uncompared_gamma_verdicts`). A count only; the reply is not changed.
+    uncompared_gamma_verdicts: int = 0
     claim_check: str | None = (
         None  # ok | none | timeout | error: why claims were or were not checked
     )
@@ -352,6 +367,7 @@ class TurnDebug(BaseModel):
     context_window: int = 0
     prompt_estimate_tokens: int = 0
     history_dropped: int = 0  # messages of earlier turns left out so the request fit
+    history_shortened: int = 0  # tool results of earlier turns shortened so the turn still fit
 
 
 class AssistantMessage(BaseModel):

@@ -1,5 +1,5 @@
 import { EquationNumber } from "./equation-number";
-import { isClaim, MARK_TEXT } from "@minerva/ui/marks";
+import { DIFFERS_TEXT, isClaim, MARK_TEXT } from "@minerva/ui/marks";
 import { Math } from "@minerva/ui/math";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { FormulaStatus, Segment } from "@/lib/chat-types";
@@ -44,9 +44,12 @@ export const MARKS = Object.fromEntries(
 
 /** The mark's explanation plus the reason Minerva gave for this particular formula, if any. */
 const explain = (seg: Segment) => {
-  const mark = MARKS[seg.status ?? "unchecked"];
-  return seg.note ? `${mark.title} ${seg.note}` : mark.title;
+  const title = differs(seg) ? DIFFERS_TEXT.title : MARKS[seg.status ?? "unchecked"].title;
+  return seg.note ? `${title} ${seg.note}` : title;
 };
+
+/** An unchecked formula under the name of a verified result, with a different expression (`Segment.differs`). */
+const differs = (seg: Segment) => seg.differs === true && seg.status === "unchecked";
 
 /** The claim rule is shared with the landing page (`@minerva/ui/marks`). */
 export { isClaim };
@@ -184,10 +187,10 @@ function Formula({ seg }: { seg: Segment }) {
                 setOpen((o) => !o);
               }}
               aria-expanded={open}
-              aria-label={`${status === "unchecked" ? "unchecked" : mark.label}: what this mark means`}
+              aria-label={`${differs(seg) ? DIFFERS_TEXT.label : status === "unchecked" ? "unchecked" : mark.label}: what this mark means`}
               className={`text-[10px] font-medium ${mark.tone}`}
             >
-              {status === "unchecked" ? "?" : mark.label}
+              {differs(seg) ? DIFFERS_TEXT.label : status === "unchecked" ? "?" : mark.label}
             </button>
           </sup>
         )}
@@ -229,7 +232,10 @@ function DisplayFormula({ seg }: { seg: Segment }) {
       </div>
       <div className="flex items-start justify-between gap-3 pb-1">
         {mark.label ? (
-          <div className={`text-xs ${mark.tone}`} title={mark.title}>
+          <div
+            className={`text-xs ${mark.tone}`}
+            title={differs(seg) ? DIFFERS_TEXT.title : mark.title}
+          >
             {seg.status === "quoted"
               ? `Quoted from a tool result, not a verified result${seg.note ? `: ${seg.note}` : ""}`
               : seg.status === "checked"
@@ -238,7 +244,9 @@ function DisplayFormula({ seg }: { seg: Segment }) {
                   ? `Written by the model; ${seg.note ?? "true only under extra assumptions"}`
                   : seg.status === "contradicted"
                     ? `Written by the model; ${seg.note ?? "Minerva's check says this does not hold"}`
-                    : `Not verified by Minerva (written by the model)${seg.note ? `: ${seg.note}` : ""}`}
+                    : differs(seg)
+                      ? `Written by the model; differs from a result a tool verified${seg.note ? `: ${seg.note}` : ""}`
+                      : `Not verified by Minerva (written by the model)${seg.note ? `: ${seg.note}` : ""}`}
           </div>
         ) : (
           <span />

@@ -1611,6 +1611,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         report = engine.four_vectors(FourVectorsInput(**request))
     elif spec["op"] == "free_field_kernel":
         report = engine.free_field_kernel(FreeFieldKernelInput(**request))
+    elif spec["op"] == "feynman_diagrams":
+        from minerva_engine.qft.diagrams import FeynmanDiagramsInput
+
+        report = engine.feynman_diagrams(FeynmanDiagramsInput(**request))
     elif spec["op"] == "gaussian_functional":
         report = engine.gaussian_functional(GaussianFunctionalInput(**request))
     elif spec["op"] == "linear_gaussian":
@@ -2922,6 +2926,41 @@ def run_groups(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[
     return _example(spec, r.status.value, inputs, outputs, checks, notes)
 
 
+def run_lie_algebra(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
+    """One example of the Lie algebra tool: the request is the spec without its bookkeeping keys."""
+    del kb
+    from minerva_engine.lie import LieAlgebraInput
+
+    request = LieAlgebraInput(
+        **{k: v for k, v in spec.items() if k not in ("id", "title", "op", "note")}
+    )
+    r = engine.lie_algebra(request)
+    inputs = [
+        {
+            "label": f"{request.action} in {request.algebra}",
+            "source": ", ".join(request.irreps),
+            "syntax": "text",
+        }
+    ]
+    outputs: list[dict[str, str]] = []
+    checks: list[str] = []
+    notes: list[str] = []
+    if r.status.value == "ok":
+        outputs.append({"label": "Result", "text": r.message})
+        outputs += [
+            {
+                "label": row.label,
+                "text": f"{row.latex}" + (f" ({row.condition})" if row.condition else ""),
+            }
+            for row in r.rows[:3]
+        ]
+        checks += [c if isinstance(c, str) else c.name for c in r.checks]
+        notes += r.conditions
+    else:
+        notes.append(r.message)
+    return _example(spec, r.status.value, inputs, outputs, checks, notes)
+
+
 def run_complex_plane(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> dict[str, Any]:
     del kb
     request = ComplexPlaneInput.model_validate(
@@ -3128,6 +3167,7 @@ RUNNERS = {
     "algebraic": run_algebraic,
     "galois": run_galois,
     "groups": run_groups,
+    "lie_algebra": run_lie_algebra,
     "limit": run_limit,
     "ode_analyze": run_ode_analyze,
     "ode_solve": run_ode_solve,
@@ -3167,6 +3207,7 @@ RUNNERS = {
     "distribution": run_distribution,
     "statmech": run_statmech,
     "gaussian_functional": run_field_tool,
+    "feynman_diagrams": run_field_tool,
     "field_quantization": run_field_tool,
     "free_field_kernel": run_field_tool,
     "spacetime_kinematics": run_field_tool,

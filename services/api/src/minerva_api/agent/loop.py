@@ -34,7 +34,7 @@ from minerva_knowledge.problems import disclosure_markers
 
 from ..logging import error_fields
 from .arguments import repair_arguments
-from .budget import estimate_tokens, fit_history, message_chars, request_chars
+from .budget import estimate_tokens, fit_history_shortening, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
 from .choice import delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
@@ -90,7 +90,7 @@ from .scope import (
     violated_markers,
     with_turn_calls,
 )
-from .segments import leave_out_formulas, normalize, split_segments
+from .segments import formula_spans, leave_out_formulas, mark_formulas, normalize, split_segments
 from .selected_product import selected_product
 from .statmech_route import bounded_statmech_close
 from .tools import (
@@ -151,7 +151,12 @@ from .vector_summary import (
     electric_divergence_summary,
     referenced_electric_field,
 )
-from .verification_claims import unbacked_claims, uncompared_claims
+from .verification_claims import (
+    unbacked_claims,
+    unchecked_formula_claims,
+    uncompared_claims,
+    uncompared_gamma_verdicts,
+)
 
 
 @dataclass
@@ -290,23 +295,25 @@ WRAP_UP_NOTICE = (
     "steps a tool verified. For steps the tools did not establish, explain what remains to be checked "
     "without supplying a new computed result."
 )
-# Added after WRAP_UP_NOTICE when the time limit ended the turn: there an equation no tool checked is left
-# out of the closing (`CLOSING_FORMULA_LEFT_OUT`), so a hint the user asked for must come in words (QA after
-# PR 311: a student's request for a hint ended with the fixed summary).
+# Added after WRAP_UP_NOTICE when the time limit ended the turn: an equation no tool checked is kept in the
+# closing but marked (`CLOSING_UNCHECKED_MARK`), so words and the checked results are preferred, and a hint
+# the user asked for must come in words (QA after PR 311: a student's request for a hint ended with the fixed
+# summary).
 TIME_LIMIT_WRAP_UP_NOTE = (
-    " The time for this answer is up. Write in words: show no equation that a tool above did not check, "
-    "because Minerva leaves such an equation out of your answer. If the user asked for a hint or the "
-    "next step, give it in words."
+    " The time for this answer is up. Write in words and use the checked results above: Minerva marks "
+    "every equation that no tool checked as unchecked. If the user asked for a hint or the next step, "
+    "give it in words."
 )
-# What stands in a time-limited closing where the model wrote an equation no tool checked, and the line
-# added once after it. The words around it stay (QA after PR 313: one such equation replaced three whole
-# answers by the fixed summary). The equation itself is kept only in the message's debug data.
-CLOSING_FORMULA_LEFT_OUT = "[equation left out: no tool checked it]"
-# Fewer letters and digits than this outside the left-out equations is no answer: the fixed summary instead.
+# Added right after each equation of a time-limited closing that no tool checked (outside its math
+# delimiters, so the formula is still parsed and still shown "unchecked"), and the line added once after the
+# text. The equation stays visible (QA after PR 313: one such equation replaced three whole answers by the
+# fixed summary); a copy is also kept in the message's debug data.
+CLOSING_UNCHECKED_MARK = " (not checked by a tool)"
+# Fewer letters and digits than this outside the formulas is no answer: the fixed summary instead.
 MIN_KEPT_CLOSING_CHARS = 40
-CLOSING_LEFT_OUT_NOTE = (
-    "Minerva left out the equations of this answer that no tool checked. The rest is the assistant's own "
-    "reasoning in words."
+CLOSING_UNCHECKED_NOTE = (
+    "The equations marked as not checked by a tool were not checked by any tool; they are the "
+    "assistant's own."
 )
 # Added to the last tool message when the next model call is the last one that may call tools.
 STEP_BUDGET_NOTE = (
@@ -1313,10 +1320,16 @@ async def _run_turn(
                     + sum(message_chars(m) for m in current)
                 )
                 limit = params.num_ctx - reserve
-                kept, _ = fit_history(history, fixed_chars=fixed, limit_tokens=limit)
+                kept, _, shortened = fit_history_shortening(
+                    history, fixed_chars=fixed, limit_tokens=limit
+                )
                 if params.history_tokens:
-                    kept, _ = fit_history(kept, fixed_chars=0, limit_tokens=params.history_tokens)
+                    kept, _, more = fit_history_shortening(
+                        kept, fixed_chars=0, limit_tokens=params.history_tokens
+                    )
+                    shortened += more
                 trimmed = len(history) - len(kept)
+                debug.history_shortened = max(debug.history_shortened, shortened)
                 messages = [{"role": "system", "content": system_now}, *kept, *current]
                 kept_history = len(kept)
                 debug.history_dropped = max(debug.history_dropped, trimmed)
@@ -2333,16 +2346,18 @@ async def _run_turn(
                     for index, formula in introduced_premises(closing_segments)
                     if formula in user_premises
                 }
+                # Chosen once, before the check: the check marks a claim it links to a tool result
+                # `from_tool`, so a second selection after it would be shorter than `claims.segments`.
+                claim_indices = [
+                    index
+                    for index, segment in enumerate(closing_segments)
+                    if segment.type != "text"
+                    and is_claim(segment.value)
+                    and segment.status != "from_tool"
+                    and index not in cited_premises
+                ]
                 claims = Block(
-                    kind="text",
-                    segments=[
-                        segment
-                        for index, segment in enumerate(closing_segments)
-                        if segment.type != "text"
-                        and is_claim(segment.value)
-                        and segment.status != "from_tool"
-                        and index not in cited_premises
-                    ],
+                    kind="text", segments=[closing_segments[index] for index in claim_indices]
                 )
                 if claims.segments and not no_evidence:
                     await _check_claims_in_budget(
@@ -2364,14 +2379,6 @@ async def _run_turn(
                     if segment.type != "text":
                         ordinal[index] = count
                         count += 1
-                claim_indices = [
-                    index
-                    for index, segment in enumerate(closing_segments)
-                    if segment.type != "text"
-                    and is_claim(segment.value)
-                    and segment.status != "from_tool"
-                    and index not in cited_premises
-                ]
                 left_out = {
                     ordinal[index]
                     for index, segment in zip(claim_indices, claims.segments, strict=True)
@@ -2384,14 +2391,13 @@ async def _run_turn(
                         for segment in claims.segments
                         if segment.status not in {"from_tool", "checked"}
                     )
-                    closing_kept = leave_out_formulas(
-                        summary.text, left_out, CLOSING_FORMULA_LEFT_OUT
+                    closing_kept = mark_formulas(summary.text, left_out, CLOSING_UNCHECKED_MARK)
+                    prose = leave_out_formulas(
+                        summary.text, set(range(len(formula_spans(summary.text)))), ""
                     )
-                    words = re.sub(
-                        r"[\s\W]+", "", closing_kept.replace(CLOSING_FORMULA_LEFT_OUT, "")
-                    )
+                    words = re.sub(r"[\s\W]+", "", prose)
                     if len(words) >= MIN_KEPT_CLOSING_CHARS:
-                        summary.text = closing_kept.rstrip() + "\n\n" + CLOSING_LEFT_OUT_NOTE
+                        summary.text = closing_kept.rstrip() + "\n\n" + CLOSING_UNCHECKED_NOTE
                     elif no_evidence:
                         summary.text = "No tool result arrived to verify the requested calculation."
                     else:
@@ -2444,7 +2450,7 @@ async def _run_turn(
                 summarised = True
                 debug.closing = (
                     "server_summary"
-                    if withheld_equation and CLOSING_LEFT_OUT_NOTE not in summary.text
+                    if withheld_equation and CLOSING_UNCHECKED_NOTE not in summary.text
                     else "model_wrap_up"
                 )
         if stop in CLOSING_STOPS and not summarised:
@@ -2503,6 +2509,8 @@ async def _run_turn(
     debug.unbacked_verification_claims = unbacked_claims(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
+    debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
+    debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)
@@ -2684,6 +2692,30 @@ def vector_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
                 and isinstance(decl.get("name"), str)
             ):
                 names.add(decl["name"])
+    return names
+
+
+def momentum_names(trace: Sequence[TraceStep | dict[str, Any]]) -> set[str]:
+    """Names a `dirac_algebra` call listed in `momenta` (a refused or failed call counts), in both spellings
+    the prose uses (`p1` and `p_1`). They are four-vectors: for the CLAIM CHECKER only (a claim about them is
+    left unverified, never sampled as scalars). Not part of `vector_names`: that one feeds tool refusals."""
+    names: set[str] = set()
+    for step in trace:
+        name = step.name if isinstance(step, TraceStep) else step.get("name")
+        arguments = step.arguments if isinstance(step, TraceStep) else step.get("arguments", {})
+        if name != "dirac_algebra" or not isinstance(arguments, dict):
+            continue
+        momenta = arguments.get("momenta")
+        for item in momenta if isinstance(momenta, list) else []:
+            if not isinstance(item, str):
+                continue
+            plain = item.strip().replace("{", "").replace("}", "")
+            if not re.fullmatch(r"[A-Za-z]+(?:_?\d+)?", plain):
+                continue
+            names.add(plain)
+            match = re.fullmatch(r"([A-Za-z]+)_?(\d+)", plain)
+            if match:
+                names |= {f"{match[1]}{match[2]}", f"{match[1]}_{match[2]}"}
     return names
 
 
@@ -2971,7 +3003,11 @@ async def check_model_claims(
     # A name a verified tool result typed as a scalar (`C_3` of a discovery result, a coordinate) is not a vector
     # because the reply calls the constants "the Laplace-Runge-Lenz vector" (#146). Only the reply's own prose is
     # corrected: a vector_calculus field, a user declaration and the notation test in `claims` are untouched.
-    said_vectors -= typed_scalar_names([*prior_evidence, *(s.model_dump() for s in trace)])
+    typed = typed_scalar_names([*prior_evidence, *(s.model_dump() for s in trace)])
+    said_vectors -= typed
+    # Likewise for matrices: "with the transfer matrix, $Z = \\mathrm{tr}\\, T^N$" does not make the verified
+    # statistical-mechanics quantities `Z` and `N` matrices (QA re-test).
+    said_matrices -= typed
     matrices = matrix_names(trace) | set(prior_matrices) | said_matrices
     results = await run_in_threadpool(
         ctx.engine.check_claims,
@@ -2979,7 +3015,7 @@ async def check_model_claims(
         assumptions,
         list(prior_relations),
         sorted(matrices),
-        sorted(said_vectors | set(prior_vectors) | vector_names(trace)),
+        sorted(said_vectors | set(prior_vectors) | vector_names(trace) | momentum_names(trace)),
         claim_evidence(trace, prior_evidence),
         series_evidence(trace, prior_evidence),
         operation_evidence(trace, prior_evidence),
@@ -3010,6 +3046,11 @@ async def check_model_claims(
             segment.note = result.detail
         elif result.status == "fails":
             segment.status = "contradicted"
+            segment.note = result.detail
+        elif result.evidence_rule == "mismatch":
+            # The tool's own name with a provably different right side: still unchecked (never "false"), but
+            # marked so the reader sees that it differs from the verified equation the note names.
+            segment.differs = True
             segment.note = result.detail
         elif result.status == "not_identity" or result.kind == "relation":
             segment.note = result.detail  # stays unchecked; the reason is shown, never "false"

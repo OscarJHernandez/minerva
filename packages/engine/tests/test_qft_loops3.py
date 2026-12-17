@@ -110,10 +110,127 @@ def test_above_threshold_is_refused() -> None:
     assert rep.status == Status.UNSUPPORTED and "threshold" in rep.message
 
 
-def test_massless_propagator_needs_the_users_regulator() -> None:
-    rep = run(action="three_point", masses=["0", "1", "1"], invariants=["-1", "-1", "-1"])
-    assert rep.status == Status.UNSUPPORTED
+def test_massless_propagator_finite_cases_are_evaluated() -> None:
+    # C_0(0,0,0; 0,m,m) = -1/m^2 (confluent divided difference of a ln a), symbolic and numeric
+    rep = run(
+        action="three_point", masses=["0", "m", "m"], invariants=["0", "0", "0"], scalars=["m"]
+    )
+    assert ok(rep) and "- \\frac{1}{m^{2}}" in row(rep, "Zero external momenta")
+    rep = run(action="three_point", masses=["0", "3", "3"], invariants=["0", "0", "0"])
+    assert ok(rep) and value(rep) == pytest.approx(-1 / 9, rel=1e-10)
+    # a massless line next to massive lines at spacelike momenta: against mpmath on the Feynman parameters
+    for masses, inv in (
+        (["0", "1", "1"], ["-1", "-1", "-1"]),
+        (["1", "0", "2"], ["-1", "-3", "-2"]),
+    ):
+        rep = run(action="three_point", masses=masses, invariants=inv)
+        assert ok(rep)
+        ref = c0_reference([float(m) ** 2 for m in masses], *[float(v) for v in inv])
+        assert value(rep) == pytest.approx(ref, rel=1e-8)
+    # a massless corner with timelike (positive) invariants below every threshold: not sign-definite, decided exactly
+    rep = run(action="three_point", masses=["0", "2", "2"], invariants=["1", "1", "1"])
+    assert ok(rep)
+    assert value(rep) == pytest.approx(c0_reference([0.0, 4.0, 4.0], 1.0, 1.0, 1.0), rel=1e-8)
+
+
+@pytest.mark.parametrize(
+    ("masses", "inv"),
+    [
+        # a massless photon between on-shell massive legs (m_j^2 = s_0j): soft divergence
+        (["0", "1", "1"], ["1", "-1", "1"]),
+        # one on-shell neighbour only: left refused (not decided here)
+        (["0", "1", "1"], ["1", "-1", "-1"]),
+        # two massless lines meeting at a massless leg: collinear divergence
+        (["0", "0", "1"], ["0", "-1", "1"]),
+        (["0", "0", "1"], ["0", "-1", "-1"]),
+    ],
+)
+def test_massless_propagator_divergent_or_undecided_twins_stay_refused(
+    masses: list[str], inv: list[str]
+) -> None:
+    rep = run(action="three_point", masses=masses, invariants=inv)
+    assert rep.status == Status.UNSUPPORTED and not rep.rows
     assert rep.diagnostic is not None and rep.diagnostic.code.value == "convention_missing"
+    assert rep.diagnostic.recoverable is False
+
+
+def test_massless_propagator_symbolic_and_four_point_stay_refused() -> None:
+    # symbolic kinematics with a massless line: not all spacelike and not numeric, so not decided
+    rep = run(
+        action="three_point", masses=["0", "m", "m"], invariants=["s", "0", "0"], scalars=["m", "s"]
+    )
+    assert rep.status == Status.UNSUPPORTED
+    # the box keeps the blanket refusal
+    rep = run(action="four_point", masses=["0", "1", "1", "1"], invariants=["-1"] * 6)
+    assert rep.status == Status.UNSUPPORTED and "regulator" in rep.message
+    # the PV reduction of the triangle is not extended to a massless line
+    rep = run(
+        action="triangle_reduction",
+        tensor_rank=1,
+        masses=["0", "1", "1"],
+        invariants=["-1", "-1", "-1"],
+    )
+    assert rep.status == Status.UNSUPPORTED
+
+
+def test_massless_wrong_twin_closed_form_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = triangle.zero_momentum_closed
+    monkeypatch.setattr(
+        triangle, "zero_momentum_closed", lambda ms: None if ms is None else -real(ms) / 2
+    )
+    rep = run(
+        action="three_point", masses=["0", "m", "m"], invariants=["0", "0", "0"], scalars=["m"]
+    )
+    assert rep.status == Status.NOT_VERIFIED
+
+
+def test_all_missing_and_undeclared_are_reported_at_once_and_are_recoverable() -> None:
+    rep = run(action="passarino_veltman", masses=["m", "M"], momentum_squared="s")
+    d = rep.diagnostic
+    assert rep.status == Status.PARSE_ERROR and d is not None
+    assert d.code.value == "undeclared_symbol" and d.recoverable is True
+    assert d.symbols == ["m", "M", "s"]
+    # data missing: recoverable and names exactly the missing fields; the alias is hinted
+    rep = run(action="passarino_veltman", masses=["1", "1"], invariants=["0"])
+    d = rep.diagnostic
+    assert d is not None and d.code.value == "missing_argument" and d.recoverable is True
+    assert d.symbols == ["momentum_squared"] and "momentum_squared" in rep.message
+    rep = run(action="three_point", masses=["1", "1", "1"], momentum_squared="0")
+    d = rep.diagnostic
+    assert d is not None and d.symbols == ["invariants"] and "`invariants`" in rep.message
+    # a convention is never defaulted and never recoverable, but is listed together with the data
+    rep = run(action="loop_integral", loop_kind="bubble", loop_dimension=None, masses=["1"])
+    d = rep.diagnostic
+    assert d is not None and d.recoverable is False and d.code.value == "convention_missing"
+    assert d.symbols == ["loop_dimension", "masses", "momentum_squared"]
+    rep = dirac_algebra(
+        DiracAlgebraInput(action="passarino_veltman", masses=["1", "1"], momentum_squared="1")
+    )
+    d = rep.diagnostic
+    assert d is not None and d.field == "signature" and d.recoverable is False
+
+
+def test_declared_names_run_after_the_fix() -> None:
+    rep = run(action="passarino_veltman", masses=["m", "m"], momentum_squared="2", scalars=["m"])
+    assert rep.status == Status.OK, rep.message
+
+
+def test_dimension_does_not_take_the_loop_regulator() -> None:
+    with pytest.raises(ValueError, match="loop_dimension"):
+        DiracAlgebraInput(action="trace", dimension="4-2eps")  # type: ignore[arg-type]
+    assert DiracAlgebraInput(action="trace", dimension="d").dimension == "d"
+
+
+@pytest.mark.parametrize("action", ["ward_identity", "crossing", "amplitude_squared"])
+def test_missing_process_is_a_recoverable_missing_argument(action: str) -> None:
+    rep = run(action=action, electron_mass="m", scalars=["m"], spin_average="none")
+    d = rep.diagnostic
+    assert rep.status == Status.PARSE_ERROR and d is not None
+    assert d.code.value == "missing_argument" and d.field == "process" and d.recoverable is True
+    assert "compton" in d.suggestions or "emu_to_emu" in d.suggestions
+    # a wrong process is still the typed unsupported refusal
+    rep = run(action="ward_identity", process="emu_to_emu", electron_mass="m", scalars=["m"])
+    assert rep.status == Status.UNSUPPORTED
 
 
 def test_missing_conventions_and_dimension_are_typed() -> None:

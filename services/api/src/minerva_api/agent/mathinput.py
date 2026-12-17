@@ -351,6 +351,18 @@ RETRY_INSTRUCTION = (
 )
 
 
+ASK_USER_INSTRUCTION = (
+    "next: this is the user's choice and has no default. Ask the user for exactly what the diagnostic names "
+    "and end the turn; do not call the tool again this turn with a value the user did not give."
+)
+
+
+def asks_user(diagnostic: InputDiagnostic | None) -> bool:
+    """A refusal only the user can resolve (a convention they choose): the model must ask, not retry.
+    QA 2026-12-16: the model retried `dirac_algebra` three times on a missing convention instead of asking."""
+    return diagnostic is not None and diagnostic.code.value == "convention_missing"
+
+
 def wants_retry(status: str, diagnostic: InputDiagnostic | None, text: str) -> bool:
     """True for a refusal the model can fix by respelling: a recoverable typed diagnostic that is not a question
     for the user, or the reserved-name refusal (which carries a hint instead of a diagnostic)."""

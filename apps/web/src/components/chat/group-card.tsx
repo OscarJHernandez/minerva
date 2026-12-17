@@ -1,5 +1,6 @@
 import type {
   GroupActionSection,
+  GroupCharacterSection,
   GroupGraphSection,
   GroupHomSection,
   GroupOrderSection,
@@ -398,6 +399,63 @@ function SylowList({ primes }: { primes: GroupSylowPrime[] }) {
   );
 }
 
+function CharacterPanel({ c }: { c: GroupCharacterSection }) {
+  return (
+    <>
+      <Scroll>
+        <table className="w-full text-left text-xs">
+          <caption className="sr-only">Character table</caption>
+          <thead className="text-muted">
+            <tr>
+              <th className="pr-3 font-medium">Class</th>
+              {c.classes.map((k, i) => (
+                <th key={i} className="pr-3 font-medium">
+                  <GroupMath text={k.representative} />
+                  <span className="block text-muted">size {k.size}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {c.characters.map((ch, i) => (
+              <tr key={i} className="border-t border-rule">
+                <td className="pr-3">
+                  <Plain latex={ch.name} /> (degree {ch.degree}, {ch.kind})
+                </td>
+                {ch.values.map((v, j) => (
+                  <td key={j} className="pr-3">
+                    <Plain latex={v} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+      <p className="mt-1 text-xs text-muted">
+        {c.linear_characters} linear characters; {c.square_roots_of_identity} solutions of g² = e
+        (equal to the sum of indicator times degree). {c.note}
+      </p>
+      {c.decomposition && (
+        <div className="mt-2">
+          <p>
+            {c.decomposition.source}, dimension {c.decomposition.dimension}:{" "}
+            {c.decomposition.is_character
+              ? c.decomposition.rows.map((r, i) => (
+                  <span key={i}>
+                    {i > 0 ? " + " : ""}
+                    {r.multiplicity === "1" ? "" : `${r.multiplicity} × `}
+                    <Plain latex={r.character} /> (degree {r.degree})
+                  </span>
+                ))
+              : "not the character of any representation."}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function OrderPanel({ o }: { o: GroupOrderSection }) {
   return (
     <>
@@ -623,6 +681,11 @@ export function GroupCard({ report }: { report: GroupsReport }) {
       {report.sylow && (
         <Section title="Sylow subgroups">
           <SylowList primes={report.sylow.primes} />
+        </Section>
+      )}
+      {report.characters && (
+        <Section title="Character table">
+          <CharacterPanel c={report.characters} />
         </Section>
       )}
       {report.order_section && (

@@ -1,6 +1,11 @@
-"""A time-limited closing keeps its words and loses only the equations no tool checked (QA after PR 313)."""
+"""A time-limited closing keeps its words and marks the equations no tool checked (QA after PR 313)."""
 
-from minerva_api.agent.segments import formula_spans, leave_out_formulas, split_segments
+from minerva_api.agent.segments import (
+    formula_spans,
+    leave_out_formulas,
+    mark_formulas,
+    split_segments,
+)
 
 
 def _formulas(text: str) -> list[str]:
@@ -29,3 +34,13 @@ def test_a_bare_equation_is_replaced_without_its_sentence_punctuation() -> None:
     assert (
         leave_out_formulas(text, {0}, "[left out]") == "So [left out]. Next, think about the sign."
     )
+
+
+def test_a_marked_formula_keeps_its_delimiters_and_still_parses() -> None:
+    text = "Use $$E = T + V$$ and then $\\omega^2 = g/l$ for the frequency, so x^2 + 1 = y."
+    marked = mark_formulas(text, {1, 2}, " (not checked by a tool)")
+    assert "$\\omega^2 = g/l$ (not checked by a tool) for" in marked
+    assert "$$E = T + V$$ and" in marked
+    assert marked.endswith("x^2 + 1 = y (not checked by a tool).")
+    assert _formulas(marked) == _formulas(text)
+    assert mark_formulas(text, set(), "!") == text

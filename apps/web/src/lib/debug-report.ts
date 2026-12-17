@@ -356,7 +356,7 @@ function turnMarkdown(m: StoredMessage, n: number): string[] {
     }
     if (d.withheld_equations && d.withheld_equations.length > 0) {
       lines.push(
-        `equations left out of the time-limited closing: ${d.withheld_equations.join(" ; ")}`,
+        `equations of the time-limited closing that no tool checked (kept, marked): ${d.withheld_equations.join(" ; ")}`,
       );
     }
     if (d.claim_check && d.claim_check !== "ok") {

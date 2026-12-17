@@ -426,3 +426,30 @@ def test_derivatives_of_ln_z_agree_with_direct_moments(spectrum: list[tuple[int,
     assert value(r, "Var_E", beta=b) == pytest.approx(float(var), abs=1e-12)
     assert value(r, "S", beta=b, k_B=kB) == pytest.approx(float(s), abs=1e-12)
     assert float(var) >= 0
+
+
+def test_a_heat_capacity_taken_as_du_dbeta_is_refused_and_du_dt_shown_in_beta() -> None:
+    """QA 2026-12-16: dU/dbeta labelled C was shown as the heat capacity (missing -k_B beta^2)."""
+    wrong = {"of": "U", "variable": "beta", "held_fixed": [], "label": "C"}
+    r = two_level(action="derive", temperature="beta", partials=[wrong])
+    assert r.reason == "ensemble_mismatch" and "dU/dT" in r.message
+    for label in ("C_V", "C_{V}", "heat capacity"):
+        r = two_level(action="derive", partials=[{**wrong, "label": label}])
+        assert r.reason == "ensemble_mismatch"
+    # the same derivative with another label, or scaled into a heat capacity, is fine
+    r = two_level(action="derive", partials=[{**wrong, "label": "dUdb"}])
+    assert r.status is Status.OK
+    r = two_level(action="derive", partials=[{**wrong, "scale": "-k_B*beta^2"}])
+    assert r.status is Status.OK
+    b, eps, kB = 0.7, 1.3, 2.0
+    x = b * eps
+    schottky = kB * x**2 * math.exp(x) / (1 + math.exp(x)) ** 2
+    assert value(r, "C", beta=b, epsilon=eps, k_B=kB) == pytest.approx(schottky)
+    # asked with respect to T while the result is shown in beta: the true heat capacity
+    r = two_level(
+        action="derive",
+        temperature="beta",
+        partials=[{"of": "U", "variable": "T", "held_fixed": [], "label": "C"}],
+    )
+    assert r.status is Status.OK
+    assert value(r, "C", beta=b, epsilon=eps, k_B=kB) == pytest.approx(schottky)

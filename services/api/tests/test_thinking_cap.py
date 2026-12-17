@@ -14,8 +14,8 @@ import pytest
 from minerva_api.agent import loop
 from minerva_api.agent.llm import Chunk, ToolCall, Usage
 from minerva_api.agent.loop import (
-    CLOSING_FORMULA_LEFT_OUT,
-    CLOSING_LEFT_OUT_NOTE,
+    CLOSING_UNCHECKED_MARK,
+    CLOSING_UNCHECKED_NOTE,
     THINKING_CUT_NOTICE,
     THINKING_EXHAUSTED_NOTICE,
     AgentLimits,
@@ -347,22 +347,21 @@ def test_timeout_wrap_up_requires_evidence_to_offer_an_equation(
             assert final["trace"][0]["status"] == "no_results"
         if case == "load_tools":
             assert final["trace"][0]["status"] == "ok"
-        # The equation no tool checked is never shown, and is kept in the debug data for triage.
-        for shown in (final["text"], streamed):
-            assert "G(0)=999" not in shown and "x=999" not in shown
+        # The equation no tool checked is kept in the debug data for triage too.
         assert final["debug"]["withheld_equations"] in (["G(0)=999"], ["x=999"])
         if case == "unrelated_inline":
-            # Without the equation too little is left: the fixed summary instead.
+            # Too little prose is left outside the equation: the fixed summary instead.
             assert final["debug"]["closing"] == "server_summary"
             summary = "I did not verify the conclusion"
             assert summary in final["text"] and summary in streamed
             assert "999" not in final["text"] and "999" not in streamed
         else:
-            # The words stay; the equation is replaced by a marker and a closing line says so.
+            # The words and the equation stay; the equation is marked and a closing line says so.
             assert final["debug"]["closing"] == "model_wrap_up"
             for shown in (final["text"], streamed):
-                assert CLOSING_FORMULA_LEFT_OUT in shown
-                assert CLOSING_LEFT_OUT_NOTE in shown
+                assert "999" in shown
+                assert CLOSING_UNCHECKED_MARK in shown
+                assert CLOSING_UNCHECKED_NOTE in shown
             if case == "mixed":
                 assert statement in final["text"]
             else:
@@ -396,3 +395,48 @@ def test_a_cut_while_writing_the_answer_gets_no_second_answer(ctx: ToolContext) 
     assert llm.log == ["write"]
     assert "word" in msg["text"]
     assert all(c["purpose"] != "wrap_up" for c in msg["debug"]["llm_calls"])
+
+
+def test_a_closing_claim_the_check_links_to_a_tool_does_not_break_the_marking(
+    ctx: ToolContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QA re-test: a closing claim that the claim check links to a verified tool result (a restatement,
+    not the same spelling) became `from_tool` during the check, and the claims were then selected again
+    from the segments: one fewer than were checked, so `zip(..., strict=True)` raised and the turn ended
+    in `internal_error`. The linked claim must stay shown and the other one marked."""
+    given = {"id": "log.product"}
+    closing = (
+        "For positive factors the handbook gives $$\\log(ab) = \\log(b) + \\log(a)$$. Applied to the "
+        "source normalization this gives $$G(0)=999$$, which is where to look next."
+    )
+
+    class Closer(SlowThinker):
+        def without_thinking(self):
+            return self
+
+        async def chat(self, messages, tools):
+            if tools:
+                if messages[-1]["role"] == "user":
+                    yield Chunk(tool_calls=[ToolCall("get_entry", given)])
+                    return
+                await asyncio.sleep(10)
+            yield Chunk(text=closing)
+            yield Chunk(usage=Usage(finish_reason="stop"))
+
+    async def events():
+        limits = AgentLimits(max_seconds=2, max_thinking_seconds=None, wrap_up_grace_seconds=10)
+        history = [{"role": "user", "content": "Check the squared overlap."}]
+        return [event async for event in run_agent(Closer(), history, ctx, limits)]
+
+    # The closing's claim check gets its minimum time; on a loaded runner that could end it before the link.
+    monkeypatch.setattr(loop, "CLAIM_CHECK_MIN_SECONDS", 120.0)
+
+    final = next(e["data"] for e in asyncio.run(events()) if e["event"] == "message")
+    assert final["stop_reason"] == "time_limit"
+    assert final["debug"]["closing"] == "model_wrap_up"
+    # the reproducing case: the check linked the restatement (it became `from_tool` during the check)
+    linked = {c["value"]: c["status"] for c in final["debug"]["claims"]}
+    assert linked["\\log(ab) = \\log(b) + \\log(a)"] == "supported"
+    assert final["debug"]["withheld_equations"] == ["G(0)=999"]
+    assert "\\log(ab) = \\log(b) + \\log(a)$$. Applied" in final["text"]
+    assert "G(0)=999$$" + CLOSING_UNCHECKED_MARK in final["text"]

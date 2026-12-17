@@ -37,6 +37,7 @@ from .integral_transform import IntegralTransformInput, IntegralTransformResult
 from .integrate import IntegrateResult
 from .invariants import InvariantReport
 from .lagrangian import LagrangianReport
+from .lie import LieAlgebraInput
 from .limit import LimitInput, LimitResult
 from .matrix import MatrixCalculusInput, MatrixCalculusResult, MatrixDiagnostics, MatrixStage
 from .mlmath.bayes_computation import BayesianComputationInput, BayesianComputationResult
@@ -121,6 +122,7 @@ if TYPE_CHECKING:
     from .field_quantization import FieldQuantizationInput
     from .free_field_kernel import FreeFieldKernelInput
     from .gaussian_functional import GaussianFunctionalInput
+    from .qft.diagrams import FeynmanDiagramsInput
     from .stochastic_process import StochasticProcessInput
 
 # Operations that read `noncommutative` declarations (polynomial expressions only; see ncverify.py).
@@ -711,6 +713,10 @@ class Engine:
     def gaussian_functional(self, request: GaussianFunctionalInput) -> FieldToolReport:
         """Compute a finite Gaussian generating functional or its moments in the sandbox."""
         return self._field_report("gaussian_functional", request)
+
+    def feynman_diagrams(self, request: FeynmanDiagramsInput) -> FieldToolReport:
+        """Feynman rules and diagrams of a scalar or Yukawa theory, checked by a second route."""
+        return self._field_report("feynman_diagrams", request)
 
     def random_variable_transform(self, request: TransformInput) -> FieldToolReport:
         """Density of a transformed variable, a sum or an order statistic, checked numerically."""
@@ -1389,6 +1395,16 @@ class Engine:
             status, message = self._failure_status(outcome.outcome)
             return GaloisReport(status=status, message=message, duration_ms=ms)
         report = GaloisReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def lie_algebra(self, request: LieAlgebraInput) -> FieldToolReport:
+        """Irreps of a simple Lie algebra and tensor-product decompositions, sandboxed."""
+        outcome, ms = self._run("lie_algebra", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
         report.duration_ms = ms
         return report
 

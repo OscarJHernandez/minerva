@@ -203,3 +203,90 @@ def test_the_group_stays_out_of_unrelated_questions(group: str, text: str) -> No
 def test_differentiate_points_a_vector_gradient_at_matrix_calculus() -> None:
     text = TOOLS["differentiate"].description
     assert "matrix_calculus" in text and "gradient/jacobian/hessian" in text
+
+
+QA_1216_LOADS = [
+    ("qft", "Compute the C0 triangle with three massive propagators"),
+    ("qft", "Evaluate the triangle integral at these invariants"),
+    ("qft", "Now the QED vertex correction at q^2 = 0"),
+    ("qft", "Show that F2(0) = alpha/(2 pi)"),
+    ("qft", "Derive the anomalous magnetic moment"),
+    ("quantum", "Energy levels of an infinite square well of width L"),
+    ("quantum", "Quantize a particle in a box with the Bohr-Sommerfeld rule"),
+    ("quantum", "A potential with a hard wall at x = 0"),
+]
+
+
+@pytest.mark.parametrize(("group", "text"), QA_1216_LOADS)
+def test_phrases_from_the_qa_run_of_2026_12_16_load_their_group(group: str, text: str) -> None:
+    assert group in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Prove the triangle inequality for a norm",
+        "How does a hash table with a stack of boxes work?",
+        "Find the area of a triangle with a hard problem on its sides",
+    ],
+)
+def test_the_new_qft_and_quantum_phrases_do_not_fire_on_unrelated_questions(text: str) -> None:
+    assert not {"qft", "quantum"} & set(groups_in_text(text))
+
+
+QA_1216_SUITE_LOADS = [
+    ("statmech", "Solve the 1D Ising model with a transfer matrix"),
+    ("statmech", "Find the chemical potential of an ideal Fermi gas"),
+    ("statmech", "What is the Fermi energy at density n?"),
+    ("statmech", "Derive the Sommerfeld expansion of mu(T)"),
+    ("statmech", "Expand in the fugacity for a Bose gas"),
+    ("quantum_fields", "Count the symmetry factors of the lambda^2 diagrams"),
+    ("quantum_fields", "Draw the Feynman diagrams at order lambda^2"),
+    ("groups", "Give the character table of Q8"),
+    ("groups", "Decompose into irreducible representations"),
+    ("qft", "Find the counterterms of phi^4 theory"),
+    ("qft", "Compute the electron self-energy at one loop"),
+]
+
+
+@pytest.mark.parametrize(("group", "text"), QA_1216_SUITE_LOADS)
+def test_phrases_from_the_qa_suite_of_2026_12_16_load_their_group(group: str, text: str) -> None:
+    assert group in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What is the chemical formula of water?",
+        "Light a candle wick",
+        "Renormalise the weights of the network",
+    ],
+)
+def test_the_new_suite_phrases_do_not_overreach(text: str) -> None:
+    assert not {"statmech", "groups"} & set(groups_in_text(text))
+
+
+@pytest.mark.parametrize(
+    ("group", "text"),
+    [
+        ("stochastic", "Apply Itô's lemma to f(t, W_t) = W_t^2"),
+        ("stochastic", "Convert this Itô SDE to Stratonovich form"),
+        ("stochastic", "What is the Stratonovich integral of W dW?"),
+        ("quantum_fields", "Evaluate the Fresnel integral of exp(i x^2/2 + i J x)"),
+        ("quantum_fields", "An oscillatory Gaussian integral with an indefinite kernel"),
+    ],
+)
+def test_stochastic_calculus_and_fresnel_phrases_load_their_groups(group: str, text: str) -> None:
+    assert group in groups_in_text(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Itoh and Ito wrote a paper on the Hubbard model",
+        "Sort the list of fresh fruit by price",
+        "Find the roots of the polynomial x^2 - 5x + 6",
+    ],
+)
+def test_stochastic_and_fresnel_keywords_do_not_fire_on_unrelated_text(text: str) -> None:
+    assert not {"stochastic", "quantum_fields"} & set(groups_in_text(text))

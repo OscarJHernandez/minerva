@@ -55,6 +55,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "four_vectors": "symbolic_zero",  # exact algebra; the decay root solve is the numeric second route
     "spacetime_kinematics": "symbolic_zero",  # checked inverse, interval and simultaneous intersections
     "evaluate_numeric": "numeric",  # exact arithmetic confirmed by an independent mpmath / NumPy computation
+    "lie_algebra": "numeric",  # Freudenthal weight multisets and the Weyl character formula, independent of the Klimyk proposer
     "group_theory": "numeric",  # exhaustive computation over every element, each claim recomputed by a second route (SymPy permutations, brute-force orbit counts); no symbolic zero
     "galois_group": "numeric",  # resolvents at two precisions, discriminant criterion and a second algorithm; no symbolic zero
     "minimal_polynomial": "numeric",  # 60- and 120-digit evaluation of the number, irreducibility by a second route; no symbolic zero

@@ -9,6 +9,8 @@ with a symbolic or integer n. Independent checks (numerical, at stated parameter
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import sympy as sp
 
@@ -162,7 +164,13 @@ def verify_hermite(
     pairs = 0
     for n in ns:
         g = _position_apply(p_num, _psi(n, mass_v, omega_v, hbar, X), X, mass_v, omega_v, hbar)
-        ms = [int(m_value)] if m_value is not None and m_value.is_Integer else range(0, n + d + 2)
+        if m_value is not None and m_value.is_Integer:
+            ms: list[int] | range = [int(m_value)]
+        elif m_value is not None and N in m_value.free_symbols:
+            at_n = int(m_value.subs(N, n))  # a label n + k of the ket's own symbol
+            ms = [at_n] if at_n >= 0 else []
+        else:
+            ms = range(0, n + d + 2)
         for m in ms:
             # The integrand is a polynomial times exp(-xi^2); Gauss-Hermite quadrature of the polynomial part is exact.
             expr = _psi(m, mass_v, omega_v, hbar, X) * g * sp.exp(X**2 * mass_v * omega_v / hbar)
@@ -216,6 +224,45 @@ def verify_x_p(
             passed=bool(ok_p),
         ),
     ]
+
+
+_OFFSET = re.compile(r"^n\s*(?:([+-])\s*(\d{1,2}))?$")
+MAX_OFFSET = 20
+
+
+def read_label_offset(text: str) -> int | None:
+    """k for a bra label written n, n+k or n-k (k at most 20); None for any other text."""
+    found = _OFFSET.match(text.strip())
+    if found is None:
+        return None
+    if found.group(1) is None:
+        return 0
+    k = int(found.group(2))
+    if k > MAX_OFFSET:
+        raise refuse(
+            "state_label", f"the offset of n is at most {MAX_OFFSET}", Status.PARSE_ERROR, field="m"
+        )
+    return -k if found.group(1) == "-" else k
+
+
+def read_bra_label(text: str) -> sp.Expr:
+    """The bra label: the symbol m (any other bare name), or an integer 0..60; anything else is refused."""
+    if text.isidentifier():
+        return sp.Symbol("m", integer=True, nonnegative=True)
+    try:
+        value = sp.Integer(int(text))
+    except ValueError:
+        raise refuse(
+            "state_label",
+            "the bra label is an integer, the symbol m, or n, n + k, n - k with k an integer",
+            Status.PARSE_ERROR,
+            field="m",
+        ) from None
+    if value < 0 or value > 60:
+        raise refuse(
+            "state_label", "the number state label runs from 0 to 60", Status.PARSE_ERROR, field="m"
+        )
+    return value
 
 
 def require_ints(n: str) -> sp.Expr:

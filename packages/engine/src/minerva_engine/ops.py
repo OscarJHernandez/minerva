@@ -283,6 +283,13 @@ def op_groups(payload: dict[str, Any]) -> dict[str, Any]:
     return report.model_dump(mode="json")
 
 
+# --- Lie algebra irreps ---------------------------------------------------------------------
+def op_lie_algebra(payload: dict[str, Any]) -> dict[str, Any]:
+    from .lie import LieAlgebraInput, lie_algebra
+
+    return lie_algebra(LieAlgebraInput(**payload["input"])).model_dump(mode="json")
+
+
 # --- integral transforms -----------------------------------------------------------------
 def op_integral_transform(payload: dict[str, Any]) -> dict[str, Any]:
     from .integral_transform import IntegralTransformInput
@@ -1270,6 +1277,12 @@ def op_gaussian_functional(payload: dict[str, Any]) -> dict[str, Any]:
     return run(payload)
 
 
+def op_feynman_diagrams(payload: dict[str, Any]) -> dict[str, Any]:
+    from .qft.diagrams import op_feynman_diagrams as run
+
+    return run(payload)
+
+
 def op_free_field_kernel(payload: dict[str, Any]) -> dict[str, Any]:
     from .free_field_kernel import op_free_field_kernel as run
 
@@ -1386,6 +1399,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "algebraic": op_algebraic,
     "galois": op_galois,
     "groups": op_groups,
+    "lie_algebra": op_lie_algebra,
     "limit": op_limit,
     "integral_transform": op_integral_transform,
     "differentiate": op_differentiate,
@@ -1399,6 +1413,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "stochastic_process": op_stochastic_process,
     "field_quantization": op_field_quantization,
     "gaussian_functional": op_gaussian_functional,
+    "feynman_diagrams": op_feynman_diagrams,
     "free_field_kernel": op_free_field_kernel,
     "approximation": op_approximation,
     "distribution": op_distribution,

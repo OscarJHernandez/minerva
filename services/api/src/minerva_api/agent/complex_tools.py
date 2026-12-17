@@ -54,6 +54,12 @@ _ASK = {
     "is shown",
     "routes_disagree": "Tell the user the two routes disagreed, so no value is shown; do not retry with "
     "the same input",
+    "annulus_missing": "Ask the user for the centre, the inner and outer radius (oo for none) and the range "
+    "of powers; do not choose them",
+    "annulus_invalid": "Tell the user the radii must satisfy 0 <= inner < outer and ask",
+    "index_range_invalid": "Tell the user the range of powers must be n_min <= n_max (at most 64 wide) and ask",
+    "singularity_in_annulus": "Tell the user which singular point lies inside the annulus, so f has no Laurent "
+    "series there, and ask for another annulus; do not move it",
     "branch_cut_invalid": "Tell the user branch_cuts takes log, sqrt and pow with an angle and ask",
 }
 
@@ -68,13 +74,15 @@ def _text(value: Any) -> Any:
 class ComplexPlaneArgs(BaseModel):
     """Arguments of `complex_plane`. Everything the user did not give stays empty."""
 
-    action: Literal["picture", "contour", "integrate", "residue", "value"] = Field(
+    action: Literal["picture", "contour", "integrate", "residue", "value", "laurent"] = Field(
         description="`picture`: domain colouring of f on a window, with the zeros, poles, essential "
         "singularities, branch points and cuts the engine CONFIRMED. `contour`: build and draw a contour and "
         "report the winding number about points. `integrate`: the integral of f along a contour (a value only "
         "when two routes agree). `residue`: the residue of f at a point, with its order and Laurent terms. "
         "`value`: f at one point the USER gave, evaluated numerically at 30 and 60 digits (shown only when they "
-        "agree; a pole, a branch point or a point on a cut has no value). Besides rational and elementary "
+        "agree; a pole, a branch point or a point on a cut has no value). `laurent`: coefficients a_n of f in the "
+        "annulus r_inner < |z - center| < r_outer for n_min..n_max (all the USER's; exact when a route finds "
+        "them, else labelled numerical; a singular point inside the annulus is refused). Besides rational and elementary "
         "functions, f may use `zeta(z)` (Riemann), `zeta(s, a)` (Hurwitz), `dirichlet_eta`, `polylog(s, z)`, "
         "`digamma`, `polygamma(k, z)`, `gamma`, `erf`, `airyai`, `airybi` and `lambertw` (LaTeX: "
         "`\\operatorname{zeta}(z)`; a lone `\\zeta(z)` also, unless `\\zeta` is used as a letter in the same formula)."
@@ -148,7 +156,25 @@ class ComplexPlaneArgs(BaseModel):
         description="How many negative-power Laurent terms to list for a residue (0 for none).",
     )
 
-    @field_validator("parameters", "branch_cuts", mode="before")
+    center: str | None = Field(
+        default=None, max_length=200, description="`laurent`: centre c, as the user gave it."
+    )
+    r_inner: str | None = Field(
+        default=None, max_length=64, description="`laurent`: inner radius (0 allowed), the user's."
+    )
+    r_outer: str | None = Field(
+        default=None,
+        max_length=64,
+        description="`laurent`: outer radius, `oo` for none, the user's.",
+    )
+    n_min: int | None = Field(
+        default=None, ge=-200, le=200, description="`laurent`: lowest power wanted."
+    )
+    n_max: int | None = Field(
+        default=None, ge=-200, le=200, description="`laurent`: highest power wanted."
+    )
+
+    @field_validator("parameters", "branch_cuts", "center", "r_inner", "r_outer", mode="before")
     @classmethod
     def _numbers_as_text(cls, value: Any) -> Any:
         if isinstance(value, dict):
@@ -237,6 +263,7 @@ def provenance(args: ComplexPlaneArgs, ctx: ToolContext) -> tuple[str, list[str]
         *args.branch_cuts.values(),
         *(_point_entry(p) for p in args.winding_points),
         *([_point_entry(args.point)] if args.point else []),
+        *(e for e in (args.center, args.r_inner, args.r_outer) if e),
         *_contour_entries(args.contour),
     ]
     if delegation_active(messages):
@@ -350,6 +377,11 @@ def _known_latex(result: ComplexPlaneResult, exact: str | None) -> list[str]:
     if result.action == "residue" and result.check is not None and result.check.agree:
         out.append(result.residue_latex or "")
         out.extend(f"c_{{{t.power}}} = {t.coefficient_latex}" for t in result.laurent)
+    if result.action == "laurent":
+        # an exact coefficient is named only when the circle integrals, the reconstruction and the residue agreed
+        out.extend(
+            f"a_{{{t.power}}} = {t.coefficient_latex}" for t in result.laurent if t.kind == "exact"
+        )
     # a bare integer (`1`) would mark every `$1$` of the reply as verified: only values with some form, and equations
     return list(dict.fromkeys(e for e in out if e and not re.fullmatch(r"-?\s*\d+", e)))
 
@@ -441,6 +473,15 @@ def _lines(result: ComplexPlaneResult, point: str | None = None) -> list[str]:
             + (f"; {result.check.message}" if result.check else "")
         )
         lines.extend(f"- c_{t.power} = {t.coefficient_latex}" for t in result.laurent)
+    if result.action == "laurent" and result.status.value == "ok":
+        for t in result.laurent:
+            tag = "exact, checked numerically" if t.kind == "exact" else "numerical"
+            lines.append(f"- a_{t.power} = {t.coefficient_latex} ({tag})")
+        lines.extend(
+            f"check {c.name}: "
+            + ("not run" if c.passed is None else "passed" if c.passed else "FAILED")
+            for c in result.laurent_checks
+        )
     if result.action == "value" and result.status.value == "ok":
         at = result.value_at or (0.0, 0.0)
         lines.append(
