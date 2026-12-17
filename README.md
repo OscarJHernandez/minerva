@@ -1,14 +1,75 @@
 # Minerva
 
-**Minerva is an open-source mathematical research assistant that runs with your own local model.** Give it an equation, ask what follows from it, and inspect the derivation. You can carry a checked result into your next question or look up the identity behind a step.
+[![CI](https://github.com/OscarJHernandez/minerva/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/OscarJHernandez/minerva/actions/workflows/ci.yml)
+[![Deploy](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/OscarJHernandez/minerva/actions/workflows/deploy.yml)
+[![Latest production deployment](https://img.shields.io/github/deployments/OscarJHernandez/minerva/production?label=Prod)](https://github.com/OscarJHernandez/minerva/deployments/activity_log?environments_filter=production)
 
-## What stays constant in an orbit?
+**Minerva is an open-source mathematical research assistant that runs with your own local model.** Ask a question in chat, inspect the symbolic proof or numerical checks, then build on the result.
 
-> Given `L = m*(r_dot^2 + r^2*theta_dot^2)/2 + k/r` in coordinates `r` and `theta`, search for conserved quantities. Which are independent?
+**[Watch the demo (1:20)](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4)** · [Run locally](#run-locally) · [Worked examples](docs/capabilities.md) · [Documentation](docs/README.md)
 
-Starting from that Lagrangian, Minerva recovers energy and angular momentum. It then searches for other expressions whose time derivative vanishes and finds both components of the **Laplace–Runge–Lenz vector**, which points toward the closest approach on an elliptical orbit. It verifies conservation along the equations of motion and proves that only three of the four quantities are independent. [Inspect the search, checks, and exact relation](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone).
+<a href="https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/media/minerva-mobile.webp">
+    <img src="docs/media/minerva.webp" alt="Minerva chat finds four constants of motion, derives an integral’s differential equation, and checks spacetime curvature. Select to play the full video.">
+  </picture>
+</a>
 
-You can also derive a differential equation for a parameter integral, compute spacetime curvature from a metric, or check whether an algebraic step loses solutions. [Browse worked examples and limits](docs/capabilities.md).
+[Download the MP4](https://raw.githubusercontent.com/OscarJHernandez/minerva/1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4) · The demo replays [recorded model turns](apps/site/src/data/landing-sessions.json) for the physics problems and uses a scripted tool call for the integral. Minerva computes all three results in chat. Pauses are shortened.
+
+## Three derivations in chat
+
+### [0:00](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=0) · What stays constant in a Kepler orbit?
+
+> What is the Lagrangian of the Kepler problem in polar coordinates?
+>
+> What are its symmetries?
+
+Minerva marks the proposed Lagrangian as unverified. The follow-up asks the engine to find quantities whose time derivatives vanish along the equations of motion. Writing $k=GMm$, the starting point is
+
+$$
+L=\frac{m}{2}\left(\dot r^2+r^2\dot\theta^2\right)+\frac{k}{r}.
+$$
+
+The search recovers angular momentum and energy, then finds two components of the **Laplace–Runge–Lenz vector**. In an elliptical orbit, this vector points toward closest approach. The engine proves that only **three of the four** constants are independent by checking the Jacobian rank and finding an exact relation.
+
+[Inspect the conserved quantities and their relation](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone)
+
+### [0:27](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=27) · Can an integral yield an equation before we know its value?
+
+> For $a>0$, derive a differential equation for this integral.
+
+$$
+I(a)=\int_{-1}^{1}\frac{e^{iax}}{\sqrt{1-x^2}}\,dx
+$$
+
+Minerva finds a combination of derivatives of the integrand that equals a total derivative in $x$. It proves the identity, checks convergence at both endpoints, and shows that the boundary terms vanish. Integrating gives
+
+$$
+a I''(a)+I'(a)+a I(a)=0.
+$$
+
+The card says **Equation only**. The engine proved the differential equation but could not independently determine the integration constants.
+
+[Inspect the certificate and convergence checks](docs/capabilities.md#a-bessel-type-integral-the-equation-without-a-value)
+
+### [0:48](https://cdn.jsdelivr.net/gh/OscarJHernandez/minerva@1b5dea26ad95e5f1b2bcbc2d185968d96d112a87/docs/media/minerva.mp4#t=48) · Can empty space still be curved?
+
+> What is the Schwarzschild metric?
+>
+> Compute the Christoffel symbols.
+>
+> Now compute the Kretschmann scalar.
+
+Minerva reuses the metric in both follow-ups. Expand **Checks** under the scalar to see how the engine verified the contraction of the Riemann tensor. In geometric units,
+
+$$
+K=R_{\mu\nu\rho\sigma}R^{\mu\nu\rho\sigma}=\frac{48M^2}{r^6}.
+$$
+
+Now ask for the Ricci tensor. In the exterior vacuum, every component vanishes, yet $K>0$ for a positive mass at any finite radius. Even in vacuum, nearby freely falling particles can accelerate relative to each other.
+
+[Compare the Ricci tensor and Kretschmann scalar](docs/capabilities.md#schwarzschild-spacetime-is-ricci-flat)
 
 ## How it works
 
@@ -49,7 +110,7 @@ MINERVA_LLM_BASE_URL=http://host.docker.internal:11434
 MINERVA_LLM_MODEL=qwen3.5:35b
 ```
 
-On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and send `Simplify (x^2-1)/(x-1)`. Look for a result card showing `x + 1` with the restriction `x ≠ 1`.
+On Linux, first [allow the API container to reach Ollama](docs/self-hosting.md#b-find-the-address-minerva-should-use). Run `docker compose up -d api`, open chat, and ask Minerva to simplify $\frac{x^2-1}{x-1}$. The result card should show $x+1$ with the restriction $x\ne 1$.
 
 With local Ollama, your conversations and tool results stay on your machine. Cloud chat is an explicit opt-in. [Self-hosting and troubleshooting](docs/self-hosting.md) · [OpenRouter setup](docs/openrouter-setup.md)
 
