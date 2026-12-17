@@ -101,12 +101,24 @@ def test_bare_e_is_euler_number(ctx: ToolContext) -> None:
     assert "ordinary symbol" not in explicit.for_model
 
 
-@pytest.mark.parametrize("latex", [r"\log(e)", r"\ln e", r"\log(e^{x})"])
+@pytest.mark.parametrize("latex", [r"\log(e)", r"\ln e"])
 def test_bare_e_in_logarithm_needs_no_hint(ctx: ToolContext, latex: str) -> None:
     out = execute("simplify", {"latex": latex}, ctx)
     assert out.status in ("ok", "unchanged")
     assert "ordinary symbol" not in out.for_model
     assert "nothing was rewritten" not in out.for_model
+
+
+@pytest.mark.parametrize("latex", [r"\log(e^{x})", r"\log(\exp(x))"])
+def test_log_of_exponential_preserves_the_domain_check(ctx: ToolContext, latex: str) -> None:
+    unrestricted = execute("simplify", {"latex": latex}, ctx)
+    assert unrestricted.status == "conditions_not_satisfied"
+    assert unrestricted.card.data["result_latex"] == unrestricted.card.data["input_latex"] != "x"
+    assert "ordinary symbol" not in unrestricted.for_model
+
+    real = execute("simplify", {"latex": latex, "assumptions": {"x": ["real"]}}, ctx)
+    assert real.status == "unchanged"
+    assert real.card.data["input_latex"] == "x"
 
 
 def test_reserved_names_and_tensor_syntax_get_a_fix(ctx: ToolContext) -> None:
