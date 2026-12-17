@@ -1,14 +1,53 @@
 # Minerva
 
-**Minerva is an open-source mathematical research assistant that runs with your own local model.** Give it an equation, ask what follows from it, and inspect the derivation. You can carry a checked result into your next question or look up the identity behind a step.
+**Minerva is an open-source mathematical research assistant that runs with your own local model.** Ask a question in chat, inspect the proof or numerical checks, then build on the result.
 
-## What stays constant in an orbit?
+<a href="docs/media/minerva.mp4?raw=true">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/media/minerva-mobile.webp">
+    <img src="docs/media/minerva.webp" alt="Watch Minerva chat find four constants of motion, derive a differential equation for an integral, and check spacetime curvature.">
+  </picture>
+</a>
 
-> Given `L = m*(r_dot^2 + r^2*theta_dot^2)/2 + k/r` in coordinates `r` and `theta`, search for conserved quantities. Which are independent?
+**[Watch three derivations in Minerva chat · 1 min 20 sec · MP4](docs/media/minerva.mp4?raw=true)** · [Run locally](#run-locally) · [Browse worked examples](docs/capabilities.md)
 
-Starting from that Lagrangian, Minerva recovers energy and angular momentum. It then searches for other expressions whose time derivative vanishes and finds both components of the **Laplace–Runge–Lenz vector**, which points toward the closest approach on an elliptical orbit. It verifies conservation along the equations of motion and proves that only three of the four quantities are independent. [Inspect the search, checks, and exact relation](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone).
+The video shows the actual chat app with pauses shortened. It replays [recorded model turns](apps/site/src/data/landing-sessions.json) for the physics examples and uses a scripted tool call for the integral. Minerva’s engine computes the results in all three.
 
-You can also derive a differential equation for a parameter integral, compute spacetime curvature from a metric, or check whether an algebraic step loses solutions. [Browse worked examples and limits](docs/capabilities.md).
+## Try the questions from the video
+
+### 0:00 · What stays constant in a Kepler orbit?
+
+> What is the Lagrangian of the Kepler problem in polar coordinates?
+>
+> What are its symmetries?
+
+The first reply proposes a Lagrangian and marks it as unverified. The follow-up triggers a search for expressions whose time derivative vanishes along the equations of motion. Alongside angular momentum and energy, Minerva finds two more constants corresponding to the components of the **Laplace–Runge–Lenz vector**. For an elliptical orbit, that vector points toward closest approach.
+
+Why only **three independent constants**? The result card shows the exact relation tying the four together and reports the rank of their Jacobian. [Inspect the search and exact relation](docs/capabilities.md#kepler-problem-from-the-lagrangian-alone).
+
+### 0:27 · Can you derive an equation without evaluating the integral?
+
+> For $a>0$, derive a differential equation for $I(a)=\int_{-1}^{1}\frac{e^{iax}}{\sqrt{1-x^2}}\,dx$.
+
+Minerva finds a function $G$ that turns a combination of derivatives of the integrand into a single derivative with respect to $x$. It proves the identity, checks convergence at both endpoints, and shows that the boundary contribution vanishes. That leaves
+
+$$
+a I''(a) + I'(a) + a I(a) = 0.
+$$
+
+The card says **Equation only**. The engine couldn’t independently determine the integration constants. [See the certificate and checks](docs/capabilities.md#a-bessel-type-integral-the-equation-without-a-value).
+
+### 0:48 · Can empty space still be curved?
+
+> What is the Schwarzschild metric?
+>
+> Compute the Christoffel symbols.
+>
+> Now compute the Kretschmann scalar.
+
+Minerva carries the metric forward through both follow-ups. Expand **Checks** under the scalar to inspect the symbolic and numerical evidence for $K=48M^2/r^6$.
+
+[Compute the Ricci tensor for the same metric](docs/capabilities.md#schwarzschild-spacetime-is-ricci-flat). Every component vanishes in the exterior vacuum, yet $K$ stays positive for $M>0$ at finite radius. The two calculations show why Ricci-flat space can still have tidal curvature.
 
 ## How it works
 
