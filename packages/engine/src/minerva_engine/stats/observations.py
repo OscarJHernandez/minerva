@@ -60,7 +60,7 @@ def read_count(data: StatModelInput, reading: Reading, limits: Limits) -> Count:
                     "sample_size_invalid",
                     "the number of observations must be a whole number of at least 1",
                 )
-        elif _NAME.fullmatch(text) and text not in reserved:
+        elif _NAME.fullmatch(text) and text not in reserved and text != "e":
             flags = {"integer": True, "positive": True}
             for item in data.assumptions.get(text, []):
                 if item in ALLOWED_ASSUMPTIONS:

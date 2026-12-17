@@ -51,9 +51,9 @@ def test_an_equation_sent_to_differentiate_says_send_the_right_side(ctx: ToolCon
     out = execute(
         "differentiate",
         {
-            "latex": r"E = -\frac{e^2}{8\pi\epsilon_0 r}",
+            "latex": r"E = -\frac{q^2}{8\pi\epsilon_0 r}",
             "variables": [{"name": "r", "order": 1}],
-            "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+            "assumptions": {"epsilon_0": ["positive"], "q": ["positive"], "r": ["positive"]},
         },
         ctx,
     )
@@ -61,13 +61,27 @@ def test_an_equation_sent_to_differentiate_says_send_the_right_side(ctx: ToolCon
     assert "send only the right side" in out.for_model
 
 
-def test_the_right_side_alone_is_differentiated(ctx: ToolContext) -> None:
+def test_declared_charge_cannot_silently_become_eulers_number(ctx: ToolContext) -> None:
     out = execute(
         "differentiate",
         {
             "latex": r"-\frac{e^2}{8\pi\epsilon_0 r}",
             "variables": [{"name": "r", "order": 1}],
             "assumptions": {"epsilon_0": ["positive"], "e": ["positive"], "r": ["positive"]},
+        },
+        ctx,
+    )
+    assert out.status == "parse_error"
+    assert "Euler" in out.for_model and "rename e to q" in out.for_model
+
+
+def test_the_right_side_alone_is_differentiated(ctx: ToolContext) -> None:
+    out = execute(
+        "differentiate",
+        {
+            "latex": r"-\frac{q^2}{8\pi\epsilon_0 r}",
+            "variables": [{"name": "r", "order": 1}],
+            "assumptions": {"epsilon_0": ["positive"], "q": ["positive"], "r": ["positive"]},
         },
         ctx,
     )

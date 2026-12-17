@@ -30,7 +30,7 @@ from ..errors import LimitError, MinervaMathError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
-from ..notation.refusals import BARE_E_MESSAGE, exception_diagnostic
+from ..notation.refusals import exception_diagnostic
 from ..report_numbers import small_error
 from ..textparse import parse_text
 from .common import (
@@ -180,8 +180,6 @@ class _Reader:
                 Status.PARSE_ERROR,
             ) from None
         extra = {s.name for s in expr.free_symbols} - self.allowed
-        if "e" in extra:
-            raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR)
         if extra:
             raise refuse(
                 "undeclared_symbol",

@@ -858,22 +858,14 @@ class ClaimChecker:
             )
         if outcome != "fails":
             return ClaimCheck(status="unverified", detail=detail)
-        # Prose uses e and i for Euler's number and the imaginary unit; the parser keeps them as plain
-        # symbols (see AGENTS.md). Give the claim the benefit of that reading, and say so.
-        used = {s.name for p in parsed for s in p.free_symbols}
-        if used & {"e", "i"}:
-            swap = {
-                s: (sp.E if s.name == "e" else sp.I)
-                for p in parsed
-                for s in p.free_symbols
-                if s.name in ("e", "i")
-            }
-            if _compare([p.subs(swap) for p in parsed])[0] == "holds":
-                return ClaimCheck(
-                    status="holds",
-                    detail="holds reading e as Euler's number and i as the imaginary unit",
-                    kind="identity",
-                )
+        # A plain i in prose may refer to the imaginary unit.
+        swap = {s: sp.I for p in parsed for s in p.free_symbols if s.name == "i"}
+        if swap and _compare([p.subs(swap) for p in parsed])[0] == "holds":
+            return ClaimCheck(
+                status="holds",
+                detail="holds reading i as the imaginary unit",
+                kind="identity",
+            )
         # The sides differ by the same nonzero number for every value: false whatever it means.
         if any(_nonzero_constant(parsed[0] - other) for other in parsed[1:]):
             return ClaimCheck(status="fails", detail=detail, kind="identity")

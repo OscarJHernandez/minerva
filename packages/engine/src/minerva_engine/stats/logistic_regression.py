@@ -99,11 +99,11 @@ def logistic_regression(data: LogisticRegressionInput) -> LogisticRegressionResu
             reason="shape_mismatch",
             message="Give one outcome per design row and one coefficient per column.",
         )
-    if len(set(data.coefficients)) != len(data.coefficients):
+    if len(set(data.coefficients)) != len(data.coefficients) or "e" in data.coefficients:
         return LogisticRegressionResult(
             status=Status.PARSE_ERROR,
             reason="parse_error",
-            message="Coefficient names must be distinct.",
+            message="Coefficient names must be distinct and cannot be e (Euler's number).",
         )
     if len(data.outcomes) > 1 and data.independent_observations is not True:
         return LogisticRegressionResult(

@@ -153,6 +153,7 @@ _FUNCTION_COMMANDS = frozenset(
         "cosh",
         "tanh",
         "exp",
+        "exponentialE",
         "log",
         "ln",
         "sqrt",
@@ -179,7 +180,7 @@ def single_symbol(latex: str) -> str | None:
     words = re.findall(r"[A-Za-z]+", text)
     if any(len(w) > 1 for w in words):
         return None
-    names = set(words)
+    names = set(words) - {"e"}  # Euler number is a constant
     return next(iter(names)) if len(names) == 1 else None
 
 
@@ -234,7 +235,7 @@ def followup_reuse(text: str, context: RouteContext = NO_CONTEXT) -> Route | Non
     if len(set(v.lower() for v in named)) > 1:
         return None
     variable = named[0] if named else single_symbol(context.results[result_id])
-    if variable is None:
+    if variable is None or variable == "e":
         return None
     reference = f"@{result_id}"
     if matches[0].group(1).lower() == "differentiate":
@@ -263,8 +264,7 @@ def followup_reuse(text: str, context: RouteContext = NO_CONTEXT) -> Route | Non
 # The whole message is one imperative sentence about one formula, and every argument is in it: the variable is named
 # ("with respect to x") or is the formula's one plain letter, a Taylor series names its point and its order. Any other
 # word (twice, numerically, assuming, from/to, compare ...) means the request is more than the plain operation and the
-# model plans. A bare `e` or `i` in the formula is refused: in LaTeX those are plain symbols here, and a user who typed
-# `e^x` meant Euler's number, which only the model (writing \exponentialE) or the user can say.
+# model plans. Bare e denotes Euler's number; a bare i remains ambiguous.
 _PLEASE = r"(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?"
 _WRT = re.compile(
     r"\bwith respect to\s+(?:the\s+(?:real\s+|complex\s+)?variable\s+)?\$?([A-Za-z])\$?(?![A-Za-z])",
@@ -293,7 +293,7 @@ _VERBS = {
     ),
 }
 _NONSCALAR = re.compile(r"\b(?:matri(?:x|ces)|vectors?|tensors?|noncommut\w*)\b", re.IGNORECASE)
-_BARE_EI = re.compile(r"(?<![A-Za-z\\])[ei](?![A-Za-z])")
+_BARE_I = re.compile(r"(?<![A-Za-z\\])i(?![A-Za-z])")
 # The honest outcomes of each operation, kept as the answer (the model then reports them): a result, or a refusal that
 # is itself the answer. Anything else (not verified, a parse error, a limit) drops the route and the model plans.
 _ANSWERS = {
@@ -313,7 +313,7 @@ def explicit_operation(text: str, context: RouteContext = NO_CONTEXT) -> Route |
         )
     formulas, _ = _split(text)
     expressions = [f for f in formulas if not _LONE_SYMBOL.fullmatch(f)]
-    if len(expressions) != 1 or "@" in expressions[0] or _BARE_EI.search(expressions[0]):
+    if len(expressions) != 1 or "@" in expressions[0] or _BARE_I.search(expressions[0]):
         return None
     if "=" in expressions[0]:
         return None  # an equation is not an expression to simplify or differentiate
@@ -339,7 +339,7 @@ def explicit_operation(text: str, context: RouteContext = NO_CONTEXT) -> Route |
             answers=_ANSWERS[operation],
         )
     variable = named[0] if named else single_symbol(expression)
-    if variable is None:
+    if variable is None or variable == "e":
         return None
     if operation == "differentiate" and not (point or order):
         return Route(

@@ -5,6 +5,7 @@ import sympy as sp
 from minerva_engine.four_vectors import FourVectorsInput, four_vectors
 from minerva_engine.latexparse import parse_latex
 from minerva_engine.notation.models import InputCode
+from minerva_engine.quantum.common import read_scalar, scalar_symbols
 from minerva_engine.quantum.operators import QuantumOperatorsInput, quantum_operators
 from minerva_engine.quantum.wkb import WkbInput, wkb
 from minerva_engine.stats.markov import MarkovInput, markov_chain
@@ -102,12 +103,11 @@ def _wkb(**changes: object) -> WkbInput:
     return WkbInput(**{**base, **changes})  # type: ignore[arg-type]
 
 
-def test_a_bare_e_is_refused_with_what_to_write() -> None:
-    for fmt, potential in (("latex", r"e^{-x^2}"), ("text", "e^(-x^2)")):
+def test_e_is_eulers_constant_in_both_potential_syntaxes() -> None:
+    for fmt, potential in (("latex", r"e x^2"), ("text", "e*x^2")):
         out = wkb(_wkb(potential=potential, format=fmt))
-        assert out.diagnostic is not None
-        assert out.diagnostic.code is InputCode.BARE_E_SYMBOL
-        assert "mathrm{e}" in out.message and "exp(" in out.message
+        assert out.status.value == "ok", out.message
+        assert out.diagnostic is None
 
 
 def test_different_wkb_refusals_have_different_signatures() -> None:
@@ -143,7 +143,7 @@ def test_a_backslash_in_a_text_only_field_does_not_ask_for_a_format() -> None:
     assert transform["diagnostic"]["code"] == "latex_in_text"
 
 
-def test_a_bare_e_in_a_density_says_what_to_write() -> None:
+def test_e_in_a_density_is_eulers_constant() -> None:
     out = op_random_variable_transform(
         {
             "input": {
@@ -156,9 +156,7 @@ def test_a_bare_e_in_a_density_says_what_to_write() -> None:
             }
         }
     )
-    assert out["status"] == "parse_error"
-    assert out["diagnostic"]["code"] == "bare_e_symbol"
-    assert "exp(" in out["message"]
+    assert out["status"] == "ok", out
 
 
 def test_quantum_operators_refusals_are_typed_and_distinct() -> None:
@@ -175,7 +173,19 @@ def test_quantum_operators_refusals_are_typed_and_distinct() -> None:
     out = quantum_operators(
         QuantumOperatorsInput(action="commutator", relation="canonical", first="e*x", second="p")
     )
-    assert out.diagnostic is not None and out.diagnostic.code is InputCode.BARE_E_SYMBOL
+    assert out.status.value == "ok", out.message
+
+
+def test_operator_scalar_exponentials_use_eulers_constant() -> None:
+    scalars = scalar_symbols(["g"])
+    assert read_scalar("e^(-g)", scalars) == sp.exp(-scalars["g"])
+    assert read_scalar("e^2", scalars) == sp.exp(2)
+    refused = quantum_operators(
+        QuantumOperatorsInput(
+            action="commutator", relation="canonical", first="x", second="p", scalars=["e"]
+        )
+    )
+    assert refused.status.value == "parse_error"
 
 
 def test_four_vectors_and_markov_refusals_are_typed() -> None:

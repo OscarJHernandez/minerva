@@ -174,10 +174,10 @@ class InputCode(StrEnum):
     # The typed tools of physics and probability (`wkb`, `quantum_operators`, `quantum_perturbation`,
     # `random_variable_transform`, `statistical_model`, `four_vectors`, `markov_chain`): a refusal of the input
     # carries a code, the field and the user's names, so two different mistakes are never one repeated failure
-    # (`notation/refusals.py`). A name used but not declared, an argument the call must supply, a bare `e` (a
-    # symbol in LaTeX, never Euler's number), and every other refusal of a value, named by its closed reason.
+    # (`notation/refusals.py`). Undeclared names and missing arguments have dedicated codes.
     UNDECLARED_SYMBOL = "undeclared_symbol"
     MISSING_ARGUMENT = "missing_argument"
+    # Historical diagnostics from before lowercase e was reserved.
     BARE_E_SYMBOL = "bare_e_symbol"
     INPUT_NOT_ACCEPTED = "input_not_accepted"
 

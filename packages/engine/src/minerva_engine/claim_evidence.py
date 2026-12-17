@@ -307,12 +307,12 @@ class EvidenceIndex:
             for item, c, d in reversed(self.items):
                 if item.role not in MISMATCH_ROLES or not c.is_Symbol or c != a:
                     continue
-                # Plain e and i have two possible readings in model prose. When the
+                # Plain i has two possible readings in model prose. When the
                 # result does not use that name and the user has not declared it,
                 # a counterexample under the symbolic reading cannot establish a
                 # mismatch. Never promote the constant reading to supported here.
                 if any(
-                    symbol.name in {"e", "i"}
+                    symbol.name == "i"
                     and symbol.name not in self.declared_symbols
                     and symbol.name not in {s.name for s in d.free_symbols}
                     and symbol.name not in item.variables

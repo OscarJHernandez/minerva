@@ -476,6 +476,10 @@ def _convert(node: ast.expr, ctx: Context) -> MNode | SNode:
         return Num(sp.Rational(str(node.value)))
     if isinstance(node, ast.Name):
         name = node.id.removesuffix(_KEYWORD_SUFFIX)
+        if name == "e":
+            if name in ctx.shapes:
+                raise MatrixExprError("e denotes Euler's number; choose another matrix name")
+            return SFun("exp", ONE)
         if name in FUNCTIONS or not _NAME.match(name):
             raise MatrixExprError(f"{name!r} is a function name here; write {name}(…)")
         if name not in ctx.shapes and is_index_name(name, ctx.shapes):
@@ -520,6 +524,10 @@ def _is_s(node: object) -> bool:
 
 def _binary(node: ast.BinOp, ctx: Context) -> MNode | SNode:
     op = node.op
+    if isinstance(op, ast.Pow) and isinstance(node.left, ast.Name) and node.left.id == "e":
+        if "e" in ctx.shapes:
+            raise MatrixExprError("e denotes Euler's number; choose another matrix name")
+        return _scalar_function("exp", "exp", _convert(node.right, ctx), ctx)
     if isinstance(op, ast.Mult):
         parts: list[ast.expr] = []
         _operands(node, parts)

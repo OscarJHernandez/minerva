@@ -196,7 +196,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
   claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
   shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
-  A bare e or i that the user did not declare and the verified expression did not use cannot establish a
+  A bare i that the user did not declare and the verified expression did not use cannot establish a
   mismatch. Counterterms, irrep values and gas expansions use a fixed quantity label and an equivalent
   right side. Keep the approximation sign, representation and normalization explicit. See the
   [six-chat replay](docs/reliability/claim-label-replay.md).
@@ -247,7 +247,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `explicit_row_column` (one literal numeric LaTeX row times column), `matrix_simplify`, `lagrangian_followup`, and
   `complex_plane_text` (a message that is entirely the workbench's complex-plane text grammar, `agent/complex_text.py`: every statement must read with every number, and a verb or the `window` line asks for the operation; one call, integrate > residue > value > winding > picture (`value at <point>` is f at a point, evaluated numerically at 30 and 60 digits, no number and no handle), every value the user's own text, else None), and
   `explicit_operation` (last: one imperative sentence about one formula, "Simplify $f$", "Differentiate $f$ with respect to x",
-  "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `e`/`i`,
+  "Give the Taylor series of $f$ about 0 up to order 4", "Find an antiderivative of $f$"; it declines on a bare `i`,
   an equation, two formulas, any word beyond the plain operation, and any conversation about matrices, vectors or tensors, and
   keeps `unsupported` (calculus) or `unchanged`/`conditions_not_satisfied` (simplify) as the answer). A rule
   needs every argument from what the user wrote (a variable they named or the result's one plain letter, bounds they
@@ -1316,8 +1316,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   times; explicit entries that do not are solved numerically (`evolution_numeric`, `result_kind` numeric,
   `evaluated=false`) only on an end time the user gave, shown only if RK4 agrees, integrating backwards returns I and
   Liouville's formula holds, and always described as a numerical approximation on that span. Time-ordered
-  exponentials, Dyson series and Magnus terms for abstract generators are `unsupported`. `e^{tA}` is a `parse_error`
-  (a bare e is a symbol; write `\exp(tA)`). Do not loosen the numeric tolerance, add an unverified shortcut, or let
+  exponentials, Dyson series and Magnus terms for abstract generators are `unsupported`. `e^{tA}` denotes the same matrix exponential
+  as `\exp(tA)`. Do not loosen the numeric tolerance, add an unverified shortcut, or let
   `_invents_structure`-style filters be bypassed; the tests include wrong merges, reordered products, wrong
   derivatives (`X' exp(X)` for non-commuting X), `exp(integral A)` for a non-commuting generator and 1e-6 errors.
   Every result has `diagnostics` (`MatrixDiagnostics`): ids, enums and numbers only, never names, entries, expressions
@@ -1939,7 +1939,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `DERIVATIVE_NOTATION_NOT_READ` (the tools that read derivatives), a sum's own index in the assumptions with
   `BOUND_INDEX_DECLARED`. A value of `evaluate_numeric` may be a product of plain numbers (`23*1.66e-27`, multiplied
   exactly and shown as read); a number with a unit (`10 Pa`) is refused and says so.
-  `e`, `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
+  Lowercase `e` is Euler’s number in both syntaxes. Rename a variable such as charge to `q`. Indexed `e_1` remains a symbol.
+  `i`, a bare `E` (an energy) and a bare `I` (a current) are plain symbols (`E(t)` follows the rule of every undeclared
   applied name; in text syntax `E` and `I` stay the constants); `\exponentialE` / `\imaginaryI` / `\pi` are
   constants; `\sin 2x` and `\sin^{-1}` are rejected as ambiguous. `\Re(z)`, `\Im(z)`, `\operatorname{Re}(z)` and
   `\operatorname{Im}(z)` are the real and imaginary parts (text `re(z)`, `im(z)`; `re`/`im` without an argument stay names)
@@ -1959,7 +1960,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
 - LaTeX output has one printer, `minerva_engine.latexprint.to_latex` (never call `sp.latex` directly): the symbols
   `q_dot` / `q_ddot` (what the parser makes of `\dot{q}` / `\ddot{q}`) print as `\dot{q}` / `\ddot{q}`, so they read
   back as the same symbol. Constants
-  print as `\mathrm{e}` / `\mathrm{i}` (the parser reads them back as the constants), so a bare `e` or `i` in
+  print as `\mathrm{e}` / `\mathrm{i}` (the parser reads them back as the constants), so a bare `i` in
   output is always a symbol. Handbook `statement_latex` follows the same convention (a test enforces it).
   `\exponentialE` / `\imaginaryI` are input aliases only; KaTeX gets display macros for them. LaTeX that
   KaTeX cannot render is shown as marked source (`data-math-error`), never as a formula. Chat formulas are split by

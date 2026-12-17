@@ -140,8 +140,8 @@ def special_function_not_read_here(name: str) -> ParseError:
 # symbol names, so nothing that parsed before changes meaning.
 COMPLEX_PARTS: dict[str, type[sp.Function]] = {"re": sp.re, "im": sp.im, "conjugate": sp.conjugate}
 
-# Constants available by name in text; in LaTeX they come from commands.
-CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "E": sp.E, "I": sp.I, "oo": sp.oo}
+# Constants available by name in text. Lowercase e also denotes Euler's number in LaTeX.
+CONSTANTS: dict[str, sp.Expr] = {"pi": sp.pi, "e": sp.E, "E": sp.E, "I": sp.I, "oo": sp.oo}
 RESERVED_NAMES = (
     frozenset(FUNCTIONS)
     | frozenset(FUNCTIONS_2)
@@ -282,6 +282,18 @@ class Builder:
         self.notation = notation
         # Names that stand for matrices: their products keep their order (matrix calculus only).
         self.noncommutative = frozenset(noncommutative)
+        if (
+            "e" in (assumptions or {})
+            or "e" in self.noncommutative
+            or (jets is not None and "e" in jets.symbols)
+        ):
+            raise ParseError(
+                "Lowercase e is Euler's number. Rename the variable, for example to q.",
+                code=InputCode.AMBIGUOUS_CONSTANT,
+                symbols=["e"],
+                suggestions=["rename e to q"],
+                recoverable=True,
+            )
         # Declared real functions of named symbols, e.g. {"f": ("r",)} (differential geometry only).
         self.functions: dict[str, tuple[str, ...]] = {}
         for fname, fargs in (functions or {}).items():

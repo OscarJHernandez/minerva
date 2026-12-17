@@ -28,7 +28,7 @@ from ..field_report import FieldToolCheck, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Status
 from ..notation.models import InputDiagnostic
-from ..notation.refusals import BARE_E_MESSAGE, refusal_diagnostic
+from ..notation.refusals import refusal_diagnostic
 
 HBAR = sp.Symbol("hbar", positive=True)
 I = sp.I  # noqa: E741
@@ -39,7 +39,7 @@ Poly = dict[Word, sp.Expr]
 MAX_TERMS = 3000
 MAX_INDEX = 3
 RESERVED = frozenset(
-    {"x", "p", "a", "J", "S", "L", "sigma", "i", "I", "pi", "sqrt", "hbar", "dagger", "cdot"}
+    {"x", "p", "a", "J", "S", "L", "sigma", "i", "I", "pi", "e", "sqrt", "hbar", "dagger", "cdot"}
 )
 ANGULAR_LETTERS = ("J", "S", "L")
 
@@ -341,6 +341,15 @@ class _Reader:
         base = self.atom()
         if self.peek() == ("op", "^"):
             self.pos += 1
+            if is_scalar(base) and scalar_part(base) == sp.E:
+                exponent = self.unary()
+                if not is_scalar(exponent):
+                    raise refuse(
+                        "non_polynomial",
+                        "an exponential of an operator is not a polynomial in the operators",
+                        Status.UNSUPPORTED,
+                    )
+                return constant(sp.exp(scalar_part(exponent)))
             sign = 1
             if self.peek() == ("op", "-"):
                 self.pos += 1
@@ -395,6 +404,8 @@ class _Reader:
             return constant(I)
         if base == "pi" and sub is None and dag is None:
             return constant(sp.pi)
+        if base == "e" and sub is None and dag is None:
+            return constant(sp.E)
         if base == "hbar" and sub is None and dag is None:
             return constant(HBAR)
         if base == "sqrt" and sub is None and dag is None:
@@ -418,8 +429,6 @@ class _Reader:
             return self._angular(base, sub, dag)
         if base == "sigma":
             return self._pauli(sub, dag)
-        if base == "e" and sub is None and dag is None:
-            raise refuse("bare_e_symbol", BARE_E_MESSAGE, Status.PARSE_ERROR)
         raise refuse(
             "unknown_operator",
             f"`{token}` is not a supported operator or a declared scalar; list scalar names in `scalars`",

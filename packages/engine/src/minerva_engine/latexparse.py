@@ -6,7 +6,7 @@ small recursive-descent grammar that builds SymPy objects through `Builder`. Any
 outside the grammar is rejected with a `ParseError`; the parser never guesses.
 
 Conventions (documented in docs/architecture.md):
-* `e` and `i` are ordinary symbols; use `\\exponentialE` / `\\mathrm{e}` and
+* Lowercase `e` is Euler's number. Lowercase `i` is a symbol. Use `\\exponentialE` / `\\mathrm{e}` and
   `\\imaginaryI` / `\\mathrm{i}` for the constants. `\\pi` is pi.
 * `\\sin x` takes a single factor (with an optional power) as its argument; a bare numeric
   argument such as `\\sin 2x` is rejected as ambiguous, use parentheses.
@@ -463,7 +463,7 @@ class _Parser:
             return self.b.integer(tok.text[0])
         if tok.kind == "letter":
             self.advance()
-            return self.b.symbol(tok.text)
+            return sp.E if tok.text == "e" else self.b.symbol(tok.text)
         if tok.kind == "cmd":
             return self.atom()
         raise ParseError("expected an exponent")
@@ -601,7 +601,7 @@ class _Parser:
                 f"{name}(…) is ambiguous: declare {name} as a function, "
                 f"or write {name}\\cdot(…) for a product"
             )
-        return self.b.symbol(name, greek=greek)
+        return sp.E if name == "e" else self.b.symbol(name, greek=greek)
 
     def _group_source(self, start: int, stop: int) -> str:
         """The tokens `start..stop` written back as LaTeX (for a suggestion, never parsed again)."""

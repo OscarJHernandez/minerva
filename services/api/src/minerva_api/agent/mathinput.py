@@ -346,9 +346,9 @@ _NEEDS_DECISION = frozenset(
     }
 )
 RETRY_INSTRUCTION = (
-    "next: correct the input as the diagnostic suggests and call the tool again. For a missing argument, "
-    "use only the value the user supplied and ask if it is absent. For a spelling error, rename or respell "
-    "as suggested, using `suggestions` when given. Do not answer from your own reasoning as if the tool had run."
+    "next: rewrite the input as the diagnostic suggests (rename or respell using `suggestions` when given) "
+    "and call the tool again; do not answer from your own reasoning as if the tool had run. "
+    "For a missing argument, use only the value the user supplied and ask if it is absent."
 )
 
 

@@ -611,7 +611,7 @@ def test_a_statmech_name_is_never_the_models_own_label() -> None:
     assert result.status != "supported"
 
 
-def test_plain_e_in_xi_is_ambiguous_and_never_reported_as_different() -> None:
+def test_plain_e_in_xi_matches_exp_and_a_wrong_sign_still_differs() -> None:
     evidence = [
         ClaimEvidence(
             latex=r"\Xi = (1 + \exp(-\beta(\epsilon-\mu)))^2",
@@ -621,12 +621,12 @@ def test_plain_e_in_xi_is_ambiguous_and_never_reported_as_different() -> None:
     ]
     (result,) = run([r"\Xi = (1 + e^{-\beta(\epsilon-\mu)})^2"], evidence)
     assert result.evidence_rule != "mismatch"
-    assert result.status != "supported"  # ambiguity does not establish a match
+    assert result.status == "supported"
     (wrong,) = run([r"\Xi = (1 + \exp(\beta(\epsilon-\mu)))^2"], evidence)
     assert wrong.evidence_rule == "mismatch"
 
 
-def test_declared_e_remains_an_ordinary_symbol_in_mismatch() -> None:
-    evidence = [ClaimEvidence(latex="U = 2 e", source="r1", role="statmech_quantity")]
-    (result,) = check_claims(["U = e"], {"e": ["positive"]}, [], budget_limits(), evidence=evidence)
+def test_declared_i_remains_an_ordinary_symbol_in_mismatch() -> None:
+    evidence = [ClaimEvidence(latex="U = 2 i", source="r1", role="statmech_quantity")]
+    (result,) = check_claims(["U = i"], {"i": ["positive"]}, [], budget_limits(), evidence=evidence)
     assert result.evidence_rule == "mismatch"

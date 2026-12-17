@@ -126,8 +126,8 @@ export function MatrixWorkbench({
         </div>
         <p className="max-w-prose text-sm text-muted">
           Matrices are never assumed to commute or to be invertible: a step that needs either is
-          reported as blocked until you declare it below. Write exponentials as \exp(tA) (a bare e
-          is a symbol) and a time-dependent matrix as A(t) after naming its variable.
+          reported as blocked until you declare it below. Write exponentials as \exp(tA) and a
+          time-dependent matrix as A(t) after naming its variable.
         </p>
 
         <div className="space-y-2">

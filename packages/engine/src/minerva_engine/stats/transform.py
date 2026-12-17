@@ -27,7 +27,6 @@ from ..latexprint import to_latex
 from ..models import ExpressionInput, Limits
 from ..notation.models import InputCode, InputDiagnostic
 from ..notation.refusals import (
-    BARE_E_MESSAGE,
     exception_diagnostic,
     message_diagnostic,
     without_format_hint,
@@ -35,7 +34,7 @@ from ..notation.refusals import (
 from ..ops import parse_expression
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,11}")
-_RESERVED = {"E", "I", "pi", "oo", "S", "N", "O", "Q"}
+_RESERVED = {"E", "e", "I", "pi", "oo", "S", "N", "O", "Q"}
 TOL = 5e-8  # one dimension: a 1e-6 relative error in a density is rejected
 TOL_2D = 5e-7
 MAX_N = 50
@@ -131,7 +130,7 @@ def _result(
 
 def _symbol(name: str) -> sp.Symbol:
     if not _NAME.fullmatch(name) or name in _RESERVED:
-        raise _Refusal("parse_error", "Variable names must be plain letters (not E, I, pi, oo).")
+        raise _Refusal("parse_error", "Variable names must be plain letters (not E, e, I, pi, oo).")
     return sp.Symbol(name, real=True)
 
 
@@ -159,10 +158,10 @@ def _parameters(declared: dict[str, list[str]] | None) -> list[sp.Symbol]:
     """The symbolic parameters the user declared (each positive; nothing else is accepted, nothing assumed)."""
     params: list[sp.Symbol] = []
     for name, facts in (declared or {}).items():
-        if not _NAME.fullmatch(name) or name in _RESERVED or name == "e":
+        if not _NAME.fullmatch(name) or name in _RESERVED:
             raise _Refusal(
                 "parse_error",
-                f"`{name}` cannot be a parameter name (plain letters, not E, I, pi, oo, e).",
+                f"`{name}` cannot be a parameter name (plain letters, not E, e, I, pi, oo).",
                 InputDiagnostic(
                     code=InputCode.INPUT_NOT_ACCEPTED,
                     field="assumptions",
@@ -193,19 +192,6 @@ def _read_fixed(
 ) -> sp.Expr:
     expr = _read(text, [*symbols, *params], limits)
     stray = expr.free_symbols - set(symbols) - set(params)
-    if any(sym.name == "e" for sym in stray):
-        raise _Refusal(
-            "parse_error",
-            BARE_E_MESSAGE.replace("`\\mathrm{e}` or `\\exp(...)` in LaTeX and ", "")
-            + " (this field is text syntax)",
-            InputDiagnostic(
-                code=InputCode.BARE_E_SYMBOL,
-                field="density",
-                symbols=["e"],
-                suggestions=["exp(...)", "E"],
-                recoverable=True,
-            ),
-        )
     if stray:
         names = ", ".join(sorted(s.name for s in stray))
         raise _Refusal(

@@ -108,10 +108,10 @@ Write only the final answer. Never think aloud in the reply ("Wait", "Actually",
    out and say the correct thing once.\
 """,
     """\
-Input to tools is LaTeX: \\frac, \\sqrt, \\sin, ^, _ and so on. `e` and `i` are ordinary symbols;
-   use \\exponentialE and \\imaginaryI for the constants. Tool results print the constants as
-   \\mathrm{e} and \\mathrm{i}: copy formulas exactly as the tool wrote them, and never write a bare
-   e or i for a constant.\
+Input to tools is LaTeX: \\frac, \\sqrt, \\sin, ^, _ and so on. Lowercase `e` denotes Euler's number.
+   If the user uses e for another quantity, choose an unused symbol and state the rename.
+   Use \\exp(...) or \\exponentialE for exponentials. A bare `i` is an ordinary symbol; use
+   \\imaginaryI for the imaginary unit. Copy the tool's \\mathrm{e} and \\mathrm{i} notation faithfully.\
 """,
     """\
 For integrals call `integrate`: without bounds it gives an antiderivative, with both bounds a
@@ -407,7 +407,7 @@ For reversible adiabatic temperature changes or comparisons of fixed entropy and
    Say "checked numerically" unless the tool reports a symbolic zero. A series, integral or Hamiltonian that
    the tool refuses (divergent, convergence not provable, not separable, no closed form) is reported with its
    reason and no partial answer. Indistinguishable copies use the classical-limit N! counting, which is not
-   exact Bose or Fermi statistics: say so. Name a density-of-states energy En (E is Euler's number).
+   exact Bose or Fermi statistics: say so. Name a density-of-states energy En.
    In adiabatic demagnetization, state which path preserves populations and which gives equal microstate
    weights at zero scale. Do not equate thermal isolation alone with reversibility or infer a physical
    zero-temperature equilibrium from the ideal limiting curve. Distinguish the usual bath-contact

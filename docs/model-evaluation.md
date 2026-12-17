@@ -84,7 +84,7 @@ Tool interface (what the model is told when a call fails):
 
 - A number where the schema wants text (`series` with `point: 0`) is accepted (it was refused).
 - A wrong-shaped `assumptions`, `quantities` or `matrices` reports up to three errors and the right shape.
-- Fixed hints for a bare `e^x` (read as a symbol, never reinterpreted), reserved `E`/`I`, and tensor index syntax.
+- Lowercase `e` is Euler’s number. Fixed hints for reserved `E`/`I`, and tensor index syntax.
 - An `unchanged` result says that it is the answer. `unchanged`, `unsupported` and `conditions_not_satisfied` no
   longer count towards the "unproductive" stop (they are what the engine found): four different inputs that
   all come back `unchanged` end normally. Errors, invalid calls and `not_verified` still count.

@@ -31,7 +31,7 @@ An ensemble is never substituted for another: an occupation system with a chemic
 grand canonical, the grand canonical ensemble needs an occupation system, microcanonical counting needs a list
 of levels, and a total energy belongs to the microcanonical ensemble only (`ensemble_mismatch`).
 
-Text syntax reserves `E` (Euler's number): call a density-of-states energy `En`.
+Text syntax reserves both `e` and `E` (Euler's number): call a density-of-states energy `En`.
 
 ## Actions
 

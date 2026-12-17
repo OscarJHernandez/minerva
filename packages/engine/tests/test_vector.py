@@ -7,13 +7,26 @@ engine's output on explicit test fields."""
 import pytest
 import sympy as sp
 from minerva_engine import Engine, FieldDecl, VectorInput
+from minerva_engine.errors import ParseError
 from minerva_engine.models import Status
 from minerva_engine.testing import budget_limits
 from minerva_engine.vector import compute, vector_calculus
 from minerva_engine.vector.coordinates import System
 from minerva_engine.vector.models import VectorVerification
+from minerva_engine.vector.parse import parse_vector_latex, parse_vector_text
 
 L = budget_limits()
+
+
+@pytest.mark.parametrize("reader", [parse_vector_text, parse_vector_latex])
+def test_vector_readers_reserve_lowercase_e(reader) -> None:
+    kwargs = {"vectors": [], "directions": [], "assumptions": {}, "limits": L}
+    if reader is parse_vector_text:
+        kwargs["names"] = []
+    assert reader("e", **kwargs) == sp.E
+    kwargs["vectors"] = ["e"]
+    with pytest.raises(ParseError, match="Euler"):
+        reader("e", **kwargs)
 
 
 def run(expression: str, system: str = "cartesian", fields=(), **kw):

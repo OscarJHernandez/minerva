@@ -324,8 +324,7 @@ class SeriesArgs(SimplifyArgs):
 class MatrixCalculusArgs(SimplifyArgs):
     latex: str = Field(
         max_length=MAX_INPUT,
-        description="Expression in LaTeX (plain text for gradient, jacobian, hessian and identity) in the declared matrices. Write exponentials as \\exp(tA), never as e^{tA} "
-        "(a bare e is an ordinary symbol). Products keep their order. Matrices are constant unless "
+        description="Expression in LaTeX (plain text for gradient, jacobian, hessian and identity) in the declared matrices. Write exponentials as \\exp(tA), or e^{tA}. Products keep their order. Matrices are constant unless "
         "declared with depends_on; a matrix that depends on the variable is written A(t), and tA "
         "always means t times A. For action evolve this is the generator A(t) of dU/dt = A(t)U.",
     )
@@ -5482,12 +5481,6 @@ def _card_message(full: str) -> str:
     return head if len(head) <= CARD_MESSAGE_MAX else head[: CARD_MESSAGE_MAX - 1] + "…"
 
 
-# A bare `e` the user may have meant as Euler's number: `e^x`, `\log e`, `\ln(e)`, `log(e)`, `\ln e^2`.
-_BARE_E_POWER = re.compile(
-    r"(?<![A-Za-z\\])e\s*\^|(?:\\(?:ln|log)|(?<![A-Za-z\\])(?:ln|log))\s*(?:\(\s*|\{\s*|\s)e(?![A-Za-z0-9_])"
-)
-
-
 # After a calculation that ran out of time or memory. The same call would run out again, and the
 # model used to spend the rest of the turn on calls that answered a different question.
 RESOURCE_LIMIT_HINT = (
@@ -5640,20 +5633,10 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
     model; the card and the input are unchanged, and nothing is reinterpreted."""
     text = " ".join(text for _, text in _argument_texts(arguments))
     hints: list[str] = []
-    if (
-        output.status
-        in ("unsupported", "unchanged", "parse_error", "not_verified", "conditions_not_satisfied")
-        and _BARE_E_POWER.search(text)
-        and "e" not in (arguments.get("assumptions") or {})
-    ):
-        hints.append(
-            "hint: `e` was read as an ordinary symbol, not Euler's number (so `log(e)` is not 1 and `e^x` is the "
-            "symbol e to the power x). If Euler's number was meant, write \\exponentialE or \\mathrm{e} (or "
-            "\\exp(...) for the exponential) and call again; nothing was rewritten."
-        )
     if output.status == "parse_error" and "reserved" in output.for_model:
         hints.append(
-            "hint: in text syntax E, I, pi and oo are reserved names. If a name denotes a user-defined "
+            "hint: in text syntax E, I, pi and oo are reserved names. Lowercase e is Euler's "
+            "number in both syntaxes. If a name denotes a user-defined "
             "quantity, use a distinct name consistently in the expression and declarations: `En` or "
             "`Ik` are single names in text syntax. (In LaTeX a bare E or I is an ordinary symbol and "
             "plain `En` or `Ik` is a product of letters; use `E_{n}` or `I_{k}` with assumption keys "

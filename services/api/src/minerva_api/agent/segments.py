@@ -95,8 +95,9 @@ _ZERO_COMPONENT_LEAD = re.compile(r"^0" + _UNIT + r"\+(?=.)")
 def normalize(latex: str) -> str:
     """Whitespace-, spacing-command- and alias-insensitive form used for comparison.
 
-    `\\exponentialE` and `\\imaginaryI` equal `\\mathrm{e}` and `\\mathrm{i}`; a bare `e` or `i` is a
-    variable and is left alone. A space that ends a command name is kept (`\\in t` is not `\\int`).
+    `\\exponentialE`, `\\mathrm{e}` and bare `e` denote Euler's number. `\\imaginaryI` and
+    `\\mathrm{i}` denote the imaginary unit, while bare `i` remains a variable. A space that ends a
+    command name is kept (`\\in t` is not `\\int`).
     """
     text = lie_display(claim_aliases(latex))
     for pattern, replacement in _ALIASES:
@@ -116,6 +117,10 @@ def normalize(latex: str) -> str:
     # `+ 0\,\hat{\phi}`: a component written as zero adds nothing (QA after PR 312)
     text = _ZERO_COMPONENT_LEAD.sub("", text)
     text = _ZERO_COMPONENT.sub("", text)
+    # Keep indexed symbols distinct and never extend a preceding command (e.g. \nu to \nue).
+    text = re.sub(
+        r"(\\[A-Za-z]+)?\\mathrm\{e\}(?!_)", lambda m: (m[1] + " " if m[1] else "") + "e", text
+    )
     return text.replace("\x01", " ")
 
 

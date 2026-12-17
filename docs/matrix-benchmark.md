@@ -20,6 +20,10 @@ small hand-written problems, not a sample of real use; agreement with the expect
 shows the engine behaves as designed, not that every result is right: correctness is established by the
 checks inside the engine and by the regression tests.
 
+The runs below predate reserving lowercase `e`. The current suite replaces
+`bare-e-is-rejected` with `bare-e-exponential-derivative`, which requires the engine to
+differentiate `e^{tA}` as a matrix exponential for constant `A`.
+
 ## Before and after
 
 `Before (baseline, commit 7b19980)` against `After (this change)`, the same case file.

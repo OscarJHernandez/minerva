@@ -349,14 +349,13 @@ def test_an_open_infinite_end_is_accepted(engine) -> None:  # type: ignore[no-un
     assert run(engine, "x^2=4", "x=2", None, interval=iv).verdict == "equivalent"
 
 
-# F8: e is Euler's number unless declared.
-def test_e_is_eulers_number_unless_declared(engine) -> None:  # type: ignore[no-untyped-def]
+# Lowercase e is always Euler's number.
+def test_e_is_eulers_number(engine) -> None:  # type: ignore[no-untyped-def]
     result = run(engine, "e^{x}=1", "x=0")
     assert result.verdict == "not_verified" and result.status is Status.NOT_VERIFIED
     assert "declare" not in result.message and "parameter" not in result.message
-    # a rational-coefficient equation with e as a declared parameter is still a parameter
     declared = run(engine, "e*x=e", "x=1", parameters={"e": ["positive"]})
-    assert declared.verdict == "equivalent"
+    assert declared.status is Status.PARSE_ERROR
     # a transcendental common factor is cleared exactly (e is a positive constant): e x = e has S = {1}
     # (the earlier limitation "not decided" is lifted, see test_exact_constants_*)
     assert run(engine, "e*x=e", "x=1").verdict == "equivalent"

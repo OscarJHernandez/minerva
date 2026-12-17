@@ -88,7 +88,7 @@ is E-001, a strict xfail row in `docs/verification-defects.md`).
 
 An equation in which the unknown disappears (`x/x = 1 -> 1 = 1`) is a constant equation: every point of the domain
 or none. When the unknown occurs in neither equation as written and no other symbol does, the two truth values are
-compared (`1 = 1 -> 2 = 2` and `2 = 3 -> 2 = 3` are equivalent, `1 = 1 -> 2 = 3` loses every solution). `e` is Euler's number unless declared as a parameter. An interval with an infinite end that is closed is
+compared (`1 = 1 -> 2 = 2` and `2 = 3 -> 2 = 3` are equivalent, `1 = 1 -> 2 = 3` loses every solution). `e` is Euler's number. Use a different name for a parameter. An interval with an infinite end that is closed is
 refused; a closed interval `[2, 2]` is the single point 2 and is a valid domain (a half-open one with equal ends is empty and refused). With `multiplicity` and equal solution sets, the message and `reason = multiplicity_changed` say only that a
 root's multiplicity moved (`backward_only`: lower in the second equation, `forward_only`: higher, `neither`: both);
 `solution_lost` and `solution_introduced` are false. An operation (`divided by`, `multiplied by`) is named only when

@@ -206,6 +206,17 @@
   expect_kind: representation
   expect_evaluated: false
 
+- id: bare-e-exponential-derivative
+  group: existing
+  input: 'e^{tA}'
+  action: differentiate
+  variable: t
+  matrices: [{name: A, rows: 2}]
+  expect_status: ok
+  expect_method: exp_derivative
+  expect_kind: expression
+  expect_evaluated: true
+
 # --- existing: errors ---
 - id: dimension-mismatch
   group: existing
@@ -213,14 +224,6 @@
   action: simplify
   matrices: [{name: A, rows: 2, cols: 3}, {name: B, rows: 2, cols: 2}]
   expect_status: parse_error
-- id: bare-e-is-rejected
-  group: existing
-  input: 'e^{tA}'
-  action: differentiate
-  variable: t
-  matrices: [{name: A, rows: 2}]
-  expect_status: parse_error
-
 # --- frechet: derivative of exp(X(t)) when X and X' do not commute ---
 - id: frechet-abstract
   group: frechet
