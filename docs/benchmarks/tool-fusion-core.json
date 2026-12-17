@@ -24,7 +24,7 @@
   },
   "encoder": "sentence-transformers/all-MiniLM-L6-v2",
   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-  "inputs_sha256": "d4f5929a67bbf40fa52062a4db1959b2a6c698b7c21014813690c09e3b50c152",
+  "inputs_sha256": "5d7899f7066f5fdd9d607ac86a63446240759b2469ff1f2c4368df663aac99c1",
   "votes_sha256": "e814687ba4349f7e3c0910d0b3df33a42e0849cf4b616e93f54aa1ac7d3d8d49",
   "core_audit": {
     "bm25": {
@@ -92,7 +92,7 @@
           0.9182
         ]
       },
-      "mrr": 0.5705,
+      "mrr": 0.5833,
       "fusion_vs_this": {
         "wins": 6,
         "losses": 1,
@@ -133,14 +133,14 @@
         ]
       },
       "top3": {
-        "hits": 10,
+        "hits": 11,
         "n": 13,
         "wilson95": [
-          0.4974,
-          0.9182
+          0.5777,
+          0.9567
         ]
       },
-      "mrr": 0.7846,
+      "mrr": 0.7949,
       "fusion_vs_this": {
         "wins": 2,
         "losses": 1,
@@ -279,7 +279,7 @@
           0.8732
         ]
       },
-      "mrr": 0.6752,
+      "mrr": 0.6777,
       "fusion_vs_this": {
         "wins": 3,
         "losses": 1,

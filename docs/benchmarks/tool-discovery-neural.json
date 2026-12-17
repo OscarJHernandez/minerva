@@ -238,21 +238,21 @@
           ]
         },
         "statistics": {
-          "hits": 6,
+          "hits": 7,
           "n": 12,
           "wilson95": [
-            0.2538,
-            0.7462
+            0.3195,
+            0.8067
           ]
         }
       },
-      "mrr": 0.7233,
+      "mrr": 0.7342,
       "top1": {
-        "hits": 30,
+        "hits": 31,
         "n": 48,
         "wilson95": [
-          0.4836,
-          0.7478
+          0.5044,
+          0.7657
         ]
       },
       "top3": {
@@ -453,8 +453,8 @@
       "wins": 8
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.11846923828125,
-      "losses": 11,
+      "exact_two_sided_p": 0.1795654296875,
+      "losses": 10,
       "wins": 4
     }
   },
@@ -537,7 +537,7 @@
           ]
         }
       },
-      "mean_schemas": 17.451
+      "mean_schemas": 17.488
     },
     "auto": {
       "abstained": null,
@@ -755,7 +755,7 @@
           ]
         }
       },
-      "mrr": 0.6422,
+      "mrr": 0.6408,
       "top1": {
         "hits": 42,
         "n": 82,
@@ -776,11 +776,11 @@
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 36,
+        "hits": 37,
         "n": 82,
         "wilson95": [
-          0.3367,
-          0.5468
+          0.3481,
+          0.5587
         ]
       },
       "domains": {
@@ -817,11 +817,11 @@
           ]
         },
         "physics": {
-          "hits": 11,
+          "hits": 12,
           "n": 30,
           "wilson95": [
-            0.2187,
-            0.5449
+            0.2459,
+            0.5768
           ]
         },
         "tensor_matrix": {
@@ -841,7 +841,7 @@
           ]
         }
       },
-      "mean_schemas": 15.012
+      "mean_schemas": 15.073
     },
     "neural": {
       "domain_top1": {
@@ -1004,9 +1004,9 @@
   "encoder": {
     "model": "sentence-transformers/all-MiniLM-L6-v2",
     "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-    "sha256": "035c69cab78146541de762584e0d1f93a47d7b62b3e41de9f1696d372246bee6"
+    "sha256": "8a693bd4167aaa07324fc49bd62561dd49c57bfec7425c36f19cd0ee41a9e9dc"
   },
-  "inputs_sha256": "035c69cab78146541de762584e0d1f93a47d7b62b3e41de9f1696d372246bee6",
+  "inputs_sha256": "8a693bd4167aaa07324fc49bd62561dd49c57bfec7425c36f19cd0ee41a9e9dc",
   "paraphrases": {
     "abstention_neural_paired": {
       "exact_two_sided_p": 1.0,
@@ -1318,7 +1318,7 @@
           ]
         }
       },
-      "mean_schemas": 18.026
+      "mean_schemas": 17.987
     },
     "auto": {
       "abstained": null,
@@ -1833,11 +1833,11 @@
           ]
         },
         "reduction": {
-          "hits": 1,
+          "hits": 2,
           "n": 2,
           "wilson95": [
-            0.0945,
-            0.9055
+            0.3424,
+            1
           ]
         },
         "relativity": {
@@ -1857,11 +1857,11 @@
           ]
         },
         "statmech": {
-          "hits": 0,
+          "hits": 1,
           "n": 1,
           "wilson95": [
-            0,
-            0.7935
+            0.2065,
+            1
           ]
         },
         "stochastic": {
@@ -1913,13 +1913,13 @@
           ]
         }
       },
-      "mrr": 0.6812,
+      "mrr": 0.6941,
       "top1": {
-        "hits": 42,
+        "hits": 44,
         "n": 77,
         "wilson95": [
-          0.4347,
-          0.6519
+          0.4601,
+          0.676
         ]
       },
       "top3": {
@@ -1937,16 +1937,16 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 3,
+        "lsa_rank": 4,
         "neural_augmented": false,
         "neural_rank": 1
       },
       "approximation": {
         "augmented": false,
         "auto": false,
-        "bm25_rank": 12,
+        "bm25_rank": 13,
         "lsa_only": false,
-        "lsa_rank": 3,
+        "lsa_rank": 4,
         "neural_augmented": false,
         "neural_rank": 8
       },
@@ -1955,7 +1955,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 13,
+        "lsa_rank": 12,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2000,14 +2000,14 @@
         "auto": false,
         "bm25_rank": 16,
         "lsa_only": false,
-        "lsa_rank": 25,
+        "lsa_rank": 27,
         "neural_augmented": false,
         "neural_rank": 2
       },
       "check_units": {
         "augmented": true,
         "auto": false,
-        "bm25_rank": 32,
+        "bm25_rank": 33,
         "lsa_only": true,
         "lsa_rank": 1,
         "neural_augmented": false,
@@ -2020,7 +2020,7 @@
         "lsa_only": true,
         "lsa_rank": 1,
         "neural_augmented": false,
-        "neural_rank": 22
+        "neural_rank": 21
       },
       "classifier": {
         "augmented": false,
@@ -2045,7 +2045,7 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 18,
+        "lsa_rank": 19,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2071,7 +2071,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 1,
         "neural_augmented": true,
         "neural_rank": 1
@@ -2088,7 +2088,7 @@
       "effective_potential": {
         "augmented": true,
         "auto": false,
-        "bm25_rank": 2,
+        "bm25_rank": 1,
         "lsa_only": true,
         "lsa_rank": 2,
         "neural_augmented": true,
@@ -2135,7 +2135,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 2,
+        "lsa_rank": 1,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2234,7 +2234,7 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 15,
+        "lsa_rank": 14,
         "neural_augmented": false,
         "neural_rank": 2
       },
@@ -2297,7 +2297,7 @@
         "auto": true,
         "bm25_rank": 33,
         "lsa_only": false,
-        "lsa_rank": 31,
+        "lsa_rank": 30,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -2520,7 +2520,7 @@
       "statistical_mechanics": {
         "augmented": true,
         "auto": false,
-        "bm25_rank": 2,
+        "bm25_rank": 1,
         "lsa_only": true,
         "lsa_rank": 1,
         "neural_augmented": false,
@@ -2549,7 +2549,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 55,
+        "lsa_rank": 56,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2585,7 +2585,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 13,
+        "lsa_rank": 14,
         "neural_augmented": false,
         "neural_rank": 1
       },
@@ -2823,11 +2823,11 @@
           ]
         },
         "quantum_fields": {
-          "hits": 3,
+          "hits": 4,
           "n": 4,
           "wilson95": [
-            0.3006,
-            0.9544
+            0.5101,
+            1
           ]
         },
         "ranking": {
@@ -2927,32 +2927,32 @@
           ]
         }
       },
-      "mrr": 0.6367,
+      "mrr": 0.641,
       "top1": {
-        "hits": 39,
+        "hits": 40,
         "n": 77,
         "wilson95": [
-          0.3972,
-          0.6152
+          0.4096,
+          0.6275
         ]
       },
       "top3": {
-        "hits": 55,
+        "hits": 53,
         "n": 77,
         "wilson95": [
-          0.6051,
-          0.8031
+          0.578,
+          0.7807
         ]
       }
     },
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 39,
+        "hits": 38,
         "n": 77,
         "wilson95": [
-          0.3972,
-          0.6152
+          0.3848,
+          0.6028
         ]
       },
       "domains": {
@@ -3125,11 +3125,11 @@
           ]
         },
         "qft": {
-          "hits": 1,
+          "hits": 0,
           "n": 2,
           "wilson95": [
-            0.0945,
-            0.9055
+            0,
+            0.6576
           ]
         },
         "quantum": {
@@ -3245,7 +3245,7 @@
           ]
         }
       },
-      "mean_schemas": 16
+      "mean_schemas": 15.935
     },
     "neural": {
       "domain_top1": {
@@ -3859,14 +3859,14 @@
       "mean_schemas": 17.156
     },
     "neural_rank_paired": {
-      "exact_two_sided_p": 0.016124801710247993,
+      "exact_two_sided_p": 0.03569813817739487,
       "losses": 8,
-      "wins": 22
+      "wins": 20
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.6476058959960938,
+      "exact_two_sided_p": 0.480682373046875,
       "losses": 11,
-      "wins": 8
+      "wins": 7
     }
   },
   "probe_sha256": "ea6c1837e257b0380c07640fb74c44f6ee75ca822be5544381235d15422c62fa",
@@ -4181,7 +4181,7 @@
           ]
         }
       },
-      "mean_schemas": 18.844
+      "mean_schemas": 18.883
     },
     "auto": {
       "abstained": null,
@@ -4854,7 +4854,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 6,
+        "lsa_rank": 5,
         "neural_augmented": true,
         "neural_rank": 2
       },
@@ -5124,7 +5124,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 2,
+        "lsa_rank": 3,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5151,7 +5151,7 @@
         "auto": true,
         "bm25_rank": 3,
         "lsa_only": false,
-        "lsa_rank": 46,
+        "lsa_rank": 47,
         "neural_augmented": true,
         "neural_rank": 1
       },
@@ -5790,7 +5790,7 @@
           ]
         }
       },
-      "mrr": 0.7931,
+      "mrr": 0.7913,
       "top1": {
         "hits": 56,
         "n": 77,
@@ -6108,7 +6108,7 @@
           ]
         }
       },
-      "mean_schemas": 16.13
+      "mean_schemas": 16.169
     },
     "neural": {
       "domain_top1": {

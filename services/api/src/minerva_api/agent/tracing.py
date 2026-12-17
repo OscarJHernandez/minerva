@@ -90,6 +90,7 @@ class RouteReason(StrEnum):
     PHOTON_SCALAR_COMMUTATOR = "photon_scalar_commutator"
     TWO_BODY_DECAY = "two_body_decay"
     POINT_SOURCE_DIVERGENCE = "point_source_divergence"
+    STATIC_PION_EXCHANGE = "static_pion_exchange"
     BOUNDED_CANONICAL_LEVELS = "bounded_canonical_levels"
     ORIENTED_SI_LAW = "oriented_si_law"
     COMPLEX_PLANE_TEXT = "complex_plane_text"

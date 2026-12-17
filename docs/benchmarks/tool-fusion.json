@@ -24,7 +24,7 @@
   },
   "encoder": "sentence-transformers/all-MiniLM-L6-v2",
   "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-  "inputs_sha256": "510ba4df5c8c208b79f542a011d728dad54d1688b990d0d1eee65cfa43a294cf",
+  "inputs_sha256": "01b64964459e542a3ce5ba84d01f09f1b44c891350af10b7cbac93aab1fe5101",
   "votes_sha256": "f596fa6411ae0eadfe59d5061f15f05bbfe9eb978377db9b9604bb34fa5c6d16",
   "development": {
     "bm25": {
@@ -61,14 +61,14 @@
         ]
       },
       "top3": {
-        "hits": 136,
+        "hits": 135,
         "n": 198,
         "wilson95": [
-          0.6192,
-          0.7474
+          0.614,
+          0.7427
         ]
       },
-      "mrr": 0.6269,
+      "mrr": 0.6272,
       "fusion_vs_this": {
         "wins": 68,
         "losses": 6,
@@ -133,14 +133,14 @@
         ]
       },
       "top3": {
-        "hits": 188,
+        "hits": 187,
         "n": 198,
         "wilson95": [
-          0.9095,
-          0.9723
+          0.9033,
+          0.9687
         ]
       },
-      "mrr": 0.8934,
+      "mrr": 0.893,
       "fusion_vs_this": {
         "wins": 6,
         "losses": 4,
@@ -231,7 +231,7 @@
           0.9574
         ]
       },
-      "mrr": 0.8576,
+      "mrr": 0.8577,
       "fusion_vs_this": {
         "wins": 17,
         "losses": 3,
@@ -485,8 +485,8 @@
         ],
         [
           "quantum_operators",
-          "quantum_perturbation",
-          "dirac_algebra"
+          "dirac_algebra",
+          "quantum_perturbation"
         ]
       ],
       [
@@ -935,9 +935,9 @@
       },
       "mrr": 0.7407,
       "fusion_vs_this": {
-        "wins": 11,
+        "wins": 12,
         "losses": 1,
-        "exact_two_sided_p": 0.00634765625
+        "exact_two_sided_p": 0.00341796875
       }
     },
     "lsa": {
@@ -957,11 +957,11 @@
           0.7979
         ]
       },
-      "mrr": 0.6231,
+      "mrr": 0.6226,
       "fusion_vs_this": {
-        "wins": 17,
+        "wins": 18,
         "losses": 1,
-        "exact_two_sided_p": 0.00014495849609375
+        "exact_two_sided_p": 7.62939453125e-05
       }
     },
     "minilm": {
@@ -984,8 +984,8 @@
       "mrr": 0.8153,
       "fusion_vs_this": {
         "wins": 11,
-        "losses": 2,
-        "exact_two_sided_p": 0.0224609375
+        "losses": 1,
+        "exact_two_sided_p": 0.00634765625
       }
     },
     "model": {
@@ -1007,9 +1007,9 @@
       },
       "mrr": 0.7222,
       "fusion_vs_this": {
-        "wins": 8,
+        "wins": 9,
         "losses": 0,
-        "exact_two_sided_p": 0.0078125
+        "exact_two_sided_p": 0.00390625
       }
     },
     "equal": {
@@ -1031,18 +1031,18 @@
       },
       "mrr": 0.9722,
       "fusion_vs_this": {
-        "wins": 0,
+        "wins": 1,
         "losses": 0,
         "exact_two_sided_p": 1.0
       }
     },
     "fusion": {
       "top1": {
-        "hits": 34,
+        "hits": 35,
         "n": 36,
         "wilson95": [
-          0.8186,
-          0.9846
+          0.8583,
+          0.9951
         ]
       },
       "top3": {
@@ -1053,7 +1053,7 @@
           1
         ]
       },
-      "mrr": 0.9722
+      "mrr": 0.9861
     },
     "without_bm25": {
       "top1": {
@@ -1075,8 +1075,8 @@
       "mrr": 0.9444,
       "fusion_vs_this": {
         "wins": 3,
-        "losses": 1,
-        "exact_two_sided_p": 0.625
+        "losses": 0,
+        "exact_two_sided_p": 0.25
       }
     },
     "without_lsa": {
@@ -1098,9 +1098,9 @@
       },
       "mrr": 0.9583,
       "fusion_vs_this": {
-        "wins": 1,
+        "wins": 2,
         "losses": 0,
-        "exact_two_sided_p": 1.0
+        "exact_two_sided_p": 0.5
       }
     },
     "without_minilm": {
@@ -1122,9 +1122,9 @@
       },
       "mrr": 0.9267,
       "fusion_vs_this": {
-        "wins": 2,
+        "wins": 3,
         "losses": 0,
-        "exact_two_sided_p": 0.5
+        "exact_two_sided_p": 0.25
       }
     },
     "without_keyword": {
@@ -1147,17 +1147,17 @@
       "mrr": 0.9722,
       "fusion_vs_this": {
         "wins": 1,
-        "losses": 1,
+        "losses": 0,
         "exact_two_sided_p": 1.0
       }
     },
     "without_model": {
       "top1": {
-        "hits": 34,
+        "hits": 35,
         "n": 36,
         "wilson95": [
-          0.8186,
-          0.9846
+          0.8583,
+          0.9951
         ]
       },
       "top3": {
@@ -1168,7 +1168,7 @@
           1
         ]
       },
-      "mrr": 0.9722,
+      "mrr": 0.9861,
       "fusion_vs_this": {
         "wins": 1,
         "losses": 1,
@@ -1177,25 +1177,14 @@
     },
     "primary": {
       "groups": 36,
-      "delta": 0.25,
+      "delta": 0.2778,
       "cluster_bootstrap95": [
-        0.0833,
-        0.4167
+        0.1111,
+        0.4444
       ],
-      "group_swap_p": 0.0224609375
+      "group_swap_p": 0.00634765625
     },
     "misses": [
-      [
-        1,
-        [
-          "stochastic_process"
-        ],
-        [
-          "markov_chain",
-          "stochastic_process",
-          "time_series"
-        ]
-      ],
       [
         29,
         [
@@ -1212,7 +1201,7 @@
       "stochastic": {
         "n": 1,
         "minilm": 1,
-        "fusion": 0
+        "fusion": 1
       },
       "quantum_fields": {
         "n": 1,
@@ -1439,11 +1428,11 @@
   "paraphrases": {
     "bm25": {
       "top1": {
-        "hits": 41,
+        "hits": 42,
         "n": 77,
         "wilson95": [
-          0.4222,
-          0.6397
+          0.4347,
+          0.6519
         ]
       },
       "top3": {
@@ -1454,11 +1443,11 @@
           0.8573
         ]
       },
-      "mrr": 0.6674,
+      "mrr": 0.6725,
       "fusion_vs_this": {
-        "wins": 30,
+        "wins": 29,
         "losses": 1,
-        "exact_two_sided_p": 2.9802322387695312e-08
+        "exact_two_sided_p": 5.774199962615967e-08
       }
     },
     "lsa": {
@@ -1478,7 +1467,7 @@
           0.7807
         ]
       },
-      "mrr": 0.6156,
+      "mrr": 0.6147,
       "fusion_vs_this": {
         "wins": 32,
         "losses": 1,
@@ -1550,7 +1539,7 @@
           0.9928
         ]
       },
-      "mrr": 0.9291,
+      "mrr": 0.9287,
       "fusion_vs_this": {
         "wins": 3,
         "losses": 1,
@@ -1574,7 +1563,7 @@
           0.9928
         ]
       },
-      "mrr": 0.9452
+      "mrr": 0.9449
     },
     "without_bm25": {
       "top1": {
@@ -1593,7 +1582,7 @@
           0.9977
         ]
       },
-      "mrr": 0.9447,
+      "mrr": 0.9446,
       "fusion_vs_this": {
         "wins": 2,
         "losses": 2,
@@ -1617,7 +1606,7 @@
           0.9977
         ]
       },
-      "mrr": 0.9531,
+      "mrr": 0.9524,
       "fusion_vs_this": {
         "wins": 2,
         "losses": 3,
@@ -1641,7 +1630,7 @@
           0.9719
         ]
       },
-      "mrr": 0.8944,
+      "mrr": 0.8931,
       "fusion_vs_this": {
         "wins": 7,
         "losses": 2,
@@ -1665,7 +1654,7 @@
           0.9928
         ]
       },
-      "mrr": 0.9235,
+      "mrr": 0.9233,
       "fusion_vs_this": {
         "wins": 3,
         "losses": 0,
@@ -1689,7 +1678,7 @@
           0.9719
         ]
       },
-      "mrr": 0.8636,
+      "mrr": 0.8638,
       "fusion_vs_this": {
         "wins": 11,
         "losses": 1,
@@ -2430,27 +2419,27 @@
     },
     "guarded": {
       "correct_all_positive": {
-        "hits": 19,
+        "hits": 18,
         "n": 48,
         "wilson95": [
-          0.2702,
-          0.5369
+          0.2522,
+          0.5164
         ]
       },
       "correct_when_selected": {
-        "hits": 19,
-        "n": 19,
+        "hits": 18,
+        "n": 18,
         "wilson95": [
-          0.8318,
+          0.8241,
           1
         ]
       },
       "selected": {
-        "hits": 19,
+        "hits": 18,
         "n": 48,
         "wilson95": [
-          0.2702,
-          0.5369
+          0.2522,
+          0.5164
         ]
       },
       "negative_abstention": {
@@ -2481,11 +2470,11 @@
   "evaluation": {
     "bm25": {
       "top1": {
-        "hits": 100,
+        "hits": 101,
         "n": 161,
         "wilson95": [
-          0.5442,
-          0.6924
+          0.5505,
+          0.6982
         ]
       },
       "top3": {
@@ -2496,7 +2485,7 @@
           0.8768
         ]
       },
-      "mrr": 0.7323,
+      "mrr": 0.7348,
       "fusion_vs_this": {
         "wins": 52,
         "losses": 4,
@@ -2520,11 +2509,11 @@
           0.7728
         ]
       },
-      "mrr": 0.6427,
+      "mrr": 0.6422,
       "fusion_vs_this": {
-        "wins": 64,
+        "wins": 65,
         "losses": 3,
-        "exact_two_sided_p": 6.801200228001569e-16
+        "exact_two_sided_p": 3.5550311609441887e-16
       }
     },
     "minilm": {
@@ -2547,8 +2536,8 @@
       "mrr": 0.8198,
       "fusion_vs_this": {
         "wins": 37,
-        "losses": 5,
-        "exact_two_sided_p": 4.4337048166198656e-07
+        "losses": 4,
+        "exact_two_sided_p": 1.0258372640237212e-07
       }
     },
     "model": {
@@ -2570,9 +2559,9 @@
       },
       "mrr": 0.7453,
       "fusion_vs_this": {
-        "wins": 32,
+        "wins": 33,
         "losses": 4,
-        "exact_two_sided_p": 1.941574737429619e-06
+        "exact_two_sided_p": 1.0843941709026694e-06
       }
     },
     "equal": {
@@ -2592,20 +2581,20 @@
           0.9966
         ]
       },
-      "mrr": 0.9464,
+      "mrr": 0.9462,
       "fusion_vs_this": {
-        "wins": 3,
+        "wins": 4,
         "losses": 1,
-        "exact_two_sided_p": 0.625
+        "exact_two_sided_p": 0.375
       }
     },
     "fusion": {
       "top1": {
-        "hits": 148,
+        "hits": 149,
         "n": 161,
         "wilson95": [
-          0.8668,
-          0.9522
+          0.8742,
+          0.9569
         ]
       },
       "top3": {
@@ -2616,7 +2605,7 @@
           0.9966
         ]
       },
-      "mrr": 0.9541
+      "mrr": 0.9571
     },
     "without_bm25": {
       "top1": {
@@ -2638,8 +2627,8 @@
       "mrr": 0.9409,
       "fusion_vs_this": {
         "wins": 7,
-        "losses": 3,
-        "exact_two_sided_p": 0.34375
+        "losses": 2,
+        "exact_two_sided_p": 0.1796875
       }
     },
     "without_lsa": {
@@ -2659,11 +2648,11 @@
           0.9989
         ]
       },
-      "mrr": 0.9527,
+      "mrr": 0.9524,
       "fusion_vs_this": {
-        "wins": 5,
+        "wins": 6,
         "losses": 4,
-        "exact_two_sided_p": 1.0
+        "exact_two_sided_p": 0.75390625
       }
     },
     "without_minilm": {
@@ -2683,11 +2672,11 @@
           0.9746
         ]
       },
-      "mrr": 0.9062,
+      "mrr": 0.9056,
       "fusion_vs_this": {
-        "wins": 13,
+        "wins": 14,
         "losses": 2,
-        "exact_two_sided_p": 0.00738525390625
+        "exact_two_sided_p": 0.004180908203125
       }
     },
     "without_keyword": {
@@ -2707,20 +2696,20 @@
           0.9966
         ]
       },
-      "mrr": 0.9417,
+      "mrr": 0.9416,
       "fusion_vs_this": {
         "wins": 6,
-        "losses": 2,
-        "exact_two_sided_p": 0.2890625
+        "losses": 1,
+        "exact_two_sided_p": 0.125
       }
     },
     "without_model": {
       "top1": {
-        "hits": 136,
+        "hits": 137,
         "n": 161,
         "wilson95": [
-          0.7808,
-          0.8926
+          0.7878,
+          0.8977
         ]
       },
       "top3": {
@@ -2731,7 +2720,7 @@
           0.9788
         ]
       },
-      "mrr": 0.9034,
+      "mrr": 0.9066,
       "fusion_vs_this": {
         "wins": 15,
         "losses": 3,
@@ -2740,25 +2729,14 @@
     },
     "primary": {
       "groups": 36,
-      "delta": 0.1988,
+      "delta": 0.205,
       "cluster_bootstrap95": [
-        0.1131,
-        0.2917
+        0.1223,
+        0.2958
       ],
-      "group_swap_p": 0.0002772808074951172
+      "group_swap_p": 0.00012731552124023438
     },
     "misses": [
-      [
-        1,
-        [
-          "stochastic_process"
-        ],
-        [
-          "markov_chain",
-          "stochastic_process",
-          "time_series"
-        ]
-      ],
       [
         29,
         [
@@ -2896,7 +2874,7 @@
       "stochastic": {
         "n": 2,
         "minilm": 2,
-        "fusion": 1
+        "fusion": 2
       },
       "quantum_fields": {
         "n": 5,
@@ -3076,27 +3054,27 @@
     },
     "guarded": {
       "correct_all_positive": {
-        "hits": 82,
+        "hits": 81,
         "n": 161,
         "wilson95": [
-          0.4328,
-          0.5854
+          0.4267,
+          0.5794
         ]
       },
       "correct_when_selected": {
-        "hits": 82,
-        "n": 82,
+        "hits": 81,
+        "n": 81,
         "wilson95": [
-          0.9552,
+          0.9547,
           1
         ]
       },
       "selected": {
-        "hits": 82,
+        "hits": 81,
         "n": 161,
         "wilson95": [
-          0.4328,
-          0.5854
+          0.4267,
+          0.5794
         ]
       },
       "negative_abstention": {

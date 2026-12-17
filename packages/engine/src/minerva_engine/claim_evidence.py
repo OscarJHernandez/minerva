@@ -50,6 +50,7 @@ from .counterexample import Budget, find_counterexample
 from .errors import MinervaMathError
 from .latexparse import parse_latex
 from .models import Limits
+from .notation.claim_aliases import claim_aliases, lie_display
 from .restrictions import determinant_conditions
 from .verify import verify_equal
 
@@ -147,16 +148,74 @@ def _split(latex: str) -> list[str] | None:
     return sides if sides is not None and len(sides) == 2 else None
 
 
+_APPROXIMATION = re.compile(r"\\(?:simeq|approx)\b|≈")
+_LABELS = frozenset({"counterterm", "lie_quantity", "statmech_expansion", "statmech_critical"})
+
+
+# In the 3D Bose gas card the printer puts the power on the function name.
+# The scalar grammar otherwise reads that form as a power of a plain letter.
+# Compare the two complete factors as the same opaque atom, never as zeta * x.
+_ZETA_32 = r"\(\s*(?:\\frac\s*\{3\}\s*\{2\}|3\s*/\s*2)\s*\)"
+_POWER_23 = r"\^\{\s*(?:\\frac\s*\{2\}\s*\{3\}|2\s*/\s*3)\s*\}"
+_CRITICAL_FACTOR = re.compile(
+    r"\\zeta\s*(?:" + _POWER_23 + r"\s*" + _ZETA_32 + "|" + _ZETA_32 + r"\s*" + _POWER_23 + ")"
+)
+
+
+def _quantity_parts(latex: str, role: str) -> tuple[str, str] | None:
+    """A fixed display label is neither a multiplication nor an arbitrary new symbol."""
+    text = claim_aliases(latex)
+    if role == "statmech_expansion":
+        parts = _APPROXIMATION.split(text)
+        if len(parts) != 2 or "=" in text:
+            return None
+    else:
+        parts = _split(text) or []
+        if len(parts) != 2:
+            return None
+    left, right = parts
+    if role == "statmech_critical" and r"\zeta" in right:
+        if "Z" in right:
+            return None
+        right, count = _CRITICAL_FACTOR.subn(" Z ", re.sub(r"\\(?:left|right)\b", "", right))
+        if count != 1 or r"\zeta" in right:
+            return None
+    elif role == "statmech_critical":
+        return None
+    if role == "statmech_expansion":
+        right = right.replace(r"\left[", "(").replace(r"\right]", ")")
+    if role == "counterterm" and not re.match(r"^\\delta(?![A-Za-z])", left):
+        return None
+    if role == "lie_quantity":
+        left = lie_display(left)
+    label = re.sub(r"\s+|\\(?:left|right)\b|\\,", "", left)
+    label = re.sub(r"\{([A-Za-z0-9])\}", r"\1", label)
+    if role == "statmech_expansion" and label == r"\mu(T)":
+        label = r"\mu"
+    if role == "statmech_expansion":
+        label = {r"\frac{C_V}V": "C_V/V", r"\fracUV": "U/V"}.get(label, label)
+    return label, right.strip().removesuffix(".")
+
+
 class EvidenceIndex:
     """The parsed evidence of a conversation, built once per check."""
 
     def __init__(
         self, evidence: list[ClaimEvidence], assumptions: dict[str, list[str]], limits: Limits
     ) -> None:
+        self.declared_symbols = frozenset(assumptions)
         self.items: list[tuple[ClaimEvidence, sp.Expr, sp.Expr]] = []
         # rows whose left side is an index label: (row, canonical label, parsed right side)
         self.indexed: list[tuple[ClaimEvidence, IndexLabel, sp.Expr]] = []
+        self.quantities: list[tuple[ClaimEvidence, str, sp.Expr]] = []
         for item in evidence:
+            if item.role in _LABELS:
+                parts = _quantity_parts(item.latex, item.role)
+                if parts:
+                    value = _parse(parts[1], assumptions, limits)
+                    if value is not None:
+                        self.quantities.append((item, parts[0], value))
+                continue
             sides = _split(item.latex)
             if sides is None:
                 continue
@@ -171,6 +230,27 @@ class EvidenceIndex:
             except MinervaMathError:
                 continue
             self.items.append((item, left, right))
+
+    def quantity(
+        self, latex: str, assumptions: dict[str, list[str]], limits: Limits
+    ) -> EvidenceMatch | None:
+        for item, label, right in reversed(self.quantities):
+            parts = _quantity_parts(latex, item.role)
+            if not parts or parts[0] != label:
+                continue
+            value = _parse(parts[1], assumptions, limits)
+            if value is None or not _same(value, right):
+                continue
+            return EvidenceMatch(
+                source=item.source,
+                rule="same_left_side",
+                basis=item.basis,
+                restrictions=item.restrictions,
+                detail="same approximation as the numerically checked expansion"
+                if item.role == "statmech_expansion"
+                else "same named quantity and value as the checked card",
+            )
+        return None
 
     def match(self, claim: list[sp.Expr]) -> EvidenceMatch | None:
         if len(claim) != 2 or not self.items:
@@ -226,6 +306,18 @@ class EvidenceIndex:
                 continue
             for item, c, d in reversed(self.items):
                 if item.role not in MISMATCH_ROLES or not c.is_Symbol or c != a:
+                    continue
+                # Plain e and i have two possible readings in model prose. When the
+                # result does not use that name and the user has not declared it,
+                # a counterexample under the symbolic reading cannot establish a
+                # mismatch. Never promote the constant reading to supported here.
+                if any(
+                    symbol.name in {"e", "i"}
+                    and symbol.name not in self.declared_symbols
+                    and symbol.name not in {s.name for s in d.free_symbols}
+                    and symbol.name not in item.variables
+                    for symbol in b.free_symbols
+                ):
                     continue
                 found = find_counterexample(
                     b, d, budget=Budget(points=40, seconds=1.0), kinds=("random", "special")

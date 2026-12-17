@@ -749,6 +749,24 @@ class ClaimChecker:
         return exprs, used
 
     def check(self, latex: str) -> ClaimCheck:
+        if (
+            self.evidence is not None
+            and self.evidence.quantities
+            and not _BIG_O.search(latex)
+            and not self._is_vector(latex)
+            and not mentions_name(_text(latex), self.matrices)
+        ):
+            match = self.evidence.quantity(latex, self.assumptions, self.limits)
+            if match:
+                return ClaimCheck(
+                    status="supported",
+                    kind="relation",
+                    detail=match.detail,
+                    evidence_source=match.source or None,
+                    evidence_rule=match.rule,
+                    evidence_basis=match.basis,
+                    restrictions=list(match.restrictions),
+                )
         sides = split_equation(latex)
         if sides is None:
             return ClaimCheck(status="not_an_equation")

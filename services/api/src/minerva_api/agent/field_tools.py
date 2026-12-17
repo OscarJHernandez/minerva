@@ -35,6 +35,10 @@ def _output(tool: str, title: str, result: FieldToolReport) -> ToolOutput:
     lines = [f"status={result.status.value}", result.message]
     lines += [f"Condition: {condition}" for condition in result.conditions]
     for row in result.rows:
+        if tool == "quantum_perturbation" and (
+            row.label.startswith("c^{(") or r"\leftarrow" in row.label
+        ):
+            continue  # Dense coefficient arrays and paths stay on the visible card.
         condition = f" ({row.condition})" if row.condition else ""
         lines.append(f"{row.label}: ${row.latex}$" + condition)
     for check in result.checks:
@@ -94,8 +98,10 @@ def _nuclear_known_latex(data: dict[str, Any]) -> list[str]:
     """The equations of an accepted result (every check passed), so the reply can restate them as checked. A false
     spin-isospin identity is an answer, never a formula to restate; a row that is not one equation is skipped."""
     checks = data.get("checks")
-    if not isinstance(checks, list) or not all(
-        isinstance(c, dict) and c.get("passed") is True for c in checks
+    if (
+        not isinstance(checks, list)
+        or not checks
+        or not all(isinstance(c, dict) and c.get("passed") is True for c in checks)
     ):
         return []
     out: list[str] = []
@@ -265,9 +271,21 @@ def run_check_formula(args: FormulaCheckInput, ctx: ToolContext) -> ToolOutput:
 
 
 def run_quantum_perturbation(args: QuantumPerturbationInput, ctx: ToolContext) -> ToolOutput:
-    return _output(
+    output = _output(
         "quantum_perturbation", "Perturbation theory", ctx.engine.quantum_perturbation(args)
     )
+    if (
+        output.status == "parse_error"
+        and args.action == "nondegenerate"
+        and args.basis == "square_well"
+    ):
+        output.for_model += (
+            "\nCheck the expansion parameter before asking for numbers. For H = H0 + lambda V, "
+            "pass only V. If lambda is the expansion parameter, retry lambda*x as potential=x "
+            "or lambda times a unit delta as delta_strength=1. Keep all physical coefficients. "
+            "Ask only for missing physical inputs."
+        )
+    return output
 
 
 def run_wkb(args: WkbInput, ctx: ToolContext) -> ToolOutput:
@@ -284,6 +302,8 @@ def run_dirac_algebra(args: DiracAlgebraInput, ctx: ToolContext) -> ToolOutput:
         # Every result is confirmed by explicit matrices, spinors, amplitudes or quadrature; none is a symbolic proof.
         output.card.data["verification"] = {"symbolic_zero": False}
         output.known_latex = _dirac_known_latex(args, output.card.data)
+        if args.action == "counterterm":
+            output.formula_roles = {eq: "counterterm" for eq in output.known_latex}
         if (
             args.action in ("contract", "trace")
             and ctx.user_messages
@@ -298,8 +318,10 @@ def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[st
     restate them as checked (QA 2026-12-16: verified two-loop forms and Gordon identities were marked unchecked).
     Only when every check passed; an input as read, a witness or a failed identity is never listed."""
     checks = data.get("checks")
-    if not isinstance(checks, list) or not all(
-        isinstance(c, dict) and c.get("passed") is True for c in checks
+    if (
+        not isinstance(checks, list)
+        or not checks
+        or not all(isinstance(c, dict) and c.get("passed") is True for c in checks)
     ):
         return []
     message = str(data.get("message", ""))
@@ -318,6 +340,12 @@ def _dirac_known_latex(args: DiracAlgebraInput, data: dict[str, Any]) -> list[st
     )
     if args.action in ("bilinear", "equivalent") and args.expression and args.other and verdict:
         return [f"{args.expression} = {args.other}"]
+    if args.action == "passarino_veltman":
+        return [
+            str(r["latex"])
+            for r in rows
+            if r.get("label") in ("B_1", "B_00", "B_11") and r.get("latex")
+        ]
     if args.action == "counterterm":
         # Each counterterm row is the coefficient the epsilon extrapolation confirmed (delta Z = 0 by structure).
         return [str(r["latex"]) for r in rows if "counterterm (" in str(r.get("label", ""))]
@@ -511,7 +539,7 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "basis=oscillator: `mass`, `omega` and `potential` (a polynomial in x, p, a, a^\\dagger), level n = 0, 1, ...; "
         "basis=square_well: `mass`, `width` and `potential` V(x) a polynomial in x, level n = 1, 2, ... (second order is "
         "an infinite sum given as a number, so `values` for every scalar is required). action=nondegenerate: "
-        "E^(1), E^(2) and the first-order state of a non-degenerate level (a degenerate one is refused: use "
+        "energy and normalized state through second order or order=3 (a degenerate one is refused: use "
         "degenerate). action=degenerate (matrix only): first-order splitting and the good states. "
         "action=time_dependent: first-order transition amplitude and probability for V(t) (matrix entries in t; for "
         "the oscillator `envelope` f(t)), levels `initial` and `final`, `duration`, and `values` for every scalar "

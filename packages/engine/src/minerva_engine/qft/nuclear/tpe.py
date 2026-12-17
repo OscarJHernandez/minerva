@@ -407,7 +407,7 @@ def check_spectral(order: str) -> list[FieldToolCheck]:
             worst = max(worst, abs(direct - rho(mu)) / abs(rho(mu)))
         checks.append(
             FieldToolCheck(
-                name=f"spectral function of {structure}: the stated Im V(i mu) vs the closed form continued to q = 0+ - i mu "
+                name=f"spectral function of {structure}: the stated Im V(0+ - i mu) vs the closed form continued to q = 0+ - i mu "
                 f"at 40 digits ({gap_label(worst)})",
                 passed=worst < 1e-15,
             )
@@ -548,6 +548,13 @@ def coordinate_space(
             )
         )
         closed_forms[key] = closed
+        rows.append(
+            FieldToolRow(
+                label=f"Spectral transform of {label}",
+                latex=rf"{symbol}(r)=\int_{{2m_\pi}}^\infty d\mu\, e^{{-\mu r}}\left[{to_latex(sp.factor(weight))}\right]",
+                condition="r > 0. Spectral densities are for the potential at q = 0+ - i mu. Polynomial contact terms are omitted.",
+            )
+        )
         rows.append(
             FieldToolRow(
                 label=f"coordinate space, {label} (r > 0)",

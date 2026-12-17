@@ -39,4 +39,7 @@ def run_lie_algebra(args: LieAlgebraInput, ctx: ToolContext) -> ToolOutput:
     report = ctx.engine.lie_algebra(args)
     output = _output("lie_algebra", "Lie algebra representations", report)
     output.known_latex = _lie_known_latex(report)
+    output.formula_roles = {
+        eq: "lie_quantity" for eq in output.known_latex if eq.startswith(("C_2(", "T("))
+    }
     return output

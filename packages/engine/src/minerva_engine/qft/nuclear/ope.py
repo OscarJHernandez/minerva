@@ -2,7 +2,7 @@
 
 Momentum space: the vertices of `chiral` give V(q) = (sum_a X1^a (x) X2^a)/(q^2 + m^2) exactly; its projection on the
 operator basis is compared, entry by entry and exactly, with the closed form -(g_A/2F)^2 tau1.tau2 (sigma1.q)(sigma2.q)/
-(q^2 + m^2). Coordinate space (r > 0): the Fourier transform is -C sigma_i sigma_j d_i d_j Y(r), Y = exp(-m r)/(4 pi r),
+(q^2 + m^2). Coordinate space (r > 0): the Fourier transform is +C sigma_i sigma_j d_i d_j Y(r), Y = exp(-m r)/(4 pi r),
 derived exactly by differentiating Y; the trace part of d_i d_j Y gives the contact term through del^2 Y = m^2 Y - delta.
 It is checked by numerical Hankel transforms of the momentum-space parts (j_0 and j_2, oscillatory quadrature).
 """
@@ -104,6 +104,11 @@ def _hessian_parts() -> tuple[sp.Expr, sp.Expr]:
     return a, b
 
 
+def radial_coefficients() -> tuple[sp.Expr, sp.Expr]:
+    spin = GA**2 * MPI**2 * sp.exp(-MPI * R) / (48 * sp.pi * F**2 * R)
+    return spin, spin * (1 + 3 / (MPI * R) + 3 / (MPI * R) ** 2)
+
+
 def coordinate_space() -> tuple[list[FieldToolRow], list[FieldToolCheck]]:
     a, b = _hessian_parts()
     c = PREF  # V(r) = -C' sigma_i sigma_j (-d_i d_j Y) tau.tau with C' = -PREF... see the docstring
@@ -111,9 +116,7 @@ def coordinate_space() -> tuple[list[FieldToolRow], list[FieldToolCheck]]:
     # => V(r) = PREF tau.tau sigma_i sigma_j d_i d_j Y = PREF tau.tau [A sigma.sigma + B (S12 + sigma.sigma)/3]
     v_sigma = sp.simplify(c * (a + b / 3))
     v_tensor = sp.simplify(c * b / 3)
-    yuk = sp.exp(-MPI * R) / R
-    closed_sigma = GA**2 * MPI**2 / (48 * sp.pi * F**2) * yuk
-    closed_tensor = closed_sigma * (1 + 3 / (MPI * R) + 3 / (MPI * R) ** 2)
+    closed_sigma, closed_tensor = radial_coefficients()
     exact = sp.simplify(v_sigma - closed_sigma) == 0 and sp.simplify(v_tensor - closed_tensor) == 0
     checks = [
         FieldToolCheck(
@@ -160,6 +163,15 @@ def coordinate_space() -> tuple[list[FieldToolRow], list[FieldToolCheck]]:
     )
     rows = [
         FieldToolRow(
+            label="Static propagator in position space",
+            latex=r"Y(r) = \frac{e^{-m_\pi r}}{4\pi r}",
+            condition="inverse Fourier transform with exp(i q.r) and measure d^3q/(2 pi)^3",
+        ),
+        FieldToolRow(
+            label="The two momentum factors become minus the Hessian, cancelling the momentum-space minus sign",
+            latex=r"V_{1\pi}(\mathbf r)=\frac{g_A^2}{4 F^2}(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)(\boldsymbol\sigma_1\cdot\nabla)(\boldsymbol\sigma_2\cdot\nabla)Y(r)",
+        ),
+        FieldToolRow(
             label="one-pion exchange, coordinate space",
             latex=r"V_{1\pi}(\mathbf{r}) = \frac{g_A^2 m_\pi^2}{48\pi F^2}\,\boldsymbol{\tau}_1\cdot"
             r"\boldsymbol{\tau}_2\left[\boldsymbol{\sigma}_1\cdot\boldsymbol{\sigma}_2 + S_{12}(\hat{\mathbf{r}})"
@@ -170,7 +182,35 @@ def coordinate_space() -> tuple[list[FieldToolRow], list[FieldToolCheck]]:
             "contact term",
         ),
     ]
-    _ = to_latex
+    checks.append(
+        FieldToolCheck(
+            name="Vector force including the angular tensor derivative vs third Cartesian derivatives of the Yukawa kernel at two nonaxial positions",
+            passed=_check_force(closed_sigma, closed_tensor),
+        )
+    )
+    rows.append(
+        FieldToolRow(
+            label="Angular derivative of the tensor operator",
+            latex=r"\partial_k S_{12}=\frac{3}{r}\sum_{ij}\sigma_{1i}\sigma_{2j}(\delta_{ik}n_j+\delta_{jk}n_i-2n_i n_j n_k)",
+            condition="n is the unit separation vector, r > 0",
+        )
+    )
+    # Differentiate at fixed direction; a radial derivative alone misses the angular tensor force.
+    for name, value in (("U", closed_sigma), ("W", closed_tensor)):
+        rows.append(
+            FieldToolRow(
+                label=f"{name} radial force coefficient",
+                latex=rf"-{name}'(r) = {to_latex(sp.factor(-sp.diff(value, R)))}",
+                condition="r > 0; U and W multiply sigma1.sigma2 and S12 respectively, before tau1.tau2",
+            )
+        )
+    rows.append(
+        FieldToolRow(
+            label="Force on particle 1 for r = r1 - r2",
+            latex=r"\mathbf F_1 = -(\boldsymbol\tau_1\cdot\boldsymbol\tau_2)\left[\hat{\mathbf r}\left(U'\boldsymbol\sigma_1\cdot\boldsymbol\sigma_2+W'S_{12}\right)+W\nabla S_{12}\right]",
+            condition="r > 0. S12 = 3 (sigma1.rhat)(sigma2.rhat) - sigma1.sigma2. The angular derivative acts on both unit vectors.",
+        )
+    )
     return rows, checks
 
 
@@ -178,3 +218,32 @@ def _j2(x: mp.mpf) -> mp.mpf:
     if x < mp.mpf("1e-3"):
         return x * x / 15
     return (3 / x**3 - 1 / x) * mp.sin(x) - 3 * mp.cos(x) / x**2
+
+
+def _check_force(spin: sp.Expr, tensor: sp.Expr) -> bool:
+    """Compare every spin coefficient of the force with a third Cartesian derivative of Y."""
+    vals = {MPI: 1, GA: sp.Rational(13, 10), F: sp.Rational(7, 10)}
+    with mp.workdps(35):
+        c = mp.mpf(13) ** 2 / 14**2
+        for xyz in ((1, 2, -2), (-2, 1, 3)):
+            pos = tuple(mp.mpf(v) / 3 for v in xyz)
+            r = mp.norm(pos)
+            n = [x / r for x in pos]
+            up, wp, w = (
+                sp.lambdify(R, e.subs(vals), "mpmath")(r)
+                for e in (sp.diff(spin, R), sp.diff(tensor, R), tensor)
+            )
+
+            def yukawa(*coords: mp.mpf) -> mp.mpf:
+                radius = mp.norm(coords)
+                return mp.exp(-radius) / (4 * mp.pi * radius)
+
+            for i, j, k in itertools.product(range(3), repeat=3):
+                delta = int(i == j)
+                grad = 3 * (int(i == k) * n[j] + int(j == k) * n[i] - 2 * n[i] * n[j] * n[k]) / r
+                predicted = -n[k] * (up * delta + wp * (3 * n[i] * n[j] - delta)) - w * grad
+                powers = tuple((i, j, k).count(a) for a in range(3))
+                actual = -c * mp.diff(yukawa, pos, powers)
+                if abs(predicted - actual) > mp.mpf("1e-24"):
+                    return False
+    return True

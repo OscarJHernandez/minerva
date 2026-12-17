@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
+from minerva_engine.notation.claim_aliases import claim_aliases, lie_display
+
 from .events import Segment
 
 # `$` follows the pandoc rule: the opener is not followed by whitespace, the closer is not preceded by
@@ -96,7 +98,7 @@ def normalize(latex: str) -> str:
     `\\exponentialE` and `\\imaginaryI` equal `\\mathrm{e}` and `\\mathrm{i}`; a bare `e` or `i` is a
     variable and is left alone. A space that ends a command name is kept (`\\in t` is not `\\int`).
     """
-    text = latex
+    text = lie_display(claim_aliases(latex))
     for pattern, replacement in _ALIASES:
         text = pattern.sub(replacement, text)
     text = _SPACING.sub(" ", text.replace("\\\\", "\x00")).replace("\x00", "\\\\")

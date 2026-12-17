@@ -1349,7 +1349,7 @@ capabilities:
     group: physics
     where: [chat, api]
     summary: >-
-      First and second order Rayleigh-Schrodinger energies and the first order state of a nondegenerate level,
+      Rayleigh-Schrodinger energies and normalized states through second order or, with order 3, third order for a nondegenerate level,
       the first order splitting of a degenerate level with its good basis, and the first order transition amplitude
       and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to
       12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each
@@ -1360,7 +1360,8 @@ capabilities:
       - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
       - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
       - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
-      - The square well takes a polynomial potential. Its second order energy is a numerical sum, not a closed form.
+      - For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and third order energy use a 150-state projection.
+      - A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
       - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
       - Results are formal series in the coupling. They say nothing about convergence.
     examples:
@@ -1375,6 +1376,49 @@ capabilities:
           mass: m
           omega: omega
           potential: "g x^4"
+      - id: quantum-delta-well
+        title: Interior Dirac delta, energy and normalized sine coefficients through third order
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: square_well
+          mass: "1"
+          width: "1"
+          delta_position: "1/2"
+          delta_strength: "1"
+          order: 3
+          level: 1
+      - id: quantum-cubic-mixing
+        title: Third order energy and normalized state with a complex coupling
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: matrix
+          order: 3
+          level: 1
+          h0: [["0", "0"], ["0", "1"]]
+          v: [["0", "-I"], ["I", "2"]]
+      - id: quantum-cancelling-intermediate-levels
+        title: Two nonzero intermediate-state contributions cancel at second order
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: matrix
+          level: 2
+          h0: [["0", "0", "0"], ["0", "1", "0"], ["0", "0", "2"]]
+          v: [["0", "1", "0"], ["1", "0", "1"], ["0", "1", "0"]]
+      - id: quantum-well-intermediate-levels
+        title: Selected intermediate states and the truncated square-well energy sum
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: square_well
+          mass: "1"
+          width: "1"
+          level: 1
+          potential: "x"
+          values: { hbar: "1" }
+          intermediate_levels: [2, 3, 4]
       - id: quantum-degenerate-splitting
         title: Splitting of a doubly degenerate level
         op: quantum_perturbation
@@ -1670,7 +1714,15 @@ capabilities:
       - id: nuclear-tpe-nlo
         title: The leading two-pion-exchange potential, derived from the chiral Lagrangian and checked against the loop integrals of its diagrams
         op: nuclear_forces
-        request: { action: two_pion_exchange, order: NLO }
+        request: { action: two_pion_exchange, order: NLO, coordinate_space: true }
+      - id: nuclear-tpe-nnlo
+        title: The subleading static two-pion contribution in momentum and coordinate space
+        op: nuclear_forces
+        request: { action: two_pion_exchange, order: NNLO, coordinate_space: true }
+      - id: nuclear-ope-fixed-radius
+        title: First and second order shifts from one-pion exchange in a fixed-radius S and D model
+        op: nuclear_forces
+        request: { action: ope_fixed_radius_shifts, wave: 3S1-3D1 }
       - id: nuclear-ope-coordinate
         title: One-pion exchange in momentum and coordinate space, with the tensor force and the contact term
         op: nuclear_forces

@@ -196,6 +196,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
   claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
   shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
+  A bare e or i that the user did not declare and the verified expression did not use cannot establish a
+  mismatch. Counterterms, irrep values and gas expansions use a fixed quantity label and an equivalent
+  right side. Keep the approximation sign, representation and normalization explicit. See the
+  [six-chat replay](docs/reliability/claim-label-replay.md).
   A Taylor series is the fourth kind and has its own typed record (`SeriesEvidence`, `claim_evidence.SeriesIndex`, built by
   `run_series` from the engine's own result into `ToolOutput.series` / `TraceStep.series`, read by `loop.series_evidence`
   and `turn_context._prior_evidence`): `f(x) = P(x) + O((x-a)^{n+1})` is `supported` (`evidence_rule: "series"`) only if
@@ -638,6 +642,12 @@ loop integrals of the diagrams built from the tool's own derived vertices agree 
 monomial, so the undetermined polynomial never decides); r-space forms are checked against the spectral integral, partial
 waves against explicit states, spin-isospin identities by exact 16 x 16 algebra. F is the 92 MeV constant, stated with the
 result. Do not loosen `tpe.TOLERANCE` (its tests include a 1e-6 coefficient error, the c_4 factor 2 and a wrong sign).
+For `quantum_perturbation`, give normalized nondegenerate kets through second order by default
+or third order with `order=3`. Preserve the signed denominators and the reference component.
+A polynomial well uses 150 states for the kets and cubic energy. A single interior 1D delta
+uses the reduced Green function with a separate derivative-jump check. See [the quantum guide](docs/quantum.md).
+Degenerate splitting and time-dependent transitions remain first order. The fixed-radius
+`nuclear_forces` S-D example has no radial dynamics and cannot establish a binding energy.
 `stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
 `stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have
 no default. A result is shown only if central differences of the original function or Gaussian expectations by

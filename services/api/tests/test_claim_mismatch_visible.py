@@ -147,3 +147,13 @@ def test_the_next_turn_does_not_read_them_as_matrices_either() -> None:
     # a refused statmech call types nothing
     refused = {**step, "status": "parse_error"}
     assert "N" in set(declarations_of([refused], entries).prior_matrices)
+
+
+def test_plain_e_does_not_show_a_false_difference(ctx: ToolContext) -> None:
+    plain = r"\Xi = (1 + e^{-\beta(\epsilon-\mu)})^2"
+    message = turn(
+        ctx, ToolCall("statistical_mechanics", FERMI_XI), "The result is $$" + plain + "$$"
+    )
+    segment = formulas(message)[plain]
+    assert not segment.get("differs")
+    assert segment["status"] != "contradicted"

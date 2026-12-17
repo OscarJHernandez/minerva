@@ -60,6 +60,7 @@ from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
 from .params import EffectiveParams
+from .pion_route import pion_close
 from .prompts import LOAD_TOOLS_NOTICE, SYSTEM_PROMPT
 from .reasoning import ReasoningGate, clean_reply
 from .recovery import (
@@ -2176,6 +2177,12 @@ async def _run_turn(
                     ):
                         ready_summary = bounded_statmech_close(output.card, user_text)
                     elif (
+                        routed_now is not None
+                        and routed_now.reason == RouteReason.STATIC_PION_EXCHANGE
+                        and accepted
+                    ):
+                        ready_summary = pion_close(output.card, user_text)
+                    elif (
                         cross_check is not None
                         and call.name == "vector_calculus"
                         and not any(
@@ -2755,7 +2762,9 @@ MAX_CLAIMS = 12
 MAX_EVIDENCE = 40
 # An equation or inequality is a claim Minerva can test; a lone symbol such as `r` or `\\theta` is not
 # (same rule as `isClaim` in apps/web/src/components/chat/rich-text.tsx).
-_RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|propto|to|implies)\b")
+_RELATION = re.compile(
+    r"=|<|>|≈|\\(?:le|ge|leq|geq|neq|ne|approx|equiv|sim|simeq|propto|to|implies)\b"
+)
 
 
 def is_claim(latex: str) -> bool:
@@ -2809,7 +2818,7 @@ def claim_evidence(
         symbolic = isinstance(evidence, Mapping) and evidence.get("check") == "symbolic_zero"
         roles = row.get("formula_roles") or {}
         for latex in row.get("verified_latex") or []:
-            if "=" not in latex:
+            if "=" not in latex and roles.get(latex) != "statmech_expansion":
                 continue
             found.append(
                 ClaimEvidence(

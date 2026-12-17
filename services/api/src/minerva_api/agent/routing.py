@@ -887,6 +887,15 @@ def bounded_canonical_levels(text: str, context: RouteContext = NO_CONTEXT) -> R
     return Route("statistical_mechanics", request.arguments(), reason="bounded_canonical_levels")
 
 
+def static_pion_exchange(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
+    from .pion_route import pion_arguments
+
+    if context.previous_calls or any(message != text for message in context.user_messages):
+        return None
+    args = pion_arguments(text)
+    return Route("nuclear_forces", args, "static_pion_exchange") if args else None
+
+
 def joint_normal_posterior(text: str, context: RouteContext = NO_CONTEXT) -> Route | None:
     from .joint_normal_route import joint_normal_arguments
 
@@ -954,6 +963,7 @@ def oriented_si_law(text: str, context: RouteContext = NO_CONTEXT) -> Route | No
 
 RULES: tuple[Rule, ...] = (
     oriented_si_law,
+    static_pion_exchange,
     hypothesis_derivation,
     joint_normal_posterior,
     lagrangian_equations,

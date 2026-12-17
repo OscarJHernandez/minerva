@@ -366,4 +366,21 @@ def run_statistical_mechanics(args: StatMechArgs, ctx: ToolContext) -> ToolOutpu
     # `Xi = ...` is the tool's own name for a quantity: a reply that reuses it with an expression that provably
     # differs is told so (claim_evidence's "mismatch"), never called false
     output.formula_roles = {eq: STATMECH_QUANTITY_ROLE for eq in equations}
+    if result.status.value == "ok":
+        for q in result.quantities:
+            if not q.latex or not q.checks or not all(c.passed is True for c in q.checks):
+                continue
+            if (
+                q.name
+                in {"mu_series", "U_series", "CV_series", "nu_series", "p_series", "z_series"}
+                and q.result_kind == "asymptotic"
+                and r"\simeq" in q.latex
+            ):
+                output.formula_roles[q.latex] = "statmech_expansion"
+            elif q.name in {"T_c", "E_F"} and q.result_kind == "exact" and q.latex.count("=") == 1:
+                output.formula_roles[q.latex] = (
+                    "statmech_critical"
+                    if q.name == "T_c" and r"\zeta" in q.latex
+                    else STATMECH_QUANTITY_ROLE
+                )
     return output

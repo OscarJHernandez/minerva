@@ -40,7 +40,7 @@ MATH_FIELDS = ("latex", "expression", "equation", "lagrangian", "hamiltonian", "
 # which these tools do not take part in (`wkb`'s `potential`, the densities of `random_variable_transform`).
 CLEANED_FIELDS_OF: dict[str, tuple[str, ...]] = {
     "wkb": ("potential",),
-    "quantum_perturbation": ("potential",),
+    "quantum_perturbation": ("potential", "delta_position", "delta_strength"),
     "random_variable_transform": ("density", "second_density"),
 }
 CLEANED_FIELDS = tuple(dict.fromkeys(f for fields in CLEANED_FIELDS_OF.values() for f in fields))
@@ -346,8 +346,9 @@ _NEEDS_DECISION = frozenset(
     }
 )
 RETRY_INSTRUCTION = (
-    "next: rewrite the input as the diagnostic suggests (rename the symbol or change the spelling, using "
-    "`suggestions` when given) and call the tool again; do not answer from your own reasoning as if the tool had run."
+    "next: correct the input as the diagnostic suggests and call the tool again. For a missing argument, "
+    "use only the value the user supplied and ask if it is absent. For a spelling error, rename or respell "
+    "as suggested, using `suggestions` when given. Do not answer from your own reasoning as if the tool had run."
 )
 
 

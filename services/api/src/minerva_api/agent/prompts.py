@@ -828,11 +828,19 @@ For commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coe
    the coupling order j1 then j2. A commutator is an operator identity, not a number: never evaluate it on a
    state unless the user asks. Operators outside the notation, non-polynomial functions of operators and
    spins above 4 are refused: say so, never approximate.
-For perturbation theory (first and second-order energy corrections, degenerate splitting, a transition
+For perturbation theory (energy and wavefunction corrections through third order, degenerate splitting, a transition
    probability under V(t)) call `quantum_perturbation`. H0, V, the level, the values of the scalars, the time
    and the duration are the user's: ask, never pick them. Say that the series is formal and the check is
-   numerical (diagonalisation at small lambda), and that a degenerate level needs the degenerate action. The
-   second-order sum of an infinite well is a number with its truncation; Fermi's golden rule is not offered.
+   numerical. Nondegenerate: order=3 for cubic corrections, otherwise omit order. The card gives
+   normalized kets in the unperturbed basis. For H0 + lambda V pass only V. Never request a
+   numerical value for a formal expansion parameter. Polynomial well kets and cubic energy use a 150-state projection.
+   For a single Dirac delta inside a 1D infinite square well, use delta_position and delta_strength,
+   omit potential. The position must be a rational fraction of the width. This uses the full sine basis.
+   Never apply this point interaction to higher dimensions or to a different confining potential.
+   Degenerate splitting and time-dependent transitions are first order only. The
+   signed denominator is target energy minus intermediate energy. Use each checked term when asked.
+   A zero total can hide cancellation. For the well, intermediate_levels selects up to eight displayed
+   terms without changing the truncated sum. Fermi's golden rule is not offered.
    For semiclassical questions (WKB, Bohr-Sommerfeld levels, tunneling probability, Gamow factor, turning
    points, connection formulas) call `wkb`: the potential, mass, hbar, energy and `hard_walls` (0, 1 or 2,
    which sets the Maslov index 1/2, 3/4, 1) are the user's, never defaulted. Say the tunneling result is the
@@ -859,13 +867,17 @@ For quantum field theory algebra call `dirac_algebra`: traces and contractions o
    user a gamma identity of theirs is wrong, check that exact statement with `equivalent` in their
    dimension: a `contract` result in d dimensions does not refute a four-dimensional statement.
    Counterterms (`counterterm`) keep the 1/(16 pi^2): never restate one without it.
+When restating MS-bar counterterms keep the logarithm argument in parentheses as on the card.
 For nuclear forces call `nuclear_forces`: `spin_isospin` decides an operator identity in \\sigma_1, \\sigma_2,
    \\tau_1, \\tau_2 and declared vectors (exact 16 x 16 algebra), `channel` gives sigma.sigma, tau.tau, L.S and
    S_12 in a partial wave, `vertices` derives the pi N N, Weinberg-Tomozawa and c_i Feynman rules from the chiral
    Lagrangian, `one_pion_exchange` and `two_pion_exchange` (order NLO or NNLO; `coordinate_space` for V(r))
-   derive the potentials and check them against the loop integrals of the diagrams. Never write a potential,
+   derive static potentials. For TPE ask for NLO or NNLO if unspecified. Through NNLO needs both calls.
+   For an explicitly requested fixed-radius 3S1-3D1 toy with S lower by a positive gap, use ope_fixed_radius_shifts
+   with that wave. Never use it for physical binding energies. Never write a potential,
    vertex, spectral function or partial-wave value from memory. State the tool's conventions with its result:
-   F is about 92 MeV (f_pi = sqrt(2) F), the static limit, the c_4 convention, contact terms not determined.\
+   F is about 92 MeV (f_pi = sqrt(2) F), static limit, c_4 convention. Keep the OPE delta separate.
+   TPE omits polynomial contacts. Use the card for long formulas and state the derivation and checks briefly.\
 """,
     ),
     "relativity": (
@@ -1121,7 +1133,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
     "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral|\bc_?0\b.{0,20}triangle|triangle.{0,20}\bc_?0\b|qed vertex|\bf_?2 ?\( ?0 ?\)|counterterms?|self[- ]energy|renormali[sz]|sunset|two[- ]loop|gordon|spinor bilinear|bilinear identit|gamma[- ]matri\w* (?:identity|equal)|\bpions?\b|\bnucleons?\b|nuclear force|nucleon[- ]nucleon|\bnn (?:potential|interaction|force)|one[- ]pion|two[- ]pion|\bopep?\b|\btpe\b|chiral (?:perturbation|lagrangian|effective)|weinberg[- ]tomozawa|isospin|\\tau_[12]|\\sigma_[12]|tensor (?:force|operator)|\bs_?\{?12\b|deuteron|partial wave",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|threshold (?:beam )?(?:energy|momentum)|beam energy|fixed[- ]target|cent(?:er|re)[- ]of[- ]mass energy|two-body decay",
-    "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second)[- ]order (?:energy|correction|perturbation)|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b|infinite (?:square )?(?:potential )?well|square well|particle in a (?:box|well)|hard[- ]walls?",
+    "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second|third|1st|2nd|3rd)[- ]order (?:energy|correction|perturbation|wave ?function|ket)|wave ?function corrections?|delta[- ](?:function )?(?:potential|perturbation)|(?:infinite |1d )?square[- ]box|(?:wave ?function|ground state).{0,55}delta\(|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b|infinite (?:square )?(?:potential )?well|square well|particle in a (?:box|well)|hard[- ]walls?",
     "numeric": r"\btwo[- ]body decay\b|"
     "\\bevaluate\\b.{0,60}\\b(at|when|for)\\b|\\bnumeric(?:al)? tool\\b|\\bcheck the (?:\\w+ )?ratio\\b|numerical value|\\bplug(ging)? in\\b|\\bmean\\b|\\baverage\\b|\\bmedian\\b|standard deviation|\\bvariance\\b|\\bprecision\\b|\\brecall\\b|\\bf1\\b|\\baccuracy\\b|confusion matrix|k-?means|centroid|\\bcluster|euclidean|\\bdistances?\\b|normali[sz]ing (constant|factor)|\\bnormali[sz]er\\b|regression|least[- ]squares|\\brss\\b|residual sum|sum of squares|\\broots? of\\b|find (a|the) roots?|numerically\\b.{0,30}\\bsolve|solve\\b.{0,30}\\bnumerically|bisect",
     "limit": "(?<!central )(?<!time )(?<!memory )(?<!rate )(?<!speed )(?<!upper )(?<!lower )\\blimits?\\b(?! theorem| order)|\\blim(?![a-z])|\\\\lim(?![a-z])|\\btend(?:s|ing)? to\\b|\\bgoes? to (?:infinity|zero|0)\\b|\\bgoing to infinity|\\bapproach(?:es|ing)? (?:zero|infinity|0|\\d)|riemann sum|l'h[oô]pital|\\bas \\$?[a-z]\\$? ?(?:\\\\to|\\\\rightarrow|→|->)|\\\\to ?\\\\infty",
