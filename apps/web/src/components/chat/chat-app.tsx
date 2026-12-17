@@ -71,6 +71,27 @@ export function ChatApp({
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read browser preferences after hydration
+      setSidebarHidden(localStorage.getItem("minerva.sidebarHidden") === "1");
+    } catch {
+      // Storage is optional.
+    }
+  }, []);
+
+  function hideSidebar(hidden: boolean) {
+    setSidebarHidden(hidden);
+    try {
+      if (hidden) localStorage.setItem("minerva.sidebarHidden", "1");
+      else localStorage.removeItem("minerva.sidebarHidden");
+    } catch {
+      // Keep the preference for this page when storage is blocked.
+    }
+  }
+
   const [debugOn, setDebugOn, debugReady] = useDebugMode();
   const [paramOverrides, setParamOverrides] = useState<Overrides>({});
   const [referenceRequest, setReferenceRequest] = useState<{ id: number; text: string } | null>(
@@ -157,6 +178,7 @@ export function ChatApp({
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
       event.preventDefault();
       if (window.innerWidth < 768) setListOpen(true);
+      else hideSidebar(false);
       requestAnimationFrame(() =>
         Array.from(
           document.querySelectorAll<HTMLInputElement>(
@@ -818,7 +840,10 @@ export function ChatApp({
       >
         <FormulaActionsProvider value={formulaActions}>
           <div className="flex h-[calc(100dvh-3.5rem-1px)] gap-6">
-            <aside className="hidden w-60 shrink-0 py-4 md:block">
+            <aside
+              id="conversation-sidebar"
+              className={sidebarHidden ? "hidden" : "hidden w-60 shrink-0 py-4 md:block"}
+            >
               <ConversationList
                 {...listProps}
                 activeId={activeId}
@@ -830,6 +855,38 @@ export function ChatApp({
             </aside>
 
             <section className="flex min-w-0 flex-1 flex-col" aria-label="Conversation">
+              <div className="hidden items-center justify-between pt-2 md:flex">
+                <button
+                  type="button"
+                  aria-controls="conversation-sidebar"
+                  aria-expanded={!sidebarHidden}
+                  onClick={() => hideSidebar(!sidebarHidden)}
+                  className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted hover:bg-sunk hover:text-ink"
+                >
+                  <svg
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <rect x="2" y="3" width="16" height="14" rx="2" />
+                    <path d="M7 3v14" />
+                  </svg>
+                  {sidebarHidden ? "Show sidebar" : "Hide sidebar"}
+                </button>
+                {sidebarHidden && (
+                  <button
+                    type="button"
+                    onClick={startNew}
+                    className="rounded-md px-2 py-1.5 text-sm text-accent hover:bg-sunk"
+                  >
+                    + New conversation
+                  </button>
+                )}
+              </div>
               <div className="flex items-center justify-between py-2 md:hidden">
                 <button
                   type="button"

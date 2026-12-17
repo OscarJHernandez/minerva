@@ -150,3 +150,24 @@ it("waits for the saved debug preference before loading a direct link", async ()
     localStorage.clear();
   }
 });
+
+describe("Chat sidebar", () => {
+  it("remembers a collapsed sidebar and reopens it for search", async () => {
+    const { unmount } = render(<ChatApp />);
+    await screen.findByText("First");
+    fireEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
+    expect(screen.getByRole("complementary")).toHaveClass("hidden");
+    expect(screen.getByRole("complementary")).not.toHaveClass("md:block");
+    unmount();
+
+    render(<ChatApp />);
+    const toggle = await screen.findByRole("button", { name: "Show sidebar" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("complementary")).toHaveClass("md:block");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Show sidebar" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+});
