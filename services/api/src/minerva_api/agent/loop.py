@@ -40,7 +40,7 @@ from .choice import delegation_active, names_a_method, numbers_in
 from .constrained import MAX_PER_TURN as MAX_CONSTRAINED_PER_TURN
 from .constrained import parse_arguments, recoverable_name, schema_of
 from .constrained import with_notice as constrained_messages
-from .decay_route import decay_close
+from .decay_route import decay_clarification, decay_close
 from .declarations import declared_in_reply, typed_scalar_names
 from .diagnosis import diagnose
 from .equations import EquationTable, number_blocks, strip_equation_tags
@@ -61,6 +61,7 @@ from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
 from .params import EffectiveParams
 from .pion_route import pion_close
+from .problem_scope import explicit_conversion, formulation_issue
 from .prompts import LOAD_TOOLS_NOTICE, SYSTEM_PROMPT
 from .reasoning import ReasoningGate, clean_reply
 from .recovery import (
@@ -1079,6 +1080,7 @@ async def _run_turn(
         if ctx.user_messages is not None
         else [str(m.get("content") or "") for m in history if m.get("role") == "user"]
     )
+    standalone = not replying and user_messages == [user_text] and not prior_results
     referenced_field = (
         referenced_electric_field(user_messages[-1], store.equations) if user_messages else None
     )
@@ -1267,6 +1269,8 @@ async def _run_turn(
                 selection_reply = (
                     f"I could not verify the requested rewrite of equation ({selected.number})."
                 )
+        if standalone and info.routing and not selected:
+            selection_reply = decay_clarification(user_text)
         if selection_reply:
             full_text.append(selection_reply)
             order.append(selection_reply)
@@ -1732,6 +1736,12 @@ async def _run_turn(
                         arguments, clean_notes = prepare_arguments(call.name, arguments)
                         input_notes = (*shape_notes, *clean_notes)
                 if (
+                    standalone
+                    and refusal is None
+                    and (issue := formulation_issue(user_text, call.name, arguments))
+                ):
+                    refusal = _error(call.name, issue, ErrorCategory.CONDITIONS_NOT_SATISFIED.value)
+                if (
                     refusal is None
                     and call.name in ODE_SOLVERS
                     and len(offered) >= 2
@@ -2168,13 +2178,25 @@ async def _run_turn(
                     break
                 if len(calls) == 1 and not inherited and not unverified_inputs:
                     ready_summary = ""
-                    if routed_now is not None and routed_now.reason == RouteReason.TWO_BODY_DECAY:
-                        ready_summary = decay_close(output.card, user_text)
-                    elif (
-                        routed_now is not None
-                        and routed_now.reason == RouteReason.BOUNDED_CANONICAL_LEVELS
+                    if (
+                        standalone
                         and accepted
+                        and call.name == "convert_units"
+                        and explicit_conversion(user_text)
                     ):
+                        # Only a single explicit conversion is complete at this point.
+                        # Preserve uncertainty and conditions verbatim from the engine.
+                        ready_summary = "\n\n".join(
+                            [output.card.data["message"], *output.card.data.get("conditions", [])]
+                        )
+                    elif (
+                        standalone
+                        and accepted
+                        and call.name == "evaluate_numeric"
+                        and arguments.get("action") == "two_body_decay"
+                    ):
+                        ready_summary = decay_close(output.card, user_text)
+                    elif standalone and call.name == "statistical_mechanics" and accepted:
                         ready_summary = bounded_statmech_close(output.card, user_text)
                     elif (
                         routed_now is not None
@@ -2516,13 +2538,29 @@ async def _run_turn(
         scalar_names,
     )
     claims_ms = _ms(claims_started)
-    # Words that say "verified" or "cross-checked" with no verified result anywhere in the conversation: counted only.
+    # Check the explanation separately from the cards it accompanies.
     # A claim the user made that a tool could not compare (or found wrong) and the reply still calls true: counted too.
     debug.unbacked_verification_claims = unbacked_claims(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
     debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
     debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
+    # Keep the researcher's derivation visible. Report the scope of the
+    # evidence in both the live stream and the persisted answer.
+    warning = ""
+    if any(
+        segment.differs or segment.status == "contradicted"
+        for block in blocks
+        for segment in block.segments
+    ):
+        warning = "Check the marked equations before using this result. At least one conflicts with the checked evidence or fails under the stated assumptions."
+    elif debug.unbacked_verification_claims or debug.uncompared_gamma_verdicts:
+        warning = "The available checks do not support every verification claim in this explanation. Treat those claims as unconfirmed."
+    if warning:
+        notice = "**Verification note** — " + warning
+        raw += "\n\n" + notice
+        blocks.append(Block(kind="text", segments=split_segments(notice, set())))
+        yield {"event": "text", "data": {"delta": "\n\n" + notice}}
     reused_before = equations.reused if equations is not None else 0
     if equations is not None:  # numbers are assigned here, in reading order, never by the model
         number_blocks(blocks, equations, result_ids)

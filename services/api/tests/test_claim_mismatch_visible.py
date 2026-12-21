@@ -82,6 +82,7 @@ def test_a_restated_quantity_that_differs_is_shown_as_differing(ctx: ToolContext
         wrong["status"] == "unchecked"
     )  # never "contradicted": the rule is mismatch, not a refutation
     assert wrong["differs"] is True
+    assert "Verification note" in message["text"]
     assert "verified result" in wrong["note"] and "\\Xi" in wrong["note"]
     rule = {c["value"]: c["evidence_rule"] for c in message["debug"]["claims"]}
     assert rule[WRONG] == "mismatch"

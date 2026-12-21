@@ -115,3 +115,18 @@ def test_scoped_chat_stores_only_the_checked_result(ctx: ToolContext) -> None:
     assert "Probability of the ground" not in streamed
     (step,) = final["trace"]
     assert step["routed"] and step["evidence"]["accepted"]
+
+
+def test_model_cannot_change_degeneracy_before_verification(ctx: ToolContext) -> None:
+    from minerva_api.agent.loop import TurnInfo
+    from minerva_api.agent.replay import call
+
+    from .test_agent_reliability import final, play
+
+    wrong = plan_route(QUESTION.replace("degeneracy 5", "degeneracy 4"))
+    assert wrong is not None
+    llm = ReplayLLM([call(wrong.tool, wrong.arguments), say("Please confirm the spectrum.")])
+    msg = final(play(llm, ctx, QUESTION, info=TurnInfo(routing=False)))
+    (step,) = msg["trace"]
+    assert step["status"] == "error" and not step["evidence"]["accepted"]
+    assert "degeneracies" in step["for_model"]

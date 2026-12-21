@@ -3852,8 +3852,8 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "GeV^-1", "natural_constants": ["hbar", "c"], "to_unit": "m", "value": "1"}`
 - **Status:** `ok`
-- **Result (exact in pi; shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} = 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
-- **Factor:** $1\ \mathrm{GeV^{-1}} = 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Result (shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Factor:** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
 - **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
 - **Check:** the unit, times the chosen constants to the solved powers, has the dimension of the quantity converted from
 - **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
@@ -4426,7 +4426,7 @@ Explore how a boost changes a daughter's lab energy, transverse momentum and sig
 - **Kinematic relation:** $p_\parallel=\gamma(q\cos\theta^*+\beta E^*)$
 - **Kinematic relation:** $p_\perp=q\sin\theta^*$
 - **Kinematic relation:** $E_{\rm lab}=\gamma(E^*+\beta q\cos\theta^*)$
-- **Check:** lab mass shell solved independently at 80 digits: 12 of 12 agree
+- **Check:** lab mass shell solved independently at 80 digits: 16 of 16 agree
 - minimum signed longitudinal lab momentum: zero along the lab axis.
 - maximum signed longitudinal lab momentum: forward along the lab axis.
 - c=1. Rows refer to the daughter of mass daughter_mass.

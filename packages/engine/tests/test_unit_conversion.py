@@ -209,3 +209,49 @@ def test_check_units_accepts_table_units_but_dimensional_analysis_stays_coherent
     assert bad.consistent is False
     with pytest.raises(ParseError):
         read_unit("cm")
+
+
+@pytest.mark.parametrize(
+    "source,target,kind",
+    [("degC", "m", "absolute"), ("degF", "s", "difference"), ("kg", "degF", "absolute")],
+)
+def test_temperature_requires_temperature_on_both_ends(source, target, kind):
+    result = run(value="2", from_unit=source, to_unit=target, temperature_kind=kind)
+    assert result.status == Status.UNSUPPORTED and not result.rows
+
+
+def test_affine_round_trip_checks_the_actual_destination_scale(monkeypatch):
+    request = ConvertUnitsInput(
+        value="2", from_unit="degC", to_unit="mK", temperature_kind="absolute"
+    )
+    assert "275150 mK" in uc.convert_units(request).message
+    monkeypatch.setitem(
+        uc.UNITS, "degF_diff", dataclasses.replace(uc.UNITS["degF_diff"], factor=sp.Integer(1))
+    )
+    result = uc.convert_units(
+        request.model_copy(update={"to_unit": "degF_diff", "temperature_kind": "difference"})
+    )
+    assert result.status == Status.NOT_VERIFIED and not result.rows
+
+
+@pytest.mark.parametrize("value", ["1,5", "1,,2", "1,000", "1/2,5"])
+def test_ambiguous_decimal_is_not_silently_rescaled(value):
+    result = run(value=value, from_unit="m", to_unit="cm")
+    assert result.status == Status.UNSUPPORTED and not result.rows
+    assert "decimal point" in result.message
+
+
+@pytest.mark.parametrize(("unit", "uncertainty"), [("F/m", "1.6e-10"), ("(F/m)^2", "3.2e-10")])
+def test_measured_constant_is_not_exact(unit, uncertainty):
+    result = run(value="1", from_unit=unit, to_unit="1", natural_constants=["heaviside_lorentz"])
+    assert result.status == Status.OK and "exact" not in text(result)
+    assert "≈" in result.message and uncertainty in text(result)
+    assert all(r"\approx" in row.latex for row in result.rows)
+    assert result.rows[0].condition == "measured constant"
+
+
+def test_rounded_decimal_does_not_inherit_exact_fraction_label():
+    result = run(value="1/3", from_unit="m", to_unit="cm")
+    assert result.status == Status.OK
+    assert "≈" in result.message and "exact" not in result.message
+    assert r"\frac{100}{3}" in result.rows[0].latex

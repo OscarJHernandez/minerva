@@ -1,5 +1,5 @@
 """A reply that says a result was verified, cross-checked or computed independently when no tool result in the
-conversation was: counted, never rewritten or blocked (`agent/verification_claims.py`)."""
+conversation was: counted and flagged alongside the original text (`agent/verification_claims.py`)."""
 
 from typing import Any
 
@@ -262,7 +262,7 @@ def test_lookup_or_setup_does_not_establish_a_computation(
     msg = final(play(ReplayLLM([call(tool, arguments), say(REPLY)]), ctx, limits=LIMITS))
     assert msg["trace"][0]["status"] == "ok"
     assert msg["debug"]["unbacked_verification_claims"] == 1
-    assert msg["text"] == REPLY
+    assert msg["text"].startswith(REPLY + "\n\n**Verification note**")
 
 
 def test_proposed_follow_up_is_not_a_completed_check() -> None:
@@ -270,3 +270,38 @@ def test_proposed_follow_up_is_not_a_completed_check() -> None:
     assert count_claims("To cross-check, run the integral again.") == 0
     assert count_claims("Use a tool to independently derive it, as I already verified it.") == 1
     assert count_claims("I independently derived the kernel.") == 1
+
+
+def test_evidence_warning_is_streamed_and_stored(ctx: ToolContext) -> None:
+    events = play(ReplayLLM([say(REPLY)]), ctx, limits=LIMITS)
+    msg = final(events)
+    stream = "".join(e["data"]["delta"] for e in events if e["event"] == "text")
+    assert stream == msg["text"] and "Verification note" in stream
+    assert "unconfirmed" in msg["blocks"][-1]["segments"][0]["value"]
+    negated = final(play(ReplayLLM([say("This is not verified.")]), ctx, limits=LIMITS))
+    assert "Verification note" not in negated["text"]
+
+
+def test_unsupported_conversion_is_rejected_before_computation(ctx: ToolContext) -> None:
+    llm = ReplayLLM(
+        [
+            call("convert_units", {"value": "15", "from_unit": "m", "to_unit": "cm"}),
+            say("Please clarify the decimal separator."),
+        ]
+    )
+    msg = final(play(llm, ctx, "Convert 1,5 m to cm.", limits=LIMITS))
+    assert msg["trace"][0]["status"] == "error"
+    assert "original value" in msg["trace"][0]["for_model"]
+    assert "1500" not in msg["text"]
+
+
+def test_conversion_ends_at_the_checked_quantity(ctx: ToolContext) -> None:
+    llm = ReplayLLM(
+        [
+            call("convert_units", {"value": "1.5", "from_unit": "m", "to_unit": "cm"}),
+            say("This verifies 1500 cm."),
+        ]
+    )
+    msg = final(play(llm, ctx, "Convert 1.5 m to cm.", limits=LIMITS))
+    assert "150 cm" in msg["text"] and "1500" not in msg["text"]
+    assert msg["debug"]["closing"] == "server_summary"

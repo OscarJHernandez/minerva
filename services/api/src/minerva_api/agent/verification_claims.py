@@ -1,8 +1,8 @@
 """Replies that say a result was checked when no tool in the conversation checked anything, or call a claimed value
 true that a tool of the turn compared and did not confirm.
 
-A closed word list over the reply's own prose (formulas are not read). It only counts: the reply is never
-rewritten or blocked, and the matched words are never kept (a count goes to `debug.unbacked_verification_claims`
+A closed word list over the reply's own prose (formulas are not read). The loop appends an evidence note to flagged replies.
+The matched words are never logged (a count goes to `debug.unbacked_verification_claims`
 and to `AgentCompleted`). A sentence counts once. A negation earlier in the same sentence ("not verified",
 "could not be cross-checked", "without checking") means the reply is saying the opposite, so it is not counted.
 """
@@ -110,7 +110,7 @@ def unchecked_formula_claims(
     """Sentences that claim a check was made and show a relation the claim check left unchecked (or contradicted),
     although verified results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the
     tool verified f, the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is
-    marked unchecked; the sentence around it still lends it the tool's authority. Counted only, never rewritten."""
+    marked unchecked; the sentence around it still lends it the tool's authority. The loop flags this separately from the formula mark."""
     if not has_verified_result(trace, prior_evidence):
         return 0
     count = 0
@@ -214,7 +214,7 @@ def count_wrong_verdicts(text: str) -> int:
 
 def uncompared_gamma_verdicts(user_text: str, texts: Iterable[str], trace: Iterable[Any]) -> int:
     """Sentences that tell the user their gamma-matrix identity is wrong although no `dirac_algebra` call of this turn
-    compared that statement (`equivalent`) or a bilinear identity (`bilinear`). Counted only, never rewritten."""
+    compared that statement (`equivalent`) or a bilinear identity (`bilinear`). The loop flags this separately from the formula mark."""
     if not states_gamma_equation(user_text):
         return 0
     for step in trace:
