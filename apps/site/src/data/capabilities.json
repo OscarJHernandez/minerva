@@ -3867,12 +3867,12 @@
           "assumptions": null,
           "outputs": [
             {
-              "label": "Result (exact in pi; shown to 20 significant digits)",
-              "latex": "1\\ \\mathrm{GeV^{-1}} = 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
+              "label": "Result (shown to 20 significant digits)",
+              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
             },
             {
               "label": "Factor",
-              "latex": "1\\ \\mathrm{GeV^{-1}} = 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
+              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
             }
           ],
           "checks": [
@@ -5466,7 +5466,7 @@
             }
           ],
           "checks": [
-            "lab mass shell solved independently at 80 digits: 12 of 12 agree"
+            "lab mass shell solved independently at 80 digits: 16 of 16 agree"
           ],
           "notes": [
             "minimum signed longitudinal lab momentum: zero along the lab axis.",
