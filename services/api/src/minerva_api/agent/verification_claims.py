@@ -5,6 +5,7 @@ A closed word list over the reply's own prose (formulas are not read). The loop 
 The matched words are never logged (a count goes to `debug.unbacked_verification_claims`
 and to `AgentCompleted`). A sentence counts once. A negation earlier in the same sentence ("not verified",
 "could not be cross-checked", "without checking") means the reply is saying the opposite, so it is not counted.
+General advice ("you can cross-check by ...", "a second method is to ...") claims nothing about this result either.
 """
 
 from __future__ import annotations
@@ -35,22 +36,65 @@ _NEGATION = re.compile(
 _SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\n+")
 
 
-# An infinitive suggests a possible next step. A later affirmative claim still counts.
-_PROPOSED_CHECK = re.compile(
-    r"\bto\s+(?:independently\s+(?:derive|check|verify|confirm)|cross[- ]?check|double[- ]?check)\b",
+# Wording about a check that was not made, or not by the assistant: an infinitive, a possibility, a condition, an
+# instruction, a definition or a question ("a second method is to ...", "you can cross-check", "once verified").
+# Only the words between the cue and the check are read, so a later affirmative claim in the sentence still counts.
+_FILLER = (
+    r"(?:(?:be|been|have|get|also|then|always|first|still|just|often|only|now|simply|easily|use|try|apply|run|do|make|"
+    r"perform|compare|check|it|them|by|with|via|through|a|an|the|some|any|your|result|answer|value|numerical|symbolic|"
+    r"tool|good|simple|\w+ly)\s+){0,7}"
+)
+_START = r"^[\s*_#>\-\d.)]*(?:(?:and|or|then|next|finally|also|first|second|alternatively),?\s+)*"
+_NOT_MADE = re.compile(
+    rf"""(?:
+        \b(?:to|can|could|may|might|should|would|must|will|shall|let's|let\s+us|how|if|whether|unless)\s+{_FILLER}
+        | \b(?:once|until|before|when|whenever|after)\s+(?:it\s+is\s+|it's\s+|this\s+is\s+)?{_FILLER}
+        | \b(?:if|whether|unless)\s+(?:\w+\s+){{1,3}}(?:is|are|was|were|has|have)\s+{_FILLER}
+        | \byou(?:'ve|\s+have)?\s+{_FILLER}
+        | {_START}(?:use|try|apply|run|do|perform|make|compare|check|get|look\s+for|ask\s+for)\s+{_FILLER}
+        | {_START}if\b.*\b(?:is|are)\s+
+    )$""",
+    re.IGNORECASE | re.VERBOSE,
+)
+_ANY_VERIFIED = re.compile(rf"{_START}(?:an?|any|every|each)\s+(?:\w+\s+)?$", re.IGNORECASE)
+_BARE_CHECK = re.compile(
+    r"(?:cross|double)-?\s?check|independently\s+(?:check|verify|confirm|derive|calculate)",
+    re.IGNORECASE,
+)
+_DETERMINER = re.compile(
+    r"\b(?:an?|the|this|that|my|our|its|one|another|\w+al|quick|separate|further)[\s*_]+$",
+    re.IGNORECASE,
+)
+_DEFINED = re.compile(
+    r"^[\s*_]*(?:(?:is|are)\s+(?:to|an?|when|where|\w+ing)\b|(?:would|could|can|may|might)\s|means\b"
+    r"|[,:][\s*_]*(?:$|\w+ing\b|(?:use|try|evaluate|compute|differentiate|integrate|substitute|plug|compare|pick|take|check)\b))",
     re.IGNORECASE,
 )
 
 
+def _claims_check(sentence: str) -> bool:
+    """True if the sentence says that a check of a result was made."""
+    if sentence.rstrip().rstrip("*_").endswith("?"):
+        return False
+    for match in _CLAIM.finditer(sentence):
+        before, after = sentence[: match.start()], sentence[match.end() :]
+        if _NEGATION.search(before):
+            return False
+        word = match.group(0).lower()
+        if _NOT_MADE.search(before) or (word == "verified" and _ANY_VERIFIED.search(before)):
+            continue
+        if not word.endswith("ed") and _DEFINED.match(after):
+            continue
+        # The bare verb with no article in front is an instruction: "Cross-check it by differentiating".
+        if _BARE_CHECK.fullmatch(word) and not _DETERMINER.search(before):
+            continue
+        return True
+    return False
+
+
 def count_claims(text: str) -> int:
-    """Sentences of `text` that claim a check was made (negated ones excluded)."""
-    count = 0
-    for sentence in _SENTENCE.split(text):
-        sentence = _PROPOSED_CHECK.sub(" ", sentence)
-        match = _CLAIM.search(sentence)
-        if match and not _NEGATION.search(sentence[: match.start()]):
-            count += 1
-    return count
+    """Sentences of `text` that claim a check was made (negated ones and general advice excluded)."""
+    return sum(_claims_check(sentence) for sentence in _SENTENCE.split(text))
 
 
 def has_verified_result(
@@ -118,8 +162,7 @@ def unchecked_formula_claims(
         if getattr(block, "kind", None) != "text":
             continue
         for words, formulas in _sentences(block.segments):
-            match = _CLAIM.search(words)
-            if not match or _NEGATION.search(words[: match.start()]):
+            if not _claims_check(words):
                 continue
             if any(
                 getattr(f, "status", None) in _NOT_ESTABLISHED and _RELATION.search(f.value)

@@ -3842,8 +3842,8 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "GeV", "to_unit": "erg", "value": "1"}`
 - **Status:** `ok`
-- **Result (exact):** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
-- **Factor:** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
+- **Result (exact):** $1\ \mathrm{GeV} = 0.001602176634\ \mathrm{erg}$
+- **Factor:** $1\ \mathrm{GeV} = 0.001602176634\ \mathrm{erg}$
 - **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
 - **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
 - eV: exact since the 2019 SI
@@ -3852,8 +3852,8 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "GeV^-1", "natural_constants": ["hbar", "c"], "to_unit": "m", "value": "1"}`
 - **Status:** `ok`
-- **Result (shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
-- **Factor:** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Result (shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} \approx 1.9732698045930246589\times 10^{-16}\ \mathrm{m}$
+- **Factor:** $1\ \mathrm{GeV^{-1}} \approx 1.9732698045930246589\times 10^{-16}\ \mathrm{m}$
 - **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
 - **Check:** the unit, times the chosen constants to the solved powers, has the dimension of the quantity converted from
 - **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
@@ -3864,7 +3864,7 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "degC", "temperature_kind": "absolute", "to_unit": "K", "value": "20"}`
 - **Status:** `ok`
-- **Result (temperature absolute):** $20\ \mathrm{degC} = \frac{5863}{20}\ \mathrm{K}$
+- **Result (absolute temperature):** $20\ \mathrm{degC} = 293.15\ \mathrm{K}$
 - **Check:** converting the result back returns the starting number exactly
 - degC and degF are affine scales: an absolute temperature has the offset 273.15 K, a difference does not.
 

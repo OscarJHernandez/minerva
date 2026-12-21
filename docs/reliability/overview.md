@@ -71,16 +71,19 @@ bounded canonical spectra with the arguments sent to the corresponding tool. A c
 produces an error before computation. Follow-ups and free-form questions can involve intermediate
 calculations and are outside this comparison.
 
-For a simple conversion, enter decimals with a point and omit grouping separators. Temperature
-scales require an explicit choice of absolute reading or difference. An electromagnetic conversion
+The comparison is about meaning, so another name of the same unit (`hours`, `h`) or another spelling of
+the same number (`1,5`, `1.5`) is accepted. A changed magnitude, prefix capital (`meV`, `MeV`) or
+direction is refused. `1,000` could be one or one thousand, so the assistant asks. A plain temperature
+such as 25 °C is converted as an absolute reading, and the answer says so. An electromagnetic conversion
 using measured permittivity carries uncertainty even when its tabulated value is rational.
 
-For collinear backward emission, specify the frame. In a moving parent's rest frame the backward
-endpoint gives the minimum lab energy when the decay is above threshold. The engine checks both
-daughters' mass shells at each endpoint. A consistent calculation cannot establish the researcher's
-choice of physical model.
+For a decay, masses and momenta may use different energy units, which are converted exactly. A lower-case
+`mev` is asked about. For collinear backward emission, specify the frame in any usual wording. In a moving
+parent's rest frame the backward endpoint gives the minimum lab energy when the decay is above threshold.
+The engine checks both daughters' mass shells at each endpoint. A consistent calculation cannot establish
+the researcher's choice of physical model.
 
-The final reply includes a verification note when the claim checks flag an equation mismatch,
-a contradiction or unsupported verification language. This note follows streamed prose and remains
-with the saved answer. The checks recognize specific statements and equations. Silence does not
-certify every sentence or physical interpretation.
+The final reply includes a verification note when the claim checks flag an equation mismatch, a
+contradiction or unsupported verification language. General advice about how to check a result does not add
+the note. This note follows streamed prose and remains with the saved answer. The checks recognize specific
+statements and equations. Silence does not certify every sentence or physical interpretation.

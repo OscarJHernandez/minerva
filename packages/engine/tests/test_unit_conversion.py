@@ -255,3 +255,63 @@ def test_rounded_decimal_does_not_inherit_exact_fraction_label():
     assert result.status == Status.OK
     assert "≈" in result.message and "exact" not in result.message
     assert r"\frac{100}{3}" in result.rows[0].latex
+
+
+# --------------------------------------------------------------------- unit names in words and readable numbers
+
+
+@pytest.mark.parametrize(
+    ("value", "source", "target", "expected"),
+    [
+        ("3", "hours", "minutes", "180 minutes"),
+        ("5", "kilometers", "meters", "5000 meters"),
+        ("5", "Kilometres", "m", "5000 m"),
+        ("2", "days", "seconds", "172800 seconds"),
+        ("4", "millijoules", "J", "0.004 J"),
+        ("1", "megaelectronvolt", "eV", "1000000 eV"),
+    ],
+)
+def test_units_written_in_words(value, source, target, expected):
+    result = run(value=value, from_unit=source, to_unit=target)
+    assert result.status == Status.OK and expected in result.message
+
+
+@pytest.mark.parametrize("unit", ["kilohours", "decades", "mev", "gas", "M", "miles"])
+def test_a_word_or_symbol_outside_the_table_is_still_refused(unit):
+    result = run(value="1", from_unit=unit, to_unit="s")
+    assert result.status == Status.UNSUPPORTED and not result.rows
+
+
+def test_same_unit_reads_names_not_magnitudes():
+    assert uc.same_unit("h", "hours") and uc.same_unit("°C", "degC") and uc.same_unit("K", "kelvin")
+    for a, b in [("meV", "MeV"), ("m", "km"), ("m", "min"), ("degC", "K"), ("degC", "degF")]:
+        assert not uc.same_unit(a, b), (a, b)
+    assert not uc.same_unit("miles", "miles")  # nothing is known about it
+
+
+@pytest.mark.parametrize(
+    ("value", "source", "target", "shown"),
+    [
+        ("938.272", "MeV", "J", r"= 1.503277474736448\times 10^{-10}\ "),
+        ("1", "GeV", "erg", r"= 0.001602176634\ "),
+        ("1", "J", "eV", r"\approx 6.2415090744607626078\times 10^{18}\ "),
+        ("1", "pc", "ly", r"\approx 3.2615637771674335621\ "),
+        ("0", "m", "cm", r"= 0\ "),
+    ],
+)
+def test_result_is_a_readable_number(value, source, target, shown):
+    result = run(value=value, from_unit=source, to_unit=target)
+    assert shown in result.rows[0].latex
+    assert (result.rows[0].condition == "exact") == (r"\approx" not in shown)
+
+
+def test_scientific_notation_has_no_trailing_zeros():
+    message = run(value="938.272", from_unit="MeV", to_unit="J").message
+    assert message == "938.272 MeV = 1.503277474736448e-10 J (exact)"
+
+
+def test_temperature_reading_is_named():
+    for unit in ("degC", "°C", "Celsius"):
+        result = run(value="25", from_unit=unit, to_unit="K", temperature_kind="absolute")
+        assert "298.15 K (exact), read as an absolute temperature." in result.message
+    assert run(value="25", from_unit="Celsius", to_unit="K").status == Status.UNSUPPORTED

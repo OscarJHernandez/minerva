@@ -363,8 +363,8 @@ FIELD_TOOLS: tuple[Tool, ...] = (
         "from_unit and to_unit are the user's; never invent a unit or a value. Units of like dimension convert "
         "directly. Natural units (hbar = c = 1, optionally k_B = 1; Gaussian or Heaviside-Lorentz for "
         "electromagnetism) are the USER's convention: pass `natural_constants` only if the user named them, "
-        "otherwise ask; there is no default. degC and degF need `temperature_kind` (absolute or difference), "
-        "ask if not stated. An unknown unit is refused with close names, never guessed. Each result is shown "
+        "otherwise ask; there is no default. degC and degF need `temperature_kind` (a plain reading is absolute, "
+        "a change or interval a difference; ask if unclear). An unknown unit is refused with close names, never guessed. Each result is shown "
         "only if a second route (the units' definitions) gives the same number at 60 digits. A conversion "
         "that uses epsilon_0 is a measured constant and is labelled so.",
         ConvertUnitsInput,

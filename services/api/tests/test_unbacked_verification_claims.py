@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from minerva_api.agent.loop import AgentLimits
+from minerva_api.agent.problem_scope import formulation_issue
 from minerva_api.agent.replay import ReplayLLM, call, say
 from minerva_api.agent.tools import ToolContext
 from minerva_api.agent.verification_claims import count_affirmations, count_claims
@@ -305,3 +306,83 @@ def test_conversion_ends_at_the_checked_quantity(ctx: ToolContext) -> None:
     msg = final(play(llm, ctx, "Convert 1.5 m to cm.", limits=LIMITS))
     assert "150 cm" in msg["text"] and "1500" not in msg["text"]
     assert msg["debug"]["closing"] == "server_summary"
+
+
+ADVICE = [
+    "A second method is to differentiate the result.",
+    "**Second method:** use quadrature.",
+    "Here is how to cross-check an antiderivative.",
+    "You can cross-check it numerically.",
+    "- **Cross-check numerically**: pick a point.",
+    "Then double-check the endpoints.",
+    "A verified result is one where a tool agreed.",
+    "Once verified, you can use it.",
+    "If the derivative matches, your antiderivative is verified.",
+    "It should be double-checked before use.",
+    "A good cross-check is to evaluate both sides.",
+    "Would you like me to run an independent check?",
+]
+STILL_CLAIMS = [
+    "This is a verified result.",
+    "A cross-check against quadrature agrees.",
+    "An independent check gives the same number.",
+    "I used a second method and got the same.",
+    "You can trust this verified result.",
+    "As you can see, the value was independently verified.",
+    "To summarise, the integral was cross-checked.",
+    "Once I independently verified the value, I simplified it.",
+    "A second calculation is consistent with it.",
+]
+
+
+@pytest.mark.parametrize("text", ADVICE)
+def test_general_advice_is_not_a_claim(text: str) -> None:
+    assert count_claims(text) == 0
+
+
+@pytest.mark.parametrize("text", STILL_CLAIMS)
+def test_a_claim_about_this_result_still_counts(text: str) -> None:
+    assert count_claims(text) == 1
+
+
+def test_general_advice_gets_no_verification_note(ctx: ToolContext) -> None:
+    msg = final(play(ReplayLLM([say("\n".join(ADVICE))]), ctx, limits=LIMITS))
+    assert "Verification note" not in msg["text"]
+
+
+@pytest.mark.parametrize(
+    ("question", "arguments", "expected"),
+    [
+        ("Convert 3 hours to minutes", ("3", "hour", "min"), "180 min"),
+        ("Convert 3 hours to minutes", ("3", "hours", "minutes"), "180 minutes"),
+        ("Convert 5 kilometers to meters", ("5.0", "km", "m"), "5000 m"),
+        ("Convert 1,5 m to cm.", ("1.5", "m", "cm"), "150 cm"),
+        ("Convert 25 °C to K", ("25", "degC", "K", "absolute"), "298.15 K"),
+    ],
+)
+def test_an_equivalent_spelling_is_accepted(
+    ctx: ToolContext, question: str, arguments: tuple[str, ...], expected: str
+) -> None:
+    sent = dict(zip(("value", "from_unit", "to_unit", "temperature_kind"), arguments, strict=False))
+    llm = ReplayLLM([call("convert_units", sent), say("unused")])
+    msg = final(play(llm, ctx, question, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok" and expected in msg["text"]
+
+
+@pytest.mark.parametrize(
+    ("question", "arguments", "reason"),
+    [
+        ("Convert 3 meV to J", ("3", "MeV", "J"), "Capital letters"),
+        ("Convert 3 m to cm", ("3", "cm", "m"), "must be the unit"),
+        ("Convert 3 hours to minutes", ("3", "h", "s"), "must be the unit"),
+        ("Convert 1,000 m to km", ("1000", "m", "km"), "more than one way"),
+        ("Convert 1,000 m to km", ("1", "m", "km"), "more than one way"),
+        ("Convert 1,000,000 m to km", ("1000", "m", "km"), "original value"),
+        ("Convert 25 °C to K", ("25", "degC", "K", "difference"), "plain temperature"),
+    ],
+)
+def test_a_changed_conversion_is_refused(
+    question: str, arguments: tuple[str, ...], reason: str
+) -> None:
+    sent = dict(zip(("value", "from_unit", "to_unit", "temperature_kind"), arguments, strict=False))
+    assert reason in formulation_issue(question, "convert_units", sent)

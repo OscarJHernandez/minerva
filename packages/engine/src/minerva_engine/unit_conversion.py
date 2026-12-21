@@ -29,6 +29,7 @@ import difflib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from fractions import Fraction
 from typing import Annotated, Any, Literal
 
@@ -219,6 +220,23 @@ PREFIXES: dict[str, int] = {
     "a": -18, "z": -21, "y": -24, "r": -27, "q": -30,
 }  # fmt: skip
 
+# Unit names written out. A word has one reading, so its capitals do not matter ("Kelvin", "Hours"); a symbol keeps
+# its capitals ("meV" and "MeV" differ by a factor of one billion).
+_WORDS: dict[str, str] = {
+    "metre": "m", "meter": "m", "gram": "g", "second": "s", "minute": "min", "hour": "h", "day": "d", "year": "yr",
+    "ampere": "A", "kelvin": "K", "mole": "mol", "joule": "J", "newton": "N", "pascal": "Pa", "tesla": "T",
+    "coulomb": "C", "volt": "V", "watt": "W", "hertz": "Hz", "farad": "F", "electronvolt": "eV", "calorie": "cal",
+    "parsec": "pc", "gauss": "G", "dyne": "dyn", "erg": "erg", "barn": "barn", "bar": "bar", "atmosphere": "atm",
+    "angstrom": "angstrom", "lightyear": "ly", "light-year": "ly", "degree": "deg", "radian": "rad",
+}  # fmt: skip
+_WORD_PREFIXES: dict[str, int] = {
+    "exa": 18, "peta": 15, "tera": 12, "giga": 9, "mega": 6, "kilo": 3, "hecto": 2, "deci": -1, "centi": -2,
+    "milli": -3, "micro": -6, "nano": -9, "pico": -12, "femto": -15, "atto": -18,
+}  # fmt: skip
+_AFFINE_NAMES = {
+    "°C": "degC", "°F": "degF", "celsius": "degC", "centigrade": "degC", "fahrenheit": "degF",
+}  # fmt: skip
+
 # absolute value in K = scale * value + offset
 _AFFINE_SPEC = {
     "degC": (Fraction(1), Fraction(27315, 100)),
@@ -226,6 +244,7 @@ _AFFINE_SPEC = {
 }
 
 MAX_UNIT_TEXT = 120
+MAX_FRACTION_DIGITS = 24  # numerator and denominator together; a longer fraction is unreadable
 
 
 class UnitRefusal(MinervaMathError):
@@ -267,6 +286,19 @@ def _tokens(text: str) -> list[str]:
     return out
 
 
+def _read_word(name: str) -> tuple[str, int] | None:
+    """(table name, power of ten) of a unit written out in words, singular or plural: `hours`, `kilometers`."""
+    word = name.casefold()
+    for text in (word, word.removesuffix("s")):
+        if text in _WORDS:
+            return _WORDS[text], 0
+        for prefix, power in _WORD_PREFIXES.items():
+            unit = _WORDS.get(text.removeprefix(prefix)) if text.startswith(prefix) else None
+            if unit is not None and UNITS[unit].prefixable:
+                return unit, power
+    return None
+
+
 def _split_name(name: str) -> tuple[str, int, UnitDef]:
     """(table name, power of ten of the SI prefix, row) for a unit name, or a refusal with close names."""
     name = ALIASES.get(name, name)
@@ -278,7 +310,9 @@ def _split_name(name: str) -> tuple[str, int, UnitDef]:
             row = UNITS.get(rest)
             if row is not None and row.prefixable:
                 return rest, PREFIXES[prefix], row
-    if name in ("degC", "degF", "degK", "°C", "°F"):
+    if (word := _read_word(name)) is not None:
+        return word[0], word[1], UNITS[word[0]]
+    if name in ("degC", "degF", "degK") or affine_name(name):
         raise UnitRefusal(
             f"{name} is an affine temperature scale: it can only be converted as a bare unit, and the call must "
             "say whether the number is an absolute temperature or a temperature difference"
@@ -290,6 +324,13 @@ def _split_name(name: str) -> tuple[str, int, UnitDef]:
         f"unit {name!r} is not in the table.{hint} Known units: SI base and derived units with prefixes, g, min, h, d, "
         "yr, eV, erg, dyn, G, statC, angstrom, fermi, barn, atm, bar, torr, cal, au, pc, ly, deg."
     )
+
+
+def affine_name(text: str) -> str | None:
+    """`degC` or `degF` for a bare temperature scale in any of its spellings, else None."""
+    name = text.strip()
+    name = _AFFINE_NAMES.get(name, _AFFINE_NAMES.get(name.casefold(), name))
+    return name if name in _AFFINE_SPEC else None
 
 
 class _Reader:
@@ -417,6 +458,17 @@ def read(text: str, route: str) -> Value:
     return value
 
 
+def same_unit(a: str, b: str) -> bool:
+    """True if two unit texts name the same unit (`h` and `hours`, `degC` and `°C`; never `meV` and `MeV`)."""
+    if (scale := affine_name(a)) or affine_name(b):
+        return scale == affine_name(b)
+    try:
+        x, y = read(a, "table"), read(b, "table")
+    except MinervaMathError:
+        return False
+    return x.dim == y.dim and sp.simplify(x.factor - y.factor) == 0
+
+
 def unit_dimension(text: str) -> Dim:
     """Dimension of a unit expression made of table units (used by `check_units`); affine scales refused."""
     return read(text, "table").dim
@@ -449,7 +501,7 @@ class ConvertUnitsInput(BaseModel):
     )
     temperature_kind: Literal["absolute", "difference"] | None = Field(
         default=None,
-        description="Needed only for degC or degF: whether the value is a temperature on that scale or a difference.",
+        description="Needed only for degC or degF: `absolute` for a reading on that scale, `difference` for a change.",
     )
 
 
@@ -468,8 +520,6 @@ def _parse_number(text: str) -> sp.Rational:
 
 
 def _decimal_fraction(t: str) -> tuple[int, int]:
-    from decimal import Decimal
-
     d = Decimal(t)
     sign, digits, exp = d.as_tuple()
     n = int("".join(map(str, digits))) * (-1 if sign else 1)
@@ -480,8 +530,10 @@ def _decimal_fraction(t: str) -> tuple[int, int]:
 def _digits(x: sp.Expr, n: int = 20) -> str:
     if x.is_Integer:
         return str(x)
-    text = str(sp.N(x, n))
-    return text.rstrip("0").rstrip(".") if "." in text and "e" not in text else text
+    mantissa, e, exponent = str(sp.N(x, n)).partition("e")
+    if "." in mantissa:
+        mantissa = mantissa.rstrip("0").rstrip(".")
+    return mantissa + e + exponent
 
 
 def _display_conversion(request: ConvertUnitsInput, result: sp.Expr, measured: bool = False) -> str:
@@ -533,9 +585,8 @@ def _solve_powers(delta: Dim, constants: Sequence[str]) -> list[Fraction] | None
 
 def _affine(unit: str, kind: str | None) -> tuple[Fraction, Fraction] | None:
     """(scale, offset) to kelvin for a bare degC / degF, honouring the stated kind; None if not affine."""
-    base = unit.strip()
-    base = {"°C": "degC", "°F": "degF"}.get(base, base)
-    if base not in _AFFINE_SPEC:
+    base = affine_name(unit)
+    if base is None:
         return None
     if kind is None:
         raise UnitRefusal(
@@ -668,22 +719,21 @@ def _convert(request: ConvertUnitsInput) -> FieldToolReport:
             checks=checks,
         )
     result = sp.simplify(value * factor_a)
-    exact = result.is_Rational and not measured
-    relation = r"\approx" if measured or not result.is_Rational else "="
+    factor = sp.simplify(factor_a)
     precision = (
         "measured constant"
         if measured
-        else ("exact" if exact else "shown to 20 significant digits")
+        else ("exact" if _shown_exactly(result) else "shown to 20 significant digits")
     )
     rows = [
         FieldToolRow(
             label="Result",
-            latex=rf"{to_latex(value)}\ \mathrm{{{_tex_unit(request.from_unit)}}} {relation} {_result_latex(result)}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
+            latex=rf"{_result_latex(value)}\ \mathrm{{{_tex_unit(request.from_unit)}}} {_relation(result, measured)} {_result_latex(result)}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
             condition=precision,
         ),
         FieldToolRow(
             label="Factor",
-            latex=rf"1\ \mathrm{{{_tex_unit(request.from_unit)}}} {relation} {_result_latex(sp.simplify(factor_a))}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
+            latex=rf"1\ \mathrm{{{_tex_unit(request.from_unit)}}} {_relation(factor, measured)} {_result_latex(factor)}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
         ),
     ]
     notes = sorted(
@@ -727,14 +777,29 @@ def _tex_unit(text: str) -> str:
     return t.replace("*", r"\,").replace(" ", r"\,")
 
 
+def _shown_exactly(x: sp.Expr) -> bool:
+    """True if `_result_latex` writes `x` with no rounding."""
+    return bool(x.is_Rational) and (R(_digits(x)) == x or len(f"{x.p}{x.q}") <= MAX_FRACTION_DIGITS)
+
+
+def _relation(x: sp.Expr, measured: bool) -> str:
+    return "=" if _shown_exactly(x) and not measured else r"\approx"
+
+
 def _result_latex(x: sp.Expr) -> str:
-    if x.is_Rational:
+    """A decimal where 20 digits hold the exact number, a short fraction such as 100/3, and otherwise a decimal
+    rounded to 20 digits (`_relation` then says so). Very large and very small numbers are in scientific form."""
+    if x.is_Integer and abs(x) < 10**15:
         return to_latex(x)
+    if _shown_exactly(x) and R(_digits(x)) != x:
+        return to_latex(x)
+    if R(1, 10**5) <= abs(x) < 10**9:
+        return f"{Decimal(_digits(x)):f}"
     return _sci(x)
 
 
 def _sci(x: sp.Expr) -> str:
-    mantissa, _, exponent = f"{sp.N(x, 20):.18e}".partition("e")
+    mantissa, _, exponent = f"{Decimal(str(sp.N(x, 20))):.19e}".partition("e")
     mantissa = mantissa.rstrip("0").rstrip(".")
     return rf"{mantissa}\times 10^{{{int(exponent)}}}"
 
@@ -790,6 +855,7 @@ def _convert_affine(
         )
     ]
     kind = request.temperature_kind
+    reading = "an absolute temperature" if kind == "absolute" else "a temperature difference"
     if kind == "absolute" and (a_from or a_to) and kelvin < 0:
         return FieldToolReport(
             status=Status.CONDITIONS_NOT_SATISFIED,
@@ -801,12 +867,12 @@ def _convert_affine(
         )
     return FieldToolReport(
         status=Status.OK,
-        message=f"{_display_conversion(request, result)}, read as a temperature {kind}.",
+        message=f"{_display_conversion(request, result)}, read as {reading}.",
         rows=[
             FieldToolRow(
                 label="Result",
-                latex=rf"{to_latex(value)}\ \mathrm{{{_tex_unit(request.from_unit)}}} = {_result_latex(sp.simplify(result))}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
-                condition=f"temperature {kind}",
+                latex=rf"{_result_latex(value)}\ \mathrm{{{_tex_unit(request.from_unit)}}} {_relation(sp.simplify(result), False)} {_result_latex(sp.simplify(result))}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
+                condition=reading.partition(" ")[2],
             )
         ],
         checks=checks,
@@ -832,7 +898,9 @@ __all__ = [
     "ConvertUnitsInput",
     "ParseError",
     "UnitRefusal",
+    "affine_name",
     "convert_units",
     "op_convert_units",
+    "same_unit",
     "unit_dimension",
 ]

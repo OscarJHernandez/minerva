@@ -479,7 +479,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
-- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):

@@ -3838,11 +3838,11 @@
           "outputs": [
             {
               "label": "Result (exact)",
-              "latex": "1\\ \\mathrm{GeV} = \\frac{801088317}{500000000000}\\ \\mathrm{erg}"
+              "latex": "1\\ \\mathrm{GeV} = 0.001602176634\\ \\mathrm{erg}"
             },
             {
               "label": "Factor",
-              "latex": "1\\ \\mathrm{GeV} = \\frac{801088317}{500000000000}\\ \\mathrm{erg}"
+              "latex": "1\\ \\mathrm{GeV} = 0.001602176634\\ \\mathrm{erg}"
             }
           ],
           "checks": [
@@ -3868,11 +3868,11 @@
           "outputs": [
             {
               "label": "Result (shown to 20 significant digits)",
-              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
+              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.9732698045930246589\\times 10^{-16}\\ \\mathrm{m}"
             },
             {
               "label": "Factor",
-              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.973269804593024659\\times 10^{-16}\\ \\mathrm{m}"
+              "latex": "1\\ \\mathrm{GeV^{-1}} \\approx 1.9732698045930246589\\times 10^{-16}\\ \\mathrm{m}"
             }
           ],
           "checks": [
@@ -3899,8 +3899,8 @@
           "assumptions": null,
           "outputs": [
             {
-              "label": "Result (temperature absolute)",
-              "latex": "20\\ \\mathrm{degC} = \\frac{5863}{20}\\ \\mathrm{K}"
+              "label": "Result (absolute temperature)",
+              "latex": "20\\ \\mathrm{degC} = 293.15\\ \\mathrm{K}"
             }
           ],
           "checks": [
