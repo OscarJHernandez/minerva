@@ -454,7 +454,9 @@ class ConvertUnitsInput(BaseModel):
 
 
 def _parse_number(text: str) -> sp.Rational:
-    t = text.strip().replace(",", "")
+    t = text.strip()
+    if "," in t:
+        raise UnitRefusal("Use a decimal point and omit grouping separators in the value.")
     if not re.fullmatch(r"[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?|[+-]?\d+\s*/\s*\d+", t):
         raise UnitRefusal("`value` must be an integer, a decimal or a fraction such as 3/8")
     if "/" in t:
@@ -482,10 +484,14 @@ def _digits(x: sp.Expr, n: int = 20) -> str:
     return text.rstrip("0").rstrip(".") if "." in text and "e" not in text else text
 
 
-def _exact_text(x: sp.Expr) -> str | None:
-    if x.is_Rational:
-        return str(x)
-    return None
+def _display_conversion(request: ConvertUnitsInput, result: sp.Expr, measured: bool = False) -> str:
+    """An exact factor can still yield a rounded decimal in the summary."""
+    digits = _digits(result)
+    exact = not measured and result.is_Rational and R(digits) == result
+    return (
+        f"{request.value} {request.from_unit} {'=' if exact else '≈'} {digits} {request.to_unit}"
+        + (" (exact)" if exact else "")
+    )
 
 
 _CONSTANTS: dict[str, tuple[str, sp.Expr, str]] = {
@@ -582,6 +588,7 @@ def _convert(request: ConvertUnitsInput) -> FieldToolReport:
         )
     )
 
+    measured = False
     natural_factor = sp.Integer(1)
     used_constants: list[tuple[str, Fraction]] = []
     if dim_from == dim_to:
@@ -635,10 +642,13 @@ def _convert(request: ConvertUnitsInput) -> FieldToolReport:
             + (", ".join(f"{n}^{_fmt_frac(k)}" for n, k in used_constants) or "none")
             + "."
         )
-        for cname, _power in used_constants:
+        for cname, power in used_constants:
             if "MEASURED" in _CONSTANTS[cname][2]:
+                measured = True
+                uncertainty = abs(power) * float(EPS0_REL_UNCERTAINTY)
                 conditions.append(
-                    f"The permittivity used is measured (CODATA 2022), so the result carries a relative uncertainty of {EPS0_REL_UNCERTAINTY}."
+                    f"The permittivity is measured (CODATA 2022). Its contribution to the "
+                    f"factor's relative uncertainty is approximately {uncertainty:.2g}."
                 )
                 break
 
@@ -658,16 +668,22 @@ def _convert(request: ConvertUnitsInput) -> FieldToolReport:
             checks=checks,
         )
     result = sp.simplify(value * factor_a)
-    exact = result.is_Rational
+    exact = result.is_Rational and not measured
+    relation = r"\approx" if measured or not result.is_Rational else "="
+    precision = (
+        "measured constant"
+        if measured
+        else ("exact" if exact else "shown to 20 significant digits")
+    )
     rows = [
         FieldToolRow(
             label="Result",
-            latex=rf"{_digits(value, 20) if not value.is_Integer else value}\ \mathrm{{{_tex_unit(request.from_unit)}}} = {_result_latex(result)}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
-            condition="exact" if exact else "exact in pi; shown to 20 significant digits",
+            latex=rf"{to_latex(value)}\ \mathrm{{{_tex_unit(request.from_unit)}}} {relation} {_result_latex(result)}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
+            condition=precision,
         ),
         FieldToolRow(
             label="Factor",
-            latex=rf"1\ \mathrm{{{_tex_unit(request.from_unit)}}} = {_result_latex(sp.simplify(factor_a))}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
+            latex=rf"1\ \mathrm{{{_tex_unit(request.from_unit)}}} {relation} {_result_latex(sp.simplify(factor_a))}\ \mathrm{{{_tex_unit(request.to_unit)}}}",
         ),
     ]
     notes = sorted(
@@ -690,8 +706,7 @@ def _convert(request: ConvertUnitsInput) -> FieldToolReport:
         )
     return FieldToolReport(
         status=Status.OK,
-        message=f"{request.value} {request.from_unit} = {_digits(result)} {request.to_unit}"
-        + (" (exact)" if exact else ""),
+        message=_display_conversion(request, result, measured),
         rows=rows,
         checks=checks,
         conditions=conditions,
@@ -714,7 +729,7 @@ def _tex_unit(text: str) -> str:
 
 def _result_latex(x: sp.Expr) -> str:
     if x.is_Rational:
-        return to_latex(x) if x.is_Integer or (abs(x) > 10**-5 and abs(x) < 10**9) else _sci(x)
+        return to_latex(x)
     return _sci(x)
 
 
@@ -751,9 +766,21 @@ def _convert_affine(
         scale, offset = aff
         return (k - R(offset.numerator, offset.denominator)) / R(scale.numerator, scale.denominator)
 
+    # Validate both ends before doing arithmetic. An inverse using the same
+    # wrong scale would still round-trip, so check its definition separately.
+    for unit, affine in ((request.from_unit, a_from), (request.to_unit, a_to)):
+        if affine is None:
+            table = read(unit, "table")
+            definition = read(unit, "definition")
+            if table.dim != _si_dim("K") or definition.dim != table.dim:
+                raise UnitRefusal(f"{unit} is not a temperature unit")
+            if not _agree(table.factor, definition.factor):
+                return FieldToolReport(
+                    status=Status.NOT_VERIFIED, message="Temperature scales disagree."
+                )
     kelvin = to_kelvin(value, request.from_unit, a_from)
     result = from_kelvin(kelvin, request.to_unit, a_to)
-    back = to_kelvin(result, request.to_unit, a_to) if a_to else kelvin
+    back = to_kelvin(result, request.to_unit, a_to)
     # second route: the inverse mapping returns the starting number
     back_value = from_kelvin(back, request.from_unit, a_from)
     checks = [
@@ -774,7 +801,7 @@ def _convert_affine(
         )
     return FieldToolReport(
         status=Status.OK,
-        message=f"{request.value} {request.from_unit} = {_digits(result)} {request.to_unit} (exact), read as a temperature {kind}.",
+        message=f"{_display_conversion(request, result)}, read as a temperature {kind}.",
         rows=[
             FieldToolRow(
                 label="Result",

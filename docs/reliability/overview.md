@@ -62,3 +62,25 @@ Known and not fixed (ids in `docs/verification-defects.md`):
 | Few multi-turn cases (follow-ups, changed assumptions, correcting a mistake) in offline and live suites | not started |
 | Benchmark reports carry little provenance (commit, dataset digest, replay or live) | not started |
 | Provider behaviour on the wire (HTTP 5xx, streaming cut) is tested through `LLMError` only | open |
+
+## Scope of a check
+
+The researcher supplies the physical model and chooses the step to check. On a self-contained
+first turn, the chat loop compares explicit conversion requests, supported two-body extrema and
+bounded canonical spectra with the arguments sent to the corresponding tool. A conflicting call
+produces an error before computation. Follow-ups and free-form questions can involve intermediate
+calculations and are outside this comparison.
+
+For a simple conversion, enter decimals with a point and omit grouping separators. Temperature
+scales require an explicit choice of absolute reading or difference. An electromagnetic conversion
+using measured permittivity carries uncertainty even when its tabulated value is rational.
+
+For collinear backward emission, specify the frame. In a moving parent's rest frame the backward
+endpoint gives the minimum lab energy when the decay is above threshold. The engine checks both
+daughters' mass shells at each endpoint. A consistent calculation cannot establish the researcher's
+choice of physical model.
+
+The final reply includes a verification note when the claim checks flag an equation mismatch,
+a contradiction or unsupported verification language. This note follows streamed prose and remains
+with the saved answer. The checks recognize specific statements and equations. Silence does not
+certify every sentence or physical interpretation.

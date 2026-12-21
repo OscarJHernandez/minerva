@@ -117,12 +117,34 @@ def _output_request(clause: str) -> list[DecayOutput]:
     return [_OUTPUTS[_AXES.get(axis, axis)][int(limit.startswith("max"))] for limit, axis in terms]
 
 
-def read_decay_request(source: str) -> DecayRequest | None:
-    """Require explicit common-unit inputs and a closed lab-extrema request."""
-    if len(source) > 1200:
-        return None
+def _normalize(source: str) -> str:
     text = " ".join(source.casefold().replace("\u2019", "'").replace("\u2212", "-").split())
     text = re.sub(r"\b(parent|daughter)'s\b", r"\1", text)
+    return text
+
+
+def decay_clarification(source: str) -> str:
+    """A range calculation cannot decide a missing frame or reinterpret SI prefixes."""
+    if len(source) > 1200:
+        return ""
+    text = _normalize(source)
+    if not (_DECAY.search(text) and _PARENT.search(text) and _MOMENTUM.search(text)):
+        return ""
+    units = set(re.findall(r"(?i)\b[kmgt]?ev\b", source))
+    if len(units) > 1 or not units.issubset(set(_UNITS.values()) | {"meV"}):
+        return "Which common unit should I use for the masses and momentum? SI prefixes are case-sensitive (meV and MeV differ by a factor of one billion)."
+    if _BACKWARD_EMISSION.search(text) and not re.search(
+        r"\bin the (?:parent rest[- ]frame|lab(?:oratory)? frame)\b", text
+    ):
+        return "Is the emission opposite the boost in the parent rest frame or in the lab? The lab energy depends on that choice."
+    return ""
+
+
+def read_decay_request(source: str) -> DecayRequest | None:
+    """Require explicit common-unit inputs and a closed lab-extrema request."""
+    if len(source) > 1200 or decay_clarification(source):
+        return None
+    text = _normalize(source)
     if not _DECAY.search(text) or not _NATURAL.search(text):
         return None
     if re.search(r"\balong\s+(?:the\s+)?(?:negative\s+|-\s*)[xyz]\b", text):
@@ -166,6 +188,18 @@ def read_decay_request(source: str) -> DecayRequest | None:
     # No extra mathematical input, assumptions, or out-of-scope requests may vanish into a route.
     if re.search(r"[^a-z\s.,?;!-]", text) or set(re.findall(r"[a-z]+", text)) - _WORDS:
         return None
+    # The backend computes unrestricted extrema. Only the backward collinear
+    # endpoint has a supported constrained reading, in the parent rest frame.
+    backward = bool(_BACKWARD_EMISSION.search(text))
+    if backward and not re.search(r"\bin the parent rest[- ]frame\b", text):
+        return None
+    if (
+        re.search(
+            r"\b(?:emitted|emission|opposite|against|antiparallel|forward|backwards?)\b", text
+        )
+        and not backward
+    ):
+        return None
     outputs: list[DecayOutput] = []
     for clause, punctuation in re.findall(r"([^.?!;]+)([.?!;]?)", text):
         if punctuation != "?" and not _REQUEST.search(clause):
@@ -176,6 +210,12 @@ def read_decay_request(source: str) -> DecayRequest | None:
             r"\b(?:forward or backwards?|backwards? or forward)\b", clause
         ):
             return None
+        if backward and _BACKWARD_EMISSION.search(clause):
+            if _AXIS.findall(clause) == ["energy"] and not re.search(r"\branges?\b", clause):
+                outputs.append("energy_min")
+                continue
+            if re.search(r"\b(?:energy|transverse|perpendicular|maximum|max|ranges?)\b", clause):
+                return None
         if not (wanted := _output_request(clause)) and not (
             _REST_FRAME.search(clause) and _ANGLES.search(clause)
         ):
@@ -183,13 +223,27 @@ def read_decay_request(source: str) -> DecayRequest | None:
         outputs.extend(wanted)
     if not outputs or not re.search(r"\b(?:lab|laboratory)\b", text):
         return None
+    if backward and (len(outputs) != 1 or outputs[0] not in ("energy_min", "longitudinal_min")):
+        return None
     values = dict(zip(DECAY_VALUES, (a["mass"], target, other, p["momentum"]), strict=True))
     if any(
         len(value) > MAX_NUMBER_CHARS or ("/" in value and int(value.split("/")[1]) == 0)
         for value in values.values()
     ):
         return None
-    return DecayRequest(values, list(dict.fromkeys(outputs)), _UNITS[unit])
+    if backward:
+        try:
+            if Fraction(p["momentum"]) <= 0 or Fraction(a["mass"]) <= Fraction(target) + Fraction(
+                other
+            ):
+                return None  # no boost direction or no emission angle
+        except (ValueError, ZeroDivisionError):
+            return None
+    return DecayRequest(
+        values,
+        list(dict.fromkeys(outputs)),
+        "meV" if re.search(r"\bmeV\b", source) else _UNITS[unit],
+    )
 
 
 _DIRECTIONS = {
@@ -258,7 +312,12 @@ def decay_close(card: Card, user_text: str) -> str:
         row = rows[key]
         direction = report.directions.get(key)
         detail = f" {_DIRECTIONS[direction]}" if direction else ""
-        answers.append(f"- **{row.label.capitalize()}** is {_quantity_text(row, unit)}.{detail}")
+        label = row.label.capitalize()
+        if key == "energy_min" and _BACKWARD_EMISSION.search(
+            " ".join(user_text.casefold().split())
+        ):
+            label = "Lab energy for backward emission in the parent rest frame"
+        answers.append(f"- **{label}** is {_quantity_text(row, unit)}.{detail}")
     angles = " ".join(
         note
         for note in report.notes

@@ -145,6 +145,14 @@ def two_body_decay(data: NumericInput) -> NumericResult:
     values = _boost(mass, target, other, momentum)
     independent, signs = _lab_shell(mass, target, other, momentum)
     comparison = _Comparison(f"lab mass shell solved independently at {DPS} digits")
+    # At either collinear endpoint the unobserved daughter must carry
+    # the remaining four-momentum and lie on its own mass shell.
+    m, m1, m2, p = map(_rational, (mass, target, other, momentum))
+    parent_energy = sp.sqrt(m**2 + p**2)
+    for energy, longitudinal in zip(values[:2], values[2:4], strict=True):
+        comparison.same(sp.expand(energy**2 - longitudinal**2 - m1**2) == 0)
+        recoil = (parent_energy - energy) ** 2 - (p - longitudinal) ** 2
+        comparison.same(sp.expand(recoil - m2**2) == 0)
     selected = set(data.decay_outputs or _ANGLE_NOTES)
     rows = []
     for (key, label), exact, checked in zip(_ROWS, values, independent, strict=True):

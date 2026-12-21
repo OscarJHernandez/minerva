@@ -104,3 +104,20 @@ def test_independent_calculation_rejects_an_endpoint_sign_error(monkeypatch) -> 
     result = run("5", "0", "3", "12")
     assert result.status is Status.NOT_VERIFIED and result.reason == "routes_disagree"
     assert result.values == [] and result.directions == {}
+
+
+def test_conservation_rejects_a_shared_endpoint_error(monkeypatch):
+    boost, shell = decay._boost, decay._lab_shell
+
+    def shifted_boost(*args):
+        values = boost(*args)
+        return (values[0] + 1, *values[1:])
+
+    def shifted_shell(*args):
+        values, signs = shell(*args)
+        return (values[0] + 1, *values[1:]), signs
+
+    monkeypatch.setattr(decay, "_boost", shifted_boost)
+    monkeypatch.setattr(decay, "_lab_shell", shifted_shell)
+    result = run("5", "3", "0", "12")
+    assert result.status == Status.NOT_VERIFIED and not result.values

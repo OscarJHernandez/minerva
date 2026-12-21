@@ -119,3 +119,47 @@ def test_decay_close_is_streamed_and_stored_without_a_model_wrap_up(
     }
     (step,) = final["trace"]
     assert step["routed"] and step["status"] == "ok" and step["evidence"]["accepted"]
+
+
+def test_si_prefix_and_frame_are_part_of_the_question() -> None:
+    text = MAXIMA.replace("GeV", "MeV")
+    assert plan_route(text.replace("3 MeV", "3 meV")) is None
+    assert plan_route(text.replace("MeV", "meV")) is not None
+    assert plan_route(REVERSAL.replace("parent rest frame", "lab frame")) is None
+
+
+@pytest.mark.parametrize(
+    ("constraint", "expected"),
+    [
+        ("directly opposite the boost", "parent rest frame or in the lab"),
+        ("directly opposite the boost in the parent rest frame", "3.590169"),
+    ],
+)
+def test_backward_energy_never_returns_forward_endpoint(constraint, expected):
+    from .test_agent_reliability import final, play
+
+    text = (
+        "In c=1 units, a two-body decay has parent rest mass 10 MeV and lab momentum 5 MeV. "
+        f"Both daughters have mass 3 MeV. Find the maximum lab energy for a daughter emitted {constraint}."
+    )
+    llm = ReplayLLM([say("The maximum is 7.590169 MeV.")])
+    ctx = ToolContext(engine=Engine(budget_limits()), kb=KnowledgeBase.load())
+    events = play(llm, ctx, text, limits=AgentLimits(), info=TurnInfo(routing=True))
+    stream = "".join(e["data"]["delta"] for e in events if e["event"] == "text")
+    assert expected in stream and "7.590169" not in stream
+    assert stream == final(events)["text"] and not llm.seen
+
+
+def test_model_cannot_swap_daughter_masses() -> None:
+    from minerva_api.agent.replay import call
+
+    from .test_agent_reliability import final, play
+
+    ctx_for_decay = ToolContext(engine=Engine(budget_limits()), kb=KnowledgeBase.load())
+    wrong = plan_route(REVERSAL.replace("first daughter", "second daughter"))
+    assert wrong is not None
+    llm = ReplayLLM([call(wrong.tool, wrong.arguments), say("Please confirm which daughter.")])
+    msg = final(play(llm, ctx_for_decay, REVERSAL, info=TurnInfo(routing=False)))
+    (step,) = msg["trace"]
+    assert step["status"] == "error" and not step["evidence"]["accepted"]
+    assert "selected daughter" in step["for_model"]
