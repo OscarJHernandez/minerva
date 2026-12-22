@@ -42,6 +42,10 @@ REASON_TEXT = {
     "quadrature_failed": "the quadrature did not converge",
     "legs_disagree": "the two independent legs of the time disagree: nothing is shown",
     "form_check_failed": "the formulation did not match a numerical reading of the original input",
+    "time_diverges": "the mass approaches a point of the curve without ever reaching it: the time is infinite",
+    "length_infinite": "the length of the curve between these values is infinite",
+    "path_not_continuous": "the curve jumps between two of its pieces",
+    "path_not_defined": "no piece of the curve covers a part of the interval",
     "end_not_reached": "the integrated motion did not reach the end",
     "resource_limit": "the computation ran out of time or size",
 }
@@ -94,7 +98,8 @@ class CurveMotionArgs(BaseModel):
     curve: dict[str, str] | None = Field(
         default=None,
         description="The curve the USER proposes: each coordinate as an expression in the parameter, e.g. "
-        '{"x": "u", "y": "-u**2"}. Never propose, suggest or complete a curve yourself.',
+        '{"x": "u", "y": "-u**2"}. Pieces: "Piecewise((-u, u < 1), (-1, True))" or LaTeX cases; abs, Min, Max '
+        "too. Never propose, suggest or complete a curve yourself.",
     )
     start: str | None = Field(
         default=None,

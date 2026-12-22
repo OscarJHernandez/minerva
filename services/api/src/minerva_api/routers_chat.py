@@ -1022,8 +1022,10 @@ def variation_directly(
     limiter: LimiterDep,
     settings: SettingsDep,
 ) -> MessageOut:
-    """Run a variation card with the user's numbers (the model is not involved and cannot do this)."""
-    arguments = body.model_dump(mode="json", include=set(VariationArgs.model_fields) - {"action"})
+    """Run a variation card with the user's numbers (the model is not involved)."""
+    arguments = body.model_dump(
+        mode="json", include=set(VariationArgs.model_fields) - set(NUMERIC_FIELDS)
+    )
     numeric = body.model_dump(mode="json", include=set(NUMERIC_FIELDS))
     return _run_tool_directly(
         "variation",

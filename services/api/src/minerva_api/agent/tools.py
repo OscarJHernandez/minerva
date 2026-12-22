@@ -117,6 +117,7 @@ from .stated_bounds import unstated
 from .toolsets import GROUPS, requested_groups
 from .tracing import category_for
 from .unit_statements import assumed_quantities
+from .variation_paths import VariationPathArg, path_payload, path_provenance, provenance_label
 
 MAX_INPUT = 2000
 
@@ -779,15 +780,17 @@ class PointwiseConstraintArg(BaseModel):
 class VariationArgs(BaseModel):
     """Arguments of `variation`. The whole functional is sent every time: nothing is remembered."""
 
-    action: Literal["analyze", "first", "second", "first_integrals"] = Field(
+    action: Literal["analyze", "first", "second", "first_integrals", "evaluate"] = Field(
         default="first",
         description="analyze: structure (orders, regularity, boundary slots, next steps); first: the "
         "first variation with every integration by parts, the Euler-Lagrange equations of any order, the "
         "complete boundary form and the natural boundary conditions; second: the second variation as a "
         "quadratic form; first_integrals: quantities constant along every solution of the Euler-Lagrange "
         "equations (the Beltrami/energy integral when the integrand has no explicit dependence on the "
-        "variable, and momenta of cyclic functions), each checked along random paths. Numerical actions (evaluating the action, verifying by finite differences, "
-        "finding stationary paths) are run by the USER from the card: you cannot run them.",
+        "variable, and momenta of cyclic functions), each checked along random paths; evaluate: the number S along the path(s) the USER gives in `paths` "
+        "(corners, pieces and integrable singular ends are handled; several paths are listed side by side), with "
+        "their bounds and `values`. Verifying by finite differences and finding stationary paths are run by "
+        "the USER from the card: you cannot run them.",
     )
     integrand: str = Field(
         max_length=MAX_INPUT,
@@ -856,10 +859,21 @@ class VariationArgs(BaseModel):
         default_factory=dict,
         description='Properties of symbols (e.g. {"alpha": ["positive"]}). Do not add any the user did not state.',
     )
+    paths: list[VariationPathArg] = Field(
+        default_factory=list,
+        max_length=6,
+        description="evaluate only: the path or paths the USER gave, one entry each. Ask if none was given.",
+    )
+    values: dict[str, str | int | float] = Field(
+        default_factory=dict,
+        max_length=32,
+        description="evaluate only: the USER's numbers for the parameters of the integrand, bounds and paths, "
+        'e.g. {"m": 1, "A": "1/2"}. A missing one is refused by name: ask, never fill it in.',
+    )
 
 
 def variation_input(args: VariationArgs, ctx: ToolContext) -> VariationInput:
-    payload: dict[str, Any] = {**args.model_dump(), "format": "latex"}
+    payload: dict[str, Any] = {**args.model_dump(), **path_payload(args), "format": "latex"}
     numeric = dict(ctx.numeric)
     if "action" in numeric:
         payload["action"] = numeric.pop("action")
@@ -2910,6 +2924,7 @@ def _variation_lines(report: Any) -> list[str]:
                 for c in t.conditions
                 if not c.met
             )
+        lines.extend(f"  note: {n}" for n in e.notes)
         if e.ordering:
             lines.append("- order of these paths by action value: " + " < ".join(e.ordering))
         lines.append(f"- {e.statement}")
@@ -2935,6 +2950,10 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
     report = ctx.engine.variation(request)
     log_variation(report)  # the action, the status and counters only
     shown = {k: v for k, v in args.model_dump().items()}
+    who, mine = path_provenance(args, ctx)
+    label = provenance_label(who, mine)
+    if label:
+        report.notes.insert(0, label)
     features = ["variation", *(["variation:second"] if report.second is not None else [])]
     methods = (
         ctx.kb.search(SearchQuery(features=features, chapter="physics.mechanics", limit=6))
@@ -2947,6 +2966,8 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
         "request": shown,
         "methods": method_data,
     }
+    if label:
+        data |= {"values_chosen_by": who, "assistant_values": mine}
     if report.analysis is not None:
         data["functional_latex"] = report.analysis.functional_latex
     card = Card(
@@ -2960,8 +2981,13 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
     if report.input_latex:
         head += f"input_as_read=${report.input_latex}$; "
     lines = [head + report.message]
+    note = _provenance_note(who, mine)
+    if note:
+        lines.append(note)
     if report.status.value in ("ok", "unchanged"):
         lines.extend(_variation_lines(report))
+    elif args.action == "evaluate":
+        lines.append("no action value was established: do not give one yourself")
     if report.analysis is not None:
         steps = ", ".join(
             s.id + (f" (needs {', '.join(s.needs)})" if s.needs else "")
@@ -2969,9 +2995,9 @@ def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
         )
         lines.append(f"- suggested next steps: {steps}")
         lines.append(
-            "numerical steps (evaluate the action, verify by finite differences, find stationary paths) "
-            "need numbers only the USER can choose: the interval, endpoint conditions, parameter values, "
-            "trial paths. Never choose them; ask, or tell the user the card has a form for them."
+            "numerical steps need numbers only the USER can choose: the interval, endpoint conditions, "
+            "parameter values, trial paths. Never choose them; ask. `evaluate` is yours to call with the "
+            "user's path; for the finite-difference check and stationary paths the card has a form."
         )
     known = _variation_known(report)
     if method_data:
@@ -5016,9 +5042,10 @@ TOOLS: dict[str, Tool] = {
             "action=second gives the second variation; action=analyze reports the structure and "
             "suggests next steps. Fixing a value does not fix its derivative: undeclared conditions "
             "are never assumed and their boundary terms are kept. Every result is shown only if finite "
-            "differences of the action itself agree (numerical evidence, not a proof). Numerical steps "
-            "(action values, finite-difference checks, stationary paths) need numbers that only the USER "
-            "can choose and are run from the card's form, not by you; never choose an interval, an "
+            "differences of the action itself agree (numerical evidence, not a proof). action=evaluate "
+            "gives the value of the integral along explicit paths the USER plugs in (smooth, piecewise, "
+            "parametric, singular at an end; two quadratures must agree). Finite-difference checks and "
+            "stationary paths are run from the card's form, not by you; never choose an interval, an "
             "endpoint condition, a parameter value or a trial path. The functional is not remembered: "
             "resend it with every call.",
             VariationArgs,
@@ -6733,7 +6760,8 @@ TOOLS["curve_motion"] = Tool(
     "legs: quadrature and the integrated equation of motion); the times from several user-given starts to one "
     "end (`isochrony`: evidence on those starts, never a proof); and a ranking of up to four user-given "
     "candidate curves with shared endpoints (`compare`: never 'optimal'). The curve, potential, metric, "
-    "endpoints, starts and every number are the USER's: never invent, propose or complete one. The tool knows "
+    "endpoints, starts and every number are the USER's: never invent, propose or complete one. Curves with "
+    "corners or pieces (|u|, min, max, cases), cusps and a vertical start are handled. The tool knows "
     "no named curve. Word times as 'checked numerically'. Refuses (with a reason) a missing value, a start "
     "that is an equilibrium, an end the mass cannot reach from rest, a degenerate metric and candidates that "
     "do not share endpoints.",
