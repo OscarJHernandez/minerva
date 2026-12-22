@@ -154,7 +154,7 @@ def test_a_part_that_is_not_there(engine: Engine) -> None:
 
 
 def test_the_list_is_bounded(engine: Engine) -> None:
-    big = "+".join(f"\\sin(x_{i}+{i})" for i in range(30))
+    big = "+".join(f"\\sin(x_{{{i}}}+{i})" for i in range(30))
     listed = engine.subterms(expr(big))
     assert len(listed.subterms) == 40 and listed.truncated
 

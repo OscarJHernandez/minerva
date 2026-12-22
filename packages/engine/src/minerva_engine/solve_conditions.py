@@ -9,7 +9,9 @@ reported apart). Completeness is a separate statement, never assumed:
 - nonlinear systems with finitely many solutions: the number of distinct complex solutions is the dimension of the
   quotient by the radical of the ideal (Groebner basis, minimal polynomial of each unknown, Seidenberg's lemma);
   "all solutions" is said only if the verified solutions reach that number;
-- otherwise the solutions are verified but others may exist, and the card says so.
+- otherwise (infinitely many) each equation is split into its irreducible factors and every choice of one factor per
+  equation is solved, so a family such as x = 0 is not lost; points on a listed family are not listed again. The
+  solutions are verified but others may exist, and the card says so.
 
 Side conditions (inequalities, `real`, `positive`) filter verified solutions; the rejected ones are shown.
 """
@@ -41,6 +43,7 @@ MAX_PARAMETERS = 6
 MAX_BEZOUT = 64
 MAX_CANDIDATES = 20_000
 MAX_SOLUTIONS = 24
+MAX_BRANCHES = 64
 MAX_LATEX = 300
 DIGITS = 60
 TOLERANCE = sp.Float("1e-40", DIGITS)
@@ -308,6 +311,7 @@ class _Found:
         self.solutions: list[Solution] = []
         self.free: list[sp.Symbol] = []
         self.complete: str | None = None  # the sentence that establishes completeness, or None
+        self.unsolved = False  # a factor branch has no explicit solution, so it is not listed
         self.total: int | None = None
         self.none_exist: str | None = None
         self.certificate: list[FieldToolRow] = []
@@ -496,7 +500,7 @@ def _distinct(system: _System, solutions: list[Solution], free: list[sp.Symbol])
             if any(
                 len(other) == len(known)
                 and all(
-                    abs(a - b) <= mpmath.mpf("1e-30") * (1 + abs(a))
+                    abs(a - b) <= mpmath.mpf("1e-50") * (1 + abs(a))
                     for a, b in zip(known, other, strict=True)
                 )
                 for other in points
@@ -504,6 +508,53 @@ def _distinct(system: _System, solutions: list[Solution], free: list[sp.Symbol])
                 continue
             points.append(known)
             kept.append(solution)
+    return kept
+
+
+def _on_family(solution: Solution, family: Solution) -> bool:
+    """Every point of `solution` satisfies the defining relations of `family` (exactly)."""
+    return all(
+        sp.cancel(sp.together((x - value).xreplace(solution))) == 0 for x, value in family.items()
+    )
+
+
+def _families(system: _System, polys: list[sp.Expr], found: _Found) -> list[Solution]:
+    """Infinitely many solutions: a product vanishes where one of its factors does, so solve every choice of one
+    irreducible factor per equation, and drop what lies on another solution."""
+    unknowns = set(system.unknowns)
+    choices: list[list[sp.Expr]] = []
+    for poly in polys:
+        if poly == 0:
+            continue
+        factors = [factor for factor, _ in sp.factor_list(poly)[1]]
+        found.restrictions += [
+            f for f in factors if not f.free_symbols & unknowns and f.free_symbols
+        ]
+        choices.append([f for f in factors if f.free_symbols & unknowns])
+    if math.prod(len(c) for c in choices) > MAX_BRANCHES:
+        raise _Refusal(Status.RESOURCE_LIMIT, f"the factors give more than {MAX_BRANCHES} cases")
+    solutions: list[Solution] = []
+    seen: set[frozenset[sp.Expr]] = set()
+    for branch in itertools.product(*choices):
+        if frozenset(branch) in seen:
+            continue
+        seen.add(frozenset(branch))
+        try:
+            raw = sp.solve(list(dict.fromkeys(branch)), system.unknowns, dict=True)
+        except NotImplementedError:
+            found.unsolved = True
+            continue
+        for solution in raw:
+            if any(v.has(sp.CRootOf) for v in solution.values()):
+                found.unsolved = True
+            else:
+                solutions.append(solution)
+    kept: list[Solution] = []
+    for solution in sorted(solutions, key=len):  # the larger families (fewer relations) first
+        if not any(_on_family(solution, other) for other in kept):
+            kept.append(solution)
+    if len(kept) > MAX_SOLUTIONS:
+        raise _Refusal(Status.RESOURCE_LIMIT, f"at most {MAX_SOLUTIONS} families are listed")
     return kept
 
 
@@ -551,10 +602,12 @@ def _nonlinear(system: _System) -> _Found:
         )
         return found
     if not basis.is_zero_dimensional:
-        raw = sp.solve(system.numerators, unknowns, dict=True)
-        found.solutions = [s for s in raw if not any(v.has(sp.CRootOf) for v in s.values())]
-        determined = set().union(set(), *[set(s) for s in found.solutions])
-        found.free = [x for x in unknowns if x not in determined]
+        back = {v: k for k, v in stand_in.items()}
+        found.solutions = [
+            {x: v.xreplace(back) for x, v in solution.items()}
+            for solution in _families(system, polys, found)
+        ]
+        found.free = [x for x in unknowns if any(x not in s for s in found.solutions)]
         if not found.solutions:
             raise _Refusal(
                 Status.UNSUPPORTED,
@@ -633,17 +686,58 @@ def _judge(system: _System, condition: _Condition, solution: Solution) -> bool |
         return bool(x > 0) if condition.operator in (">", "\\geq") else bool(x < 0)
 
 
-def _show(value: sp.Expr, numerical: bool) -> str:
-    if not numerical and not value.atoms(sp.Float):
-        latex = to_latex(value)
-        if len(latex) <= MAX_LATEX:
-            return "= " + latex
-    number = sp.N(value, 20)
-    re_part, im_part = number.as_real_imag()
+def _nested_radical(value: sp.Expr) -> bool:
+    def root(node: sp.Basic) -> bool:
+        return bool(node.is_Pow and not node.exp.is_Integer)
+
+    return value.has(sp.CRootOf) or any(
+        root(node) and any(root(inner) for inner in sp.preorder_traversal(node.base))
+        for node in sp.preorder_traversal(value)
+    )
+
+
+def _decimal(value: sp.Expr, digits: int, chop: bool = False) -> str:
+    re_part, im_part = sp.N(value, digits, maxn=500, chop=chop).as_real_imag()
     text = str(re_part)
     if im_part != 0:
         text = f"{re_part} {'-' if im_part < 0 else '+'} {abs(im_part)}\\,\\mathrm{{i}}"
-    return "\\approx " + text
+    return text
+
+
+def _show(value: sp.Expr, numerical: bool, digits: int = 20) -> str:
+    if not numerical and not value.atoms(sp.Float):
+        latex = to_latex(value)
+        if len(latex) <= MAX_LATEX:
+            if not value.free_symbols and _nested_radical(value):
+                return f"= {latex} \\approx {_decimal(value, digits, chop=True)}"
+            return "= " + latex
+    return "\\approx " + _decimal(value, digits)
+
+
+def _values(system: _System, solution: Solution, numerical: bool, digits: int) -> list[str]:
+    return [
+        f"{to_latex(x)} {_show(solution[x], numerical, digits)}"
+        for x in system.unknowns
+        if x in solution
+    ]
+
+
+def _tidy(system: _System, solution: Solution, free: list[sp.Symbol]) -> Solution:
+    """Cancel common factors of a parametric solution; kept only if it still satisfies the equations."""
+    tidy = {x: sp.factor_terms(sp.cancel(v)) if v.free_symbols else v for x, v in solution.items()}
+    if tidy == solution:
+        return solution
+    numeric, _, excluded = _verify(system, tidy, free)
+    return tidy if numeric and not excluded else solution
+
+
+def _domain(system: _System, solution: Solution) -> list[str]:
+    """Where a family with free unknowns leaves the domain of the equations (a denominator vanishes)."""
+    out = []
+    for divisor in system.divisors:
+        if divisor.xreplace(solution).free_symbols & set(system.unknowns):
+            out.append(f"{to_latex(sp.factor(divisor))} \\neq 0")
+    return list(dict.fromkeys(out))
 
 
 def solve_conditions(args: SolveConditionsInput) -> FieldToolReport:
@@ -665,8 +759,10 @@ def _run(args: SolveConditionsInput) -> FieldToolReport:
     rejected: list[tuple[Solution, str]] = []
     all_verified = True
     all_exact = True
-    for solution in found.solutions:
-        numeric, exact, excluded = _verify(system, solution, found.free)
+    for proposed in found.solutions:
+        free = [x for x in unknowns if x not in proposed]
+        solution = _tidy(system, proposed, free)
+        numeric, exact, excluded = _verify(system, solution, free)
         if not numeric:
             all_verified = False
             continue
@@ -679,7 +775,8 @@ def _run(args: SolveConditionsInput) -> FieldToolReport:
             rejected.append((solution, "fails " + ", ".join(failed)))
             continue
         all_exact = all_exact and exact
-        kept.append((solution, exact, [c.latex for c, answer in judged if answer is None]))
+        undecided = [c.latex for c, answer in judged if answer is None]
+        kept.append((solution, exact, undecided + _domain(system, solution)))
     checks = list(found.checks)
     if found.solutions:
         checks.append(
@@ -696,13 +793,21 @@ def _run(args: SolveConditionsInput) -> FieldToolReport:
             checks=list(checks),
         )
     rows = list(found.certificate)
+
+    def numerical(solution: Solution) -> bool:
+        return found.numerical or any(v.atoms(sp.Float) for v in solution.values())
+
+    digits = 20
+    while digits < DIGITS:  # two different roots must not print alike
+        printed = [", ".join(_values(system, s, numerical(s), digits)) for s, _, _ in kept]
+        if len(set(printed)) == len(printed):
+            break
+        digits += 20
     for i, (solution, exact, undecided) in enumerate(kept, 1):
-        numerical = found.numerical or any(v.atoms(sp.Float) for v in solution.values())
-        parts = [
-            f"{to_latex(x)} {_show(solution[x], numerical)}" for x in unknowns if x in solution
-        ]
-        if found.free:
-            parts.append(", ".join(to_latex(x) for x in found.free) + " \\text{ free}")
+        parts = _values(system, solution, numerical(solution), digits)
+        free = [x for x in unknowns if x not in solution]
+        if free:
+            parts.append(", ".join(to_latex(x) for x in free) + " \\text{ free}")
         note = "exact substitution gives zero" if exact else "checked numerically by substitution"
         if undecided:
             note += "; holds only where " + ", ".join(undecided)
@@ -710,11 +815,7 @@ def _run(args: SolveConditionsInput) -> FieldToolReport:
             FieldToolRow(label=f"Solution {i}", latex=", \\quad ".join(parts), condition=note)
         )
     for solution, why in rejected:
-        parts = [
-            f"{to_latex(x)} {_show(solution[x], found.numerical)}"
-            for x in unknowns
-            if x in solution
-        ]
+        parts = _values(system, solution, found.numerical, digits)
         rows.append(
             FieldToolRow(label="Rejected solution", latex=", \\quad ".join(parts), condition=why)
         )
@@ -752,6 +853,8 @@ def _run(args: SolveConditionsInput) -> FieldToolReport:
         conditions.append(
             "Completeness is not established: these solutions were verified; others may exist."
         )
+        if found.unsolved:
+            conditions.append("At least one case has no explicit solution and is not listed.")
     if kept and not all_exact:
         conditions.append(
             "Say 'checked numerically', never 'proved', for solutions without an exact zero."

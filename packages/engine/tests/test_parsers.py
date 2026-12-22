@@ -1,6 +1,7 @@
 import pytest
 import sympy as sp
 from minerva_engine import LimitError, MinervaMathError, ParseError, parse_latex, parse_text
+from minerva_engine.notation.models import InputCode
 
 x, y = sp.symbols("x y")
 
@@ -12,7 +13,7 @@ x, y = sp.symbols("x y")
         (r"\frac{x^2-1}{x-1}", (x**2 - 1) / (x - 1)),
         (r"\frac{1}{2}x", x / 2),
         (r"2x^2", 2 * x**2),
-        (r"x^23", 3 * x**2),  # TeX: an unbraced exponent is one digit
+        (r"x^2 3", 3 * x**2),  # TeX: an unbraced exponent is one character
         (r"x^{y^2}", x ** (y**2)),
         (r"-x^2", -(x**2)),
         (r"\sqrt[3]{x}", x ** sp.Rational(1, 3)),
@@ -343,3 +344,18 @@ def test_lowercase_e_is_reserved_in_both_syntaxes() -> None:
     assert parse_latex("i") == sp.Symbol("i")
     assert parse_text("energy") == sp.Symbol("energy")
     assert parse_text("1e-3") == sp.Rational(1, 1000)
+
+
+@pytest.mark.parametrize(
+    "latex", ["x^10", "2^10", "x^23", "x_10", "x^1.5", "\\sin^10 x", "\\log_10 x"]
+)
+def test_two_unbraced_digits_in_a_script_are_refused_not_split(latex: str) -> None:
+    with pytest.raises(ParseError) as caught:
+        parse_latex(latex)
+    assert caught.value.code is InputCode.UNBRACED_DIGITS and caught.value.recoverable
+
+
+def test_the_unambiguous_spellings_of_digit_scripts_are_still_read() -> None:
+    assert parse_latex("x^{10}") == x**10 and parse_latex("x^2 3") == 3 * x**2
+    assert parse_latex("10^5") == 100000 and parse_latex("\\frac12") == sp.Rational(1, 2)
+    assert parse_latex("x_{10}") == sp.Symbol("x_10")

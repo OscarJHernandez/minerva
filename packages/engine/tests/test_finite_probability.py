@@ -154,3 +154,35 @@ def test_a_wrong_pairing_count_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(fp, "pairing_counts", wrong)
     report = run(action="random_pairing", people=10, type_a=4)
     assert report.status is Status.NOT_VERIFIED and not report.rows
+
+
+def test_the_second_enumeration_is_exact_for_large_close_values() -> None:
+    """A 1e-9 tolerance called x^3 and x^3 + 1 equal at a million, and the two routes disagreed."""
+    source = [{"names": ["x", "y"], "low": 999_990, "high": 999_999, "replacement": True}]
+    report = run(action="enumerate", draws=source, event=["x*x*x = y*y*y + 1"])
+    assert report.status is Status.OK and report.rows[0].latex.endswith("= 0")
+    divided = run(action="enumerate", draws=source, event=["x/y > 1"])
+    assert divided.status is Status.OK and fraction(Fraction(45, 100)) in divided.rows[0].latex
+
+
+def test_a_percent_is_read_exactly() -> None:
+    def table(prior: str, other: str):
+        hypotheses = [
+            {"label": "D", "prior": prior, "likelihood": "99%"},
+            {"label": "no D", "prior": other, "likelihood": "5%"},
+        ]
+        return run(action="bayes_table", hypotheses=hypotheses)
+
+    assert "\\frac{11}{566}" in latex(table("0.1%", r"99.9\%"))
+    assert table("0.1%", "99%").status is Status.PARSE_ERROR  # still never normalised silently
+
+
+def test_bars_are_an_absolute_value_and_a_remainder_names_the_floor_form() -> None:
+    dice = [{"names": ["x", "y"], "low": 1, "high": 6, "replacement": True}]
+    near = run(action="enumerate", draws=dice, event=["|x - y| <= 1"])
+    assert fraction(Fraction(4, 9)) in latex(near)
+    for event in ["Mod(x+y, 3) = 0", "(x+y) % 3 = 0"]:
+        refused = run(action="enumerate", draws=dice, event=[event])
+        assert refused.status is Status.PARSE_ERROR and "floor" in (refused.message or "")
+    two = run(action="enumerate", draws=dice, event=["|x| + |y| = 2"])
+    assert two.status is Status.PARSE_ERROR and "abs(" in (two.message or "")
