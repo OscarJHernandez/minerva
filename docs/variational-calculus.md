@@ -110,7 +110,9 @@ has them in its own form. Missing values are asked for (`conditions_not_satisfie
   integral is evaluated along the path, piece by piece, at 60 digits. A residual is used only if a second evaluation
   (numerical derivatives of the momenta along the path) agrees. The verdict is `stationary`, `not_stationary` or
   `undecided`; a momentum that jumps at a corner makes a path not stationary. It concerns the path given and
-  variations that vanish at its ends: no other path is stated, and stationary never means minimum.
+  variations that vanish at its ends: no other path is stated, and stationary never means minimum. The equations are
+  pointwise, so a smooth path is judged without an interval, or with constants that have no number (`c cosh(x/c)`), at
+  sample points where it is real and at generic constants; the end conditions are then reported as not checked.
 * **Constraints** (`first`, `second`, `first_integrals`, `analyze`): `integral_constraints` (`∫G dt`, constant
   multiplier) and `pointwise_constraints` (holonomic `g(x, t) = 0`, multiplier function `λ(t)`, which becomes one
   more unknown whose Euler-Lagrange equation is the constraint). Minerva forms `L + Σ λ_k G_k + Σ λ_j(t) g_j`,

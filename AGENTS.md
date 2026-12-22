@@ -1157,7 +1157,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   another g, power, sign, axis or force keeps the label) and the user's own curve with another parameter or as straight pieces
   through the points they listed (`reads_user_curve`, compared by floats along the curve). Ends of `compare` candidates (and a given
   `start_point`/`end_point`) must agree exactly, or within what half a unit of the last digit of each typed decimal of four or more
-  digits moves them (`_rounding`, at most 1e-3 of the distance between the ends; the note says by how much they differ); a
+  digits (of a parameter value or of the typed point, per coordinate) moves them (`_rounding`, `_half_unit`, at most 1e-3 of the distance between the ends; the note says by how much they differ); a
   refusal states both points, and a lead that rounding could undo is `undecided`. Do not widen that tolerance. `start_speed`
   (the user's, along the curve; rest is the only default) enters both legs of time, compare and time_integral; isochrony refuses it.
   Friction, any other argument the tool does not have and an unused name in `values` are refused by name, never dropped. An
@@ -1171,7 +1171,10 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   (numerical outer derivatives of the momenta) and a disagreement is no verdict. `stationary` (below 1e-35 of the terms),
   `not_stationary` (above 1e-10, or a momentum that jumps at a corner) or `undecided` between them (a rounded number in the path);
   the symbolic zero is reported apart. It judges the path given for variations that vanish at its ends, says nothing of a minimum
-  and never states the right curve. An energy integral that is identically zero (a parametrised curve) is not listed, and says so.
+  and never states the right curve. With no interval, or constants without a number, a smooth path is judged at four generic choices of
+  both (`_general`), "for generic values of c", and the end conditions are reported as not checked; a constraint multiplier without a
+  value is never judged. A path only the other strict parser reads is read by it, with a note (`paths.parse_in_variable`). An infinite
+  boundary coefficient is left out (and said) only at an end where every perturbation is fixed. An energy integral that is identically zero (a parametrised curve) is not listed, and says so.
   Where the integrand is singular at the user's bounds the Euler-Lagrange expressions behind `first_integrals` are verified on another
   interval (they do not contain the bounds); `first` and `second` never replace the bounds, only move the random path off zero.
 - Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,

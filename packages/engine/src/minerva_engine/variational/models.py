@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ..geometry.models import FunctionDecl
 from ..models import SYMBOL_DECLARATIONS, SYMBOL_NAME_MAX, Status, Verification
+from ..notation.models import InputDiagnostic
 from ..notation.names import clean_name
 
 Action = Literal["analyze", "first", "evaluate", "verify", "solve", "second", "first_integrals"]
@@ -571,6 +572,7 @@ class VariationReport(BaseModel):
     status: Status
     message: str = ""
     reason: str | None = None  # closed code for a refusal (e.g. multiplier_name_clash)
+    diagnostic: InputDiagnostic | None = None
     first_integrals: list[FirstIntegral] | None = None  # None: not asked; []: none of the two kinds
     along: list[PathAlong] | None = None  # `first`, `first_integrals`: the user's paths tested
     constraints: ConstraintsReport | None = None

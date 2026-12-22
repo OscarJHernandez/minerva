@@ -371,8 +371,12 @@ def test_an_integrable_singular_point_of_the_path_is_not_a_jump() -> None:
 
 
 @pytest.mark.parametrize("text", ["abs(t-1/3)", "Min(t,1/2)", "Piecewise((t,t<1),(1,True))"])
-def test_text_functions_in_latex_are_refused_and_never_a_product(text: str) -> None:
+def test_text_functions_in_latex_are_read_as_text_and_never_a_product(text: str) -> None:
     report = run(r"\dot{x}^2", {"x": text}, format="latex")
+    same = run("x_dot^2", {"x": text})
+    assert report.evaluation.trials[0].action == same.evaluation.trials[0].action
+    assert any("was read as plain text" in line for line in report.analysis.reading)
+    report = run(r"\dot{x}^2", {"x": text + "\\cdot"}, format="latex")  # neither syntax
     assert report.status is Status.PARSE_ERROR and "in LaTeX" in report.message
 
 
