@@ -37,8 +37,11 @@ def call(arguments: dict[str, Any], ctx: ToolContext) -> ToolOutput:
     return execute("perturbation_series", cleaned, ctx)
 
 
-def test_it_sits_with_the_differential_equation_tools() -> None:
-    assert group_of("perturbation_series") == "ode" and "perturbation_series" not in CORE_TOOLS
+def test_it_sits_in_a_group_of_its_own() -> None:
+    assert (
+        group_of("perturbation_series") == "motion_series"
+        and "perturbation_series" not in CORE_TOOLS
+    )
     # the mechanics group sends the model what it did before (test_turn_context_pin.py)
     assert "perturbation_series" not in GROUP_TOOLS["mechanics"]
     assert "perturbation_series" in MATRIX_ONLY_TOOLS
@@ -55,7 +58,7 @@ def test_it_sits_with_the_differential_equation_tools() -> None:
     ],
 )
 def test_the_words_of_perturbation_theory_load_the_group(text: str) -> None:
-    assert "ode" in groups_in_text(text)
+    assert "motion_series" in groups_in_text(text)
 
 
 def test_the_solution_is_known_and_the_users_equation_is_not(ctx: ToolContext) -> None:

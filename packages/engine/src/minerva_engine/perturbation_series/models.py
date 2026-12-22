@@ -39,7 +39,7 @@ class PerturbationSeriesInput(BaseModel):
     lagrangian: str | None = Field(
         default=None,
         max_length=8000,
-        description="L = T - U as an expression, instead of equations",
+        description="L = T - U as an expression in LaTeX or text, instead of equations",
     )
     coordinates: list[str] = Field(
         default_factory=list,
