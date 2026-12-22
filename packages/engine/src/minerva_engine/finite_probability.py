@@ -104,8 +104,7 @@ class FiniteProbabilityInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     action: Literal["bayes_table", "random_pairing", "matching", "enumerate"] = Field(
-        description="bayes_table: posterior table over hypotheses. random_pairing: pair 2n people of two types at "
-        "random. matching: fixed points of a random permutation. enumerate: probability of an event over draws."
+        description="Which calculation."
     )
     # bayes_table
     hypotheses: list[Hypothesis] = Field(default_factory=list, max_length=MAX_HYPOTHESES)

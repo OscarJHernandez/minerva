@@ -6,6 +6,7 @@ answered as if it had never seen the earlier turns.
 """
 
 import asyncio
+import dataclasses
 import json
 from typing import Any
 
@@ -39,6 +40,7 @@ from minerva_api.settings import Settings
 from minerva_engine import Engine
 from minerva_engine.testing import budget_limits
 from minerva_knowledge import KnowledgeBase
+from pydantic import BaseModel, Field
 
 
 @pytest.fixture(scope="module")
@@ -69,6 +71,31 @@ def test_the_smallest_request_stays_far_below_a_small_window() -> None:
         request_chars(SYSTEM_PROMPT, _schemas_for(toolsets.tool_names([], "all")), [])
     )
     assert full > 16000  # the reason for groups: everything at once does not fit a 16k window
+
+
+@pytest.mark.parametrize("groups", [*([g] for g in toolsets.GROUPS), ["statistics", "numeric"]])
+def test_every_group_leaves_room_for_the_conversation(groups: list[str]) -> None:
+    """With `statistics` and `numeric` the instructions alone once filled the default window, and every earlier
+    turn was dropped without a word."""
+    schemas = json.dumps(_schemas_for(toolsets.tool_names(groups, "auto")))
+    used = estimate_tokens(len(schemas) + len(toolsets.prompt_for(groups, "auto")))
+    assert used + 500 < 32768 - 4096
+
+
+def test_a_schema_has_no_generated_titles_but_keeps_a_field_of_that_name() -> None:
+    class Inner(BaseModel):
+        title: str = Field(description="kept")
+
+    class Args(BaseModel):
+        title: str
+        inner: Inner
+
+    tool = dataclasses.replace(next(iter(TOOLS.values())), args_model=Args)
+    params = tool.schema()["function"]["parameters"]
+    assert params["properties"]["title"] == {"type": "string"}
+    assert params["$defs"]["Inner"]["properties"]["title"]["description"] == "kept"
+    assert "title" not in params and "title" not in params["$defs"]["Inner"]
+    assert params["required"] == ["title", "inner"]
 
 
 def test_every_tool_is_core_or_in_exactly_one_group() -> None:

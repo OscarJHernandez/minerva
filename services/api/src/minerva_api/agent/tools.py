@@ -4847,6 +4847,20 @@ def run_isolate(args: IsolateArgs, ctx: ToolContext) -> ToolOutput:
     return ToolOutput(card, "\n".join([head, result.message, *lines]), known, result.status.value)
 
 
+def _without_titles(schema: Any, names: bool = False) -> Any:
+    """A JSON schema without Pydantic's generated `title`s, which repeat the field names and take window that the
+    conversation needs. `names`: the keys of this object are field names, where `title` would be one."""
+    if isinstance(schema, list):
+        return [_without_titles(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    return {
+        key: _without_titles(value, not names and key in ("properties", "$defs"))
+        for key, value in schema.items()
+        if names or key != "title"
+    }
+
+
 @dataclass(frozen=True)
 class Tool:
     name: str
@@ -4855,8 +4869,7 @@ class Tool:
     run: Callable[[Any, ToolContext], ToolOutput]
 
     def schema(self) -> dict[str, Any]:
-        params = self.args_model.model_json_schema()
-        params.pop("title", None)
+        params = _without_titles(self.args_model.model_json_schema())
         return {
             "type": "function",
             "function": {"name": self.name, "description": self.description, "parameters": params},
