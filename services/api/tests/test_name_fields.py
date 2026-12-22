@@ -344,3 +344,34 @@ def test_an_assumption_is_never_moved_to_a_name_it_may_not_mean(
 ) -> None:
     cleaned, _ = prepare_arguments("limit", {"latex": latex, "assumptions": assumptions, **more})
     assert cleaned["assumptions"] == assumptions
+
+
+def _by(name: str, latex: str, **extra: Any) -> dict[str, Any]:
+    return {"latex": latex, "variables": [{"name": name, "order": 1}], **extra}
+
+
+def test_the_python_spelling_of_lambda_is_the_lambda_of_the_formula(ctx: ToolContext) -> None:
+    call = _by("lam", r"-m\ln\lambda - \frac{S}{\lambda}", assumptions={"lam": ["positive"]})
+    cleaned, notes = prepare_arguments("differentiate", call)
+    assert cleaned["variables"] == [{"name": "lambda", "order": 1}]
+    assert cleaned["assumptions"] == {"lambda": ["positive"]}
+    assert {(n.source, n.target) for n in notes} == {("lam", "lambda")}
+    output = run_call("differentiate", call, ctx)
+    assert output.card.data["status"] == "ok"
+    assert output.card.data["result_latex"] != "0"  # it was a "verified" 0
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        _by("lam", r"-m\ln\mu"),  # no lambda in the formula
+        _by("lam", r"lam + \lambda"),  # the short spelling is in the formula as well
+        _by("lam", r"\lambda_1 x"),  # another symbol
+        _by("lam", r"\lambda x", assumptions={"lambda": ["positive"]}),  # both are declared
+        _by("la", r"\lambda x"),
+    ],
+)
+def test_a_short_name_is_left_alone_when_it_may_be_another_symbol(call: dict[str, Any]) -> None:
+    cleaned, notes = prepare_arguments("differentiate", call)
+    assert cleaned["variables"] == call["variables"]
+    assert not notes

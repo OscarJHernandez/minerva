@@ -214,6 +214,8 @@ def prepare_arguments(
             out[key] = cleaned
     out, name_notes = _clean_names(out)
     notes.extend(name_notes)
+    out, name_notes = _python_lambda(tool, out)
+    notes.extend(name_notes)
     out, name_notes = _assumed_names(tool, out)
     notes.extend(name_notes)
     for key in CLEANED_NAME_FIELDS.get(tool, ()):
@@ -291,6 +293,54 @@ def _clean_names(arguments: dict[str, Any]) -> tuple[dict[str, Any], list[Normal
 _JOINED_NAME = re.compile(r"([A-Za-z]+)(\d+)")
 
 
+def _latex_formulas(tool: str, arguments: dict[str, Any]) -> list[str]:
+    """Every formula of the call when all of them are LaTeX, otherwise an empty list."""
+    formulas = [v for k in MATH_FIELDS if isinstance(v := arguments.get(k), str)]
+    for key in MATH_LIST_FIELDS:
+        values = arguments.get(key)
+        if isinstance(values, list):
+            formulas.extend(v for v in values if isinstance(v, str))
+    if any(_syntax(tool, arguments, f) != "latex" for f in formulas):
+        return []
+    return formulas
+
+
+_PYTHON_LAMBDA = frozenset({"lam", "lamda", "lmbda"})
+
+
+def _python_lambda(
+    tool: str, arguments: dict[str, Any]
+) -> tuple[dict[str, Any], list[Normalization]]:
+    """A declared `lam`, `lamda` or `lmbda` for the `\\lambda` of a LaTeX formula.
+
+    `lambda` is reserved in Python, so models shorten it. The name then stood for no symbol of the formula, and a
+    derivative with respect to it was a verified 0. It is read as `lambda` only if every formula is LaTeX, one of
+    them has a plain `\\lambda`, none has the short spelling, and the call does not also declare `lambda`."""
+    formulas = _latex_formulas(tool, arguments)
+    if not any(re.search(r"\\lambda(?![A-Za-z]|\s*_)", f) for f in formulas):
+        return arguments, []
+    if any(re.search(r"lamb?da|lmbda|lam", re.sub(r"\\[A-Za-z]+", " ", f)) for f in formulas):
+        return arguments, []
+    seen: set[str] = set()
+
+    def note(name: str) -> None:
+        seen.add(name)
+
+    map_names(arguments, note)
+    if "lambda" in seen or len(seen & _PYTHON_LAMBDA) != 1:
+        return arguments, []
+    out, changes = map_names(arguments, lambda n: "lambda" if n in _PYTHON_LAMBDA else None)
+    return out, [
+        Normalization(
+            kind=NormalizationKind.NAME_SPELLING,
+            source=before,
+            target=after,
+            note=f"{before} is the \\lambda of the formula",
+        )
+        for before, after in changes
+    ]
+
+
 def _assumed_names(
     tool: str, arguments: dict[str, Any]
 ) -> tuple[dict[str, Any], list[Normalization]]:
@@ -303,12 +353,8 @@ def _assumed_names(
     assumed = arguments.get("assumptions")
     if not isinstance(assumed, dict):
         return arguments, []
-    formulas = [v for k in MATH_FIELDS if isinstance(v := arguments.get(k), str)]
-    for key in MATH_LIST_FIELDS:
-        values = arguments.get(key)
-        if isinstance(values, list):
-            formulas.extend(v for v in values if isinstance(v, str))
-    if not formulas or any(_syntax(tool, arguments, f) != "latex" for f in formulas):
+    formulas = _latex_formulas(tool, arguments)
+    if not formulas:
         return arguments, []
     renamed: dict[str, str] = {}
     for name in assumed:

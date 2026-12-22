@@ -347,7 +347,9 @@ def _infinity_sign(ctx: Context) -> int:
     raise Refused(
         Status.UNSUPPORTED,
         "point_invalid",
-        "The point must be oo or -oo for an asymptotic expansion.",
+        "The point must be oo or -oo for an asymptotic expansion. For a variable x that tends to a finite "
+        "point a from above, write x = a + 1/s in the expression and expand in s at oo (x = a - 1/s from below). "
+        "To test a proposed leading term, take the limit of the ratio with the limit tool.",
     )
 
 
