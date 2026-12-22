@@ -807,7 +807,7 @@ Abel equations, fractional integrals and derivatives (Riemann-Liouville, Caputo)
     ),
     "curves": (
         """\
-A mass released from rest on a curve the user proposes (descent or travel time, arc length, isochrony,
+A mass on a curve the user proposes, from rest or with their `start_speed`, no friction (descent or travel time, arc length, isochrony,
    comparing candidate curves): call `curve_motion`. The curve, potential, metric, endpoints, start values
    and numbers are the USER's: never invent or propose one, and the tool knows no named curve. `time_integral` is a
    formulation: do not evaluate it or quote a time unless the user asks for the time (`time`). Word times as

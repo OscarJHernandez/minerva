@@ -5416,6 +5416,21 @@ def _unknown_key_note(model: type[BaseModel], arguments: dict[str, Any]) -> str:
     )
 
 
+def _ignored_line(model: type[BaseModel], arguments: dict[str, Any]) -> str | None:
+    """The keys of a valid call that the tool does not have (names only): validation drops them, so the result is
+    for the call without them, and the model must not speak as if they had counted."""
+    found: list[tuple[str, list[str], list[str]]] = []
+    _unknown_keys([model], arguments, "", found)
+    names = dict.fromkeys(k[:40] for _, extra, _ in found for k in extra)
+    if not names:
+        return None
+    shown = ", ".join(f"`{n}`" for n in list(names)[:8])
+    return (
+        f"ignored arguments: {shown} (this tool has no such argument; the result does not take "
+        f"{'it' if len(names) == 1 else 'them'} into account, so do not say it does)"
+    )
+
+
 def _focused_hint(model: type[BaseModel], field: str, value: Any) -> str | None:
     """For a tagged union whose tag the model got right: only that member's keys, not every member's."""
     if not isinstance(value, dict):
@@ -6269,6 +6284,8 @@ def execute(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolOutpu
         output.for_model = "\n".join([output.for_model, *lines])
     if code and output.reason_code is None:
         output.reason_code = code
+    if (ignored := _ignored_line(tool.args_model, arguments)) is not None:
+        output.for_model = f"{output.for_model}\n{ignored}"
     if ctx.input_notes:
         line = transport_line(ctx.input_notes)
         if line is not None:

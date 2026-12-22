@@ -1,4 +1,4 @@
-"""Agent tool `curve_motion`: a point mass released from rest on a frictionless curve the USER proposes.
+"""Agent tool `curve_motion`: a point mass on a frictionless curve the USER proposes, from rest or a stated speed.
 
 The curve, the conservative potential, the metric, the endpoints, the start values and every number are the
 user's: nothing is defaulted and the model may not choose one (without a metric the coordinates are Cartesian and
@@ -16,7 +16,8 @@ import uuid
 from typing import Any, Literal
 
 from minerva_engine import CurveMotionInput, CurveMotionResult, CurveSpec
-from pydantic import BaseModel, Field
+from minerva_engine.curve_motion import MAX_CURVES, argument_hint
+from pydantic import BaseModel, Field, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from .choice import delegation_active
@@ -51,12 +52,15 @@ REASON_TEXT = {
     "path_not_continuous": "the curve jumps, or has no finite value, inside the interval",
     "path_not_defined": "no piece of the curve covers a part of the interval",
     "end_not_reached": "the integrated motion did not reach the end",
+    "value_unused": "a number was given that nothing in the call uses, so it would have been left out silently",
     "resource_limit": "the computation ran out of time or size",
 }
 
 
 class CurveCandidate(BaseModel):
-    label: str = Field(max_length=60, description="A short name the user gave this candidate.")
+    label: str = Field(
+        default="", max_length=60, description="A short name the user gave this candidate."
+    )
     parameter: str | None = Field(
         default=None, max_length=40, description="Its parameter, if not the shared one."
     )
@@ -73,7 +77,7 @@ class CurveMotionArgs(BaseModel):
         description="arc_length: length of the curve between start and end; time_integral: the descent-time "
         "integral FORMULATED, not evaluated (the default for 'set up the travel time'); time: the verified "
         "descent time from rest (only if the user asks for the time or a number); isochrony: descent times from "
-        "several starts to one end; compare: up to four candidate curves with shared endpoints."
+        "several starts to one end; compare: up to six candidate curves with shared endpoints."
     )
     coordinates: list[str] = Field(
         min_length=1,
@@ -116,6 +120,11 @@ class CurveMotionArgs(BaseModel):
         max_length=200,
         description="The parameter value where the mass is released from rest. The USER's.",
     )
+    start_speed: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Speed at the start along the curve, ONLY if the USER gave one. Left out: from rest.",
+    )
     end: str | None = Field(
         default=None, max_length=200, description="The parameter value of the end. The USER's."
     )
@@ -134,8 +143,8 @@ class CurveMotionArgs(BaseModel):
     )
     curves: list[CurveCandidate] = Field(
         default_factory=list,
-        max_length=4,
-        description="compare: the candidate curves the USER gave (2 to 4), all joining the same two points.",
+        max_length=MAX_CURVES,
+        description="compare: the candidate curves the USER gave (2 to 6), all joining the same two points.",
     )
     start_point: dict[str, str] | None = Field(
         default=None,
@@ -156,6 +165,23 @@ class CurveMotionArgs(BaseModel):
         description="Only explicit properties of symbolic parameters. For a supplied numerical "
         "value use values alone. Omit assumptions when unstated.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _nothing_is_dropped(cls, data: Any) -> Any:
+        """A condition sent under a name this tool does not have (a friction, an initial speed) is refused by name:
+        dropped, the time would be that of another problem."""
+        if not isinstance(data, dict):
+            return data
+        extra = [str(k) for k in data if k not in cls.model_fields]
+        for item in data.get("curves") or [] if isinstance(data.get("curves"), list) else []:
+            if isinstance(item, dict):
+                extra += [str(k) for k in item if k not in CurveCandidate.model_fields]
+        if extra:
+            raise ValueError(
+                f"nothing was computed, because of an argument this tool does not have: {argument_hint(dict.fromkeys(extra))}"
+            )
+        return data
 
 
 CARTESIAN = {"x", "y", "z"}
@@ -180,6 +206,8 @@ def curve_provenance(args: CurveMotionArgs, ctx: ToolContext) -> tuple[str, list
     if messages is None:  # outside a chat turn the values are the caller's own
         return "user", []
     numbers = [(f"{k} = {v}", str(v)) for k, v in args.values.items()]
+    if args.start_speed:
+        numbers.append((f"starting speed = {args.start_speed}", args.start_speed))
     if args.mass and any(c.isdigit() for c in args.mass):
         numbers.append((f"mass = {args.mass}", args.mass))
     numbers += [(f"start = {v}", v) for v in args.starts]
@@ -233,7 +261,34 @@ def _as_graph(expr: str, curve: dict[str, str], parameter: str | None) -> list[s
     return [word.sub(lambda _, n=name: n, expr) for name in names]  # type: ignore[misc]
 
 
-def _lines(result: CurveMotionResult, metric_note: str | None = None) -> list[str]:
+_CALLED_THE_MASS = re.compile(
+    r"\bmass(?:es)?\s*(?:is|of|=|:|,|\()?\s*\$?\s*m\b(?!\s*/)|(?<![A-Za-z\\])m\$?\s+(?:is|be|for|denotes)\s+(?:the|its|a)\s+"
+    r"(?:\w+\s+)?mass\b|\bm\s*\(\s*(?:the\s+)?mass\s*\)",
+)
+
+
+def _with_the_users_mass(
+    args: CurveMotionArgs, ctx: ToolContext
+) -> tuple[CurveMotionArgs, str | None]:
+    """`mass = m` when V contains m and the user calls m the mass in words; otherwise the engine asks."""
+    contains = args.potential and re.search(r"(?<![A-Za-z\\_])m(?![A-Za-z_])", args.potential)
+    if args.mass or not contains or args.action == "arc_length":
+        return args, None
+    if not any(_CALLED_THE_MASS.search(m) for m in ctx.user_messages or []):
+        return args, None
+    return args.model_copy(update={"mass": "m"}), "m is the mass, as the user says"
+
+
+SYMBOLIC = {
+    "zero": "found, and its derivative by the start is a symbolic zero",
+    "not_decided": "nothing decided within its time limit, which says nothing either way",
+    "not_run": "not run",
+}
+
+
+def _lines(
+    result: CurveMotionResult, metric_note: str | None = None, speed: bool = False
+) -> list[str]:
     head = f"status={result.status.value}; action={result.action or 'none'}"
     lines: list[str] = []
     if result.status.value != "ok":
@@ -264,20 +319,30 @@ def _lines(result: CurveMotionResult, metric_note: str | None = None) -> list[st
     elif result.action == "time":
         entry = result.times[0] if result.times else None
         lines.append(
-            f"{head}; descent time from rest {result.result_latex or ''} "
+            f"{head}; {'travel time with the given starting speed' if speed else 'descent time from rest'} "
+            f"{result.result_latex or ''} "
             f"(value {entry.value if entry else '?'}); checked numerically by two independent legs "
             "(quadrature of the formulation and the integrated equation of motion), a fact about THIS curve only"
         )
     elif result.action == "isochrony":
         lines.append(
             f"{head}; verdict={result.verdict}; relative spread of the times {result.spread_relative}. "
-            "Evidence on these sampled starts only, never a proof of isochrony for other starts"
+            f"{result.message} Evidence on these sampled starts only, never a proof of isochrony for other starts"
         )
+        if result.symbolic_leg:
+            lines.append(
+                f"closed form of T(start), a separate symbolic attempt: {SYMBOLIC[result.symbolic_leg]}"
+            )
         lines.extend(f"- start ${t.start}$: T = {t.value}" for t in result.times)
     elif result.action == "compare":
+        order = {
+            "equal_within_the_check": "the leading times are EQUAL to the accuracy of the check, so do not name a "
+            "fastest candidate",
+            "undecided": "the order is undecided, so do not name a fastest candidate",
+        }.get(result.verdict or "", "ranking of the GIVEN candidates only (fastest first)")
         lines.append(
-            f"{head}; ranking of the GIVEN candidates only (fastest first). Never call a curve optimal, the "
-            "fastest curve or the answer to a minimisation problem"
+            f"{head}; {order}. {result.message} Never call a curve optimal, the fastest curve or the answer to a "
+            "minimisation problem"
         )
         lines.extend(f"- {t.label}: T = {t.value}" for t in result.times)
     lines.append(f"metric: {metric_note or result.metric_note}")
@@ -291,6 +356,7 @@ def _lines(result: CurveMotionResult, metric_note: str | None = None) -> list[st
 
 
 def run_curve_motion(args: CurveMotionArgs, ctx: ToolContext) -> ToolOutput:
+    args, mass_note = _with_the_users_mass(args, ctx)
     syntax = curve_syntax(args.model_dump())
     payload: dict[str, Any] = args.model_dump()
     payload["format"] = syntax
@@ -299,7 +365,12 @@ def run_curve_motion(args: CurveMotionArgs, ctx: ToolContext) -> ToolOutput:
     status = result.status.value
     # x and y without a metric are Cartesian by what the names mean; other names are said to be read that way.
     plain = args.metric is None and set(args.coordinates) <= CARTESIAN
-    lines = _lines(result, "Euclidean (Cartesian coordinates)" if plain else None)
+    lines = _lines(
+        result, "Euclidean (Cartesian coordinates)" if plain else None, args.start_speed is not None
+    )
+    if mass_note:
+        result.notes.append(mass_note)
+        lines.append(f"note: {mass_note}")
     who, mine = curve_provenance(args, ctx)
     if (gravity := _gravity_note(args, ctx)) and status == "ok":
         result.notes.append(gravity)

@@ -490,14 +490,59 @@ def states_formula(entry: str, messages: Sequence[str]) -> bool:
     return False
 
 
+_SI = {"km": 1e3, "m": 1.0, "dm": 0.1, "cm": 1e-2, "mm": 1e-3, "kg": 1.0, "gram": 1e-3}
+_SI |= {"s": 1.0, "ms": 1e-3, "rad": 1.0, "J": 1.0}
+_IN_WORDS = {"meter": "m", "metre": "m", "centimeter": "cm", "centimetre": "cm", "millimeter": "mm"}
+_IN_WORDS |= {
+    "millimetre": "mm",
+    "kilometer": "km",
+    "kilometre": "km",
+    "kilogram": "kg",
+    "grams": "gram",
+}
+_IN_WORDS |= {"second": "s", "radian": "rad"}
+_QUANTITY = re.compile(
+    r"(?:\\?(?P<name>[A-Za-z]+(?:_\w)?)\s*\$?\s*=\s*\$?\s*)?(?<![\w.^])(?P<number>[-+]?(?:\d+(?:\.\d+)?|\.\d+))"
+    r"\s*\$?(?:\\[,;: ]|~|\s)*(?:\\(?:text|mathrm)\s*\{\s*)?(?:(?P<degrees>°|\^\s*\{?\s*\\circ|\\degree|deg(?:rees?)?\b)|(?P<unit>"
+    + "|".join(sorted((*_SI, *(f"{w}s?" for w in _IN_WORDS)), key=len, reverse=True))
+    + r")(?![\w/²^*]|\s*[/^]))"
+)
+
+
+def _quantities(message: str) -> Iterator[tuple[str | None, float]]:
+    """(name or None, value in SI units or radians) of every number with a unit: `R = 50 cm`, `30°`, `from 45 degrees`."""
+    for match in _QUANTITY.finditer(message[:MAX_MESSAGE]):
+        unit = match["unit"] or ""
+        word = unit if unit in _SI or unit in _IN_WORDS else unit.removesuffix("s")
+        scale = math.pi / 180 if match["degrees"] else _SI[_IN_WORDS.get(word, word)]
+        yield match["name"], float(match["number"]) * scale
+
+
+def _states_quantity(text: str, messages: Sequence[str]) -> bool:
+    """The number in SI units (or radians) of a quantity the user wrote with a unit, to the digits `text` has."""
+    form = normal_form(text)
+    if form is None or _symbols(form):
+        return False
+    try:
+        value = _at(form, {})
+    except _Unread:
+        return False
+    rounding = 0.0
+    if (plain := re.fullmatch(r"\s*[-+]?\d*\.(\d{3,})\s*", text)) is not None:
+        rounding = 0.5 * 10.0 ** -len(plain[1])  # 0.5236 for 30 degrees
+    known = (q for m in list(messages)[-MAX_MESSAGES:] for _, q in _quantities(m))
+    return any(abs(value - q) <= max(rounding, 1e-12 * max(abs(q), abs(value))) for q in known)
+
+
 def states_number(text: str, messages: Sequence[str]) -> bool:
-    """A plain number the user wrote in any decimal or fraction form, or an expression they stated."""
+    """A plain number the user wrote in any decimal or fraction form, one of theirs with a unit in SI units or
+    radians, or an expression they stated."""
     found = numbers_in(text)
     if len(found) == 1 and re.fullmatch(r"\s*[-+]?[\d./eE+-]+\s*", text):
         known = (n for m in messages for n in numbers_in(m))
         if any(abs(found[0] - n) <= 1e-12 * max(1.0, abs(n)) for n in known):
             return True
-    return states_formula(text, messages)
+    return states_formula(text, messages) or _states_quantity(text, messages)
 
 
 # --- the user's own curve and potential in another form -------------------------------------------
@@ -676,10 +721,23 @@ def _listed_points(message: str) -> list[tuple[float, float]]:
     return out[:8]
 
 
+_ORIGIN = re.compile(
+    r"\b(?:from|at|through|to|joins?|joining|connect\w*|and)\s+the\s+origin\b", re.IGNORECASE
+)
+
+
+def _written_points(message: str) -> list[tuple[float, float]]:
+    """The points a message lists, and the origin when it is one of the ends in words ("from the origin to (1, -1)")."""
+    points = _listed_points(message)
+    if _ORIGIN.search(message[:MAX_MESSAGE]) and (0.0, 0.0) not in points:
+        points.append((0.0, 0.0))
+    return points
+
+
 def _polyline(path: Sequence[tuple[float, float]], message: str) -> bool:
     """The path runs straight from one listed point to the next, through all the points of the message (or, where the
     message speaks of a straight line, along one segment between two of them)."""
-    points = _listed_points(message)
+    points = _written_points(message)
 
     def match(p: tuple[float, float], q: tuple[float, float]) -> bool:
         return _near(p[0], q[0]) and _near(p[1], q[1])
@@ -747,6 +805,8 @@ def reads_user_curve(
         for left, right in said:
             if (number := normal_form(right)) is not None and _constant(number) is not None:
                 words[left] = _at(number, {})
+        for m in list(messages)[-MAX_MESSAGES:]:  # R = 50 cm
+            words.update({n: q for n, q in _quantities(m) if n is not None})
         given = {k: v for k, v in {**words, **given}.items() if k not in coordinates and k != name}
         env = _environment(found - {name}, given)
         bounds = [normal_form(e or "") for e in ends]
@@ -795,7 +855,7 @@ def reads_user_curve(
     if not theirs and len(coordinates) == 2:
         path = [(q[coordinates[0]], q[coordinates[1]]) for q in track]
         theirs = any(_polyline(path, m) for m in list(messages)[-MAX_MESSAGES:])
-    written = [p for m in list(messages)[-MAX_MESSAGES:] for p in _listed_points(m)]
+    written = [p for m in list(messages)[-MAX_MESSAGES:] for p in _written_points(m)]
     here = [tuple(q[c] for c in coordinates) for q in (track[0], track[-1])]
     marked = [
         len(p) == 2 and any(_near(p[0], w[0]) and _near(p[1], w[1]) for w in written) for p in here
