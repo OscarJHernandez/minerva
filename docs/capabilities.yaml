@@ -3861,7 +3861,8 @@ capabilities:
     limits:
       - The curve, potential, metric, endpoints and every number are the user's and have no default; a symbol without a value in a numeric action is refused (`value_missing`).
       - Times are "checked numerically" and are facts about the proposed curve, never about other curves; "fastest of these candidates" is a ranking of the curves given. "Consistent with isochrony" is evidence on the sampled starts, not a proof.
-      - "Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge. At most 3 coordinates."
+      - "Refusals carry a reason: the start is an equilibrium, the mass cannot reach the end from rest (`energy_not_sufficient`), the metric is not symmetric, degenerate or not positive on the curve, the curve misses an endpoint, candidates do not share endpoints, a quadrature that does not converge, a curve that jumps or has a gap, a time or length that is infinite. At most 3 coordinates."
+      - A curve may have corners or pieces (|u|, min, max, cases) whose conditions compare the parameter with numbers. The mass is taken to keep its speed through a corner, and the result says so.
     examples:
       - id: curve-motion-incline
         title: Descent time of a straight incline in uniform gravity, two independent legs
@@ -3888,6 +3889,32 @@ capabilities:
           potential: y
           starts: ["pi/6", "pi/3", "pi/2"]
           end: "0"
+      - id: curve-motion-corner
+        title: Down and then along, a curve with a corner timed piece by piece
+        op: curve_motion
+        request:
+          action: time
+          format: text
+          coordinates: [x, y]
+          parameter: s
+          curve: { x: "Max(0, s - 1)", y: "-Min(s, 1)" }
+          potential: g*y
+          start: "0"
+          end: "2"
+          values: { g: 1 }
+      - id: curve-motion-cycloid-arch
+        title: A whole cycloid arch, from cusp to cusp
+        op: curve_motion
+        request:
+          action: time
+          format: text
+          coordinates: [x, y]
+          parameter: t
+          curve: { x: t - sin(t), y: cos(t) }
+          potential: g*y
+          start: "0"
+          end: 2*pi
+          values: { g: 1 }
       - id: curve-motion-uphill-refused
         title: A curve that climbs first cannot be followed from rest
         op: curve_motion
@@ -4200,12 +4227,13 @@ capabilities:
       which boundary terms the conditions you declared remove, and the natural boundary conditions. Fixing a
       value never fixes its derivative, and a condition you did not declare is not assumed. The result is shown
       only if finite differences of the action itself agree with it. With numbers you supply, it evaluates the
-      action on a trial path or family, verifies the variation along your own path, finds a stationary path by
+      action on a trial path or family (with corners, pieces or a singular end too), verifies the variation along your own path, finds a stationary path by
       two independent methods, and computes the second variation with honest local diagnostics.
     limits:
       - Numerical agreement with finite differences is evidence, not a proof, and the result says so.
       - Bounds are fixed (no moving endpoints), and the integrand must be smooth (no absolute value, sign or
-        piecewise definitions). Field functionals and partial differential equations are not covered.
+        piecewise definitions). The paths whose action is evaluated may have corners or pieces, but not a jump, nor a
+        jump of a derivative that the integrand differentiates again. No principal value is taken. Field functionals and partial differential equations are not covered.
       - A stationary path may be a minimum, a maximum or a saddle, and none is claimed to be unique. A negative
         direction proves the path is not a minimum; the absence of one among the directions tried proves
         nothing, and the sufficient conditions (no conjugate points) are not checked.
@@ -4247,6 +4275,42 @@ capabilities:
         functions: [x]
         lower: "0"
         upper: "1"
+      - id: variation-action-with-corner
+        title: The oscillator action along a path with a corner, beside a straight one
+        op: variation
+        action: evaluate
+        format: text
+        input: x_dot^2/2 - x^2/2
+        functions: [x]
+        lower: "0"
+        upper: "1"
+        paths:
+          - { analytic: { x: abs(t - 1/3) } }
+          - { analytic: { x: (1 + t)/3 } }
+      - id: variation-brachistochrone-path
+        title: The fall time along y = -sqrt(x), whose integrand is infinite at the start
+        op: variation
+        action: evaluate
+        format: text
+        input: sqrt((1 + y_dot^2)/(-2*g*y))
+        variable: x
+        functions: [y]
+        lower: "0"
+        upper: "1"
+        values: { g: "1" }
+        paths:
+          - { analytic: { y: -sqrt(x) } }
+      - id: variation-infinite-action
+        title: A path of infinite action has no value
+        op: variation
+        action: evaluate
+        format: text
+        input: x_dot^2/2
+        functions: [x]
+        lower: "0"
+        upper: "1"
+        paths:
+          - { analytic: { x: sqrt(t) } }
       - id: variation-stationary-path
         title: A stationary path of the harmonic action, found by two methods
         op: variation

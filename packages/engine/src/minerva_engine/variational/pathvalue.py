@@ -139,7 +139,7 @@ def _sides(before: Any, after: Any) -> str:
 
 
 def _shown(x: Any) -> str:
-    return str(mp.nstr(x, 8))
+    return str(mp.nstr(x, 8)).removesuffix(".0")
 
 
 def _divergence(infinite: dict[str, list[str]], t: str) -> MinervaMathError:

@@ -59,13 +59,24 @@ highest derivative drops the order of the equation, and the result says so.
 
 Evaluating the action, verifying along your path, solving, and the second-variation diagnostics need numbers
 only the **user** can choose: the interval, endpoint conditions with values, parameter values, definitions of
-given functions, trial paths and a starting guess. The model's tool has no fields for them and cannot run those
-actions; the card's form posts them through `POST /v1/chat/conversations/{id}/tools/variation`, and the workbench
+given functions, trial paths and a starting guess. Of these the model's tool can run **evaluate** only, with the
+paths and parameter values in the user's messages; a path or number no user message states is labelled "assumed by
+the assistant" on the card and in the text the model reads. The tool has no fields for the rest (samples,
+definitions of given functions, sweeps, a starting guess); the card's form posts them through `POST /v1/chat/conversations/{id}/tools/variation`, and the workbench
 has them in its own form. Missing values are asked for (`conditions_not_satisfied`), never defaulted.
 
 * **evaluate**: the action of analytic, sampled (not-a-knot cubic spline, or cubic Hermite with slopes) and
   parameterised trial paths. Two quadrature rules must agree. Several paths are compared under the same
   conditions, and the statement says the smallest of a few trials is not claimed to be a minimiser.
+  An analytic path may have corners or pieces (`|t - 1/3|`, `min`, `max`, `Piecewise(...)`, `\begin{cases}`), be
+  parametric with several functions, oscillate fast, or make the integrand infinite at a point
+  (`variational/pathvalue.py`): it is split at its corners and singular points, each derivative used is compared
+  with finite differences of the path as written, and two rules with different panels and different changes of
+  variable at a singular end must agree to 1e-8. A jump of the path is refused, and so is a jump of `x'` when the
+  integrand contains `x''` (the action then has no ordinary value). An integral is called infinite only when the
+  integrand grows at least like 1/distance over twelve decades with one sign and the integral over successive
+  decades does not shrink (a measurement); a divergence with both signs has no value (no principal value is taken)
+  and anything between is "could not be decided". A path of infinite action is left out of a comparison and named.
 * **verify**: the finite-difference check along your own path with automatically generated admissible
   perturbations (declared fixed values kept at zero, free ends exercised), or perturbations you give. The
   interior and boundary parts are reported separately.
@@ -104,7 +115,8 @@ has them in its own form. Missing values are asked for (`conditions_not_satisfie
 
 ## Limits
 
-Fixed bounds only (no moving endpoints); smooth integrands (no `|·|`, sign, piecewise); derivative order ≤ 4,
+Fixed bounds only (no moving endpoints); smooth integrands (no `|·|`, sign, piecewise in the integrand itself; the paths of
+`evaluate` may have them, with conditions that compare the variable with numbers); derivative order ≤ 4,
 ≤ 4 functions; `solve` needs every unknown to appear with a derivative, orders ≤ 2 summing to ≤ 4, and real
 parameter values; endpoint terms of the same order as the integrand's highest derivative would add conditions
 beyond the Euler–Lagrange problem and are refused; sampled paths support derivatives up to order two. Fields

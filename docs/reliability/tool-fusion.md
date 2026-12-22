@@ -92,9 +92,11 @@ are preserved at `c3d1bb0e`. Treat the refresh as a development diagnostic.
   mismatched votes and scores. The fit reads only development rows. The core audit cannot fit.
   Input and vote digests in the reports identify the run. Timings and complete answer quality
   should be measured with the agent harness before changing default selection.
-- One tool description has been reworded since the measurement: `sums` now says that a convergent
-  infinite series is evaluated, where it said that infinite sums are refused. The scores and votes were
-  not repeated. The test restores the measured sentence before it compares the input digest, so any
+- Three tool descriptions have been reworded since the measurement. `sums` now says that a convergent
+  infinite series is evaluated, where it said that infinite sums are refused. `curve_motion` adds that
+  corners, pieces, cusps and a vertical start are handled. `variation` says that it evaluates the integral
+  along paths the user gives, where that was left to the card's form. The scores and votes were not
+  repeated. The test restores the measured sentences before it compares the input digest, so any
   other change of a description still fails.
 
 ## Reproduce

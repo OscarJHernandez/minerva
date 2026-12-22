@@ -948,6 +948,15 @@ def run_variation(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> di
         [
             _source_line(spec, "Integrand", reading=functional),
             {"label": "Unknown functions", "text": ", ".join(spec["functions"])},
+            *[
+                {
+                    "label": f"Path {n}: {name}({request.variable})",
+                    "source": source,
+                    "syntax": request.format,
+                }
+                for n, path in enumerate(request.paths, start=1)
+                for name, source in path.analytic.items()
+            ],
         ],
         outputs,
         checks,

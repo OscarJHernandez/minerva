@@ -157,10 +157,11 @@ licences are documented in the [Dockerfiles](../deploy/docker/), [CI workflow](.
   See `docs/approximation.md`.
 - `variational/` is the general variational calculus: `jets.py` (the jet space and its total derivative), `setup.py`
   (strict reading of a functional), `firstvar.py` (integration by parts, Euler-Lagrange expressions, boundary
-  coefficients), `boundary.py`, `verify.py` (finite-difference checks of the original action), `action.py` and
-  `paths.py` (trial paths), `secondvar.py` and `classify.py`, `hermite.py` and `cheb.py` (the two stationary-path
+  coefficients), `boundary.py`, `verify.py` (finite-difference checks of the original action), `action.py`,
+  `pathvalue.py` (paths with corners, pieces or a singular end) and `paths.py` (trial paths), `secondvar.py` and `classify.py`, `hermite.py` and `cheb.py` (the two stationary-path
   methods), `stationary.py`, and `benchmark.py`. Endpoint `POST /v1/compute/variation`; chat tool `variation`
-  (numbers reach it only through the card's direct route); workbench mode that saves each action as a derivation
+  (it evaluates the action along paths and values from the user's messages, labelled when no message states them; every
+  other number reaches it only through the card's direct route); workbench mode that saves each action as a derivation
   step. See `docs/variational-calculus.md`.
   - `statmech` (`statmech/`, `Engine.statmech`, `POST /v1/compute/statmech`, chat tool `statistical_mechanics`):
     partition functions and thermodynamics of explicit systems: a list of levels, a level family (finite or
