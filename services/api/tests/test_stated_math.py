@@ -95,7 +95,7 @@ CURVE: dict[str, Any] = {
     [
         ("Time down y = -x^2 from x = 0 to 1 with V = g y and g = 9.81?", []),
         ("Time down y = -2x^2 from x = 0 to 1, V = g y, g = 9.81?", ["y = -u**2"]),
-        ("Time down y = -x^2 from 0 to 1 under gravity?", ["g = 9.81", "V = g*y"]),
+        ("Time down y = -x^2 from 0 to 1 under gravity?", ["g = 9.81"]),
         ("Time down y = -x^2 with V = g y, g = 9.81?", ["start = 0", "end = 1"]),
     ],
 )
@@ -107,6 +107,119 @@ def test_curve_motion_lists_what_the_user_did_not_write(
     assert mine == listed and who == ("assistant" if listed else "user")
 
 
+BEAD = "How long does a bead take to slide down the wire y = -x^2 from x = 0 to 1?"
+
+
+@pytest.mark.parametrize(
+    ("potential", "said", "more"),
+    [
+        ("9.81*y", f"{BEAD} Use g = 9.81.", {}),
+        ("g*y", f"{BEAD} Use g=9.81 m/s^2.", {"values": {"g": "9.81"}}),
+        ("g y", BEAD, {}),
+        ("m*g*y", f"{BEAD} Its mass is m, g=9.81", {"mass": "m"}),
+        ("2*9.81*y", f"{BEAD} Mass 2, $g = 9.81$.", {"mass": "2"}),
+        ("9.81*y", "V = g y with g = 9.81, y = -x^2 from 0 to 1", {}),
+    ],
+)
+def test_uniform_gravity_the_user_speaks_of_is_not_an_assumption(
+    ctx: ToolContext, potential: str, said: str, more: dict[str, Any]
+) -> None:
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    args = CurveMotionArgs(**{**CURVE, "values": {}, "potential": potential, **more})
+    assert curve_provenance(args, chat) == ("user", [])
+
+
+@pytest.mark.parametrize(
+    ("potential", "said", "more"),
+    [
+        ("9.81*y", BEAD, {}),  # nobody gave g
+        ("9.8*y", f"{BEAD} Use g = 9.81.", {}),
+        ("9.810001*y", f"{BEAD} Use g = 9.81.", {}),
+        ("9.81*y^2", f"{BEAD} Use g = 9.81.", {}),
+        ("-9.81*y", f"{BEAD} Use g = 9.81.", {}),
+        ("9.81*x", f"{BEAD} Use g = 9.81.", {}),
+        ("9.81*y", f"{BEAD} Use g = 9.81, with y measured downwards.", {}),
+        ("9.81*y", f"{BEAD} g = 9.81 but on the Moon g = 1.62 please", {}),
+        ("m*g*y", BEAD, {}),  # read per unit mass: not the user's gravity
+        ("2*g*y", BEAD, {}),
+        ("g*y", f"{BEAD} The potential is V = 3 y.", {}),
+        ("g*y", "A bead on a wire y = -x^2 from 0 to 1 pulled by a spring", {}),
+        ("g*y", "y = -x^2 from 0 to 1", {}),
+    ],
+)
+def test_another_potential_stays_labelled(
+    ctx: ToolContext, potential: str, said: str, more: dict[str, Any]
+) -> None:
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    args = CurveMotionArgs(**{**CURVE, "values": {}, "potential": potential, **more})
+    assert curve_provenance(args, chat) == ("assistant", [f"V = {potential}"])
+
+
+def _path(x: str, y: str, end: str = "1", parameter: str | None = "u") -> dict[str, Any]:
+    return {**CURVE, "curve": {"x": x, "y": y}, "end": end, "parameter": parameter}
+
+
+ROOT = r"bead on $y=-\sqrt{x}$ from (0,0) to (1,-1), g=9.81"
+CYCLOID = "bead on x=R(t-sin t), y=-R(1-cos t), R=0.572917, t from 0 to 2.41201, g=9.81"
+VIA = "bead on straight pieces from (0,0) via (0.5,-0.9) to (1,-1), g=9.81"
+BENT = "Piecewise((-1.8*u, u < 0.5), (-0.9 - 0.2*(u - 0.5), True))"
+
+
+@pytest.mark.parametrize(
+    ("sent", "said"),
+    [
+        (_path("u", "-sqrt(u)"), ROOT),
+        (_path("u", "-sqrt(u)", parameter=None), ROOT),
+        (_path("u**2", "-u"), ROOT),
+        (_path("4*u**2", "-2*u", "1/2"), ROOT),
+        (_path("0.572917*(u - sin(u))", "0.572917*(cos(u) - 1)", "2.41201"), CYCLOID),
+        (_path("R*(u - sin(u))", "-R*(1 - cos(u))", "2.41201"), CYCLOID),
+        (_path("u", BENT), VIA),
+        (
+            _path(
+                "u", r"\begin{cases} -1.8u & u \le 0.5 \\ -0.8-0.2u & \text{otherwise} \end{cases}"
+            ),
+            VIA,
+        ),
+        (_path("u", "-u"), "bead on the straight line from (0,0) to (1,-1), g = 9.81"),
+    ],
+)
+def test_the_users_own_curve_in_another_parameter_is_theirs(
+    ctx: ToolContext, sent: dict[str, Any], said: str
+) -> None:
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    assert curve_provenance(CurveMotionArgs(**sent), chat) == ("user", [])
+
+
+@pytest.mark.parametrize(
+    ("sent", "said"),
+    [
+        (_path("u", "-u**2"), ROOT),
+        (_path("u", "-1.000001*sqrt(u)"), ROOT),
+        (_path("u**2", "-u**2"), ROOT),
+        (_path("u", "sqrt(u)"), ROOT),
+        (_path("0.57*(u - sin(u))", "-0.57*(1 - cos(u))", "2.41201"), CYCLOID),
+        (_path("R*(u + sin(u))", "-R*(1 - cos(u))", "2.41201"), CYCLOID),
+        (_path("u", BENT.replace("0.9 -", "0.8 -").replace("0.2", "0.4")), VIA),
+        (_path("u", BENT.replace("u < 0.5", "u < 0.6")), VIA),
+        (_path("u", "-u"), "bead from (0,0) to (1,-1), choose your curve, g = 9.81"),
+    ],
+)
+def test_another_curve_stays_labelled(ctx: ToolContext, sent: dict[str, Any], said: str) -> None:
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    _, mine = curve_provenance(CurveMotionArgs(**sent), chat)
+    assert any(m.startswith("y = ") for m in mine) or any(m.startswith("x = ") for m in mine)
+
+
+def test_a_plain_gravity_run_asks_for_no_confirmation(ctx: ToolContext) -> None:
+    said = "How long does a bead take down the wire y = -x from (0,0) to (1,-1)? g = 9.81"
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    out = execute("curve_motion", _path("u", "-u") | {"potential": "9.81*y", "values": {}}, chat)
+    assert out.status == "ok" and "values_chosen_by" not in out.card.data
+    assert "confirm" not in out.for_model and "no metric given" not in out.for_model
+    assert out.for_model.count("V = 9.81*y, y upward") == 1
+
+
 def test_the_curve_card_and_the_model_are_told_and_nothing_is_refused(ctx: ToolContext) -> None:
     line = {**CURVE, "curve": {"x": "u", "y": "-u"}}
     chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=["time to slide down y = -x"])
@@ -116,6 +229,13 @@ def test_the_curve_card_and_the_model_are_told_and_nothing_is_refused(ctx: ToolC
     assert "g = 9.81" in out.card.data["assistant_values"]
     assert "values the user did not write" in out.for_model
     assert "values_chosen_by" not in execute("curve_motion", line, ctx).card.data
+
+
+def test_huge_numbers_in_a_message_break_nothing(ctx: ToolContext) -> None:
+    said = r"bead, g = 9.81, R = 9999999^{12} \cdot 9999999^{12} \cdot 9999999^{12} \cdot 9999999^{12}, (1e19^12*1e19^12, 1)"
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said, "y = 9^{9^{9^9}} x"])
+    _, mine = curve_provenance(CurveMotionArgs(**CURVE), chat)
+    assert "y = -u**2" in mine
 
 
 def test_prefixes_and_wrappers_of_nested_formulas_are_cleaned_and_shown() -> None:

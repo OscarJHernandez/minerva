@@ -22,7 +22,7 @@ from pydantic.json_schema import SkipJsonSchema
 from .choice import delegation_active
 from .events import Card
 from .mathinput import SyntaxChoice, curve_syntax
-from .stated_math import states_formula, states_number
+from .stated_math import reads_user_curve, states_formula, states_number, uniform_gravity
 from .tools import MAX_INPUT, ToolContext, ToolOutput, _provenance_note
 from .variation_paths import provenance_label
 
@@ -158,6 +158,21 @@ class CurveMotionArgs(BaseModel):
     )
 
 
+CARTESIAN = {"x", "y", "z"}
+
+
+def _gravity_note(args: CurveMotionArgs, ctx: ToolContext) -> str | None:
+    """The one line about a potential the user did not write but plainly speaks of, or None."""
+    if not args.potential or not ctx.user_messages:
+        return None
+    up = uniform_gravity(
+        args.potential, args.mass, args.coordinates, args.values, ctx.user_messages
+    )
+    if up is None or states_formula(args.potential, ctx.user_messages):
+        return None
+    return f"V = {args.potential}, {up} upward: the uniform gravity the user speaks of"
+
+
 def curve_provenance(args: CurveMotionArgs, ctx: ToolContext) -> tuple[str, list[str]]:
     """`user`, `assistant` or `assistant_delegated`, and what no message of the user states: the curve, the
     potential, the metric, the ends and the values. A label, never a refusal."""
@@ -165,27 +180,35 @@ def curve_provenance(args: CurveMotionArgs, ctx: ToolContext) -> tuple[str, list
     if messages is None:  # outside a chat turn the values are the caller's own
         return "user", []
     numbers = [(f"{k} = {v}", str(v)) for k, v in args.values.items()]
-    numbers += [(f"{side} = {v}", v) for side, v in (("start", args.start), ("end", args.end)) if v]
     if args.mass and any(c.isdigit() for c in args.mass):
         numbers.append((f"mass = {args.mass}", args.mass))
     numbers += [(f"start = {v}", v) for v in args.starts]
     numbers += [(f"range of starts: {v}", v) for v in args.start_range]
     for side, point in (("start", args.start_point), ("end", args.end_point)):
         numbers += [(f"{k} = {v} at the {side}", v) for k, v in (point or {}).items()]
-    formulas = [(f"V = {args.potential}", [args.potential])] if args.potential else []
+    formulas = (
+        [(f"V = {args.potential}", [args.potential])]
+        if args.potential and _gravity_note(args, ctx) is None
+        else []
+    )
     formulas += [
         (f"metric entry {e}", [e])
         for row in args.metric or []
         for e in row
         if e.strip() not in ("0", "1")
     ]
-    curves = [("", args.curve, args.parameter)] if args.curve else []
+    curves = [("", args.curve or {}, args.parameter, (args.start, args.end))]
     for c in args.curves:
-        curves.append((f"{c.label}: ", c.curve, c.parameter or args.parameter))
+        curves.append((f"{c.label}: ", c.curve, c.parameter or args.parameter, (c.start, c.end)))
+    for prefix, curve, parameter, ends in curves:
+        reading = reads_user_curve(curve, parameter, ends, args.coordinates, args.values, messages)
         numbers += [
-            (f"{c.label}: {side} = {v}", v) for side, v in (("start", c.start), ("end", c.end))
+            (f"{prefix}{side} = {v}", v)
+            for side, v, known in zip(("start", "end"), ends, reading.ends, strict=True)
+            if v and not known  # the curve is there at a point the user wrote
         ]
-    for prefix, curve, parameter in curves:
+        if reading.theirs:
+            continue
         for name, expr in curve.items():
             if expr.strip() in (name, parameter):
                 continue  # a coordinate used as the parameter states nothing about the curve
@@ -210,7 +233,7 @@ def _as_graph(expr: str, curve: dict[str, str], parameter: str | None) -> list[s
     return [word.sub(lambda _, n=name: n, expr) for name in names]  # type: ignore[misc]
 
 
-def _lines(result: CurveMotionResult) -> list[str]:
+def _lines(result: CurveMotionResult, metric_note: str | None = None) -> list[str]:
     head = f"status={result.status.value}; action={result.action or 'none'}"
     lines: list[str] = []
     if result.status.value != "ok":
@@ -257,7 +280,7 @@ def _lines(result: CurveMotionResult) -> list[str]:
             "fastest curve or the answer to a minimisation problem"
         )
         lines.extend(f"- {t.label}: T = {t.value}" for t in result.times)
-    lines.append(f"metric: {result.metric_note}")
+    lines.append(f"metric: {metric_note or result.metric_note}")
     lines.extend(f"note: {n}" for n in result.notes)
     lines.extend(f"- condition: {c}" for c in result.conditions)
     lines.extend(
@@ -274,8 +297,13 @@ def run_curve_motion(args: CurveMotionArgs, ctx: ToolContext) -> ToolOutput:
     payload["curves"] = [CurveSpec(**c).model_dump() for c in payload["curves"]]
     result = ctx.engine.curve_motion(CurveMotionInput(**payload))
     status = result.status.value
-    lines = _lines(result)
+    # x and y without a metric are Cartesian by what the names mean; other names are said to be read that way.
+    plain = args.metric is None and set(args.coordinates) <= CARTESIAN
+    lines = _lines(result, "Euclidean (Cartesian coordinates)" if plain else None)
     who, mine = curve_provenance(args, ctx)
+    if (gravity := _gravity_note(args, ctx)) and status == "ok":
+        result.notes.append(gravity)
+        lines.append(f"note: {gravity}")
     if label := provenance_label(who, mine):
         result.notes.insert(0, label)
     data = {**result.model_dump(mode="json"), "original_request": args.model_dump(mode="json")}

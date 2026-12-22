@@ -244,3 +244,34 @@ def test_a_potential_energy_takes_the_users_mass_and_a_silent_reading_is_noted(
     assert with_mass.status == "ok" and "2.0" in with_mass.for_model
     without = execute("curve_motion", energy, ctx)
     assert "per unit mass" in without.for_model and "`mass`" in without.for_model
+
+
+def test_a_typed_cycloid_joins_the_line_within_its_rounding_and_nothing_is_asked(
+    ctx: ToolContext,
+) -> None:
+    said = (
+        "A bead slides from (0,0) to (1,-1), g=9.81. Compare the straight line with the cycloid "
+        "x=R(t-sin t), y=-R(1-cos t), R=0.572917, t from 0 to 2.41201."
+    )
+    cycloid = {
+        "label": "cycloid",
+        "parameter": "t",
+        "curve": {"x": r"0.572917(t-\sin t)", "y": r"-0.572917(1-\cos t)"},
+        "start": "0",
+        "end": "2.41201",
+    }
+    line = {"label": "line", "parameter": "u", "curve": {"x": "u", "y": "-u"}}
+    call = {
+        "action": "compare",
+        "coordinates": ["x", "y"],
+        "potential": "9.81y",
+        "curves": [{**line, "start": "0", "end": "1"}, cycloid],
+    }
+    chat = ToolContext(engine=ctx.engine, kb=ctx.kb, user_messages=[said])
+    out = execute("curve_motion", call, chat)
+    assert out.status == "ok", out.for_model
+    assert "within the rounding" in out.for_model and "confirm" not in out.for_model
+    assert any("within the rounding" in n for n in out.card.data["notes"])
+    call["curves"] = [call["curves"][0], {**cycloid, "end": "2.42201"}]
+    out = execute("curve_motion", call, chat)
+    assert out.status != "ok" and "(1.0, -1.0)" in out.for_model

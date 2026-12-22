@@ -6,12 +6,18 @@ read by one small grammar into a normal form in which the spellings of one formu
 `t²` and `t^{2}`, `\\frac{\\pi t}{2}` and `\\pi t/2`, `cos(ω t)` and `\\cos(\\omega t)`), and a formula counts as
 stated only if it is one whole formula of a message: `t^2` is not stated by `2 t^2`, `t^3` or `5 \\sin t^2`.
 What the grammar does not read (cases, Piecewise) is compared as text with the same whole-formula rule.
+Two closed readings go further: the user's own curve with another parameter (`reads_user_curve`, compared by floats at
+points of the curve) and uniform gravity where the user speaks of it (`uniform_gravity`).
 """
 
 from __future__ import annotations
 
+import contextlib
+import math
+import operator
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
 from typing import Any
@@ -492,3 +498,372 @@ def states_number(text: str, messages: Sequence[str]) -> bool:
         if any(abs(found[0] - n) <= 1e-12 * max(1.0, abs(n)) for n in known):
             return True
     return states_formula(text, messages)
+
+
+# --- the user's own curve and potential in another form -------------------------------------------
+# Numbers are put into the normal form (floats, no SymPy) only to compare two formulas at sample points.
+_SAMPLES = 41
+_CLOSE = 1e-9
+_SPARE = (0.7312, 1.3177, 0.4159, 1.7721, 0.9043, 1.1373)  # for a symbol nobody gave a value
+_CALLS: dict[str, Any] = {
+    **{f: getattr(math, f) for f in _words("sin cos tan sinh cosh tanh asin acos atan floor")},
+    **{"ln": math.log, "abs": abs, "min": min, "max": max},
+}
+
+
+def _at(node: Any, env: Mapping[str, float]) -> float:
+    kind = node[0]
+    try:
+        if kind == "s":
+            if node[1] in env:
+                return env[node[1]]
+            return {"e": math.e, "pi": math.pi}[node[1]]
+        if kind == "+":
+            return math.fsum(_at(item, env) for item in node[1])
+        if kind == "f":
+            return float(_CALLS[node[1]](*(_at(a, env) for a in node[2])))
+        value = float(node[1])
+        for base, power in node[2]:
+            raised = _at(base, env) ** _at(power, env)
+            if isinstance(raised, complex):
+                raise _Unread
+            value *= raised
+        return value
+    except (KeyError, TypeError, ValueError, ArithmeticError, RecursionError) as exc:
+        raise _Unread from exc
+
+
+def _symbols(node: Any) -> set[str]:
+    if not isinstance(node, tuple):
+        return set()
+    if len(node) == 2 and node[0] == "s" and isinstance(node[1], str):
+        return {node[1]} - {"e", "pi"}
+    return {name for part in node for name in _symbols(part)}
+
+
+def _environment(names: set[str], values: Mapping[str, float]) -> dict[str, float]:
+    spare = {n: _SPARE[i % len(_SPARE)] + i // len(_SPARE) for i, n in enumerate(sorted(names))}
+    return {**spare, **values}
+
+
+def _near(a: float, b: float, tolerance: float = _CLOSE) -> bool:
+    return abs(a - b) <= tolerance * max(1.0, abs(a), abs(b))
+
+
+def same_formula(a: str, b: str, values: Mapping[str, float] | None = None) -> bool:
+    """Two formulas with the same value at sample points, with the call's numbers put in. For a note or a label only."""
+    left, right = normal_form(a), normal_form(b)
+    if left is None or right is None:
+        return False
+    if left == right:
+        return True
+    names = _symbols(left) | _symbols(right)
+    try:
+        for shift in (1.0, 1.61, 0.37):
+            env = {n: v * shift for n, v in _environment(names, {}).items()} | dict(values or {})
+            if not _near(_at(left, env), _at(right, env), 1e-12):
+                return False
+    except _Unread:
+        return False
+    return True
+
+
+def numeric_values(values: Mapping[str, Any]) -> dict[str, float]:
+    """The plain numbers among the `values` of a call, by the name the grammar gives the symbol."""
+    out: dict[str, float] = {}
+    for name, text in values.items():
+        form, number = normal_form(str(name)), normal_form(str(text))
+        if form is not None and form[0] == "s" and number is not None:
+            with contextlib.suppress(_Unread):
+                out[form[1]] = _at(number, {})
+    return out
+
+
+_DEFINED = re.compile(r"\\?([A-Za-z]+)\s*(?:\(\s*\\?[A-Za-z]+\s*\))?")
+
+
+def definitions(messages: Sequence[str]) -> list[tuple[str, str]]:
+    """(name, formula) for every `y = f`, `x(t) = f` of the messages, oldest first."""
+    out: list[tuple[str, str]] = []
+    for message in list(messages)[-MAX_MESSAGES:]:
+        previous = ""
+        for text, before in _formulas(message[:MAX_MESSAGE]):
+            name = _DEFINED.fullmatch(previous)
+            if before == "=" and name is not None:
+                out.append((name[1], text))
+            previous = text
+    return out
+
+
+_CASE = re.compile(r"(<=|>=|<|>)")
+
+
+def _split_top(text: str) -> list[str]:
+    parts, depth, last = [], 0, 0
+    for i, c in enumerate(text):
+        depth += (c in "([{") - (c in ")]}")
+        if c == "," and depth == 0:
+            parts.append(text[last:i])
+            last = i + 1
+    return [*parts, text[last:]]
+
+
+def _pieces_of(text: str) -> list[tuple[Any, list[tuple[Any, str, Any]]]]:
+    """[(formula, conditions)] of a curve entry: one piece without a condition, or `Piecewise` / LaTeX cases."""
+    text = text.strip()
+    pairs: list[tuple[str, str]] = []
+    if (match := re.fullmatch(r"Piecewise\s*\((.*)\)", text, re.DOTALL)) is not None:
+        for part in _split_top(match[1]):
+            inner = _split_top(part.strip().removeprefix("(").removesuffix(")"))
+            if len(inner) != 2:
+                raise _Unread
+            pairs.append((inner[0], inner[1]))
+    elif (
+        match := re.fullmatch(r"\\begin\{cases\}(.*)\\end\{cases\}", text, re.DOTALL)
+    ) is not None:
+        for row in re.split(r"\\\\", match[1]):
+            if row.strip():
+                formula, _, condition = row.partition("&")
+                pairs.append((formula, condition))
+    else:
+        pairs.append((text, "True"))
+    out = []
+    for formula, condition in pairs:
+        condition = re.sub(r"\\(?:text|mathrm)\s*\{([^{}]*)\}", r"\1", condition)
+        condition = re.sub(r"\\leq?(?![A-Za-z])|≤", "<=", condition)
+        condition = re.sub(r"\\geq?(?![A-Za-z])|≥", ">=", condition).strip(" ,.")
+        tests: list[tuple[Any, str, Any]] = []
+        if condition.lower() not in ("true", "otherwise", "else"):
+            for one in re.split(r"&|\band\b", condition):
+                one = re.sub(r"^\s*(?:if|for|when)\b", "", one).strip()
+                if one.startswith("(") and one.endswith(")"):
+                    one = one[1:-1]
+                sides = _CASE.split(one)
+                if len(sides) < 3:
+                    raise _Unread
+                forms = [normal_form(s) for s in sides[::2]]
+                tests += [(forms[i], sides[2 * i + 1], forms[i + 1]) for i in range(len(forms) - 1)]
+        out.append((normal_form(formula), tests))
+    if any(f is None or any(None in t for t in tests) for f, tests in out):
+        raise _Unread
+    return out
+
+
+def _curve_value(pieces: list[tuple[Any, list[tuple[Any, str, Any]]]], env: Any) -> float:
+    holds = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge}
+    for formula, tests in pieces:
+        if all(holds[sign](_at(a, env), _at(b, env)) for a, sign, b in tests):
+            return _at(formula, env)
+    raise _Unread
+
+
+_POINT = re.compile(r"\(\s*([^(),;$]{1,24}?)\s*,\s*([^(),;$]{1,24}?)\s*\)")
+_STRAIGHT = re.compile(r"\b(?:straight|line|chord|incline|inclined|ramp)\b", re.IGNORECASE)
+
+
+def _listed_points(message: str) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for match in _POINT.finditer(message[:MAX_MESSAGE]):
+        numbers = [
+            _constant(f) if (f := normal_form(t)) is not None else None for t in match.groups()
+        ]
+        if numbers[0] is not None and numbers[1] is not None:
+            if max(abs(numbers[0]), abs(numbers[1])) > 10**60:
+                continue
+            point = (float(numbers[0]), float(numbers[1]))
+            if point not in out:
+                out.append(point)
+    return out[:8]
+
+
+def _polyline(path: Sequence[tuple[float, float]], message: str) -> bool:
+    """The path runs straight from one listed point to the next, through all the points of the message (or, where the
+    message speaks of a straight line, along one segment between two of them)."""
+    points = _listed_points(message)
+
+    def match(p: tuple[float, float], q: tuple[float, float]) -> bool:
+        return _near(p[0], q[0]) and _near(p[1], q[1])
+
+    def walk(at: int, here: tuple[float, float], seen: tuple[tuple[float, float], ...]) -> bool:
+        if at == len(path):
+            return match(path[-1], here) and (
+                (len(seen) == len(points) and len(seen) > 2)
+                or (len(seen) == 2 and _STRAIGHT.search(message) is not None)
+            )
+        for there in points:
+            if there in seen:
+                continue
+            step = (there[0] - here[0], there[1] - here[1])
+            size = step[0] ** 2 + step[1] ** 2
+            k, along = at, 0.0
+            while k < len(path):
+                off = (path[k][0] - here[0], path[k][1] - here[1])
+                share = (off[0] * step[0] + off[1] * step[1]) / size
+                foot = (here[0] + share * step[0], here[1] + share * step[1])
+                if not (along - _CLOSE <= share <= 1 + _CLOSE and match(path[k], foot)):
+                    break
+                k, along = k + 1, share
+            if k > at and walk(k, there, (*seen, there)):
+                return True
+        return False
+
+    return any(match(path[0], p) and walk(1, p, (p,)) for p in points) if len(points) > 1 else False
+
+
+@dataclass(frozen=True)
+class CurveReading:
+    """Whether a curve of a call is a curve the user described, and which of its ends are points they wrote."""
+
+    theirs: bool = False
+    ends: tuple[bool, bool] = (False, False)
+
+
+def reads_user_curve(
+    curve: Mapping[str, str],
+    parameter: str | None,
+    ends: tuple[str | None, str | None],
+    coordinates: Sequence[str],
+    values: Mapping[str, Any],
+    messages: Sequence[str],
+) -> CurveReading:
+    """The user's own curve with another parameter: the graph they wrote (`y = -sqrt(x)` sent as x = u, y = -sqrt(u)
+    or x = u^2, y = -u), their parametric form with the parameter renamed, or straight pieces through the points they
+    listed. Decided by values along the whole interval, so another curve is never taken for theirs."""
+    try:
+        pieces = {n: _pieces_of(t) for n, t in curve.items()}
+        found = {s for p in pieces.values() for f, tests in p for s in _symbols((f, *tests))}
+        given = numeric_values(values)
+        if parameter is None:
+            free = sorted((found | (set(coordinates) - set(curve))) - set(given) - set(curve))
+            parameter = free[0] if len(free) == 1 else None
+        form = normal_form(parameter or "")
+        if form is None or form[0] != "s":
+            return CurveReading()
+        name = form[1]
+        for coordinate in coordinates:
+            pieces.setdefault(coordinate, [(form, [])])
+        said = definitions(messages)
+        words = {}  # R = 0.5 in words, unless the call gives the value
+        for left, right in said:
+            if (number := normal_form(right)) is not None and _constant(number) is not None:
+                words[left] = _at(number, {})
+        given = {k: v for k, v in {**words, **given}.items() if k not in coordinates and k != name}
+        env = _environment(found - {name}, given)
+        bounds = [normal_form(e or "") for e in ends]
+        if bounds[0] is None or bounds[1] is None:
+            return CurveReading()
+        start, end = (_at(b, env) for b in bounds)
+        if start == end:
+            return CurveReading()
+        along = [start + (end - start) * k / (_SAMPLES - 1) for k in range(_SAMPLES)]
+        track = [{c: _curve_value(pieces[c], {**env, name: u}) for c in coordinates} for u in along]
+    except (_Unread, RecursionError):
+        return CurveReading()
+    inner = list(zip(along, track, strict=True))[1:-1]  # an end may be a singular point of a graph
+
+    def follows(coordinate: str, text: str, base: str | None) -> bool:
+        """`coordinate = text` holds along the curve, as a graph over `base` or in a renamed parameter."""
+        node = normal_form(text)
+        if node is None or _constant(node) is not None:
+            return False
+        names = _symbols(node)
+        if (names & set(coordinates)) - {base}:
+            return False
+        fixed = _environment(names, env)
+
+        def agrees(moving: str) -> bool:
+            try:
+                return all(
+                    _near(q[coordinate], _at(node, {**fixed, moving: q.get(moving, u)}))
+                    for u, q in inner
+                )
+            except _Unread:
+                return False
+
+        return base in names and agrees(base) if base else any(agrees(n) for n in sorted(names))
+
+    def all_follow(base: str | None) -> bool:
+        return all(
+            any(left == c and follows(c, text, base) for left, text in said)
+            for c in coordinates
+            if c != base
+        )
+
+    theirs = len(coordinates) > 1 and (
+        any(all_follow(base) for base in coordinates) or all_follow(None)
+    )
+    if not theirs and len(coordinates) == 2:
+        path = [(q[coordinates[0]], q[coordinates[1]]) for q in track]
+        theirs = any(_polyline(path, m) for m in list(messages)[-MAX_MESSAGES:])
+    written = [p for m in list(messages)[-MAX_MESSAGES:] for p in _listed_points(m)]
+    here = [tuple(q[c] for c in coordinates) for q in (track[0], track[-1])]
+    marked = [
+        len(p) == 2 and any(_near(p[0], w[0]) and _near(p[1], w[1]) for w in written) for p in here
+    ]
+    return CurveReading(theirs, (marked[0], marked[1]))
+
+
+# --- uniform gravity ------------------------------------------------------------------------------
+_GRAVITY = re.compile(
+    r"\b(?:bead|wire|gravit\w+|descents?|descend\w*|slid(?:e|es|ing)|fall(?:s|ing)?)\b",
+    re.IGNORECASE,
+)
+_OTHER_FORCE = re.compile(
+    r"\b(?:no|without|zero|ignor\w+|neglect\w*)\s+(?:any\s+)?gravit|\b(?:spring|electr\w+|magnet\w+|charge[ds]?|"
+    r"harmonic|cent(?:ral|re|er)|inverse[- ]square|attract\w*|rotat\w+|planet|orbit\w*)\b",
+    re.IGNORECASE,
+)
+_G_VALUE = re.compile(
+    r"(?<![A-Za-z\\_])g\s*\$?\s*(?:=|≈|\\approx|\bis\b|\bof\b)\s*\$?\s*(\d+(?:\.\d+)?)(?!\d|[.,]\d)"
+)
+_OWN_POTENTIAL = re.compile(
+    r"(?<![A-Za-z\\])[VU]\s*(?:\([^()]*\))?\s*\$?\s*(?:=|\bis\b)|\b[Pp]otential(?:\s+energy)?\s*(?:is|of|:)?\s*[$\d(]"
+)
+
+
+def uniform_gravity(
+    potential: str,
+    mass: str | None,
+    coordinates: Sequence[str],
+    values: Mapping[str, Any],
+    messages: Sequence[str],
+) -> str | None:
+    """The vertical coordinate when the potential is the ordinary reading of the gravity the user speaks of: (their
+    mass) x g x that coordinate, with g the letter or the value they gave. None for another g, power, sign or axis,
+    for another force, and when the user wrote a potential that is not this one."""
+    recent = [m[:MAX_MESSAGE] for m in list(messages)[-MAX_MESSAGES:]]
+    said = "\n".join(recent)
+    stated = [Fraction(v) for v in _G_VALUE.findall(said)]
+    if not (stated or _GRAVITY.search(said)) or _OTHER_FORCE.search(said):
+        return None
+    up = next((c for c in ("z", "y", "h") if c in coordinates), None)
+    if up is None or re.search(
+        rf"(?<![A-Za-z\\]){up}\$?(?:[\s,-]|\b(?:axis|is|points?|pointing|measured|positive|increas\w+|taken|being|"
+        r"directed|runs?|coordinate)\b)*\b(?:down(?:wards?)?|horizontal\w*)\b|\bdownwards?\s+\$?"
+        rf"{up}(?![A-Za-z])",
+        said,
+        re.IGNORECASE,
+    ):
+        return None
+    if _OWN_POTENTIAL.search(said):
+        forms = [
+            f"g*{up}",
+            f"m*g*{up}",
+            f"M*g*{up}",
+            *(f"{v}*{up}" for v in _G_VALUE.findall(said)[-1:]),
+        ]
+        if not any(states_formula(f, recent) for f in forms):
+            return None
+    form, weight = normal_form(potential), normal_form(mass) if mass else _number(Fraction(1))
+    if form is None or weight is None or _constant(weight) == 0:
+        return None
+    coefficient, factors = _parts(_product([form, _power(weight, _number(Fraction(-1)))]))
+    one = _number(Fraction(1))
+    if factors.pop(("s", up), None) != one:
+        return None
+    if factors == {("s", "g"): one} and coefficient == 1:
+        used = numeric_values(values).get("g")
+        return up if not stated or used is None or _near(used, float(stated[-1])) else None
+    if not factors and stated and coefficient == stated[-1]:
+        return up
+    return None
