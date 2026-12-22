@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from minerva_api.agent.evaluation.discovery import Catalog
 from minerva_api.agent.evaluation.fusion import SIGNALS, Signals, signals
+from minerva_api.agent.prompts import GROUP_TOOLS
 from minerva_api.agent.toolsets import CORE_TOOLS, GROUPS, group_of
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +62,8 @@ def test_fusion_split_and_report(bench):
     audit = bench.core_audit()
     prompts = [p for rows in {**suites, **audit}.values() for p, _ in rows]
     assert len(set(prompts)) == len(prompts) == 425
-    assert {group_of(next(iter(e))) for _, e in suites["transfer"] if e} == set(GROUPS)
+    measured = {g for g in GROUPS if not set(GROUP_TOOLS[g]) <= bench.UNMEASURED}
+    assert {group_of(next(iter(e))) for _, e in suites["transfer"] if e} == measured
     assert {next(iter(e)) for _, e in audit["core_audit"] if e} == {*CORE_TOOLS, "load_tools"}
     config = json.loads((ROOT / "docs/reliability/fusion-config.json").read_text())
     assert config["signals"] == list(SIGNALS)
