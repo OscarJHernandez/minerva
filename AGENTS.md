@@ -1142,7 +1142,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `candidate` and `second` are deliberately not in `MATH_FIELDS`. Limits: Laplace at real s only; non-integrable endpoint
   singularities refused; derivatives above order 4 and symbolic orders refused.
 - Motion along a curve (`curve_motion.py`, tool `curve_motion` in the group `curves`, card `curve_motion`,
-  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
+  `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. V is per unit mass unless `mass` is given (then `V/mass` is used; `m g y` without it gets a note, never
+  a guess). Curve, potential, metric, endpoints
   and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. A curve may have corners or pieces (`nonsmooth.py`: `|u|`, `min`, `max`, `Piecewise`, `cases`): it is timed and measured piece by piece, a jump or an uncovered interval is refused (`path_not_continuous`, `path_not_defined`), and the result states the premise that the speed is kept through a corner. Cusps and vertical ends inside the interval (a whole cycloid arch) are handled; a divergent time or length is `time_diverges` / `length_infinite`, never a number. `Piecewise` is read only by a caller that passes `allow_piecewise` (the curve of `curve_motion`, the paths of `variation`); every other operation still refuses it, because the samplers do not split at its breaks. `time_integral` is a formulation, never evaluated; a time
   is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
   the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. What the user did not write (curve,
@@ -1711,6 +1712,15 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   small parameter of the original equation, a solution by per-order residuals, conditions and residual decay at 60 digits,
   a solvability condition by quadrature. A zeroth order that is not linear with constant coefficients lists the equations and
   solves nothing. Do not loosen the decay test; wrong twins (a sign, a factor, 1e-6) are in `test_perturbation_series.py`.
+- Paths the user proposes (`trajectory/`, operation and tool `check_trajectory`, a group of its own, `field_tool` card,
+  `POST /v1/compute/trajectory`, `docs/trajectories.md`): q(t) (and p(t)) put into the user's Lagrangian or Hamiltonian. The
+  remainder of each equation of motion and the energy by exact substitution AND by central differences of the original L or H
+  along the path, the action by two quadratures, and only with `reference` (the user asked) one numerical motion between the
+  same ends. The system, momenta, paths, times and numbers are the USER's: missing momenta are a typed refusal that may suggest
+  names, and what no user message states is labelled. It never proposes a path, never says "minimum" (a motion makes the action
+  stationary) and names a failing equation without writing the right path. Constants with no declared sign are compared where the
+  roots are real, and the row says so. Do not loosen the comparisons; wrong twins (a sign, a frequency, 1e-6) are in
+  `test_check_trajectory.py`.
 - Ordinary differential equations (`ode/`, tools and endpoints `ode_analyze`, `ode_solve_symbolic`, `ode_solve_numerical`;
   overview `docs/ode.md`). Derivative notation is read only in `ode/reading.py`. A closed form is shown only if it,
   put into the original equation with derivatives taken numerically, leaves a residual at round-off scale (and the

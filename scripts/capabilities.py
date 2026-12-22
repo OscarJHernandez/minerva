@@ -1652,6 +1652,10 @@ def run_field_tool(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) -> d
         from minerva_engine.perturbation_series import PerturbationSeriesInput
 
         report = engine.perturbation_series(PerturbationSeriesInput(**request))
+    elif spec["op"] == "check_trajectory":
+        from minerva_engine.trajectory import TrajectoryInput
+
+        report = engine.check_trajectory(TrajectoryInput(**request))
     else:
         report = engine.stochastic_process(StochasticProcessInput(**request))
     if report.status.value != "ok":
@@ -3195,6 +3199,8 @@ def run_curve_motion(spec: dict[str, Any], engine: Engine, kb: KnowledgeBase) ->
         inputs.append({"label": f"Curve: {name}", "source": source, "syntax": syntax})
     if request.potential:
         inputs.append({"label": "Potential V", "source": request.potential, "syntax": syntax})
+    if request.mass:
+        inputs.append({"label": "Mass", "source": request.mass, "syntax": syntax})
     outputs: list[dict[str, str]] = []
     checks: list[str] = []
     if r.status.value == "ok":
@@ -3252,6 +3258,7 @@ RUNNERS = {
     "green_function": run_field_tool,
     "pde": run_field_tool,
     "perturbation_series": run_field_tool,
+    "check_trajectory": run_field_tool,
     "linear_gaussian": run_field_tool,
     "hypothesis_test": run_field_tool,
     "logistic_regression": run_field_tool,

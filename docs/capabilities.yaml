@@ -1392,6 +1392,49 @@ capabilities:
           small_parameter: lambda
           order: 1
 
+  - id: check-trajectory
+    title: Trying your own path in a Lagrangian or a Hamiltonian
+    status: available
+    group: physics
+    where: [chat, api]
+    summary: >-
+      Put a path you propose, q(t) or q(t) and p(t), into a Lagrangian or a Hamiltonian. The result shows what is left of
+      each equation of motion along the path, the condition on the constants under which it vanishes when one is found,
+      and whether the energy stays constant. With a start and an end time it gives the action, and it compares the
+      actions of up to six of your paths. On request it finds one true motion between the same ends numerically and
+      measures how far your path is from it. Every remainder is checked against central differences of the original
+      Lagrangian or Hamiltonian, and every action by two quadratures.
+    limits:
+      - The system, the momenta, the paths, the times and the numbers are the user's. No path is ever proposed.
+      - At most four coordinates and six paths. A path with pieces or corners needs both times and a number for every constant.
+      - A motion makes the action stationary among paths with the same ends. The result never calls it a minimum.
+      - The motion found numerically is one motion between those ends. There may be others.
+    examples:
+      - id: check-trajectory-oscillator
+        title: A trial cosine in the oscillator, and the frequency it needs
+        op: check_trajectory
+        request:
+          lagrangian: "\\frac{1}{2} m \\dot{x}^2 - \\frac{1}{2} k x^2"
+          coordinates: [x]
+          paths: [{ q: { x: "A \\cos(w t)" } }]
+      - id: check-trajectory-hamiltonian
+        title: Position and momentum put into Hamilton's equations
+        op: check_trajectory
+        request:
+          hamiltonian: p^2/(2*m) + m*g*z
+          coordinates: [z]
+          momenta: [p]
+          paths: [{ q: { z: v*t - g*t^2/2 }, p: { p: m*v - m*g*t } }]
+      - id: check-trajectory-actions
+        title: The actions of a straight and a bent path with the same ends
+        op: check_trajectory
+        request:
+          lagrangian: x_dot^2/2 - x^2/2
+          coordinates: [x]
+          paths: [{ label: line, q: { x: t } }, { label: bent, q: { x: t^2 } }]
+          lower: "0"
+          upper: "1"
+
   - id: quantum-perturbation
     title: Perturbation theory for energies, degenerate levels and transitions
     status: available
@@ -4044,6 +4087,20 @@ capabilities:
           start: "0"
           end: "1"
           values: { g: 1 }
+      - id: curve-motion-mass
+        title: The same incline with the potential energy m g y and its mass
+        op: curve_motion
+        request:
+          action: time
+          format: text
+          coordinates: [x, y]
+          parameter: u
+          curve: { x: u, y: -u }
+          potential: m*g*y
+          mass: m
+          start: "0"
+          end: "1"
+          values: { g: 1, m: 3 }
       - id: curve-motion-not-isochronous
         title: A circle arc in uniform gravity is not isochronous
         op: curve_motion

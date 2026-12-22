@@ -6,6 +6,9 @@ mechanical formulas: the integrand is read, varied, integrated by parts and chec
 The operation is `variation` (engine `packages/engine/src/minerva_engine/variational/`, endpoint
 `POST /v1/compute/variation`, chat tool `variation`, workbench mode "Variational calculus").
 
+To test whether a path solves the equations of motion of a Lagrangian or a Hamiltonian, see
+[Trying a path](trajectories.md).
+
 ## Conventions
 
 * `EL_i = Σ_k (-1)^k D^k (∂L/∂x_i^(k))`, `D` the **total** derivative (it acts on `t` and on every derivative
