@@ -20,6 +20,7 @@ from minerva_engine.notation.names import read_command_name
 from minerva_engine.notation.transport import clean_transport, localize_symbols
 
 from .segments import split_segments
+from .stated_math import definitions, numeric_values, same_formula
 
 _CLAIM = re.compile(
     r"""\b(?:
@@ -579,6 +580,105 @@ def _is_derivative_found(formula: str, trace: Iterable[Any]) -> bool:
     return False
 
 
+# What the formulas of a call are called in prose: the potential of `curve_motion` is V, a Lagrangian L.
+_INPUT_NAMES = {
+    ("curve_motion", "potential"): ("V", "U"),
+    ("analyze_lagrangian", "lagrangian"): ("L",),
+    ("analyze_lagrangian", "hamiltonian"): ("H",),
+    ("integrate_motion", "lagrangian"): ("L",),
+}
+_NAMED = re.compile(rf"^\s*({_SYMBOL.pattern})\s*(?:\([^()=]*\))?\s*=\s*([^=<>]+?)\s*[.,;]?\s*$")
+
+
+def _accepted(trace: Iterable[Any]) -> list[Any]:
+    return [
+        step
+        for step in trace
+        if getattr(step, "status", None) == "ok"
+        and getattr(step, "evidence", None) is not None
+        and step.evidence.accepted
+    ]
+
+
+def _named_inputs(step: Any) -> list[tuple[str, str]]:
+    """The (name, formula) pairs a call was given: the potential, the coordinates of its curves and paths."""
+    arguments = step.arguments
+    found = [
+        (name, arguments.get(field))
+        for (tool, field), names in _INPUT_NAMES.items()
+        if tool == step.name
+        for name in names
+    ]
+    if step.name == "curve_motion":
+        curves = [arguments, *(c for c in arguments.get("curves") or () if isinstance(c, Mapping))]
+        found += [p for c in curves for p in (c.get("curve") or {}).items()]
+    if step.name == "variation":
+        paths = [p for p in arguments.get("paths") or () if isinstance(p, Mapping)]
+        found += [p for path in paths for p in (path.get("analytic") or {}).items()]
+    return [(_name(str(n)), text) for n, text in found if isinstance(text, str)]
+
+
+def _is_named_input(formula: str, trace: Iterable[Any]) -> bool:
+    """`V = 9.81\\,y` where an accepted call was given that potential: what the tool started from. The name must be the
+    one of that argument and the right side the same formula, with the numbers of the call put in."""
+    named = _NAMED.match(formula)
+    return named is not None and any(
+        name == _name(named[1])
+        and same_formula(named[2], text, numeric_values(step.arguments.get("values") or {}))
+        for step in _accepted(trace)
+        for name, text in _named_inputs(step)
+    )
+
+
+_MOTION = re.compile(
+    rf"^\s*(?:\\(?P<dots>d{{1,2}})ot\s*(?:\{{\s*(?P<braced>{_SYMBOL.pattern})\s*\}}|(?P<bare>{_SYMBOL.pattern}))"
+    rf"|(?P<primed>{_SYMBOL.pattern})(?P<primes>'{{1,2}}))\s*(?:\(\s*\\?[A-Za-z]+\s*\))?\s*=\s*(?P<value>[^=<>]+?)"
+    r"\s*[.,;]?\s*$"
+)
+
+
+def _is_path_derivative(
+    formula: str, trace: Iterable[Any], paths: Sequence[tuple[str, str]]
+) -> bool:
+    """`\\ddot{x} = -g` where verified `differentiate` calls of this turn give the second derivative of the path the
+    conversation calls x (one call of order 2, or two in a row), and it is -g. The formula keeps its unchecked mark."""
+    match = _MOTION.match(formula)
+    if match is None:
+        return False
+    order = len(match["dots"] or match["primes"])
+    name = _name(match["braced"] or match["bare"] or match["primed"])
+    records = [
+        r
+        for step in trace
+        if isinstance(r := getattr(step, "operation", None), Mapping)
+        and r.get("kind") == "derivative"
+        and (match["dots"] is None or r.get("variable") in ("t", "tau"))
+    ]
+    # (order reached, value) of every path of that name, followed through the verified derivatives
+    reached = [(0, text) for n, text in paths if _name(n) == name]
+    for (
+        done,
+        text,
+    ) in reached:  # grows while it is read; each step raises the order, which is at most 2
+        for r in records:
+            after = done + int(r.get("order", 1))
+            if after <= order and same_formula(text, str(r.get("expression_latex"))):
+                reached.append((after, str(r.get("result_latex"))))
+    return any(done == order and same_formula(match["value"], text) for done, text in reached)
+
+
+def _paths(
+    blocks: Iterable[Any], trace: Iterable[Any], user_messages: Iterable[Iterable[Any]]
+) -> list[tuple[str, str]]:
+    """Every (name, formula) the user, the reply or an accepted call gives: `x(t) = v t - g t^2/2`."""
+    replies = [b.segments for b in blocks if getattr(b, "kind", None) == "text"]
+    texts = [
+        "".join(s.value if s.type == "text" else f"${s.value}$" for s in segments)
+        for segments in (*user_messages, *replies)
+    ]
+    return definitions(texts) + [p for step in _accepted(trace) for p in _named_inputs(step)]
+
+
 # `$\\propto r^D$` after a word ("a size $\\propto r^D$"): half a relation, which says nothing a tool could check.
 _FRAGMENT = re.compile(r"\s*(?:=|≈|\\(?:propto|sim|approx)(?![A-Za-z]))")
 
@@ -598,8 +698,10 @@ def unchecked_claimed_formulas(
     trace = list(trace)
     if not has_verified_result(trace, prior_evidence):
         return []
+    blocks, user_messages = list(blocks), [list(m) for m in user_messages]
     inputs, confirmed = _call_inputs(trace), _confirmed_values(trace)
     given = _user_values(user_messages)
+    paths = _paths(blocks, trace, user_messages)
     found: list[list[str]] = []
     for block in blocks:
         if getattr(block, "kind", None) != "text":
@@ -621,6 +723,8 @@ def unchecked_claimed_formulas(
                 and not _restates_input(f.value, trace)
                 and not _restates_problem(f.value, trace)
                 and not _is_derivative_found(f.value, trace)
+                and not _is_named_input(f.value, trace)
+                and not _is_path_derivative(f.value, trace, paths)
                 and _compact(f.value) not in confirmed
             ]
             if named:

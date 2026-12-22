@@ -507,7 +507,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
-- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged. A formula that repeats an input of an accepted call under that input's name (`V = 9.81 y` for `curve_motion`'s potential, `_is_named_input`) or the verified derivative of a path the conversation defines (`\ddot{x} = -g`, `_is_path_derivative`) is left out of the note; its own mark stays unchecked.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):
@@ -1150,7 +1150,13 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. What the user did not write (curve,
   potential, ends, values) is labelled "assumed by the assistant" (`curve_provenance`), a label and never a refusal;
   `stated_math.py` decides it for this tool and `variation` with its own small grammar (no SymPy, nothing evaluated: it
-  runs in the API process), and `t^2` is not stated by `2 t^2`. Only a verified
+  runs in the API process), and `t^2` is not stated by `2 t^2`. Two closed readings are not assumptions: uniform gravity
+  (`uniform_gravity`: the user speaks of gravity, a bead or g; mass x g x the vertical coordinate, with g the letter or their value;
+  another g, power, sign, axis or force keeps the label) and the user's own curve with another parameter or as straight pieces
+  through the points they listed (`reads_user_curve`, compared by floats along the curve). Ends of `compare` candidates (and a given
+  `start_point`/`end_point`) must agree exactly, or within what half a unit of the last digit of each typed decimal of four or more
+  digits moves them (`_rounding`, at most 1e-3 of the distance between the ends; the note says by how much they differ); a
+  refusal states both points, and a lead that rounding could undo is `undecided`. Do not widen that tolerance. Only a verified
   closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
   `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
 - Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
