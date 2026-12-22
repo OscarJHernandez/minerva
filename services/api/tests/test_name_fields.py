@@ -314,3 +314,64 @@ def test_ode_text_conditions_and_comparison_may_use_the_unicode_letter(ctx: Tool
     # `conditions` of another tool are not formulas of this kind and are left alone
     same, _ = prepare_arguments("solve_recurrence", {"conditions": ["P_0 = θ"]})
     assert same["conditions"] == ["P_0 = θ"]
+
+
+ENTROPY = r"\ln\left(1+\frac{g_2}{g_{1}}e^{-x}\right)"
+
+
+def test_an_assumption_on_g1_is_read_as_the_g_1_of_the_formula() -> None:
+    cleaned, notes = prepare_arguments(
+        "limit",
+        {"latex": ENTROPY, "variable": "x", "assumptions": {"g1": ["positive"], "g2": ["real"]}},
+    )
+    assert cleaned["assumptions"] == {"g_1": ["positive"], "g_2": ["real"]}
+    assert {(n.source, n.target) for n in notes} == {("g1", "g_1"), ("g2", "g_2")}
+
+
+@pytest.mark.parametrize(
+    ("latex", "assumptions", "more"),
+    [
+        (r"g_1 + g1", {"g1": ["positive"]}, {}),  # both spellings stand in the formula
+        (r"g_1", {"g1": ["positive"], "g_1": ["real"]}, {}),  # g_1 has its own assumption
+        (r"g_{12}", {"g1": ["positive"]}, {}),  # another symbol
+        (r"\log_1 x", {"g1": ["positive"]}, {}),  # part of a command
+        ("g_1*x", {"g1": ["positive"]}, {"format": "text"}),  # g1 is a name of its own in text
+        (r"h_1", {"g1": ["positive"]}, {}),
+    ],
+)
+def test_an_assumption_is_never_moved_to_a_name_it_may_not_mean(
+    latex: str, assumptions: dict[str, list[str]], more: dict[str, Any]
+) -> None:
+    cleaned, _ = prepare_arguments("limit", {"latex": latex, "assumptions": assumptions, **more})
+    assert cleaned["assumptions"] == assumptions
+
+
+def _by(name: str, latex: str, **extra: Any) -> dict[str, Any]:
+    return {"latex": latex, "variables": [{"name": name, "order": 1}], **extra}
+
+
+def test_the_python_spelling_of_lambda_is_the_lambda_of_the_formula(ctx: ToolContext) -> None:
+    call = _by("lam", r"-m\ln\lambda - \frac{S}{\lambda}", assumptions={"lam": ["positive"]})
+    cleaned, notes = prepare_arguments("differentiate", call)
+    assert cleaned["variables"] == [{"name": "lambda", "order": 1}]
+    assert cleaned["assumptions"] == {"lambda": ["positive"]}
+    assert {(n.source, n.target) for n in notes} == {("lam", "lambda")}
+    output = run_call("differentiate", call, ctx)
+    assert output.card.data["status"] == "ok"
+    assert output.card.data["result_latex"] != "0"  # it was a "verified" 0
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        _by("lam", r"-m\ln\mu"),  # no lambda in the formula
+        _by("lam", r"lam + \lambda"),  # the short spelling is in the formula as well
+        _by("lam", r"\lambda_1 x"),  # another symbol
+        _by("lam", r"\lambda x", assumptions={"lambda": ["positive"]}),  # both are declared
+        _by("la", r"\lambda x"),
+    ],
+)
+def test_a_short_name_is_left_alone_when_it_may_be_another_symbol(call: dict[str, Any]) -> None:
+    cleaned, notes = prepare_arguments("differentiate", call)
+    assert cleaned["variables"] == call["variables"]
+    assert not notes

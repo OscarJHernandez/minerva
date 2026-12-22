@@ -4,9 +4,11 @@ read from the code under test. The tests inject mistakes to check for disagreeme
 from fractions import Fraction
 
 import pytest
+import sympy as sp
 from minerva_engine import Engine, NumericInput, Status
 from minerva_engine.numeric import compute
 from minerva_engine.numeric.compute import numeric, read_number
+from minerva_engine.numeric.models import NumericResult
 from minerva_engine.testing import budget_limits
 from pydantic import ValidationError
 
@@ -294,3 +296,67 @@ def test_runs_in_the_sandbox() -> None:
     engine = Engine(budget_limits(max_concurrency=2))
     r = engine.numeric(NumericInput(action="classification", counts={"tp": 40, "fp": 10, "fn": 20}))
     assert r.status is Status.OK and by_key(r)["f1"].exact_latex == r"\frac{8}{11}"
+
+
+# ----------------------------------------------------------------------------- constants as values
+
+
+@pytest.mark.parametrize(
+    ("text", "exact"),
+    [
+        (r"\sqrt{3}", sp.sqrt(3)),
+        (r"1/\sqrt{2\pi}", 1 / sp.sqrt(2 * sp.pi)),
+        (r"\frac{\pi}{4}", sp.pi / 4),
+        ("sqrt(3)/2", sp.sqrt(3) / 2),
+        ("2*pi", 2 * sp.pi),
+    ],
+)
+def test_a_value_may_be_a_root_or_pi(text: str, exact: sp.Expr) -> None:
+    r = run(action="evaluate", expression=r"c^2 + 1", values={"c": text})
+    assert r.status == Status.OK and r.check is not None and r.check.passed
+    assert abs(float(r.values[0].decimal) - float(exact**2 + 1)) < 1e-12
+
+
+def test_the_modulus_at_a_root_is_exact() -> None:
+    r = run(
+        action="evaluate",
+        expression=r"\left|\frac{z-c}{z+c}\right|",
+        values={"c": r"\sqrt{3}", "z": "3"},
+    )
+    assert r.status == Status.OK
+    assert abs(float(r.values[0].decimal) - (2 - 3**0.5)) < 1e-14
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["h+R", r"\sqrt{h}", "10 Pa", r"\sqrt{-3}", "3 e", "2^3", r"\pi m", r"\pi/0", r"2\pi i"],
+)
+def test_only_closed_real_constants_are_read(text: str) -> None:
+    r = run(action="evaluate", expression=r"c^2 + 1", values={"c": text})
+    assert (r.status, r.reason) == (Status.PARSE_ERROR, "invalid_number")
+
+
+def test_a_constant_that_breaks_an_assumption_is_refused() -> None:
+    r = run(
+        action="evaluate",
+        expression="c^2",
+        values={"c": r"-\sqrt{3}"},
+        assumptions={"c": ["positive"]},
+    )
+    assert r.reason == "value_violates_assumption"
+
+
+def test_a_difference_read_as_a_product_names_the_key_that_makes_it_one() -> None:
+    def ask(values: dict[str, str], expression: str = r"\sigma T^3 \Delta T") -> NumericResult:
+        return numeric(
+            NumericInput(action="evaluate", expression=expression, values=values), budget_limits()
+        )
+
+    given = {"\\sigma": "2", "T": "3"}
+    refused = ask({**given, "Delta_T": "5"})
+    assert refused.reason == "missing_value" and '"\\Delta T"' in refused.message
+    named = ask({**given, "\\Delta T": "5"})
+    assert named.status is Status.OK and named.values[0].exact_latex == "270"
+    # a Delta that multiplies nothing, and a missing letter that is no difference: no such hint
+    assert "difference" not in ask({"x": "1"}, r"x + \Delta").message
+    assert "difference" not in ask({"x": "1"}, "x + y").message

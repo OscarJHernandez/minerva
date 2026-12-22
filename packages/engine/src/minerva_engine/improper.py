@@ -36,7 +36,7 @@ import itertools
 import re
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import mpmath
 import sympy as sp
@@ -242,7 +242,8 @@ def _zeros(base: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> list[sp.Exp
     """The real zeros of `base` in the closed interval [lo, hi], exactly, or a refusal."""
     if base.free_symbols - {x}:
         raise _Refuse(
-            "a base that contains a parameter has zeros that cannot be located exactly (with a numeric value for the parameter, such as an exponent of 1/2, they can)",
+            "a base that contains a parameter has zeros that cannot be located exactly (with a numeric value for the parameter, such as an exponent of 1/2, they can; "
+            "in a Bose or Fermi factor 1/(exp(a x) - 1) it is enough to declare a positive)",
             "unlocatable",
         )
     found: list[sp.Expr] = []
@@ -533,21 +534,93 @@ def _from_limits(g: sp.Expr, t: sp.Symbol, at_infinity: bool) -> _Local:
     return _Local("unknown", "the behaviour at the end is outside the cases decided exactly")
 
 
+def _leading(expr: sp.Expr, x: sp.Symbol) -> tuple[int, sp.Expr] | None:
+    """(degree, leading coefficient) of a polynomial in x whose coefficients are real, else None."""
+    poly = expr.as_poly(x)
+    if poly is None or any(a.has(x) or a.is_real is not True for a in poly.all_coeffs()):
+        return None
+    return (0, sp.Integer(0)) if poly.is_zero else (int(poly.degree()), poly.LC())
+
+
+def _decays(f: sp.Expr, x: sp.Symbol, end: int) -> bool:
+    """True when every term of f is `exp(q(x))` with q a polynomial that provably tends to -infinity at the end
+    (`end` is +1 or -1), times factors bounded there by a power of |x|: a constant, a power of a polynomial, a
+    logarithm of one, an exponential that does not grow, a sine or cosine of a real polynomial. Everything is read
+    from the declared signs of the parameters; an undecided sign is False, never assumed."""
+
+    def tends(q: sp.Expr) -> int | None:
+        """-1, 0 or 1: q tends to -infinity, is constant, or tends to +infinity; None if not decided."""
+        led = _leading(sp.expand(q), x)
+        if led is None:
+            return None
+        degree, coeff = led
+        if degree == 0:
+            return 0
+        towards = coeff if end == 1 or degree % 2 == 0 else -coeff
+        return 1 if towards.is_positive else -1 if towards.is_negative else None
+
+    def tame(factor: sp.Expr) -> bool:
+        if not factor.has(x):
+            return factor.is_finite is not False
+        if isinstance(factor, sp.sin | sp.cos):
+            return _leading(sp.expand(factor.args[0]), x) is not None
+        if isinstance(factor, sp.log):
+            inner = factor.args[0]
+            if isinstance(inner, sp.exp):
+                return tends(inner.args[0]) is not None
+            return tends(inner) == 1
+        if isinstance(factor, sp.Abs):
+            return tame(factor.args[0])
+        base, exponent = factor.as_base_exp()
+        if exponent.has(x) or exponent.is_real is not True:
+            return False
+        if isinstance(base, sp.log | sp.sin | sp.cos | sp.Abs) and base is not factor:
+            return bool(exponent.is_nonnegative) and tame(base)
+        # a polynomial that tends to an infinity (or -infinity) is not 0 there, so a negative power is bounded
+        return tends(base) in (1, -1)
+
+    for term in sp.Add.make_args(sp.expand(f)):
+        exponent: sp.Expr = sp.Integer(0)
+        for factor in sp.Mul.make_args(term):
+            if isinstance(factor, sp.exp):
+                exponent += factor.args[0]
+            elif not tame(factor):
+                return False
+        if tends(exponent) != -1:
+            return False
+    return True
+
+
 def local(f: sp.Expr, x: sp.Symbol, c: sp.Expr, direction: int) -> _Local:
     """The convergence of the integral next to `c`, from one side (or at an infinite end)."""
     at_infinity = c is sp.oo or c is -sp.oo
     g = _at(f, x, c, direction)
+    if at_infinity and g.free_symbols - {_T} and _decays(f, x, 1 if c is sp.oo else -1):
+        return _Local(
+            "abs",
+            "every term is an exponential that decays, by the declared signs of its parameters, times factors that "
+            "grow at most like a power, so |f| <= K/x^2",
+            exact_form=False,
+        )
     if at_infinity and g.has(sp.sin, sp.cos):
         return _oscillatory(f, x, c)
     parts = _lead(g, _T)
     if parts is not None:
         return _from_lead(*parts, at_infinity)
     if g.free_symbols - {_T}:
-        names = ", ".join(sorted(s.name for s in g.free_symbols - {_T}))
+        parameters = sorted(g.free_symbols - {_T}, key=lambda s: s.name)
+        not_real = ", ".join(s.name for s in parameters if s.is_real is not True)
+        if not_real:
+            return _Local(
+                "unknown",
+                f"a parameter in an exponent or coefficient ({not_real}) must be declared real, for example positive "
+                "(and the leading behaviour is then decided only for a power of the variable)",
+            )
+        names = ", ".join(s.name for s in parameters)
         return _Local(
             "unknown",
-            f"a parameter in an exponent or coefficient ({names}) must be declared real, for example positive "
-            "(and the leading behaviour is then decided only for a power of the variable)",
+            f"the declared assumptions on the parameters ({names}) do not decide the behaviour at this point: it is "
+            "decided for a power of the variable, and at infinity for an exponential whose rate has a declared sign",
         )
     return _from_limits(g, _T, at_infinity)
 
@@ -1124,6 +1197,86 @@ def _claim(
         )
 
 
+class Thermal(NamedTuple):
+    """`const x^power e^{m rate x} / (e^{rate x} + sign)^m` with m = 1 (an occupation) or m = 2 (its derivative)."""
+
+    const: sp.Expr
+    power: sp.Rational
+    rate: sp.Expr
+    sign: int  # -1 for a Bose factor, +1 for a Fermi factor
+    order: int
+
+    def core(self, u: sp.Symbol) -> sp.Expr:
+        """The integrand in u = rate x without its constant: it has no parameter."""
+        top = u**self.power * (sp.exp(u) if self.order == 2 else 1)
+        return top / (sp.exp(u) + self.sign) ** self.order
+
+    def value(self) -> sp.Expr | None:
+        """The integral over (0, oo): Gamma(s) zeta(s) for Bose, with the factor 1 - 2^(1-s) for Fermi, None if divergent."""
+        s = self.power + 2 - self.order  # one integration by parts takes order 2 to order 1
+        scale = self.const / self.rate ** (self.power + 1)
+        if self.power <= -1 or (self.sign == -1 and s <= 1):
+            return None
+        head = sp.gamma(self.power + 1)
+        if self.sign == -1:
+            return scale * head * sp.zeta(s)
+        if s == 1:
+            return scale * head * sp.log(2)
+        return scale * head * (1 - 2 ** (1 - s)) * sp.zeta(s)
+
+
+def thermal(f: sp.Expr, x: sp.Symbol) -> Thermal | None:
+    """Read `f` as a Bose or Fermi integrand, or None. The rate must be provably positive; nothing is guessed."""
+    const: sp.Expr = sp.Integer(1)
+    power: sp.Expr = sp.Integer(0)
+    growth: sp.Expr = sp.Integer(0)  # the coefficient of x in the exponentials of the numerator
+    bracket: tuple[sp.Expr, sp.Expr, sp.Expr, int] | None = None  # (p e^{r x} + q)^-m
+    for factor in sp.Mul.make_args(sp.powsimp(sp.powdenest(f))):
+        base, exponent = factor.as_base_exp()
+        if not factor.has(x):
+            const *= factor
+        elif base == x and exponent.is_Rational:
+            power += exponent
+        elif isinstance(factor, sp.exp):
+            slope = sp.expand(factor.args[0]).coeff(x, 1)
+            if sp.simplify(factor.args[0] - slope * x) != 0:
+                return None
+            growth += slope
+        elif bracket is None and exponent in (-1, -2) and base.is_Add:
+            grown = [t for t in base.args if t.has(x)]
+            if len(grown) != 1:
+                return None
+            scale, waves = grown[0].as_independent(x)
+            if not isinstance(waves, sp.exp):
+                return None
+            rate = sp.expand(waves.args[0]).coeff(x, 1)
+            if sp.simplify(waves.args[0] - rate * x) != 0:
+                return None
+            bracket = (scale, base - grown[0], rate, -int(exponent))
+        else:
+            return None
+    if bracket is None or not power.is_Rational:
+        return None
+    lead, rest, rate, order = bracket
+    if rate.is_negative:  # (p e^{-a x} + q) = e^{-a x} (q e^{a x} + p)
+        growth -= order * rate
+        lead, rest, rate = rest, lead, -rate
+    sign = next((s for s in (-1, 1) if sp.simplify(rest - s * lead) == 0), None)
+    if sign is None or lead.is_zero is not False or rate.is_positive is not True:
+        return None
+    if sp.simplify(growth - (order - 1) * rate) != 0:
+        return None
+    return Thermal(const / lead**order, sp.Rational(power), rate, sign, order)
+
+
+def _parameter_free(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> sp.Expr:
+    """The same convergence question with no parameter: u = a x in a Bose or Fermi integral over (0, oo)."""
+    if not f.free_symbols - {x} or lower != 0 or upper is not sp.oo:
+        return f
+    read = thermal(f, x)
+    return f if read is None or read.const.is_zero is not False else read.core(x)
+
+
 def gate(
     f: sp.Expr,
     symbol: sp.Symbol,
@@ -1191,7 +1344,9 @@ def gate(
         )
 
     try:
-        sc = run_with_clock(deadline, lambda: scan(f, symbol, low, high))
+        sc = run_with_clock(
+            deadline, lambda: scan(_parameter_free(f, symbol, low, high), symbol, low, high)
+        )
         if sc.trivial:
             return None, None
         if _sign(high - low) == 0:
@@ -1407,8 +1562,14 @@ def _closed_form(
     if pair is None or pair[1] > ERROR_TOL * max(1.0, float(abs(pair[0]))):
         return None
     try:
+        known = thermal(sc.f, x) if sc.lower == 0 and sc.upper is sp.oo else None
+        proposed = None if known is None else known.value()
         with stop_at(min(deadline, time.monotonic() + CLASSIFY_SECONDS)):
-            raw = sp.integrate(sc.f, (x, sc.lower, sc.upper), conds="separate")
+            raw = (
+                proposed
+                if proposed is not None
+                else sp.integrate(sc.f, (x, sc.lower, sc.upper), conds="separate")
+            )
     except Exception:
         return None
     value, cond = raw if isinstance(raw, tuple) else (raw, sp.true)

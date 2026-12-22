@@ -165,6 +165,12 @@ GREEK_OVER_FUNCTION = frozenset({"gamma"})
 MAX_FUNCTION_ARGS = 4
 MAX_SUM_DEPTH = 2  # nested sums and products
 MAX_NUMERIC_RANGE = 64  # explicit numeric bounds, so that instance checks stay small
+MAX_CONSTANT_RANGE = (
+    5000  # the same for one sum of rational numbers (`sums`, action `evaluate_constant`)
+)
+# Terms of a sum or product of plain numbers that are added up in floating point only (same action): its value is
+# a decimal, never a closed form.
+MAX_DECIMAL_RANGE = 100_000
 
 # Names that people write for a Dirac delta or a step function but that are ordinary symbols
 # everywhere else: `\\delta(x)` is delta times x. Only the distribution operation may read them
@@ -254,8 +260,15 @@ class Builder:
         random_variables: Iterable[str] = (),
         moment_notation: bool = False,
         special_functions: bool = False,
+        max_numeric_range: int = MAX_NUMERIC_RANGE,
+        allow_infinite_sums: bool = False,
     ) -> None:
         self.limits = limits or Limits()
+        # Only `sums` raises this, for a sum without symbols that it adds up exactly.
+        self.max_numeric_range = max_numeric_range
+        self.allow_infinite_sums = (
+            allow_infinite_sums  # the `sums` operation, which decides convergence itself
+        )
         # Riemann and Hurwitz zeta, Dirichlet eta, polylog, digamma, Airy and Lambert W (`SPECIAL_FUNCTIONS`): read
         # only where the operation can check them (`complex_plane`); everywhere else they are refused as before.
         self.special_functions = special_functions
@@ -602,6 +615,8 @@ class Builder:
     ) -> sp.Expr:
         """`Sum` or `Product` over `index` from `lower` to `upper`, never evaluated."""
         self.require_sums()
+        if self.allow_infinite_sums and kind == "sum" and upper is sp.oo and lower.is_Integer:
+            return sp.Sum(body, (index, lower, upper))
         if lower.has(sp.oo, -sp.oo, sp.zoo) or upper.has(sp.oo, -sp.oo, sp.zoo):
             raise UnsupportedInput("infinite sums and products are not supported")
         if index in lower.free_symbols or index in upper.free_symbols:
@@ -617,12 +632,18 @@ class Builder:
         if lower.is_Integer and upper.is_Integer:
             if lower > upper:
                 raise ParseError("the range of this sum is empty (lower bound above upper bound)")
-            if upper - lower + 1 > MAX_NUMERIC_RANGE:
-                raise LimitError(f"a numeric range is limited to {MAX_NUMERIC_RANGE} terms")
+            if upper - lower + 1 > self.max_numeric_range:
+                raise LimitError(f"a numeric range is limited to {self.max_numeric_range} terms")
         elif (upper - lower + 1).is_nonnegative is not True:
+            hint = (
+                "; if the user stated that the upper bound is the larger one, write it as the lower bound plus a new "
+                "symbol declared a positive integer (h > k: h = k + d) and say so in the answer"
+                if lower.free_symbols
+                else ""
+            )
             raise RangeNotProvable(
                 "cannot show that the range is non-empty: declare the upper bound positive "
-                "(or nonnegative) and an integer"
+                f"(or nonnegative) and an integer{hint}"
             )
         maker = sp.Sum if kind == "sum" else sp.Product
         return maker(body, (index, lower, upper))

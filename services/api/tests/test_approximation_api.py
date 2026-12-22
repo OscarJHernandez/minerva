@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -144,7 +145,8 @@ def test_approximation_logs_no_user_input(capsys) -> None:  # type: ignore[no-un
             "/v1/compute/approximation",
             json={**PADE, "tolerance": "1e-9", "tolerance_kind": "absolute"},
         )
-    out = capsys.readouterr().out
+    # A random id can contain the text "1e-9" (a UUID such as ...-4e1e-9900-...), so the ids are taken out first.
+    out = re.sub(r'"(?:user_id|request_id)": "[0-9a-f-]+"', '"id": ""', capsys.readouterr().out)
     assert '"approximation"' in out and marker not in out and "1e-9" not in out
     assert '"approx_method"' in out
 

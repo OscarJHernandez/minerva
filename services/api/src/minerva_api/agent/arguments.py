@@ -132,6 +132,25 @@ def _split_names(text: str) -> list[str] | None:
     return None
 
 
+def _formula_list_as_text(text: Any) -> list[str] | None:
+    """`["x' = y", "y' = -x"]` sent as one string: its formulas, or None unless all of it is a JSON list of text."""
+    if not isinstance(text, str) or not (text.strip()[:1] == "[" and text.strip()[-1:] == "]"):
+        return None
+    for candidate in (text, text.replace('\\"', '"')):
+        try:
+            decoded = json.loads(_keep_latex_backslashes(candidate))
+        except (ValueError, RecursionError):
+            continue
+        if (
+            isinstance(decoded, list)
+            and decoded
+            and all(isinstance(item, str) and item.strip() for item in decoded)
+        ):
+            return decoded
+        return None
+    return None
+
+
 def _is_pair(info: Any) -> bool:
     """A list field the schema fixes at exactly two items (an interval's ends)."""
     low = high = None
@@ -254,6 +273,17 @@ def repair_arguments(
 
     for name, value in list(out.items()):
         info = fields.get(name)
+        if info is not None and _is_list_of_str(info.annotation) and name in MATH_LIST_FIELDS:
+            sent = value[0] if isinstance(value, list) and len(value) == 1 else value
+            formulas = _formula_list_as_text(sent)
+            if formulas is not None:
+                out[name] = formulas
+                notes.append(
+                    _note(
+                        name, "a JSON list as text", "a list", "this field takes a list of formulas"
+                    )
+                )
+                continue
         if info is None or not isinstance(value, str):
             continue
         annotation = info.annotation

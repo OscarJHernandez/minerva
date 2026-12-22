@@ -130,6 +130,19 @@ def auto(ctx: Context, handlers: dict[str, Handler]) -> ApproximationReport:
             "a finite interval (with a degree or an accuracy), or a period.",
             ["Near which point, or over which interval, should the approximation hold?"],
         )
+    if (
+        tries[0][0] == "continued_fraction"
+        and ctx.data.order is None
+        and ctx.data.tolerance is None
+    ):
+        # Nobody asked for a continued fraction: a constant with no accuracy wants its value.
+        raise Refused(
+            Status.UNSUPPORTED,
+            "unsupported_input",
+            "This is one number, not a function to approximate. For its decimal value, or to compare it with another "
+            "number, evaluate it (`evaluate_numeric`). For rational approximations, ask for a continued fraction "
+            "with a number of terms.",
+        )
     last: ApproximationReport | None = None
     for method, update, _why in tries[:MAX_TRIED]:
         if ctx.expired():

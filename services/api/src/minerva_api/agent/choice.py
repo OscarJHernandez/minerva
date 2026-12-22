@@ -20,6 +20,13 @@ _METHOD_WORDS = re.compile(
     r"\bfixed points?\b",
     re.IGNORECASE,
 )
+# "Derive $q(t)$", "find $y(x)$": what is asked for is the function itself, which is the closed form.
+# "Solve $y' = y$" still names none.
+_ASKS_FOR_FUNCTION = re.compile(
+    r"\b(?:derive|find|determine|obtain|compute|work\s+out)\s+(?:an?\s+expression\s+for\s+|the\s+function\s+)?"
+    r"\$?\s*\\?[A-Za-z]+(?:_(?:\w|\{\w+\}))?\s*\(\s*\\?[A-Za-z]+\s*\)\s*\$?(?=\s*(?:[.,;:?!]|$|\b(?:for|when|if|given|from|with|as|where|and)\b))",
+    re.IGNORECASE,
+)
 # A reply to the assistant's list of methods: "the first one", "2", "option 3", "the last".
 _REPLY_WORDS = re.compile(
     r"^\s*(?:option\s*|method\s*|number\s*|no\.?\s*|#)?[1-9]\s*[.)]?\s*$|"
@@ -32,7 +39,7 @@ _REPLY_WORDS = re.compile(
 def names_a_method(text: str, *, replying: bool = False) -> bool:
     """True if the user's message names a solution method; with `replying` (the assistant has just
     listed methods) a pick by position also counts."""
-    if _METHOD_WORDS.search(text):
+    if _METHOD_WORDS.search(text) or _ASKS_FOR_FUNCTION.search(text):
         return True
     return replying and bool(_REPLY_WORDS.search(text))
 

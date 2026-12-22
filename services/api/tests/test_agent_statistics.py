@@ -159,6 +159,21 @@ def test_the_sums_tool_says_checked_for_these_sizes_not_proved(ctx) -> None:
     assert bad.status == "conditions_not_satisfied" and "range_not_provable" in bad.for_model
 
 
+def test_an_infinite_series_is_known_only_where_it_is_shown_to_converge(ctx) -> None:
+    series = r"\sum_{n=1}^{\infty} n e^{-\lambda t}(1-e^{-\lambda t})^{n-1}"
+    shown = execute(
+        "sums", {"latex": series, "assumptions": {"lambda": ["positive"], "t": ["positive"]}}, ctx
+    )
+    assert shown.status == "ok" and "checked numerically" in shown.for_model
+    assert "explicit instances" not in shown.for_model and "every n" not in shown.for_model
+    assert any("= \\mathrm{e}^{\\lambda t}" in f for f in shown.known_latex)
+    open_ = execute("sums", {"latex": r"\sum_{n=1}^{\infty} n x^{n-1}"}, ctx)
+    assert open_.status == "ok" and "< 1" in open_.for_model
+    assert open_.known_latex == [] and all("converges" in why for _, why in open_.quoted_latex)
+    harmonic = execute("sums", {"latex": r"\sum_{n=1}^{\infty} \frac{1}{n}"}, ctx)
+    assert harmonic.status == "unsupported" and "does not converge" in harmonic.for_model
+
+
 def test_the_matrix_tool_takes_plain_text_for_gradients(ctx) -> None:
     out = execute(
         "matrix_calculus",

@@ -64,9 +64,10 @@ from minerva_engine.claims import (
 from minerva_engine.effective_potential import EffectivePotentialInput
 from minerva_engine.geometry import QUANTITIES, FunctionDecl, TensorField
 from minerva_engine.integration_strategy.models import StrategyName
-from minerva_engine.models import Verification
+from minerva_engine.models import Status, Verification
 from minerva_engine.notation.models import InputCode, InputDiagnostic, Normalization
 from minerva_engine.ode.relation import AlongOde
+from minerva_engine.parameter_bounds import split_bounds
 from minerva_engine.vector import Curve, FieldDecl, Premise, Region, Surface
 from minerva_knowledge import KnowledgeBase, SearchQuery
 from minerva_knowledge.identities import (
@@ -108,9 +109,11 @@ from .mathinput import (
     transport_line,
     wants_retry,
 )
+from .normal_cdf import phi_hint
 from .prompts import GROUP_TOOLS
 from .scope import ExplorationState
 from .segments import normalize
+from .stated_bounds import unstated
 from .toolsets import GROUPS, requested_groups
 from .tracing import category_for
 from .unit_statements import assumed_quantities
@@ -212,6 +215,8 @@ class ToolOutput:
     # record (`PointEvidence.model_dump()`): the claim check reads them as parameters of the call, not definitions
     # (`point_evidence.py`). Built from the engine's own result; never linked to a claim and never a verification.
     places: dict[str, Any] | None = None
+    # An `unchanged` answer that still gave the value asked for (a number and its decimal): not a dead end.
+    gave_value: bool = False
 
 
 # --- argument models (also the JSON schema the model sees) ------------------------------------
@@ -1315,12 +1320,15 @@ def _as_read(latex: str | None) -> str:
     return f"input_as_read=${latex}$; " if latex else ""
 
 
+def _expr_format(args: SimplifyArgs) -> Literal["latex", "text"]:
+    return "text" if getattr(args, "format", "latex") == "text" else "latex"
+
+
 def _expr(args: SimplifyArgs) -> ExpressionInput:
     """The formula as the tool reads it: LaTeX unless the tool takes a `format` and it says text."""
-    syntax = getattr(args, "format", "latex")
     return ExpressionInput(
         input=args.latex,
-        format="text" if syntax == "text" else "latex",
+        format=_expr_format(args),
         assumptions=args.assumptions,
     )
 
@@ -1432,6 +1440,9 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
                 "result=none (the input could not be read, so nothing was simplified; "
                 "fix the input as the message says and send it again); "
                 if result.status.value == "parse_error"
+                else f"value=${result.result_latex}$, decimal={result.decimal} (the input is a number, already "
+                "in simplest form; this is the result); "
+                if result.decimal is not None
                 else "result=none (the input is unchanged: no rewrite was applied, so there is no "
                 "simplified form to report; this is the answer, so do not try the same input with another "
                 "tool to get one); "
@@ -1452,6 +1463,12 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         )
         + result.message
     )
+    if (
+        result.status.value == "unchanged"
+        and result.decimal is None
+        and _ROOT_OR_ABS.search(result.input_latex or "")
+    ):
+        head += "; " + _ROOT_HINT
     lines, known_steps, quoted = _chain_lines(result)
     known = [x for x in (result.input_latex, result.result_latex) if x] + known_steps
     if result.status.value == "ok":
@@ -1459,8 +1476,21 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         # a reply that repeats it is not an invention.
         known += result.restrictions_latex
     return ToolOutput(
-        card, "\n".join([head, *lines]), known, result.status.value, quoted_latex=quoted
+        card,
+        "\n".join([head, *lines]),
+        known,
+        result.status.value,
+        quoted_latex=quoted,
+        gave_value=result.decimal is not None,
     )
+
+
+# QA 2026-12-22 (m10): `simplify` left two roots alone and the reply then guessed that they were equal.
+_ROOT_OR_ABS = re.compile(r"\\sqrt|\\left\||\\lvert|\^\{\\frac\{\d+\}\{2\}\}")
+_ROOT_HINT = (
+    "to compare this with another form, call `check_identity` on the equation. If the sign of a difference decides "
+    "it (h > R), write h = R + d with d declared positive in both sides"
+)
 
 
 def _enumeration_note(e: Any) -> str:
@@ -1472,6 +1502,14 @@ def _enumeration_note(e: Any) -> str:
         f"{e.assignments_total} assignments judged; domain used: {domains}{tables}); "
         "say 'proved for these values' only for holds_on_all and claim nothing about other values"
     )
+
+
+# Tutoring QA 2026-12-22: a wrong intercept was called correct after `(a-b)^2 = (b-a)^2` was proved. The verdict was
+# right and said nothing about the user's formula.
+_SIDES_ONLY = (
+    "this shows only that these two sides are equal: it confirms a formula of the user only if that formula is one "
+    "side and the other side comes from the problem itself"
+)
 
 
 def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
@@ -1509,6 +1547,7 @@ def run_check_identity(args: CheckIdentityArgs, ctx: ToolContext) -> ToolOutput:
                 f"symbolic_zero={v.symbolic_zero} "
                 f"({'symbolic and numeric evidence' if v.symbolic_zero else 'numeric evidence only, not a proof'})"
             )
+        parts.append(_SIDES_ONLY)
     a = result.along
     if a is not None:
         sym, num = a.symbolic, a.numeric
@@ -1852,9 +1891,23 @@ def _series_record(result: SeriesResult, args: SeriesArgs) -> dict[str, Any] | N
     ).model_dump()
 
 
-def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
-    result = ctx.engine.integrate(
-        _expr(args),
+def _integrate_call(args: IntegrateArgs, ctx: ToolContext) -> IntegrateResult:
+    """The engine's answer. A numeric bound among the assumptions (`{"a": [">1"]}`) is the user's premise: it is
+    used only if a message of theirs states it, and the result then holds given it."""
+    signs, bounds = split_bounds(args.assumptions)
+    if bounds and ctx.user_messages is not None:
+        missing = unstated(bounds, ctx.user_messages)
+        if missing:
+            return IntegrateResult(
+                status=Status.CONDITIONS_NOT_SATISFIED,
+                variable=args.variable,
+                message=(
+                    f"Not computed: the user has not stated {', '.join(missing)}. A bound on a parameter is "
+                    "theirs to give. Say that the value would need it and ask whether they mean that."
+                ),
+            )
+    return ctx.engine.integrate(
+        ExpressionInput(input=args.latex, format=_expr_format(args), assumptions=signs),
         args.variable,
         args.lower,
         args.upper,
@@ -1864,7 +1917,34 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         target=args.target,
         verdict_only=args.convergence_only,
         bound_order=args.bound_order,
+        parameter_bounds=bounds or None,
     )
+
+
+_ONE_BOUND = re.compile(
+    r"\\?(?P<name>[A-Za-z]+(?:_\{?\w+\}?)?)\s*(?P<bound>(?:<|>|\\leq?|\\geq?)\s*-?\d+(?:\.\d+)?)"
+)
+
+
+def _bound_hint(result: IntegrateResult, args: IntegrateArgs) -> str:
+    """How to pass a condition on a parameter that the user stated; empty when nothing asks for one."""
+    needed = list(result.conditions_latex) if result.status.value != "ok" else []
+    if result.improper is not None and result.improper.condition_latex and not result.result_latex:
+        needed.append(result.improper.condition_latex)
+    if not needed or not result.definite or result.given or split_bounds(args.assumptions)[1]:
+        return ""
+    example = '{"a": [">1"]}'
+    if len(needed) == 1 and (one := _ONE_BOUND.fullmatch(needed[0].strip())):
+        bound = one["bound"].replace(" ", "")
+        example = json.dumps({one["name"].replace("{", "").replace("}", ""): [bound]})
+    return (
+        f" If the USER stated a numeric bound on the parameter that gives this, call again with it in "
+        f"`assumptions`, for example {example} (keep the other assumptions); never supply one they did not state."
+    )
+
+
+def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
+    result = _integrate_call(args, ctx)
     card = Card(
         id=uuid.uuid4().hex[:8],
         tool="integrate",
@@ -1896,12 +1976,13 @@ def run_integrate(args: IntegrateArgs, ctx: ToolContext) -> ToolOutput:
         )
         + "".join(f"condition: ${c}$; " for c in result.conditions_latex)
         + "".join(
-            f"HOLDS ONLY GIVEN ${g.latex}$, the order of the bounds the user stated (a premise Minerva "
-            "did not check); say so and quote, never state it as unconditional; "
+            f"HOLDS ONLY GIVEN ${g.latex}$, which the user stated (a premise Minerva did not check); "
+            "say so and quote, never state it as unconditional; "
             for g in result.given
         )
         + result.message
         + "".join(f" note: {n}" for n in result.notes)
+        + _bound_hint(result, args)
         + _strategy_text(result)
     )
     pv = (
@@ -2309,6 +2390,27 @@ def _singular_lines(result: VectorResult, lines: list[str], known: list[str]) ->
     )
 
 
+_BOLD_VECTOR = re.compile(r"\\mathbf\{(\\?[A-Za-z]+)\}")
+_BOLD_GREEK = re.compile(r"\\mathbf\{(\\[A-Za-z]+)\}")
+
+
+def _vector_restatements(expression: str, value: str) -> list[str]:
+    """`expression = value` as the tool prints it and in the other spellings of the same vectors: an arrow or
+    `\\boldsymbol` for bold, and a zero vector written `0`. The operators, the letters, their order and the value
+    are the tool's own, so another component, sign or operand matches none of them."""
+    values = [value, "0", r"\vec{0}"] if value == r"\mathbf{0}" else [value]
+    found: list[str] = []
+    for shown in values:
+        equation = f"{expression} = {shown}"
+        found += [
+            equation,
+            _BOLD_VECTOR.sub(r"\\vec{\1}", equation),
+            _BOLD_VECTOR.sub(r"\\boldsymbol{\1}", equation),
+            _BOLD_GREEK.sub(r"\\boldsymbol{\1}", equation),
+        ]
+    return list(dict.fromkeys(found))
+
+
 def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
     log_vector(result)  # status, reason, counters: never a field name or an expression
     card = Card(
@@ -2339,7 +2441,7 @@ def _vector_output(result: VectorResult, request: VectorInput) -> ToolOutput:
             if (
                 result.action == "evaluate" and result.input_latex
             ):  # a reply restating `\nabla(...) = result`
-                known.append(f"{result.input_latex} = {result.result_latex}")
+                known.extend(_vector_restatements(result.input_latex, result.result_latex))
             for intermediate in result.intermediates:
                 lines.append(
                     f"- Intermediate only: ${intermediate.input_latex} = {intermediate.result_latex}$ "
@@ -5663,6 +5765,15 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if (
         name == "integrate"
+        and output.status in ("unsupported", "not_verified")
+        and "a base that contains a parameter has zeros" in output.for_model
+    ):
+        hints.append(
+            "hint: a bound the USER stated on the parameter decides this (they wrote 0 < r < 1): send it as "
+            '`assumptions`: {"r": [">0", "<1"]}. Never invent one; ask when they gave none.'
+        )
+    if (
+        name == "integrate"
         and output.status in ("unsupported", "conditions_not_satisfied", "not_verified")
         and arguments.get("lower") is not None
         and arguments.get("upper") is not None
@@ -5673,6 +5784,8 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
             "may derive a verified differential equation for the integral."
         )
     hints += _relation_hints(name, arguments, output)
+    if (reading := phi_hint(name, arguments)) is not None:
+        hints.append(reading)
     if output.status == "resource_limit":
         hints.append(RESOURCE_LIMIT_HINTS.get(name, RESOURCE_LIMIT_HINT))
     if hints:
@@ -6225,7 +6338,7 @@ TOOLS["sums"] = Tool(
     "through a sum. Indexed data x_i inside \\sum are separate unknowns. A result is shown only if it "
     "agrees with the original on explicit expansions at several sizes (including n >= 2); it is NOT "
     "a proof for every n and must be worded 'checked for n = ...'. Bounds must be provably non-empty "
-    "(declare n an integer and positive); infinite sums are refused.",
+    "(declare n an integer and positive); \\sum_{n=1}^{\\infty} is evaluated if it converges.",
     SumsArgs,
     run_sums,
 )

@@ -40,7 +40,14 @@ import sympy as sp
 from pydantic import BaseModel
 
 from .certified import CertifiedEnclosure, certify_differs
-from .claims import INCOMPLETE_DETAIL, ClaimChecker, clean_assumptions, split_equation
+from .claims import (
+    INCOMPLETE_DETAIL,
+    ClaimChecker,
+    clean_assumptions,
+    split_equation,
+    uses_vector_notation,
+    without_scalar_hats,
+)
 from .counterexample import Budget, Counterexample, _draw_all, find_counterexample
 from .errors import LimitError, MinervaMathError, RangeNotProvable, UnsupportedInput, diagnostic_of
 from .finite_enumeration import (
@@ -344,6 +351,17 @@ def _check_indexed_identity(
     )
 
 
+def _hat_hint(latex: str) -> str:
+    """How to say that a hat marks an estimator, when hats are the only reason the equation reads as vectors."""
+    if not uses_vector_notation(latex) or uses_vector_notation(without_scalar_hats(latex)):
+        return ""
+    return (
+        " A hat may be a unit vector or an operator. If it marks a number here, such as an estimate, declare that "
+        'name with its sign in `assumptions` (`\\hat{\\sigma}` is `{"sigma_hat": ["positive"]}`, or `["real"]`) '
+        "and call again."
+    )
+
+
 def _element_name(name: str) -> str:
     """`x__2` (element 2 of x in an explicit instance) as `x_{2}`; any other name unchanged."""
     base, sep, position = name.partition("__")
@@ -381,7 +399,10 @@ def check_identity(
         clean_sums, _ = clean_assumptions(assumptions)
         return _check_indexed_identity(latex, clean_sums, limits, sample_means or [])
     clean, noncommutative = clean_assumptions(assumptions)
-    claim = ClaimChecker(clean, limits, frozenset(matrices or []) | noncommutative).check(latex)
+    hats = frozenset(n for n, declared in clean.items() if n.endswith("_hat") and declared)
+    claim = ClaimChecker(
+        clean, limits, frozenset(matrices or []) | noncommutative, scalar_hats=hats - noncommutative
+    ).check(latex)
     if claim.status == "not_an_equation":
         return IdentityResult(
             status=Status.PARSE_ERROR,
@@ -419,7 +440,7 @@ def check_identity(
             input_latex=latex,
             message=(
                 f"Not decided: {claim.detail}. This is not called true or false: sampling numbers "
-                "cannot settle it."
+                "cannot settle it." + _hat_hint(latex)
             ),
         )
     sides = split_equation(latex) or []

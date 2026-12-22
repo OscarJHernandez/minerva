@@ -21,6 +21,7 @@ from minerva_engine import (
     StatModelResult,
     SumsInput,
 )
+from minerva_engine.indexed.infinite import METHOD as INFINITE_SERIES
 from pydantic import BaseModel, Field
 
 from .events import Card
@@ -308,7 +309,9 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
     lines: list[str] = []
     if result.status.value == "ok":
         head += f"; result=${result.result_latex}$"
-        if result.verification:
+        if result.verification and result.verification.method == INFINITE_SERIES:
+            head += f"; {result.message}. Say 'checked numerically', and state any condition listed below"
+        elif result.verification:
             head += (
                 f"; {result.verification.instances_agreed}/{result.verification.instances_checked} "
                 f"explicit instances agree ({result.message}). This is NOT a proof for every n: say "
@@ -320,7 +323,11 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
                 f"; decimal={decimal} (the exact rational above rounded to 15 significant digits; "
                 "quote the exact value as the result)"
             )
+        elif result.decimal is not None:
+            head += f"; decimal={result.decimal} (the exact value above to 15 significant digits)"
         lines.extend(_conditions(result))
+    elif result.decimal is not None:
+        head += f"; value=${result.input_latex}$; decimal={result.decimal} ({result.message})"
     else:
         head += f"; result=none ({result.reason or result.message})"
         lines.append(result.message)
@@ -330,7 +337,27 @@ def sums_output(args: SimplifyArgs, request: SumsInput, result: Any) -> ToolOutp
         result.result_latex or "",
         *[s.after_latex for s in result.steps],
     ]
-    return ToolOutput(card, "\n".join([head, *lines]), [k for k in known if k], result.status.value)
+    quoted: list[tuple[str, str]] = []
+    if (
+        result.verification
+        and result.verification.method == INFINITE_SERIES
+        and result.result_latex
+    ):
+        known.append(f"{result.input_latex} = {result.result_latex}")
+        # Outside its region of convergence the value is no value: shown as what the tool said, not as checked.
+        if any(not c.established for c in result.conditions):
+            why = (
+                "holds only where the series converges, which the declared assumptions do not show"
+            )
+            quoted, known = [(k, why) for k in known if k], []
+    return ToolOutput(
+        card,
+        "\n".join([head, *lines]),
+        [k for k in known if k],
+        result.status.value,
+        quoted_latex=quoted,
+        gave_value=result.decimal is not None,
+    )
 
 
 # ---------------------------------------------------------------------------------- expectation

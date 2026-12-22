@@ -154,6 +154,7 @@ def test_asymptotic_needs_a_direction() -> None:
     assert r.reason == "domain_unspecified"
     r = run(method="asymptotic", input="1/(x+1)", point="3", order=3)
     assert r.reason == "point_invalid"
+    assert "x = a + 1/s" in (r.message or "")
 
 
 def test_asymptotic_exponential_is_refused_not_guessed() -> None:

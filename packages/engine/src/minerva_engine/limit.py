@@ -33,6 +33,7 @@ point is `\\infty`, `-\\infty` or a finite real constant.
 from __future__ import annotations
 
 import random
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -75,6 +76,7 @@ INCREMENT_SLACK = 0.9  # growth increments may not shrink below this share of th
 PARAMETER_SETS = 3
 MIN_PARAMETER_SETS = 2
 SUM_SIZES = tuple(25 * 2**j for j in range(8))  # 25 ... 3200
+BOUND_VALUES = (2, 3, 4)  # the samples of a positive integer that multiplies the number of terms
 SUM_TERMS = 40_000  # terms of all partial sums at one precision and parameter set
 SUM_UNCERTAINTY = mpmath.mpf(10) ** -9  # relative: the extrapolation must be this sure
 SUM_RATE_MIN = 0.25
@@ -228,6 +230,28 @@ class _Budget:
 
 
 # --- reading the point and the claim ------------------------------------------------------------
+def _no_hidden_variable(expr: sp.Expr, variable: str) -> None:
+    """Refuse `H_{kN}` as N tends to infinity: the subscript makes it one name, a constant to every check here, so
+    its "limit" would be the name itself. A subscript is taken to use the variable when it is the variable, alone or
+    after a number or one other letter (`N`, `2N`, `kN`), and never when it is a longer word (`x_{min}`)."""
+    uses = re.compile(rf"(?:\d+|[A-Za-z])?{re.escape(variable)}")
+    hidden = sorted(
+        s.name
+        for s in expr.free_symbols
+        if isinstance(s, sp.Symbol)
+        and s.name != variable
+        and "_" in s.name
+        and uses.fullmatch(s.name.split("_", 1)[1].strip("_{}"))
+    )
+    if hidden:
+        raise UnsupportedInput(
+            f"{', '.join(hidden)} contains {variable} only inside a name, so nothing here depends on {variable} through it and "
+            f"no limit can be taken. Write it out in {variable}: a harmonic number H_{{{variable}}} is "
+            f"\\sum_{{j=1}}^{{{variable}}} \\frac{{1}}{{j}}, any other sequence is its formula. If it really is a "
+            "constant, give it another name."
+        )
+
+
 def _infinity_sign(text: str) -> int:
     """+1 for +infinity, -1 for -infinity, 0 for anything else (a finite point)."""
     token = "".join(text.split()).lower().strip("$")
@@ -570,6 +594,34 @@ class _SumShape:
     body: sp.Expr
 
 
+def _joined(expr: sp.Expr) -> sp.Expr:
+    """`c * (sum_{j=a}^{U} f - sum_{j=a}^{V} f)` as the one sum `c * sum_{j=V+1}^{U} f`: the shared terms cancel exactly.
+    Only for the same first index and the same terms, and only when U >= V holds under the declared assumptions;
+    anything else is returned as it was."""
+    terms = expr.args if isinstance(expr, sp.Add) and len(expr.args) == 2 else ()
+    parts: list[tuple[sp.Expr, sp.Sum]] = []
+    for term in terms:
+        nodes = [a for a in sp.Mul.make_args(term) if isinstance(a, sp.Sum)]
+        if len(nodes) != 1 or len(nodes[0].limits) != 1 or len(nodes[0].limits[0]) != 3:
+            return expr
+        parts.append((sp.Mul(*[a for a in sp.Mul.make_args(term) if a != nodes[0]]), nodes[0]))
+    if len(parts) != 2 or parts[0][0].has(sp.Sum) or sp.expand(parts[0][0] + parts[1][0]) != 0:
+        return expr
+    (_, first), (_, second) = parts
+    (i, low, _), (j, other_low, _) = first.limits[0], second.limits[0]
+    if low != other_low or first.function != second.function.xreplace({j: i}):
+        return expr
+    for (factor, long), (_, short) in (parts, parts[::-1]):
+        index, _, upper = long.limits[0]
+        shorter = short.limits[0][2]
+        if (
+            sp.factor(upper - shorter).is_nonnegative is True
+            and (shorter - low + 1).is_nonnegative is True
+        ):
+            return factor * sp.Sum(long.function, (index, shorter + 1, upper))
+    return expr
+
+
 def _sum_shape(expr: sp.Expr, var: sp.Symbol) -> _SumShape | None:
     """`prefactor * Sum(body, (k, lower, upper))` with the prefactor free of sums, or None."""
     sums = list(expr.atoms(sp.Sum))
@@ -609,7 +661,9 @@ def _riemann_candidate(
                 return None
             if not (lo.is_finite and hi.is_finite):
                 return None
-            if lo.is_real is not True or hi.is_real is not True or not hi > lo:
+            if lo.is_real is not True or hi.is_real is not True or hi == lo:
+                return None
+            if (hi - lo).is_nonnegative is not True:
                 return None
             value = sp.integrate(limit_density, (u, lo, hi))
     except _SYMPY_GAVE_UP:
@@ -909,6 +963,7 @@ def _limit(
         )
     builder = Builder(assumptions, limits)
     var = builder.symbol(data.variable)
+    _no_hidden_variable(expr, var.name)
     if expr.has(sp.Product, sp.Indexed, sp.IndexedBase, *RANDOM_TYPES):
         raise UnsupportedInput(
             "products, indexed data and expectations are not supported here; a limit takes an expression "
@@ -1203,16 +1258,39 @@ def _riemann(
             "sum_form_not_supported",
             **base,
         )
-    shape = _sum_shape(expr, var)
+    joined = _joined(expr)
+    if joined != expr:
+        base["notes"].append(
+            f"the terms the two sums share cancel exactly, which leaves ${to_latex(joined)}$"
+        )
+    shape = _sum_shape(joined, var)
     if shape is None:
         return _fail(
             Status.UNSUPPORTED,
             "Only a Riemann sum is supported: one sum over k from a constant to N (or a multiple of N) times a "
-            "factor in N, e.g. (1/N) sum f(k/N). Other sums are not covered.",
+            "factor in N, e.g. (1/N) sum f(k/N), or the difference of two such sums with the same terms and the same "
+            "first index. Other sums are not covered.",
             "sum_form_not_supported",
             **base,
         )
     sets = problem.parameter_sets()
+    # a positive integer in a bound (k N terms) takes small values: the sum is added up term by term
+    sizes = [
+        p
+        for p in params
+        if p in (shape.lower.free_symbols | shape.upper.free_symbols)
+        and p.is_integer
+        and p.is_positive
+    ]
+    sets = [
+        {**values, **{p: sp.Integer(BOUND_VALUES[i % len(BOUND_VALUES)]) for p in sizes}}
+        for i, values in enumerate(sets)
+    ]
+    if sizes:
+        base["notes"].append(
+            f"checked for {', '.join(p.name for p in sizes)} = "
+            f"{', '.join(map(str, BOUND_VALUES[: len(sets)]))}, not for every value"
+        )
     cand: sp.Expr | None = None
     source: Literal["riemann_integral", "claimed"] = "riemann_integral"
     check: LimitCheck | None = None

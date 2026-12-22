@@ -154,25 +154,55 @@ def _in_table_row(text: str, position: int) -> bool:
     return text.startswith("|", i)
 
 
+# A list marker of Markdown: `- `, `* `, `+ `, `1. ` or `1) `, the first token of its line.
+_LIST_MARKER = re.compile(r"[-*+\u2022]|\d{1,3}[.)]")
+
+
+def _starts_line(text: str, position: int) -> bool:
+    return not text[text.rfind("\n", 0, position) + 1 : position].strip()
+
+
+# A typeset operator is not in `_TOKEN`, so a run would start or stop beside it and lose a term: `n \u2212 1 = 7` is
+# not `1 = 7`.
+_TYPESET_BEFORE = re.compile(r".*[\u2212\u2013\u00d7\u00b7\u00f7\u00b1]")
+_TYPESET_AFTER = re.compile(r"[\u2212\u00d7\u00b7\u00f7\u00b1].*")
+
+
+def _unmatched_close(body: str) -> bool:
+    return body.count(")") > body.count("(")
+
+
 def _bare_equations(text: str) -> list[tuple[int, int]]:
     """Spans of equations written without $...$, e.g. `x^3 + x^2 + 1 = 0`.
 
     Maximal runs of whitespace-separated tokens that contain no ordinary words and have a token
-    holding `=`, with sentence punctuation and markdown emphasis left outside the span.
+    holding `=`, with sentence punctuation and markdown emphasis left outside the span. A run ends with its
+    line, and a list marker is not part of it: `a = 0.1` above the item `- p = 1/2` is two equations, not
+    `a = 0.1 - p = 1/2`.
     """
     spans: list[tuple[int, int]] = []
     tokens = [(m.start(), m.end(), m.group()) for m in re.finditer(r"\S+", text)]
     # A line of a Markdown table is cells, not an equation: its bars are not math. Its tokens stay in
     # the list but never match, so a run cannot reach across the row.
-    tokens = [(a, b, "\x00") if _in_table_row(text, a) else (a, b, t) for a, b, t in tokens]
+    tokens = [
+        (a, b, "\x00")
+        if _in_table_row(text, a) or (_LIST_MARKER.fullmatch(t) and _starts_line(text, a))
+        else (a, b, t)
+        for a, b, t in tokens
+    ]
+    # The first token of each line, where a run stops.
+    line_starts = {
+        k for k in range(1, len(tokens)) if "\n" in text[tokens[k - 1][1] : tokens[k][0]]
+    }
     i = 0
     while i < len(tokens):
         if not _mathy(tokens[i][2].strip("*_")):
             i += 1
             continue
-        j = i
-        while j < len(tokens) and _mathy(tokens[j][2].strip("*_")):
+        j = i + 1
+        while j < len(tokens) and j not in line_starts and _mathy(tokens[j][2].strip("*_")):
             j += 1
+        following = j
         # Two-letter words such as "So" or "is" pass the word test; trim them from the ends.
         while j - 1 > i and _prose(tokens[j - 1][2]):
             j -= 1
@@ -183,17 +213,22 @@ def _bare_equations(text: str) -> list[tuple[int, int]]:
         lead = len(run) - len(run.lstrip("*_"))
         trail = len(run) - len(run.rstrip("*_.,;:"))
         start, end = start + lead, end - trail
+        # "(with S = a + b)": the bracket that closes the sentence's own aside is not part of the equation.
+        while end > start and text[end - 1] == ")" and _unmatched_close(text[start:end]):
+            end -= 1
         body = text[start:end]
         parts = body.split("=")
         if (
             len(parts) >= 2
             and all(re.search(r"[A-Za-z0-9)]", q) for q in parts)
             and not re.search(r"[<>]=?=|==", body)
+            and not (i > 0 and i not in line_starts and _TYPESET_BEFORE.fullmatch(tokens[i - 1][2]))
+            and not (
+                j < len(tokens) and j not in line_starts and _TYPESET_AFTER.fullmatch(tokens[j][2])
+            )
         ):
             spans.append((start, end))
-        while j < len(tokens) and _mathy(tokens[j][2].strip("*_")):
-            j += 1
-        i = j
+        i = following
     return spans
 
 

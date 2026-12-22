@@ -267,3 +267,31 @@ def test_radial_weak_chat_keeps_conditions_and_reports_flux_sign(ctx):
     assert output.status == "ok"
     assert r"- 4 \pi a\,\delta^{(3)}" in output.for_model
     assert r"\Phi_{\rm rem}'(r)=- 4 \pi a" in output.for_model
+
+
+def test_a_restated_vector_result_is_the_tools_in_every_spelling_of_the_same_vectors() -> None:
+    from minerva_api.agent.segments import normalize
+    from minerva_api.agent.tools import _vector_restatements
+
+    zero = {normalize(x) for x in _vector_restatements(r"\nabla \times \mathbf{P}", r"\mathbf{0}")}
+    for same in (
+        r"\nabla\times\mathbf{P} = 0",
+        r"\nabla \times \vec{P} = \vec{0}",
+        r"\nabla\times\mathbf P=\mathbf{0}",
+    ):
+        assert normalize(same) in zero, same
+    for other in (r"\nabla\cdot\mathbf{P} = 0", r"\nabla\times\mathbf{Q} = 0", r"\mathbf{P} = 0"):
+        assert normalize(other) not in zero, other
+    spin = {
+        normalize(x)
+        for x in _vector_restatements(r"\mathbf{\omega} \times \mathbf{P}", r"k \rho w\,\hat{\phi}")
+    }
+    assert normalize(r"\boldsymbol{\omega}\times\mathbf{P} = k\rho w\,\hat{\phi}") in spin
+    # another component, a wrong sign, the swapped product, and zero
+    for other in (
+        r"\boldsymbol{\omega}\times\mathbf{P} = k\rho w\,\hat{\rho}",
+        r"\boldsymbol{\omega}\times\mathbf{P} = -k\rho w\,\hat{\phi}",
+        r"\mathbf{P}\times\boldsymbol{\omega} = k\rho w\,\hat{\phi}",
+        r"\boldsymbol{\omega}\times\mathbf{P} = 0",
+    ):
+        assert normalize(other) not in spin, other

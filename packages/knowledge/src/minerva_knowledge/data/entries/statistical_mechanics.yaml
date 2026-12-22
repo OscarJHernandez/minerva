@@ -314,3 +314,31 @@
   keywords: [adiabatic demagnetization, paramagnet, heat switch, isentropic cooling, magnetic ordering, heat leak]
   reference: {source: "S. Castles, Design of an adiabatic demagnetization refrigerator for studies in astrophysics, NASA conference paper (December 1983)", locator: "NASA Technical Reports Server record 19840007284", url: "https://ntrs.nasa.gov/citations/19840007284"}
   notes: "During reversible isothermal magnetization the spin entropy decreases and the heat sink accepts heat. During a reversible isolated field sweep the spin system exchanges work at constant entropy. A spin-only spectrum with all gaps proportional to the applied field gives ideal cooling along this path. In a real material, interactions between moments can produce ordering at low temperature, and heat conducted through supports or wiring loads the cold stage. A material-specific endpoint needs the spectrum and the thermal load."
+- id: statmech.bose_modes.power_law_dispersion
+  title: Thermal boson modes with a power-law dispersion (magnons, phonons)
+  kind: equation
+  chapter: physics.thermodynamics
+  section: quantum-statistics
+  verification: stated
+  statement_latex: '\hbar\omega = A k^{s}\;\Rightarrow\;\frac{U}{V}\propto T^{1+d/s},\qquad C\propto T^{d/s},\qquad \frac{N}{V}\propto\int_0^{\infty}\frac{k^{d-1}\,dk}{\mathrm{e}^{A k^{s}/(k_B T)}-1}'
+  validity: "Free bosons with no gap and zero chemical potential in d dimensions, at temperatures so low that the band edge does not matter. A > 0 and s > 0."
+  reference: {source: "C. Kittel, Introduction to Solid State Physics, 8th ed. (Wiley, 2005)", locator: "Chapter 12 (thermal excitation of magnons)"}
+  keywords: [magnon, spin wave, bloch law, ferromagnet heat capacity, quadratic dispersion, phonon, boson modes, two-dimensional ferromagnet, number of magnons diverges, mermin wagner]
+  notes: "The number of thermal modes is finite only if d > s, because the integrand goes like k^(d−1−s) at small k. Then N/V ∝ T^(d/s). For d ≤ s the number diverges (logarithmically at d = s), although the energy and C stay finite. Ferromagnetic magnons have s = 2: in three dimensions C and the loss of magnetization go like T^(3/2). In two dimensions C ∝ T, but the number of magnons diverges, so the ordered state is not stable at any T > 0. Phonons have s = 1, which gives C ∝ T³ in three dimensions."
+  symbols:
+    - {name: "s", meaning: "Exponent of the dispersion relation"}
+    - {name: "d", meaning: "Dimension of space"}
+- id: statmech.long_range_interactions.upper_critical_dimension
+  title: Critical behaviour with power-law interactions
+  kind: equation
+  chapter: physics.thermodynamics
+  section: lattice
+  verification: stated
+  statement_latex: 'J(r)\propto\frac{1}{r^{d+\sigma}},\qquad G(q)^{-1}\simeq r_0+c\,q^{\sigma}\quad(0<\sigma<2),\qquad d_{u}=2\sigma'
+  validity: "Ferromagnetic order parameter with a φ⁴ term, in d dimensions. For σ > 2 the usual q² term dominates at small q and the upper critical dimension is 4."
+  reference: {source: "M. E. Fisher, S. Ma and B. G. Nickel, Critical exponents for long-range interactions, Physical Review Letters 29 (1972)", locator: "pp. 917-920"}
+  keywords: [long-range interactions, upper critical dimension, power-law interaction, landau ginzburg, gaussian fixed point, ginzburg criterion, mean-field exponents, long-range ising]
+  notes: "At the Gaussian fixed point the q^σ term is held fixed, so the φ⁴ coupling has scaling dimension 2σ − d. It is irrelevant for d > 2σ, where mean-field exponents hold with η = 2 − σ, ν = 1/σ and γ = 1. The value 4 is the short-range case and does not apply for σ < 2."
+  symbols:
+    - {name: "σ", meaning: "Exponent of the decay of the interaction"}
+    - {name: "d_u", meaning: "Upper critical dimension"}

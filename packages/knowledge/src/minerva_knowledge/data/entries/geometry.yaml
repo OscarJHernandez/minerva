@@ -100,3 +100,36 @@
   validity: "Sphere of radius a in n dimensions, with the sign convention of geometry.riemann (positive scalar curvature for a sphere)."
   reference: {source: "Weinberg, Gravitation and Cosmology (Wiley, 1972)", locator: "Chapter 13 (maximally symmetric spaces)"}
   keywords: [sphere, constant curvature, ricci scalar, kretschmann]
+- id: geometry.wedge_reordering
+  title: Sign of a reordered wedge product
+  kind: theorem
+  chapter: math.differential_geometry
+  section: differential_forms
+  verification: stated
+  statement_latex: '\omega\wedge\eta=(-1)^{kl}\,\eta\wedge\omega,\qquad \mathrm{d}x^{\sigma(1)}\wedge\cdots\wedge\mathrm{d}x^{\sigma(n)}=\operatorname{sgn}(\sigma)\,\mathrm{d}x^{1}\wedge\cdots\wedge\mathrm{d}x^{n}'
+  validity: "ω is a k-form and η an l-form. σ is a permutation of 1, …, n."
+  reference: {source: "Spivak, Calculus on Manifolds (Benjamin, 1965)", locator: "Chapter 4 (integration on chains), section on algebraic preliminaries"}
+  keywords: [wedge product, differential form, exterior algebra, anticommute, permutation sign, orientation]
+  notes: "Swapping two neighbouring 1-forms flips the sign, so a product with a repeated dx is zero. The sign counts swaps of 1-forms: moving one dx past n − 1 others gives (−1)^{n−1}."
+- id: geometry.exterior_derivative
+  title: Exterior derivative of a differential form
+  kind: equation
+  chapter: math.differential_geometry
+  section: differential_forms
+  verification: stated
+  statement_latex: '\mathrm{d}\left(f\,\mathrm{d}x^{I}\right)=\sum_{j}\frac{\partial f}{\partial x^{j}}\,\mathrm{d}x^{j}\wedge\mathrm{d}x^{I},\qquad \mathrm{d}(\omega\wedge\eta)=\mathrm{d}\omega\wedge\eta+(-1)^{k}\,\omega\wedge\mathrm{d}\eta,\qquad \mathrm{d}(\mathrm{d}\omega)=0'
+  validity: "f and the coefficients are C², dx^I is a wedge product of coordinate 1-forms, and ω is a k-form."
+  reference: {source: "Spivak, Calculus on Manifolds (Benjamin, 1965)", locator: "Chapter 4 (integration on chains), section on fields and forms"}
+  keywords: [exterior derivative, differential form, wedge product, closed form, stokes]
+  notes: "The new dx^j stands in front of dx^I. Bringing it into its place costs one sign for each 1-form it passes."
+- id: geometry.ball_volume
+  title: Volume and surface area of the n-ball
+  kind: equation
+  chapter: math.differential_geometry
+  section: volumes
+  verification: stated
+  statement_latex: 'V_n(R)=\frac{\pi^{n/2}}{\Gamma\left(\frac{n}{2}+1\right)}R^{n},\qquad S_{n-1}(R)=\frac{\mathrm{d}V_n}{\mathrm{d}R}=\frac{2\pi^{n/2}}{\Gamma\left(\frac{n}{2}\right)}R^{n-1}'
+  validity: "Ball of radius R > 0 in n-dimensional Euclidean space, n a positive integer. S_{n−1} is the area of its boundary sphere."
+  reference: {source: "DLMF", locator: "§5.19(iii)"}
+  keywords: [ball, sphere, volume, surface area, hypersphere, n dimensions, gamma function]
+  notes: "V_1 = 2R, V_2 = πR², V_3 = (4/3)πR³ and V_4 = ½π²R⁴."

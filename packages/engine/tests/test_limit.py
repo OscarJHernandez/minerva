@@ -305,6 +305,64 @@ def test_a_riemann_sum_with_an_undeclared_complex_parameter_is_extrapolated_part
     assert wrong.claim_verdict == "differs"
 
 
+K = {"k": ["integer", "positive"]}
+
+
+@pytest.mark.parametrize(
+    ("expression", "value"),
+    [
+        (r"\sum_{j=1}^{3N}\frac{1}{j}-\sum_{i=1}^{N}\frac{1}{i}", sp.log(3)),
+        (r"2\sum_{j=1}^{N}\frac{1}{j}-2\sum_{j=1}^{2N}\frac{1}{j}", -2 * sp.log(2)),
+        (r"\sum_{j=1}^{kN}\frac{1}{j}-\sum_{j=1}^{N}\frac{1}{j}", sp.log(5)),
+    ],
+)
+def test_a_difference_of_two_sums_with_the_same_terms_is_joined(expression, value):  # type: ignore[no-untyped-def]
+    # QA 2026-12-22: H_{kN} - H_N -> ln k, for a general k (here the answer is read at k = 5)
+    result = run(expression, "N", r"\infty", assumptions=K if "k" in expression else None)
+    assert result.status is Status.OK, result.message
+    found = result.limit_latex.replace("k", "5")  # type: ignore[union-attr]
+    assert abs(mp_value(found) - mpmath.mpf(sp.N(value, 30))) < 1e-14
+    assert any("cancel exactly" in n for n in result.notes)
+    assert any("not for every value" in n for n in result.notes) is ("k" in expression)
+
+
+def test_a_claim_about_a_general_number_of_terms_is_compared():
+    text = r"\sum_{j=1}^{kN}\frac{1}{j}-\sum_{j=1}^{N}\frac{1}{j}"
+    right = run(text, "N", r"\infty", claimed=r"\ln k", assumptions=K)
+    assert right.claim_verdict == "confirmed"
+    for wrong in (r"\ln(k)+\frac{1}{1000000}", r"\ln(k+1)", r"-\ln k"):
+        assert run(text, "N", r"\infty", claimed=wrong, assumptions=K).claim_verdict == "differs"
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        r"\sum_{j=1}^{2N}\frac{1}{j}-\sum_{j=2}^{N}\frac{1}{j}",  # another first index
+        r"\sum_{j=1}^{2N}\frac{1}{j}-\sum_{j=1}^{N}\frac{1}{j^2}",  # other terms
+        r"\sum_{j=1}^{2N}\frac{1}{j}+\sum_{j=1}^{N}\frac{1}{j}",  # a sum, not a difference
+        r"\sum_{j=1}^{2N}\frac{1}{j}-2\sum_{j=1}^{N}\frac{1}{j}",  # other factors
+    ],
+)
+def test_two_sums_that_do_not_cancel_are_not_joined(expression):  # type: ignore[no-untyped-def]
+    result = run(expression, "N", r"\infty")
+    assert result.status is Status.UNSUPPORTED and result.limit_latex is None
+
+
+@pytest.mark.parametrize(
+    "expression", [r"H_{kN} - H_N", r"H_{2N} - H_{N}", r"a_N", r"\frac{H_N}{N}"]
+)
+def test_a_variable_hidden_in_a_name_is_refused(expression):  # type: ignore[no-untyped-def]
+    # it answered "limit = H_{kN} - H_N, checked numerically": the name was a constant to every sample
+    result = run(expression, "N", r"\infty")
+    assert result.status is Status.UNSUPPORTED and result.limit_latex is None
+    assert r"\sum_{j=1}^{N}" in result.message
+
+
+def test_a_subscript_that_only_contains_the_letter_is_a_constant():
+    result = run(r"x_{min} + x_0 + \frac{1}{n}", "n", r"\infty")
+    assert result.status is Status.OK
+
+
 def test_a_riemann_sum_with_the_wrong_integrand_scaling_is_not_accepted():
     # the integral of x^2 is 1/3; 1/4 is the integral of x^3, 1/2 forgets the square
     for wrong in ("\\frac{1}{4}", "\\frac{1}{2}", "1", "\\frac{1}{3}+\\frac{1}{1000000}"):

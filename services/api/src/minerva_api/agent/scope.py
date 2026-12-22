@@ -433,6 +433,27 @@ VERIFY_NOTE = (
 )
 
 
+# The user limits the help themselves: "just point at the flaw", "no final formula please", "do not give me the
+# answer" (QA 2026-12-22, b10: the reply wrote the whole corrected derivation).
+_HINT_ONLY = re.compile(
+    r"\b(?:just|only|simply)\s+(?:point|hint|nudge|tell\s+me\s+(?:where|which|whether))\b"
+    r"|\bno\s+(?:final|full|complete)\s+(?:formulas?|answers?|results?|solutions?|expressions?|numbers?)\b"
+    r"|\b(?:do\s+not|don'?t|without)\s+(?:giv(?:e|ing)|tell(?:ing)?|show(?:ing)?|reveal(?:ing)?|writ(?:e|ing))\s+"
+    r"(?:me\s+|out\s+|down\s+)?(?:the|any)\s+(?:\w+\s+)?"
+    r"(?:formulas?|answers?|results?|solutions?|expressions?|corrections?|fix|value)\b",
+    re.IGNORECASE,
+)
+HINT_ONLY_NOTE = (
+    "note from Minerva: the user limited the help they want. Say where the difficulty is and why, in words, or "
+    "ask one guiding question. Do not write the corrected formula, the final result or the remaining steps."
+)
+
+
+def asks_hint_only(user_text: str) -> bool:
+    """The user says in words that they do not want the answer itself."""
+    return _HINT_ONLY.search(user_text) is not None
+
+
 def verify_note_due(user_messages: Sequence[str]) -> bool:
     """The latest message asks to check the user's own work (and not for the solution): tool results of the
     turn carry `VERIFY_NOTE`, so a wrong step gets a verdict and a reason, not the fix."""

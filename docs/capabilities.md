@@ -2963,6 +2963,26 @@ The limit of an expression as a variable tends to a finite point (two-sided, or 
 - Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
 - N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
 
+#### The difference of two sums with the same terms, for a general positive integer k
+
+- **Expression:** `\sum_{j=1}^{kN}\frac{1}{j}-\sum_{j=1}^{N}\frac{1}{j}` (LaTeX)
+- **Variable and point:** `N -> \infty` (LaTeX)
+- **Assumptions:** k integer, positive
+- **Status:** `ok`
+- **Limit:** $\log{\left(k \right)}$
+- **Check:** along the variable: $\log{\left(k \right)}$ (partial sums; extrapolated, uncertainty 3.265e-28 at N=3200)
+- Checked numerically: the partial sums at explicit sizes were extrapolated and agree with the value (evidence, not a proof).
+- N was read as a positive integer: it is the upper limit of a sum, so it tends to infinity through the integers
+- the terms the two sums share cancel exactly, which leaves $\sum_{j=N + 1}^{N k} \frac{1}{j}$
+- checked for k = 2, 3, 4, not for every value
+
+#### A variable that only appears inside a name is refused, never read as a constant
+
+- **Expression:** `H_{kN}-H_{N}` (LaTeX)
+- **Variable and point:** `N -> \infty` (LaTeX)
+- **Status:** `unsupported`
+- H_N, H_kN contains N only inside a name, so nothing here depends on N through it and no limit can be taken. Write it out in N: a harmonic number H_{N} is \sum_{j=1}^{N} \frac{1}{j}, any other sequence is its formula. If it really is a constant, give it another name.
+
 #### A claimed value that is off by 1e-6 does not match
 
 - **Expression:** `\frac{1-\cos x}{x^2}` (LaTeX)
@@ -3842,8 +3862,8 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "GeV", "to_unit": "erg", "value": "1"}`
 - **Status:** `ok`
-- **Result (exact):** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
-- **Factor:** $1\ \mathrm{GeV} = \frac{801088317}{500000000000}\ \mathrm{erg}$
+- **Result (exact):** $1\ \mathrm{GeV} = 0.001602176634\ \mathrm{erg}$
+- **Factor:** $1\ \mathrm{GeV} = 0.001602176634\ \mathrm{erg}$
 - **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
 - **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
 - eV: exact since the 2019 SI
@@ -3852,8 +3872,8 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "GeV^-1", "natural_constants": ["hbar", "c"], "to_unit": "m", "value": "1"}`
 - **Status:** `ok`
-- **Result (shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
-- **Factor:** $1\ \mathrm{GeV^{-1}} \approx 1.973269804593024659\times 10^{-16}\ \mathrm{m}$
+- **Result (shown to 20 significant digits):** $1\ \mathrm{GeV^{-1}} \approx 1.9732698045930246589\times 10^{-16}\ \mathrm{m}$
+- **Factor:** $1\ \mathrm{GeV^{-1}} \approx 1.9732698045930246589\times 10^{-16}\ \mathrm{m}$
 - **Check:** the dimension rebuilt from each unit's definition equals the dimension of its SI unit
 - **Check:** the unit, times the chosen constants to the solved powers, has the dimension of the quantity converted from
 - **Check:** the factor from the table equals the factor rebuilt from the unit definitions (60 digits)
@@ -3864,7 +3884,7 @@ Convert a value between units of a closed table (SI prefixes, eV and its multipl
 
 - **Tool arguments:** `{"from_unit": "degC", "temperature_kind": "absolute", "to_unit": "K", "value": "20"}`
 - **Status:** `ok`
-- **Result (temperature absolute):** $20\ \mathrm{degC} = \frac{5863}{20}\ \mathrm{K}$
+- **Result (absolute temperature):** $20\ \mathrm{degC} = 293.15\ \mathrm{K}$
 - **Check:** converting the result back returns the starting number exactly
 - degC and degF are affine scales: an absolute temperature has the offset 273.15 K, a difference does not.
 
@@ -4865,6 +4885,7 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 - **Check:** Z: enumeration agreed
 - **Check:** U: enumeration, finite difference, symbolic zero agreed
 - **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- These are Boltzmann weights exp(-beta E): one system (or one classical particle) whose energy has this density. Modes of a Bose or Fermi field (phonons, photons, magnons, electrons) are occupied by 1/(exp(beta E) -+ 1) instead, and their mean energy is the integral of E rho(E)/(exp(beta E) -+ 1): this result does not describe them.
 - Every result above agreed with an independent numerical evaluation.
 - Verified against an independent numerical evaluation.
 
@@ -6159,7 +6180,8 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 
 **Limits**
 
-- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); infinite sums and sums with no bounds (`\sum_x`) are declined.
+- Bounds must be provably non-empty integers (declare the upper bound an integer and positive); sums with no bounds (`\sum_x`) are declined.
+- An infinite series is evaluated only alone (one index, no indexed data) and only if its convergence is decided by the ratio of successive terms, comparison with 1/n^2 or alternating signs. The region of convergence is stated as a condition and the closed form is compared with partial sums of the original terms, which is numerical evidence. An undecided or divergent series, and one with no closed form found, are declined.
 - `\bar{x}` is a plain symbol unless the call declares `x` a sample mean (`sample_means`); then it is the mean over the one range of the sums over `x_i`, or the input is declined. `p_{\text{emp}}` and `q_{\hat\theta}` are names. `N(x | \mu, \sigma^2)` and `\mathcal{N}(x | \mu, \sigma^2)` are the Gaussian density with that variance; another applied form, and a function value `q(x_i)`, are declined, never read as a product.
 - The derivative of a sum in a symbol that is not its index is taken term by term and checked on the same instances (first order, one variable, also through `differentiate`).
 - At most two nested sums; `x_{ij}` and `x_{i,j}` are declined as ambiguous.
@@ -6192,6 +6214,22 @@ Expand, factor and differentiate finite sums and products with symbolic bounds, 
 - **Result:** $\mu^{2} n - 2 \mu \sum_{i=1}^{n} x_{i} + \sum_{i=1}^{n} x_{i}^{2}$
 - **Check:** 4 of 4 explicit instances agree; checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
 - checked for n = 1; n = 2; n = 3; n = 5 (explicit expansion), not proved for every size
+
+#### An infinite series, the mean of a geometric count
+
+- **Expression:** `\sum_{n=1}^{\infty} n e^{-\lambda t}\left(1-e^{-\lambda t}\right)^{n-1}` (LaTeX)
+- **Assumptions:** lambda positive; t positive
+- **Status:** `ok`
+- **Result:** $\mathrm{e}^{\lambda t}$
+- **Check:** 6 of 6 points agree with partial sums of the original terms at sampled parameters inside the region of convergence
+- the series converges (the ratio of successive terms) and its value agrees with partial sums of its terms at 6 sampled points; numerical evidence, not a proof
+
+#### A divergent series is refused
+
+- **Expression:** `\sum_{n=1}^{\infty} \frac{1}{n}` (LaTeX)
+- **Status:** `unsupported`
+- Refused (unsupported_form).
+- this series does not converge (ratio of successive terms, or terms that fall no faster than 1/n), so it has no value
 
 #### A declared sample mean inside a sum
 

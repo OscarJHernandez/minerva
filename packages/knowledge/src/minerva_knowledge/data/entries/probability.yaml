@@ -111,3 +111,126 @@
   keywords: [fundamental matrix, absorbing markov chain, absorption probability, expected duration to absorption, transient states, first step analysis, hitting time, gambler's ruin]
   reference: {source: "Kemeny and Snell, Finite Markov Chains (Van Nostrand, 1960)", locator: "Section 3.2 (the fundamental matrix)"}
   notes: "Then I - Q is invertible. N_ij is the expected number of visits to transient state j starting from i. The vector t gives the expected number of steps before the chain enters a closed class. B_ij is the probability of ending in closed class j, and each row of B sums to 1. They solve the first-step relations B = R + Q B and t = 1 + Q t.\n\nFor a continuous-time chain, use the same formulas on the embedded jump chain for B. The expected duration solves -Q_TT t = 1."
+
+- id: prob.poisson_process.arrivals_to_reach_level
+  title: Number of exponential steps needed to reach a level
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'N = \min\{n : X_1+\dots+X_n \ge t\} = 1 + N(t),\qquad N(t)\sim\mathrm{Poisson}(\lambda t)'
+  validity: "X₁, X₂, … are independent exponential variables with rate λ > 0 (mean 1/λ), and t > 0 is fixed."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§5.3 (the Poisson process)"}
+  keywords: [poisson process, exponential gaps, interarrival times, waiting time, number of arrivals, first passage, stop when the total reaches, number of terms until the sum exceeds, renewal count]
+  notes: "N(t) counts the partial sums that are at most t, and the step that crosses the level is one more. So N itself is not Poisson: N ≥ 1, E[N] = 1 + λt and Var(N) = λt. To see it, P(N(t) = k) = P(S_k ≤ t) − P(S_{k+1} ≤ t) for the gamma distributed sums S_k, which gives e^{−λt}(λt)^k/k!."
+  symbols:
+    - {name: "X_i", meaning: "Size of step i, for example the gap between two arrivals"}
+    - {name: "N", meaning: "Number of steps when the running total first reaches t"}
+    - {name: "N(t)", meaning: "Number of arrivals up to t"}
+
+- id: prob.fokker_planck.one_dimensional
+  title: Fokker-Planck equation and stationary density of a one-dimensional diffusion
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\frac{\partial p}{\partial t} = -\frac{\partial J}{\partial x},\qquad J = a(x)\,p - \frac{\sigma^2}{2}\frac{\partial p}{\partial x}'
+  validity: "X solves dX = a(X) dt + σ dW with a constant σ > 0 and a standard Wiener process W. In white-noise form this is dX/dt = a(X) + σξ(t) with ⟨ξ(t)ξ(s)⟩ = δ(t − s). p(x, t) is the density of X at time t."
+  reference: {source: "Gardiner, Handbook of Stochastic Methods, 3rd ed. (Springer, 2004)", locator: "Chapter 5 (the Fokker-Planck equation)"}
+  keywords: [fokker planck equation, stationary density, stationary probability density, white noise, langevin equation, diffusion process, probability current, zero current, drift and diffusion, stochastic differential equation, ornstein uhlenbeck, forward kolmogorov equation]
+  notes: "J is the probability current. A stationary density has ∂J/∂x = 0. On the whole line, with p vanishing at both ends, this means J = 0, which is a first-order equation for p.\n\nIts solution is p(x) = C exp((2/σ²) ∫ˣ a(s) ds), and it exists only if this can be normalised. With a restoring drift written as dX/dt = −φ(X) + σξ(t), put a = −φ, so the exponent is −(2/σ²) ∫ φ.\n\nCheck the size of the noise first. The factor 1/2 belongs to unit white noise as defined above, and another normalisation of ξ changes it. If σ depends on x, the Itô and Stratonovich readings differ and this form does not apply."
+  symbols:
+    - {name: "a(x)", meaning: "Drift"}
+    - {name: "σ", meaning: "Noise amplitude"}
+    - {name: "J", meaning: "Probability current"}
+    - {name: "p", meaning: "Probability density of X"}
+
+- id: prob.random_sum.mean_variance
+  title: Mean and variance of a sum of a random number of terms
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\mathbb{E}[S]=\mathbb{E}[N]\,\mathbb{E}[X],\qquad \operatorname{Var}(S)=\mathbb{E}[N]\operatorname{Var}(X)+\operatorname{Var}(N)\,\mathbb{E}[X]^{2},\qquad S=\sum_{i=1}^{N}X_i'
+  validity: "X₁, X₂, … are independent with the same distribution and finite variance. N takes the values 0, 1, 2, … with finite variance and is independent of all the X_i."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "Chapter 3 (conditional expectation; random sums)"}
+  keywords: [random sum, compound distribution, random number of terms, law of total variance, conditional variance formula, variance of a random sum, compound random variable, compound poisson]
+  notes: "The second variance term is the part that is easy to forget: it comes from the spread of N itself. Both follow by conditioning on N, because E[S | N] = N E[X] and Var(S | N) = N Var(X). For N Poisson with mean λ, the variance is λ E[X²]."
+  symbols:
+    - {name: "N", meaning: "Random number of terms"}
+    - {name: "S", meaning: "Sum of the first N terms"}
+
+- id: prob.random_sum.geometric_exponential
+  title: Geometric sum of exponential variables is exponential
+  kind: theorem
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'X_1+\dots+X_N\sim\mathrm{Exponential}(\lambda p),\qquad \mathbb{E}\left[\mathrm{e}^{-sS}\right]=\frac{\lambda p}{\lambda p+s}'
+  validity: "X₁, X₂, … are independent exponential variables with rate λ > 0. N is geometric on {1, 2, …}, P(N = n) = p(1 − p)^{n−1} with 0 < p ≤ 1, and is independent of the X_i. The transform holds for s ≥ 0."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§5.3 (the Poisson process; keeping each event with probability p)"}
+  keywords: [geometric sum, geometric number of exponential variables, random sum of exponentials, thinning, thinned poisson process, sum of exponentials until success]
+  notes: "Read the X_i as gaps of a Poisson process of rate λ, and mark each arrival independently with probability p. The marked arrivals form a Poisson process of rate λp, and S is the time of the first one. The transform confirms it: average (λ/(λ + s))ⁿ over the geometric distribution of N."
+  symbols:
+    - {name: "S", meaning: "The sum of the first N terms"}
+    - {name: "p", meaning: "Success probability of the geometric variable N"}
+
+- id: prob.counting_process.partial_sums
+  title: Distribution of a count from its waiting times
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'P(N(t)\ge k)=P(S_k\le t),\qquad P(N(t)=k)=P(S_k\le t)-P(S_{k+1}\le t),\qquad \mathbb{E}[N(t)]=\sum_{k\ge 1}P(S_k\le t)'
+  validity: "S_k = X₁ + … + X_k is the time of the k-th event, the gaps X_i are nonnegative, S₀ = 0, and N(t) counts the events up to time t. The first two relations need neither independence nor a common distribution."
+  reference: {source: "Ross, Introduction to Probability Models, 10th ed. (Academic Press, 2010)", locator: "§7.2 (distribution of N(t))"}
+  keywords: [renewal process, counting process, renewal function, number of renewals, uniform interarrival times, at least k events, sum of uniforms, waiting times]
+  notes: "P(S_k ≤ t) is the probability of at least k events, not of exactly k. For independent gaps uniform on (0, 1) and 0 ≤ t ≤ 1, P(S_k ≤ t) = t^k/k!. Then P(N(t) = k) = t^k/k! − t^{k+1}/(k+1)! and E[N(t)] = e^t − 1."
+  symbols:
+    - {name: "S_k", meaning: "Time of the k-th event"}
+    - {name: "N(t)", meaning: "Number of events up to time t"}
+
+- id: prob.random_pairing.no_marked_pair
+  title: Random pairs with no pair of marked people
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'P(\text{no pair has two marked people})=\frac{2^{m}\binom{N/2}{m}}{\binom{N}{m}}'
+  validity: "N people (N even) are split uniformly at random into N/2 pairs, and m of them are marked. For m > N/2 the probability is 0."
+  reference: {source: "W. Feller, An Introduction to Probability Theory and Its Applications, Vol. 1, 3rd ed. (Wiley, 1968)", locator: "Chapter II, exercise 26 (pairs of shoes)"}
+  keywords: [random pairing, random pairs, roommates, pairs of shoes, matching people in pairs, no two women paired, perfect matching, no complete pair]
+  notes: "Fix the N/2 pairs and choose which m of the N places are marked. The marked places must lie in m different pairs: C(N/2, m) ways, with 2 choices in each pair. One given marked person has an unmarked partner with probability 1 − (m − 1)/(N − 1), but these events are not independent, so that number does not answer the question for all of them."
+  symbols:
+    - {name: "N", meaning: "Number of people, even"}
+    - {name: "m", meaning: "Number of marked people"}
+
+- id: prob.exponential.minimum_and_indicator_mle
+  title: Estimating two exponential means from the minimum and which came first
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\hat\lambda=\frac{1}{k}\sum_{i=1}^{n} Z_i,\qquad \hat\mu=\frac{1}{n-k}\sum_{i=1}^{n} Z_i,\qquad L(\lambda,\mu)=\lambda^{-k}\mu^{-(n-k)}\exp\!\left[-\left(\frac{1}{\lambda}+\frac{1}{\mu}\right)\sum_{i=1}^{n} Z_i\right]'
+  validity: "X_i and Y_i are independent exponential variables with means λ and μ. Only Z_i = min(X_i, Y_i) and which of the two it was are observed, for n independent pairs. X came first in k of them, with 0 < k < n."
+  reference: {source: "G. Casella and R. L. Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Exercises 4.26 and 7.14"}
+  keywords: [censored exponential, right censoring, competing risks, minimum of two exponentials, failure indicator, maximum likelihood, series system lifetimes]
+  notes: "A pair in which X came first contributes the density of X at Z times P(Y > Z), and the other pairs the reverse. If k = 0 the likelihood increases with λ and has no maximum, so no finite estimate of λ exists. The same holds for μ if k = n."
+  symbols:
+    - {name: "λ, μ", meaning: "Means of X and Y"}
+    - {name: "k", meaning: "Number of pairs in which X came first"}
+
+- id: prob.bayes_factor.fair_coin_uniform
+  title: Bayes factor of a fair coin against an unknown bias
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'B_{10}=\frac{\int_0^1 p^{k}(1-p)^{n-k}\,dp}{(1/2)^{n}}=\frac{2^{n}}{(n+1)\binom{n}{k}}'
+  validity: "k heads in n independent tosses. Model 0 is a fair coin. Model 1 gives the bias p a uniform prior on (0, 1)."
+  reference: {source: "D. J. C. MacKay, Information Theory, Inference, and Learning Algorithms (Cambridge University Press, 2003)", locator: "§3.3 (the bent coin and model comparison)"}
+  keywords: [bayes factor, model comparison, marginal likelihood, evidence for a biased coin, fair coin, point null hypothesis, lindley paradox, occam factor]
+  notes: "B₁₀ > 1 favours the unknown bias. At a fixed fraction k/n ≠ 1/2 it grows exponentially with n, so the same fraction in more tosses is stronger evidence. At k = n/2 it falls like √(π/(2n)), which favours the fair coin. The Lindley paradox is about data at a fixed number of standard errors from 1/2, not at a fixed fraction."
+  symbols:
+    - {name: "k, n", meaning: "Heads and tosses"}
+    - {name: "p", meaning: "Probability of heads"}

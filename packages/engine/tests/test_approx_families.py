@@ -307,3 +307,19 @@ def test_compare_adds_a_piecewise_candidate_for_a_function_that_jumps() -> None:
     r = run(method="compare", input="abs(x)/x", lower="-1", upper="2", degree=7)
     assert {c.method for c in r.candidates} >= {"chebyshev", "piecewise"}
     assert "jump_discontinuity" in r.warnings
+
+
+def test_a_bare_constant_is_pointed_to_a_numerical_evaluation() -> None:
+    """QA 2026-12-22: asked for the value of 2 sqrt(pi) 0.1^(-3/2) e^10, `auto` asked how many partial quotients."""
+    r = run(method="auto", input="2*sqrt(pi)*exp(10)")
+    assert r.status is Status.UNSUPPORTED and not r.questions
+    assert "evaluate_numeric" in r.message
+    assert run(
+        method="continued_fraction", input="pi"
+    ).questions  # asked for by name: still a question
+
+
+def test_no_leading_term_says_how_to_check_a_candidate() -> None:
+    r = run(method="leading", input="exp(1/x)", variable="x", point="0", direction="+")
+    assert r.status is not Status.OK
+    assert "f/g" in r.message

@@ -23,6 +23,8 @@ notation, and only against a verified call (never for a tool, never by sampling)
 * the call's own restrictions (and the ones it inherited, and an integral's convergence conditions) travel with the match;
   it is `symbolic` only if the tool's check was a symbolic zero AND the link was one, otherwise numerical, worded as
   everywhere else;
+* a chain `\\int f = \\int g = V` is linked only if each operator is its own verified result with the value V; operators
+  without a value (`\\int f = \\int g`) stay unchecked;
 * a wrong claim is never contradicted here: it stays unchecked.
 
 `differentiate` is a partial derivative (the other symbols are constants): `\\frac{d}{dx}` is linked to it as that
@@ -279,11 +281,29 @@ class OperationIndex:
         if len(sides) < 2 or not self.items:
             return None
         notations = [read_notation(s) for s in sides]
-        found = [i for i, n in enumerate(notations) if n is not None]
-        note = notations[found[0]] if len(found) == 1 else None
-        if note is None:
-            return None  # none, or an operator on both sides: not a restatement of one result
-        others = [s for i, s in enumerate(sides) if i != found[0]]
+        read = [n for n in notations if n is not None]
+        others = [s for s, n in zip(sides, notations, strict=True) if n is None]
+        if not read or not others:
+            return None  # none, or operators alone: not a restatement of results
+        links = [self._match_one(note, others) for note in read]
+        first = links[0]
+        if first is None or len(links) == 1:
+            return first
+        # `\\int f = \\int g = V`: each operator restates its own verified result, and every one has the value V.
+        rest = [link for link in links if link is not None]
+        if len(rest) != len(links):
+            return None
+        return EvidenceMatch(
+            source=", ".join(dict.fromkeys(link.source for link in rest if link.source)),
+            rule="operation",
+            basis="symbolic" if all(link.basis == "symbolic" for link in rest) else "numeric",
+            restrictions=list(dict.fromkeys(r for link in rest for r in link.restrictions)),
+            detail="each side written as an operation is a result the tool computed, and all have the "
+            "value stated (same expressions, same variables, equivalent results)",
+        )
+
+    def _match_one(self, note: Notation, others: list[str]) -> EvidenceMatch | None:
+        """The latest verified result that `note` restates with every one of `others` as its value."""
         for item, expression, result in reversed(self.items):
             linked = self._link(item, expression, result, note, others)
             if linked is not None:

@@ -481,3 +481,19 @@ def test_numbers_in_a_map_of_text_become_text() -> None:
     # a boolean is not a number, and a value that is already text is left alone
     _, notes = repair_arguments(WKB, {"action": "quantization", "values": {"L": "1"}})
     assert notes == ()
+
+
+@pytest.mark.parametrize("wrapped", [True, False])
+def test_a_list_of_equations_sent_as_json_text_is_the_list(wrapped: bool) -> None:
+    text = r"""["\frac{dz}{dt} = -z", "y' = z"]"""
+    sent = {"equations": [text] if wrapped else text, "unknowns": ["z", "y"], "variable": "t"}
+    out, notes = repair_arguments(ODE, sent)
+    assert out["equations"] == [r"\frac{dz}{dt} = -z", "y' = z"]
+    assert any("equations" in n.source for n in notes)
+
+
+@pytest.mark.parametrize("text", ["[x] = 1", '["x" = 1]', "[1, 2]", "[]", '["y = 1", 2]'])
+def test_brackets_that_are_not_a_json_list_of_text_stay_one_formula(text: str) -> None:
+    sent = {"equations": [text], "unknowns": ["x"], "variable": "t"}
+    out, _ = repair_arguments(ODE, sent)
+    assert out["equations"] == [text]

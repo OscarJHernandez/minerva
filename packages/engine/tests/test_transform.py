@@ -309,3 +309,42 @@ def test_the_engine_result_never_contains_an_unverified_step(engine: Engine) -> 
         for chain in result.alternatives:
             assert chain.verification.passed
             assert all(s.verification.passed for s in chain.steps)
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        (r"\binom{2n-2}{m}/\binom{2n}{m}", "(2*n - m)*(2*n - m - 1)/(2*n*(2*n - 1))"),
+        (r"\binom{n}{2}", "n*(n - 1)/2"),
+        (r"\frac{(n+2)!}{n!}", "(n + 1)*(n + 2)"),
+    ],
+)
+def test_a_ratio_of_binomials_becomes_a_rational_function(
+    engine: Engine, latex: str, expected: str
+) -> None:
+    result = engine.transform(ExpressionInput(input=latex), [], goal="simplify")
+    assert result.status is Status.OK
+    assert result.verification is not None and result.verification.symbolic_zero
+    n, m = sp.symbols("n m")
+    read = parse_latex(result.result_latex or "")
+    assert sp.simplify(read - sp.sympify(expected, {"n": n, "m": m})) == 0
+
+
+def test_a_lone_binomial_or_factorial_stays_as_written(engine: Engine) -> None:
+    for latex in (r"\binom{n}{k}", "n!"):
+        assert (
+            engine.transform(ExpressionInput(input=latex), [], goal="simplify").status
+            is Status.UNCHANGED
+        )
+
+
+def test_a_wrong_binomial_ratio_is_never_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    from minerva_engine import transform as module
+
+    n = sp.Symbol("n")
+    monkeypatch.setattr(module, "_combsimp", lambda _: n * (n + 1) / 2)  # the sign of the 1
+    result = module.transform(
+        ExpressionInput(input=r"\binom{n}{2}"), [], "simplify", [], budget_limits()
+    )
+    assert "n + 1" not in (result.result_latex or "")
+    assert result.status is Status.UNCHANGED

@@ -14,7 +14,7 @@ from typing import Any, Literal
 import sympy as sp
 from pydantic import ValidationError
 
-from .build import NotationLog
+from .build import MAX_NUMERIC_RANGE, NotationLog
 from .claim_evidence import ClaimEvidence, SeriesEvidence
 from .claims import check_claims, split_equation
 from .distributions.guard import DISTRIBUTION_REFUSAL, contains_distribution
@@ -65,6 +65,8 @@ def parse_expression(
     random_variables: Iterable[str] = (),
     normalizations: list[Normalization] | None = None,
     special_functions: bool = False,
+    max_numeric_range: int = MAX_NUMERIC_RANGE,
+    allow_infinite_sums: bool = False,
 ) -> sp.Expr:
     """Read the input with the parser of its format. A real or imaginary part is written out and checked by the
     parser (`complex_parts.resolve`); pass `normalizations` to report that change on the result."""
@@ -85,6 +87,8 @@ def parse_expression(
             random_variables=random_variables,
             normalizations=normalizations,
             special_functions=special_functions,
+            max_numeric_range=max_numeric_range,
+            allow_infinite_sums=allow_infinite_sums,
         )
     else:
         expr = parse_text(
@@ -101,6 +105,8 @@ def parse_expression(
             random_variables=random_variables,
             normalizations=normalizations,
             special_functions=special_functions,
+            max_numeric_range=max_numeric_range,
+            allow_infinite_sums=allow_infinite_sums,
         )
     if not allow_sums and contains_indexed(expr):
         raise UnsupportedInput(SUMS_REFUSAL)  # the parsers refuse them already: belt and braces
@@ -646,6 +652,7 @@ def op_integrate(payload: dict[str, Any]) -> dict[str, Any]:
         target=payload.get("target"),
         verdict_only=bool(payload.get("verdict_only", False)),
         bound_order=payload.get("bound_order"),
+        parameter_bounds=payload.get("parameter_bounds"),
     )
     return result.model_dump(mode="json")
 

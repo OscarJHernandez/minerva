@@ -145,3 +145,11 @@ def test_names_that_are_not_velocities_print_as_before(name: str) -> None:
 def test_a_caller_name_map_still_wins() -> None:
     v = sp.Symbol("x_dot")
     assert to_latex(v, symbol_names={v: "v"}) == "v"
+
+
+def test_boltzmanns_constant_times_the_temperature_is_read_as_printed() -> None:
+    """`k_BT` is k_B T. Any other letters after a subscript stay ambiguous."""
+    assert parse_latex(r"e^{-E/(k_BT)}") == parse_latex(r"e^{-E/(k_B T)}")
+    for other in (r"a_BT", r"\bar{k}_BT", r"kk_BC", r"k_BTx", r"x_{k_BT}^2 + k_BC"):
+        with pytest.raises(ParseError):
+            parse_latex(other)

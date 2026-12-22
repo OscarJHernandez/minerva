@@ -29,6 +29,7 @@ from minerva_engine import (
     trace_scope,
 )
 from minerva_engine.notation.models import Normalization
+from minerva_engine.parameter_bounds import read_bound
 from minerva_engine.sandbox import cancel_event
 from minerva_knowledge.problems import disclosure_markers
 
@@ -59,6 +60,7 @@ from .field_followup import is_card_restatement
 from .handbook_guard import HANDBOOK_TOOLS, handbook_text, handbook_withheld
 from .llm import LLMClient, LLMError, ToolCall, Usage
 from .mathinput import MATH_FIELDS, prepare_arguments
+from .normal_cdf import read_normal_cdf
 from .params import EffectiveParams
 from .pion_route import pion_close
 from .problem_scope import explicit_conversion, formulation_issue
@@ -85,9 +87,11 @@ from .routing import Route, RouteContext, plan_route
 from .scope import (
     HELD_BACK,
     HELD_BACK_STATEMENT,
+    HINT_ONLY_NOTE,
     REWRITE_NOTICE,
     VERIFY_NOTE,
     ExplorationState,
+    asks_hint_only,
     verify_note_due,
     violated_markers,
     with_turn_calls,
@@ -154,10 +158,16 @@ from .vector_summary import (
     referenced_electric_field,
 )
 from .verification_claims import (
+    NOTE_LABEL,
+    replacement_note,
+    stated_inputs,
     unbacked_claims,
-    unchecked_formula_claims,
+    unchecked_claimed_formulas,
+    unchecked_note,
+    unchecked_replacements,
     uncompared_claims,
     uncompared_gamma_verdicts,
+    without_copied_note,
 )
 
 
@@ -553,13 +563,14 @@ async def _run_route(
         if known_tool is not None:
             arguments, shape_notes = repair_arguments(known_tool.args_model, arguments)
         arguments, clean_notes = prepare_arguments(route.tool, arguments)
+        arguments, phi_notes = read_normal_cdf(route.tool, arguments, make_ctx(()).user_messages)
         output = await _cancellable(
             max(remaining(), TOOL_MIN_SECONDS),
             run_in_threadpool,
             execute,
             call.name,
             arguments,
-            make_ctx((*shape_notes, *clean_notes)),
+            make_ctx((*shape_notes, *clean_notes, *phi_notes)),
         )
     except Exception:
         output = None
@@ -1071,6 +1082,11 @@ async def _run_turn(
     # supplies the operation and its premises for a deterministic route.
     if ctx.user_messages and user_text.startswith(ctx.user_messages[-1] + "\n\n"):
         user_text = ctx.user_messages[-1]
+    if history and history[-1].get("role") == "user" and asks_hint_only(user_text):
+        # On the message itself: the model may answer without calling a tool.
+        noted = {**history[-1], "content": f"{history[-1]['content']}\n\n{HINT_ONLY_NOTE}"}
+        history = [*history[:-1], noted]
+        messages[-1] = noted
     cross_check = bounded_cross_check(user_text)
     method_named = names_a_method(user_text, replying=replying)
     # The user's messages of the whole conversation (the route passes them; the history window may have
@@ -1734,7 +1750,8 @@ async def _run_turn(
                                 known_tool.args_model, arguments
                             )
                         arguments, clean_notes = prepare_arguments(call.name, arguments)
-                        input_notes = (*shape_notes, *clean_notes)
+                        arguments, phi_notes = read_normal_cdf(call.name, arguments, user_messages)
+                        input_notes = (*shape_notes, *clean_notes, *phi_notes)
                 if (
                     standalone
                     and refusal is None
@@ -2018,7 +2035,7 @@ async def _run_turn(
                 if isinstance(given, dict):
                     for name, items in given.items():
                         if isinstance(items, list):
-                            declared[str(name)] = [str(i) for i in items]
+                            declared[str(name)] = [str(i) for i in items if not read_bound(str(i))]
                 trace.append(
                     TraceStep(
                         id=call_id,
@@ -2036,6 +2053,7 @@ async def _run_turn(
                         model_arguments=call.arguments if arguments != call.arguments else None,
                         routed=routed_now is not None and call.id == routed_now.call.id,
                         claim_verdict=_claim_verdict(output.card.data),
+                        computed_number=_computed_number(output),
                         formula_roles={
                             f: r for f, r in output.formula_roles.items() if f in output.known_latex
                         },
@@ -2134,7 +2152,11 @@ async def _run_turn(
                 )
                 dead_end_note = ""
                 if refusal is None:
-                    if output.status in DEAD_END_STATUSES and not accepted:
+                    if (
+                        output.status in DEAD_END_STATUSES
+                        and not accepted
+                        and not output.gave_value
+                    ):
                         dead_ends[call.name] = dead_ends.get(call.name, 0) + 1
                         if dead_ends[call.name] == limits.max_dead_ends_per_tool:
                             dead_end_note = (
@@ -2380,6 +2402,12 @@ async def _run_turn(
                     for index, formula in introduced_premises(closing_segments)
                     if formula in user_premises
                 }
+                # `n = 7` that the user gave, or a checked call was made with, is an input and not a claim.
+                given_values = stated_inputs(
+                    closing_segments,
+                    [split_segments(message, set()) for message in user_messages],
+                    trace,
+                )
                 # Chosen once, before the check: the check marks a claim it links to a tool result
                 # `from_tool`, so a second selection after it would be shorter than `claims.segments`.
                 claim_indices = [
@@ -2389,6 +2417,7 @@ async def _run_turn(
                     and is_claim(segment.value)
                     and segment.status != "from_tool"
                     and index not in cited_premises
+                    and index not in given_values
                 ]
                 claims = Block(
                     kind="text", segments=[closing_segments[index] for index in claim_indices]
@@ -2507,8 +2536,14 @@ async def _run_turn(
     # formula that is already numbered as written (a tool result of this or an earlier turn, a formula of
     # the conversation) is left as it is.
     as_written = formulas_numbered_as_written(order, outputs, prior_known, prior_quoted, equations)
-    raw, removed_labels = strip_equation_tags("\n\n".join(full_text).strip(), as_written)
-    order = [strip_equation_tags(i, as_written)[0] if isinstance(i, str) else i for i in order]
+    # Only the server writes a verification note: one the model copied from an earlier reply is dropped.
+    raw, removed_labels = strip_equation_tags(
+        without_copied_note("\n\n".join(full_text)).strip(), as_written
+    )
+    order = [
+        strip_equation_tags(without_copied_note(i), as_written)[0] if isinstance(i, str) else i
+        for i in order
+    ]
     debug.removed_labels = removed_labels
     if stop is not StopReason.COMPLETED:
         sentence = STOP_SENTENCES[stop]
@@ -2543,7 +2578,11 @@ async def _run_turn(
     debug.unbacked_verification_claims = unbacked_claims(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
-    debug.unbacked_verification_claims += unchecked_formula_claims(blocks, trace, prior_evidence)
+    unsupported = bool(debug.unbacked_verification_claims)
+    unchecked = unchecked_claimed_formulas(
+        blocks, trace, prior_evidence, [split_segments(m, set()) for m in user_messages]
+    )
+    debug.unbacked_verification_claims += len(unchecked)
     debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
     # Keep the researcher's derivation visible. Report the scope of the
     # evidence in both the live stream and the persisted answer.
@@ -2554,10 +2593,15 @@ async def _run_turn(
         for segment in block.segments
     ):
         warning = "Check the marked equations before using this result. At least one conflicts with the checked evidence or fails under the stated assumptions."
-    elif debug.unbacked_verification_claims or debug.uncompared_gamma_verdicts:
+    elif replaced := unchecked_replacements(user_text, blocks):
+        warning = replacement_note(replaced)
+    elif unsupported or debug.uncompared_gamma_verdicts:
         warning = "The available checks do not support every verification claim in this explanation. Treat those claims as unconfirmed."
+    elif unchecked:  # the only gap is a formula: name it, and leave the rest of the reply alone
+        warning = unchecked_note(unchecked)
+    reply_blocks = list(blocks)
     if warning:
-        notice = "**Verification note** — " + warning
+        notice = NOTE_LABEL + warning
         raw += "\n\n" + notice
         blocks.append(Block(kind="text", segments=split_segments(notice, set())))
         yield {"event": "text", "data": {"delta": "\n\n" + notice}}
@@ -2568,7 +2612,7 @@ async def _run_turn(
     # expression that is not a relation still counts, and is not sent to the claim checker.
     formulas = [
         s
-        for b in blocks
+        for b in reply_blocks  # not the note, which repeats formulas of the reply
         if b.kind == "text"
         for s in b.segments
         if s.type != "text" and not is_lone_symbol(s.value)
@@ -2783,6 +2827,16 @@ def _claim_verdict(data: Mapping[str, Any]) -> str | None:
     """The engine's verdict on a value the user claimed, from a card's own data (closed vocabulary only)."""
     verdict = data.get("claim_verdict")
     return verdict if verdict in ("confirmed", "differs", "not_confirmed") else None
+
+
+def _computed_number(output: ToolOutput) -> list[str]:
+    """The exact value and the decimal of a call whose input was already a number, as the tool gave them."""
+    if not output.gave_value or output.status != "unchanged":
+        return []
+    result = output.card.data.get("result")
+    data = result if isinstance(result, Mapping) else output.card.data
+    texts = (data.get("result_latex") or data.get("input_latex"), data.get("decimal"))
+    return [t for t in texts if isinstance(t, str) and t]
 
 
 def _prose_of(blocks: list[Block]) -> list[str]:
@@ -3048,7 +3102,7 @@ async def check_model_claims(
         if isinstance(declared, dict):
             for name, items in declared.items():
                 if isinstance(items, list):
-                    assumptions[str(name)] = [str(i) for i in items]
+                    assumptions[str(name)] = [str(i) for i in items if not read_bound(str(i))]
     # What the reply itself declares, minus what the conversation settled as scalars (`r = |\\mathbf{r}|`,
     # or the user's word): the reply repeating "the position vector" must not undo that for its own claims.
     said_matrices, said_vectors = declared_in_reply(_prose_of(blocks), scalar_names)

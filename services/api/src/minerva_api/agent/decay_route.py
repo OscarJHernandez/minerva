@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from fractions import Fraction
 
 from minerva_engine.numeric.models import (
@@ -57,6 +58,12 @@ _REQUEST = re.compile(r"\b(?:what|which|find|give|calculate|compute|determine|ob
 _REST_FRAME = re.compile(r"\brest[- ]frame\b")
 _ANGLES = re.compile(r"\b(?:directions?|angles?)\b")
 _UNITS = {"ev": "eV", "kev": "keV", "mev": "MeV", "gev": "GeV", "tev": "TeV", None: ""}
+_POWERS = {"": 0, "meV": -3, "eV": 0, "keV": 3, "MeV": 6, "GeV": 9, "TeV": 12}
+# Every way of naming the frame in which the parent is at rest, after `_normalize` has dropped possessives.
+_PARENT_FRAME = re.compile(
+    r"\brest[- ]frame of (?:the |its )?parent(?: particle)?\b|\bparent particle rest[- ]frame\b|"
+    r"\b(?:parent )?(?:cent(?:er|re)[- ]of[- ](?:mass|momentum)|cms?) frame(?: of the (?:parent|decay))?\b"
+)
 _AXES = {"perpendicular": "transverse", "parallel": "longitudinal"}
 _OUTPUTS: dict[str, tuple[DecayOutput, DecayOutput]] = {
     "transverse": ("transverse_min", "transverse_max"),
@@ -86,6 +93,7 @@ class DecayRequest:
     values: dict[str, str]
     outputs: list[DecayOutput]
     unit: str
+    stated_units: frozenset[str] = frozenset()
 
     def arguments(self) -> dict[str, object]:
         return {
@@ -93,6 +101,25 @@ class DecayRequest:
             "values": self.values,
             "decay_outputs": self.outputs,
         }
+
+    def equivalent_arguments(self) -> list[dict[str, object]]:
+        """The same request with every value in one of the units the user typed."""
+        return [
+            {
+                **self.arguments(),
+                "values": {k: _rescale(v, self.unit, to) for k, v in self.values.items()},
+            }
+            for to in {self.unit, *self.stated_units}
+        ]
+
+
+def _rescale(value: str, unit: str, to: str) -> str:
+    """`140` MeV in GeV is `0.14`; a value already in `to` keeps its spelling."""
+    if unit == to:
+        return value
+    scaled = Fraction(value) * Fraction(10) ** (_POWERS[unit] - _POWERS[to])
+    decimal = Decimal(scaled.numerator) / Decimal(scaled.denominator)
+    return f"{decimal:f}" if Fraction(decimal) == scaled else str(scaled)
 
 
 def _output_request(clause: str) -> list[DecayOutput]:
@@ -119,8 +146,16 @@ def _output_request(clause: str) -> list[DecayOutput]:
 
 def _normalize(source: str) -> str:
     text = " ".join(source.casefold().replace("\u2019", "'").replace("\u2212", "-").split())
-    text = re.sub(r"\b(parent|daughter)'s\b", r"\1", text)
-    return text
+    text = re.sub(r"\b(parent|daughter|particle|decay)'s\b", r"\1", text)
+    return _PARENT_FRAME.sub("parent rest frame", text)
+
+
+def _ambiguous_units(source: str) -> bool:
+    """Only m has two readings (milli, mega): its capitals decide, and meV beside a larger unit is likely a slip."""
+    units = set(re.findall(r"(?i)\b[kmgt]?ev\b", source))
+    return any(u.casefold() == "mev" and u not in ("meV", "MeV") for u in units) or (
+        "meV" in units and len(units) > 1
+    )
 
 
 def decay_clarification(source: str) -> str:
@@ -130,18 +165,17 @@ def decay_clarification(source: str) -> str:
     text = _normalize(source)
     if not (_DECAY.search(text) and _PARENT.search(text) and _MOMENTUM.search(text)):
         return ""
-    units = set(re.findall(r"(?i)\b[kmgt]?ev\b", source))
-    if len(units) > 1 or not units.issubset(set(_UNITS.values()) | {"meV"}):
-        return "Which common unit should I use for the masses and momentum? SI prefixes are case-sensitive (meV and MeV differ by a factor of one billion)."
+    if _ambiguous_units(source):
+        return "Which unit do you mean for the masses and momentum? SI prefixes are case-sensitive (meV and MeV differ by a factor of one billion)."
     if _BACKWARD_EMISSION.search(text) and not re.search(
-        r"\bin the (?:parent rest[- ]frame|lab(?:oratory)? frame)\b", text
+        r"\b(?:in|from) (?:the |its )?(?:parent rest[- ]frame|lab(?:oratory)? frame)\b", text
     ):
         return "Is the emission opposite the boost in the parent rest frame or in the lab? The lab energy depends on that choice."
     return ""
 
 
 def read_decay_request(source: str) -> DecayRequest | None:
-    """Require explicit common-unit inputs and a closed lab-extrema request."""
+    """Require explicit inputs in energy units (or none) and a closed lab-extrema request."""
     if len(source) > 1200 or decay_clarification(source):
         return None
     text = _normalize(source)
@@ -158,10 +192,19 @@ def read_decay_request(source: str) -> DecayRequest | None:
     a, p, d = parent[0], momentum[0], daughters[0]
     unit = a["mass_unit"]
     other = d.groupdict().get("other") or d["first"]
-    if {p["momentum_unit"], d["first_unit"], d.groupdict().get("other_unit", unit)} != {unit}:
-        return None
+    units = [p["momentum_unit"], d["first_unit"], d.groupdict().get("other_unit", unit)]
+    if None in (unit, *units) and set(units) != {unit}:
+        return None  # a bare number beside a number with a unit
 
-    target = d["first"]
+    def common(value: str, stated: str | None) -> str:
+        """`value` in the parent's mass unit; a zero denominator is left for the checks below."""
+        if "/" in value and int(value.split("/")[1]) == 0:
+            return value
+        return _rescale(value, _UNITS[stated], _UNITS[unit])
+
+    boost = common(p["momentum"], units[0])
+    target = common(d["first"], units[1])
+    other = common(other, units[2] if d.groupdict().get("other") else units[1])
     # Remove declarations before looking for a selector, so only a stated choice can select an unequal daughter.
     for pattern in (_PARENT, _MOMENTUM, _EQUAL, _UNEQUAL, _NATURAL):
         text = pattern.sub(" ", text)
@@ -172,11 +215,12 @@ def read_decay_request(source: str) -> DecayRequest | None:
     try:
         if by_mass:
             selected = by_mass[0]
-            if selected["target_unit"] != unit:
+            if (selected["target_unit"] is None) != (unit is None):
                 return None
-            if Fraction(selected["target"]) == Fraction(other):
+            chosen = Fraction(common(selected["target"], selected["target_unit"]))
+            if chosen == Fraction(other):
                 target, other = other, target
-            elif Fraction(selected["target"]) != Fraction(target):
+            elif chosen != Fraction(target):
                 return None
         elif by_order and by_order[0][1] == "second":
             target, other = other, target
@@ -225,7 +269,7 @@ def read_decay_request(source: str) -> DecayRequest | None:
         return None
     if backward and (len(outputs) != 1 or outputs[0] not in ("energy_min", "longitudinal_min")):
         return None
-    values = dict(zip(DECAY_VALUES, (a["mass"], target, other, p["momentum"]), strict=True))
+    values = dict(zip(DECAY_VALUES, (a["mass"], target, other, boost), strict=True))
     if any(
         len(value) > MAX_NUMBER_CHARS or ("/" in value and int(value.split("/")[1]) == 0)
         for value in values.values()
@@ -233,9 +277,7 @@ def read_decay_request(source: str) -> DecayRequest | None:
         return None
     if backward:
         try:
-            if Fraction(p["momentum"]) <= 0 or Fraction(a["mass"]) <= Fraction(target) + Fraction(
-                other
-            ):
+            if Fraction(boost) <= 0 or Fraction(a["mass"]) <= Fraction(target) + Fraction(other):
                 return None  # no boost direction or no emission angle
         except (ValueError, ZeroDivisionError):
             return None
@@ -243,6 +285,7 @@ def read_decay_request(source: str) -> DecayRequest | None:
         values,
         list(dict.fromkeys(outputs)),
         "meV" if re.search(r"\bmeV\b", source) else _UNITS[unit],
+        frozenset(_UNITS[u] for u in units if u and re.search(r"\bmeV\b", source) is None),
     )
 
 
@@ -332,6 +375,8 @@ def decay_close(card: Card, user_text: str) -> str:
         )
     )
     checked = "The values agree with a separate lab-frame calculation using the daughter mass-shell conditions."
+    if request.stated_units - {unit}:
+        setup = f"All masses and momenta are in {unit} below. {setup}"
     return "\n\n".join(
         (setup, boost + formulas, "\n".join(answers), " ".join(filter(None, (angles, checked))))
     )

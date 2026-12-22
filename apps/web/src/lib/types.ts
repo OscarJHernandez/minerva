@@ -1254,6 +1254,7 @@ export interface InstanceVerification {
   instances_checked: number;
   instances_agreed: number;
   exact_zero_instances: number;
+  method?: string;
   general_symbolic_zero: boolean | null;
   passed: boolean;
   note: string;

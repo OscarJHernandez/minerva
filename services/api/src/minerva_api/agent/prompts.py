@@ -210,6 +210,12 @@ A derivative with respect to time of a quantity that contains velocities (a mome
    result states it (on the equations of motion of the Lagrangian given).\
 """,
         """\
+A user's Lagrangian is L = T - U: a term of L has the OPPOSITE sign of that term in U, so U = -a x^2 is
+   +a x^2 in L. Before you say a term of L is wrong, say whether you mean U or L, write the L you propose
+   in full, and get its equation of motion with `analyze_lagrangian`: it must push the system the way the
+   physics does (a hanging rope speeds up downwards).\
+""",
+        """\
 A numerical solution (integrate_motion) needs numbers that only the user can choose: values of every
    parameter, initial positions and velocities, and the time span. Never pick them on your own; ask for
    them, and offer to sweep one parameter over a few values. The Lagrangian card also has a form for this.
@@ -374,6 +380,10 @@ For the divergence of a field with a point source (the Coulomb field `\\mathbf r
    For a radial numerator use the distributional Laplacian tool. For a conditional weak derivation, state the local integrability condition and leave the point coefficient undetermined. Only select an extension when the tool needs one and the user specifies it. For individual Cartesian second derivatives of a singular potential, label
    ordinary derivative results pointwise away from the pole; the distributional Hessian requires a separate check.\
 """,
+        """\
+Say in one line which quantity of the user's problem the computed expression is and how it follows from
+   their statement. If neither the user nor a tool gives that link, call the link unchecked.\
+""",
     ),
     "geometry": (
         """\
@@ -526,6 +536,10 @@ Statistics. `sums`, `expectation`, `statistical_model`, `poisson_counts` and `mu
    "numerically checked", never "proved"; a result that holds "given" a premise says so. For a follow-up
    (marginal, conditional) send the model line the previous result printed, unchanged. If a tool is `unsupported`, `not_verified` or refuses with a
    reason, give that reason and no partial answer.\
+""",
+        """\
+Open with a verdict on the whole claim: if any part is wrong, say which part first, never "yes, correct".
+   If a result contradicts a number you gave earlier, say first that the earlier number was wrong.\
 """,
     ),
     "distributions": (
@@ -817,7 +831,9 @@ To remove a cyclic coordinate (Routh reduction), call `routh_reduce` with the La
    substitute a guessed energy sign for the conjugate momentum. Each momentum stays the symbol p_{c} in R: never give it a value or rename
    it (E = -p_t) unless the user asks; that is their `substitute`. For the radial effective potential of
    geodesics call `effective_potential`; its normalisation g(v,v) = kappa (-1 timelike, 0 null) is the
-   user's: ask which, never pick it.\
+   user's: ask which, never pick it. "A massive particle" or "timelike" states kappa = -1 and "light" states 0 in units
+   with c = 1. For a circular orbit at r = R both the radial equation with r_dot = 0 and dV_eff/dr = 0 hold there: solve the
+   two for the momenta squared, compare those with the user's formula, and get periods from the held velocities.\
 """,
     ),
     "quantum": (
@@ -926,6 +942,11 @@ Arithmetic on given numbers (a value at given numbers, a mean or variance, a dis
    unknown that has no closed form (`\\theta - \\sin\\theta = 1 - \\cos\\theta`) is the `root` action: the unknown
    and the bracket are the user's, ask if they are missing; if it finds several sign changes, ask which root
    they want; call it "found numerically in the bracket", never an exact value.\
+""",
+        """\
+Say in one line which quantity of the user's problem the number is; if that link comes from neither the user
+   nor a tool, call it unchecked. If it contradicts a number you gave earlier, say first that the earlier
+   number was wrong. Judge the user's whole claim: name a wrong part first, never open with "yes, correct".\
 """,
     ),
     "exploration": (
@@ -1113,7 +1134,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
 GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|it[oô]['\u2019]?s? lemma|stratonovich|\bito (?:integral|calculus|isometry|formula)|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|fresnel|oscillatory (?:gaussian|path|integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
-    "mechanics": "lagrangian|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
+    "mechanics": "lagrangian|\\bl\\s*=[^=$]{0,200}\\\\dot|hamiltonian|euler[- ]lagrange|equations? of motion|conserved|time derivative|total derivative|d/dt|with respect to t\\b|with respect to time|noether|oscillat|pendulum|equilibri|small oscillation|constants? of motion|runge",
     "green": "inverse kernel[^.?!\\n]{0,100}(?:laplacian|second[- ]order|dirichlet|neumann|d²/d[a-z]²|d\\^2/d[a-z]\\^2)|(?:dirichlet|neumann)[^.?!\\n]{0,100}inverse kernel|green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?",
@@ -1132,8 +1153,8 @@ GROUP_KEYWORDS: dict[str, str] = {
     "plot": "\\bcontours?\\b|\\bplot(?!\\s+twist)|(?<!weighted )(?<!directed )(?<!undirected )(?<!bipartite )(?<!connected )(?<!acyclic )(?<!dependency )(?<!knowledge )\\bgraph\\b(?! theory| neural| database| traversal| search| algorithm| coloring| colouring| isomorphism| embedding| of (?:a |the )?(?:decision|tree|network|social))|\\bsketch|draw the (?:curve|density|function)",
     "recurrence": "recurrence|recursion|recursive(ly)? defined|difference equation|gambler'?s? ruin|fibonacci",
     "hamiltonian": "poisson bracket|canonical transformation|generating function|action[- ]angle|hamilton'?s equations|legendre transform|\\bhamiltonian mechanics|phase[- ]space flow",
-    "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation",
-    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral|\bc_?0\b.{0,20}triangle|triangle.{0,20}\bc_?0\b|qed vertex|\bf_?2 ?\( ?0 ?\)|counterterms?|self[- ]energy|renormali[sz]|sunset|two[- ]loop|gordon|spinor bilinear|bilinear identit|gamma[- ]matri\w* (?:identity|equal)|\bpions?\b|\bnucleons?\b|nuclear force|nucleon[- ]nucleon|\bnn (?:potential|interaction|force)|one[- ]pion|two[- ]pion|\bopep?\b|\btpe\b|chiral (?:perturbation|lagrangian|effective)|weinberg[- ]tomozawa|isospin|\\tau_[12]|\\sigma_[12]|tensor (?:force|operator)|\bs_?\{?12\b|deuteron|partial wave",
+    "reduction": "\\brouth|\\bcyclic coordinates?\\b|effective[- ]potential|radial equation|circular (?:equatorial )?(?:timelike |null )?geodesic|schwarzschild[^.?!]{0,120}circular|photon sphere",
+    "qft": r"gamma[- ]matri|dirac (?:algebra|matri|trace|string)|\\slashed|\bpslash\b|trace of (?:gamma|\\gamma)|\bgamma ?5\b|\\gamma\^5|fierz|spin sums?|compton (?:scattering|amplitude|cross)|\bQED\b|e\+e-|ward identity|feynman[- ]parameter|passarino|\bwick rotation|\btadpole|\bbubble (?:integral|diagram)|dimensional regulari[sz]ation|master (?:integral|formula)|one-loop|\bloop integral|vertex correction|anomalous magnetic moment|scalar (?:triangle|box)|(?:triangle|box) integral|\bc_?0\b.{0,20}triangle|triangle.{0,20}\bc_?0\b|qed vertex|\bf_?2 ?\( ?0 ?\)|counterterms?|self[- ]energy|renormali[sz]|sunset|two[- ]loop|gordon|spinor bilinear|\\bar\s*\{?u\}?|(?:dirac|on-shell) spinors?|\\sigma_\{?\s*\\mu\s*\\nu|\\sigma\^\{?\s*\\mu\s*\\nu|bilinear identit|gamma[- ]matri\w* (?:identity|equal)|\bpions?\b|\bnucleons?\b|nuclear force|nucleon[- ]nucleon|\bnn (?:potential|interaction|force)|one[- ]pion|two[- ]pion|\bopep?\b|\btpe\b|chiral (?:perturbation|lagrangian|effective)|weinberg[- ]tomozawa|isospin|\\tau_[12]|\\sigma_[12]|tensor (?:force|operator)|\bs_?\{?12\b|deuteron|partial wave",
     "relativity": r"lorentz (?:boost|transform)|length[- ]contraction|simultaneity|proper (?:distance|time|length)|inertial (?:clock|worldline)|time dilation|wigner|thomas precession|mandelstam|invariant mass|four[- ]?(?:vector|momentum)|threshold energy|threshold (?:beam )?(?:energy|momentum)|beam energy|fixed[- ]target|cent(?:er|re)[- ]of[- ]mass energy|two-body decay",
     "quantum": r"\bwkb\b|semi-?classical|bohr[- ]sommerfeld|quantization condition|tunnel(?:ing|ling) probabilit|gamow|turning points?|commutation relations?|\bcommutators?\b.{0,60}\b(?:x|p|position|momentum|ladder|creation|annihilation|angular|spin|pauli|oscillator|hamiltonian)\b|\[\s*[xpaJ][_a-z0-9^\\+-]*\s*,\s*[xpaJ][_a-z0-9^\\+-]*\s*\]|ladder operators?|creation operators?|annihilation operators?|raising operator|lowering operator|number states?|fock (?:state|space)|angular momentum (?:operator|matri|eigen|commut|algebra|quantum)|\bj_[xyz+-]|\bspin[- ]?(?:1/2|1|3/2|2|matri|operator|rotation|state)|\bspinors?\b|\bpauli (?:matri|operator|algebra|product)|\bsigma_[xyz]|clebsch|\bsinglet\b|\btriplet state|coupling of (?:two )?(?:spin|angular)|\bj\^2\b|\bhbar\b|quantum (?:harmonic|angular|spin|operator)|perturbation theory|(?:first|second|third|1st|2nd|3rd)[- ]order (?:energy|correction|perturbation|wave ?function|ket)|wave ?function corrections?|delta[- ](?:function )?(?:potential|perturbation)|(?:infinite |1d )?square[- ]box|(?:wave ?function|ground state).{0,55}delta\(|degenerate perturbation|fermi'?s? golden rule|transition (?:probability|amplitude)|\bstark\b|\bzeeman\b|infinite (?:square )?(?:potential )?well|square well|particle in a (?:box|well)|hard[- ]walls?",
     "numeric": r"\btwo[- ]body decay\b|"

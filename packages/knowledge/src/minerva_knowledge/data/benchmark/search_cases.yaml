@@ -186,3 +186,24 @@
 - {id: groups_sylow_count, query: "number of Sylow subgroups", expect: groups.sylow, max_rank: 1}
 - {id: groups_order_15, query: "why is every group of order 15 cyclic", expect: groups.order_pq, max_rank: 1}
 - {id: groups_order_8, query: "how many groups of order 8", expect: groups.order_8, max_rank: 1}
+- {id: forms_wedge_sign, query: "sign when reordering a wedge product of one-forms", expect: geometry.wedge_reordering, max_rank: 1}
+- {id: forms_exterior_derivative, query: "exterior derivative of a differential form", expect: geometry.exterior_derivative, max_rank: 1}
+- {id: ball_volume_n, query: "volume of the unit ball in n dimensions", expect: geometry.ball_volume, max_rank: 1}
+- {id: sphere_area_n, query: "surface area of a hypersphere", expect: geometry.ball_volume, max_rank: 1}
+# --- QA 2026-12-22: answers the chat could not support ---
+- {id: spinning_polarised_cylinder, query: "magnetic field of a spinning polarised cylinder from its bound charges", expect: em.constitutive.moving_bound_charge, max_rank: 1}
+- {id: donations_until_total, query: "number of exponential donations until the total reaches a level", expect: prob.poisson_process.arrivals_to_reach_level, max_rank: 1}
+- {id: stationary_density_sde, query: "Fokker-Planck equation stationary probability density zero current", expect: prob.fokker_planck.one_dimensional, max_rank: 1}
+- {id: stationary_density_noise, query: "stationary density of a process driven by white noise", expect: prob.fokker_planck.one_dimensional, max_rank: 1}
+- {id: random_sum_variance, query: "variance of a sum of a random number of random variables", expect: prob.random_sum.mean_variance, max_rank: 1}
+- {id: geometric_sum_exponentials, query: "geometric random sum of exponential random variables distribution", expect: prob.random_sum.geometric_exponential, max_rank: 1}
+- {id: renewal_uniform_gaps, query: "number of renewals with uniform interarrival times", expect: prob.counting_process.partial_sums, max_rank: 1}
+- {id: most_powerful_test, query: "most powerful test likelihood ratio rejection region", expect: stats.testing.neyman_pearson, max_rank: 1}
+- {id: random_pairs_no_two_women, query: "randomly paired people probability that no two women are paired together", expect: prob.random_pairing.no_marked_pair, max_rank: 1}
+- {id: censored_minimum_mle, query: "maximum likelihood from the minimum of two exponentials and which one came first", expect: prob.exponential.minimum_and_indicator_mle, max_rank: 1}
+- {id: laplace_moving_maximum, query: "Laplace's method when the maximum moves with the parameter", expect: int.laplace_method, max_rank: 1}
+- {id: bayes_factor_fair_coin, query: "Bayes factor for a biased coin with a uniform prior against a fair coin", expect: prob.bayes_factor.fair_coin_uniform, max_rank: 1}
+- {id: magnon_heat_capacity, query: "heat capacity of magnons with quadratic dispersion in two dimensions", expect: statmech.bose_modes.power_law_dispersion, max_rank: 1}
+- {id: long_range_critical_dimension, query: "upper critical dimension with long-range power-law interactions", expect: statmech.long_range_interactions.upper_critical_dimension, max_rank: 1}
+- {id: spin_multiplet_dimension, query: "dimension of spin-j irreducible representation 2j+1 decomposition tensor product", expect: qm.ops.multiplet_count, max_rank: 1}
+- {id: casimir_multiplicity, query: "eigenvalues of M^2 = Mx^2+My^2+Mz^2 multiplicity from the eigenvalues of Mx", expect: qm.ops.multiplet_count, max_rank: 3}

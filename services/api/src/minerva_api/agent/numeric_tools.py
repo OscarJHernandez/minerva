@@ -154,7 +154,7 @@ class NumericArgs(BaseModel):
         default_factory=dict,
         max_length=MAX_VALUES,
         description='evaluate: a number for EVERY symbol, as the user gave it, e.g. {"r": "6/5", "h": "1.5"}. '
-        "Integers, decimals (read exactly) or fractions p/q. A Greek name may be written `theta`, `\\theta` or "
+        "Integers, decimals (read exactly), fractions p/q or constants like `\\sqrt{3}`. A Greek name may be written `theta`, `\\theta` or "
         "the letter itself: all are the symbol theta. two_body_decay: exactly parent_mass, daughter_mass (the "
         "daughter to report), other_mass, parent_momentum (nonnegative magnitude), all in common c=1 units.",
     )

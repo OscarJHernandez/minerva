@@ -1,17 +1,17 @@
 {
   "challenge": {
     "abstention_paired": {
-      "exact_two_sided_p": 0.015625,
-      "losses": 7,
+      "exact_two_sided_p": 0.0078125,
+      "losses": 8,
       "wins": 0
     },
     "augmented": {
       "abstained": {
-        "hits": 4,
+        "hits": 3,
         "n": 16,
         "wilson95": [
-          0.1018,
-          0.495
+          0.0659,
+          0.4301
         ]
       },
       "available": {
@@ -64,7 +64,7 @@
           ]
         }
       },
-      "mean_schemas": 17.844
+      "mean_schemas": 17.875
     },
     "auto": {
       "abstained": {
@@ -228,21 +228,21 @@
           ]
         },
         "statistics": {
-          "hits": 7,
+          "hits": 6,
           "n": 12,
           "wilson95": [
-            0.3195,
-            0.8067
+            0.2538,
+            0.7462
           ]
         }
       },
-      "mrr": 0.7342,
+      "mrr": 0.7233,
       "top1": {
-        "hits": 31,
+        "hits": 30,
         "n": 48,
         "wilson95": [
-          0.5044,
-          0.7657
+          0.4836,
+          0.7478
         ]
       },
       "top3": {
@@ -256,11 +256,11 @@
     },
     "lsa_only": {
       "abstained": {
-        "hits": 7,
+        "hits": 6,
         "n": 16,
         "wilson95": [
-          0.231,
-          0.6682
+          0.1848,
+          0.6136
         ]
       },
       "available": {
@@ -313,11 +313,11 @@
           ]
         }
       },
-      "mean_schemas": 16.109
+      "mean_schemas": 16.141
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.1795654296875,
-      "losses": 10,
+      "exact_two_sided_p": 0.11846923828125,
+      "losses": 11,
       "wins": 4
     }
   },
@@ -395,7 +395,7 @@
           ]
         }
       },
-      "mean_schemas": 17.488
+      "mean_schemas": 17.622
     },
     "auto": {
       "abstained": null,
@@ -478,11 +478,11 @@
           ]
         },
         "calculus": {
-          "hits": 11,
+          "hits": 10,
           "n": 21,
           "wilson95": [
-            0.3237,
-            0.7166
+            0.2834,
+            0.6763
           ]
         },
         "false_claim": {
@@ -526,13 +526,13 @@
           ]
         }
       },
-      "mrr": 0.7608,
+      "mrr": 0.7547,
       "top1": {
-        "hits": 54,
+        "hits": 53,
         "n": 82,
         "wilson95": [
-          0.5509,
-          0.752
+          0.5384,
+          0.7411
         ]
       },
       "top3": {
@@ -608,7 +608,7 @@
           ]
         }
       },
-      "mrr": 0.6408,
+      "mrr": 0.6419,
       "top1": {
         "hits": 42,
         "n": 82,
@@ -694,15 +694,15 @@
           ]
         }
       },
-      "mean_schemas": 15.073
+      "mean_schemas": 15.207
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.022655844688415527,
+      "exact_two_sided_p": 0.043285250663757324,
       "losses": 18,
-      "wins": 6
+      "wins": 7
     }
   },
-  "inputs_sha256": "8a693bd4167aaa07324fc49bd62561dd49c57bfec7425c36f19cd0ee41a9e9dc",
+  "inputs_sha256": "2453f88dc886d41b84bd5c7734fbb06f34706a76c118793e1da69b00895b8f6b",
   "paraphrases": {
     "abstention_paired": {
       "exact_two_sided_p": 1.0,
@@ -1009,7 +1009,7 @@
           ]
         }
       },
-      "mean_schemas": 17.987
+      "mean_schemas": 17.844
     },
     "auto": {
       "abstained": null,
@@ -1670,14 +1670,14 @@
         "auto": true,
         "bm25_rank": 8,
         "lsa_only": true,
-        "lsa_rank": 7
+        "lsa_rank": 8
       },
       "check_inequality": {
         "augmented": false,
         "auto": false,
         "bm25_rank": 16,
         "lsa_only": false,
-        "lsa_rank": 27
+        "lsa_rank": 25
       },
       "check_units": {
         "augmented": true,
@@ -1698,7 +1698,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "complex_plane": {
         "augmented": true,
@@ -1712,7 +1712,7 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 19
+        "lsa_rank": 18
       },
       "curve_motion": {
         "augmented": true,
@@ -1817,7 +1817,7 @@
         "auto": true,
         "bm25_rank": 10,
         "lsa_only": false,
-        "lsa_rank": 17
+        "lsa_rank": 18
       },
       "gaussian_functional": {
         "augmented": true,
@@ -1838,7 +1838,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "group_theory": {
         "augmented": true,
@@ -1859,7 +1859,7 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 14
+        "lsa_rank": 15
       },
       "information_theory": {
         "augmented": true,
@@ -1908,7 +1908,7 @@
         "auto": true,
         "bm25_rank": 33,
         "lsa_only": false,
-        "lsa_rank": 30
+        "lsa_rank": 29
       },
       "linear_gaussian": {
         "augmented": true,
@@ -1957,7 +1957,7 @@
         "auto": true,
         "bm25_rank": 0,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 5
       },
       "nuclear_forces": {
         "augmented": true,
@@ -2013,7 +2013,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 24
+        "lsa_rank": 23
       },
       "poisson_counts": {
         "augmented": true,
@@ -2069,7 +2069,7 @@
         "auto": false,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 4
+        "lsa_rank": 3
       },
       "spacetime_kinematics": {
         "augmented": true,
@@ -2097,14 +2097,14 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 1
+        "lsa_rank": 2
       },
       "sums": {
         "augmented": true,
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 56
+        "lsa_rank": 46
       },
       "tensor_canonicalize": {
         "augmented": true,
@@ -2132,7 +2132,7 @@
         "auto": false,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 14
+        "lsa_rank": 11
       },
       "tree_ensemble": {
         "augmented": true,
@@ -2153,7 +2153,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 23
+        "lsa_rank": 28
       },
       "wkb": {
         "augmented": true,
@@ -2411,11 +2411,11 @@
           ]
         },
         "stochastic": {
-          "hits": 1,
+          "hits": 0,
           "n": 1,
           "wilson95": [
-            0.2065,
-            1
+            0,
+            0.7935
           ]
         },
         "transformer": {
@@ -2459,21 +2459,21 @@
           ]
         }
       },
-      "mrr": 0.641,
+      "mrr": 0.6337,
       "top1": {
-        "hits": 40,
+        "hits": 39,
         "n": 77,
         "wilson95": [
-          0.4096,
-          0.6275
+          0.3972,
+          0.6152
         ]
       },
       "top3": {
-        "hits": 53,
+        "hits": 54,
         "n": 77,
         "wilson95": [
-          0.578,
-          0.7807
+          0.5915,
+          0.792
         ]
       }
     },
@@ -2777,11 +2777,11 @@
           ]
         }
       },
-      "mean_schemas": 15.935
+      "mean_schemas": 15.792
     },
     "rank_paired": {
-      "exact_two_sided_p": 0.480682373046875,
-      "losses": 11,
+      "exact_two_sided_p": 0.359283447265625,
+      "losses": 12,
       "wins": 7
     }
   },
@@ -2795,11 +2795,11 @@
     "augmented": {
       "abstained": null,
       "available": {
-        "hits": 74,
+        "hits": 75,
         "n": 77,
         "wilson95": [
-          0.8916,
-          0.9867
+          0.9102,
+          0.9928
         ]
       },
       "domains": {
@@ -2924,11 +2924,11 @@
           ]
         },
         "mechanics": {
-          "hits": 6,
+          "hits": 7,
           "n": 7,
           "wilson95": [
-            0.4869,
-            0.9743
+            0.6457,
+            1
           ]
         },
         "ml": {
@@ -3092,16 +3092,16 @@
           ]
         }
       },
-      "mean_schemas": 18.883
+      "mean_schemas": 19.078
     },
     "auto": {
       "abstained": null,
       "available": {
-        "hits": 71,
+        "hits": 72,
         "n": 77,
         "wilson95": [
-          0.8402,
-          0.9638
+          0.8568,
+          0.9719
         ]
       },
       "domains": {
@@ -3226,11 +3226,11 @@
           ]
         },
         "mechanics": {
-          "hits": 6,
+          "hits": 7,
           "n": 7,
           "wilson95": [
-            0.4869,
-            0.9743
+            0.6457,
+            1
           ]
         },
         "ml": {
@@ -3394,7 +3394,7 @@
           ]
         }
       },
-      "mean_schemas": 18.429
+      "mean_schemas": 18.519
     },
     "bm25": {
       "domain_top1": {
@@ -3718,7 +3718,7 @@
         "auto": true,
         "bm25_rank": 56,
         "lsa_only": false,
-        "lsa_rank": 19
+        "lsa_rank": 18
       },
       "bayesian_computation": {
         "augmented": true,
@@ -3781,7 +3781,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 6
+        "lsa_rank": 7
       },
       "complex_plane": {
         "augmented": true,
@@ -3955,7 +3955,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "integrate_motion": {
@@ -3963,7 +3963,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": true,
-        "lsa_rank": 3
+        "lsa_rank": 2
       },
       "lda_collapsed": {
         "augmented": true,
@@ -3984,14 +3984,14 @@
         "auto": true,
         "bm25_rank": 3,
         "lsa_only": false,
-        "lsa_rank": 47
+        "lsa_rank": 50
       },
       "linear_algebra": {
         "augmented": true,
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 33
+        "lsa_rank": 32
       },
       "linear_gaussian": {
         "augmented": true,
@@ -4075,7 +4075,7 @@
         "auto": true,
         "bm25_rank": 2,
         "lsa_only": false,
-        "lsa_rank": 21
+        "lsa_rank": 19
       },
       "pde": {
         "augmented": true,
@@ -4096,7 +4096,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 48
+        "lsa_rank": 46
       },
       "poisson_counts": {
         "augmented": true,
@@ -4116,7 +4116,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": true,
+        "lsa_only": false,
         "lsa_rank": 1
       },
       "random_variable_transform": {
@@ -4131,7 +4131,7 @@
         "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
-        "lsa_rank": 32
+        "lsa_rank": 33
       },
       "routh_reduce": {
         "augmented": true,
@@ -4141,8 +4141,8 @@
         "lsa_rank": 1
       },
       "search_invariants": {
-        "augmented": false,
-        "auto": false,
+        "augmented": true,
+        "auto": true,
         "bm25_rank": 1,
         "lsa_only": false,
         "lsa_rank": 1
@@ -4214,7 +4214,7 @@
         "augmented": true,
         "auto": true,
         "bm25_rank": 1,
-        "lsa_only": false,
+        "lsa_only": true,
         "lsa_rank": 1
       },
       "tree_ensemble": {
@@ -4542,7 +4542,7 @@
           ]
         }
       },
-      "mrr": 0.7913,
+      "mrr": 0.7933,
       "top1": {
         "hits": 56,
         "n": 77,
@@ -4563,11 +4563,11 @@
     "lsa_only": {
       "abstained": null,
       "available": {
-        "hits": 49,
+        "hits": 50,
         "n": 77,
         "wilson95": [
-          0.5248,
-          0.7349
+          0.538,
+          0.7465
         ]
       },
       "domains": {
@@ -4748,11 +4748,11 @@
           ]
         },
         "quantum": {
-          "hits": 2,
+          "hits": 1,
           "n": 3,
           "wilson95": [
-            0.2077,
-            0.9385
+            0.0615,
+            0.7923
           ]
         },
         "quantum_fields": {
@@ -4820,19 +4820,19 @@
           ]
         },
         "transformer": {
-          "hits": 0,
+          "hits": 1,
           "n": 1,
           "wilson95": [
-            0,
-            0.7935
+            0.2065,
+            1
           ]
         },
         "transforms": {
-          "hits": 0,
+          "hits": 1,
           "n": 1,
           "wilson95": [
-            0,
-            0.7935
+            0.2065,
+            1
           ]
         },
         "units": {
@@ -4860,7 +4860,7 @@
           ]
         }
       },
-      "mean_schemas": 16.169
+      "mean_schemas": 16.26
     },
     "rank_paired": {
       "exact_two_sided_p": 0.021484375,

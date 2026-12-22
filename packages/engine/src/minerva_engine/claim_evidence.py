@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from itertools import permutations
 from typing import Literal
 
 import sympy as sp
@@ -139,6 +140,27 @@ def _agree(a: sp.Expr, b: sp.Expr, symbolic: bool = False) -> tuple[bool, bool]:
     except Exception:
         return False, False
     return bool(v.passed and v.numeric_points_checked >= 4), bool(v.symbolic_zero)
+
+
+MAX_RENAMED = 4
+
+
+def _renamed(claim: sp.Expr, verified: sp.Expr) -> bool:
+    """True when `claim` is `verified` with letters exchanged one for one (`E_1`, `E_2` written `\\varepsilon_1`,
+    `\\varepsilon_2`). The two then differ as functions of their own symbols without contradicting each other, so
+    the claim is not said to differ. It is not supported either: which letter stands for which is not stated.
+    Letters that both sides use keep their meaning, so a wrong sign or a dropped term is still a difference."""
+    by_name = {s.name: s for s in verified.free_symbols}
+    shared = {s: by_name[s.name] for s in claim.free_symbols if s.name in by_name}
+    new = sorted((s for s in claim.free_symbols if s not in shared), key=lambda s: s.name)
+    kept = {s.name for s in shared}
+    old = sorted((s for s in verified.free_symbols if s.name not in kept), key=lambda s: s.name)
+    if not new or len(new) != len(old) or len(new) > MAX_RENAMED:
+        return False
+    return any(
+        _agree(claim.xreplace({**shared, **dict(zip(new, order, strict=True))}), verified)[0]
+        for order in permutations(old)
+    )
 
 
 def _split(latex: str) -> list[str] | None:
@@ -295,7 +317,22 @@ class EvidenceIndex:
             )
         return None
 
-    def mismatch(self, claim: list[sp.Expr]) -> EvidenceMismatch | None:
+    def _written_out(self, expr: sp.Expr, name: sp.Symbol) -> sp.Expr:
+        """`expr` with the names of the other verified quantities replaced by their expressions: `S = k(\\ln Z + U/kT)`
+        is about the Z and U of the same card, not about two free letters. The newest result of a name is used."""
+        named = {
+            c: d
+            for item, c, d in self.items
+            if item.role in MISMATCH_ROLES
+            and c.is_Symbol
+            and c != name
+            and name not in d.free_symbols
+        }
+        return expr.xreplace({c: d for c, d in named.items() if c in expr.free_symbols})
+
+    def mismatch(
+        self, claim: list[sp.Expr], aliases: dict[sp.Symbol, sp.Symbol] | None = None
+    ) -> EvidenceMismatch | None:
         """The verified result whose name `claim` reuses with an expression that provably differs, if any.
         Only after `match` found nothing. Cancellation noise, a point defined on one side only and an
         exception are not a difference (`find_counterexample` confirms at 60 and 120 digits)."""
@@ -319,10 +356,14 @@ class EvidenceIndex:
                     for symbol in b.free_symbols
                 ):
                     continue
+                full, verified = (e.xreplace(aliases or {}) for e in (self._written_out(b, a), d))
                 found = find_counterexample(
-                    b, d, budget=Budget(points=40, seconds=1.0), kinds=("random", "special")
+                    full,
+                    verified,
+                    budget=Budget(points=40, seconds=1.0),
+                    kinds=("random", "special"),
                 )
-                if found.counterexample is not None:
+                if found.counterexample is not None and not _renamed(full, verified):
                     return EvidenceMismatch(source=item.source, latex=item.latex, role=item.role)
         return None
 

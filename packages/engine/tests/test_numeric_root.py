@@ -164,3 +164,28 @@ def test_the_wrong_equation_gives_a_different_root() -> None:
 def test_bounds_are_checked_by_the_schema() -> None:
     with pytest.raises(ValidationError):
         NumericInput(action="root", lower="1" * 200)
+
+
+# -- `\\left` is not the relation `\\le` (QA 2026-12-22: a power equation was refused as an inequality) -----------
+
+
+def test_an_equation_with_left_and_right_brackets_is_solved() -> None:
+    power = (
+        r"\frac{1}{2}\left(\operatorname{erf}\left(\frac{1.96-\sqrt{n}}{\sqrt{2}}\right)"
+        r"-\operatorname{erf}\left(\frac{-1.96-\sqrt{n}}{\sqrt{2}}\right)\right) = 0.25"
+    )
+    with mpmath.workdps(30):
+        by_newton = mpmath.findroot(
+            lambda n: (
+                mpmath.ncdf(1.96 - mpmath.sqrt(n)) - mpmath.ncdf(-1.96 - mpmath.sqrt(n)) - 0.25
+            ),
+            7,
+        )
+    found = shown(root(expression=power, variable="n", lower="6", upper="8"))
+    assert abs(mpmath.mpf(found) - by_newton) < 1e-9
+
+
+@pytest.mark.parametrize("sign", [r"\le", r"\leq", r"\geqslant", r"\ne", "<", "\u2264", "\u2260"])
+def test_a_real_relation_is_still_refused(sign: str) -> None:
+    result = root(expression=f"n {sign} 7", variable="n", lower="6", upper="8")
+    assert result.status is not Status.OK and not result.values

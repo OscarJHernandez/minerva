@@ -29,6 +29,26 @@ describe("StatisticsPanel: sums", () => {
     expect(screen.queryByText(/proved for all/i)).toBeNull();
   });
 
+  it("words an infinite series as checked against partial sums, not at sizes", () => {
+    const series = {
+      ...sumsOk,
+      verification: {
+        ...sumsOk.verification!,
+        method:
+          "partial sums of the original terms at sampled parameters inside the region of convergence",
+        sizes: [],
+        instances_checked: 6,
+        instances_agreed: 6,
+      },
+    };
+    render(<StatisticsPanel kind="sums" result={series} />);
+    expect(screen.getByText("Checked numerically")).toBeInTheDocument();
+    expect(screen.getByTestId("checks")).toHaveTextContent(
+      /partial sums .*6 of 6 points.*not a proof/,
+    );
+    expect(screen.queryByText("Checked on explicit instances")).toBeNull();
+  });
+
   it("shows no formula for a refusal and gives the reason in plain words", () => {
     render(<StatisticsPanel kind="sums" result={sumsRefused} />);
     const refusal = screen.getByTestId("refusal");

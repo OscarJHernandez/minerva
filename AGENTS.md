@@ -196,6 +196,8 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   exception) stays `unchecked` with a note naming the verified equation and `evidence_rule: "mismatch"` in the debug
   claims (`EvidenceIndex.mismatch`); the segment carries `differs: true` (omitted when absent, so stored rows keep their
   shape) and the chat marks it "differs" with that note, never as contradicted or proved wrong. The name must be the same: another name on the left is the model's own quantity.
+  A right side that is the verified one with letters exchanged one for one (`\varepsilon_1` for `E_1`, `claim_evidence._renamed`) is
+  neither a mismatch nor supported: it stays unchecked.
   A bare i that the user did not declare and the verified expression did not use cannot establish a
   mismatch. Counterterms, irrep values and gas expansions use a fixed quantity label and an equivalent
   right side. Keep the approximation sign, representation and normalization explicit. See the
@@ -233,6 +235,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   offset, a symbol the integrand has, or any constant on a definite integral stays unchecked. The call's restrictions (own,
   inherited, an integral's convergence conditions) travel with the match; it is `symbolic` only if the tool's check was a
   symbolic zero (an antiderivative's) and the link was one, otherwise numerical (derivative and definite checks never are).
+  A chain `\int f = \int g = V` is linked only if each operator is its own verified result with the value V.
   A wrong value, variable, expression, order or bounds, and a call that was not verified, stay unchecked, never
   contradicted. A step with `unverified_inputs` registers no record. Wrong twins: `test_claim_evidence.py`,
   `services/api/tests/test_operation_claims_agent.py`.
@@ -276,12 +279,16 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   corruption operator `syntax:braced_exponent`, not a `DAMAGE` row, because `clean_transport` is format-independent and in LaTeX
   the braces are syntax), then the name reader (`notation/names.read_command_name`, the fields of `mathinput.NAME_*`: a Greek
   name written `\nu`, `\theta_{1}` or as a Unicode letter in `variable`, `constants`, the keys of `assumptions`... is the name
-  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
+  `nu`, `theta_1`, a `name_spelling` normalization; inverse: corruption operator `names:latex_greek`; an
+  assumption on `g1` is read as one on the `g_1` of a LaTeX formula that never writes `g1`, `mathinput._assumed_names`), then the derivative reader (`notation/derivatives.py`: `Xdot`, `X_DOT`,
   `dX_dt`, `x dot` are the velocity of a *declared* coordinate; the keyword is case-insensitive and the stem exact). A
   name with two readings, two spellings of one derivative in the same expression, a declared name, or a velocity of an
   undeclared coordinate is **refused with a typed `InputCode`** and the candidates, never guessed; a LaTeX letter run
   (`Xdot`) is a product there and is refused with the fix. Every change is a `Normalization` shown to the model
-  (`input cleaned:` / `input:` lines), on the card and in the stored trace (`model_arguments` keeps the raw call). Do not
+  (`input cleaned:` / `input:` lines), on the card and in the stored trace (`model_arguments` keeps the raw call).
+  `\Phi(x)` is the letter Phi times x unless the USER's messages speak of a normal distribution and do not define Phi as something
+  else (`agent/normal_cdf.py`, closed words; every `\Phi` of the call applied to one bracket, no value or assumption for it):
+  then it is written as `1/2 + erf(x/\sqrt 2)/2`, a `normal_cdf` normalization. Otherwise the tool text says how it was read. Do not
   add a rewrite that can change a meaning; add its inverse to `notation/transport.py` `DAMAGE` or the corruption test.
 - Explore in Minerva (`packages/ui/fixtures/explorations.json`, `packages/ui/src/explorations.ts`, `apps/web/src/app/explore/[id]/page.tsx`,
   `services/api/tests/test_exploration_registry.py`, `docs/explore-in-minerva.md`): a landing-page example opens the real chat with its
@@ -292,6 +299,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   engine-checked reference call (the test also pins the metric, coordinates and assumptions to the capabilities example), and is
   `approved` (its button shown on the site) only with five correct, engine-backed live runs of that exact prompt at the deployed 10 s
   limit in `docs/benchmarks/exploration-live.json`. Do not show a button for an unapproved entry and do not put a result in the registry.
+- Limits the user sets in words ("just point at the flaw", "no final formula"; `scope.asks_hint_only`, closed phrases) put
+  `HINT_ONLY_NOTE` on their message for that turn. A reply that calls the user's formula wrong while its own replacement
+  (same left side) is unchecked gets a note naming the replacement (`verification_claims.unchecked_replacements`); the
+  reply text is kept. A claim conflict that depends on how `a/kT` is read (`claims.bracket_denominators`) is unverified.
 - Classic problems in the chat (`classic_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
   `docs/exploration-problems.md`, "Interaction in the chat"): Minerva is a toolkit, not a problem suggester. The user NAMES a
   problem and the tool takes that name as its `problem` argument; `minerva_knowledge.problems.find_problem` resolves it (id, title
@@ -479,7 +490,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   (`SendMessage.params`; off unless `MINERVA_LLM_TUNING`, the context size only for `MINERVA_LLM_TUNING_EMAILS`, capped) and
   flags of `scripts/eval_models.py`; what a turn used is stored in `AssistantMessage.debug.params`. **Nothing mathematical is a
   parameter**: a test pins the field list. Do not add a verification tolerance, a limit or the claim check to it.
-- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
+- A reply that says a result was verified, cross-checked or computed independently while no tool result in the conversation was accepted is counted (`agent/verification_claims.py`, closed word list, negations and general advice about checking excluded; `debug.unbacked_verification_claims` and the same count on `agent.completed`); the loop appends an evidence note to the stream and stored reply, and no matched text is logged.
 - After each turn, formulas in the model's prose are compared with formulas present in this conversation's tool results;
   anything else is shown as "unchecked" (`agent/segments.py`). Do not remove or weaken this.
 - Chat prose is a small Markdown subset drawn by `apps/web/src/components/chat/rich-text.tsx` (no Markdown library):
@@ -526,7 +537,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   for the next turn. Do not drop them when changing `refs.py`, `loop.py` or `turn_context._history` (V-015).
 - A turn ends with a stop reason (`completed`, `step_limit`, `tool_call_limit`, `time_limit`, `repeated_calls`, `output_limit`, `model_error`,
   `malformed_output`, `internal_error`). A last model call that reaches the model's length limit with no tool call is
-  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (90 s; 45 s left a busy host no time for its first token, QA after PR 312) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). A new model call is not started with less than `AgentLimits.wrap_up_reserve_seconds` (90 s), or the length of the turn's last model call when longer (at most a quarter of the turn), left, in a turn of at least four times the reserve (so the 420 s thinking turn, not the 180 s one): it goes straight to that closing call, whose notice then adds `TIME_LIMIT_WRAP_UP_NOTE` (answer in words and from the checked results; equations no tool checked will be marked), because in a time-limited closing every equation no tool checked is kept but tagged ` (not checked by a tool)` right after the formula (outside its delimiters, so it is still parsed and shown unchecked), with one closing line saying the marked equations are the assistant's own (`CLOSING_UNCHECKED_MARK`, `CLOSING_UNCHECKED_NOTE`; a copy in `debug.withheld_equations`), and a closing with too little prose outside its equations is replaced by the fixed sentence (QA after PRs 311 and 313). An identical call in a turn is not run twice; a model call that failed before any
+  `output_limit` (stored as cut off, with a plain sentence), never `completed`; a call cut with reasoning and no visible text at all (num_predict covers both) is asked again once with thinking off (`RetryReason.THINKING_EXHAUSTED`, `debug.thinking_exhausted`, call purpose `no_thinking`), and the wrap-up call is always made with thinking off. A call that has only reasoned, with nothing visible and no tool call, for `AgentLimits.max_thinking_seconds` (`MINERVA_AGENT_MAX_THINKING_SECONDS`, 180 s; thinking clients only) is stopped (`finish_reason: thinking_cut`, the host request closed, `THINKING_CUT_NOTICE`) and asked again **with thinking on**: after a first cut every later call of the turn may reason for at most `AgentLimits.retry_thinking_seconds` (90 s), and only a second cut switches thinking off for the rest of the turn (asked again the `THINKING_EXHAUSTED` way); a cut after that ends the turn as `time_limit` (tutor QA rerun 2026-12-07: switching thinking off at the first cut left 157 calls without reasoning, and wrong maths rose from 4 to 18 sessions). A turn the time limit cut while the model was reasoning or between steps (not mid-answer) gets one closing call with thinking off within `wrap_up_grace_seconds` (90 s; 45 s left a busy host no time for its first token, QA after PR 312) past the limit, so it still answers (tutor QA 2026-12-07: 11 turns lost to one 30,000-character reasoning call). A new model call is not started with less than `AgentLimits.wrap_up_reserve_seconds` (90 s), or the length of the turn's last model call when longer (at most a quarter of the turn), left, in a turn of at least four times the reserve (so the 420 s thinking turn, not the 180 s one): it goes straight to that closing call, whose notice then adds `TIME_LIMIT_WRAP_UP_NOTE` (answer in words and from the checked results; equations no tool checked will be marked), because in a time-limited closing every equation no tool checked is kept but tagged ` (not checked by a tool)` right after the formula (outside its delimiters, so it is still parsed and shown unchecked), with one closing line saying the marked equations are the assistant's own (`CLOSING_UNCHECKED_MARK`, `CLOSING_UNCHECKED_NOTE`; a copy in `debug.withheld_equations`; `symbol = number` that only repeats a value the user gave or an accepted call used is an input and is not tagged, `verification_claims.stated_inputs`, while a value the user reports as their own result is), and a closing with too little prose outside its equations is replaced by the fixed sentence (QA after PRs 311 and 313). An identical call in a turn is not run twice; a model call that failed before any
   output is retried once; nothing mathematical is retried. A verified result gets an id and can be reused as `@rN`.
   A turn that fails outside the loop stores an assistant message with `stop_reason: "internal_error"` and fixed text (never
   the cause), so a reload and a debug report show it; the report also says when it was copied mid-reply or when the last
@@ -544,6 +555,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   `resource_limit` carries a fixed hint not to repeat the call and to make a smaller one only if it is what the user asked
   for (`tools.RESOURCE_LIMIT_HINTS`). Differential equations: when `ode_analyze` lists two or more applicable methods and the
   user's message names none (`agent/choice.py`: closed form, numerically, series, perturbation, phase plane, equilibria;
+  a request to find or derive the function itself, `q(t)`, names the closed form;
   a pick by position counts only as a reply to that list), `ode_solve_symbolic` and `ode_solve_numerical` are refused
   (`needs_user_choice`) and the assistant lists the methods and asks. The server enforces it; the prompt only says it.
 - A formula in the model's prose is marked `from_tool` only if a *verified* result (or a machine-checked handbook entry)
@@ -697,6 +709,9 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   reading. The check is syntactic (zeros of denominators); square-root, logarithm and branch-cut domains are not covered
   and a denominator that cannot be analysed is reported, never dropped (`restrictions_complete`).
 - Claim classification (`claims.py`): `fails` (shown contradicted) only when the sides differ by a nonzero constant.
+  Arithmetic after a label that is not read (`p(t) = 0.01 \cdot 0.05 + 0.99 \cdot 0.01 = 0.00149`, `E[X] = ...`) is compared among its
+  numeric sides only (`_labelled_arithmetic`): it `fails` when they differ by more than the rounding of every decimal written
+  allows, and agreement says nothing about the label (`unverified`).
   Two notations are never sampled because the permissive parser reads them as something else: Big-O/little-o (`O(t^3)` is
   O*t^3; `_BIG_O`) and an applied function nobody declared (`g(t)` is g*t; `_APPLIED`: a letter or Greek name directly
   followed by `(` that is not also a plain symbol of the same formula, so `x(x+1)`, `a(b+c) = ab + ac` and `m (a+b)` are still
@@ -1125,7 +1140,11 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   integer when it bounds a sum and the result says so; `Sum.doit` is never called, the partial sums are evaluated term by
   term at N = 25, 50, ..., 3200 at 30 and 50 digits and at parameters sampled from the assumptions) is extrapolated by
   Richardson elimination with the exponents measured from the data; the candidate must agree within the measured
-  uncertainty, which must itself be below 1e-9 (relative). A two-sided limit is stated only if both one-sided limits were
+  uncertainty, which must itself be below 1e-9 (relative). A difference of two sums with the same terms and first
+  index is joined into one first (`_joined`: the shared terms cancel exactly, and only when the order of the upper
+  limits is decided by the assumptions), and a positive integer in a bound is sampled at 2, 3, 4 (`BOUND_VALUES`), which
+  the result says. A variable that stands only inside a name (`H_{kN}` as N grows) is refused (`_no_hidden_variable`):
+  every sample would read it as a constant. A two-sided limit is stated only if both one-sided limits were
   verified and agree; both verified and different is "the limit does not exist" (`unsupported`,
   `one_sided_limits_differ`; the verified one-sided values are shown); if either side is not verified, so is the two-sided
   limit. Oscillation (`sin(1/x)`, `x sin x`) has no candidate and is never verified, a slowly convergent or divergent
@@ -1178,12 +1197,14 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   Definite integrals are verified by independent adaptive quadrature at sampled parameter values, never
   by the fundamental theorem (it would "verify" `\int_{-1}^{1} x^{-2}\,dx = -2`); a quadrature with a large
   error estimate counts as no agreement, and convergence conditions the declared assumptions do not imply
-  give `conditions_not_satisfied`. Do not add a symbolic-only path.
+  give `conditions_not_satisfied`. Do not add a symbolic-only path. A 2F1 value is replaced by its Gamma form only if that
+  form passes the same quadrature check for every parameter the assumptions allow (`1/(n+1)` for a Beta integral with
+  `n - k` needs `k <= n`: the note asks for `n = k + m`).
   Bounds may be expressions in declared parameters (`integrate.bound_conditions`): such a bound must be provably
   real and the order of the bounds decided by the assumptions, else `conditions_not_satisfied` naming the
   condition; quadrature then samples the parameters of the bounds too, and with a symbolic bound a sampled point
   where quadrature is unreliable (a pole that enters the interval for some parameter values) is no agreement,
-  never skipped. Numeric bounds keep the old check. `integrate(parameter=t)` (`leibniz.py`) differentiates the
+  never skipped. Under a stated `bound_order` the sampler goes to the wide region when the ordinary one misses the order (`2\sqrt{s} < s` needs `s > 4`). Numeric bounds keep the old check. `integrate(parameter=t)` (`leibniz.py`) differentiates the
   definite integral under the integral sign: a real parameter, ordered real bounds, f and df/dt continuous on
   the interval for every allowed t and C1 bounds are decided from the assumptions (`continuity_condition`, a
   structural test that errs towards undecided) or reported; an infinite bound needs verified values of both the
@@ -1192,11 +1213,23 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- One full period of `N/(A + B cos x + C sin x)` (`integrate._full_period`) is only a proposal, `2 pi N/sqrt(A^2 - B^2 - C^2)`, made under
+  the user's stated bounds (`0 < r < 1`) and shown only if quadrature of the original integral agrees; without the bound it is not tried.
+- Bounds on parameters (`parameter_bounds.py`, `agent/stated_bounds.py`): `integrate` takes a numeric bound of a parameter
+  (`{"a": [">1"]}` in the chat tool's `assumptions`, `parameter_bounds` in the engine) as the USER's premise: the value is
+  conditional, quoted (never `known_latex`), sampled only inside the region and checked by quadrature of the original
+  integral. The chat tool refuses a bound that no user message states (a stronger stated bound covers it); an undecided
+  condition is never taken as implied. A decimal in a constant claim is a rounding, so a tie must be rounded one of the two
+  usual ways (`3/4 = 0.8`, never `0.7`). A hat (`\hat\sigma`) is a number in `check_identity` only when the call declares
+  `sigma_hat`; the prose checker still treats every hat as a possible vector. Wrong twins: `test_parameter_bounds.py`,
+  `test_stated_bounds.py`, `test_chat_round_fixes.py`.
 - Improper integrals (`improper.py`, `integrate(kind=, target=, convergence_only=)`, `docs/improper-integrals.md`): singular points
   are located exactly (else `not_verified`) and each end is classified by an exact leading term `C|x-c|^a log^b` and the
   comparison test with a symbolic ratio-limit cross-check (Dirichlet for oscillatory tails); the verdict is
   `converges_absolutely|converges_conditionally|diverges|pv_only|not_verified`, and a symbolic exponent decides only for a
-  declared real parameter. A divergent integral has no value and shows none. An interior non-integrable singularity with no
+  declared real parameter. An infinite tail with parameters converges absolutely when the declared signs make every term a
+  decaying exponential times powers (`improper._decays`: `\lambda` must be declared positive, real is not enough).
+  A divergent integral has no value and shows none. An interior non-integrable singularity with no
   `kind` is the typed question `improper_kind_missing`: the model never picks `principal_value`. A principal value is for simple
   interior poles on a finite interval only (`pv_not_defined_higher_order_pole`, infinite ends refused), is labelled "Cauchy
   principal value (not the value of the integral)" everywhere, gets no `@rN` and no equation number. Newton-Leibniz across a
@@ -1398,7 +1431,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `L=T`, `F=ma`, `m\ddot x=-kx`) is a *relation*, not an identity, and is never tested by independent sampling. Definitions
   stated earlier in the conversation (`symbol = expression`, from the user or the model, not verified by Minerva) are
   substituted into it; a result that used them names them (`given`), and one that disagrees with them after
-  substitution is `fails` ("does not agree with …"), not "false". A new definition is never a contradiction, and a
+  substitution is `fails` ("does not agree with …"), not "false". If it does agree once the symbols with no declared
+  assumption are real or positive (`\ln y = a - \ln S` given `y = e^{a}/S`: only the branch differs) it is `conditional`. A new definition is never a contradiction, and a
   stale definition never rescues a false identity. A later definition of a symbol replaces the earlier one and the
   definitions made in terms of it are rebuilt, so they follow the new value (they used to keep the old one: `K = 48 M^2 / r^6`
   learned while `r = 0` held contradicted the correct `K` at `r = 2M`); a definition that is undefined where it was
@@ -1711,7 +1745,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   expanded by us, never `Sum.doit`/`simplify`, at several sizes that always include n >= 2, one fresh symbol per element)
   under the ordinary sampled check and symbolic zero; it is worded "checked for n = ...", never "proved for every n".
   Ranges must be provably non-empty (`range_not_provable` otherwise), indices are bound once (no shadowing, no use outside
-  the sum), at most two nested, infinite sums are `unsupported`, and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
+  the sum), at most two nested, an infinite sum is read by the `sums` operation only (next paragraph), and `x_{ij}`/`x_{i,j}` are refused as ambiguous.
   `check_identity` routes an equation that contains `\sum`/`\prod` to this same instance checker
   (`identity_check._check_indexed_identity`): agreement is `numerically_equal` worded "checked for N = ..." (never
   `proved_equal`), a disagreement confirmed at an instance is `not_identity` with elements named `x_{1}`; `differentiate`
@@ -1721,6 +1755,19 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `N(x | mu, v)` / `\mathcal{N}(x | mu, v)` is the Gaussian density with VARIANCE `v` (nonnegative provably), any other
   applied form is `named_density_form`, a bare `q(x_i)` is `ambiguous_notation` (never a product), `\sum_x` with no
   bounds is `sum_range_missing`, a primed index is `prime_notation`; an index declared only integer/positive is accepted.
+  A numeric range holds at most 64 terms, except in `evaluate_constant` of a sum of rational numbers (no symbol, product,
+  nesting or indexed data), which is added up exactly for up to 5000 terms (`build.MAX_CONSTANT_RANGE`) and shown only if
+  the same terms added at 60 digits agree; a total of more than 120 digits is given as a decimal (status `unchanged`), never as a fraction.
+  Any other un-nested sum or product of plain numbers (logarithms, roots, up to `build.MAX_DECIMAL_RANGE` = 100000 terms) has a decimal only:
+  its terms taken forwards at 30 digits and backwards at 60 must agree to 18, else `not_verified`; it is worded as a number, never a closed form.
+  A range between two symbols whose order the user stated is written `h = k + d` with `d` a positive integer (the refusal says so).
+- Infinite series (`indexed/infinite.py`; `Builder(allow_infinite_sums=...)`, on only for `sums` with `evaluate_constant`, `expand` or
+  `check`): one index, alone, no indexed data. Convergence is decided on the terms (limit of `|a(n+1)/a(n)|` below 1, a rational
+  term falling at least like `1/n^2`, or an alternating rational term falling to zero); anything else is refused as undecided and
+  a divergent series has no value. `|u| < 1` is a condition of the result, established only from the declared assumptions. SymPy
+  only proposes the closed form: it is shown only if partial sums of the original terms at sampled parameters inside the region
+  agree to 1e-25. It is worded "checked numerically", never proved. Do not add a sum the convergence test does not
+  decide or a comparison that evaluates the proposal on both sides; wrong twins are in `test_infinite_sums.py`.
 - Expectations (`stats/`, operation `expectation`): `E`, `Var`, `Cov` are unevaluated functions of **declared** random
   variables (`random`); an undeclared symbol is a `parse_error`. Independence is never assumed: `independent` groups are
   the only source of it, a result that used one is `conditional` ("holds given ...") and Minerva never checks the premise,
@@ -1899,7 +1946,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
 - Exact numbers from the user's numbers (`numeric/`, operation `numeric`, tool `evaluate_numeric` alone in the group
   `numeric`, card `numeric`): an expression at given values, list summaries, distances and nearest centers, and
   precision/recall/F1/accuracy of a binary confusion matrix. Numbers are integers, decimals (read exactly: 0.1 is
-  1/10) or fractions, bounded in count and size by the schema. Every value is exact and shown only if an independent
+  1/10) or fractions, bounded in count and size by the schema; a value of `evaluate` may also be a closed real constant of
+  numbers, roots and pi (`\sqrt{3}`, `compute._constant`), never a symbol or a unit. Every value is exact and shown only if an independent
   second implementation agrees (mpmath at 80 digits on the ORIGINAL parsed expression, never the simplified one; a
   two-pass mpmath variance against the exact one-pass formula; NumPy for median/min/max; F1 as a harmonic mean);
   otherwise `not_verified` and nothing is shown. An undefined point (division by zero, log 0, a denominator the
@@ -1970,7 +2018,7 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   about another expression); the exceptions are a symbol the caller declared `d` and the `variation` parser, where the
   derivative of an unknown function with respect to the independent variable is that derivative. Text syntax reads `dx`
   as one symbol and is unaffected. `\left[ \right]`, `\left\{ \right\}` and a bare `[...]` group like parentheses, except
-  directly after a letter or a number (`x[2]` would silently be `x*2`); `[a, b]` and mismatched pairs are refused. The
+  directly after a letter or a number that belongs to a name (`x[2]`, `x_1[2]` would silently be a product; `2[a+b]` groups); `[a, b]` and mismatched pairs are refused. The
   Lagrangian and Hamiltonian readers refuse an equation (`L = T = ...`) and say to send the part after the last `=`.
 - A parse error names every problem of its input at once, with the form that would be read: LaTeX that contains
   text syntax lists each `sin(`, bare Greek word or letter subscript (`text_syntax_in_latex`, every cell of a

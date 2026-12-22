@@ -709,3 +709,35 @@ def test_the_right_posterior_with_undeclared_hyperparameters_is_accepted(engine)
         engine, candidate={"posterior:alpha": "a + x", "posterior:beta": "b - x + 1"}
     )
     assert r.status is Status.OK and r.evidence == "conditional"
+
+
+def test_a_normal_prior_is_read_by_the_names_of_its_parameters(engine) -> None:
+    """QA 2026-12-22: {"mu", "v"} was refused with "the prior has the parameters mu, sigma"."""
+
+    def run(prior):
+        return engine.statistical_model(
+            StatModelInput(
+                family="normal",
+                parametrization="variance",
+                parameters={"v": "9/25"},
+                estimate=["mu"],
+                prior=prior,
+                action="posterior",
+                iid=True,
+                sample_size="n",
+                assumptions={"n": ["integer", "positive"]},
+            )
+        )
+
+    by_variance = run({"family": "normal", "parameters": {"mu": "9/2", "v": "2/5"}})
+    assert by_variance.status is Status.OK, by_variance.message
+    v = parse_text(by_variance.posterior.parameters["v"], {"n": ["integer", "positive"]})
+    n = next(iter(v.free_symbols))
+    assert sp.simplify(v - 1 / (sp.Rational(5, 2) + 25 * n / 9)) == 0
+    assert v.subs(n, 100) == sp.Rational(18, 5045)  # and not 9/1009, a variance misread from the sd
+    # A set of names that is no parametrisation of the family stays refused.
+    assert (
+        run({"family": "normal", "parameters": {"mu": "9/2", "w": "2/5"}}).status
+        is Status.PARSE_ERROR
+    )
+    assert run({"family": "normal", "parameters": {"mu": "9/2"}}).reason == "parameter_missing"

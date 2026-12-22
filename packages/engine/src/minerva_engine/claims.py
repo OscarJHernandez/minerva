@@ -28,7 +28,7 @@ neither learned nor tested against.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Literal
 
 import sympy as sp
@@ -49,6 +49,7 @@ from .errors import MinervaMathError
 from .indexed.guard import contains_indexed
 from .latexparse import _GREEK, parse_latex
 from .models import ALLOWED_ASSUMPTIONS, Limits
+from .notation.names import read_command_name
 from .operation_evidence import OperationEvidence, OperationIndex
 from .point_evidence import PointEvidence, PointIndex
 from .restrictions import domain_restrictions
@@ -225,6 +226,23 @@ _VECTOR_DETAIL = (
 )
 
 
+_HAT = re.compile(
+    r"\\hat\s*(?:\{\s*(?:\\[A-Za-z]+|[A-Za-z])\s*\}|\\[A-Za-z]+|\s[A-Za-z])"
+    r"(?:_(?:\{[A-Za-z0-9]+\}|[A-Za-z0-9]))?"
+)
+
+
+def without_scalar_hats(latex: str, names: Collection[str] | None = None) -> str:
+    """`latex` with each hatted symbol whose name (`sigma_hat`) is in `names` written as a plain letter (None: every
+    one), so that only the hats that may be unit vectors or operators are left for `uses_vector_notation`."""
+
+    def plain(match: re.Match[str]) -> str:
+        name = read_command_name(match.group().strip())
+        return " h " if name is not None and (names is None or name in names) else match.group()
+
+    return _HAT.sub(plain, latex)
+
+
 def uses_vector_notation(latex: str) -> bool:
     """True if `latex` is written with vector operators or a cross product. `\\times` between two
     numerals (`3 \\times 10^{8}`) or with a numeral on one side (`2 \\times x`) is ordinary
@@ -341,6 +359,19 @@ def _text(latex: str) -> str:
     return _TRAILER.sub("", latex).strip().rstrip(" ,;.")
 
 
+def _names_a_quantity_e(sides: list[str], parsed: list[sp.Expr]) -> bool:
+    """One side is a bare `e` and another is not close to Euler's number."""
+    if not any(side.strip() == "e" for side in sides):
+        return False
+    for value in parsed:
+        if not value.is_number:
+            return True
+        number = complex(sp.N(value, 15))
+        if not abs(number - complex(sp.N(sp.E, 15))) < _NEAR_EULER:
+            return True
+    return False
+
+
 def _definition(parsed: list[sp.Expr]) -> tuple[sp.Symbol, sp.Expr] | None:
     """`symbol = expression` where the expression does not contain the symbol."""
     if len(parsed) != 2:
@@ -377,6 +408,57 @@ def _arithmetic_assignment(
     ):
         return None
     return head, values
+
+
+_DECIMAL_LITERAL = re.compile(r"(?<![\d.])\d+\.(\d+)(?![\d.])")
+_SPACED_DIGITS = re.compile(r"\d\s*(?:\\[,;! ]|\s)\s*\d")  # `10\\,000` may be one number
+_LABEL = re.compile(  # `p(d\\mid s)`, `P_1(X > 2)`, `\\Pr(A)`, `E[X]`, `\\operatorname{Var}(X)`: a name with a bracket after it
+    r"\s*(?:[A-Za-z]|\\Pr|\\(?:mathbb|mathrm|operatorname|mathcal|text)\s*\{\s*[A-Za-z]+\s*\})"
+    r"(?:_(?:[A-Za-z0-9]|\{[^{}]*\}))?\s*(?:\\left\s*|\\big\s*|\\Big\s*)?[(\[][^=]*[)\]]\s*"
+)
+_ARITHMETIC_NOTATION = re.compile(r"[\d.+\-*/(){}\[\]^\s]*")
+
+
+def _labelled_arithmetic(sides: list[str], limits: Limits) -> bool | None:
+    """`p(t) = 0.01\\cdot 0.05 + 0.99\\cdot 0.01 = 0.00149`: do the sides after the label agree as plain arithmetic?
+
+    The label is not read, whatever it means: the other sides hold numbers only and must be equal. None when they
+    are not all arithmetic. Every decimal may be a rounded value (`0.91 \\cdot 0.35 = 0.3194` with 0.9126 in mind), so
+    each one is moved by half a unit in its last place and the changes are added up; only a larger gap is a
+    disagreement."""
+    tail = sides[1:]
+    if len(tail) < 2 or not _LABEL.fullmatch(sides[0].replace("=", " ")):
+        return None
+    if any(
+        _SPACED_DIGITS.search(side)
+        or not re.search(r"\d", side)
+        or not _ARITHMETIC_NOTATION.fullmatch(
+            re.sub(
+                r"\\([A-Za-z]+)|\\[,;! ]",
+                lambda m: "" if m.group(1) in (None, *_ARITHMETIC_COMMANDS) else "x",
+                side,
+            )
+        )
+        for side in tail
+    ):
+        return None
+    values: list[sp.Expr] = []
+    slack = sp.Float(0, 60)
+    try:
+        for side in tail:
+            value = sp.N(parse_latex(side, {}, limits), 60)
+            values.append(value)
+            for match in _DECIMAL_LITERAL.finditer(side):
+                digits = match.group(1)
+                shifted = sp.Rational(match.group()) + sp.Rational(1, 2 * 10 ** len(digits))
+                moved = f"{side[: match.start()]}\\frac{{{shifted.p}}}{{{shifted.q}}}{side[match.end() :]}"
+                slack += abs(sp.N(parse_latex(moved, {}, limits), 60) - value)
+    except Exception:  # undecided is not a verdict
+        return None
+    if any(not v.is_real or not v.is_finite for v in (*values, slack)):
+        return None
+    scale = max(abs(v) for v in values)
+    return all(abs(v - values[0]) <= slack + scale * sp.Float("1e-40") for v in values[1:])
 
 
 _DISTRIBUTION_NOTATION = re.compile(
@@ -429,6 +511,13 @@ _RESERVED_DETAIL = (
     "a definition of a quantity named E or I; those letters are also Euler's number and the imaginary "
     "unit in prose, so a lone one is a label here and is not tested (a name such as E_0 or W would be)"
 )
+# `e = 1/50` in prose is an eccentricity, a charge or an error, not Euler's number. Only a value written close to
+# Euler's number (`e = 2.72`) is still read as a statement about the constant and tested.
+_LONE_E_DETAIL = (
+    "a definition of a quantity named e; that letter is also Euler's number, so a lone one is a label here "
+    "and is not tested (a name such as e_0 would be)"
+)
+_NEAR_EULER = 0.05
 _SPACES = re.compile(r"\s+")
 # A component of a tensor or connection written by its label (`\Gamma^{r}{}_{t t} = ...`, `claim_evidence`): it is
 # linked to a verified row with the same label, or not tested at all; never read as powers or products.
@@ -483,6 +572,31 @@ _BIG_O_DETAIL = (
 # permissive parser reads `g(t)` as g times t. It is a product only if the name is also used as a plain symbol in
 # the same formula (`x(x+1)`, `a(b+c) = ab + ac`, `n(n+1)`); otherwise the notation is not read at all.
 _GREEK_NAMES = "|".join(sorted(_GREEK, key=len, reverse=True))
+# `a/kT`, `x/2a`, `E/k_B T`: a slash followed by two or more factors written side by side. `1/2 m v^2` (a numeric
+# fraction in front) is one reading only.
+_FACTOR = (
+    rf"(?:\\(?:{_GREEK_NAMES}|pi)(?![A-Za-z])|[A-Za-z])(?:_(?:\{{[^{{}}]*\}}|[A-Za-z0-9]))?"
+    r"(?:\^(?:\{[^{}]*\}|[0-9]))?"
+)
+_SIDE_BY_SIDE = re.compile(rf"(?<!\\)/\s*((?:\d+|{_FACTOR})(?:\s*{_FACTOR})+)")
+_SLASH_DETAIL = (
+    "a slash before several factors has two readings, (a/b)c and a/(bc); write a fraction or brackets to have "
+    "this equation tested"
+)
+
+
+def bracket_denominators(latex: str) -> str:
+    """`latex` with `/kT` written `/(kT)`; unchanged when no slash is followed by several factors."""
+
+    def bracket(m: re.Match[str]) -> str:
+        before = latex[: m.start()].rstrip()
+        if m.group(1)[0].isdigit() and before[-1:].isdigit():
+            return m.group(0)
+        return f"/({m.group(1)})"
+
+    return _SIDE_BY_SIDE.sub(bracket, latex)
+
+
 _APPLIED = re.compile(
     rf"(?<![A-Za-z\\])(?P<name>\\(?:{_GREEK_NAMES})(?![A-Za-z])|[A-Za-z](?:_\{{[^{{}}]*\}}|_[A-Za-z0-9])?)"
     r"(?:\\left\s*)?\("
@@ -617,11 +731,14 @@ class ClaimChecker:
         series: Sequence[SeriesEvidence] = (),
         operations: Sequence[OperationEvidence] = (),
         places: Sequence[PointEvidence] = (),
+        scalar_hats: Collection[str] = frozenset(),
     ) -> None:
         self.assumptions = assumptions
         self.limits = limits
         self.matrices = matrices
         self.vectors = vectors
+        # `sigma_hat`: a hat the caller declared to be a number (an estimator); any other hat may be a unit vector.
+        self.scalar_hats = scalar_hats
         self.evidence = EvidenceIndex(list(evidence), assumptions, limits) if evidence else None
         self.series = SeriesIndex(list(series), limits) if series else None
         self.operations = OperationIndex(list(operations), limits) if operations else None
@@ -657,6 +774,8 @@ class ClaimChecker:
             return  # a pole, zero, residue point or contour a verified complex_plane call named: a parameter
         if any(self._labels(split_equation(latex) or [])):
             return  # a component of a tensor or connection, written by its label: not a scalar definition
+        if bracket_denominators(latex) != latex:
+            return  # `x = E/kT` has two readings: later claims are not tested against a guess
         if mentions_name(_text(latex), self.matrices) or _TRANSPOSE.search(latex):
             self._learn_alias(latex)
             return  # a definition of or by a matrix is not a scalar substitution
@@ -712,7 +831,9 @@ class ClaimChecker:
 
     def _is_vector(self, latex: str) -> bool:
         text = _text(latex)
-        return uses_vector_notation(text) or mentions_name(text, self.vectors)
+        return uses_vector_notation(without_scalar_hats(text, self.scalar_hats)) or mentions_name(
+            text, self.vectors
+        )
 
     def _learn_alias(self, latex: str) -> None:
         """`C = AB` with A, B matrices: C is a matrix too, so `CD = DC` is never sampled either."""
@@ -749,6 +870,20 @@ class ClaimChecker:
         return exprs, used
 
     def check(self, latex: str) -> ClaimCheck:
+        result = self._check(latex)
+        if result.status != "fails" and result.evidence_rule != "mismatch":
+            return result
+        other = bracket_denominators(latex)
+        if other == latex:
+            return result
+        # `a/kT` reads as (a/k)T, and people mostly mean a/(kT). A disagreement that depends on which was meant is
+        # not a disagreement: neither reading is chosen for the user, so the claim stays unchecked.
+        again = self._check(other)
+        if again.status == "fails" or again.evidence_rule == "mismatch":
+            return result
+        return ClaimCheck(status="unverified", kind=result.kind, detail=_SLASH_DETAIL)
+
+    def _check(self, latex: str) -> ClaimCheck:
         if (
             self.evidence is not None
             and self.evidence.quantities
@@ -769,10 +904,16 @@ class ClaimChecker:
                 )
         sides = split_equation(latex)
         if sides is None:
-            return ClaimCheck(status="not_an_equation")
+            return self._rounded_constant(latex) or ClaimCheck(status="not_an_equation")
         restated = self._match_operation(latex, sides)
         if restated is not None:
             return restated
+        if _labelled_arithmetic(sides, self.limits) is False:
+            return ClaimCheck(
+                status="fails",
+                detail="the numeric right-hand expressions disagree",
+                kind="identity",
+            )
         if self._is_vector(latex):
             if _LEIBNIZ.search(latex) and not self._is_vector(re.sub(r"\\partial\b", "", latex)):
                 # a plain derivative (`\partial` is also a vector-calculus command): say which it is
@@ -834,10 +975,20 @@ class ClaimChecker:
         if any(contains_indexed(p) for p in parsed):
             # sampling numbers cannot stand in for data vectors or random variables
             return ClaimCheck(status="unverified", detail=_INDEXED_DETAIL)
+        if _names_a_quantity_e(sides, parsed):
+            return ClaimCheck(status="unverified", kind="relation", detail=_LONE_E_DETAIL)
         chain = _arithmetic_assignment(parsed, sides)
         if chain is not None:
             _, values = chain
             if any(value != values[0] for value in values[1:]):
+                rounded = _compare_written_decimals(parsed[1:], sides[1:])
+                if rounded is not None and rounded.status == "holds":
+                    return ClaimCheck(
+                        status="unverified",
+                        detail="a new value assignment; the numeric right-hand expressions agree to the "
+                        "decimals written",
+                        kind="relation",
+                    )
                 return ClaimCheck(
                     status="fails",
                     detail="the numeric right-hand expressions disagree",
@@ -893,6 +1044,30 @@ class ClaimChecker:
             detail=f"not an identity ({detail}); it may still be an equation to solve or a definition",
             kind="identity",
         )
+
+    def _rounded_constant(self, latex: str) -> ClaimCheck | None:
+        """`1 - 0.9^{20} \\approx 0.8784`: a constant and its decimal, compared to the digits written. Only agreement
+        is a verdict; `\\approx` says how close nothing is, so a gap is left as it was and is never called wrong."""
+        if _APPROXIMATELY.search(latex) is None:
+            return None
+        sides = split_equation(_APPROXIMATELY.sub("=", latex))
+        if (
+            sides is None
+            or self._is_vector(latex)
+            or mentions_name(_text(latex), self.matrices)
+            or group_notation(latex)
+            or distribution_notation(latex)
+            or applied_function_notation(latex)
+        ):
+            return None
+        try:
+            parsed = [parse_latex(side, self.assumptions, self.limits) for side in sides]
+        except MinervaMathError:
+            return None
+        if any(contains_distribution(p) or contains_indexed(p) for p in parsed):
+            return None
+        written = _compare_written_decimals(parsed, sides)
+        return written if written is not None and written.status == "holds" else None
 
     def _match_operation(self, latex: str, sides: list[str]) -> ClaimCheck | None:
         """`supported` if the claim restates a derivative or integral a tool verified in the operator's own notation
@@ -1007,6 +1182,10 @@ class ClaimChecker:
             restrictions=list(found.restrictions),
         )
 
+    def _symbol_aliases(self) -> dict[sp.Symbol, sp.Symbol]:
+        """`k = k_B`: two names the conversation said are one quantity."""
+        return {s: rhs for s, (rhs, _, _) in self.definitions.items() if isinstance(rhs, sp.Symbol)}
+
     def _match_evidence(self, sides: list[str]) -> ClaimCheck | None:
         """`supported` if the claim is the same statement as a result a tool verified (never otherwise)."""
         if self.evidence is None or len(sides) != 2:
@@ -1028,7 +1207,7 @@ class ClaimChecker:
             return None
         found = self.evidence.match(parsed)
         if found is None:
-            differs = self.evidence.mismatch(parsed)
+            differs = self.evidence.mismatch(parsed, self._symbol_aliases())
             if differs is None:
                 return None
             where = f" ({differs.source})" if differs.source else ""
@@ -1090,6 +1269,18 @@ class ClaimChecker:
                 given=given,
             )
         if outcome == "fails" and _definition(parsed) is None:
+            # `\\ln y = a - \\ln S` given `y = e^a/S`: only the branch of the logarithm differs for complex values. A
+            # statement that is true for real or positive values is not a conflict (QA 2026-12-22, softmax).
+            label = self._holds_when_relaxed(substituted)
+            if label is not None:
+                return ClaimCheck(
+                    status="conditional",
+                    detail="holds given "
+                    + "; ".join(given)
+                    + f", when the symbols without a stated assumption are {label}",
+                    kind="relation",
+                    given=given,
+                )
             return ClaimCheck(
                 status="fails",
                 detail="does not agree with " + "; ".join(given) + f" ({detail})",
@@ -1097,6 +1288,27 @@ class ClaimChecker:
                 given=given,
             )
         return unchecked
+
+    def _holds_when_relaxed(self, parsed: list[sp.Expr]) -> str | None:
+        """`real` or `positive` if the sides agree once every symbol is that, as `_relaxed` does for an identity:
+        only symbols with no declared assumption (or, for `positive`, declared only `real`) are changed."""
+        symbols = sorted({s for p in parsed for s in p.free_symbols}, key=lambda s: s.name)
+        for label in ("real", "positive"):
+            free = [
+                s
+                for s in symbols
+                if s.is_commutative
+                and (
+                    not self.assumptions.get(s.name)
+                    or (label == "positive" and set(self.assumptions[s.name]) == {"real"})
+                )
+            ]
+            if not free:
+                continue
+            swap = {s: sp.Symbol(s.name, **{label: True}) for s in free}
+            if _compare([p.xreplace(swap) for p in parsed])[0] == "holds":
+                return label
+        return None
 
 
 INCOMPLETE_DETAIL = (
@@ -1121,6 +1333,7 @@ def _compare(parsed: list[sp.Expr]) -> tuple[str, str]:
     return "holds", f"{agreed}/{checked} sample points agree"
 
 
+_APPROXIMATELY = re.compile(r"\\approx(?![A-Za-z])|≈")
 _BARE_DECIMAL = re.compile(r"\s*[-+]?\s*\d+\.(\d+)\s*")
 
 
@@ -1147,7 +1360,7 @@ def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimC
         return None
     tolerance = sum((h for h in half_units if h is not None), sp.Integer(0))
     worst = max(abs(v - values[0]) for v in values[1:])
-    if worst <= sp.N(tolerance, 60):
+    if worst <= sp.N(tolerance, 60) and not _misrounded_tie(parsed, half_units):
         return ClaimCheck(
             status="holds",
             detail="agrees to the precision of the decimals written (numerical evidence)",
@@ -1158,6 +1371,23 @@ def _compare_written_decimals(parsed: list[sp.Expr], sides: list[str]) -> ClaimC
         detail="the sides differ by more than the rounding of the decimals written",
         kind="identity",
     )
+
+
+def _misrounded_tie(parsed: list[sp.Expr], half_units: list[sp.Rational | None]) -> bool:
+    """A decimal exactly half a unit from the exact value it is compared with (`3/4 = 0.7`) is a rounding of it
+    only if it is one of the two usual ones: away from zero (`0.8`) or to the even digit (`0.12` for 1/8)."""
+    exact = [p for p, h in zip(parsed, half_units, strict=True) if h is None]
+    for p, half in zip(parsed, half_units, strict=True):
+        if half is None or not p.is_Rational:
+            continue
+        for value in exact:
+            if not value.is_Rational or abs(p - value) != half:
+                continue
+            away = abs(p) > abs(value)
+            to_even = int(p / (2 * half)) % 2 == 0
+            if not (away or to_even):
+                return True
+    return False
 
 
 def _nonzero_constant(difference: sp.Expr) -> bool:

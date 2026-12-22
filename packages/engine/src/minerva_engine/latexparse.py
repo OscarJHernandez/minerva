@@ -30,6 +30,7 @@ from .build import (
     BESSEL_LETTERS,
     FUNCTIONS,
     FUNCTIONS_2,
+    MAX_NUMERIC_RANGE,
     SPECIAL_LATEX_WORDS,
     Builder,
     JetBinding,
@@ -350,16 +351,21 @@ class _Parser:
             if tok.text == "|":
                 return self.abs_depth == 0
             if tok.text == "[":
-                # `x[2]` would silently be x*2: a bracket group follows a letter or a number only
-                # through an explicit \\cdot. After a compound command (`\\frac12 [a+b]`), a closing
-                # parenthesis or an operator it groups.
+                # `x[2]` would silently be x*2: a bracket group follows a letter, or a number that
+                # belongs to a name (`x_1[2]`, `x2[3]`), only through an explicit \\cdot. After a plain number
+                # (`2[a+b]`), a compound command (`\\frac12 [a+b]`), a closing parenthesis or an operator it groups.
                 prev = self.t[self.i - 1] if self.i > 0 else None
+                before = self.t[self.i - 2] if self.i > 1 else None
+                named = before is not None and (  # `x2[3]`, `x_1[2]`: the number belongs to a name
+                    before.kind == "letter" or (before.kind == "op" and before.text in "_^")
+                )
                 return (
                     (
                         self.b.allow_sums and tok.sized
                     )  # `x_i\\left[...\\right]`: a sized bracket is a group
                     or prev is None
                     or prev.kind not in ("letter", "num")
+                    or (prev.kind == "num" and not named)
                     or self._compound_end == self.i
                 )
             return tok.text in "({"
@@ -710,10 +716,10 @@ class _Parser:
         return self.b.declared_call(name, values)
 
     def _named_subscript_word(self) -> str | None:
-        """`\\text{emp}` (or \\mathrm, \\operatorname...) or `\\hat\\theta` / `\\hat{\\theta}` inside a subscript,
-        with sums only: the word, or the base name with `_hat` (a name, never a computation)."""
+        """`\\text{emp}` (or \\mathrm, \\operatorname...) inside a subscript is the word (`x_{\\mathrm{new}}` is `x_{new}`);
+        with sums, `\\hat\\theta` / `\\hat{\\theta}` is the base name with `_hat` (a name, never a computation)."""
         tok = self.cur
-        if not (self.b.allow_sums and tok.kind == "cmd"):
+        if tok.kind != "cmd":
             return None
         if tok.text in _NAME_COMMANDS:
             self.advance()
@@ -729,7 +735,7 @@ class _Parser:
             if not letters:
                 raise ParseError("empty subscript")
             return "".join(letters)
-        if tok.text in _DECORATIONS:
+        if self.b.allow_sums and tok.text in _DECORATIONS:
             self.advance()
             braced = self.accept_op("{")
             inner = self._name_of(self.advance())
@@ -1048,7 +1054,7 @@ class _Parser:
             raise ParseError(
                 f"\\{name} is not read in this operation: a pointwise check would give every term of the "
                 "sum the same value. A finite sum or product is the job of the `sums` tool (its "
-                "`evaluate_constant` action for one with numeric bounds, `expand` or `check` for "
+                "`evaluate_constant` action for one with numeric bounds and a number in place of every other symbol, `expand` or `check` for "
                 "symbolic ones); to use it here, write the terms out",
                 code=InputCode.SUM_NOT_READ_HERE,
                 symbols=[f"\\{name}"],
@@ -1151,13 +1157,22 @@ class _Parser:
         self.expect_op("}")
         if not self.accept_op("^"):
             raise ParseError(f"write the bounds as \\{name}_{{i=a}}^{{b}}")
-        upper = self.script()
+        upper = sp.oo if self.b.allow_infinite_sums and self._infinity() else self.script()
         index = self.b.open_sum(index_name, lower)
         try:
             body = self.term()
         finally:
             self.b.close_sum(index_name)
         return self.b.summation("sum" if name == "sum" else "product", body, index, lower, upper)
+
+    def _infinity(self) -> bool:
+        """Reads an upper limit that is `\\infty`, with or without braces and a plus sign."""
+        for shape in (["infty"], ["{", "infty", "}"], ["{", "+", "infty", "}"]):
+            tokens = self.t[self.i : self.i + len(shape)]
+            if [t.text for t in tokens] == shape:
+                self.i += len(shape)
+                return True
+        return False
 
     def _has_equals_before_close(self) -> bool:
         """Does the braced group just opened contain a top-level `=` (the `i=a` of a sum's lower limit)?"""
@@ -1283,7 +1298,10 @@ class _Parser:
             word = "Beta"
         if cmd == "operatorname" and word in FUNCTIONS_2:
             return self._apply_two(word)
-        raise ParseError(f"unsupported \\{cmd}{{{word}}}")
+        raise ParseError(
+            f"unsupported \\{cmd}{{{word}}}: it is no function that is read here, and a name of several letters is "
+            "not read as one symbol: write a single letter, with a subscript if needed (such as x_{new}), or a product letter by letter"
+        )
 
     def _bessel(self, cmd: str, word: str) -> sp.Expr:
         """`\\operatorname{K}_{\\nu}(z)` and `\\mathrm{K}_{\\nu}(z)` (letters J, Y, I, K: the order is the subscript,
@@ -1567,6 +1585,7 @@ _TEXT_COMMANDS = re.compile(
 )
 _SUBSCRIPT_GROUPS = re.compile(r"_\s*\{[^{}]*\}")
 _LETTER_SUBSCRIPT = re.compile(r"(?<!\\)_\s*([A-Za-z]{2,})")
+_BOLTZMANN = re.compile(r"(?<![A-Za-z\\_^])k$")
 _BARE_FUNCTION = re.compile(rf"(?<![\\A-Za-z])({_PLAIN_FUNCTIONS})\s*\(")
 _BARE_ROUNDING = re.compile(r"(?<![\\A-Za-z{])(floor|ceil|ceiling)\s*\(")
 _BARE_PART = re.compile(r"(?<![\\A-Za-z{])(Re|Im)\s*\(")
@@ -1600,6 +1619,8 @@ def text_syntax_problems(source: str) -> list[TextSyntaxProblem]:
 
     for match in _LETTER_SUBSCRIPT.finditer(text):
         word = match.group(1)
+        if word == "BT" and _BOLTZMANN.search(text[: match.start()]):
+            continue  # `k_BT` is printed as k_B T and means it: Boltzmann's constant times the temperature
         add(
             TextSyntaxProblem(
                 f"a subscript of several letters is ambiguous in LaTeX (`_{word}` reads as the subscript "
@@ -1721,6 +1742,8 @@ def parse_latex(
     moment_notation: bool = False,
     reject_bare_symbol_calls: bool = False,
     special_functions: bool = False,
+    max_numeric_range: int = MAX_NUMERIC_RANGE,
+    allow_infinite_sums: bool = False,
 ) -> sp.Expr:
     """Read LaTeX into a SymPy tree through `Builder`.
 
@@ -1748,6 +1771,8 @@ def parse_latex(
         random_variables=random_variables,
         moment_notation=moment_notation,
         special_functions=special_functions,
+        max_numeric_range=max_numeric_range,
+        allow_infinite_sums=allow_infinite_sums,
     )
     if denominators is not None:
         builder.denominators = denominators

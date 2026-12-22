@@ -16,7 +16,9 @@ HTTP body spell it `convergence_only` and pass it to the engine's `verdict_only`
    `b < -1`; at infinity iff `a < -1`, or `a = -1` and `b < -1`. A symbolic limit of the ratio to the comparison
    function cross-checks the leading term. Oscillatory tails (`g(x) sin(px + q)`) use the Dirichlet test, and a
    non-decaying amplitude fails the Cauchy criterion. A symbolic exponent is decided only for a parameter the user
-   declared real.
+   declared real. When the declared signs of the parameters make every term of the tail a decaying exponential times
+   powers (`\lambda^2 x e^{-\lambda x}` with `\lambda` positive), the tail converges absolutely; with the sign undeclared
+   nothing is decided.
 3. **Verdict**: `converges_absolutely`, `converges_conditionally`, `diverges`, `pv_only`, `not_verified`.
    `pv_only` means the ordinary integral diverges but a principal value exists; it is always shown next to the
    ordinary verdict.

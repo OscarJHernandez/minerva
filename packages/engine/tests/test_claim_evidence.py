@@ -630,3 +630,97 @@ def test_declared_i_remains_an_ordinary_symbol_in_mismatch() -> None:
     evidence = [ClaimEvidence(latex="U = 2 i", source="r1", role="statmech_quantity")]
     (result,) = check_claims(["U = i"], {"i": ["positive"]}, [], budget_limits(), evidence=evidence)
     assert result.evidence_rule == "mismatch"
+
+
+Z_TWO_LEVELS = [
+    ClaimEvidence(
+        latex=r"Z = g_1 \mathrm{e}^{-\beta E_1} + g_2 \mathrm{e}^{-\beta E_2}",
+        source="r1",
+        role="conserved",
+    )
+]
+
+
+def test_a_result_with_its_letters_exchanged_is_not_said_to_differ() -> None:
+    (result,) = run(
+        [r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + g_2 \mathrm{e}^{-\beta\varepsilon_2}"],
+        Z_TWO_LEVELS,
+    )
+    assert result.status != "supported"  # which letter stands for which was not stated
+    assert result.evidence_rule != "mismatch"
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} - g_2 \mathrm{e}^{-\beta\varepsilon_2}",  # a sign
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + g_1 \mathrm{e}^{-\beta\varepsilon_2}",  # a weight
+        r"Z = g_1 \mathrm{e}^{-\beta\varepsilon_1} + 1.000001 g_2 \mathrm{e}^{-\beta\varepsilon_2}",
+        r"Z = g_1 \mathrm{e}^{-\beta E_1} + g_2 \mathrm{e}^{\beta E_2}",  # the same letters, wrong
+    ],
+)
+def test_exchanged_letters_do_not_hide_a_wrong_result(wrong: str) -> None:
+    (result,) = run([wrong], Z_TWO_LEVELS)
+    assert result.status == "unverified" and result.evidence_rule == "mismatch"
+
+
+MOMENTS = [
+    OperationEvidence(
+        source=f"r{k}",
+        kind="integral",
+        expression_latex=rf"x^{{{k}}} \cos{{\left(\pi x \right)}}",
+        variable="x",
+        definite=True,
+        lower_latex="0",
+        upper_latex="1",
+        result_latex=r"- \frac{2}{\pi^{2}}",
+        restrictions=[f"c_{k}"],
+    )
+    for k in (1, 2)
+]
+
+
+def test_a_chain_of_two_verified_integrals_with_one_value_is_supported() -> None:
+    first, second = r"\int_0^1 x\cos(\pi x)\,dx", r"\int_0^1 x^2\cos(\pi x)\,dx"
+    (chain,) = runo([rf"{first}={second}=-\frac{{2}}{{\pi^2}}"], MOMENTS)
+    assert chain.status == "supported" and chain.evidence_source == "r1, r2"
+    assert chain.restrictions == ["c_1", "c_2"]
+    wrong = [
+        rf"{first}={second}=\frac{{2}}{{\pi^2}}",  # sign
+        rf"{first}=\int_0^1 x^3\cos(\pi x)\,dx=-\frac{{2}}{{\pi^2}}",  # one integral nobody computed
+        rf"{first}={second}",  # no value: nothing a call established by itself
+    ]
+    for claim in wrong:
+        assert runo([claim], MOMENTS)[0].status not in {"supported", "fails"}, claim
+
+
+TWO_LEVEL_CARD = [
+    ClaimEvidence(latex=latex, source="r1", role="statmech_quantity")
+    for latex in (
+        r"Z = g_{1} \mathrm{e}^{- \frac{e_{1}}{T k_{B}}} + g_{2} \mathrm{e}^{- \frac{e_{2}}{T k_{B}}}",
+        r"U = \frac{e_{1} g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + e_{2} g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}"
+        r"{g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}",
+        r"S = k_{B} \left(\log{\left(g_{1} \mathrm{e}^{- \frac{e_{1}}{T k_{B}}} + g_{2} \mathrm{e}^{- \frac{e_{2}}{T k_{B}}}\right)}"
+        r" + \frac{e_{1} g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + e_{2} g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}"
+        r"{T k_{B} \left(g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}\right)}\right)",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    ("right", "wrong"),
+    [
+        (
+            r"Z = g_1 e^{-\varepsilon_1/kT} + g_2 e^{-\varepsilon_2/kT}",
+            r"Z = g_1 e^{-\varepsilon_1/kT} - g_2 e^{-\varepsilon_2/kT}",
+        ),
+        (r"S = k_B(\ln Z + U/kT)", r"S = k_B(\ln Z - U/kT)"),
+        (r"S = k_B \ln Z + \frac{U}{T}", r"S = k_B \ln Z + \frac{2U}{T}"),
+    ],
+)
+def test_a_relation_between_the_cards_own_quantities_is_not_a_conflict(
+    right: str, wrong: str
+) -> None:
+    """Re-test of p10: S = k(ln Z + U/kT) was marked as conflicting with the card that shows S, Z and U."""
+    assert run([r"k = k_B", right], TWO_LEVEL_CARD)[1].evidence_rule != "mismatch"
+    assert run([r"k = k_B", wrong], TWO_LEVEL_CARD)[1].evidence_rule == "mismatch"

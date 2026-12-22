@@ -123,3 +123,12 @@ def test_the_tool_is_loaded_by_the_words_that_ask_for_it_and_not_otherwise() -> 
         "description"
     ]
     assert "LaTeX" in description
+
+
+def test_an_equality_says_what_it_does_not_confirm(ctx: ToolContext) -> None:
+    """Tutoring QA 2026-12-22 (l07): a wrong intercept was called correct because (a-b)^2 = (b-a)^2 was proved."""
+    trivial = execute("check_identity", {"latex": "(a-b)^2 = (b-a)^2"}, ctx)
+    assert "verdict=proved_equal" in trivial.for_model
+    assert "confirms a formula of the user only if" in trivial.for_model
+    wrong = execute("check_identity", {"latex": "(a-b)^2 = a^2-b^2"}, ctx)
+    assert "confirms a formula of the user only if" not in wrong.for_model

@@ -77,6 +77,14 @@ def _prior(
         raise Refusal(
             Status.UNSUPPORTED, "unsupported_family", f"{spec.family!r} is not a known prior family"
         )
+    if key is None and spec.parameters:
+        # Normal {"mu", "v"} without a parametrisation: the names say which one it is, when exactly one has them.
+        named = [
+            k
+            for k, ps in family.parametrization.items()
+            if {p.name for p in ps} == set(spec.parameters)
+        ]
+        key = named[0] if len(named) == 1 else None
     try:
         params = family.params(key)
     except KeyError as exc:

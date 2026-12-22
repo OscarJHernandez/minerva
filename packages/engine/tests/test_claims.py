@@ -1,5 +1,6 @@
 import pytest
 from minerva_engine import Engine, check_claim, check_claims, split_equation
+from minerva_engine.claims import bracket_denominators
 from minerva_engine.testing import budget_limits
 
 
@@ -583,3 +584,113 @@ def test_wrong_decimal_claims_still_fail(claim: str) -> None:
 def test_a_short_decimal_is_consistent_to_its_written_digits() -> None:
     assert check_claim(_ISSUE_314 + "-0.94", {}, L).status == "holds"
     assert check_claim(_ISSUE_314 + "-0.9375", {}, L).status == "holds"
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [r"e = \frac{1}{50}", r"e = 0", r"\frac{1}{50} = e", r"e = \frac{r_0}{a} - 1", "e = 1.6"],
+)
+def test_a_lone_e_with_another_value_is_a_name_and_not_eulers_number(formula: str) -> None:
+    assert check_claim(formula, {}, L).status == "unverified"
+
+
+@pytest.mark.parametrize("formula", [r"e = 2.75", r"e^{1} = 3", r"\mathrm{e} = 3", r"e + 1 = 4"])
+def test_a_wrong_statement_about_eulers_number_is_still_contradicted(formula: str) -> None:
+    assert check_claim(formula, {}, L).status == "fails"
+
+
+@pytest.mark.parametrize(
+    ("latex", "status"),
+    [
+        (r"1 - 0.9^{20} \approx 0.8784", "holds"),
+        (r"1 - 0.9^{20} \approx 0.8785", "not_an_equation"),  # never called wrong
+        (r"\sqrt{2} \approx 1.41", "holds"),
+        (r"\pi ≈ 3.14", "holds"),
+        (r"\pi \approx 3.15", "not_an_equation"),
+        (r"x \approx 0.5", "not_an_equation"),
+        (r"\sin x \approx x", "not_an_equation"),
+        (r"e \approx 3", "not_an_equation"),  # no decimal says how close is meant
+    ],
+)
+def test_a_constant_and_its_rounded_decimal(latex: str, status: str) -> None:
+    assert check_claims([latex], {}, [], budget_limits())[0].status == status
+
+
+def test_a_branch_of_the_logarithm_is_not_a_conflict_with_a_definition() -> None:
+    """QA 2026-12-22: `ln y_j = a_j - ln S` after `y_j = e^{a_j}/S` was called a conflict (complex a_j)."""
+    softmax = [r"y_j=e^{a_j}/S"]
+    good = check_claims([r"\ln y_j = a_j-\ln S"], {}, softmax, L)[0]
+    assert good.status == "conditional" and good.given == softmax
+    assert good.detail.endswith("are positive")
+    for wrong in (r"\ln y_j = a_j+\ln S", r"\ln y_j = a_j-1.000001\ln S", r"\ln y_j = a_j - S"):
+        assert check_claims([wrong], {}, softmax, L)[0].status == "fails", wrong
+    # a declared assumption is not replaced: with S negative the statement stays a disagreement
+    declared = check_claims([r"\ln y_j = a_j-\ln S"], {"S": ["negative"]}, softmax, L)[0]
+    assert declared.status == "fails"
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        (r"e^{-E/kT}", r"e^{-E/(kT)}"),
+        (r"E/k_B T + 1", r"E/(k_B T) + 1"),
+        (r"x/2a", r"x/(2a)"),
+        (r"\hbar\omega/2\pi m", r"\hbar\omega/(2\pi m)"),
+        (r"1/2 m v^2", r"1/2 m v^2"),
+        (r"a/b + c", r"a/b + c"),
+        (r"a/(kT)", r"a/(kT)"),
+        (r"x/\sin y", r"x/\sin y"),
+    ],
+)
+def test_a_slash_before_several_factors(latex: str, expected: str) -> None:
+    assert bracket_denominators(latex) == expected
+
+
+def test_a_conflict_that_depends_on_how_a_slash_is_read_is_not_a_conflict() -> None:
+    right, wrong = check_claims(
+        [r"\beta = \frac{1}{k T}", r"\beta E = E/kT", r"\beta E = 2E/kT"], {}, [], budget_limits()
+    )[1:]
+    assert right.status == "unverified"
+    assert wrong.status == "fails"
+
+
+# --- arithmetic after a label Minerva does not read (`p(t) = 0.01 \cdot 0.05 + ... = 0.00149`) ---
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"p(t) = 0.01\cdot 0.05 + 0.99\cdot 0.01 = 0.00149",
+        r"p(d|s) = 0.5\cdot 0.3 = 0.35",
+        r"P(X = 2) = \frac{3}{8} = \frac{5}{8}",
+        r"P(\bar a) = 1 - 0.25 = 0.65",
+        r"E[X] = 0.5\cdot 4 = 3",
+        r"P(A) = 0.2\times 0.3 = 0.06 = 0.6",
+        r"\Pr(A) = \frac{1}{4} = 0.35",
+    ],
+)
+def test_wrong_arithmetic_after_a_label_is_contradicted(claim: str) -> None:
+    result = check_claims([claim], {}, [], L)[0]
+    assert result.status == "fails" and "numeric right-hand" in result.detail
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        r"p(t) = 0.01\cdot 0.05 + 0.99\cdot 0.01 = 0.0104",
+        r"P(X) = \frac{2}{3} = 0.667",
+        r"P(X) = 0.91\cdot 0.35 = 0.3194",  # 0.9126 was rounded before it was written
+        r"P(A) = \frac{1}{4} = 0.3",
+        r"P(A) = 0.25 = 25\%",
+        r"P(N) = 10\,000 = 10^4",
+        r"f(x) = 2 = x",  # not arithmetic
+        r"g(t) = 3",  # one value only: nothing to compare it with
+    ],
+)
+def test_rounded_or_unread_arithmetic_after_a_label_is_not_contradicted(claim: str) -> None:
+    assert check_claims([claim], {}, [], L)[0].status != "fails"
+
+
+def test_a_rounded_decimal_does_not_contradict_the_fraction_before_it() -> None:
+    assert check_claims([r"q = \frac{2}{3} = 0.667"], {}, [], L)[0].status == "unverified"
+    assert check_claims([r"q = \frac{2}{3} = 0.677"], {}, [], L)[0].status == "fails"
