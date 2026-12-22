@@ -1,6 +1,6 @@
 import pytest
 from minerva_engine import Engine, check_claim, check_claims, split_equation
-from minerva_engine.claims import bracket_denominators
+from minerva_engine.claims import ClaimChecker, bracket_denominators
 from minerva_engine.testing import budget_limits
 
 
@@ -694,3 +694,23 @@ def test_rounded_or_unread_arithmetic_after_a_label_is_not_contradicted(claim: s
 def test_a_rounded_decimal_does_not_contradict_the_fraction_before_it() -> None:
     assert check_claims([r"q = \frac{2}{3} = 0.667"], {}, [], L)[0].status == "unverified"
     assert check_claims([r"q = \frac{2}{3} = 0.677"], {}, [], L)[0].status == "fails"
+
+
+@pytest.mark.parametrize(
+    ("value", "status"),
+    [
+        ("1.696676", "unverified"),  # the root of a cosh(1/a) = 2 to seven digits
+        ("0.470190", "unverified"),
+        ("1.696686", "fails"),  # one digit changed
+        ("1.70", "fails"),  # too few digits to be read as a rounding
+        ("1.697", "unverified"),
+        ("1.698", "fails"),
+    ],
+)
+def test_a_rounded_root_does_not_contradict_its_equation(value, status):  # type: ignore[no-untyped-def]
+    checker = ClaimChecker({}, budget_limits())
+    checker.learn(f"a = {value}")
+    result = checker.check(r"a \cosh(1/a) = 2")
+    assert result.status == status
+    if status == "unverified":
+        assert "rounding of" in result.detail
