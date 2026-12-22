@@ -8,6 +8,7 @@ import sympy as sp
 from minerva_engine import Engine, NumericInput, Status
 from minerva_engine.numeric import compute
 from minerva_engine.numeric.compute import numeric, read_number
+from minerva_engine.numeric.models import NumericResult
 from minerva_engine.testing import budget_limits
 from pydantic import ValidationError
 
@@ -343,3 +344,19 @@ def test_a_constant_that_breaks_an_assumption_is_refused() -> None:
         assumptions={"c": ["positive"]},
     )
     assert r.reason == "value_violates_assumption"
+
+
+def test_a_difference_read_as_a_product_names_the_key_that_makes_it_one() -> None:
+    def ask(values: dict[str, str], expression: str = r"\sigma T^3 \Delta T") -> NumericResult:
+        return numeric(
+            NumericInput(action="evaluate", expression=expression, values=values), budget_limits()
+        )
+
+    given = {"\\sigma": "2", "T": "3"}
+    refused = ask({**given, "Delta_T": "5"})
+    assert refused.reason == "missing_value" and '"\\Delta T"' in refused.message
+    named = ask({**given, "\\Delta T": "5"})
+    assert named.status is Status.OK and named.values[0].exact_latex == "270"
+    # a Delta that multiplies nothing, and a missing letter that is no difference: no such hint
+    assert "difference" not in ask({"x": "1"}, r"x + \Delta").message
+    assert "difference" not in ask({"x": "1"}, "x + y").message

@@ -572,6 +572,47 @@ def _grid_is_clean(fn: object, a: mpmath.mpf, b: mpmath.mpf) -> bool:
     return True
 
 
+def _full_period(
+    f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr, regions: dict[sp.Symbol, Region]
+) -> sp.Expr | None:
+    """`2 pi N / sqrt(A^2 - B^2 - C^2)` as a proposal for N/(A + B cos x + C sin x) over one period.
+
+    SymPy leaves the Poisson kernel `1/(1 - 2 r cos x + r^2)` undone. The denominator has no zero exactly when
+    A^2 > B^2 + C^2, and its sign is then that of A: both must follow from the region the user stated. A square
+    is taken out of the root only when the sign of its base is decided. The caller checks it by quadrature.
+    """
+    if sp.simplify(upper - lower - 2 * sp.pi) != 0:
+        return None
+    numerator, denominator = sp.fraction(sp.together(f))
+    c, s = sp.Dummy("c"), sp.Dummy("s")
+    flat = sp.expand(denominator).xreplace({sp.cos(x): c, sp.sin(x): s})
+    if x in numerator.free_symbols or x in flat.free_symbols:
+        return None
+    try:
+        poly = sp.Poly(flat, c, s)
+    except sp.PolynomialError:
+        return None
+    if poly.total_degree() != 1:
+        return None
+    a, b, d = poly.coeff_monomial(1), poly.coeff_monomial(c), poly.coeff_monomial(s)
+    gap = sp.factor(a**2 - b**2 - d**2)
+    if not implied(sp.Gt(gap, 0), regions):
+        return None
+    sign = 1 if implied(sp.Gt(a, 0), regions) else -1 if implied(sp.Lt(a, 0), regions) else 0
+    if not sign:
+        return None
+    outside, inside = sp.Integer(1), sp.Integer(1)
+    for factor in sp.Mul.make_args(gap):
+        base, power = factor.as_base_exp()
+        half = power / 2
+        if half.is_Integer and base.is_extended_real:
+            direction = decided_sign(base, regions)
+            outside *= sp.expand(direction * base) ** half if direction else sp.Abs(base) ** half
+        else:
+            inside *= factor
+    return sign * 2 * sp.pi * numerator / (sp.expand(outside) * sp.sqrt(sp.expand(inside)))
+
+
 def definite_value(
     f: sp.Expr,
     symbol: sp.Symbol,
@@ -597,7 +638,15 @@ def definite_value(
         "notation_latex": notation,
     }
     try:
-        raw = sp.integrate(f, (symbol, lower, upper), conds="separate")
+        period = _full_period(f, symbol, lower, upper, regions) if regions else None
+    except Exception:  # only a proposal: SymPy's own route follows
+        period = None
+    try:
+        raw = (
+            period
+            if period is not None
+            else sp.integrate(f, (symbol, lower, upper), conds="separate")
+        )
     except Exception:  # SymPy raises many things for what it cannot do
         return None, _fail(
             Status.UNSUPPORTED, "Minerva could not integrate this expression.", **common

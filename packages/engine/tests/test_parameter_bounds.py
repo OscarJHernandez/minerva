@@ -180,3 +180,59 @@ def test_a_conflicting_sign_is_a_typed_refusal() -> None:
     with pytest.raises(ParseError) as caught:
         read_regions({"a": ["<0"]}, {"a": ["positive"]})
     assert caught.value.recoverable
+
+
+POISSON = r"\frac{1}{1 - 2 r \cos\theta + r^2}"
+TILTED = r"\frac{1}{a + 3\cos\theta + 4\sin\theta}"
+
+
+@pytest.mark.parametrize(
+    ("latex", "bounds", "value"),
+    [
+        (POISSON, {"r": [">0", "<1"]}, r"\frac{2 \pi}{1 - r^{2}}"),
+        (POISSON, {"r": [">1"]}, r"\frac{2 \pi}{r^{2} - 1}"),
+        (TILTED, {"a": [">5"]}, r"\frac{2 \pi}{\sqrt{a^{2} - 25}}"),
+        (TILTED, {"a": ["<-5"]}, r"- \frac{2 \pi}{\sqrt{a^{2} - 25}}"),
+    ],
+)
+def test_a_full_period_of_one_over_a_linear_form_in_cos_and_sin(
+    latex: str, bounds: dict[str, list[str]], value: str
+) -> None:
+    result = run(latex, "theta", "0", r"2\pi", {}, bounds)
+    assert (result.status, result.result_latex, result.evidence) == (
+        Status.OK,
+        value,
+        "conditional",
+    )
+    assert result.quadrature is not None and result.quadrature.passed
+
+
+@pytest.mark.parametrize(
+    ("latex", "upper", "bounds"),
+    [
+        (POISSON, r"2\pi", {"r": [">0"]}),  # r = 1 is a pole
+        (POISSON, r"2\pi", {"r": [">0", "<2"]}),
+        (TILTED, r"2\pi", {"a": [">4"]}),
+    ],
+)
+def test_a_region_that_reaches_the_pole_gives_no_value(
+    latex: str, upper: str, bounds: dict[str, list[str]]
+) -> None:
+    result = run(latex, "theta", "0", upper, {}, bounds)
+    assert result.status is not Status.OK and result.result_latex is None
+
+
+def test_a_claimed_period_integral_is_compared_with_quadrature() -> None:
+    bounds = {"r": [">0", "<1"]}
+    good = run(POISSON, "theta", "0", r"2\pi", {}, bounds, r"\frac{2\pi}{1-r^2}")
+    bad = run(POISSON, "theta", "0", r"2\pi", {}, bounds, r"\frac{2\pi}{1+r^2}")
+    assert (good.claim_verdict, bad.claim_verdict) == ("confirmed", "differs")
+
+
+def test_a_wrong_period_proposal_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    import minerva_engine.integrate as module
+
+    right = module._full_period
+    monkeypatch.setattr(module, "_full_period", lambda *a: right(*a) * (1 + sp.Rational(1, 10**6)))
+    result = run(POISSON, "theta", "0", r"2\pi", {}, {"r": [">0", "<1"]})
+    assert result.status is Status.NOT_VERIFIED and result.result_latex is None

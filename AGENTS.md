@@ -1209,6 +1209,8 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `result_latex`, so no number and no `@rN`). Shown only if a fourth-order central difference in t of quadrature
   of the ORIGINAL integral agrees at sampled values to 1e-9 (`check_leibniz`; wrong twins: a boundary-term sign,
   a dropped f(b)b', 1e-6); "checked numerically", never proved.
+- One full period of `N/(A + B cos x + C sin x)` (`integrate._full_period`) is only a proposal, `2 pi N/sqrt(A^2 - B^2 - C^2)`, made under
+  the user's stated bounds (`0 < r < 1`) and shown only if quadrature of the original integral agrees; without the bound it is not tried.
 - Bounds on parameters (`parameter_bounds.py`, `agent/stated_bounds.py`): `integrate` takes a numeric bound of a parameter
   (`{"a": [">1"]}` in the chat tool's `assumptions`, `parameter_bounds` in the engine) as the USER's premise: the value is
   conditional, quoted (never `known_latex`), sampled only inside the region and checked by quadrature of the original

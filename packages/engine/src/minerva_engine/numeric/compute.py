@@ -425,6 +425,25 @@ def _atomic_names(text: str, keys: Sequence[str], syntax: str) -> tuple[str, dic
     return out, mapping
 
 
+_DIFFERENCE = re.compile(
+    r"\\(?:Delta|delta)\s*(\\?[A-Za-z]+(?:_(?:[A-Za-z0-9]|\{[A-Za-z0-9,]+\}))?)"
+)
+
+
+def _difference_hint(data: NumericInput, missing: Sequence[str]) -> str:
+    """`\\Delta T` was read as Delta times T. Which one is meant is the caller's to say: name the key that makes it one."""
+    if data.format != "latex" or data.expression is None or not {"Delta", "delta"} & set(missing):
+        return ""
+    keys = list(dict.fromkeys(m.group(0) for m in _DIFFERENCE.finditer(data.expression)))
+    if not keys:
+        return ""
+    listed = " and ".join(f'"{k}"' for k in keys)
+    return (
+        f". If {keys[0]} is one quantity (a difference) and not a product, give its value in `values` under "
+        f"the key {listed}, exactly as the expression writes it"
+    )
+
+
 def _agreed_sign(exact: sp.Expr, independent: mp.mpc | _Undefined | None) -> RealSign | None:
     """The sign needs its own agreement check because value comparison has an absolute floor."""
     if not isinstance(independent, mp.mpc) or independent.imag != 0:
@@ -482,7 +501,8 @@ def _evaluate(data: NumericInput, limits: Limits) -> NumericResult:
         raise NumericRefusal(
             Status.PARSE_ERROR,
             "missing_value",
-            f"no value was given for {', '.join(missing)}; every symbol needs a number the user gave",
+            f"no value was given for {', '.join(missing)}; every symbol needs a number the user gave"
+            + _difference_hint(data, missing),
         )
     notes: list[str] = []
     unused = sorted(n for n in given if n not in by_name)

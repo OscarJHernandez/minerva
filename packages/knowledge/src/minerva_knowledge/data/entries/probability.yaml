@@ -189,3 +189,33 @@
   symbols:
     - {name: "S_k", meaning: "Time of the k-th event"}
     - {name: "N(t)", meaning: "Number of events up to time t"}
+
+- id: prob.random_pairing.no_marked_pair
+  title: Random pairs with no pair of marked people
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'P(\text{no pair has two marked people})=\frac{2^{m}\binom{N/2}{m}}{\binom{N}{m}}'
+  validity: "N people (N even) are split uniformly at random into N/2 pairs, and m of them are marked. For m > N/2 the probability is 0."
+  reference: {source: "W. Feller, An Introduction to Probability Theory and Its Applications, Vol. 1, 3rd ed. (Wiley, 1968)", locator: "Chapter II, exercise 26 (pairs of shoes)"}
+  keywords: [random pairing, random pairs, roommates, pairs of shoes, matching people in pairs, no two women paired, perfect matching, no complete pair]
+  notes: "Fix the N/2 pairs and choose which m of the N places are marked. The marked places must lie in m different pairs: C(N/2, m) ways, with 2 choices in each pair. One given marked person has an unmarked partner with probability 1 − (m − 1)/(N − 1), but these events are not independent, so that number does not answer the question for all of them."
+  symbols:
+    - {name: "N", meaning: "Number of people, even"}
+    - {name: "m", meaning: "Number of marked people"}
+
+- id: prob.exponential.minimum_and_indicator_mle
+  title: Estimating two exponential means from the minimum and which came first
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: '\hat\lambda=\frac{1}{k}\sum_{i=1}^{n} Z_i,\qquad \hat\mu=\frac{1}{n-k}\sum_{i=1}^{n} Z_i,\qquad L(\lambda,\mu)=\lambda^{-k}\mu^{-(n-k)}\exp\!\left[-\left(\frac{1}{\lambda}+\frac{1}{\mu}\right)\sum_{i=1}^{n} Z_i\right]'
+  validity: "X_i and Y_i are independent exponential variables with means λ and μ. Only Z_i = min(X_i, Y_i) and which of the two it was are observed, for n independent pairs. X came first in k of them, with 0 < k < n."
+  reference: {source: "G. Casella and R. L. Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Exercises 4.26 and 7.14"}
+  keywords: [censored exponential, right censoring, competing risks, minimum of two exponentials, failure indicator, maximum likelihood, series system lifetimes]
+  notes: "A pair in which X came first contributes the density of X at Z times P(Y > Z), and the other pairs the reverse. If k = 0 the likelihood increases with λ and has no maximum, so no finite estimate of λ exists. The same holds for μ if k = n."
+  symbols:
+    - {name: "λ, μ", meaning: "Means of X and Y"}
+    - {name: "k", meaning: "Number of pairs in which X came first"}

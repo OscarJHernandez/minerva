@@ -128,6 +128,12 @@ def _named(reply: str, user: str = "") -> list[list[str]]:
     [
         (r"The tool verified it in the reparametrization $a=1/\lambda$, $b=1/\mu$.", "", []),
         (r"The tool verified the value at the point $\tau=0.1$.", r"Check it at $\tau=0.1$", []),
+        (
+            r"For $f=1+z$, $r=1$ it is $V=3$ (verified).",
+            r"What is it for $f(z)=1+z$, $r=1$?",
+            ["V=3"],
+        ),
+        (r"For $f=1-z$ it is $V=3$ (verified).", r"What is it for $f(z)=1+z$?", ["f=1-z", "V=3"]),
         # the same formulas as results, and another value than the user's
         (r"The tool verified $a=1/\lambda$, $b=1/\mu$.", "", [r"a=1/\lambda", r"b=1/\mu"]),
         (r"The tool verified $\tau=0.2$.", r"Check it at $\tau=0.1$", [r"\tau=0.2"]),

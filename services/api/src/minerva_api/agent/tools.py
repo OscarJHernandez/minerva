@@ -5765,6 +5765,15 @@ def _add_hints(name: str, arguments: dict[str, Any], output: ToolOutput) -> None
         )
     if (
         name == "integrate"
+        and output.status in ("unsupported", "not_verified")
+        and "a base that contains a parameter has zeros" in output.for_model
+    ):
+        hints.append(
+            "hint: a bound the USER stated on the parameter decides this (they wrote 0 < r < 1): send it as "
+            '`assumptions`: {"r": [">0", "<1"]}. Never invent one; ask when they gave none.'
+        )
+    if (
+        name == "integrate"
         and output.status in ("unsupported", "conditions_not_satisfied", "not_verified")
         and arguments.get("lower") is not None
         and arguments.get("upper") is not None

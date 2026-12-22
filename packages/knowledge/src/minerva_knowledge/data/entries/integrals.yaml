@@ -119,3 +119,17 @@
   check: {kind: integral, integrand: "sin(x)**2", variable: x, lower: "0", upper: "pi/2", result: "pi/4"}
   reference: {source: "DLMF", locator: "§4.26", url: "https://dlmf.nist.gov/4.26"}
   keywords: [sine, square, integral, wallis]
+- id: int.laplace_method
+  title: Laplace's method, with a fixed or a moving maximum
+  kind: theorem
+  chapter: math.integrals
+  section: definite
+  verification: stated
+  statement_latex: '\int_a^b g(x)\,\mathrm{e}^{s\varphi(x)}\,dx\sim g(c)\,\mathrm{e}^{s\varphi(c)}\sqrt{\frac{2\pi}{s\,|\varphi''''(c)|}},\qquad s\to\infty'
+  validity: "φ has its only maximum on [a, b] at an interior point c, with φ''(c) < 0 and g(c) ≠ 0. φ and g are smooth near c and do not depend on s. The integral converges for large s."
+  reference: {source: "C. M. Bender and S. A. Orszag, Advanced Mathematical Methods for Scientists and Engineers (McGraw-Hill, 1978)", locator: "§6.4 (Laplace's method)"}
+  keywords: [laplace's method, laplace method, asymptotic integral, saddle point, moving maximum, movable maximum, large parameter, leading behaviour of an integral, steepest descent]
+  notes: "If the maximum of the exponent moves with the parameter, rescale x first so that it stands still. For the integral of t^s e^{−t} over t > 0 the maximum is at t = s. With t = su it becomes s^{s+1} times the integral of e^{s(ln u − u)}, whose maximum is at u = 1, and the formula gives Stirling's s^s e^{−s} √(2πs)."
+  symbols:
+    - {name: "c", meaning: "Position of the maximum of φ"}
+    - {name: "s", meaning: "Large parameter"}

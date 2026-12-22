@@ -380,12 +380,22 @@ _OWN_RESULT = re.compile(
 _GIVEN_AT = re.compile(_WHERE.pattern + r"|\bat\s+$", re.IGNORECASE)
 
 
+_FUNCTION = re.compile(rf"({_SYMBOL.pattern})\s*(?:\(\s*{_SYMBOL.pattern}\s*\))?")
+
+
+def _named_function(formula: str) -> tuple[str, str] | None:
+    """`f(z) = 1+z` or `f = 1+z` as (name, right side as written): the argument is dropped, nothing else."""
+    match = _ASSIGNMENT.match(formula)
+    head = _FUNCTION.fullmatch(match[1]) if match is not None else None
+    return (_name(head[1]), _compact(match[2])) if match is not None and head is not None else None
+
+
 def _user_values(messages: Iterable[Iterable[Any]]) -> set[tuple[str, Fraction | str]]:
     """The `name = number` pairs the user's messages state as given: every one that follows "for", "with", "at" ...,
     and every other one in a sentence that neither asks nor reports a result of theirs."""
     found: set[tuple[str, Fraction | str]] = set()
     for segments in messages:
-        words = ""
+        words, conditional, between = "", False, ""
         pending: list[tuple[str, Fraction | str]] = []
 
         def close(sentence: str, pairs: list[tuple[str, Fraction | str]]) -> None:
@@ -394,15 +404,19 @@ def _user_values(messages: Iterable[Iterable[Any]]) -> set[tuple[str, Fraction |
 
         for segment in segments:
             if segment.type == "text":
+                between = segment.value
                 first, *rest = _SENTENCE.split(segment.value)
                 words += first
                 for piece in rest:
                     close(words, pending)
                     words, pending = piece, []
                 continue
-            conditional = _GIVEN_AT.search(words) is not None
+            # "for $f(z) = 1+z$, $r = 1$": the comma carries the "for" on
+            conditional = _GIVEN_AT.search(words) is not None or (
+                conditional and _ALSO.fullmatch(between) is not None
+            )
             for part in re.split(r",|;|\\q?quad", segment.value):
-                pair = _pair(part)
+                pair = _pair(part) or _named_function(part)
                 if pair is not None:
                     (found.add if conditional else pending.append)(pair)
         close(words, pending)
@@ -535,6 +549,7 @@ def unchecked_claimed_formulas(
                 and not _FRAGMENT.match(f.value)
                 and id(f) not in defined
                 and _pair(f.value) not in given
+                and _named_function(f.value) not in given
                 and not _is_call_input(f.value, inputs)
                 and not _restates_input(f.value, trace)
                 and not _restates_problem(f.value, trace)

@@ -199,3 +199,6 @@
 - {id: geometric_sum_exponentials, query: "geometric random sum of exponential random variables distribution", expect: prob.random_sum.geometric_exponential, max_rank: 1}
 - {id: renewal_uniform_gaps, query: "number of renewals with uniform interarrival times", expect: prob.counting_process.partial_sums, max_rank: 1}
 - {id: most_powerful_test, query: "most powerful test likelihood ratio rejection region", expect: stats.testing.neyman_pearson, max_rank: 1}
+- {id: random_pairs_no_two_women, query: "randomly paired people probability that no two women are paired together", expect: prob.random_pairing.no_marked_pair, max_rank: 1}
+- {id: censored_minimum_mle, query: "maximum likelihood from the minimum of two exponentials and which one came first", expect: prob.exponential.minimum_and_indicator_mle, max_rank: 1}
+- {id: laplace_moving_maximum, query: "Laplace's method when the maximum moves with the parameter", expect: int.laplace_method, max_rank: 1}
