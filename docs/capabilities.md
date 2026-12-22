@@ -4174,7 +4174,7 @@ Rayleigh-Schrodinger energies and states of a nondegenerate level through second
 
 - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
 - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
-- The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
+- The degenerate action takes a matrix or the two-dimensional isotropic oscillator (V a polynomial in x and y), with a degenerate subspace of at most 4 states.
 - For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and the third and fourth order energies use a 150-state projection.
 - A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
 - Orders stop at the fourth. States have unit norm unless you ask for intermediate normalization.
@@ -4227,6 +4227,37 @@ Rayleigh-Schrodinger energies and states of a nondegenerate level through second
 - The check is numerical (the exact eigenproblem at small couplings), never a proof.
 - States have unit norm and a real positive overlap with the unperturbed state.
 - The formulas require E_m != E_n for every intermediate state. This was checked at the stated or sampled values. For symbolic parameters, exclude values where a denominator vanishes.
+
+#### First excited level of the two-dimensional oscillator under xy, through second order
+
+- **Tool arguments:** `{"action": "degenerate", "basis": "oscillator", "level": 1, "mass": "m", "omega": "omega", "order": 2, "potential": "x*y", "scalars": ["m", "omega"]}`
+- **Status:** `ok`
+- **E_D^{(0)} (the degenerate level of the states 1, 2):** $2 \hbar \omega$
+- **W = \langle i|V|j\rangle (V restricted to the degenerate subspace (states 1, 2)):** $\left[\begin{matrix}0 & \frac{\hbar}{2 m \omega}\\\frac{\hbar}{2 m \omega} & 0\end{matrix}\right]$
+- **E^{(1)}_{1} (branch 1, coefficient of varepsilon):** $- \frac{\hbar}{2 m \omega}$
+- **E^{(2)}_{1} (branch 1, coefficient of varepsilon^2):** $- \frac{\hbar}{4 m^{2} \omega^{3}}$
+- **\left|\psi_{1}^{(0)}\right\rangle (the good zeroth-order state of branch 1, fixed at order 1):** $ - \frac{\sqrt{2}}{2}\,\left|1,0\right\rangle + \frac{\sqrt{2}}{2}\,\left|0,1\right\rangle$
+- **\left|\psi_{1}^{(1)}\right\rangle (coefficient of varepsilon):** $\frac{1}{4 m \omega^{2}}\,\left|2,1\right\rangle - \frac{1}{4 m \omega^{2}}\,\left|1,2\right\rangle$
+- **E^{(1)}_{2} (branch 2, coefficient of varepsilon):** $\frac{\hbar}{2 m \omega}$
+- **E^{(2)}_{2} (branch 2, coefficient of varepsilon^2):** $- \frac{\hbar}{4 m^{2} \omega^{3}}$
+- **\left|\psi_{2}^{(0)}\right\rangle (the good zeroth-order state of branch 2, fixed at order 1):** $\frac{\sqrt{2}}{2}\,\left|1,0\right\rangle + \frac{\sqrt{2}}{2}\,\left|0,1\right\rangle$
+- **\left|\psi_{2}^{(1)}\right\rangle (coefficient of varepsilon):** $ - \frac{1}{4 m \omega^{2}}\,\left|2,1\right\rangle - \frac{1}{4 m \omega^{2}}\,\left|1,2\right\rangle$
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.8035709   0.80357185] per unit lambda against [-0.80357143  0.80357143]
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined zeroth-order state is the limit of an exact eigenvector
+- **Check:** at the sample point hbar=1.500, m=1.400, omega=0.6667: every determined state coefficient, zeros included, against the exact eigenvectors
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of the full H0 + lambda V near the degenerate level, extrapolated to lambda -> 0, give the splittings [-0.20398338  0.20398362] per unit lambda against [-0.20398352  0.20398352]
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: the residual E_exact - (E_D + lambda w) falls at least like lambda^2 (slope 2.01; it must be at least 1.6)
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: exact eigenvalues of H0 + lambda V at 4 couplings of relative size 1e-12 (130 digits): every branch energy of orders 1 to 2
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: every determined zeroth-order state is the limit of an exact eigenvector
+- **Check:** at the sample point hbar=1.375, m=1.444, omega=2.333: every determined state coefficient, zeros included, against the exact eigenvectors
+- Two-dimensional isotropic oscillator, H0 = hbar omega (n_x + n_y + 1). Basis states |n_x,n_y>: 1 = |1,0>, 2 = |0,1>, 3 = |2,1>, 4 = |1,2>. They include every state this order needs, so nothing is truncated.
+- H = H0 + varepsilon V with H0 diagonal in the stated basis, where varepsilon is the bookkeeping parameter of the expansion (a symbol of its own, not one of your names); the series is formal (an asymptotic expansion): convergence is not claimed.
+- The check is numerical (the exact eigenproblem at small couplings), never a proof.
+- The branches are numbered by increasing energy at small positive coupling at the stated or first sampled values.
+- States have unit norm and a real positive overlap with their zeroth-order state.
+- The denominators are the gaps to the other levels, and between branches already separated at a lower order. For symbolic parameters, exclude values where one vanishes.
 
 #### Interior Dirac delta, energy and normalized sine coefficients through third order
 

@@ -50,19 +50,20 @@ user's mass and width). Results are formal series in the coupling; convergence i
 | Action | Result | Independent check |
 |---|---|---|
 | `nondegenerate` | Energies and kets through second order, or up to fourth with `order` | Every coefficient against the eigenpairs of H0 + lambda V solved at couplings of relative size 1e-12 with about 135 digits, and the Rayleigh quotient of the truncated state (2n+1 theorem). Point interactions use derivative matching. |
-| `degenerate` | first order splitting and the good basis, or orders 2 to 4 with `order` (level of at most 4 states, matrices only) | every branch energy, zeroth order state and state coefficient against the exact eigenproblem at 130 digits, and split slopes in floating point |
+| `degenerate` | first order splitting and the good basis, or orders 2 to 4 with `order` (level of at most 4 states, matrices or the 2D isotropic oscillator) | every branch energy, zeroth order state and state coefficient against the exact eigenproblem at 130 digits, and split slopes in floating point |
 | `terms` | one order laid out: each path of matrix elements over signed denominators, and each subtraction, for the energy or for one state coefficient (`component`) | the paths summed again numerically, and the total against the checked series |
 | `time_dependent` | first order amplitude c_f(T) = (1/(i hbar)) integral of V_fi(t) exp(i omega_fi t) dt, omega_fi = (E_f - E_i)/hbar, and P = |c_f|^2 | numerical Schroedinger integration (DOP853) at two couplings: the relative error of P must fall as the coupling squared |
 
 Conventions and limits:
 
 - The nondegenerate action refuses a degenerate level (`degenerate_level`); the degenerate action refuses a nondegenerate one (`not_degenerate`).
-- Scalars are positive symbols, `hbar` is positive, `t` and `x` are real; `I` is the imaginary unit. Scalar names may not be reserved names (`x`, `p`, `a`, `L`, `J`, `S`, `sigma`, `i`, `pi`), so call a width `W`, not `L`.
+- Scalars are positive symbols, `hbar` is positive, `t` and `x` are real; `I` is the imaginary unit. Scalar names may not be reserved names (`x`, `p`, `a` except in a matrix, `L`, `J`, `S`, `sigma`, `i`, `pi`), so call a width `W`, not `L`.
 - `time_dependent` needs `values` (including `hbar`) for every symbol, since the check integrates numerically. If the closed form of the time integral is singular (resonance), the integral is recomputed at the stated values.
+- Two-dimensional isotropic oscillator: with V a polynomial in x and y (or x_1 and x_2), `level` is n_x + n_y (at most 3) and the kets are |n_x, n_y>. V links a state to finitely many others, so the tool lists every state the order needs (at most 24) and solves that matrix: nothing is truncated. For V = xy the levels agree with the exact frequencies sqrt(1 +- lambda).
 - Polynomial square well: E^(1) is exact. E^(2) is a numerical sum of 4000 terms whose partial sums at 500, 1000, 2000 and 4000 terms must show shrinking differences, checked against a 150-state sine basis diagonalisation. No closed form is claimed, and every scalar needs a value.
 - Evidence is `numerically checked`, never proved.
 
-Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, orders above the fourth, a degenerate level split at an order higher than the requested one, and time-dependent perturbation theory on the well basis (`time_dependent_basis`).
+Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the well, oscillators in three dimensions or with unequal frequencies, orders above the fourth, a degenerate level split at an order higher than the requested one, and time-dependent perturbation theory on the well basis (`time_dependent_basis`).
 
 ### Normalized states
 

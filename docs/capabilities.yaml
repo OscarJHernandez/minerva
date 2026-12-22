@@ -1452,7 +1452,7 @@ capabilities:
     limits:
       - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
       - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
-      - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
+      - The degenerate action takes a matrix or the two-dimensional isotropic oscillator (V a polynomial in x and y), with a degenerate subspace of at most 4 states.
       - For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and the third and fourth order energies use a 150-state projection.
       - A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
       - Orders stop at the fourth. States have unit norm unless you ask for intermediate normalization.
@@ -1470,6 +1470,18 @@ capabilities:
           mass: m
           omega: omega
           potential: "g x^4"
+      - id: quantum-2d-oscillator
+        title: First excited level of the two-dimensional oscillator under xy, through second order
+        op: quantum_perturbation
+        request:
+          action: degenerate
+          basis: oscillator
+          scalars: [m, omega]
+          level: 1
+          mass: m
+          omega: omega
+          potential: "x*y"
+          order: 2
       - id: quantum-delta-well
         title: Interior Dirac delta, energy and normalized sine coefficients through third order
         op: quantum_perturbation

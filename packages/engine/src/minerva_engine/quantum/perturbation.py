@@ -62,6 +62,7 @@ from .common import (
     scalar_symbols,
 )
 from .ladder import apply_ladder, x_p_in_ladder
+from .oscillator2d import State, build, coordinates, is_two_dimensional, name_states, numbering
 
 Text = Annotated[str, Field(min_length=1, max_length=300)]
 
@@ -74,6 +75,7 @@ def _bare_name(name: Any) -> Any:
 Name = Annotated[str, BeforeValidator(_bare_name), Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
 
 MAX_DIM = 12
+MAX_GENERATED = 24  # states of the two-dimensional oscillator, which the tool lists itself
 MAX_DEGENERATE = 4
 MAX_OSC_LEVEL = 30
 MAX_WELL_LEVEL = 30
@@ -163,7 +165,7 @@ class QuantumPerturbationInput(BaseModel):
     )
     potential: Text | None = Field(
         default=None,
-        description="oscillator: V as a polynomial in x, p, a, a^dagger; square_well: V(x), a polynomial in x",
+        description="oscillator: V as a polynomial in x, p, a, a^dagger, or in x and y for the 2D isotropic oscillator (level = n_x + n_y); square_well: V(x), a polynomial in x",
     )
     delta_position: Text | None = Field(
         default=None,
@@ -228,8 +230,11 @@ def implicit_coupling() -> Refusal:
 
 
 class _Reader:
-    def __init__(self, names: list[str], extra_real: tuple[str, ...] = ()) -> None:
-        self.scalars = scalar_symbols(names)
+    def __init__(
+        self, names: list[str], extra_real: tuple[str, ...] = (), operators: bool = True
+    ) -> None:
+        # Without operators in the entries (a matrix) the user's own `a` is only a letter.
+        self.scalars = scalar_symbols(names, frozenset() if operators else frozenset({"a"}))
         self.assumptions: dict[str, list[str]] = {n: ["positive"] for n in names}
         self.assumptions["hbar"] = ["positive"]
         for r in extra_real:
@@ -378,8 +383,6 @@ def _matrix_model(args: QuantumPerturbationInput, reader: _Reader, time_dependen
     if not (args.h0 is not None and args.v is not None):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
     d = len(args.h0)
-    if d > MAX_DIM:
-        raise refuse("too_many_states", f"at most {MAX_DIM} states", Status.RESOURCE_LIMIT)
     if any(len(r) != d for r in args.h0) or len(args.v) != d or any(len(r) != d for r in args.v):
         raise refuse(
             "shape", "H0 and V must be square matrices of the same size", Status.PARSE_ERROR
@@ -1187,7 +1190,7 @@ def _cancels(terms: list[Any]) -> bool:
 
 
 def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
-    reader = _Reader(args.scalars)
+    reader = _Reader(args.scalars, operators=args.basis != "matrix")
     user = _user_values(args, reader)
     out = Outcome()
     if args.basis == "square_well":
@@ -1656,10 +1659,11 @@ def _degenerate(args: QuantumPerturbationInput) -> Outcome:
     if args.basis != "matrix":
         raise refuse(
             "degenerate_basis_unsupported",
-            "the degenerate action takes a finite matrix (the oscillator and the infinite well levels are not degenerate in one dimension)",
+            "the levels of the oscillator and of the infinite well are not degenerate in one dimension: the degenerate action "
+            "takes a finite matrix, or the oscillator with V in x and y (the two-dimensional isotropic oscillator)",
             Status.UNSUPPORTED,
         )
-    reader = _Reader(args.scalars)
+    reader = _Reader(args.scalars, operators=False)
     user = _user_values(args, reader)
     model = _matrix_model(args, reader, False)
     n = _check_level(args, model, MAX_DIM, 1)
@@ -2264,9 +2268,9 @@ def _time_dependent(args: QuantumPerturbationInput) -> Outcome:
     _need(args, "initial", "final", "duration", "values")
     if not (args.initial is not None and args.final is not None and args.duration):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
-    reader = _Reader(args.scalars, ("t",))
+    reader = _Reader(args.scalars, ("t",), args.basis != "matrix")
     user = _user_values(args, reader)
-    time_free = _Reader(args.scalars, ())
+    time_free = _Reader(args.scalars, (), args.basis != "matrix")
     duration = time_free.read(args.duration)
     if args.basis == "matrix":
         model = _matrix_model(args, reader, True)
@@ -2397,10 +2401,49 @@ ACTIONS: dict[str, Callable[[QuantumPerturbationInput], Outcome]] = {
 }
 
 
+def _two_dimensional(
+    args: QuantumPerturbationInput,
+) -> tuple[QuantumPerturbationInput, list[State]]:
+    """The same request on the matrix of the states |n_x, n_y> that its order needs (`oscillator2d.py`)."""
+    if args.action == "time_dependent":
+        raise refuse(
+            "time_dependent_basis",
+            "time-dependent transitions of the oscillator are one-dimensional here",
+        )
+    _need(args, "mass", "omega", "potential", "level")
+    if not (args.mass and args.omega and args.potential and args.level is not None):
+        raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
+    reader = _Reader(args.scalars, ("x", "y"))
+    mass, omega = reader.read(args.mass), reader.read(args.omega)
+    if mass.is_positive is not True or omega.is_positive is not True:
+        raise refuse(
+            "oscillator_scale", "Mass and angular frequency must be positive.", Status.PARSE_ERROR
+        )
+    order = args.order or (1 if args.action == "degenerate" else 2)
+    # Every application of V moves one step. A state correction of order N lies N steps from the level, and a
+    # degenerate level has state corrections through order N - 1 only.
+    steps = order - 1 if args.action == "degenerate" else order
+    states, h0, v = build(
+        reader.read(coordinates(args.potential)), mass, omega, args.level, steps, MAX_GENERATED
+    )
+    return args.model_copy(
+        update={
+            "basis": "matrix",
+            "level": 1,
+            "h0": h0,
+            "v": v,
+            "mass": None,
+            "omega": None,
+            "potential": None,
+        }
+    ), states
+
+
 def quantum_perturbation(
     request: QuantumPerturbationInput, limits: Limits | None = None
 ) -> FieldToolReport:
     del limits
+    states: list[State] = []
     try:
         if (request.delta_position is not None or request.delta_strength is not None) and (
             request.action not in ("nondegenerate", "terms") or request.basis != "square_well"
@@ -2446,7 +2489,14 @@ def quantum_perturbation(
                 "intermediate_levels is supported only for nondegenerate square wells",
                 Status.UNSUPPORTED,
             )
+        if request.basis == "matrix" and len(request.h0 or []) > MAX_DIM:
+            raise refuse("too_many_states", f"at most {MAX_DIM} states", Status.RESOURCE_LIMIT)
+        if request.basis == "oscillator" and is_two_dimensional(request.potential, request.scalars):
+            request, states = _two_dimensional(request)
         outcome = ACTIONS[request.action](request)
+        if states:
+            outcome.rows = name_states(outcome.rows, states)
+            outcome.conditions.insert(0, numbering(states))
     except Refusal as exc:
         return FieldToolReport(status=exc.status, message=exc.message, diagnostic=exc.diagnostic)
     except LimitError as exc:
@@ -2472,7 +2522,7 @@ def quantum_perturbation(
             return compare(
                 request.claims,
                 outcome,
-                _Reader(request.scalars).read,
+                _Reader(request.scalars, operators=request.basis != "matrix").read,
                 request.normalization != "intermediate",
                 f"H = H0 + {_bk(request)[1]} V: E^(k) and c^(k) are the coefficients of {_bk(request)[1]}^k.",
             )

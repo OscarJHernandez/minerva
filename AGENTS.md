@@ -365,7 +365,7 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   with more digits, is not one. The model answers `KEEP`, calls a tool, or writes the reply again, and one closed rule decides
   what is shown (`second_look.settle`): `KEEP` in capitals opening the first line or ending a line, or a reply without mathematics
   the draft lacks, keeps the draft; a correction about the draft ("the draft is right up to ...", or under a third of its length) is
-  added below it; anything else replaces it; the word KEEP is never shown. **A draft is never lost**: it is held in
+  added below it; anything else replaces it, without an opening that reports on the draft ("The draft misstated ... Corrected reply:"); the word KEEP is never shown. **A draft is never lost**: it is held in
   `TurnInfo.snapshot.draft` only, so an error, a cut, an empty or malformed answer or an unexpected exception shows it (the
   exception is still logged) and Stop stores it; a server summary that closes the turn replaces it. It is one extra step per turn,
   `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
@@ -681,7 +681,7 @@ For `quantum_perturbation`, give normalized nondegenerate kets through second or
 or up to fourth order with `order`. Preserve the signed denominators and the reference component.
 A polynomial well uses 150 states for the kets and the cubic and quartic energies. A single interior 1D delta
 uses the reduced Green function with a separate derivative-jump check. See [the quantum guide](docs/quantum.md).
-A degenerate level (matrices, at most 4 states) goes to first order by default and to fourth with `order`; action `terms` lays
+A degenerate level (matrices, or the 2D isotropic oscillator with V in x and y through `quantum/oscillator2d.py`; at most 4 states) goes to first order by default and to fourth with `order`; action `terms` lays
 out one order path by path, and `claims` judges the user's own coefficients without showing the right ones. Every coefficient
 must agree with the exact eigenproblem at tiny couplings in about 130 digits (`quantum/finite_coupling.py`): do not loosen
 `close` or `rayleigh_agrees`, whose tests reject a 1e-6 error (`test_perturbation_examples.py`).

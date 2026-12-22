@@ -92,10 +92,11 @@ def refuse(
 # ---------------------------------------------------------------------------------------------- scalars
 
 
-def scalar_symbols(names: list[str]) -> dict[str, sp.Symbol]:
+def scalar_symbols(names: list[str], free: frozenset[str] = frozenset()) -> dict[str, sp.Symbol]:
+    """The user's scalars as positive symbols; `free` are operator letters that mean nothing in this input."""
     out: dict[str, sp.Symbol] = {}
     for name in names:
-        if name in RESERVED:
+        if name in RESERVED - free:
             raise refuse(
                 "reserved_name",
                 f"`{name}` is an operator or constant name; choose another scalar name",

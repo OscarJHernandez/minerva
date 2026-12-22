@@ -318,3 +318,12 @@ SIXTH = r"P = \frac{1}{6} \approx 0.1666666667"
 )
 def test_either_side_of_a_result_states_it(draft: str, stated: bool) -> None:
     assert (second_look.unstated_result(draft, [step("ok", SIXTH)]) is None) is stated
+
+
+def test_an_opening_that_reports_on_the_draft_is_not_shown() -> None:
+    reply = "The function is $f = x^3$, so $f' = 3x^2$ and $f'(2) = 12$ at the point asked about."
+    opening = "The draft misstated the value (it said 11; the check gives 12). Corrected reply:\n\n"
+    assert second_look.settle(opening + reply, DRAFT) == reply
+    # Only a report on the draft is cut: the user's own words about a corrected answer stay.
+    kept = "Your step fails at the end. Corrected answer: " + reply
+    assert second_look.settle(kept, DRAFT) == kept

@@ -40,6 +40,11 @@ _SAYS_FINE = re.compile(
     r"|\b(?:only|one|single|small|minor)\s+(?:error|mistake|slip|problem|issue|correction|change)\b",
     re.IGNORECASE,
 )
+# An opening that reports on the draft, which the user never saw, up to the reply it announces.
+_ABOUT_DRAFT = re.compile(
+    r"\A(?=[^\n]*\bdraft\b)[^\n]{0,400}?\b(?:corrected|revised|complete)\s+(?:reply|answer|version)\W*:\W*?\s+",
+    re.IGNORECASE,
+)
 _EXCEPT = re.compile(r"\b(?:except|but|up\s+to|until)\b", re.IGNORECASE)
 _RELATION = re.compile(r"=|<|>|\\(?:le|ge|leq|geq|neq|approx|sim|simeq|to|propto)\b")
 _SCRIPT = re.compile(r"[_^]\s*(?:\{[^{}]*\}|\\?\w)")
@@ -101,7 +106,7 @@ def settle(reply: str, draft: str) -> str | None:
       is added below the draft, and a rewrite of comparable length (it may only leave something out) replaces it.
     - A correction that is about the draft (it calls the draft otherwise right, or names its one error), has its
       number in plain words only, or is under a third of the draft's length: added below the draft.
-    - Anything else is the complete new reply. The word `KEEP` is never shown.
+    - Anything else is the complete new reply, without an opening that reports on the draft. The word `KEEP` is never shown.
     """
     if keeps(reply):
         return None
@@ -109,7 +114,8 @@ def settle(reply: str, draft: str) -> str | None:
     about = bool(_SAYS_FINE.search(text))
     fragment = about or len(text) < FRAGMENT_SHARE * len(draft) or not wants_look(text)
     if not fragment:
-        return text
+        rest = _ABOUT_DRAFT.sub("", text)
+        return rest if wants_look(rest) else text
     if _adds_mathematics(text, draft) or (about and _EXCEPT.search(text)):
         return f"{draft.rstrip()}\n\n{text}"
     return None
