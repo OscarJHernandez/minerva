@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -75,6 +75,16 @@ class TrajectoryInput(BaseModel):
         default="auto",
         description="Syntax of the formulas; auto reads each one by its own notation",
     )
+
+    @field_validator("values", "lower", "upper", mode="before")
+    @classmethod
+    def _numbers(cls, value: Any) -> Any:
+        """A JSON number is the number it spells."""
+
+        def text(v: Any) -> Any:
+            return str(v) if isinstance(v, int | float) and not isinstance(v, bool) else v
+
+        return {k: text(v) for k, v in value.items()} if isinstance(value, dict) else text(value)
 
     @field_validator("assumptions")
     @classmethod

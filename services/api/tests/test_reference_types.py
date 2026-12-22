@@ -162,6 +162,7 @@ BASE: dict[str, dict[str, Any]] = {
         "small_parameter": "lambda",
         "order": 1,
     },
+    "check_trajectory": {"coordinates": ["x"], "paths": [{"q": {"x": "1"}}]},
     "integrate_motion": {
         "coordinates": ["x"],
         "initial_positions": [1],
@@ -194,6 +195,8 @@ OTHER_FIELDS: dict[tuple[str, str], tuple[str, str]] = {
         r"\frac{1}{2}\dot{x}^2 - \frac{1}{2}x^2 - \lambda x^4",
         r"y = \dot{x}^2",
     ),
+    ("check_trajectory", "lagrangian"): (r"\dot{x}^2 - x^2", r"y = \dot{x}^2 - x^2"),
+    ("check_trajectory", "hamiltonian"): (r"p^2 + x^2", r"y = p^2 + x^2"),
     ("perturbation_solve", "lagrangian"): (
         r"\frac{1}{2}\dot{x}^2 - \frac{1}{2}x^2",
         r"y = \dot{x}^2",
@@ -203,6 +206,11 @@ OTHER_FIELDS: dict[tuple[str, str], tuple[str, str]] = {
         r"y = \dot{x}^2",
     ),
     ("tensor_canonicalize", "expression"): ("S(a,b)*A(-a,-b)", "S(a,b) = A(a,b)"),
+}
+
+# What a field needs beside the arguments of `BASE` (a Lagrangian refuses momenta, a Hamiltonian asks for them).
+WITH_FIELD: dict[tuple[str, str], dict[str, Any]] = {
+    ("check_trajectory", "hamiltonian"): {"momenta": ["p"]},
 }
 
 
@@ -232,13 +240,14 @@ def test_a_field_marked_expression_only_really_refuses_a_relation(
     tool: str, field: str, ctx: ToolContext
 ) -> None:
     expression, relation = _kinds(tool, field)
-    out = execute(tool, {**BASE[tool], field: relation}, ctx)
+    base = {**BASE[tool], **WITH_FIELD.get((tool, field), {})}
+    out = execute(tool, {**base, field: relation}, ctx)
     assert out.status == "parse_error", (tool, field, out.status, out.for_model[:200])
     if (
         tool,
         field,
     ) in OTHER_FIELDS:  # the accepting twin of the fields classified with their own examples
-        ok = execute(tool, {**BASE[tool], field: expression}, ctx)
+        ok = execute(tool, {**base, field: expression}, ctx)
         assert ok.status in ("ok", "unchanged"), (tool, field, ok.status, ok.for_model[:200])
 
 
@@ -257,6 +266,8 @@ def test_a_field_marked_equation_required_really_refuses_an_expression(
         ("expand_motion", "lagrangian"),
         ("perturbation_solve", "lagrangian"),
         ("perturbation_series", "lagrangian"),
+        ("check_trajectory", "lagrangian"),
+        ("check_trajectory", "hamiltonian"),
         ("integrate_motion", "lagrangian"),
         ("tensor_canonicalize", "expression"),
     ],

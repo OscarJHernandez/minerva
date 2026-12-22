@@ -79,3 +79,4 @@ perturbation_series	Write the equation that each power of the weak coupling has 
 spin_multiplets	How many singlets, triplets and higher total-spin states come from combining several spins?
 finite_probability	Update my prior odds after the observed successes, or count the chance of a random pairing exactly.
 solve_conditions	Determine the unknown constants so that all of these matching and normalisation requirements hold together.
+check_trajectory	I propose a motion for this mechanical system; tell me whether it is a real one and how its action compares with my second guess.

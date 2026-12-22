@@ -63,6 +63,7 @@ DEPENDENT_TOOLS = frozenset(
         "expand_motion",
         "perturbation_solve",
         "perturbation_series",
+        "check_trajectory",
         "integrate_motion",
         "find_conserved_quantities",
     }
@@ -98,6 +99,7 @@ EXEMPT: dict[str, str] = {
     "nuclear_forces": "operators in the tool's own closed sigma/tau grammar with declared vectors, partial-wave names and enumerated orders; damaged input is refused with a typed parse_error (syntax, undeclared_symbol, missing_argument) and every result has a wrong twin in test_nuclear_forces.py; the registry checks the one-pion action",
     "feynman_diagrams": "interaction terms in the tool's own closed LaTeX grammar with declared names; damaged input is refused with a typed parse_error and every diagram has a wrong twin in test_feynman_diagrams.py; no benchmark reference call yet",
     "perturbation_series": "equations of motion go through the strict reader of the ODE tools (corrupted by their own reference calls) and are only cleaned as text here; typed refusals and wrong twins are in test_perturbation_series.py and no benchmark reference call exists yet",
+    "check_trajectory": "the system goes through the strict readers of the Lagrangian tools (corrupted by their own reference calls) and the paths, held in objects, are cleaned like those of variation; typed refusals and wrong twins are in packages/engine/tests/test_check_trajectory.py and no benchmark reference call exists yet",
     "spin_multiplets": "spins are half-integers from a closed grammar with typed refusals; wrong twins are in test_spin_multiplets.py and no benchmark reference call exists yet",
     "finite_probability": "exact numbers and a closed event grammar with typed refusals; wrong twins are in test_finite_probability.py and no benchmark reference call exists yet",
     "solve_conditions": "no benchmark case yet; its equations are LaTeX read through the same list cleaning and strict parsers as other tools, wrong twins are in test_solve_conditions.py",

@@ -289,6 +289,16 @@ Perturbation theory for a motion, x = x_0 + \\lambda x_1 + ...: call `perturbati
    the result to small \\lambda t: say so and offer `method: lindstedt`. `compare` needs the user's numbers.\
 """,
     ),
+    "trajectory": (
+        """\
+To test a path q(t) (or q(t), p(t)) the user proposes in a Lagrangian or Hamiltonian, call `check_trajectory`
+   with the system, its coordinates (for H also the momenta, as the user names them) and each path as the user
+   wrote it; never put it in by hand. Paths, end times, momenta and numbers are the USER'S: ask, never add one.
+   Say which equation fails and show its remainder; do not give the right path unless they ask. A motion makes
+   the action stationary: never call it the minimum, another path can have less. `reference` only if they ask to
+   compare with the true motion: it is one motion found numerically.\
+""",
+    ),
     "variation": (
         """\
 For an action functional (the integral of a Lagrangian-like integrand over an interval, with any number of
@@ -1013,6 +1023,7 @@ GROUP_ROUTER: dict[str, str] = {
     "mechanics": "a Lagrangian: `analyze_lagrangian`; hidden constants of motion: `find_conserved_quantities`; d/dt of a quantity along a motion: `time_derivative`.",
     "ode": "a differential equation: `ode_analyze`, then `ode_solve_symbolic` or `ode_solve_numerical`.",
     "motion_series": "x = x_0 + lambda x_1 + ... order by order: `perturbation_series`.",
+    "trajectory": "a path the user proposes, tested in a Lagrangian or Hamiltonian: `check_trajectory`.",
     "green": "the Green's function of a linear second-order operator: `green_function`; heat, wave and Laplace PDEs, characteristics: `pde`.",
     "variation": "an action functional, its variations and boundary terms: `variation`.",
     "matrix": "matrices: `matrix_calculus`.",
@@ -1053,6 +1064,7 @@ GROUP_SUMMARY: dict[str, str] = {
     "mechanics": "Lagrangians and Hamiltonians: Euler-Lagrange equations, conserved quantities, numerical motion, small oscillations",
     "ode": "ordinary differential equations: classify, closed forms, numerical solutions, equilibria and stability",
     "motion_series": "perturbation theory of a motion, order by order",
+    "trajectory": "testing a proposed path in a Lagrangian or Hamiltonian, its action",
     "green": "Green's functions, PDEs",
     "variation": "calculus of variations: action functionals, first and second variation, boundary terms, stationary paths",
     "matrix": "matrices: noncommuting products, exponentials, derivatives, gradients, Jacobians and Hessians",
@@ -1105,6 +1117,7 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     ),
     "ode": ("ode_analyze", "ode_solve_symbolic", "ode_solve_numerical"),
     "motion_series": ("perturbation_series",),
+    "trajectory": ("check_trajectory",),
     "green": ("green_function", "pde"),
     "variation": ("variation",),
     "matrix": ("matrix_calculus",),
@@ -1152,6 +1165,21 @@ GROUP_TOOLS: dict[str, tuple[str, ...]] = {
     "exploration": ("classic_problem",),
 }
 
+# A path the user proposes, near the system it is a path of (one message may state L, then the path).
+_SYSTEM = (
+    r"(?:lagrangian|hamiltonian|\\mathcal\{?[lh]\b|equations? of motion|euler[- \u2013]lagrange|"
+    r"hamilton['\u2019]?s equations?|\baction\b(?![- ]angle))"
+)
+_PROPOSED = (
+    r"(?:\bpaths?\b(?![- ]integral|[- ]length)|\btrajector(?:y|ies)\b|\btrial\b|\bansatz\b|"
+    r"\b(?:try|tried|guess|guessed)\b)"
+)
+_TRAJECTORY = (
+    rf"{_SYSTEM}[^?!]{{0,250}}{_PROPOSED}|{_PROPOSED}[^?!]{{0,250}}{_SYSTEM}|"
+    rf"\b(?:satisf\w*|solves?|obeys?|fulfil\w*)\b[^.?!]{{0,40}}{_SYSTEM}|"
+    r"\bq(?:_\w)?\s*\(t\)\s*=[^?!]{0,200}\bp(?:_\w)?\s*\(t\)\s*="
+)
+
 GROUP_KEYWORDS: dict[str, str] = {
     "stochastic": r"\bsdes?\b|stochastic process|stochastic differential|ornstein[- \u2013\u2014]uhlenbeck|it[oô] (?:sde|process|diffusion)|fokker[- \u2013\u2014]planck|kolmogorov (?:forward|backward)|langevin|wiener process|it[oô]['\u2019]?s? lemma|stratonovich|\bito (?:integral|calculus|isometry|formula)|brownian[- \u2013\u2014]motion|heat (?:kernel|equation)|isotropic diffusion",
     "quantum_fields": r"\bqft\b|quantum field|(?:euclidean|quantum|vacuum) (?:vacuum )?(?:harmonic )?oscillator|vacuum two[- ]point|path[- ]integral (?:quantization|derivation|approach)|free (?:real |complex )?(?:scalar|photon|electromagnetic) field|field (?:anti)?commutator|pauli[- \u2013\u2014]jordan|canonical quanti[sz]|field quanti[sz]|fourier mode|klein[- \u2013\u2014]gordon|quadratic field|euclidean (?:kernel|propagator)|greens? function of a free|gaussian (?:fields?\b|generating|functional|path integral)|fresnel|oscillatory (?:gaussian|path|integral)|generating functional|grassmann (?:fields?|integral)|wick(?:'s)? (?:theorem|contraction|pairing)|connected correlator|bosonic correlator|fermionic correlator|wightman|feynman gauge|retarded propagator|time[- ]ordered propagator|vacuum kernel|symmetry factors?|feynman diagrams?|feynman rules?|vertex factors?|\bwick\b",
@@ -1159,6 +1187,7 @@ GROUP_KEYWORDS: dict[str, str] = {
     "green": "inverse kernel[^.?!\\n]{0,100}(?:laplacian|second[- ]order|dirichlet|neumann|d²/d[a-z]²|d\\^2/d[a-z]\\^2)|(?:dirichlet|neumann)[^.?!\\n]{0,100}inverse kernel|green'?s? function|propagator of (?:the|a) (?:linear )?operator|\\bpdes?\\b|partial differential equation|(?:heat|wave|diffusion) equation|(?:laplace|poisson)'?s? equation|separation of variables|method of characteristics|characteristic curves|method of images|heat kernel|fundamental solution|eigenfunction expansion|sturm[- ]liouville|eigenfunctions",
     "ode": "differential equation|\\bode\\b|\\bodes\\b|dy/dx|y'|\\\\dot\\s*(?:\\{[^{}]*\\}|[A-Za-z])\\s*=|\\\\ddot|initial[- ]value|boundary[- ]value|phase plane|phase portrait|stability of|linearis|linearize",
     "motion_series": "perturbation (?:theory|series|expansion|method)|perturbative|small parameter|lindstedt|poincar[eé][- \\u2013]lindstedt|secular|van der pol|duffing|order by order|limit cycle|x_\\{?0\\}?(?:\\(t\\))? *\\+",
+    "trajectory": _TRAJECTORY,
     "variation": "functional(?! program)|calculus of variations|variational|(?:first|second) variation|(?<!coefficient )(?<!coefficient of )variation of (?!parameters)|least action|stationary (?:path|action)|action (?:functional|integral|principle)|principle of (?:least|stationary) action|hamilton'?s principle|brachistochrone|catenary|isoperimetric|minimal surface|geodesic path|(?:minimi[sz]|maximi[sz]|extremi[sz])\\w* (?:the )?(?:action|functional|integral)|\\bintegral\\b.{0,40}\\b(?:maximi|minimi|extremi)|boundary term|first integrals?|lagrange multipliers?|\\baction\\b[^.?!\\n]{0,40}\\b(?:paths?|trajector(?:y|ies))\\b|\\b(?:path|trajectory)\\b[^.?!\\n]{0,40}\\b(?:into|in) (?:the |this |my )?(?:action|lagrangian)",
     "matrix": "matri(x|ces)|\\b(?:dirac|pauli) spinors?\\b|noncommut|non-commut|commutator|jacobian|hessian|\\bdet\\b|determinant|\\btrace\\b|eigen|duhamel|\\\\exp\\s*\\(\\s*t|gradient of .*(trace|det|log)|\\\\nabla_\\{?\\\\?(?:[a-z]|theta|phi|beta|omega)\\}?\\b",
     "vector": "gradient(?! descent| boost| clipp| accumul| checkpoint)|divergence|\\bcurl\\b|laplacian|\\bgrad\\b|\\bdiv\\b|nabla|\\\\nabla|\\bcross[- \\u2010\\u2011\\u2013\\u2014]products?\\b|\\bdot[- \\u2010\\u2011\\u2013\\u2014]products?\\b|vector field|cylindrical|spherical coordinates|stokes|gauss'?s? (law|theorem)|maxwell|electromagnet|electrostatic|^(?:gauss|ampere|faraday|gauss_d) si:|(?:electric|magnetic) (?:field|potential)|grounded (?:edges?|sides?)|(?:edges?|sides?) (?:are |is )?grounded|poynting|gauge|flux|line integral|surface integral|poisson(?! bracket)|coulomb|multipole|delta function|\\\\delta\\^|point (charge|source)|distributional",

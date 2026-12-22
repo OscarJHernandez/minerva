@@ -119,6 +119,7 @@ from minerva_engine.spacetime import SpacetimeInput, SpacetimeReport
 from minerva_engine.stats.markov import MarkovInput
 from minerva_engine.stats.transform import TransformInput
 from minerva_engine.stochastic_process import StochasticProcessInput
+from minerva_engine.trajectory import TrajectoryInput
 from minerva_engine.unit_conversion import ConvertUnitsInput
 from minerva_engine.vector import Premise
 from minerva_knowledge.identities import (
@@ -894,6 +895,19 @@ def perturbation_series(
     """The perturbation series of equations of motion, order by order: equations, solutions, or a check of the user's terms."""
     _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
     return _finish_field_compute("perturbation_series", engine.perturbation_series(body), user)
+
+
+@router.post("/trajectory", response_model=FieldToolReport)
+def check_trajectory(
+    body: TrajectoryInput,
+    user: UserDep,
+    engine: EngineDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+) -> FieldToolReport:
+    """The user's paths put into a Lagrangian or a Hamiltonian: equations of motion, energy, action, comparison."""
+    _guard(user, limiter, settings, _longest_text(body.model_dump(mode="json")))
+    return _finish_field_compute("check_trajectory", engine.check_trajectory(body), user)
 
 
 @router.post("/quantum-perturbation", response_model=FieldToolReport)

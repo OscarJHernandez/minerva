@@ -102,7 +102,14 @@ FORMAT_DESCRIPTION = (
 
 # Tools that read `format: auto` by default, and tools whose expression field is text syntax by nature.
 AUTO_TOOLS = frozenset(
-    {"analyze_lagrangian", "routh_reduce", "search_invariants", "find_conserved_quantities", "wkb"}
+    {
+        "analyze_lagrangian",
+        "routh_reduce",
+        "search_invariants",
+        "find_conserved_quantities",
+        "wkb",
+        "check_trajectory",
+    }
 )
 TEXT_TOOLS = frozenset(
     {
@@ -230,14 +237,24 @@ def _curve_entries(
 def _clean_nested(
     tool: str, arguments: dict[str, Any]
 ) -> tuple[dict[str, Any], list[Normalization]]:
-    """The formulas that `variation` (`paths`) and `curve_motion` (`curve`, `curves`, `potential`) hold in objects."""
+    """The formulas that `variation` and `check_trajectory` (`paths`) and `curve_motion` (`curve`, `curves`, `potential`) hold in objects."""
     out = dict(arguments)
     notes: list[Normalization] = []
+    inner: dict[str, Any]  # the mapping inside each object, and the names it may declare
     if tool == "variation":
-        field, inner, declared = "paths", "analytic", arguments.get("functions")
+        field, inner = "paths", {"analytic": arguments.get("functions")}
         reading = arguments
+    elif tool == "check_trajectory":
+        field = "paths"
+        inner = {"q": arguments.get("coordinates"), "p": arguments.get("momenta")}
+        reading = arguments
+        for end in ("lower", "upper"):
+            if isinstance(arguments.get(end), str):
+                out[end], more = _prepare_text(tool, arguments, end, arguments[end])
+                notes += more
     elif tool == "curve_motion":
-        field, inner, declared = "curves", "curve", arguments.get("coordinates")
+        declared = arguments.get("coordinates")
+        field, inner = "curves", {"curve": declared}
         # One syntax for the whole call, as the tool itself resolves it.
         reading = {**arguments, "format": curve_syntax(arguments)}
         if isinstance(value := arguments.get("potential"), str):
@@ -257,9 +274,9 @@ def _clean_nested(
     if isinstance(items, list):
         cleaned: list[Any] = []
         for item in items:
-            if isinstance(item, dict) and inner in item:
-                entries, more = _curve_entries(tool, reading, item[inner], _listed(declared))
-                item = {**item, inner: entries}
+            for key in [k for k in inner if isinstance(item, dict) and k in item]:
+                entries, more = _curve_entries(tool, reading, item[key], _listed(inner[key]))
+                item = {**item, key: entries}
                 notes += more
             cleaned.append(item)
         out[field] = cleaned

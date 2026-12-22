@@ -441,6 +441,19 @@
       order: 2
   expect_card: {status: ok}
   source: Minerva capability examples and agent tool contracts
+- id: registry-check-trajectory
+  category: physics
+  prompt: I try x(t) = A cos(w t) in the Lagrangian L = m x'^2/2 - k x^2/2. Does this path solve the equation of motion?
+  expected_tool: check_trajectory
+  reference:
+    tool: check_trajectory
+    arguments:
+      lagrangian: "\\frac{1}{2} m \\dot{x}^2 - \\frac{1}{2} k x^2"
+      coordinates: [x]
+      paths:
+        - q: {x: "A \\cos(w t)"}
+  expect_card: {status: ok}
+  source: Minerva capability examples and agent tool contracts
 - id: registry-lie-algebra
   category: symbolic
   prompt: Decompose the tensor product of two SU(3) octets.

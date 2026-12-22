@@ -6059,6 +6059,11 @@ def _argument_texts(arguments: dict[str, Any]) -> list[tuple[str, str]]:
         value = arguments.get(field_name)
         if isinstance(value, list):
             texts.extend((field_name, item) for item in value if isinstance(item, str))
+    paths = arguments.get("paths")
+    for path in paths if isinstance(paths, list) else ():  # `check_trajectory`: q(t) and p(t)
+        for held in (path.get("q"), path.get("p")) if isinstance(path, dict) else ():
+            if isinstance(held, dict):
+                texts.extend(("paths", item) for item in held.values() if isinstance(item, str))
     return texts
 
 
@@ -6081,6 +6086,7 @@ MATRIX_ONLY_TOOLS = frozenset(
         "expand_motion",
         "perturbation_solve",
         "perturbation_series",
+        "check_trajectory",
         "find_conserved_quantities",
         "search_invariants",
         "integrate_motion",
@@ -6695,6 +6701,22 @@ TOOLS["perturbation_series"] = Tool(
     "condition of each order. Checked numerically against the original equation, never proved.",
     PerturbationSeriesInput,
     run_perturbation_series,
+)
+
+
+from minerva_engine.trajectory import TrajectoryInput  # noqa: E402
+
+from .trajectory_tools import run_check_trajectory  # noqa: E402
+
+TOOLS["check_trajectory"] = Tool(
+    "check_trajectory",
+    "Test paths the USER proposes, q(t) (and p(t)), in a Lagrangian or a Hamiltonian: does each solve the equations of "
+    "motion (which one fails, and its remainder), is its energy constant, and between two times what is its action, "
+    "compared with the user's other paths. Pieces and corners are read. reference=true, only when the user asks, "
+    "compares with a true motion between the same ends found numerically. It never proposes a path. Checked "
+    "numerically against L or H itself.",
+    TrajectoryInput,
+    run_check_trajectory,
 )
 
 

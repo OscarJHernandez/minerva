@@ -74,6 +74,7 @@ _CHECK_BY_TOOL: dict[str, CheckKind] = {
     "expand_motion": "series_checks",
     "perturbation_solve": "numeric",
     "perturbation_series": "numeric",  # Cauchy integrals of the original equation, residual decay at 60 digits
+    "check_trajectory": "numeric",  # residuals and energy against central differences of L or H, actions by two quadratures
     "search_invariants": "numeric",
     "find_conserved_quantities": "numeric",  # each constant: symbolic zero and numeric points on the flow
     "integrate_motion": "numeric",
