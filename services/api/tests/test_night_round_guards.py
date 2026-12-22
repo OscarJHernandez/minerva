@@ -104,3 +104,37 @@ def test_the_note_is_still_there_after_a_tool_result(ctx: ToolContext) -> None:
     llm = ReplayLLM([call("simplify", {"latex": "x+x"}), say("Look at the sum.")])
     final(play(llm, ctx, text="Only point to the mistake in x+x = 3x.", limits=LIMITS))
     assert any(HINT_ONLY_NOTE in str(m.get("content")) for m in llm.seen[-1])
+
+
+def _named(reply: str, user: str = "") -> list[list[str]]:
+    from types import SimpleNamespace
+
+    from minerva_api.agent import verification_claims as vc
+    from minerva_api.agent.segments import split_segments
+
+    segments = split_segments(reply, set())
+    for segment in segments:
+        if segment.type != "text":
+            segment.status = "unchecked"
+    evidence = SimpleNamespace(accepted=True)
+    step = SimpleNamespace(name="simplify", status="ok", arguments={}, evidence=evidence)
+    return vc.unchecked_claimed_formulas(
+        [SimpleNamespace(kind="text", segments=segments)], [step], (), [split_segments(user, set())]
+    )
+
+
+@pytest.mark.parametrize(
+    ("reply", "user", "named"),
+    [
+        (r"The tool verified it in the reparametrization $a=1/\lambda$, $b=1/\mu$.", "", []),
+        (r"The tool verified the value at the point $\tau=0.1$.", r"Check it at $\tau=0.1$", []),
+        # the same formulas as results, and another value than the user's
+        (r"The tool verified $a=1/\lambda$, $b=1/\mu$.", "", [r"a=1/\lambda", r"b=1/\mu"]),
+        (r"The tool verified $\tau=0.2$.", r"Check it at $\tau=0.1$", [r"\tau=0.2"]),
+        (r"Let $a=1/\lambda$; the tool verified $b=S/k$.", "", ["b=S/k"]),
+    ],
+)
+def test_a_definition_or_a_value_of_the_user_is_not_named_as_unchecked(
+    reply: str, user: str, named: list[str]
+) -> None:
+    assert [f for sentence in _named(reply, user) for f in sentence] == named

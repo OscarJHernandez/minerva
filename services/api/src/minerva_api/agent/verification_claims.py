@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from fractions import Fraction
+from itertools import pairwise
 from typing import Any
 
 from minerva_engine.notation.names import read_command_name
@@ -147,6 +148,35 @@ def _is_condition(formula: str, before: str) -> bool:
         and isinstance(_value(match[2]), Fraction)
         and _WHERE.search(before) is not None
     )
+
+
+# "the reparametrization $a = 1/\\lambda$, $b = 1/\\mu$", "let $h = R + d$": a name the reply introduces, not a result.
+_INTRODUCES = re.compile(
+    r"\b(?:let|define|defining|writing|re-?parametri[sz]ation|substitution|change of variables?)\s*:?\s*$",
+    re.IGNORECASE,
+)
+_ALSO = re.compile(r"\s*(?:,|and|,\s*and)\s*")
+
+
+def _definitions(segments: Sequence[Any]) -> set[int]:
+    """The ids of `symbol = expression` formulas that follow a word that introduces a name, or that only a comma or
+    "and" separates from such a formula. `a = 1/2` after "the tool found" is a claim and is not among them."""
+    found: set[int] = set()
+    chained = False
+    for before, segment in pairwise(segments):
+        if segment.type == "text":
+            chained = chained and _ALSO.fullmatch(segment.value) is not None
+            continue
+        match = _ASSIGNMENT.match(segment.value)
+        introduced = before.type == "text" and _INTRODUCES.search(before.value) is not None
+        chained = (
+            (introduced or chained)
+            and match is not None
+            and _SYMBOL.fullmatch(match[1]) is not None
+        )
+        if chained:
+            found.add(id(segment))
+    return found
 
 
 def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
@@ -473,21 +503,27 @@ _FRAGMENT = re.compile(r"\s*(?:=|≈|\\(?:propto|sim|approx)(?![A-Za-z]))")
 
 
 def unchecked_claimed_formulas(
-    blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
+    blocks: Iterable[Any],
+    trace: Iterable[Any],
+    prior_evidence: Sequence[Mapping[str, Any]] = (),
+    user_messages: Iterable[Iterable[Any]] = (),
 ) -> list[list[str]]:
     """The unchecked (or contradicted) relations of each sentence that claims a check was made, although verified
     results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the tool verified f,
     the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is marked unchecked; the
     sentence around it still lends it the tool's authority. The loop names these formulas in a note under the reply.
-    A formula that only repeats an input of an accepted call (`\\theta = 0`, the point it expanded about) claims no result."""
+    A formula that only repeats an input of an accepted call (`\\theta = 0`, the point it expanded about),
+    a value the user gave (`user_messages`, split into segments) or a name the reply introduces claims no result."""
     trace = list(trace)
     if not has_verified_result(trace, prior_evidence):
         return []
     inputs, confirmed = _call_inputs(trace), _confirmed_values(trace)
+    given = _user_values(user_messages)
     found: list[list[str]] = []
     for block in blocks:
         if getattr(block, "kind", None) != "text":
             continue
+        defined = _definitions(block.segments)
         for words, formulas in _sentences(block.segments):
             if not _claims_check(words):
                 continue
@@ -497,6 +533,8 @@ def unchecked_claimed_formulas(
                 if getattr(f, "status", None) in _NOT_ESTABLISHED
                 and _RELATION.search(f.value)
                 and not _FRAGMENT.match(f.value)
+                and id(f) not in defined
+                and _pair(f.value) not in given
                 and not _is_call_input(f.value, inputs)
                 and not _restates_input(f.value, trace)
                 and not _restates_problem(f.value, trace)

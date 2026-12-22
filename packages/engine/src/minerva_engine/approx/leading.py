@@ -90,6 +90,10 @@ def _values(ctx: Context, approach: Approach, sign: int, expr: sp.Expr) -> list[
     return rows
 
 
+# An essential singularity (e^{1/x} at 0) has no power-law leading term, but a proposed one can still be checked.
+CANDIDATE_HINT = "A proposed leading behaviour g can still be checked: f/g must tend to 1 (`limit` of the ratio)."
+
+
 def leading(ctx: Context) -> ApproximationReport:
     approach = Approach(ctx)
     refuse_non_analytic(ctx.expr, ctx.var)
@@ -105,10 +109,14 @@ def leading(ctx: Context) -> ApproximationReport:
             raise Refused(
                 Status.UNSUPPORTED,
                 "unsupported_input",
-                f"No leading term was found ({type(exc).__name__}).",
+                f"No leading term was found ({type(exc).__name__}). {CANDIDATE_HINT}",
             ) from exc
         if lead_h in (0, sp.nan, sp.zoo) or lead_h.has(sp.Order, sp.nan, sp.zoo):
-            raise Refused(Status.UNSUPPORTED, "unsupported_input", "No leading term was found.")
+            raise Refused(
+                Status.UNSUPPORTED,
+                "unsupported_input",
+                f"No leading term was found. {CANDIDATE_HINT}",
+            )
         # back to the variable: h = (x - x0) * sign, or 1/(sign * x)
         x_value = ctx.var
         h_of_x = (1 / (sign * x_value)) if approach.infinite else (x_value - approach.point) * sign

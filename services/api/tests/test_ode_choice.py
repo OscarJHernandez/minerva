@@ -108,3 +108,29 @@ def test_a_hand_over_lasts_two_more_messages_and_ends_when_the_user_gives_number
     assert not delegation_active(["choose something reasonable", "ok", "k = 2"])
     assert not delegation_active(["ok", "x"])
     assert not delegation_active([])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "A volume holds a charge $q_0$ at $t=0$. Derive $q(t)$.",
+        "Find $y(x)$ for $y' = -y$, $y(0) = 1$",
+        "determine N(t)",
+        r"Obtain an expression for $\theta(t)$, please",
+    ],
+)
+def test_asking_for_the_function_itself_names_the_closed_form(text: str) -> None:
+    assert names_a_method(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Solve $y' = y$ for $y(x)$",
+        "Find $y(0)$",  # a value, which a numerical run gives as well
+        "Find $y(x) = 0$ crossings",
+        "How does $q(t)$ behave?",
+    ],
+)
+def test_a_function_that_is_only_mentioned_names_no_method(text: str) -> None:
+    assert not names_a_method(text)

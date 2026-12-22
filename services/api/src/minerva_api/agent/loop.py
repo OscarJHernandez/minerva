@@ -2570,7 +2570,9 @@ async def _run_turn(
         _prose_of(blocks), trace, prior_evidence
     ) + uncompared_claims(_prose_of(blocks), trace)
     unsupported = bool(debug.unbacked_verification_claims)
-    unchecked = unchecked_claimed_formulas(blocks, trace, prior_evidence)
+    unchecked = unchecked_claimed_formulas(
+        blocks, trace, prior_evidence, [split_segments(m, set()) for m in user_messages]
+    )
     debug.unbacked_verification_claims += len(unchecked)
     debug.uncompared_gamma_verdicts = uncompared_gamma_verdicts(user_text, _prose_of(blocks), trace)
     # Keep the researcher's derivation visible. Report the scope of the
