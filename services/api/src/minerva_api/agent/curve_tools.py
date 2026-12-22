@@ -11,6 +11,7 @@ candidates the user gave, never "optimal"). The tool knows no named curve and ne
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any, Literal
 
@@ -18,9 +19,12 @@ from minerva_engine import CurveMotionInput, CurveMotionResult, CurveSpec
 from pydantic import BaseModel, Field
 from pydantic.json_schema import SkipJsonSchema
 
+from .choice import delegation_active
 from .events import Card
-from .mathinput import SyntaxChoice, resolve_syntax
-from .tools import MAX_INPUT, ToolContext, ToolOutput
+from .mathinput import SyntaxChoice, curve_syntax
+from .stated_math import states_formula, states_number
+from .tools import MAX_INPUT, ToolContext, ToolOutput, _provenance_note
+from .variation_paths import provenance_label
 
 RESOURCE_HINT = "Do not repeat the call. A smaller request (fewer starts or curves) may be tried only if the user asked for it."
 
@@ -31,7 +35,7 @@ REASON_TEXT = {
     "unreadable_input": "an input could not be read",
     "unsupported_form": "this form is not supported",
     "too_many_coordinates": "at most 3 coordinates are supported",
-    "start_is_equilibrium": "the start is an equilibrium of the motion along the curve: the mass would not move",
+    "start_is_equilibrium": "from rest at the start the motion is not determined: the start is an equilibrium, or the mass may stay there",
     "energy_not_sufficient": "released from rest the mass cannot reach the end (or an interior point) of the curve",
     "curve_misses_endpoint": "the curve does not pass through the given endpoint",
     "curves_do_not_share_endpoints": "the candidate curves must join the same two points",
@@ -39,12 +43,12 @@ REASON_TEXT = {
     "metric_degenerate": "the metric is degenerate",
     "metric_not_positive_on_curve": "the metric is not positive on the curve",
     "speed_not_real": "the speed is not real somewhere on the curve",
-    "quadrature_failed": "the quadrature did not converge",
+    "quadrature_failed": "the quadrature did not resolve the integrand, so no value was established",
     "legs_disagree": "the two independent legs of the time disagree: nothing is shown",
     "form_check_failed": "the formulation did not match a numerical reading of the original input",
     "time_diverges": "the mass approaches a point of the curve without ever reaching it: the time is infinite",
     "length_infinite": "the length of the curve between these values is infinite",
-    "path_not_continuous": "the curve jumps between two of its pieces",
+    "path_not_continuous": "the curve jumps, or has no finite value, inside the interval",
     "path_not_defined": "no piece of the curve covers a part of the interval",
     "end_not_reached": "the integrated motion did not reach the end",
     "resource_limit": "the computation ran out of time or size",
@@ -148,17 +152,54 @@ class CurveMotionArgs(BaseModel):
     )
 
 
-def _texts(args: CurveMotionArgs) -> str:
-    parts: list[str] = [
-        args.potential or "",
-        *(args.curve or {}).values(),
-        args.start or "",
-        args.end or "",
+def curve_provenance(args: CurveMotionArgs, ctx: ToolContext) -> tuple[str, list[str]]:
+    """`user`, `assistant` or `assistant_delegated`, and what no message of the user states: the curve, the
+    potential, the metric, the ends and the values. A label, never a refusal."""
+    messages = ctx.user_messages
+    if messages is None:  # outside a chat turn the values are the caller's own
+        return "user", []
+    numbers = [(f"{k} = {v}", str(v)) for k, v in args.values.items()]
+    numbers += [(f"{side} = {v}", v) for side, v in (("start", args.start), ("end", args.end)) if v]
+    numbers += [(f"start = {v}", v) for v in args.starts]
+    numbers += [(f"range of starts: {v}", v) for v in args.start_range]
+    for side, point in (("start", args.start_point), ("end", args.end_point)):
+        numbers += [(f"{k} = {v} at the {side}", v) for k, v in (point or {}).items()]
+    formulas = [(f"V = {args.potential}", [args.potential])] if args.potential else []
+    formulas += [
+        (f"metric entry {e}", [e])
+        for row in args.metric or []
+        for e in row
+        if e.strip() not in ("0", "1")
     ]
-    parts += [e for row in args.metric or [] for e in row]
-    parts += [v for c in args.curves for v in (*c.curve.values(), c.start, c.end)]
-    parts += list(args.starts) + list(args.start_range)
-    return " ".join(p for p in parts if p)
+    curves = [("", args.curve, args.parameter)] if args.curve else []
+    for c in args.curves:
+        curves.append((f"{c.label}: ", c.curve, c.parameter or args.parameter))
+        numbers += [
+            (f"{c.label}: {side} = {v}", v) for side, v in (("start", c.start), ("end", c.end))
+        ]
+    for prefix, curve, parameter in curves:
+        for name, expr in curve.items():
+            if expr.strip() in (name, parameter):
+                continue  # a coordinate used as the parameter states nothing about the curve
+            formulas.append(
+                (f"{prefix}{name} = {expr}", [expr, *_as_graph(expr, curve, parameter)])
+            )
+    if delegation_active(messages):
+        return "assistant_delegated", list(dict.fromkeys(s for s, _ in [*numbers, *formulas]))
+    mine = [shown for shown, text in numbers if not states_number(text, messages)]
+    mine += [
+        shown for shown, forms in formulas if not any(states_formula(f, messages) for f in forms)
+    ]
+    return ("assistant" if mine else "user"), list(dict.fromkeys(mine))
+
+
+def _as_graph(expr: str, curve: dict[str, str], parameter: str | None) -> list[str]:
+    """`y = -u^2` with `x = u` is the graph `y = -x^2` the user may have written."""
+    if parameter is None:
+        return []
+    names = [name for name, other in curve.items() if other.strip() == parameter]
+    word = re.compile(rf"(?<![A-Za-z\\]){re.escape(parameter)}(?![A-Za-z0-9])")
+    return [word.sub(lambda _, n=name: n, expr) for name in names]  # type: ignore[misc]
 
 
 def _lines(result: CurveMotionResult) -> list[str]:
@@ -219,13 +260,19 @@ def _lines(result: CurveMotionResult) -> list[str]:
 
 
 def run_curve_motion(args: CurveMotionArgs, ctx: ToolContext) -> ToolOutput:
-    syntax = resolve_syntax(_texts(args), args.format)
+    syntax = curve_syntax(args.model_dump())
     payload: dict[str, Any] = args.model_dump()
     payload["format"] = syntax
     payload["curves"] = [CurveSpec(**c).model_dump() for c in payload["curves"]]
     result = ctx.engine.curve_motion(CurveMotionInput(**payload))
     status = result.status.value
+    lines = _lines(result)
+    who, mine = curve_provenance(args, ctx)
+    if label := provenance_label(who, mine):
+        result.notes.insert(0, label)
     data = {**result.model_dump(mode="json"), "original_request": args.model_dump(mode="json")}
+    if label:
+        data |= {"values_chosen_by": who, "assistant_values": mine}
     # Only a verified closed form is a result a number may name; a time (numeric), a formulation and a verdict
     # keep their text under `value_latex` and have no `result_latex`.
     data["value_latex"] = data.get("result_latex")
@@ -238,7 +285,9 @@ def run_curve_motion(args: CurveMotionArgs, ctx: ToolContext) -> ToolOutput:
         title="Motion along a curve",
         data=data,
     )
-    text = "\n".join(_lines(result))
+    if note := _provenance_note(who, mine):
+        lines.insert(1, note)
+    text = "\n".join(lines)
     if status == "resource_limit":
         text += f"\n{RESOURCE_HINT}"
     known: list[str] = []

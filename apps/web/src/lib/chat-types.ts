@@ -1255,6 +1255,9 @@ export interface CurveMotionReport {
   }[];
   reason: string | null;
   message: string;
+  /** What no message of the user states (a label, never a refusal). */
+  values_chosen_by?: ValuesChosenBy;
+  assistant_values?: string[];
   duration_ms: number;
 }
 
