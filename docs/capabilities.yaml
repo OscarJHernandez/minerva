@@ -1398,19 +1398,21 @@ capabilities:
     group: physics
     where: [chat, api]
     summary: >-
-      Rayleigh-Schrodinger energies and normalized states through second order or, with order 3, third order for a nondegenerate level,
-      the first order splitting of a degenerate level with its good basis, and the first order transition amplitude
+      Rayleigh-Schrodinger energies and states of a nondegenerate level through second order or, when asked, up to fourth,
+      the splitting of a degenerate level with its good basis at first order or up to fourth, one order laid out term
+      by term, a check of your own coefficients that does not reveal the right ones, and the first order transition amplitude
       and probability between two levels of a time dependent perturbation. H0 and V are finite matrices (up to
       12 by 12) or an operator on the harmonic oscillator number states or the infinite square well. Each
-      result is accepted only if an independent numerical route agrees: exact diagonalisation of H0 + lambda V at
-      small lambda with the residual falling at the next order, exact split slopes, or numerical integration of
+      result is accepted only if an independent numerical route agrees: exact eigenpairs of H0 + lambda V at tiny
+      lambda in about 130 digits, or numerical integration of
       the Schrodinger equation with the error falling as the coupling squared.
     limits:
       - H0, V, the level, the mass, the frequency, the width, the pulse and the duration are the user's. None has a default.
       - A degenerate level is refused by the nondegenerate action, and a nondegenerate one by the degenerate action.
       - The degenerate action takes matrices only, with a degenerate subspace of at most 4 states.
-      - For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and third order energy use a 150-state projection.
+      - For a polynomial square-well perturbation, use potential. The second order energy uses a numerical sum through level 4000. Wavefunctions and the third and fourth order energies use a 150-state projection.
       - A single Dirac delta inside the 1D infinite square well uses delta_position and delta_strength instead of potential. The position must be a rational fraction of the width with denominator at most 1000. A separate derivative-jump solution checks the full-basis coefficients.
+      - Orders stop at the fourth. States have unit norm unless you ask for intermediate normalization.
       - The time dependent action needs numerical values for every symbol. Fermi's golden rule is not offered, because a continuum of final states has no independent check here.
       - Results are formal series in the coupling. They say nothing about convergence.
     examples:
@@ -1478,6 +1480,65 @@ capabilities:
           level: 1
           h0: [["1", "0", "0"], ["0", "1", "0"], ["0", "0", "3"]]
           v: [["0", "g", "1"], ["g", "0", "0"], ["1", "0", "0"]]
+      - id: quantum-two-level-fourth-order
+        title: Two coupled levels, energy and state to fourth order
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: matrix
+          scalars: [g, D]
+          order: 4
+          level: 1
+          h0: [["0", "0"], ["0", "D"]]
+          v: [["0", "g"], ["g", "0"]]
+      - id: quantum-quartic-fourth-order-terms
+        title: The fourth order energy of the quartic oscillator, path by path
+        op: quantum_perturbation
+        request:
+          action: terms
+          basis: oscillator
+          order: 4
+          level: 0
+          mass: "1"
+          omega: "1"
+          potential: "x^4"
+          values: { hbar: "1" }
+      - id: quantum-rotor-second-order-splitting
+        title: Rotor in a cosine potential, a level split at second order
+        op: quantum_perturbation
+        request:
+          action: degenerate
+          basis: matrix
+          order: 2
+          level: 1
+          h0:
+            [
+              ["1", "0", "0", "0", "0"],
+              ["0", "1", "0", "0", "0"],
+              ["0", "0", "0", "0", "0"],
+              ["0", "0", "0", "4", "0"],
+              ["0", "0", "0", "0", "4"],
+            ]
+          v:
+            [
+              ["0", "0", "1/2", "1/2", "0"],
+              ["0", "0", "1/2", "0", "1/2"],
+              ["1/2", "1/2", "0", "0", "0"],
+              ["1/2", "0", "0", "0", "0"],
+              ["0", "1/2", "0", "0", "0"],
+            ]
+      - id: quantum-check-your-coefficients
+        title: Your own coefficients checked, one with the wrong sign
+        op: quantum_perturbation
+        request:
+          action: nondegenerate
+          basis: oscillator
+          level: 0
+          mass: "1"
+          omega: "1"
+          potential: "x^4"
+          values: { hbar: "1" }
+          claims: { E2: "21/8", E3: "333/16" }
       - id: quantum-two-level-transition
         title: Transition probability of a two-level system under a constant coupling
         op: quantum_perturbation

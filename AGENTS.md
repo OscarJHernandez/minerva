@@ -655,10 +655,14 @@ monomial, so the undetermined polynomial never decides); r-space forms are check
 waves against explicit states, spin-isospin identities by exact 16 x 16 algebra. F is the 92 MeV constant, stated with the
 result. Do not loosen `tpe.TOLERANCE` (its tests include a 1e-6 coefficient error, the c_4 factor 2 and a wrong sign).
 For `quantum_perturbation`, give normalized nondegenerate kets through second order by default
-or third order with `order=3`. Preserve the signed denominators and the reference component.
-A polynomial well uses 150 states for the kets and cubic energy. A single interior 1D delta
+or up to fourth order with `order`. Preserve the signed denominators and the reference component.
+A polynomial well uses 150 states for the kets and the cubic and quartic energies. A single interior 1D delta
 uses the reduced Green function with a separate derivative-jump check. See [the quantum guide](docs/quantum.md).
-Degenerate splitting and time-dependent transitions remain first order. The fixed-radius
+A degenerate level (matrices, at most 4 states) goes to first order by default and to fourth with `order`; action `terms` lays
+out one order path by path, and `claims` judges the user's own coefficients without showing the right ones. Every coefficient
+must agree with the exact eigenproblem at tiny couplings in about 130 digits (`quantum/finite_coupling.py`): do not loosen
+`close` or `rayleigh_agrees`, whose tests reject a 1e-6 error (`test_perturbation_examples.py`).
+Time-dependent transitions remain first order. The fixed-radius
 `nuclear_forces` S-D example has no radial dynamics and cannot establish a binding energy.
 `stochastic_process` also takes Brownian-calculus actions (`stochastic_calculus.py`): `ito_lemma`, `ito_integral`,
 `stratonovich_integral` and `convert`. Drift, amplitude, function, horizon and the Itô or Stratonovich interpretation have

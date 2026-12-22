@@ -49,8 +49,9 @@ user's mass and width). Results are formal series in the coupling; convergence i
 
 | Action | Result | Independent check |
 |---|---|---|
-| `nondegenerate` | Energies and normalized kets through second order, or third with `order=3` | Numerical eigenvalues through second order and coefficientwise Schrödinger and normalization residuals through the requested order. Point interactions use derivative matching. |
-| `degenerate` | first order splitting and the good basis, from V diagonalised inside the degenerate subspace (at most 4 states, matrices only) | exact split slopes of the branches (Richardson in lambda), residual falling at the next order, good states unit eigenvectors of V |
+| `nondegenerate` | Energies and kets through second order, or up to fourth with `order` | Every coefficient against the eigenpairs of H0 + lambda V solved at couplings of relative size 1e-12 with about 135 digits, and the Rayleigh quotient of the truncated state (2n+1 theorem). Point interactions use derivative matching. |
+| `degenerate` | first order splitting and the good basis, or orders 2 to 4 with `order` (level of at most 4 states, matrices only) | every branch energy, zeroth order state and state coefficient against the exact eigenproblem at 130 digits, and split slopes in floating point |
+| `terms` | one order laid out: each path of matrix elements over signed denominators, and each subtraction, for the energy or for one state coefficient (`component`) | the paths summed again numerically, and the total against the checked series |
 | `time_dependent` | first order amplitude c_f(T) = (1/(i hbar)) integral of V_fi(t) exp(i omega_fi t) dt, omega_fi = (E_f - E_i)/hbar, and P = |c_f|^2 | numerical Schroedinger integration (DOP853) at two couplings: the relative error of P must fall as the coupling squared |
 
 Conventions and limits:
@@ -61,7 +62,7 @@ Conventions and limits:
 - Polynomial square well: E^(1) is exact. E^(2) is a numerical sum of 4000 terms whose partial sums at 500, 1000, 2000 and 4000 terms must show shrinking differences, checked against a 150-state sine basis diagonalisation. No closed form is claimed, and every scalar needs a value.
 - Evidence is `numerically checked`, never proved.
 
-Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, higher orders than the third, and time-dependent perturbation theory on the well basis (`time_dependent_basis`).
+Not offered: Fermi's golden rule (a continuum of final states has no independent numerical check here, and the tool does not state a rate it cannot verify), hydrogen and other bases with a continuum, degenerate perturbation theory on the oscillator or the well, orders above the fourth, a degenerate level split at an order higher than the requested one, and time-dependent perturbation theory on the well basis (`time_dependent_basis`).
 
 ### Normalized states
 
@@ -73,9 +74,52 @@ $\langle n|u_r\rangle=-\tfrac12\sum_{s=1}^{r-1}\langle u_s|u_{r-s}\rangle$.
 The card shows signed intermediate energy terms and individual two-step paths. A vanishing total
 energy shift can coexist with mixing. Matrix labels start at 1, oscillator labels at 0.
 
-A polynomial well uses the first 150 sine functions for the normalized states and cubic energy.
+`normalization="intermediate"` fixes $\langle n|\psi\rangle=1$ instead, so the component along $n$
+is zero at every order. The energies are the same in both. A state coefficient means nothing without its normalization,
+so the card always names it.
+
+A polynomial well uses the first 150 sine functions for the normalized states and the cubic and quartic energies.
 The separate second-order energy estimate extends to level 4000. Use `intermediate_levels` to
 select up to eight displayed energy terms without changing either cutoff.
+
+### Degenerate levels beyond first order
+
+With `order` 2 to 4 the first order matrix $W$ is diagonalised, and a level it leaves degenerate goes on to the
+effective matrix of the next order, $W^{(2)}_{ij}=\sum_{q\notin D}V_{iq}V_{qj}/(E_D-E_q)$, and so on. The card shows each
+effective matrix, the branch energies, and the zeroth order states with the order that fixed them. A branch separated
+at order $m$ has state corrections through order $N-m$. Branches that still coincide at order $N$ get no state.
+
+### Checking your own coefficients
+
+`claims` takes the user's results, for example `{"E4": "-30885/128", "c3_2": "g^3/D^3"}` (`c3_2` is the third order
+coefficient of basis level 2; the branches of a degenerate level are separated by commas). Each gets "agrees",
+"differs" or "not compared". Neither the card nor the model receives the right value. An exact claim must agree exactly up to
+round-off, a rounded decimal in all its digits. A coefficient that is right in the other normalization is told so.
+
+### Worked examples
+
+These run in `packages/engine/tests/test_perturbation_examples.py`, where the reference never comes from the tool.
+Units are $\hbar=m=\omega=L=1$ unless a symbol is shown; the coupling is the coefficient of $V$.
+
+| System | Orders 1, 2, 3, 4 of the energy from Minerva | Reference |
+|---|---|---|
+| Two levels $0, D$ coupled by $g$ | $0,\ -g^2/D,\ 0,\ g^4/D^3$ | $\tfrac12(D-\sqrt{D^2+4g^2})$ expanded; states from the rotation angle $\tan 2\theta=2g/D$ |
+| 3 by 3, and 4 by 4 with two close pairs, every level | exact rationals | characteristic polynomial solved as a power series |
+| Oscillator, $V=cx$, ground state | $0,\ -c^2/2,\ 0,\ 0$ | completed square; states from the coherent state |
+| Oscillator, $V=x^2/2$, ground state | $1/4,\ -1/16,\ 1/32,\ -5/256$ | $\tfrac12\sqrt{1+\lambda}$; states from the squeezed vacuum |
+| Oscillator, $V=x^3$, $n=0$ | $0,\ -11/8,\ 0,\ -465/32$ | Schrödinger equation in $x$ solved with polynomials; $E^{(2)}=-(30n^2+30n+11)/8$, Landau and Lifshitz, Quantum Mechanics, §38 |
+| Oscillator, $V=x^3$, $n=1$ | $0,\ -71/8,\ 0,\ -5625/32$ | the same |
+| Oscillator, $V=x^4$, $n=0$ | $3/4,\ -21/8,\ 333/16,\ -30885/128$ | the same; Bender and Wu, Phys. Rev. 184, 1231 (1969) |
+| Oscillator, $V=x^4$, $n=1$ | $15/4,\ -165/8,\ 3915/16,\ -520485/128$ | the same polynomial method |
+| Box $[0,1]$, $V=x$, $n=1$ | $1/2,\ -0.00219452292,\ 0,\ 1.77680886\cdot10^{-7}$ | exact levels from Airy functions (60 digits); $E^{(2)}=(\pi^2-15)/(24\pi^4)$ |
+| Box, $V=\delta(x-1/2)$, $n=1$ | $2,\ -2/\pi^2$, and closed forms | exact levels of $\tan(k/2)=-k/g$ |
+| Rotor $m^2$, $V=\cos\varphi$, $m=\pm1$ | $0,\ (-1/12,\ 5/12),\ 0,\ (5/3456,\ -763/3456)$ | Mathieu characteristic values, DLMF §28.6 |
+| Rotor, $m=0$ | $0,\ -1/2,\ 0,\ 7/32$ | the same |
+| 2D oscillator, $V=xy$, first excited level | $\pm1/2,\ -1/4,\ \pm1/16,\ -5/64$ | normal modes $\sqrt{1\pm\lambda}$ |
+| Hydrogen $n=2$, linear Stark, your 4 by 4 matrix | $\pm3qFb,\ 0,\ 0$ at first order, zero above it inside the level | Landau and Lifshitz, §77 |
+
+Coefficients wrong by one part in a million, a flipped denominator and a missing normalization term are rejected in
+the same file. The $x^4$ coefficients grow factorially: the series is asymptotic and the tool says nothing about its sum.
 
 ### Single point interaction
 
@@ -88,7 +132,7 @@ Here $V_{mn}=g\phi_m(a)\phi_n(a)$. The reduced Green function sums over the enti
 With $f=a/L$ and $z=k^2$ in units of $\hbar^2/(2mL^2)$, remove the target pole from
 $-\sin(k f)\sin(k(1-f))/(k\sin k)$ before expanding. A separate check matches the two
 sine solutions continuously at $a$ with derivative jump $2m\lambda g\psi(a)/\hbar^2$.
-It compares the energy and sampled normalized projections at seven couplings. At a node,
+It compares the energy and sampled projections at nine couplings. At a node,
 the jump vanishes identically and the unperturbed eigenfunction remains a solution.
 This does not cover higher-dimensional point interactions, derivatives of delta or multiple spikes.
 
