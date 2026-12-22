@@ -17,6 +17,8 @@ from typing import Any
 
 from minerva_engine.notation.names import read_command_name
 
+from .segments import split_segments
+
 _CLAIM = re.compile(
     r"""\b(?:
         verified
@@ -605,6 +607,41 @@ def count_wrong_verdicts(text: str) -> int:
             continue
         count += 1
     return count
+
+
+def unchecked_replacements(user_text: str, blocks: Iterable[Any]) -> list[str]:
+    """Formulas the reply puts in place of one the user stated (the same left side, another right side) that no tool
+    checked, in a reply that tells the user they are wrong. QA 2026-12-22 (b09): a correct variance was called wrong
+    and replaced by an unchecked, false one. The loop names them in the note under the reply."""
+    stated: dict[str, set[str]] = {}
+    for segment in split_segments(user_text, set()):
+        match = None if segment.type == "text" else _ASSIGNMENT.match(segment.value)
+        if match:
+            stated.setdefault(_compact(match.group(1)), set()).add(_compact(match.group(2)))
+    segments = [s for b in blocks if getattr(b, "kind", None) == "text" for s in b.segments]
+    if not stated or not count_wrong_verdicts(
+        "".join(s.value if s.type == "text" else " " for s in segments)
+    ):
+        return []
+    found = []
+    for segment in segments:
+        if segment.type == "text" or segment.status not in _NOT_ESTABLISHED:
+            continue
+        match = _ASSIGNMENT.match(segment.value)
+        rights = stated.get(_compact(match.group(1))) if match else None
+        if match and rights and _compact(match.group(2)) not in rights:
+            found.append(segment.value.strip().rstrip(".,;"))
+    return list(dict.fromkeys(found))
+
+
+def replacement_note(formulas: Sequence[str]) -> str:
+    """What the note under the reply says about `unchecked_replacements`."""
+    named = [f for f in formulas if "\n" not in f and "$" not in f][:MAX_NAMED_FORMULAS]
+    listed = " and ".join(f"${f}$" for f in named) or "the formula it puts in place of yours"
+    return (
+        f"The text says your formula is wrong, but no tool checked {listed} as written. "
+        "Your own formula may still be right."
+    )
 
 
 def uncompared_gamma_verdicts(user_text: str, texts: Iterable[str], trace: Iterable[Any]) -> int:

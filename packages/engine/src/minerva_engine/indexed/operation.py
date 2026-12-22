@@ -46,6 +46,19 @@ TITLES = {
 }
 
 
+def _symbolic_message(data: SumsInput, expr: sp.Basic) -> str:
+    """Why an unchanged sum has no value, with the way to a number when only its symbols stand in the way."""
+    bound = {limit[0] for node in expr.atoms(sp.Sum, sp.Product) for limit in node.limits}
+    free = sorted(str(s) for s in expr.free_symbols - bound)
+    if data.action != "evaluate_constant" or not free or expr.has(sp.Indexed):
+        return "nothing to rewrite in this form"
+    names = ", ".join(free)
+    return (
+        f"no closed form was found while {names} {'is' if len(free) == 1 else 'are'} symbolic. For the value at "
+        f"given numbers, call again with a number written in place of {names}, in the bounds and in the terms"
+    )
+
+
 def _fail(
     data: SumsInput,
     status: Status,
@@ -315,7 +328,7 @@ def sums(data: SumsInput, limits: Limits) -> SumsResult:
             message=(
                 f"there is no sum left to evaluate: this is the number {decimal} (15 significant digits)"
                 if decimal is not None
-                else "nothing to rewrite in this form"
+                else _symbolic_message(data, expr)
             ),
             duration_ms=(time.monotonic() - started) * 1000,
         )

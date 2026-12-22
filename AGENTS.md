@@ -299,6 +299,10 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   engine-checked reference call (the test also pins the metric, coordinates and assumptions to the capabilities example), and is
   `approved` (its button shown on the site) only with five correct, engine-backed live runs of that exact prompt at the deployed 10 s
   limit in `docs/benchmarks/exploration-live.json`. Do not show a button for an unapproved entry and do not put a result in the registry.
+- Limits the user sets in words ("just point at the flaw", "no final formula"; `scope.asks_hint_only`, closed phrases) put
+  `HINT_ONLY_NOTE` on their message for that turn. A reply that calls the user's formula wrong while its own replacement
+  (same left side) is unchecked gets a note naming the replacement (`verification_claims.unchecked_replacements`); the
+  reply text is kept. A claim conflict that depends on how `a/kT` is read (`claims.bracket_denominators`) is unverified.
 - Classic problems in the chat (`classic_problem`, group `exploration`, `agent/scope.py`, `agent/exploration_tools.py`,
   `docs/exploration-problems.md`, "Interaction in the chat"): Minerva is a toolkit, not a problem suggester. The user NAMES a
   problem and the tool takes that name as its `problem` argument; `minerva_knowledge.problems.find_problem` resolves it (id, title

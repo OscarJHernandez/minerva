@@ -87,9 +87,11 @@ from .routing import Route, RouteContext, plan_route
 from .scope import (
     HELD_BACK,
     HELD_BACK_STATEMENT,
+    HINT_ONLY_NOTE,
     REWRITE_NOTICE,
     VERIFY_NOTE,
     ExplorationState,
+    asks_hint_only,
     verify_note_due,
     violated_markers,
     with_turn_calls,
@@ -156,10 +158,12 @@ from .vector_summary import (
     referenced_electric_field,
 )
 from .verification_claims import (
+    replacement_note,
     stated_inputs,
     unbacked_claims,
     unchecked_claimed_formulas,
     unchecked_note,
+    unchecked_replacements,
     uncompared_claims,
     uncompared_gamma_verdicts,
 )
@@ -1076,6 +1080,11 @@ async def _run_turn(
     # supplies the operation and its premises for a deterministic route.
     if ctx.user_messages and user_text.startswith(ctx.user_messages[-1] + "\n\n"):
         user_text = ctx.user_messages[-1]
+    if history and history[-1].get("role") == "user" and asks_hint_only(user_text):
+        # On the message itself: the model may answer without calling a tool.
+        noted = {**history[-1], "content": f"{history[-1]['content']}\n\n{HINT_ONLY_NOTE}"}
+        history = [*history[:-1], noted]
+        messages[-1] = noted
     cross_check = bounded_cross_check(user_text)
     method_named = names_a_method(user_text, replying=replying)
     # The user's messages of the whole conversation (the route passes them; the history window may have
@@ -2573,6 +2582,8 @@ async def _run_turn(
         for segment in block.segments
     ):
         warning = "Check the marked equations before using this result. At least one conflicts with the checked evidence or fails under the stated assumptions."
+    elif replaced := unchecked_replacements(user_text, blocks):
+        warning = replacement_note(replaced)
     elif unsupported or debug.uncompared_gamma_verdicts:
         warning = "The available checks do not support every verification claim in this explanation. Treat those claims as unconfirmed."
     elif unchecked:  # the only gap is a formula: name it, and leave the rest of the reply alone

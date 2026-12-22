@@ -1463,6 +1463,12 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         )
         + result.message
     )
+    if (
+        result.status.value == "unchanged"
+        and result.decimal is None
+        and _ROOT_OR_ABS.search(result.input_latex or "")
+    ):
+        head += "; " + _ROOT_HINT
     lines, known_steps, quoted = _chain_lines(result)
     known = [x for x in (result.input_latex, result.result_latex) if x] + known_steps
     if result.status.value == "ok":
@@ -1477,6 +1483,14 @@ def run_simplify(args: SimplifyToolArgs, ctx: ToolContext) -> ToolOutput:
         quoted_latex=quoted,
         gave_value=result.decimal is not None,
     )
+
+
+# QA 2026-12-22 (m10): `simplify` left two roots alone and the reply then guessed that they were equal.
+_ROOT_OR_ABS = re.compile(r"\\sqrt|\\left\||\\lvert|\^\{\\frac\{\d+\}\{2\}\}")
+_ROOT_HINT = (
+    "to compare this with another form, call `check_identity` on the equation. If the sign of a difference decides "
+    "it (h > R), write h = R + d with d declared positive in both sides"
+)
 
 
 def _enumeration_note(e: Any) -> str:

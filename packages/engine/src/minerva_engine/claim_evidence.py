@@ -317,7 +317,22 @@ class EvidenceIndex:
             )
         return None
 
-    def mismatch(self, claim: list[sp.Expr]) -> EvidenceMismatch | None:
+    def _written_out(self, expr: sp.Expr, name: sp.Symbol) -> sp.Expr:
+        """`expr` with the names of the other verified quantities replaced by their expressions: `S = k(\\ln Z + U/kT)`
+        is about the Z and U of the same card, not about two free letters. The newest result of a name is used."""
+        named = {
+            c: d
+            for item, c, d in self.items
+            if item.role in MISMATCH_ROLES
+            and c.is_Symbol
+            and c != name
+            and name not in d.free_symbols
+        }
+        return expr.xreplace({c: d for c, d in named.items() if c in expr.free_symbols})
+
+    def mismatch(
+        self, claim: list[sp.Expr], aliases: dict[sp.Symbol, sp.Symbol] | None = None
+    ) -> EvidenceMismatch | None:
         """The verified result whose name `claim` reuses with an expression that provably differs, if any.
         Only after `match` found nothing. Cancellation noise, a point defined on one side only and an
         exception are not a difference (`find_counterexample` confirms at 60 and 120 digits)."""
@@ -341,10 +356,14 @@ class EvidenceIndex:
                     for symbol in b.free_symbols
                 ):
                     continue
+                full, verified = (e.xreplace(aliases or {}) for e in (self._written_out(b, a), d))
                 found = find_counterexample(
-                    b, d, budget=Budget(points=40, seconds=1.0), kinds=("random", "special")
+                    full,
+                    verified,
+                    budget=Budget(points=40, seconds=1.0),
+                    kinds=("random", "special"),
                 )
-                if found.counterexample is not None and not _renamed(b, d):
+                if found.counterexample is not None and not _renamed(full, verified):
                     return EvidenceMismatch(source=item.source, latex=item.latex, role=item.role)
         return None
 

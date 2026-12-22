@@ -521,6 +521,31 @@ _BIG_O_DETAIL = (
 # permissive parser reads `g(t)` as g times t. It is a product only if the name is also used as a plain symbol in
 # the same formula (`x(x+1)`, `a(b+c) = ab + ac`, `n(n+1)`); otherwise the notation is not read at all.
 _GREEK_NAMES = "|".join(sorted(_GREEK, key=len, reverse=True))
+# `a/kT`, `x/2a`, `E/k_B T`: a slash followed by two or more factors written side by side. `1/2 m v^2` (a numeric
+# fraction in front) is one reading only.
+_FACTOR = (
+    rf"(?:\\(?:{_GREEK_NAMES}|pi)(?![A-Za-z])|[A-Za-z])(?:_(?:\{{[^{{}}]*\}}|[A-Za-z0-9]))?"
+    r"(?:\^(?:\{[^{}]*\}|[0-9]))?"
+)
+_SIDE_BY_SIDE = re.compile(rf"(?<!\\)/\s*((?:\d+|{_FACTOR})(?:\s*{_FACTOR})+)")
+_SLASH_DETAIL = (
+    "a slash before several factors has two readings, (a/b)c and a/(bc); write a fraction or brackets to have "
+    "this equation tested"
+)
+
+
+def bracket_denominators(latex: str) -> str:
+    """`latex` with `/kT` written `/(kT)`; unchanged when no slash is followed by several factors."""
+
+    def bracket(m: re.Match[str]) -> str:
+        before = latex[: m.start()].rstrip()
+        if m.group(1)[0].isdigit() and before[-1:].isdigit():
+            return m.group(0)
+        return f"/({m.group(1)})"
+
+    return _SIDE_BY_SIDE.sub(bracket, latex)
+
+
 _APPLIED = re.compile(
     rf"(?<![A-Za-z\\])(?P<name>\\(?:{_GREEK_NAMES})(?![A-Za-z])|[A-Za-z](?:_\{{[^{{}}]*\}}|_[A-Za-z0-9])?)"
     r"(?:\\left\s*)?\("
@@ -698,6 +723,8 @@ class ClaimChecker:
             return  # a pole, zero, residue point or contour a verified complex_plane call named: a parameter
         if any(self._labels(split_equation(latex) or [])):
             return  # a component of a tensor or connection, written by its label: not a scalar definition
+        if bracket_denominators(latex) != latex:
+            return  # `x = E/kT` has two readings: later claims are not tested against a guess
         if mentions_name(_text(latex), self.matrices) or _TRANSPOSE.search(latex):
             self._learn_alias(latex)
             return  # a definition of or by a matrix is not a scalar substitution
@@ -792,6 +819,20 @@ class ClaimChecker:
         return exprs, used
 
     def check(self, latex: str) -> ClaimCheck:
+        result = self._check(latex)
+        if result.status != "fails" and result.evidence_rule != "mismatch":
+            return result
+        other = bracket_denominators(latex)
+        if other == latex:
+            return result
+        # `a/kT` reads as (a/k)T, and people mostly mean a/(kT). A disagreement that depends on which was meant is
+        # not a disagreement: neither reading is chosen for the user, so the claim stays unchecked.
+        again = self._check(other)
+        if again.status == "fails" or again.evidence_rule == "mismatch":
+            return result
+        return ClaimCheck(status="unverified", kind=result.kind, detail=_SLASH_DETAIL)
+
+    def _check(self, latex: str) -> ClaimCheck:
         if (
             self.evidence is not None
             and self.evidence.quantities
@@ -1076,6 +1117,10 @@ class ClaimChecker:
             restrictions=list(found.restrictions),
         )
 
+    def _symbol_aliases(self) -> dict[sp.Symbol, sp.Symbol]:
+        """`k = k_B`: two names the conversation said are one quantity."""
+        return {s: rhs for s, (rhs, _, _) in self.definitions.items() if isinstance(rhs, sp.Symbol)}
+
     def _match_evidence(self, sides: list[str]) -> ClaimCheck | None:
         """`supported` if the claim is the same statement as a result a tool verified (never otherwise)."""
         if self.evidence is None or len(sides) != 2:
@@ -1097,7 +1142,7 @@ class ClaimChecker:
             return None
         found = self.evidence.match(parsed)
         if found is None:
-            differs = self.evidence.mismatch(parsed)
+            differs = self.evidence.mismatch(parsed, self._symbol_aliases())
             if differs is None:
                 return None
             where = f" ({differs.source})" if differs.source else ""

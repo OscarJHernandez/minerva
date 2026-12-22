@@ -1,5 +1,6 @@
 import pytest
 from minerva_engine import Engine, check_claim, check_claims, split_equation
+from minerva_engine.claims import bracket_denominators
 from minerva_engine.testing import budget_limits
 
 
@@ -626,3 +627,28 @@ def test_a_branch_of_the_logarithm_is_not_a_conflict_with_a_definition() -> None
     # a declared assumption is not replaced: with S negative the statement stays a disagreement
     declared = check_claims([r"\ln y_j = a_j-\ln S"], {"S": ["negative"]}, softmax, L)[0]
     assert declared.status == "fails"
+
+
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        (r"e^{-E/kT}", r"e^{-E/(kT)}"),
+        (r"E/k_B T + 1", r"E/(k_B T) + 1"),
+        (r"x/2a", r"x/(2a)"),
+        (r"\hbar\omega/2\pi m", r"\hbar\omega/(2\pi m)"),
+        (r"1/2 m v^2", r"1/2 m v^2"),
+        (r"a/b + c", r"a/b + c"),
+        (r"a/(kT)", r"a/(kT)"),
+        (r"x/\sin y", r"x/\sin y"),
+    ],
+)
+def test_a_slash_before_several_factors(latex: str, expected: str) -> None:
+    assert bracket_denominators(latex) == expected
+
+
+def test_a_conflict_that_depends_on_how_a_slash_is_read_is_not_a_conflict() -> None:
+    right, wrong = check_claims(
+        [r"\beta = \frac{1}{k T}", r"\beta E = E/kT", r"\beta E = 2E/kT"], {}, [], budget_limits()
+    )[1:]
+    assert right.status == "unverified"
+    assert wrong.status == "fails"

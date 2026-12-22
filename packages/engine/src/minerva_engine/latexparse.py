@@ -1054,7 +1054,7 @@ class _Parser:
             raise ParseError(
                 f"\\{name} is not read in this operation: a pointwise check would give every term of the "
                 "sum the same value. A finite sum or product is the job of the `sums` tool (its "
-                "`evaluate_constant` action for one with numeric bounds, `expand` or `check` for "
+                "`evaluate_constant` action for one with numeric bounds and a number in place of every other symbol, `expand` or `check` for "
                 "symbolic ones); to use it here, write the terms out",
                 code=InputCode.SUM_NOT_READ_HERE,
                 symbols=[f"\\{name}"],

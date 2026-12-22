@@ -692,3 +692,35 @@ def test_a_chain_of_two_verified_integrals_with_one_value_is_supported() -> None
     ]
     for claim in wrong:
         assert runo([claim], MOMENTS)[0].status not in {"supported", "fails"}, claim
+
+
+TWO_LEVEL_CARD = [
+    ClaimEvidence(latex=latex, source="r1", role="statmech_quantity")
+    for latex in (
+        r"Z = g_{1} \mathrm{e}^{- \frac{e_{1}}{T k_{B}}} + g_{2} \mathrm{e}^{- \frac{e_{2}}{T k_{B}}}",
+        r"U = \frac{e_{1} g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + e_{2} g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}"
+        r"{g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}",
+        r"S = k_{B} \left(\log{\left(g_{1} \mathrm{e}^{- \frac{e_{1}}{T k_{B}}} + g_{2} \mathrm{e}^{- \frac{e_{2}}{T k_{B}}}\right)}"
+        r" + \frac{e_{1} g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + e_{2} g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}}"
+        r"{T k_{B} \left(g_{1} \mathrm{e}^{\frac{e_{2}}{T k_{B}}} + g_{2} \mathrm{e}^{\frac{e_{1}}{T k_{B}}}\right)}\right)",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    ("right", "wrong"),
+    [
+        (
+            r"Z = g_1 e^{-\varepsilon_1/kT} + g_2 e^{-\varepsilon_2/kT}",
+            r"Z = g_1 e^{-\varepsilon_1/kT} - g_2 e^{-\varepsilon_2/kT}",
+        ),
+        (r"S = k_B(\ln Z + U/kT)", r"S = k_B(\ln Z - U/kT)"),
+        (r"S = k_B \ln Z + \frac{U}{T}", r"S = k_B \ln Z + \frac{2U}{T}"),
+    ],
+)
+def test_a_relation_between_the_cards_own_quantities_is_not_a_conflict(
+    right: str, wrong: str
+) -> None:
+    """Re-test of p10: S = k(ln Z + U/kT) was marked as conflicting with the card that shows S, Z and U."""
+    assert run([r"k = k_B", right], TWO_LEVEL_CARD)[1].evidence_rule != "mismatch"
+    assert run([r"k = k_B", wrong], TWO_LEVEL_CARD)[1].evidence_rule == "mismatch"
