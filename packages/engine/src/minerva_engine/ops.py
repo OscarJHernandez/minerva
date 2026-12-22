@@ -755,6 +755,15 @@ def op_perturbation_series(payload: dict[str, Any]) -> dict[str, Any]:
     ).model_dump(mode="json")
 
 
+# --- a user's path in the equations of motion ------------------------------------------------
+def op_check_trajectory(payload: dict[str, Any]) -> dict[str, Any]:
+    from .trajectory import TrajectoryInput, check_trajectory
+
+    return check_trajectory(
+        TrajectoryInput(**payload["input"]), Limits(**payload["limits"])
+    ).model_dump(mode="json")
+
+
 # --- perturbation solution -------------------------------------------------------------------
 def op_perturbation_solve(payload: dict[str, Any]) -> dict[str, Any]:
     from .perturbation import CompareRequest, perturbation_solve
@@ -1476,6 +1485,7 @@ OPERATIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "expand_motion": op_expand_motion,
     "perturbation_solve": op_perturbation_solve,
     "perturbation_series": op_perturbation_series,
+    "check_trajectory": op_check_trajectory,
     "search_invariants": op_search_invariants,
     "discover_invariants": op_discover_invariants,
     "integrate_motion": op_integrate_motion,

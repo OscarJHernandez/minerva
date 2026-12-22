@@ -114,6 +114,7 @@ from .stats.models import ExpectationInput, ExpectationResult, StatModelInput, S
 from .stats.mvn_models import MvnInput, MvnResult
 from .stats.poisson_counts import PoissonCountsInput
 from .stats.transform import TransformInput
+from .trajectory.models import TrajectoryInput
 from .unit_conversion import ConvertUnitsInput
 from .variational import VariationInput, VariationReport
 from .vector import VectorDiagnostics, VectorInput, VectorResult
@@ -660,6 +661,10 @@ class Engine:
     def perturbation_series(self, request: PerturbationSeriesInput) -> FieldToolReport:
         """The perturbation hierarchy of equations of motion: its equations, its solution, or a check of the user's terms."""
         return self._field_report("perturbation_series", request)
+
+    def check_trajectory(self, request: TrajectoryInput) -> FieldToolReport:
+        """The user's paths put into a Lagrangian or a Hamiltonian: equations of motion, energy, action, comparison."""
+        return self._field_report("check_trajectory", request)
 
     def quantum_operators(self, request: QuantumOperatorsInput) -> FieldToolReport:
         """Commutators, ladder operators, angular momentum, spin and Clebsch-Gordan coefficients, checked."""
