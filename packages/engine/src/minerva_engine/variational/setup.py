@@ -25,6 +25,9 @@ from .models import End, EndpointCondition, FunctionalInput
 
 _NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
+# Infinity as a bound, in LaTeX, Unicode or the usual plain spellings.
+_INFINITE = re.compile(r"\\infty(?![A-Za-z])|∞|^\s*[+-]?\s*(?:oo|inf|infinity)\s*$", re.IGNORECASE)
+
 _IMPLIES_REAL = {
     "real",
     "positive",
@@ -111,6 +114,13 @@ def read_problem(data: FunctionalInput, limits: Limits) -> Problem:
 
     def read(source: str) -> sp.Expr:
         return sp.sympify(_parse(source, data.format, common))
+
+    if any(source is not None and _INFINITE.search(source) for source in (data.lower, data.upper)):
+        raise UnsupportedInput(
+            "an infinite interval is not supported here: give finite lower and upper bounds (a "
+            "large finite T shows how the value settles), or put the path into the integrand and "
+            "use the integrate tool for the improper integral"
+        )
 
     # A symbol in a bound is a real number: declare it so before anything else is read, so that
     # the same name in the integrand is the same (real) symbol.

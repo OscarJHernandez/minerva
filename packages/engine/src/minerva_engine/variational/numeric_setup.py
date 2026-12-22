@@ -52,7 +52,7 @@ def prepare(
     if unknown:
         raise ParseError(f"{sorted(unknown)[0]!r} is not a declared given function")
     if missing:
-        raise MissingValues("Numerical values are needed for: " + ", ".join(missing))
+        raise MissingValues(_needed(data, missing))
     return Numerics(problem, seed, values=values, definitions=definitions)
 
 
@@ -118,8 +118,24 @@ def path_values(
         else:
             missing.add(symbol.name)
     if missing:
-        raise MissingValues("Numerical values are needed for: " + ", ".join(sorted(missing)))
+        raise MissingValues(_needed(data, sorted(missing)))
     return out
+
+
+def _needed(data: VariationInput, names: list[str]) -> str:
+    """What to supply. ``a`` and ``b`` stand for bounds the caller left out, not for parameters."""
+    absent = {
+        name: side
+        for side, name, given in (("lower", "a", data.lower), ("upper", "b", data.upper))
+        if given is None and name in names
+    }
+    rest = [n for n in names if n not in absent]
+    parts = []
+    if absent:
+        parts.append(f"The interval is not given: give {' and '.join(absent.values())}.")
+    if rest:
+        parts.append("Numerical values are needed for: " + ", ".join(rest))
+    return " ".join(parts)
 
 
 def path_field(

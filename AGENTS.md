@@ -1143,7 +1143,10 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   `POST /v1/compute/curve-motion`): arc_length, time_integral, time, isochrony, compare. Curve, potential, metric, endpoints
   and starts are the user's and are never invented by the model; `parameter` may be omitted only when exactly one free symbol of the curve (not a coordinate, a `values` key, or a symbol of the potential or metric) can be it, and the result's notes then say "parameter read as ..." (zero or several candidates: `input_incomplete`, naming them). A curve may be a graph over a coordinate (`parameter: "x"` with `x` omitted or exactly `x`, or no parameter when exactly one coordinate is missing: the note says so); a LaTeX or Unicode parameter name (`\\theta`, `θ`) is read as the bare symbol (`theta`) with the coordinates, assumption and value keys. A start where `g(q', q') = 0` (the cycloid's cusp) is decided by the limit of the tangential force `U'/sqrt(G)` and the equation of motion starts a small offset from it; `time_integral` shows the simplified `2(V(start) - V(q))`, the checks still read the original input. A curve may have corners or pieces (`nonsmooth.py`: `|u|`, `min`, `max`, `Piecewise`, `cases`): it is timed and measured piece by piece, a jump or an uncovered interval is refused (`path_not_continuous`, `path_not_defined`), and the result states the premise that the speed is kept through a corner. Cusps and vertical ends inside the interval (a whole cycloid arch) are handled; a divergent time or length is `time_diverges` / `length_infinite`, never a number. `Piecewise` is read only by a caller that passes `allow_piecewise` (the curve of `curve_motion`, the paths of `variation`); every other operation still refuses it, because the samplers do not split at its breaks. `time_integral` is a formulation, never evaluated; a time
   is shown only if quadrature and the integrated equation of motion agree, for that curve only; isochrony is evidence on
-  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. Only a verified
+  the sampled starts, not a proof; `compare` ranks only the listed candidates and never calls one optimal. What the user did not write (curve,
+  potential, ends, values) is labelled "assumed by the assistant" (`curve_provenance`), a label and never a refusal;
+  `stated_math.py` decides it for this tool and `variation` with its own small grammar (no SymPy, nothing evaluated: it
+  runs in the API process), and `t^2` is not stated by `2 t^2`. Only a verified
   closed-form arc length is numbered (the runner nulls `result_latex` for every other kind and keeps the text in
   `value_latex`); no handle (not referenceable). Matrix-safe (a name is a symbol).
 - Variation additions (`variation`): action `first_integrals` (Beltrami energy integral and momenta of absent functions,
@@ -1764,7 +1767,10 @@ damped integral at decreasing eps and, for n = 1, mpmath's Fresnel integrals; a 
   different change of variables at a singular end agree; a jump of the path, or of `x'` under an `x''`, is refused, an
   action is called infinite only on measured growth, no principal value is taken, and an undecided end has no value. Do not
   loosen `INTEGRABLE`, `DIVERGENT` or `AGREE_REL`; wrong twins (1e-6 in a rule or a derivative, a missed corner) are in
-  `test_variational_paths.py`. `solve` shows a path only if its refinement sequence
+  `test_variational_paths.py`. Panels for `evaluate` and `curve_motion` are chosen from Arb
+  enclosures of the exact integrand (`panels.py`), never from sampling, so a feature of any width inside the interval gets
+  panels; what cannot be resolved within the cap is refused. The enclosures choose panels and prove nothing. A function
+  without an enclosure rule keeps the sampled panels. `solve` shows a path only if its refinement sequence
   converged and the first variation of the original integrand vanishes along admissible perturbations (method B
   discretises the action, method A solves the derived equations by collocation; they share no discretisation);
   disagreement is reported as two paths. A stationary path is "found from this starting guess", never unique and

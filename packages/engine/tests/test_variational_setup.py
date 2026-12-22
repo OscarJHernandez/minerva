@@ -125,7 +125,7 @@ def test_undeclared_call_is_an_error_not_a_product(engine: Engine) -> None:
     [
         ({"integrand": r"|\dot{x}|"}, Status.UNSUPPORTED),
         ({"integrand": r"\dot{x}^2", "lower": "1", "upper": "0"}, Status.PARSE_ERROR),
-        ({"integrand": r"\dot{x}^2", "lower": "0", "upper": r"\infty"}, Status.PARSE_ERROR),
+        ({"integrand": r"\dot{x}^2", "lower": "0", "upper": r"\infty"}, Status.UNSUPPORTED),
         ({"integrand": r"\dot{x}^2", "lower": "0", "upper": "t"}, Status.PARSE_ERROR),
         ({"integrand": r"\dot{x}^2+\dot{y}^2"}, Status.PARSE_ERROR),
         ({"integrand": r"\ddddot{x}^2"}, Status.OK),

@@ -8,6 +8,9 @@ infinite is classified from its values at decreasing distances, and a fast oscil
 Two routes that differ in rule, in panels and in the change of variables at a singular end must agree. "The action
 is infinite" is said only when the integrand grows at least like 1/distance over many decades with one sign and the
 integral over successive decades does not shrink; anything in between is not decided and has no value.
+
+Neither rule sees a feature narrower than the distance of its points, so the panels both start from come from the exact
+integrand (`panels`): a bump of width 10^-7 is resolved, and what cannot be resolved is refused.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ import sympy as sp
 
 from .. import nonsmooth as ns
 from ..errors import LimitError, MinervaMathError, UnsupportedInput
+from ..panels import Unresolved, panels
 from .jets import apply_standins
 from .numerics import Numerics
 from .quadrature import Integral, PanelsExhausted, adaptive_gauss, gauss_legendre
@@ -80,7 +84,7 @@ def path_action(
             "the path could not be split into smooth pieces that agree with it as written"
         )
     notes: list[str] = []
-    jump = ns.jumps(pieces, t)
+    jump = ns.jumps(pieces, t, between_limits=True)
     if jump is not None:
         where, k, before, after = jump
         raise UnsupportedInput(
@@ -91,12 +95,7 @@ def path_action(
     _corners(pieces, tables, t, names, orders, notes)
     _confirm_derivatives(expressions, pieces, tables, t)
 
-    lagrangian = (
-        apply_standins(problem.lagrangian, num.replacements)
-        if num.replacements
-        else (problem.lagrangian)
-    )
-    lagrangian = lagrangian.xreplace(dict(values))
+    lagrangian = _numeric_lagrangian(num, values)
     real = all(v.is_real for v in values.values())
     total: Any = mp.mpf(0)
     second: Any = mp.mpf(0)
@@ -104,7 +103,8 @@ def path_action(
     infinite: dict[str, list[str]] = {}
     for piece, table in zip(pieces, tables, strict=True):
         f = _integrand(lagrangian, num, table, real)
-        for lo, hi in pairwise(_with_singular_points(lagrangian, num, table, piece, t)):
+        along = _along(lagrangian, num, table)
+        for lo, hi in pairwise(_with_singular_points(along, piece, t)):
             tick()
             a, b = ns.number(lo), ns.number(hi)
             ends = (_classify(f, a, b, t), _classify(f, b, a, t))
@@ -117,7 +117,11 @@ def path_action(
                     )
             if infinite:
                 continue
-            for value, other, gap in _pieces_integral(f, ends, tick):
+            try:
+                cuts = panels(along, t, a, b, tick) or []
+            except Unresolved as exc:
+                raise NoValue(str(exc)) from None
+            for value, other, gap in _pieces_integral(f, ends, cuts, tick):
                 total, second, error = total + value, second + other, error + gap
     if infinite:
         raise _divergence(infinite, str(t))
@@ -130,6 +134,27 @@ def path_action(
         ),
         list(dict.fromkeys(notes)),
     )
+
+
+def is_resolved(
+    num: Numerics, exprs: Sequence[sp.Expr], values: Mapping[sp.Symbol, sp.Expr]
+) -> bool:
+    """Whether equal panels resolve the integrand along a smooth path (else it is `path_action`'s to integrate)."""
+    problem = num.problem
+    t = problem.variable
+    piece = ns.Piece(problem.lower, problem.upper, tuple(e.xreplace(dict(values)) for e in exprs))
+    along = _along(_numeric_lagrangian(num, values), num, _table(piece, t, problem.jets.orders))
+    try:
+        return not panels(along, t, num.lower, num.upper)
+    except Unresolved:
+        return False
+
+
+def _numeric_lagrangian(num: Numerics, values: Mapping[sp.Symbol, sp.Expr]) -> sp.Expr:
+    lagrangian = num.problem.lagrangian
+    if num.replacements:
+        lagrangian = apply_standins(lagrangian, num.replacements)
+    return lagrangian.xreplace(dict(values))
 
 
 def _sides(before: Any, after: Any) -> str:
@@ -185,6 +210,13 @@ def _corners(
     corners: dict[str, list[str]] = {}
     for n, (left, right) in enumerate(pairwise(pieces)):
         for i, name in enumerate(names):
+            ends = (left.upper, left.lower), (right.lower, right.upper)
+            if None in (
+                ns.limit_at(tables[n + j][i][0], t, at, inside)
+                for j, (at, inside) in enumerate(ends)
+            ):
+                notes.append(f"{name} has no finite value at {t} = {ns.shown(left.upper)}.")
+                continue
             for k in range(1, orders[i]):
                 u, v = tables[n][i][k], tables[n + 1][i][k]
                 if u == v:
@@ -219,7 +251,7 @@ def _confirm_derivatives(
 ) -> None:
     """Every derivative used against numerical derivatives of the path as the user wrote it."""
     fns = [ns.real_function(e, t) for e in originals]
-    with mp.workdps(60):
+    with mp.workdps(160):
         for piece, table in zip(pieces, tables, strict=True):
             a, b = ns.number(piece.lower), ns.number(piece.upper)
             for f, row in zip(fns, table, strict=True):
@@ -227,7 +259,7 @@ def _confirm_derivatives(
                     g = ns.real_function(expr, t)
                     for c in ("0.137", "0.419", "0.773"):
                         s = a + (b - a) * mp.mpf(c)
-                        h = (b - a) * mp.mpf(10) ** -12
+                        h = (b - a) * mp.mpf(10) ** -20
                         stencil = [f(s + (j - mp.mpf(k) / 2) * h) for j in range(k + 1)]
                         exact = g(s)
                         if exact is None or None in stencil:
@@ -283,14 +315,15 @@ def _integrand(
     return f
 
 
-def _with_singular_points(
-    lagrangian: sp.Expr, num: Numerics, table: Table, piece: ns.Piece, t: sp.Symbol
-) -> list[sp.Expr]:
-    """The ends of the piece and the points inside where L along it may be singular."""
-    jets = num.jets
-    along = lagrangian.xreplace(
-        {u: e for i, row in enumerate(table) for u, e in zip(jets.u[i], row, strict=False)}
+def _along(lagrangian: sp.Expr, num: Numerics, table: Table) -> sp.Expr:
+    """L as an expression in the variable alone: for its singular points and its panels, never for a value."""
+    return lagrangian.xreplace(
+        {u: e for i, row in enumerate(table) for u, e in zip(num.jets.u[i], row, strict=False)}
     )
+
+
+def _with_singular_points(along: sp.Expr, piece: ns.Piece, t: sp.Symbol) -> list[sp.Expr]:
+    """The ends of the piece and the points inside where L along it may be singular."""
     if along.has(sp.zoo, sp.nan, sp.oo, -sp.oo):
         raise UnsupportedInput("the integrand is not defined along this path (it divides by zero)")
     bases = [n.base for n in along.atoms(sp.Pow) if n.exp.is_number and not n.exp.is_nonnegative]
@@ -357,7 +390,10 @@ def _classify(f: Callable[[Any], Any], end: Any, other: Any, t: sp.Symbol) -> _E
 
 
 def _pieces_integral(
-    f: Callable[[Any], Any], ends: tuple[_End, _End], tick: Callable[[], None]
+    f: Callable[[Any], Any],
+    ends: tuple[_End, _End],
+    cuts: Sequence[Any],
+    tick: Callable[[], None],
 ) -> list[tuple[Any, Any, Any]]:
     """(value, value by the second route, error estimate) of each part of one interval."""
     a, b = ends[0].at, ends[1].at
@@ -369,7 +405,9 @@ def _pieces_integral(
             parts = [(a, half, ends[0].exponent), (b, -half, ends[1].exponent)]
     out = []
     for start, width, exponent in parts:
-        out.append(_one(f, start, width, exponent, tick))
+        with mp.workdps(ns.ROOT_DPS):
+            inside = sorted(d for c in cuts if 0 < (d := (c - start) / width) < 1)
+        out.append(_one(f, start, width, exponent, inside, tick))
     return out
 
 
@@ -379,12 +417,18 @@ def _digits(distance: Any, most: int) -> int:
 
 
 def _one(
-    f: Callable[[Any], Any], start: Any, width: Any, exponent: float, tick: Callable[[], None]
+    f: Callable[[Any], Any],
+    start: Any,
+    width: Any,
+    exponent: float,
+    cuts: Sequence[Any],
+    tick: Callable[[], None],
 ) -> tuple[Any, Any, Any]:
     """One interval from `start` (the possibly singular end) over `width`, by two rules.
 
     With f ~ distance^q the substitution distance = z^m leaves z^(m(q+1) - 1), which vanishes at the end for
-    m > 1/(q+1); the two routes use different m, so an error in it cannot be shared.
+    m > 1/(q+1); the two routes use different m, so an error in it cannot be shared. `cuts` are distances (0 to 1)
+    between which f is resolved.
     """
     singular = exponent < 0
     dps = ns.ROOT_DPS if singular else PLAIN_DPS
@@ -411,12 +455,16 @@ def _one(
     one, zero = mp.mpf(1), mp.mpf(0)
     try:
         with mp.workdps(QUAD_DPS):
-            value, error = mp.quad(g(m), [0, 1], error=True, maxdegree=7)
-            if not error <= AGREE * (1 + abs(value)):
-                got = adaptive_gauss(g(m), zero, one, AGREE / 4, orders=(15, 24))
+            first = [d ** (one / m) for d in cuts]
+            if not cuts:
+                value, error = mp.quad(g(m), [0, 1], error=True, maxdegree=7)
+            if cuts or not error <= AGREE * (1 + abs(value)):
+                got = adaptive_gauss(g(m), zero, one, AGREE / 4, orders=(15, 24), cuts=first)
                 value, error = got.value, got.error
+            m2 = m + 1 if singular else 1
+            second = [d ** (one / m2) for d in cuts]
             other = adaptive_gauss(
-                g(m + 1 if singular else 1), zero, one, AGREE / 4, orders=(10, 17), start=3
+                g(m2), zero, one, AGREE / 4, orders=(10, 17), start=3, cuts=second
             )
     except PanelsExhausted:
         raise NoValue(

@@ -29,7 +29,7 @@ from .models import (
 from .numeric_setup import path_expressions, path_field, path_values, prepare
 from .numerics import JetField, Numerics, _to_mp
 from .paths import AnalyticField, SampledField, numeric_value
-from .pathvalue import InfiniteAction, NoValue, path_action
+from .pathvalue import InfiniteAction, NoValue, is_resolved, path_action
 from .quadrature import Integral, integrate, integrate_breaks
 from .setup import Problem
 
@@ -114,6 +114,8 @@ def _smooth_run(
     """The direct route for a smooth path; None when it does not apply (nothing is concluded from that)."""
     problem = num.problem
     if is_nonsmooth(exprs):
+        return None
+    if not is_resolved(num, exprs, values):
         return None
     mapping = {s: _to_mp(v) for s, v in values.items()}
     try:

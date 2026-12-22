@@ -2945,10 +2945,17 @@ def _variation_lines(report: Any) -> list[str]:
     return lines
 
 
+_FORMAT_ADVICE = re.compile(
+    r",? or use format [`']?text\b[`']?(?: for names such as \w+| ?\((?:[^()]|\([^()]*\))*\))?"
+)
+
+
 def run_variation(args: VariationArgs, ctx: ToolContext) -> ToolOutput:
     request = variation_input(args, ctx)
     report = ctx.engine.variation(request)
     log_variation(report)  # the action, the status and counters only
+    # The engine's advice to change the format is for its other callers: this tool reads LaTeX and has no such field.
+    report.message = _FORMAT_ADVICE.sub("", report.message)
     shown = {k: v for k, v in args.model_dump().items()}
     who, mine = path_provenance(args, ctx)
     label = provenance_label(who, mine)
