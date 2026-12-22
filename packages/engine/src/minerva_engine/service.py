@@ -23,6 +23,7 @@ from .effective_potential import EffectivePotentialInput, EffectivePotentialRepo
 from .equation_step import EquationStepResult
 from .expansion import ExpansionReport
 from .field_report import FieldToolReport
+from .finite_probability import FiniteProbabilityInput
 from .formula_check import FormulaCheckInput
 from .four_vectors import FourVectorsInput
 from .galois import GaloisReport
@@ -100,7 +101,9 @@ from .routh import RouthReport
 from .sandbox import Outcome, Sandbox, SandboxResult
 from .series import SeriesResult
 from .solve import SolveReport
+from .solve_conditions import SolveConditionsInput
 from .spacetime import SpacetimeInput, SpacetimeReport
+from .spin_multiplets import SpinMultipletsInput
 from .statmech.models import StatMechInput, StatMechResult
 from .stats.lda import LdaInput, LdaResult
 from .stats.linear_gaussian_models import LinearGaussianInput, LinearGaussianResult
@@ -1420,6 +1423,36 @@ class Engine:
     def lie_algebra(self, request: LieAlgebraInput) -> FieldToolReport:
         """Irreps of a simple Lie algebra and tensor-product decompositions, sandboxed."""
         outcome, ms = self._run("lie_algebra", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def spin_multiplets(self, request: SpinMultipletsInput) -> FieldToolReport:
+        """Total-J multiplets of distinguishable spins, sandboxed."""
+        outcome, ms = self._run("spin_multiplets", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def finite_probability(self, request: FiniteProbabilityInput) -> FieldToolReport:
+        """Exact finite probability (Bayes table, pairing, matching, enumeration), sandboxed."""
+        outcome, ms = self._run("finite_probability", {"input": request.model_dump()})
+        if outcome.outcome is not Outcome.OK or outcome.value is None:
+            status, message = self._failure_status(outcome.outcome)
+            return FieldToolReport(status=status, message=message, duration_ms=ms)
+        report = FieldToolReport(**outcome.value)
+        report.duration_ms = ms
+        return report
+
+    def solve_conditions(self, request: SolveConditionsInput) -> FieldToolReport:
+        """Simultaneous polynomial conditions, sandboxed."""
+        outcome, ms = self._run("solve_conditions", {"input": request.model_dump()})
         if outcome.outcome is not Outcome.OK or outcome.value is None:
             status, message = self._failure_status(outcome.outcome)
             return FieldToolReport(status=status, message=message, duration_ms=ms)
