@@ -219,3 +219,18 @@
   symbols:
     - {name: "λ, μ", meaning: "Means of X and Y"}
     - {name: "k", meaning: "Number of pairs in which X came first"}
+
+- id: prob.bayes_factor.fair_coin_uniform
+  title: Bayes factor of a fair coin against an unknown bias
+  kind: equation
+  chapter: math.probability
+  section: basics
+  verification: stated
+  statement_latex: 'B_{10}=\frac{\int_0^1 p^{k}(1-p)^{n-k}\,dp}{(1/2)^{n}}=\frac{2^{n}}{(n+1)\binom{n}{k}}'
+  validity: "k heads in n independent tosses. Model 0 is a fair coin. Model 1 gives the bias p a uniform prior on (0, 1)."
+  reference: {source: "D. J. C. MacKay, Information Theory, Inference, and Learning Algorithms (Cambridge University Press, 2003)", locator: "§3.3 (the bent coin and model comparison)"}
+  keywords: [bayes factor, model comparison, marginal likelihood, evidence for a biased coin, fair coin, point null hypothesis, lindley paradox, occam factor]
+  notes: "B₁₀ > 1 favours the unknown bias. At a fixed fraction k/n ≠ 1/2 it grows exponentially with n, so the same fraction in more tosses is stronger evidence. At k = n/2 it falls like √(π/(2n)), which favours the fair coin. The Lindley paradox is about data at a fixed number of standard errors from 1/2, not at a fixed fraction."
+  symbols:
+    - {name: "k, n", meaning: "Heads and tosses"}
+    - {name: "p", meaning: "Probability of heads"}

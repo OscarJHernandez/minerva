@@ -17,6 +17,7 @@ from itertools import pairwise
 from typing import Any
 
 from minerva_engine.notation.names import read_command_name
+from minerva_engine.notation.transport import clean_transport, localize_symbols
 
 from .segments import split_segments
 
@@ -542,6 +543,42 @@ def _confirmed_values(trace: Iterable[Any]) -> set[str]:
     return found
 
 
+# `\frac{dz}{dr} = V` and `dz/dr = V`: a first derivative of a quantity named by one symbol.
+_NAMED_DERIVATIVE = re.compile(
+    rf"^\s*(?:\\[dt]?frac\{{d\s*{_SYMBOL.pattern}\}}\{{d\s*({_SYMBOL.pattern})\}}"
+    rf"|d{_SYMBOL.pattern}\s*/\s*d\s*({_SYMBOL.pattern}))\s*=\s*([^=<>]+)$"
+)
+_PLAIN_RATIO = re.compile(r"^([^/+\-]+)/((?:\\[A-Za-z]+|[A-Za-z0-9])(?:_\{\w+\}|\^\{\w+\})?)$")
+
+
+def _spelled(latex: str) -> str:
+    """An angular velocity squared in Unicode (`ω²r/g`) and `\\frac{\\omega^{2} r}{g}` in one spelling, to compare as text."""
+    text, _ = clean_transport(latex)
+    text = _compact(localize_symbols(text, "latex")[0])
+    ratio = _PLAIN_RATIO.match(text)
+    return text if ratio is None else rf"\frac{{{ratio[1]}}}{{{ratio[2]}}}"
+
+
+def _is_derivative_found(formula: str, trace: Iterable[Any]) -> bool:
+    """`dz/dr = V` where a verified first derivative with respect to r of this turn is V as written. The reply gave the
+    differentiated expression a name (z): the formula keeps its unchecked mark, but the check it speaks of was made."""
+    named = _NAMED_DERIVATIVE.match(formula)
+    if named is None:
+        return False
+    variable, value = _name(named[1] or named[2]), _spelled(named[3])
+    for step in trace:
+        record = getattr(step, "operation", None)
+        if (
+            isinstance(record, Mapping)
+            and record.get("kind") == "derivative"
+            and record.get("order", 1) == 1
+            and _name(str(record.get("variable"))) == variable
+            and _spelled(str(record.get("result_latex"))) == value
+        ):
+            return True
+    return False
+
+
 # `$\\propto r^D$` after a word ("a size $\\propto r^D$"): half a relation, which says nothing a tool could check.
 _FRAGMENT = re.compile(r"\s*(?:=|≈|\\(?:propto|sim|approx)(?![A-Za-z]))")
 
@@ -583,6 +620,7 @@ def unchecked_claimed_formulas(
                 and not _is_call_input(f.value, inputs)
                 and not _restates_input(f.value, trace)
                 and not _restates_problem(f.value, trace)
+                and not _is_derivative_found(f.value, trace)
                 and _compact(f.value) not in confirmed
             ]
             if named:

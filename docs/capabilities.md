@@ -4885,6 +4885,7 @@ Builds the partition function of a list of levels, a level family E(n) (finite o
 - **Check:** Z: enumeration agreed
 - **Check:** U: enumeration, finite difference, symbolic zero agreed
 - **Check:** 8 of 8 sample points agree with an independent evaluation (evidence, not a proof)
+- These are Boltzmann weights exp(-beta E): one system (or one classical particle) whose energy has this density. Modes of a Bose or Fermi field (phonons, photons, magnons, electrons) are occupied by 1/(exp(beta E) -+ 1) instead, and their mean energy is the integral of E rho(E)/(exp(beta E) -+ 1): this result does not describe them.
 - Every result above agreed with an independent numerical evaluation.
 - Verified against an independent numerical evaluation.
 

@@ -36,7 +36,7 @@ import itertools
 import re
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import mpmath
 import sympy as sp
@@ -242,7 +242,8 @@ def _zeros(base: sp.Expr, x: sp.Symbol, lo: sp.Expr, hi: sp.Expr) -> list[sp.Exp
     """The real zeros of `base` in the closed interval [lo, hi], exactly, or a refusal."""
     if base.free_symbols - {x}:
         raise _Refuse(
-            "a base that contains a parameter has zeros that cannot be located exactly (with a numeric value for the parameter, such as an exponent of 1/2, they can)",
+            "a base that contains a parameter has zeros that cannot be located exactly (with a numeric value for the parameter, such as an exponent of 1/2, they can; "
+            "in a Bose or Fermi factor 1/(exp(a x) - 1) it is enough to declare a positive)",
             "unlocatable",
         )
     found: list[sp.Expr] = []
@@ -1196,6 +1197,86 @@ def _claim(
         )
 
 
+class Thermal(NamedTuple):
+    """`const x^power e^{m rate x} / (e^{rate x} + sign)^m` with m = 1 (an occupation) or m = 2 (its derivative)."""
+
+    const: sp.Expr
+    power: sp.Rational
+    rate: sp.Expr
+    sign: int  # -1 for a Bose factor, +1 for a Fermi factor
+    order: int
+
+    def core(self, u: sp.Symbol) -> sp.Expr:
+        """The integrand in u = rate x without its constant: it has no parameter."""
+        top = u**self.power * (sp.exp(u) if self.order == 2 else 1)
+        return top / (sp.exp(u) + self.sign) ** self.order
+
+    def value(self) -> sp.Expr | None:
+        """The integral over (0, oo): Gamma(s) zeta(s) for Bose, with the factor 1 - 2^(1-s) for Fermi, None if divergent."""
+        s = self.power + 2 - self.order  # one integration by parts takes order 2 to order 1
+        scale = self.const / self.rate ** (self.power + 1)
+        if self.power <= -1 or (self.sign == -1 and s <= 1):
+            return None
+        head = sp.gamma(self.power + 1)
+        if self.sign == -1:
+            return scale * head * sp.zeta(s)
+        if s == 1:
+            return scale * head * sp.log(2)
+        return scale * head * (1 - 2 ** (1 - s)) * sp.zeta(s)
+
+
+def thermal(f: sp.Expr, x: sp.Symbol) -> Thermal | None:
+    """Read `f` as a Bose or Fermi integrand, or None. The rate must be provably positive; nothing is guessed."""
+    const: sp.Expr = sp.Integer(1)
+    power: sp.Expr = sp.Integer(0)
+    growth: sp.Expr = sp.Integer(0)  # the coefficient of x in the exponentials of the numerator
+    bracket: tuple[sp.Expr, sp.Expr, sp.Expr, int] | None = None  # (p e^{r x} + q)^-m
+    for factor in sp.Mul.make_args(sp.powsimp(sp.powdenest(f))):
+        base, exponent = factor.as_base_exp()
+        if not factor.has(x):
+            const *= factor
+        elif base == x and exponent.is_Rational:
+            power += exponent
+        elif isinstance(factor, sp.exp):
+            slope = sp.expand(factor.args[0]).coeff(x, 1)
+            if sp.simplify(factor.args[0] - slope * x) != 0:
+                return None
+            growth += slope
+        elif bracket is None and exponent in (-1, -2) and base.is_Add:
+            grown = [t for t in base.args if t.has(x)]
+            if len(grown) != 1:
+                return None
+            scale, waves = grown[0].as_independent(x)
+            if not isinstance(waves, sp.exp):
+                return None
+            rate = sp.expand(waves.args[0]).coeff(x, 1)
+            if sp.simplify(waves.args[0] - rate * x) != 0:
+                return None
+            bracket = (scale, base - grown[0], rate, -int(exponent))
+        else:
+            return None
+    if bracket is None or not power.is_Rational:
+        return None
+    lead, rest, rate, order = bracket
+    if rate.is_negative:  # (p e^{-a x} + q) = e^{-a x} (q e^{a x} + p)
+        growth -= order * rate
+        lead, rest, rate = rest, lead, -rate
+    sign = next((s for s in (-1, 1) if sp.simplify(rest - s * lead) == 0), None)
+    if sign is None or lead.is_zero is not False or rate.is_positive is not True:
+        return None
+    if sp.simplify(growth - (order - 1) * rate) != 0:
+        return None
+    return Thermal(const / lead**order, sp.Rational(power), rate, sign, order)
+
+
+def _parameter_free(f: sp.Expr, x: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> sp.Expr:
+    """The same convergence question with no parameter: u = a x in a Bose or Fermi integral over (0, oo)."""
+    if not f.free_symbols - {x} or lower != 0 or upper is not sp.oo:
+        return f
+    read = thermal(f, x)
+    return f if read is None or read.const.is_zero is not False else read.core(x)
+
+
 def gate(
     f: sp.Expr,
     symbol: sp.Symbol,
@@ -1263,7 +1344,9 @@ def gate(
         )
 
     try:
-        sc = run_with_clock(deadline, lambda: scan(f, symbol, low, high))
+        sc = run_with_clock(
+            deadline, lambda: scan(_parameter_free(f, symbol, low, high), symbol, low, high)
+        )
         if sc.trivial:
             return None, None
         if _sign(high - low) == 0:
@@ -1479,8 +1562,14 @@ def _closed_form(
     if pair is None or pair[1] > ERROR_TOL * max(1.0, float(abs(pair[0]))):
         return None
     try:
+        known = thermal(sc.f, x) if sc.lower == 0 and sc.upper is sp.oo else None
+        proposed = None if known is None else known.value()
         with stop_at(min(deadline, time.monotonic() + CLASSIFY_SECONDS)):
-            raw = sp.integrate(sc.f, (x, sc.lower, sc.upper), conds="separate")
+            raw = (
+                proposed
+                if proposed is not None
+                else sp.integrate(sc.f, (x, sc.lower, sc.upper), conds="separate")
+            )
     except Exception:
         return None
     value, cond = raw if isinstance(raw, tuple) else (raw, sp.true)

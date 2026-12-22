@@ -699,3 +699,44 @@ def test_the_note_names_a_formula_once_however_it_is_spaced() -> None:
     note = unchecked_note([["c = 6/5"], ["c=6/5"], ["d = 2"]])
     assert note.count("6/5") == 1 and "d = 2" in note
     assert unchecked_note([["c = 6/5"], ["c = 5/6"]]).count("/") == 2
+
+
+@pytest.mark.parametrize(
+    ("claim", "noted"),
+    [
+        (r"dz/dr = ω²r/g", False),
+        (r"$\frac{dz}{dr} = \frac{\omega^2 r}{g}$", False),
+        (r"$\frac{dz}{dr} = \frac{\omega^2 r}{2 g}$", True),  # a wrong factor
+        (r"$\frac{dz}{dg} = \frac{\omega^2 r}{g}$", True),  # another variable
+    ],
+)
+def test_a_named_quantity_may_carry_the_derivative_the_tool_found(
+    ctx: ToolContext, claim: str, noted: bool
+) -> None:
+    arguments = {
+        "latex": r"\frac{\omega^2 r^2}{2 g}",
+        "variables": [{"name": "r"}],
+        "assumptions": {"g": ["positive"], "omega": ["real"], "r": ["real"]},
+    }
+    reply = f"The tool confirmed the slope {claim} (checked numerically)."
+    message = final(play(ReplayLLM([call("differentiate", arguments), say(reply)]), ctx))
+    assert ("Verification note" in message["text"]) is noted
+
+
+@pytest.mark.parametrize(
+    ("value", "noted"), [(r"\frac{\sqrt{\pi}}{2}", False), (r"\sqrt{\pi}", True)]
+)
+def test_kbt_is_read_as_the_product_it_is_printed_as(
+    ctx: ToolContext, value: str, noted: bool
+) -> None:
+    arguments = {
+        "latex": r"\sqrt{u}\, e^{-u/(k_B T)}",
+        "variable": "u",
+        "lower": "0",
+        "upper": r"\infty",
+        "assumptions": {"T": ["positive"], "k_B": ["positive"]},
+    }
+    formula = rf"\int_0^\infty \sqrt{{u}}\,e^{{-u/(k_BT)}}\,du = {value}(k_BT)^{{3/2}}"
+    reply = f"The tool confirmed ${formula}$ (checked numerically)."
+    message = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx))
+    assert ("Verification note" in message["text"]) is noted

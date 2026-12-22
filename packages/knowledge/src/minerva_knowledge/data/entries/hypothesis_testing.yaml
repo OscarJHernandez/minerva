@@ -107,6 +107,6 @@
   verification: stated
   statement_latex: '\text{reject } H_0 \text{ when } \Lambda(x)=\frac{f_1(x)}{f_0(x)}>k,\qquad P_0(\Lambda(X)>k)=\alpha'
   validity: "Both hypotheses are simple, with densities f₀ and f₁, and the constant k gives size exactly α. When Λ(X) has atoms under H₀, reaching size α can need randomisation on the boundary Λ = k."
-  keywords: [neyman-pearson lemma, most powerful test, likelihood ratio test, simple hypotheses, rejection region, critical region, monotone likelihood ratio, power of a test, two-sided rejection region]
+  keywords: [neyman-pearson lemma, most powerful test, simple hypotheses, rejection region, critical region, monotone likelihood ratio, power of a test, two-sided rejection region]
   reference: {source: "G. Casella and R. L. Berger, Statistical Inference, 2nd ed. (Duxbury, 2002)", locator: "Theorem 8.3.12"}
   notes: "No test of size at most α has greater power. The rejection region is a set of values of Λ. It becomes a one-sided region x > c only when Λ is increasing in x, so study the shape of Λ first. If Λ is large at both ends, the region has two pieces a and b with Λ(a) = Λ(b), and the size condition fixes the pair."

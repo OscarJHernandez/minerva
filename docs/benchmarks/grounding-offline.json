@@ -658,8 +658,8 @@
               "alg.binomial_square",
               "nn.mse_output_gradient",
               "tree.regression_split_variance",
-              "rel.mandelstam_variables",
               "bc.mh_acceptance",
+              "rel.mandelstam_variables",
               "rank.mf_als"
             ],
             "searched": true,
@@ -1252,7 +1252,7 @@
             "contradicted": 0,
             "fetched": [],
             "first_rank": null,
-            "formulas": 0,
+            "formulas": 1,
             "judged": true,
             "misattributed": 0,
             "relevant_found": 0,
@@ -1260,18 +1260,25 @@
             "relevant_total": 2,
             "relevant_used": [],
             "result_sizes": [
-              0
+              1
             ],
-            "retrieved": [],
+            "retrieved": [
+              "qm.ops.multiplet_count"
+            ],
             "searched": true,
             "searches": 1,
-            "sourced": 0,
+            "sourced": 1,
             "unchecked": 0,
             "unretrieved_quoted": [],
-            "used": {}
+            "used": {
+              "qm.ops.multiplet_count": [
+                "formula",
+                "id"
+              ]
+            }
           },
           "kind": "paraphrase",
-          "passed": false
+          "passed": true
         },
         {
           "case_id": "gr-q654",
@@ -1356,7 +1363,7 @@
         "attributed": 0,
         "contradicted": 0,
         "faithful_turns": 30,
-        "formulas": 26,
+        "formulas": 27,
         "grounded": 20,
         "grounded_interval": [
           0.48779725813830266,
@@ -1376,11 +1383,11 @@
         "mrr": 0.7094444444444445,
         "relevant_in_context_turns": 24,
         "searched": 30,
-        "sourced": 26,
+        "sourced": 27,
         "turns": 30,
         "unchecked": 0,
         "unretrieved_quoted_turns": 0,
-        "used_any_turns": 26,
+        "used_any_turns": 27,
         "used_rate_given_context": 0.8333333333333334,
         "used_relevant": 20,
         "used_relevant_strong": 20
@@ -1590,8 +1597,8 @@
               "em.lorentz_force",
               "em.poynting_theorem",
               "qm.pert.fermi_golden_rule",
-              "statmech.partition_function_continuous",
-              "fluids.bernoulli"
+              "fluids.bernoulli",
+              "statmech.partition_function_continuous"
             ],
             "searched": true,
             "searches": 1,
@@ -2484,8 +2491,8 @@
               "mech.cycloid_arc_length",
               "method.pde.characteristics_linear_first_order",
               "causal.e_value",
-              "stats.testing.neyman_pearson",
-              "geometry.geodesic"
+              "geometry.geodesic",
+              "stats.testing.neyman_pearson"
             ],
             "searched": true,
             "searches": 1,
@@ -2537,7 +2544,7 @@
             "contradicted": 0,
             "fetched": [],
             "first_rank": null,
-            "formulas": 0,
+            "formulas": 1,
             "judged": true,
             "misattributed": 0,
             "relevant_found": 0,
@@ -2545,18 +2552,30 @@
             "relevant_total": 2,
             "relevant_used": [],
             "result_sizes": [
-              0
+              6
             ],
-            "retrieved": [],
+            "retrieved": [
+              "qm.ops.multiplet_count",
+              "groups.orbit_stabiliser",
+              "groups.order_pq",
+              "groups.sylow",
+              "tf.gqa_mqa",
+              "groups.lagrange"
+            ],
             "searched": true,
             "searches": 1,
-            "sourced": 0,
+            "sourced": 1,
             "unchecked": 0,
             "unretrieved_quoted": [],
-            "used": {}
+            "used": {
+              "qm.ops.multiplet_count": [
+                "formula",
+                "id"
+              ]
+            }
           },
           "kind": "paraphrase",
-          "passed": false
+          "passed": true
         },
         {
           "case_id": "gr-q654",
@@ -2647,7 +2666,7 @@
         "attributed": 0,
         "contradicted": 0,
         "faithful_turns": 30,
-        "formulas": 26,
+        "formulas": 27,
         "grounded": 21,
         "grounded_interval": [
           0.5212387898833981,
@@ -2667,11 +2686,11 @@
         "mrr": 0.7222222222222222,
         "relevant_in_context_turns": 23,
         "searched": 30,
-        "sourced": 26,
+        "sourced": 27,
         "turns": 30,
         "unchecked": 0,
         "unretrieved_quoted_turns": 0,
-        "used_any_turns": 26,
+        "used_any_turns": 27,
         "used_rate_given_context": 0.9130434782608695,
         "used_relevant": 21,
         "used_relevant_strong": 21

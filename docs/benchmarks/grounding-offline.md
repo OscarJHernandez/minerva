@@ -21,7 +21,7 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | Retrieved but ignored | 4 |
 | Retrieved, used and faithful | 20/30 (66.7% [49, 81] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
-| Formulas in the replies | 26: 26 sourced, 0 unchecked, 0 contradicted |
+| Formulas in the replies | 27: 27 sourced, 0 unchecked, 0 contradicted |
 | Attributed to the handbook, and not its statement | 0 of 0 |
 | Faithful turns (nothing contradicted or misattributed) | 30/30 |
 
@@ -52,7 +52,7 @@ Deterministic rules over what the loop stored (no model judge; `docs/retrieval-b
 | Retrieved but ignored | 2 |
 | Retrieved, used and faithful | 21/30 (70.0% [52, 83] Wilson 95%) |
 | Turns that quoted or named an entry that was not retrieved | 0 |
-| Formulas in the replies | 26: 26 sourced, 0 unchecked, 0 contradicted |
+| Formulas in the replies | 27: 27 sourced, 0 unchecked, 0 contradicted |
 | Attributed to the handbook, and not its statement | 0 of 0 |
 | Faithful turns (nothing contradicted or misattributed) | 30/30 |
 

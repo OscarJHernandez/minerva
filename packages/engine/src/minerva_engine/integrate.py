@@ -44,7 +44,7 @@ from .differentiate import (
     check_derivative,
 )
 from .errors import LimitError, MinervaMathError, ParseError, UnsupportedInput, diagnostic_of
-from .improper import ClaimVerdict, ImproperReport, IntegralKind
+from .improper import ClaimVerdict, ImproperReport, IntegralKind, thermal
 from .indexed.guard import contains_indexed
 from .integration_strategy.models import StrategyReport
 from .latexprint import to_latex
@@ -638,13 +638,16 @@ def definite_value(
         "notation_latex": notation,
     }
     try:
-        period = _full_period(f, symbol, lower, upper, regions) if regions else None
+        proposed = _full_period(f, symbol, lower, upper, regions) if regions else None
+        if proposed is None and lower == 0 and upper is sp.oo:
+            occupation = thermal(f, symbol)
+            proposed = None if occupation is None else occupation.value()
     except Exception:  # only a proposal: SymPy's own route follows
-        period = None
+        proposed = None
     try:
         raw = (
-            period
-            if period is not None
+            proposed
+            if proposed is not None
             else sp.integrate(f, (symbol, lower, upper), conds="separate")
         )
     except Exception:  # SymPy raises many things for what it cannot do

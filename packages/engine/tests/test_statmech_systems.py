@@ -132,6 +132,8 @@ def test_three_dimensional_density_of_states() -> None:
     assert value(r, "U", beta=b) == pytest.approx(1.5 / b)
     assert value(r, "Var_E", beta=b) == pytest.approx(1.5 / b**2)
     assert checks(r, "U")["symbolic_zero"] is True  # int E rho e^{-bE} / Z equals -d ln Z / d beta
+    # Two-dimensional magnons were once given this classical answer (C constant instead of C ~ T).
+    assert any("Bose or Fermi" in note for note in r.notes)
 
 
 def test_density_of_states_exponent_needs_a_declared_condition() -> None:

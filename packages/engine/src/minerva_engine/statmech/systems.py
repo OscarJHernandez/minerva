@@ -377,6 +377,12 @@ def fill_dos(problem: Problem, s: DosSystem) -> set[sp.Symbol]:
         ),
     )
     problem.conditions = [cond]
+    problem.notes.append(
+        "These are Boltzmann weights exp(-beta E): one system (or one classical particle) whose energy has this "
+        "density. Modes of a Bose or Fermi field (phonons, photons, magnons, electrons) are occupied by "
+        "1/(exp(beta E) -+ 1) instead, and their mean energy is the integral of E rho(E)/(exp(beta E) -+ 1): this "
+        "result does not describe them."
+    )
     if numeric_only:
         problem.Z1 = None
         problem.notes.append(

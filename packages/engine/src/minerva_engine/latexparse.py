@@ -1585,6 +1585,7 @@ _TEXT_COMMANDS = re.compile(
 )
 _SUBSCRIPT_GROUPS = re.compile(r"_\s*\{[^{}]*\}")
 _LETTER_SUBSCRIPT = re.compile(r"(?<!\\)_\s*([A-Za-z]{2,})")
+_BOLTZMANN = re.compile(r"(?<![A-Za-z\\_^])k$")
 _BARE_FUNCTION = re.compile(rf"(?<![\\A-Za-z])({_PLAIN_FUNCTIONS})\s*\(")
 _BARE_ROUNDING = re.compile(r"(?<![\\A-Za-z{])(floor|ceil|ceiling)\s*\(")
 _BARE_PART = re.compile(r"(?<![\\A-Za-z{])(Re|Im)\s*\(")
@@ -1618,6 +1619,8 @@ def text_syntax_problems(source: str) -> list[TextSyntaxProblem]:
 
     for match in _LETTER_SUBSCRIPT.finditer(text):
         word = match.group(1)
+        if word == "BT" and _BOLTZMANN.search(text[: match.start()]):
+            continue  # `k_BT` is printed as k_B T and means it: Boltzmann's constant times the temperature
         add(
             TextSyntaxProblem(
                 f"a subscript of several letters is ambiguous in LaTeX (`_{word}` reads as the subscript "

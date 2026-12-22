@@ -468,3 +468,75 @@ def test_the_users_value_of_such_an_integral_is_compared(
 ) -> None:
     result = run(engine, GAMMA_DENSITY, "0", "oo", target=target, L=["positive"])
     assert result.claim_verdict == expected
+
+
+# --- Bose and Fermi integrals over (0, oo) ------------------------------------------------------------------
+# int_0^oo x^(s-1)/(e^x - 1) dx = Gamma(s) zeta(s) (expand in powers of e^-x and integrate term by term); with a plus
+# sign each term alternates, which gives the factor 1 - 2^(1-s), and log 2 at s = 1. One integration by parts takes
+# x^s e^x/(e^x -+ 1)^2 to s x^(s-1)/(e^x -+ 1). A rate a scales x^p dx by a^-(p+1).
+@pytest.mark.parametrize(
+    ("src", "value"),
+    [
+        ("x^3/(exp(x) - 1)", math.pi**4 / 15),
+        ("sqrt(x)/(exp(x) - 1)", math.sqrt(math.pi) / 2 * 2.612375348685488),
+        ("x^4*exp(x)/(exp(x) - 1)^2", 4 * math.pi**4 / 15),
+        ("x^2*exp(-x)/(1 - exp(-x))", 2 * 1.2020569031595942),
+        ("x/(exp(x) + 1)", math.pi**2 / 12),
+        ("1/(exp(x) + 1)", math.log(2)),
+        ("x^2*exp(x)/(exp(x) + 1)^2", math.pi**2 / 6),
+        ("5*x/(exp(2*x) - 1)", 5 * math.pi**2 / 24),
+    ],
+)
+def test_thermal_integrals_have_their_zeta_value(engine: Engine, src: str, value: float) -> None:
+    r = run(engine, src, "0", "oo")
+    assert r.status is Status.OK and r.improper.verdict == "converges_absolutely"
+    assert float(r.numeric) == pytest.approx(value, rel=1e-13)
+
+
+def test_a_thermal_integral_with_a_temperature(engine: Engine) -> None:
+    hot = run(engine, "x/(exp(x/T) - 1)", "0", "oo", T=["positive"])
+    assert hot.status is Status.OK and hot.improper.verdict == "converges_absolutely"
+    assert hot.result_text == "pi**2*T**2/6" and hot.quadrature.passed
+    # near 0 the factor is T/x: the number of bosons with a constant density of states diverges, for every T > 0
+    number = run(engine, "1/(exp(x/T) - 1)", "0", "oo", T=["positive"])
+    assert number.improper.verdict == "diverges" and number.result_latex is None
+    assert run(engine, "1/(exp(x/T) + 1)", "0", "oo", T=["positive"]).result_text == "T*log(2)"
+
+
+@pytest.mark.parametrize("sign", [[], ["real"], ["negative"]])
+def test_a_temperature_of_undecided_sign_is_not_assumed_positive(
+    engine: Engine, sign: list[str]
+) -> None:
+    r = (
+        run(engine, "x/(exp(x/T) - 1)", "0", "oo", T=sign)
+        if sign
+        else run(engine, "x/(exp(x/T) - 1)", "0", "oo")
+    )
+    assert r.result_latex is None
+    assert r.improper is None or r.improper.verdict != "converges_absolutely"
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        "x^3/(exp(x) + 2)",  # a fugacity: not a zeta value
+        "x^3*exp(x)/(exp(x) - 1)",  # grows
+        "x^3/(exp(x) - 1)^2",  # order 2 without its exponential
+        "x^3/(exp(x^2) - 1)",
+        "x^3*exp(2*x)/(exp(x) + 1)^2",
+    ],
+)
+def test_what_is_not_a_thermal_factor_is_not_read_as_one(src: str) -> None:
+    x = sp.Symbol("x", real=True)
+    assert improper.thermal(sp.sympify(src, locals={"x": x}), x) is None
+
+
+def test_a_wrong_zeta_value_is_not_shown(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    honest = improper.Thermal.value
+    monkeypatch.setattr(
+        improper.Thermal, "value", lambda self: honest(self) * (1 + sp.Rational(1, 10**6))
+    )
+    limits = Limits(timeout_seconds=60)
+    for src, a in (("x^3/(exp(x) - 1)", {}), ("x/(exp(x/T) - 1)", {"T": ["positive"]})):
+        data = ExpressionInput(input=src, format="text", assumptions=a)
+        assert integrate_in_process(data, "x", limits, lower="0", upper="oo").result_latex is None
