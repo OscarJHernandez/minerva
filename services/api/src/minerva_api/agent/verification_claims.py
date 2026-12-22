@@ -12,7 +12,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
+from fractions import Fraction
 from typing import Any
+
+from minerva_engine.notation.names import read_command_name
 
 _CLAIM = re.compile(
     r"""\b(?:
@@ -148,15 +151,70 @@ def _sentences(segments: Iterable[Any]) -> Iterable[tuple[str, list[Any]]]:
     yield "".join(words), formulas
 
 
+_ASSIGNMENT = re.compile(r"^\s*([^=<>]+?)\s*=\s*([^=<>]+?)\s*[.,;]?\s*$")
+# The arguments of a call that say where it was made, by tool: they are chosen, never a result.
+_NAMED_PLACES = {"series": ("point",), "integrate": ("lower", "upper")}
+
+
+def _name(text: str) -> str:
+    text = text.strip()
+    return read_command_name(text) or text
+
+
+def _value(text: str) -> Fraction | str:
+    """A plain number by its value (`0.5` is `1/2`), anything else as written."""
+    text = re.sub(r"\s+", "", text)
+    try:
+        return Fraction(text)
+    except (ValueError, ZeroDivisionError):
+        return text
+
+
+def _call_inputs(trace: Iterable[Any]) -> set[tuple[str, Fraction | str]]:
+    """The `name = value` pairs an accepted call of this turn was made with: the point a series was expanded about
+    (and the points its error was measured at), the bounds of an integral, the numbers put into an expression."""
+    found: set[tuple[str, Fraction | str]] = set()
+    for step in trace:
+        evidence = getattr(step, "evidence", None)
+        if getattr(step, "status", None) != "ok" or evidence is None or not evidence.accepted:
+            continue
+        arguments = step.arguments
+        if step.name == "evaluate_numeric" and isinstance(arguments.get("values"), Mapping):
+            found |= {(_name(str(k)), _value(str(v))) for k, v in arguments["values"].items()}
+        variable = arguments.get("variable")
+        if not isinstance(variable, str) or step.name not in _NAMED_PLACES:
+            continue
+        default = "0" if step.name == "series" else None
+        for field in _NAMED_PLACES[step.name]:
+            place = arguments.get(field, default)
+            if place is not None:
+                found.add((_name(variable), _value(str(place))))
+        series = getattr(step, "series", None)
+        centre = _value(str(arguments.get("point", "0")))
+        if isinstance(series, Mapping) and isinstance(centre, Fraction):
+            for distance in series.get("distances", ()):
+                d = Fraction(str(distance))
+                found |= {(_name(variable), centre + d), (_name(variable), centre - d)}
+    return found
+
+
+def _is_call_input(formula: str, inputs: set[tuple[str, Fraction | str]]) -> bool:
+    match = _ASSIGNMENT.match(formula)
+    return match is not None and (_name(match[1]), _value(match[2])) in inputs
+
+
 def unchecked_formula_claims(
     blocks: Iterable[Any], trace: Iterable[Any], prior_evidence: Sequence[Mapping[str, Any]] = ()
 ) -> int:
     """Sentences that claim a check was made and show a relation the claim check left unchecked (or contradicted),
     although verified results exist (without any, `unbacked_claims` already counts the sentence). QA 2026-12-16: the
     tool verified f, the reply said "simplifies, with symbolic confirmation, to" the negative of f. The formula is
-    marked unchecked; the sentence around it still lends it the tool's authority. The loop flags this separately from the formula mark."""
+    marked unchecked; the sentence around it still lends it the tool's authority. The loop flags this separately from the formula mark.
+    A formula that only repeats an input of an accepted call (`\\theta = 0`, the point it expanded about) claims no result."""
+    trace = list(trace)
     if not has_verified_result(trace, prior_evidence):
         return 0
+    inputs = _call_inputs(trace)
     count = 0
     for block in blocks:
         if getattr(block, "kind", None) != "text":
@@ -165,7 +223,9 @@ def unchecked_formula_claims(
             if not _claims_check(words):
                 continue
             if any(
-                getattr(f, "status", None) in _NOT_ESTABLISHED and _RELATION.search(f.value)
+                getattr(f, "status", None) in _NOT_ESTABLISHED
+                and _RELATION.search(f.value)
+                and not _is_call_input(f.value, inputs)
                 for f in formulas
             ):
                 count += 1

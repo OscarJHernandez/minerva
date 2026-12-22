@@ -386,3 +386,39 @@ def test_a_changed_conversion_is_refused(
 ) -> None:
     sent = dict(zip(("value", "from_unit", "to_unit", "temperature_kind"), arguments, strict=False))
     assert reason in formulation_issue(question, "convert_units", sent)
+
+
+# -- the inputs of a checked call named in the sentence about it (QA 2026-12-22) ----------------------------
+
+SERIES_CALL = call(
+    "series", {"latex": r"\sin\theta", "variable": "theta", "point": "0", "order": 5}
+)
+
+
+@pytest.mark.parametrize(
+    ("place", "flagged"),
+    [
+        (r"\theta = 0", 0),  # where the call expanded
+        (r"\theta = 0.5", 0),  # where the call measured its error
+        (r"\theta = 5", 1),  # wrong twins: a value, a name or a relation the call was not given
+        (r"\phi = 0", 1),
+        (r"\theta = \phi", 1),
+        (r"\theta \ge 0", 1),
+    ],
+)
+def test_naming_the_expansion_point_of_a_checked_series_is_not_an_unsupported_claim(
+    ctx: ToolContext, place: str, flagged: int
+) -> None:
+    reply = f"The tool verified the expansion of the sine at ${place}$."
+    msg = final(play(ReplayLLM([SERIES_CALL, say(reply)]), ctx, limits=LIMITS))
+    assert msg["trace"][0]["status"] == "ok"
+    assert msg["debug"]["unbacked_verification_claims"] == flagged
+
+
+def test_an_integral_bound_is_an_input_and_a_wrong_value_is_not(ctx: ToolContext) -> None:
+    arguments = {"latex": "x^2", "variable": "x", "lower": "0", "upper": "1"}
+    for place, flagged in (("x = 1", 0), ("x = 2", 1), ("I = 1", 1)):
+        reply = f"This was verified numerically up to ${place}$."
+        msg = final(play(ReplayLLM([call("integrate", arguments), say(reply)]), ctx, limits=LIMITS))
+        assert msg["trace"][0]["status"] == "ok"
+        assert msg["debug"]["unbacked_verification_claims"] == flagged, place
