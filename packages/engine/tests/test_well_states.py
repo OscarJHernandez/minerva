@@ -42,5 +42,5 @@ def test_third_order_projected_energy_and_normalized_state():
 
 def test_projection_rejects_unsupported_order():
     v = np.eye(2)
-    rows, checks = projected_states(np.array([0.0, 1.0]), v, v, 0, order=4)
+    rows, checks = projected_states(np.array([0.0, 1.0]), v, v, 0, order=5)
     assert not rows and not checks[0].passed

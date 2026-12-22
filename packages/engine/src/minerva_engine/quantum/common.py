@@ -20,6 +20,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
+from typing import Any
 
 import sympy as sp
 
@@ -743,6 +744,10 @@ class Outcome:
     conditions: list[str] = field(default_factory=list)
     exact: bool = False
     message: str = ""
+    reference: Any = None  # what the user's own coefficients are compared with (`claims.py`)
+    detail: dict[str, Any] = field(
+        default_factory=dict
+    )  # intermediate results another action lays out
 
 
 def read_scalar(text: str, scalars: dict[str, sp.Symbol]) -> sp.Expr:
