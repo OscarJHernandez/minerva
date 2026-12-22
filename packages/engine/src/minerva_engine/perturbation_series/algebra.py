@@ -549,18 +549,19 @@ class LinearSystem:
             out = [x + y for x, y in zip(out, self._unpack(a, solution), strict=True)]
         return out
 
-    def solve(self, source: list[ExpPoly], initial: list[Any]) -> list[ExpPoly]:
-        """The solution whose data at time 0 (each unknown and its lower derivatives) are `initial`."""
-        f = self.field
-        out = self.particular(source)
-        have = [
-            self._derivative(out[i], j).at_zero()
+    def start_values(self, functions: list[ExpPoly]) -> list[Any]:
+        """Each function and its lower derivatives at time 0."""
+        return [
+            self._derivative(functions[i], j).at_zero()
             for i in range(self.n)
             for j in range(self.orders[i])
         ]
-        weights, _ = f.solve(
-            self.start, [f.reduce(w - h) for w, h in zip(initial, have, strict=True)]
-        )
+
+    def complete(self, driven: list[ExpPoly], missing: list[Any]) -> list[ExpPoly]:
+        """`driven` plus the free motion whose data at time 0 are `missing` (the wanted data minus those of `driven`)."""
+        f = self.field
+        out = driven
+        weights, _ = f.solve(self.start, [f.reduce(x) for x in missing])
         for weight, vector in zip(weights, self.basis, strict=True):
             if weight:
                 out = [x + v.scaled(weight) for x, v in zip(out, vector, strict=True)]

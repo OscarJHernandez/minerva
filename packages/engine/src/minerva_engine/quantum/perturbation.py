@@ -21,6 +21,7 @@ Fermi's golden rule is not offered: no robust independent check was built for it
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
@@ -28,14 +29,22 @@ from typing import Annotated, Any, Literal
 import mpmath as mp
 import numpy as np
 import sympy as sp
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+)
 from scipy import sparse
 
-from ..errors import LimitError, MinervaMathError
+from ..errors import LimitError, MinervaMathError, ParseError
 from ..field_report import FieldToolCheck, FieldToolReport, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Limits, Status
-from ..notation.refusals import exception_diagnostic
+from ..notation.names import read_command_name
+from ..notation.refusals import exception_diagnostic, without_format_hint
 from ..report_numbers import small_error
 from ..textparse import parse_text
 from .claims import Reference, claim_order, compare
@@ -46,6 +55,7 @@ from .common import (
     Refusal,
     degree,
     normal_order,
+    plain_letters,
     poly_equal,
     read_operator,
     refuse,
@@ -54,7 +64,14 @@ from .common import (
 from .ladder import apply_ladder, x_p_in_ladder
 
 Text = Annotated[str, Field(min_length=1, max_length=300)]
-Name = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
+
+
+def _bare_name(name: Any) -> Any:
+    """`ω` and `\\omega` name the scalar `omega`."""
+    return (read_command_name(name) or name) if isinstance(name, str) else name
+
+
+Name = Annotated[str, BeforeValidator(_bare_name), Field(pattern=r"^[A-Za-z][A-Za-z0-9]{0,15}$")]
 
 MAX_DIM = 12
 MAX_DEGENERATE = 4
@@ -166,6 +183,24 @@ class QuantumPerturbationInput(BaseModel):
         default=None, description="time_dependent: the time T of the transition"
     )
 
+    @field_validator("values", mode="before")
+    @classmethod
+    def _one_spelling(cls, values: Any) -> Any:
+        if isinstance(values, dict) and len({_bare_name(k) for k in values}) < len(values):
+            raise ValueError("two keys are spellings of one scalar")
+        return values
+
+    @field_validator("claims", mode="before")
+    @classmethod
+    def _claim_names(cls, claims: Any) -> Any:
+        for name in claims if isinstance(claims, dict) else ():
+            order = re.match(r"^[Ec](\d+)", str(name))
+            if order is not None and not 1 <= int(order[1]) <= 4:
+                raise ValueError(
+                    "coefficients of orders 1 to 4 can be checked (E1 to E4, c1_m to c4_m); no other order is computed"
+                )
+        return claims
+
 
 # ---------------------------------------------------------------------------------------------- reading
 
@@ -182,6 +217,16 @@ def _need(args: QuantumPerturbationInput, *fields: str) -> None:
         )
 
 
+def implicit_coupling() -> Refusal:
+    return refuse(
+        "implicit_coupling",
+        "the coupling lambda is implicit (H = H0 + lambda V): send V alone, for example x^4 for lambda x^4, "
+        "or declare lambda in `scalars` if V has a parameter of that name",
+        Status.PARSE_ERROR,
+        symbols=["lambda"],
+    )
+
+
 class _Reader:
     def __init__(self, names: list[str], extra_real: tuple[str, ...] = ()) -> None:
         self.scalars = scalar_symbols(names)
@@ -193,14 +238,17 @@ class _Reader:
 
     def read(self, text: str) -> sp.Expr:
         try:
-            expr = parse_text(text, self.assumptions)
-        except MinervaMathError as exc:
+            expr = parse_text(plain_letters(text), self.assumptions)
+        except MinervaMathError as error:
+            exc = without_format_hint(error) if isinstance(error, ParseError) else error
             raise refuse(
                 "unreadable_entry",
                 f"an entry could not be read ({exc}); write plain text, with I for the imaginary unit",
                 Status.PARSE_ERROR,
             ) from None
         extra = {s.name for s in expr.free_symbols} - self.allowed
+        if "lambda" in extra:
+            raise implicit_coupling()
         if extra:
             raise refuse(
                 "undeclared_symbol",
@@ -435,13 +483,17 @@ def _oscillator_model(args: QuantumPerturbationInput, reader: _Reader) -> Model:
         raise refuse(
             "oscillator_scale", "Mass and angular frequency must be positive.", Status.PARSE_ERROR
         )
+    if "lambda" not in reader.scalars and re.search(
+        r"(?<![A-Za-z])lambda(?![A-Za-z])", plain_letters(args.potential)
+    ):
+        raise implicit_coupling()
     reading = read_operator(args.potential, "boson", reader.scalars, xp=x_p_in_ladder(mass, omega))
     poly = reading.poly
     if not poly:
         raise refuse("zero_perturbation", "the perturbation is zero", Status.UNSUPPORTED)
     # A lowering operator annihilates the vacuum. Checking just that column
     # misses its nonzero adjoint, even when every energy correction vanishes.
-    if reading.indices - {1}:
+    if reading.indices - {"1"}:
         raise refuse("oscillator_mode", "The oscillator has only one mode.", Status.UNSUPPORTED)
     dagger = {"a:1": "ad:1", "ad:1": "a:1"}
     adjoint = {
@@ -821,12 +873,17 @@ def _check_level(args: QuantumPerturbationInput, model: Model, cap: int, lo: int
     if not (args.level is not None):
         raise refuse("missing_argument", "a required argument is missing", Status.PARSE_ERROR)
     n = args.level
+    if model.labels is not None and n not in model.labels:
+        raise refuse(
+            "level_range",
+            f"H0 has {len(model.labels)} rows: `level` is a row number from 1 to {len(model.labels)}",
+            Status.PARSE_ERROR,
+            field="level",
+        )
     if n < lo or n > cap:
         raise refuse(
             "level_range", f"the level must be between {lo} and {cap} here", Status.RESOURCE_LIMIT
         )
-    if model.labels is not None and n not in model.labels:
-        raise refuse("level_range", "the level is not one of the rows of H0", Status.PARSE_ERROR)
     return n
 
 
@@ -1073,44 +1130,60 @@ def precise_checks(
         return checks
 
 
+STATE_DIGITS = 60
+STATE_TOLERANCE = 1e-30
+
+
 def _state_checks(
     energies: list[sp.Expr],
     states: list[Ket],
-    e: np.ndarray,
-    vm: np.ndarray,
+    e: Any,
+    v: Any,
     index: dict[int, int],
     pos: int,
     vals: dict[sp.Symbol, sp.Expr],
     tag: str,
 ) -> list[FieldToolCheck]:
-    """Independently multiply the numerical H and vector series, including zero components."""
-    vectors = []
-    for state in states:
-        u = np.zeros(len(e), dtype=complex)
-        for k, a in state.items():
-            u[index[k]] = _cnum(a, vals)
-        vectors.append(u)
+    """Independently multiply the numerical H and vector series, including zero components.
+
+    Each component of the residual is measured against the sum of the absolute values of the products that cancel
+    in it, at 60 digits: a component that is exactly zero by cancellation has no size of its own to compare with.
+    """
+    size = range(len(e))
     checks = []
-    for r in range(1, len(states)):
-        pieces = [(e - e[pos]) * vectors[r], vm @ vectors[r - 1]]
-        pieces.extend(-_cnum(energies[j], vals) * vectors[r - j] for j in range(1, r + 1))
-        scale = sum(np.abs(p) for p in pieces)
-        residual = np.sum(pieces, axis=0)
-        overlaps = [np.vdot(vectors[j], vectors[r - j]) for j in range(r + 1)]
-        checks.append(
-            FieldToolCheck(
-                name=f"{tag}: order {r} Schroedinger equation, unit norm and real overlap",
-                passed=bool(
-                    np.all(np.isfinite(scale))
-                    and np.all(np.abs(residual) <= 1e-9 * np.maximum(scale, 1e-25))
-                    and np.isfinite(overlaps).all()
-                    and float(np.abs(np.sum(overlaps)))
-                    <= 1e-9 * max(float(np.sum(np.abs(overlaps))), 1e-25)
-                    and abs(vectors[r][pos].imag) <= 1e-10 * max(abs(vectors[r][pos]), 1e-25)
-                ),
+    with mp.workdps(STATE_DIGITS):
+        vectors = [{index[k]: _mpnum(a, vals) for k, a in state.items()} for state in states]
+        numbers = [_mpnum(x, vals) for x in energies]
+        for r in range(1, len(states)):
+            now, before = vectors[r], vectors[r - 1]
+            passed = True
+            for i in size:
+                pieces = [(e[i] - e[pos]) * now.get(i, 0)]
+                pieces += [v[i][j] * a for j, a in before.items()]
+                pieces += [-numbers[j] * vectors[r - j].get(i, 0) for j in range(1, r + 1)]
+                passed = passed and _cancels(pieces)
+            overlaps = [
+                mp.conj(a) * vectors[r - j].get(k, 0)
+                for j in range(r + 1)
+                for k, a in vectors[j].items()
+            ]
+            norm = mp.fsum(abs(x) for x in overlaps)
+            imaginary = abs(mp.im(now.get(pos, 0)))
+            checks.append(
+                FieldToolCheck(
+                    name=f"{tag}: order {r} Schroedinger equation, unit norm and real overlap",
+                    passed=bool(
+                        passed and _cancels(overlaps) and imaginary <= STATE_TOLERANCE * norm
+                    ),
+                )
             )
-        )
     return checks
+
+
+def _cancels(terms: list[Any]) -> bool:
+    """The terms sum to zero, up to round-off of the terms themselves."""
+    size = mp.fsum(abs(x) for x in terms)
+    return bool(mp.isfinite(size) and abs(mp.fsum(terms)) <= STATE_TOLERANCE * size)
 
 
 def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
@@ -1261,7 +1334,10 @@ def _nondegenerate(args: QuantumPerturbationInput) -> Outcome:
         if order >= 2:
             low = [float(sp.re(sp.N(x.subs(vals), 30))) for x in energies[:3]]
             out.checks += check_nondegenerate(e, vm, pos, (low[0], low[1], low[2]), tag)
-        out.checks += _state_checks(energies, states, e, vm, index, pos, vals, tag)
+        if model.precise is not None:  # `precise_checks` fails a model without one
+            with mp.workdps(STATE_DIGITS):
+                fine_e, fine_v, fine = model.precise(vals, n, order)
+            out.checks += _state_checks(energies, states, fine_e, fine_v, fine, fine[n], vals, tag)
         out.checks += precise_checks(model, n, energies, states, vals, _scales(e, vm, pos), tag)
         out.checks += _term_checks(terms, e, vm, index, pos, vals, tag)
         done += 1
@@ -2202,7 +2278,11 @@ def _time_dependent(args: QuantumPerturbationInput) -> Outcome:
         model = _oscillator_model(args, reader)
         env = reader.read(args.envelope)
     if model.labels is not None and not {args.initial, args.final} <= set(model.labels):
-        raise refuse("level_range", "the levels are not rows of H0", Status.PARSE_ERROR)
+        raise refuse(
+            "level_range",
+            f"H0 has {len(model.labels)} rows: `initial` and `final` are row numbers from 1 to {len(model.labels)}",
+            Status.PARSE_ERROR,
+        )
     if args.basis == "oscillator" and not (
         0 <= args.initial <= MAX_OSC_LEVEL and 0 <= args.final <= MAX_OSC_LEVEL
     ):

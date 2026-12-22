@@ -1,7 +1,7 @@
 """The user's own perturbation coefficients against the checked ones, without showing the right values.
 
 The series is computed and checked as for any other call. If a check fails nothing is compared. Otherwise every claim
-gets one verdict (agrees, differs, not compared) and the rows of the computation are dropped.
+gets one verdict (agrees or differs) and the rows of the computation are dropped.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from .common import HBAR, Outcome, refuse
 
 AGREES = "agrees"
 DIFFERS = "differs"
-UNDECIDED = "not compared"
 _DECIMAL = re.compile(
     r"^\s*[-+]?(?P<whole>\d*)(?:\.(?P<part>\d*))?(?:[eE](?P<exp>[-+]?\d+)|\s*\*\s*10\^\(?(?P<power>-?\d+)\)?)?\s*$"
 )
@@ -99,33 +98,41 @@ def _verdict(
         level = int(name.split("_")[1])
         remaining = [reference.state(order, level, unit)]
         depends = HBAR in sp.sympify(remaining[0]).free_symbols
-    if (
+    # A claim without hbar where the checked coefficient has one is in units with hbar = 1, and says so.
+    units = (
         depends
         and HBAR not in reference.user_values
         and not any(HBAR in c.free_symbols for c in claimed)
         and any(c != 0 for c in claimed)
-    ):
-        return (
-            UNDECIDED,
-            "the coefficient depends on hbar and yours does not: write hbar, or set hbar to 1 in `values`",
-        )
+    )
+
+    def right(value: Any) -> Any:
+        return sp.sympify(value).subs(HBAR, 1) if units else value
+
+    remaining = [right(x) for x in remaining]
     if len(claimed) > len(remaining):
         return DIFFERS, "there are more values than branches"
     for piece, value in zip(pieces, claimed, strict=True):
         match = next((r for r in remaining if _same(piece, value, r, reference)), None)
         if match is None:
             if name.startswith("c") and reference.state is not None:
-                other = reference.state(order, int(name.split("_")[1]), not unit)
+                other = right(reference.state(order, int(name.split("_")[1]), not unit))
                 if _same(piece, value, other, reference):
                     here, there = ("unit", "intermediate") if unit else ("intermediate", "unit")
                     return (
                         DIFFERS,
                         f"not the coefficient in {here} normalization, but it is the one in {there} normalization",
                     )
-            return DIFFERS, "it does not match the checked coefficient (which is not shown)"
+            return DIFFERS, "it does not match the checked coefficient (which is not shown)" + (
+                ", nor does it in units with hbar = 1: write hbar in yours, or give its value in `values`"
+                if units
+                else ""
+            )
         remaining.remove(match)
     digits = any(_last_digit(p) is not None for p in pieces)
     note = "to the digits given" if digits else "checked numerically"
+    if units:
+        note += ", in units with hbar = 1 (the coefficient depends on hbar and yours does not)"
     if remaining and name.startswith("E"):
         note += f"; {len(remaining)} more branch(es) not listed"
     return AGREES, note
@@ -183,12 +190,10 @@ def compare(
 
 
 def verdict_of(report: FieldToolReport) -> str | None:
-    """`confirmed`, `differs` or `not_confirmed` for a report of `compare` (read by the chat's claim guard)."""
+    """`confirmed` or `differs` for a report of `compare` (read by the chat's claim guard)."""
     verdicts = [
         (r.condition or "").split(":")[0] for r in report.rows if r.label.startswith("Your ")
     ]
     if report.status is not Status.OK or not verdicts:
         return None
-    if DIFFERS in verdicts:
-        return "differs"
-    return "not_confirmed" if UNDECIDED in verdicts else "confirmed"
+    return "differs" if DIFFERS in verdicts else "confirmed"

@@ -29,7 +29,9 @@ from ..field_report import FieldToolCheck, FieldToolRow
 from ..latexprint import to_latex
 from ..models import Status
 from ..notation.models import InputDiagnostic
+from ..notation.names import read_command_name
 from ..notation.refusals import refusal_diagnostic
+from ..notation.transport import GREEK
 
 HBAR = sp.Symbol("hbar", positive=True)
 I = sp.I  # noqa: E741
@@ -173,6 +175,40 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _ALLOWED = re.compile(r"[A-Za-z0-9_^+\-*/().\s]*")
 
 
+_DAGGER = r"(?:\\dagger|\\dag|†|dagger|dag)(?![A-Za-z])"
+_ADJOINT = re.compile(
+    rf"\s*\^\s*(?:\{{\s*{_DAGGER}\s*\}}|\(\s*{_DAGGER}\s*\)|{_DAGGER})|\s*†|\s*\^\s*†"
+)
+_HAT = re.compile(
+    r"\\(?:wide)?hat\s*(?:\{\s*(\\sigma|[xpaJSL])\s*\}|(\\sigma(?![A-Za-z])|[xpaJSL]))"
+)
+_COMMAND = re.compile(r"\\([A-Za-z]+)")
+_POWER = re.compile(r"\^\{([^{}]*)\}")
+_FRACTION = re.compile(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}")
+
+
+def _apart(word: str, match: re.Match[str]) -> str:
+    """`word` in the place of the match, with a space wherever it would run into a neighbouring letter or digit."""
+    before = match.string[match.start() - 1 : match.start()]
+    after = match.string[match.end() : match.end() + 1]
+    return (" " if before.isalnum() else "") + word + (" " if after.isalnum() else "")
+
+
+def plain_letters(text: str) -> str:
+    """Greek letters written as a character or a LaTeX command (`ω`, `\\omega`, `\\hbar`) as the plain name."""
+    text = re.sub("[" + "".join(GREEK) + "]", lambda m: _apart(GREEK[m[0]], m), text)
+    text = re.sub("[ħℏ]", lambda m: _apart("hbar", m), text)
+    return _COMMAND.sub(
+        lambda m: _apart(name, m) if (name := read_command_name(m[0])) else m[0], text
+    )
+
+
+def _power(match: re.Match[str]) -> str:
+    inner = match[1].strip()
+    simple = re.fullmatch(r"[+-]?\d+|[A-Za-z]+", inner)
+    return f"^{inner}" if simple else f"^({inner})"
+
+
 def _normalise(text: str) -> str:
     out = text.strip()
     for old, new in (
@@ -182,21 +218,26 @@ def _normalise(text: str) -> str:
         ("\\,", " "),
         (r"\;", " "),
         ("\\!", ""),
-        ("†", "^dagger"),
-        ("ħ", "hbar"),
-        ("\u03c3", "sigma"),
-        ("ω", "omega"),
     ):
         out = out.replace(old, new)
-    if "\\frac" in out:
+    out = _HAT.sub(lambda m: _apart(m[1] or m[2], m), out)
+    out = _ADJOINT.sub("^dagger", out)
+    out = re.sub(r"\^\(\s*([+-]?\d+)\s*\)", r"^\1", out)
+    out = plain_letters(out)
+    out = re.sub(r"_\{([^{}]*)\}", r"_\1", out)
+    # Innermost braces first, so that a fraction may hold powers and other fractions.
+    previous = ""
+    while out != previous:
+        previous = out
+        out = _FRACTION.sub(r"((\1)/(\2))", _POWER.sub(_power, out))
+        out = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"sqrt(\1)", out)
+    if re.search(r"\\[dt]?frac", out):
         raise refuse(
             "frac_not_read",
-            "write a quotient with / (for example (1/2) or hbar/2), not \\frac",
+            "write a quotient with / (for example (1/2) or hbar/2), or as \\frac{1}{2} with both braces",
             Status.PARSE_ERROR,
         )
-    out = re.sub(r"\\([A-Za-z]+)", r"\1", out)
-    out = re.sub(r"_\{([^{}]*)\}", r"_\1", out)
-    out = re.sub(r"\^\{([^{}]*)\}", r"^\1", out)
+    out = _COMMAND.sub(lambda m: _apart(m[1], m), out)
     out = out.replace("{", "(").replace("}", ")")
     if not _ALLOWED.fullmatch(out):
         raise refuse(
@@ -205,6 +246,15 @@ def _normalise(text: str) -> str:
             Status.PARSE_ERROR,
         )
     return out
+
+
+# Common spellings that are refused with the form that is read.
+_RESPELL = {
+    "N": "write the number operator as a^dagger a (N^2 is (a^dagger a)^2)",
+    "adag": "write the raising operator as a^dagger",
+    "adagger": "write the raising operator as a^dagger",
+    "hat": "a hat is read over the operator letters x, p, a, J, S, L and sigma only (the number operator is a^dagger a)",
+}
 
 
 @dataclass
@@ -359,7 +409,7 @@ class _Reader:
             if tok[0] != "num" or not tok[1].isdigit():
                 raise refuse(
                     "non_integer_power",
-                    "only non-negative integer powers of operators are read",
+                    "only non-negative integer powers of operators are read (the adjoint of a is a^dagger)",
                     Status.UNSUPPORTED,
                 )
             k = int(tok[1])
@@ -430,9 +480,10 @@ class _Reader:
             return self._angular(base, sub, dag)
         if base == "sigma":
             return self._pauli(sub, dag)
+        hint = _RESPELL.get(token, "list scalar names in `scalars`")
         raise refuse(
             "unknown_operator",
-            f"`{token}` is not a supported operator or a declared scalar; list scalar names in `scalars`",
+            f"`{token}` is not a supported operator or a declared scalar; {hint}",
             Status.UNSUPPORTED,
         )
 
