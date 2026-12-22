@@ -65,6 +65,7 @@ class Equation:
         default_factory=list
     )  # factors free of time whose zero removes it
     at_values: Verdict | None = None
+    positive_there: list[str] = field(default_factory=list)  # the same, for `at_values`
     relative: float | None = (
         None  # largest |residual| / largest term on the interval, at the values
     )
@@ -246,7 +247,8 @@ def judge(s: System, path: Path, eq: Equation, deadline: float) -> None:
     """Fill in the verdict on a smooth path: for all parameters, for positive ones, and at the user's numbers."""
     t = s.t
     eq.verdict = decide(eq.residual, eq.terms, t)
-    if eq.verdict == "nonzero":
+    judge_at_values(s, eq, window(s))
+    if eq.verdict == "nonzero" and eq.at_values != "nonzero":  # the user's numbers come first
         swapped, names = as_positive([eq.residual, *eq.terms], t)
         if names and decide(swapped[0], swapped[1:], t, real_roots=True) == "zero":
             eq.verdict, eq.positive_only = "zero", names
@@ -260,7 +262,6 @@ def judge(s: System, path: Path, eq: Equation, deadline: float) -> None:
         eq.verdict = "undecided"
     else:
         eq.condition = zero_conditions(eq.shown, t, deadline)
-    judge_at_values(s, eq, window(s))
 
 
 def window(s: System) -> tuple[Any, Any] | None:
@@ -273,18 +274,24 @@ def window(s: System) -> tuple[Any, Any] | None:
 
 
 def judge_at_values(s: System, eq: Equation, on: tuple[Any, Any] | None) -> None:
-    """The verdict for the user's numbers, and how large the residual is there."""
+    """The verdict for the user's numbers, and how large the residual is there. A symbol without a number (an
+    amplitude) stays general; if the equation needs it positive, that is said."""
     if eq.verdict == "zero" or not s.values:
         return
     given = numbers(s, [eq.residual, *eq.terms])
     residual = eq.residual.xreplace(given)
     terms = [e.xreplace(given) for e in eq.terms]
-    if not given or any(e.free_symbols - {s.t} for e in (residual, *terms)):
+    if not given:
         return
     if residual.has(sp.zoo, sp.nan, sp.oo):
         return
     eq.at_values = decide(residual, terms, s.t, on)
-    if eq.at_values == "nonzero" and on is not None:
+    general = any(e.free_symbols - {s.t} for e in (residual, *terms))
+    if eq.at_values == "nonzero" and general:
+        swapped, names = as_positive([residual, *terms], s.t)
+        if names and decide(swapped[0], swapped[1:], s.t, on, real_roots=True) == "zero":
+            eq.at_values, eq.positive_there = "zero", names
+    if eq.at_values == "nonzero" and on is not None and not general:
         eq.relative = relative_size(residual, terms, s.t, on)
 
 
@@ -304,16 +311,15 @@ def relative_size(
 
 
 # --- the second route -----------------------------------------------------------------------------
-def _slope(f: Callable[[Any], Any], x: Any) -> Any:
-    h = STEP
+def _slope(f: Callable[[Any], Any], x: Any, h: Any) -> Any:
     return (8 * (f(x + h) - f(x - h)) - (f(x + 2 * h) - f(x - 2 * h))) / (12 * h)
 
 
 class Differences:
     """The residuals and the energy from central differences of L (or H) and of the path, at one point."""
 
-    def __init__(self, s: System, path: Path, at: Point) -> None:
-        self.s, self.at, self.t = s, at, at[s.t]
+    def __init__(self, s: System, path: Path, at: Point, step: Any = STEP) -> None:
+        self.s, self.at, self.t, self.h = s, at, at[s.t], step
         rest = sorted((x for x in at if x != s.t), key=lambda x: x.name)
         self._path = [sp.lambdify([s.t, *rest], e, modules="mpmath") for e in path.exprs]
         self._rest = [at[x] for x in rest]
@@ -328,7 +334,7 @@ class Differences:
         first = [self.x(i, t) for i in range(n)]
         if self.s.kind == "H":
             return [*first, *(self.x(n + i, t) for i in range(n))]
-        return [*first, *(_slope(partial(self.x, i), t) for i in range(n))]
+        return [*first, *(_slope(partial(self.x, i), t, self.h) for i in range(n))]
 
     def _function(self, state: Sequence[Any], t: Any) -> Any:
         return self._f(*state, t, *self._rest)
@@ -339,16 +345,19 @@ class Differences:
         def along(v: Any) -> Any:
             return self._function([*state[:k], v, *state[k + 1 :]], t)
 
-        return _slope(along, state[k])
+        return _slope(along, state[k], self.h)
 
     def residuals(self) -> list[Any]:
         n, t = self.s.n, self.t
         if self.s.kind == "L":
-            return [_slope(partial(self.partial, n + i), t) - self.partial(i, t) for i in range(n)]
+            return [
+                _slope(partial(self.partial, n + i), t, self.h) - self.partial(i, t)
+                for i in range(n)
+            ]
         out = []
         for i in range(n):
-            out.append(_slope(partial(self.x, i), t) - self.partial(n + i, t))
-            out.append(_slope(partial(self.x, n + i), t) + self.partial(i, t))
+            out.append(_slope(partial(self.x, i), t, self.h) - self.partial(n + i, t))
+            out.append(_slope(partial(self.x, n + i), t, self.h) + self.partial(i, t))
         return out
 
     def energy(self) -> Any:
@@ -358,6 +367,10 @@ class Differences:
             return value
         n = self.s.n
         return sum(state[n + i] * self.partial(n + i, self.t) for i in range(n)) - value
+
+    def size(self) -> Any:
+        """What the energy is measured against."""
+        return 1 + abs(self._function(self._state(self.t), self.t))
 
 
 def routes_agree(
@@ -406,32 +419,56 @@ def _compare(
     args = sorted(symbols, key=lambda x: x.name)
     f = sp.lambdify(args, shown, modules="mpmath")
     allowed = _roots_real(args, [*shown, energy(system, trial)]) if real_roots else None
+
+    def measure(at: Point, step: Any) -> tuple[list[Any], list[Any], list[Any], Any] | None:
+        """The energy and the residuals as displayed, the same by differences, how far they may differ, and the
+        rounding the differences of L (or H) carry."""
+        want = _call(f, [at[x] for x in args])
+        if want is None:
+            return None
+        try:
+            numeric = Differences(system, trial, at, step)
+            got = [numeric.energy() if h is not None else mp.mpf(0), *numeric.residuals()]
+            size = numeric.size()
+            allow = [ROUTES_AGREE * (size + abs(got[0]))]
+            noise = size * mp.mpf(10) ** -mp.mp.dps / step**2
+        except (ArithmeticError, TypeError, ValueError):
+            return None
+        if not all(mp.isfinite(v) for v in (*got, *allow)):
+            return None
+        place = 1 + len(eqs)
+        for eq in eqs:
+            size = sum((abs(v) for v in want[place : place + len(eq.terms)]), mp.mpf(0))
+            place += len(eq.terms)
+            allow.append(ROUTES_AGREE * (size + ROUTES_AGREE))
+        shown_here = want[: 1 + len(eqs)] if h is not None else [mp.mpf(0), *want[1 : 1 + len(eqs)]]
+        return shown_here, got, allow, noise
+
     checked = 0
     for at in points(symbols, s.t, on, 20261223):
         if allowed is not None and not allowed([at[x] for x in args]):
             continue
         with mp.workdps(DPS):
-            want = _call(f, [at[x] for x in args])
-            if want is None:
-                continue
-            try:
-                numeric = Differences(system, trial, at)
-                got = [*numeric.residuals()]
-                level = numeric.energy() if h is not None else mp.mpf(0)
-            except (ArithmeticError, TypeError, ValueError):
-                continue
-            if not all(mp.isfinite(v) for v in (*got, level)):
-                continue
-            place = 1 + len(eqs)
-            for k, eq in enumerate(eqs):
-                size = sum((abs(v) for v in want[place : place + len(eq.terms)]), mp.mpf(0))
-                place += len(eq.terms)
-                if abs(got[k] - want[1 + k]) > ROUTES_AGREE * (size + ROUTES_AGREE):
-                    return False
-            if h is not None and abs(level - want[0]) > ROUTES_AGREE * (
-                1 + abs(level) + abs(numeric._function(numeric._state(numeric.t), numeric.t))
+            first = measure(at, STEP)
+        if first is None:
+            continue
+        if any(abs(g - w) > a for w, g, a in zip(*first[:3], strict=True)):
+            # A real disagreement stays when the digits and the step change. Where the numbers themselves move, or
+            # one term of L is so large that the others are below its rounding (the cosine of a large complex
+            # argument), the point says nothing.
+            with mp.workdps(DPS + 40):
+                again = measure(at, STEP / 10)
+            if (
+                again is None
+                or any(again[3] > a for a in again[2])
+                or any(
+                    abs(u - v) > a
+                    for one, two in ((first[0], again[0]), (first[1], again[1]))
+                    for u, v, a in zip(one, two, first[2], strict=True)
+                )
             ):
-                return False
+                continue
+            return False
         checked += 1
         if checked >= 5:
             return True

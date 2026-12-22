@@ -27,7 +27,7 @@ from .panels import Unresolved, panels
 ROOT_DPS = 250  # digits of a break point that has no exact form
 SCAN = 1200  # intervals of the scan for sign changes
 MAX_BREAKS = 60
-JUMP_TOL = 1e-20
+JUMP_TOL = 1e-20  # of the size of the function on the two pieces
 _MIDDLE = sp.Rational(5021, 10007)  # where the piece that holds in an interval is read
 
 
@@ -340,9 +340,26 @@ def jumps(
             b = limit_at(g, p, right.lower, right.upper)
             if between_limits and (a is None or b is None):
                 continue
-            if a is None or b is None or abs(a - b) > JUMP_TOL * (1 + abs(a)):
+            if a is None or b is None or differs(a, b, e, g, left, right, p, JUMP_TOL):
                 return left.upper, k, a, b
     return None
+
+
+def differs(
+    a: Any, b: Any, e: sp.Expr, g: sp.Expr, left: Piece, right: Piece, p: sp.Symbol, tol: Any
+) -> bool:
+    """Whether the one-sided values a of `e` and b of `g` differ, measured against the size of the two functions on
+    their pieces: a path of atoms or an electron's momentum may jump by 1e-25."""
+    if a == b:
+        return False
+    size = max(abs(a), abs(b))
+    with mpmath.workdps(30):
+        for expr, piece in ((e, left), (g, right)):
+            f = real_function(expr, p)
+            lo, hi = number(piece.lower), number(piece.upper)
+            seen = [f(lo + (hi - lo) * k / 8) for k in range(1, 8)]
+            size = max([size, *(abs(v) for v in seen if v is not None)])
+    return bool(abs(a - b) > tol * size)
 
 
 def agrees_with_original(

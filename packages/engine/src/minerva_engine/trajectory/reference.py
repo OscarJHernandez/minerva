@@ -23,7 +23,8 @@ from ..lagrangian import derive_expr
 from ..models import Status
 from ..variational import stationary
 from ..variational.models import EndpointCondition, StationaryPath, TrialPath, VariationInput
-from .action import problem_of
+from ..variational.numerics import _to_mp
+from .action import Units, problem_of
 from .reading import Path, Refused, System, _solve_momenta, numbers
 
 REACH = 1e-6  # the integrated motion must reach the end to this (relative)
@@ -41,6 +42,7 @@ class Reference:
     from_path: bool = True
     reason: str = ""
     notes: list[str] = field(default_factory=list)
+    lengths: list[float] = field(default_factory=list)  # the unit each coordinate was solved in
 
 
 def lagrangian_of(s: System) -> tuple[sp.Expr | None, str]:
@@ -80,10 +82,39 @@ def _ends(s: System, path: Path) -> list[tuple[sp.Expr, sp.Expr]] | None:
     return out
 
 
+def _in_user_units(s: System, units: Units, found: StationaryPath) -> StationaryPath:
+    """What was found, in the user's own units."""
+    time, unit = float(units.t), {q.name: float(u) for q, u in zip(s.q, units.q, strict=True)}
+    rows = found.samples
+    return found.model_copy(
+        update={
+            "action": mp.nstr(mp.mpf(found.action) * _to_mp(units.action), 20),
+            "action_quadrature_error": found.action_quadrature_error * float(units.action),
+            "samples": rows.model_copy(
+                update={
+                    "t": [u * time for u in rows.t],
+                    "values": {n: [v * unit[n] for v in x] for n, x in rows.values.items()},
+                    "slopes": {n: [v * unit[n] / time for v in x] for n, x in rows.slopes.items()},
+                }
+            ),
+        }
+    )
+
+
 def find(s: System, path: Path, deadline: float) -> Reference:
     try:
         with stop_at(deadline):
-            return _find(s, path, deadline)
+            L, reason = lagrangian_of(s)
+            if L is None:
+                return Reference(reason=reason)
+            units = Units.of(s, path)
+            ref = _find(units.system(s, L), units.path(s, path), deadline)
+            ref.lengths = [float(u) for u in units.q]
+            if ref.path is not None:
+                ref.path = _in_user_units(s, units, ref.path)
+            if ref.conjugate is not None:
+                ref.conjugate *= float(units.t)
+            return ref
     except TimeUp:
         return Reference(reason="it was not found in the time available")
     except MinervaMathError as exc:
@@ -93,13 +124,10 @@ def find(s: System, path: Path, deadline: float) -> Reference:
 
 
 def _find(s: System, path: Path, deadline: float) -> Reference:
-    L, reason = lagrangian_of(s)
-    if L is None:
-        return Reference(reason=reason)
     ends = _ends(s, path)
     if ends is None:
         return Reference(reason="the ends of the path are not finite real numbers")
-    problem = problem_of(s, L)
+    problem = problem_of(s, s.function)
     names = [q.name for q in s.q]
     for i, (a, b) in enumerate(ends):
         ends_here: tuple[tuple[Literal["lower", "upper"], sp.Expr], ...] = (
@@ -145,7 +173,7 @@ def _find(s: System, path: Path, deadline: float) -> Reference:
         ref.notes.append("The two methods ended at different motions; the first one is used.")
     found = report.solution.paths[0]
     ref.both_methods = report.solution.confirmed_by_both
-    reached, conjugate, at_end, ref.convex = _shoot(s, L, found, ends)
+    reached, conjugate, at_end, ref.convex = _shoot(s, found, ends)
     if at_end:
         ref.reason = (
             "the ends are conjugate points of this system (motions that leave the start with different "
@@ -159,11 +187,11 @@ def _find(s: System, path: Path, deadline: float) -> Reference:
 
 
 def _shoot(
-    s: System, L: sp.Expr, found: StationaryPath, ends: list[tuple[sp.Expr, sp.Expr]]
+    s: System, found: StationaryPath, ends: list[tuple[sp.Expr, sp.Expr]]
 ) -> tuple[bool, float | None, bool, bool]:
     """(reaches the end, first interior conjugate time, conjugate at the end, positive definite mass matrix)."""
     n, t = s.n, s.t
-    L = L.xreplace(numbers(s, [L]))
+    L = s.function.xreplace(numbers(s, [s.function]))
     d = derive_expr(L, [q.name for q in s.q], t.name, q=s.q, qd=s.qd, t=t)
     if not d.solution:
         raise ValueError("the accelerations are not determined")
@@ -224,15 +252,13 @@ def _first_zero(sol: Any, times: Any, blocks: Any, small: Any, size: float, n: i
     return None
 
 
-def distance(s: System, path: Path, found: StationaryPath) -> list[float]:
-    """The largest |x(t) - x_ref(t)| of each coordinate over the sampled times."""
+def distance(s: System, path: Path, found: StationaryPath) -> list[tuple[float, float]]:
+    """The largest |x(t) - x_ref(t)| of each coordinate over the sampled times, and the largest |x| of the two."""
     out = []
     for q, x in zip(s.q, path.q, strict=True):
         f = sp.lambdify([s.t], x.xreplace(numbers(s, [x])), modules="mpmath")
-        out.append(
-            max(
-                abs(float(mp.re(f(mp.mpf(u)))) - v)
-                for u, v in zip(found.samples.t, found.samples.values[q.name], strict=True)
-            )
-        )
+        there = found.samples.values[q.name]
+        here = [float(mp.re(f(mp.mpf(u)))) for u in found.samples.t]
+        gap = max(abs(u - v) for u, v in zip(here, there, strict=True))
+        out.append((gap, max(abs(v) for v in (*here, *there))))
     return out

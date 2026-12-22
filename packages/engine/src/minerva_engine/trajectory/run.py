@@ -8,6 +8,8 @@ not an error. The tool never proposes a path and never writes the true motion do
 from __future__ import annotations
 
 import itertools
+import math
+import re
 import time as clock_time
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
@@ -52,7 +54,9 @@ class Outcome:
     rows: list[FieldToolRow] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     solves: bool | None = None  # None: not decided
-    only_at_values: bool = False
+    only_at_values: bool = False  # false for general parameters, true at the numbers
+    at_values: bool = False  # checked at the numbers only (a path with corners)
+    positive: list[str] = field(default_factory=list)  # solves them if these are positive
     failing: list[str] = field(default_factory=list)
     checked: bool | None = None  # the two routes agreed
     unfinished: bool = False
@@ -70,11 +74,12 @@ class Outcome:
         if self.solves is None:
             return f"{name}: whether it solves the equations of motion was not decided."
         if self.solves:
-            return f"{name} solves the equations of motion" + (
-                " at the given numbers (not for general parameters)."
-                if self.only_at_values
-                else "."
-            )
+            how = f" for positive {', '.join(self.positive)}" if self.positive else ""
+            if self.only_at_values:
+                how = f" at the given numbers{how} (not for general parameters)"
+            elif self.at_values:
+                how = f" at the given numbers{how} (it was checked only there)"
+            return f"{name} solves the equations of motion{how}."
         return f"{name} does not solve the equations of motion: {', '.join(self.failing)}."
 
 
@@ -174,12 +179,34 @@ def _name(s: System, k: int) -> str:
     return f"{q}' = dH/d{p}" if k % 2 == 0 else f"{p}' = -dH/d{q}"
 
 
+_FRACTION = re.compile(r"\\frac\{(\d+)\}\{(\d+)\}")
+
+
+def _decimal(match: re.Match[str]) -> str:
+    """A long fraction that ends as a decimal, written so: 911/(2 10^33) is `4.555 \\times 10^{-31}`, exactly."""
+    top, bottom = int(match[1]), int(match[2])
+    rest, places = bottom, 0
+    while rest % 10 == 0:
+        rest, places = rest // 10, places + 1
+    while rest % 2 == 0 or rest % 5 == 0:  # one more digit for each factor 2 or 5 left over
+        by = 2 if rest % 2 == 0 else 5
+        rest, top, places = rest // by, top * (10 // by), places + 1
+    if rest != 1 or max(len(match[1]), len(match[2])) < 7:
+        return match[0]
+    digits = str(top).rstrip("0")
+    power = len(str(top)) - 1 - places
+    head = digits[0] + (f".{digits[1:]}" if digits[1:] else "")
+    if -4 <= power <= 0:
+        return "0." + "0" * (-power - 1) + digits if power else head
+    return rf"{head} \times 10^{{{power}}}"
+
+
 def _formula(s: System, expr: sp.Expr) -> str | None:
-    return show(s, expr) if sp.count_ops(expr) <= LONG else None
+    return _FRACTION.sub(_decimal, show(s, expr)) if sp.count_ops(expr) <= LONG else None
 
 
-def _judge(s: System, out: Outcome, deadline: float) -> None:
-    path = out.path
+def _judge(s: System, out: Outcome, deadline: float, at_numbers: Path | None = None) -> None:
+    path = at_numbers or out.path
     if path.nonsmooth:
         _judge_pieces(s, out, deadline)
         return
@@ -196,6 +223,13 @@ def _judge(s: System, out: Outcome, deadline: float) -> None:
         # The path may exist only for the user's numbers and times (`sqrt(R^2 - t^2)`): both routes there.
         out.checked = routes_agree(s, path, eqs, h, window(s))
     if not out.checked:
+        needs = missing(s, [s.function, *path.exprs])
+        if (
+            s.values and not needs
+        ):  # nothing holds in general (`|p|`): the whole check at the numbers
+            _judge(_at_numbers(s), out, deadline, _path_at_numbers(s, path))
+            out.at_values = bool(out.solves)
+            return
         out.checked = False
         return
     _verdict(s, out, eqs)
@@ -204,12 +238,31 @@ def _judge(s: System, out: Outcome, deadline: float) -> None:
     out.rows.append(_energy_row(s, path.label, h, deadline, positive))
 
 
+def _path_at_numbers(s: System, path: Path) -> Path:
+    given = numbers(s, path.exprs)
+    return replace(
+        path, q=[e.xreplace(given) for e in path.q], p=[e.xreplace(given) for e in path.p]
+    )
+
+
+def _at_numbers(s: System) -> System:
+    """The system with the user's numbers put in."""
+    given = numbers(s, [s.function])
+    return replace(
+        s,
+        function=s.function.xreplace(given),
+        euler=[e.xreplace(given) for e in s.euler],
+        values={},
+    )
+
+
 def _verdict(s: System, out: Outcome, eqs: Sequence[Equation]) -> None:
     general = [eq.verdict == "zero" for eq in eqs]
     there = [eq.verdict == "zero" or eq.at_values == "zero" for eq in eqs]
     out.failing = [_name(s, k) for k, ok in enumerate(there) if not ok]
     if all(there):
         out.solves, out.only_at_values = True, not all(general)
+        out.positive = sorted({n for eq in eqs for n in (*eq.positive_only, *eq.positive_there)})
     elif any(eq.verdict == "nonzero" and eq.at_values in (None, "nonzero") for eq in eqs):
         out.solves = False
         out.failing = [
@@ -234,7 +287,10 @@ def _equation_rows(s: System, label: str, name: str, eq: Equation) -> list[Field
     text = _formula(s, eq.shown)
     how = "not satisfied"
     if eq.at_values == "zero":
-        how = "satisfied at the given numbers, not for general parameters"
+        how = "satisfied at the given numbers"
+        if eq.positive_there:
+            how += f" for positive {', '.join(eq.positive_there)} (not declared)"
+        how += ", not for general parameters"
     elif eq.relative is not None:
         how += f"; at the given numbers up to {eq.relative:.2g} of the largest term on the interval"
     if text is None:
@@ -338,7 +394,7 @@ def _judge_pieces(s: System, out: Outcome, deadline: float) -> None:
     failing += _impulses(fixed, pieces)
     out.failing = failing
     out.solves = False if failing else None if undecided else True
-    out.only_at_values = bool(out.solves and given)
+    out.at_values = bool(out.solves and given)
 
 
 def _impulses(s: System, pieces: Sequence[ns.Piece]) -> list[str]:
@@ -360,7 +416,7 @@ def _impulses(s: System, pieces: Sequence[ns.Piece]) -> list[str]:
                 out.append(
                     f"the momentum of {q.name} has no finite value at {s.t.name} = {ns.shown(left.upper)}"
                 )
-            elif abs(before - after) > mp.mpf(10) ** -15 * (1 + abs(before)):
+            elif ns.differs(before, after, a, b, left, right, s.t, mp.mpf(10) ** -15):
                 out.append(
                     f"the momentum of {q.name} jumps from {mp.nstr(before, 6)} to {mp.nstr(after, 6)} at the "
                     f"corner {s.t.name} = {ns.shown(left.upper)}"
@@ -512,7 +568,7 @@ def _comparison(
             if a.value is not None and b.value is not None:
                 gap, blur = a.value - b.value, a.error + b.error + mp.mpf(10) ** -14 * abs(b.value)
                 parts.append(
-                    rf"\Delta S \approx {_show(gap, blur)}"
+                    rf"\Delta S \approx {_power_of_ten(_show(gap, blur))}"
                     if abs(gap) > 10 * blur
                     else r"\Delta S \approx 0"
                 )
@@ -579,13 +635,18 @@ def _reference(
 
 def _value(value: Any, error: Any) -> str:
     """The digits its error allows; a value inside its own error is 0."""
-    return "0" if abs(value) <= 10 * error or value == 0 else _show(value, error)
+    return "0" if abs(value) <= 10 * error or value == 0 else _power_of_ten(_show(value, error))
+
+
+def _power_of_ten(text: str) -> str:
+    """`1.2e-31` as LaTeX."""
+    head, _, power = text.partition("e")
+    return rf"{head} \times 10^{{{int(power)}}}" if power else head
 
 
 def _sci(x: Any) -> str:
     """Three digits, as LaTeX: 1.2e-05 is `1.2 \\times 10^{-5}`."""
-    head, _, power = f"{float(x):.3g}".partition("e")
-    return rf"{head} \times 10^{{{int(power)}}}" if power else head
+    return _power_of_ten(f"{float(x):.3g}")
 
 
 def _reference_rows(
@@ -593,7 +654,9 @@ def _reference_rows(
 ) -> list[FieldToolRow]:
     assert ref.path is not None  # noqa: S101
     total = mp.mpf(ref.path.action)
-    error = mp.mpf(ref.path.action_quadrature_error)
+    # Differences are judged against the size of the paths and of the terms of the action, in whatever units.
+    size = max(o.act.size or mp.mpf(0) for o in outcomes if o.act is not None)
+    error = mp.mpf(ref.path.action_quadrature_error) + mp.mpf(10) ** -15 * size
     rows = [
         FieldToolRow(
             label="Motion found numerically: action",
@@ -601,20 +664,24 @@ def _reference_rows(
             condition="found from this starting path; confirmed by integrating the equations of motion",
         )
     ]
-    for out in outcomes:
-        gaps = reference.distance(s, out.path, ref.path)
+    gaps = [reference.distance(s, out.path, ref.path) for out in outcomes]
+    small = []  # below this, for each coordinate, a gap is not told apart from none: 1e-6 of the size of the paths
+    for k, unit in enumerate(ref.lengths):
+        longest = max(1e-12 * unit, *(gap[k][1] for gap in gaps))
+        small.append(math.ceil(math.log10(longest) - 1e-9) - 6)
+    for out, gap in zip(outcomes, gaps, strict=True):
         parts = [
             rf"\max|{show(s, q)} - {show(s, q)}_{{\mathrm{{num}}}}| "
-            + (rf"\approx {_sci(g)}" if g > 1e-6 else r"< 10^{-6}")
-            for q, g in zip(s.q, gaps, strict=True)
+            + (rf"\approx {_sci(g)}" if g > 10.0**n else rf"< 10^{{{n}}}")
+            for q, (g, _), n in zip(s.q, gap, small, strict=True)
         ]
         a = out.act
         if a is not None and a.value is not None:
-            gap = a.value - total
-            blur = 10 * (a.error + error) + mp.mpf(10) ** -9 * max(1, abs(total))
+            more = a.value - total
+            blur = 10 * (a.error + error) + mp.mpf(10) ** -9 * max(size, abs(total))
             parts.append(
                 r"S - S_{\mathrm{num}} "
-                + (rf"\approx {_sci(gap)}" if abs(gap) > blur else r"\approx 0")
+                + (rf"\approx {_sci(more)}" if abs(more) > blur else r"\approx 0")
             )
         rows.append(
             FieldToolRow(

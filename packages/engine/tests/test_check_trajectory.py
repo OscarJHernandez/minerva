@@ -50,9 +50,11 @@ def equal(latex: str, expected: str) -> bool:
 
 
 def number(latex: str, name: str) -> float:
-    match = re.search(re.escape(name) + r" (?:\\approx|=) (-?[\d.]+(?:e-?\d+)?)", latex)
+    match = re.search(
+        re.escape(name) + r" (?:\\approx|=) (-?[\d.]+)(?: \\times 10\^\{(-?\d+)\})?", latex
+    )
     assert match, latex
-    return float(match.group(1))
+    return float(f"{match.group(1)}e{match.group(2) or 0}")
 
 
 def el(name: str = "x", label: str = "The path") -> str:
@@ -508,3 +510,121 @@ def test_the_service_runs_it_in_the_sandbox() -> None:
     request = TrajectoryInput(lagrangian=UNIT, coordinates=["x"], paths=[path("cos(t)")])
     r = Engine(budget_limits()).check_trajectory(request)
     assert r.status is Status.OK and "solves the equations" in r.message
+
+
+# --- the user's numbers, and any units ----------------------------------------------------------------
+FORCED = r"\frac{1}{2} m \dot{x}^2 + F x"
+FREE = r"\frac{1}{2} m \dot{x}^2"
+
+
+@pytest.mark.parametrize("ends", [{}, {"lower": "0", "upper": "1"}])
+def test_a_given_number_comes_before_the_assumption_that_it_is_positive(ends: Any) -> None:
+    root = path(r"\frac{\sqrt{F^2}}{2 m} t^2")  # the motion for F > 0 only
+    down = check(root, lagrangian=FORCED, values={"F": "-1", "m": "1"}, **ends)
+    assert "does not solve" in down.message
+    up = check(root, lagrangian=FORCED, values={"F": "1", "m": "1"}, **ends)
+    assert up.message == "The path solves the equations of motion for positive F."
+    unknown = check(root, lagrangian=FORCED, **ends)
+    assert unknown.message.startswith("The path solves the equations of motion for positive F")
+
+
+def test_an_amplitude_without_a_number_stays_general() -> None:
+    given = {"lagrangian": OSC, "values": {"m": "1", "k": "4"}}
+    r = check(path(r"A \cos(2 t)"), **given)
+    assert "solves the equations of motion at the given numbers" in r.message
+    assert "does not solve" in check(path(r"A \cos(2.000001 t)"), **given).message
+
+
+def test_a_corner_is_no_motion_however_light_the_particle() -> None:
+    ends = {"lower": "-1", "upper": "1", "values": {"m": "9.11e-31"}}
+    r = check(path("|t|"), lagrangian=FREE, **ends)
+    assert "the momentum of x jumps" in r.message and "does not solve" in r.message
+    energy = row(r, "The path, t from 0 to 1: energy along it").latex
+    assert number(energy, "E") == pytest.approx(4.555e-31, rel=1e-12)
+    whole = row(r, "The path: action at the given numbers").latex.rsplit(r"\,dt", 1)[1]
+    assert number(whole, "") == pytest.approx(9.11e-31, rel=1e-9)
+    # The same motion in two pieces has no jump of momentum, at any size.
+    same = r"\begin{cases} v t & t < 0 \\ v t & t \ge 0 \end{cases}"
+    ends["values"] = {"m": "9.11e-31", "v": "1e-9"}
+    assert "solves the equations" in check(path(same), lagrangian=FREE, **ends).message
+
+
+def test_a_corner_at_a_short_time_is_placed_in_the_users_own_time() -> None:
+    r = check(
+        path(r"\min(v t, v T/2)"),
+        lagrangian=FREE,
+        lower="0",
+        upper="T",
+        values={"m": "9.11e-31", "v": "2.2e6", "T": "1e-16"},
+    )
+    assert "does not solve" in r.message
+    assert "x has a corner at t = 5.0000000e-17" in notes(r)
+    whole = row(r, "The path: action at the given numbers").latex.rsplit(r"\,dt", 1)[1]
+    assert number(whole, "") == pytest.approx(9.11e-31 * 2.2e6**2 / 2 * 5e-17, rel=1e-9)
+
+
+@pytest.mark.parametrize(("m", "k", "size", "T"), [(1, 1, 1, 1), (1e-27, 1.0, 1e-10, 3e-14)])
+def test_the_reference_is_compared_at_the_size_of_the_paths(
+    m: float, k: float, size: float, T: float
+) -> None:
+    w = math.sqrt(k / m)
+    r = check(
+        path(r"\frac{X t}{T}", label="line"),
+        path(r"X \frac{\sin(\sqrt{k/m}\, t)}{\sin(\sqrt{k/m}\, T)}", label="motion"),
+        lagrangian=OSC,
+        lower="0",
+        upper="T",
+        values={"m": repr(m), "k": repr(k), "X": repr(size), "T": repr(T)},
+        reference=True,
+    )
+    exact = m * w * size**2 / math.tan(w * T) / 2
+    found = number(row(r, "Motion found numerically: action").latex, r"S_{\mathrm{num}}")
+    assert found == pytest.approx(exact, rel=1e-6)
+    line, motion = (row(r, f"{x} against it").latex for x in ("line", "motion"))
+    gap = max(
+        abs(size * math.sin(w * T * u / 200) / math.sin(w * T) - size * u / 200) for u in range(200)
+    )
+    assert number(line, r"x_{\mathrm{num}}|") == pytest.approx(gap, rel=0.02)
+    more = m * size**2 / T / 2 - k * size**2 * T / 6 - exact
+    assert number(line, r"S_{\mathrm{num}}") == pytest.approx(more, rel=0.02)
+    assert "< 10^{" in motion and motion.endswith(r"\approx 0")
+
+
+PENDULUM_2 = (
+    "(l1**2*a_dot**2*(m1+m2) + m2*l2**2*b_dot**2)/2 + m2*l1*l2*a_dot*b_dot*cos(a-b)"
+    " + (m1+m2)*g*l1*cos(a) + m2*g*l2*cos(b)"
+)
+
+
+def test_a_double_pendulum_is_decided_past_samples_too_large_to_compare() -> None:
+    r = check(
+        path({"a": "c*cos(w*t)", "b": "sqrt(2)*c*cos(w*t)"}),
+        lagrangian=PENDULUM_2,
+        coordinates=["a", "b"],
+    )
+    assert r.status is Status.OK and "does not solve" in r.message
+
+
+def test_a_wrong_double_pendulum_equation_is_still_caught(monkeypatch: pytest.MonkeyPatch) -> None:
+    right = run_module.equations
+
+    def wrong(*args: Any) -> Any:
+        eqs = right(*args)
+        eqs[0].residual *= 1 + sp.Rational(1, 10**12)
+        return eqs
+
+    monkeypatch.setattr(run_module, "equations", wrong)
+    r = check(
+        path({"a": "c*cos(w*t)", "b": "sqrt(2)*c*cos(w*t)"}),
+        lagrangian=PENDULUM_2,
+        coordinates=["a", "b"],
+    )
+    assert r.status is Status.NOT_VERIFIED and not r.rows
+
+
+def test_what_only_makes_sense_for_the_numbers_is_checked_there() -> None:
+    system = {"hamiltonian": "c |p|", "momenta": ["p"], "values": {"c": "1", "p_0": "-2"}}
+    r = check(path("c t", "p_0"), **system)
+    assert r.status is Status.OK and "x' = dH/dp is not satisfied" in r.message
+    good = check(path("-c t", "p_0"), **system)
+    assert "solves the equations of motion at the given numbers" in good.message
