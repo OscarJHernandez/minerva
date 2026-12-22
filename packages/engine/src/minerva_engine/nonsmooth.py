@@ -1,7 +1,7 @@
 """Break points of a path the user gives, and the path as smooth pieces between them.
 
-A path may be piecewise (`Piecewise(...)`, `\\begin{cases}`) or have corners from `|u|`, `min`, `max`, `sign` or a
-fractional power of something that vanishes. Every numerical route of `curve_motion` and of the action of
+A path may be piecewise (`Piecewise(...)`, `\\begin{cases}`) or have corners from `|u|`, `min`, `max`, `sign`, steps (`floor`,
+`Heaviside`), poles, or a fractional power of something that vanishes. Every numerical route of `curve_motion` and of the action of
 `variation` needs to know where: a quadrature or an integrator that steps over a corner is quietly inaccurate, and a
 derivative taken through one misses the jump. `split` finds the points and returns, for each interval between two of
 them, the expressions with the piece that holds there written in, so each piece is smooth inside its interval.
@@ -22,6 +22,7 @@ import mpmath
 import sympy as sp
 
 from .errors import UnsupportedInput
+from .panels import Unresolved, panels
 
 ROOT_DPS = 250  # digits of a break point that has no exact form
 SCAN = 1200  # intervals of the scan for sign changes
@@ -91,13 +92,18 @@ def corners(expr: sp.Expr, p: sp.Symbol) -> tuple[list[sp.Expr], list[sp.Expr]]:
                             f"{rel} contains {', '.join(sorted(s.name for s in rel.free_symbols - {p}))}"
                         )
                     signs.append(rel.lhs - rel.rhs)
-        elif isinstance(node, sp.Abs | sp.sign):
+        elif isinstance(node, sp.Abs | sp.sign | sp.Heaviside):
             signs.append(node.args[0])
         elif isinstance(node, sp.Max | sp.Min):
             args = list(node.args)
             signs += [a - b for i, a in enumerate(args) for b in args[i + 1 :]]
-        elif isinstance(node, sp.Pow) and node.exp.is_number and not node.exp.is_integer:
-            zeros.append(node.base)
+        elif isinstance(node, sp.Pow) and node.exp.is_number:
+            if not node.exp.is_nonnegative or not node.exp.is_integer:
+                zeros.append(node.base)
+        elif isinstance(node, sp.tan | sp.sec):
+            zeros.append(sp.cos(node.args[0]))
+        elif isinstance(node, sp.cot | sp.csc):
+            zeros.append(sp.sin(node.args[0]))
     return (
         [e for e in dict.fromkeys(signs) if e.has(p)],
         [e for e in dict.fromkeys(zeros) if e.has(p)],
@@ -123,13 +129,14 @@ def zeros_inside(
     with mpmath.workdps(30):
         step = (hi - lo) / SCAN
         xs = [lo + step * k for k in range(SCAN + 1)]
+        xs = sorted({*xs, *narrow_points(expr, p, lo, hi)})
         vals = [f(x) for x in xs]
         size = max((abs(v) for v in vals if v is not None), default=mpmath.mpf(0))
         tiny = size * mpmath.mpf(10) ** -25
     if size == 0:
         return []
     slope = real_function(sp.diff(expr, p), p) if touching else None
-    for k in range(SCAN):
+    for k in range(len(xs) - 1):
         a, b = vals[k], vals[k + 1]
         if a is None or b is None:
             continue
@@ -154,6 +161,36 @@ def zeros_inside(
     return [
         sp.Float(mpmath.nstr(r, ROOT_DPS), ROOT_DPS) for r in found if lo + edge < r < hi - edge
     ]
+
+
+def narrow_points(expr: sp.Expr, p: sp.Symbol, lo: Any, hi: Any) -> list[Any]:
+    """More points for a scan where `expr` has structure that equal steps may jump over."""
+    try:
+        cuts = panels(expr, p, lo, hi, most=SCAN)
+    except Unresolved:
+        return []
+    return [a + (b - a) * k / 8 for a, b in itertools.pairwise(cuts or []) for k in range(9)]
+
+
+def _steps(expr: sp.Expr, p: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> list[sp.Expr]:
+    """Where a rounding function in `expr` steps: its argument is a whole number."""
+    points: list[sp.Expr] = []
+    lo, hi = number(lower), number(upper)
+    for node in expr.atoms(sp.floor, sp.ceiling):
+        f = real_function(node.args[0], p)
+        with mpmath.workdps(30):
+            seen = [f(lo + (hi - lo) * k / SCAN) for k in range(SCAN + 1)]
+        values = [v for v in seen if v is not None]
+        if not values:
+            continue
+        first, last = int(mpmath.floor(min(values))), int(mpmath.ceil(max(values)))
+        if last - first > MAX_BREAKS:
+            raise UnsupportedInput(
+                f"the path has more than {MAX_BREAKS} steps on the interval; give a shorter interval"
+            )
+        for n in range(first, last + 1):
+            points += zeros_inside(node.args[0] - n, p, lower, upper, touching=True)
+    return points
 
 
 def _refine(f: Callable[[Any], Any], a: Any, b: Any) -> Any:
@@ -212,6 +249,12 @@ def _written_in(expr: sp.Expr, p: sp.Symbol, at: Any) -> sp.Expr:
             return args[0] if value(args[0]) >= 0 else -args[0]
         if isinstance(e, sp.sign):
             return sp.Integer(1 if value(args[0]) > 0 else -1)
+        if isinstance(e, sp.Heaviside):
+            return sp.Integer(1 if value(args[0]) > 0 else 0)
+        if isinstance(e, sp.floor):
+            return sp.Integer(int(mpmath.floor(value(args[0]))))
+        if isinstance(e, sp.ceiling):
+            return sp.Integer(int(mpmath.ceil(value(args[0]))))
         if isinstance(e, sp.Max | sp.Min):
             return (max if isinstance(e, sp.Max) else min)(args, key=value)
         return e.func(*args)
@@ -220,7 +263,8 @@ def _written_in(expr: sp.Expr, p: sp.Symbol, at: Any) -> sp.Expr:
 
 
 def is_nonsmooth(exprs: Sequence[sp.Expr]) -> bool:
-    return any(e.has(sp.Piecewise, sp.Abs, sp.sign, sp.Max, sp.Min) for e in exprs)
+    kinds = (sp.Piecewise, sp.Abs, sp.sign, sp.Max, sp.Min, sp.Heaviside, sp.floor, sp.ceiling)
+    return any(e.has(*kinds) for e in exprs)
 
 
 def split(exprs: Sequence[sp.Expr], p: sp.Symbol, lower: sp.Expr, upper: sp.Expr) -> list[Piece]:
@@ -232,6 +276,7 @@ def split(exprs: Sequence[sp.Expr], p: sp.Symbol, lower: sp.Expr, upper: sp.Expr
             points += zeros_inside(s, p, lower, upper)
         for z in zeros:
             points += zeros_inside(z, p, lower, upper, touching=True)
+        points += _steps(e, p, lower, upper)
     points = distinct(points)
     if len(points) > MAX_BREAKS:
         raise UnsupportedInput(
@@ -261,27 +306,40 @@ def distinct(points: list[sp.Expr]) -> list[sp.Expr]:
 
 def limit_at(expr: sp.Expr, p: sp.Symbol, at: sp.Expr, inside: sp.Expr) -> Any:
     """The value of a smooth piece at one of its ends, or its one-sided limit there when it is not defined
-    at the end itself (two nearby values must agree); None when neither exists."""
+    at the end itself (two nearby values must agree); None when neither exists.
+
+    A break point without an exact form is off by rounding, so at a pole the value there is huge but finite: it counts
+    only if the values on the way to it approach it."""
     f = real_function(expr, p)
     with mpmath.workdps(ROOT_DPS):
         x, y = number(at), number(inside)
         v = f(x)
         if v is not None:
-            return v
+            far, close = (f(x + (y - x) * mpmath.mpf(10) ** -k) for k in (25, 50))
+            if far is None or close is None:
+                return v
+            left = abs(close - v)
+            settled = left <= mpmath.mpf(10) ** -15 * (1 + abs(close))
+            return v if settled or left <= 0.8 * abs(far - v) else None
         near = [f(x + (y - x) * mpmath.mpf(10) ** -k) for k in (50, 60)]
         if None in near or abs(near[0] - near[1]) > mpmath.mpf(10) ** -15 * (1 + abs(near[1])):
             return None
         return near[1]
 
 
-def jumps(pieces: Sequence[Piece], p: sp.Symbol) -> tuple[sp.Expr, int, Any, Any] | None:
-    """The first break where the path jumps: (where, which expression, value before, value after)."""
+def jumps(
+    pieces: Sequence[Piece], p: sp.Symbol, *, between_limits: bool = False
+) -> tuple[sp.Expr, int, Any, Any] | None:
+    """The first break where the path jumps: (where, which expression, value before, value after).
+
+    A side without a finite limit is None and counts as a jump, unless only jumps `between_limits` are asked for.
+    """
     for left, right in itertools.pairwise(pieces):
         for k, (e, g) in enumerate(zip(left.exprs, right.exprs, strict=True)):
-            if e == g:
-                continue
             a = limit_at(e, p, left.upper, left.lower)
             b = limit_at(g, p, right.lower, right.upper)
+            if between_limits and (a is None or b is None):
+                continue
             if a is None or b is None or abs(a - b) > JUMP_TOL * (1 + abs(a)):
                 return left.upper, k, a, b
     return None

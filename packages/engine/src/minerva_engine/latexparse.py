@@ -1593,6 +1593,18 @@ _BOLTZMANN = re.compile(r"(?<![A-Za-z\\_^])k$")
 _BARE_FUNCTION = re.compile(rf"(?<![\\A-Za-z])({_PLAIN_FUNCTIONS})\s*\(")
 _BARE_ROUNDING = re.compile(r"(?<![\\A-Za-z{])(floor|ceil|ceiling)\s*\(")
 _BARE_PART = re.compile(r"(?<![\\A-Za-z{])(Re|Im)\s*\(")
+_SPELLED_OTHERWISE = {  # functions of the text syntax whose LaTeX is not the same word after a backslash
+    "abs": r"\left|…\right|",
+    "Abs": r"\left|…\right|",
+    "Min": r"\min(…)",
+    "Max": r"\max(…)",
+    "sgn": r"\operatorname{sgn}(…)",
+    "erf": r"\operatorname{erf}(…)",
+    "erfc": r"\operatorname{erfc}(…)",
+    "Heaviside": r"\operatorname{Heaviside}(…)",
+    "Piecewise": r"\begin{cases}…\end{cases}",
+}
+_BARE_OTHERWISE = re.compile(rf"(?<![\\A-Za-z{{])({'|'.join(_SPELLED_OTHERWISE)})\s*\(")
 _BARE_GREEK = re.compile(rf"(?<![\\A-Za-z])({_GREEK_WORDS})(?![A-Za-z])")
 
 
@@ -1653,6 +1665,16 @@ def text_syntax_problems(source: str) -> list[TextSyntaxProblem]:
                 f"`{closing}` (or `\\operatorname{{{name}}}(…)`), or use format text ({name}(…))",
                 f"{name}(",
                 closing,
+            )
+        )
+    for match in _BARE_OTHERWISE.finditer(text):
+        name = match.group(1)
+        add(
+            TextSyntaxProblem(
+                f"`{name}(` is read as a product of letters in LaTeX: write `{_SPELLED_OTHERWISE[name]}`, "
+                "or use format text",
+                f"{name}(",
+                _SPELLED_OTHERWISE[name],
             )
         )
     for match in _BARE_PART.finditer(text):

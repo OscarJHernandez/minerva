@@ -266,3 +266,61 @@ def test_break_points_of_nested_corners() -> None:
     ]
     assert not ns.agrees_with_original([expr], wrong, t)
     assert ns.jumps(wrong, t) is not None
+
+
+# --- features narrower than the first panels, and what cannot be resolved -----------------------
+def narrow(width: str) -> dict[str, str]:
+    return {"x": f"exp(-((t-0.317)*{width})**2)"}
+
+
+@pytest.mark.parametrize("width", ["1000", "100000"])
+def test_a_narrow_bump_is_found(width: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    # int x'^2/2 of exp(-(w s)^2) over the line is w sqrt(pi/2)/2; the ends are far outside it
+    expected = mp.mpf(width) * mp.sqrt(mp.pi / 2) / 2
+    trial = run(KINETIC, narrow(width)).evaluation.trials[0]
+    assert abs(mp.mpf(trial.action) / expected - 1) < 1e-8
+    monkeypatch.setattr(pathvalue, "panels", lambda *a, **k: [])  # wrong twin: nothing looks for it
+    evaluation = run(KINETIC, narrow(width)).evaluation
+    missed = evaluation.trials[0].action if evaluation else None
+    if width == "100000":
+        assert missed is None or abs(mp.mpf(missed) / expected - 1) > 1e-3
+
+
+def test_an_oscillation_too_fast_to_resolve_has_no_value() -> None:
+    report = run(KINETIC, {"x": "sin(10**7*t)/10**7"})
+    assert report.evaluation is None or report.evaluation.trials[0].action is None
+
+
+def test_a_long_interval_keeps_the_decaying_start() -> None:
+    trial = run("x**2", {"x": "exp(-t)"}, upper="100000").evaluation.trials[0]
+    assert abs(float(trial.action) - 0.5) < 1e-10
+
+
+def test_an_integrable_singular_point_of_the_path_is_not_a_jump() -> None:
+    # int_0^1 |t - 1/3|^(-1/2) dt = 2 (sqrt(1/3) + sqrt(2/3))
+    trial = run("x", {"x": "1/sqrt(abs(t-1/3))"}).evaluation.trials[0]
+    assert abs(mp.mpf(trial.action) - 2 * (mp.sqrt(mp.mpf(1) / 3) + mp.sqrt(mp.mpf(2) / 3))) < 1e-8
+    jump = run("x_dot**2", {"x": "Piecewise((0, t<1/3), (1, True))"})  # twin: a jump stays refused
+    assert jump.evaluation is None or jump.evaluation.trials[0].action is None
+
+
+@pytest.mark.parametrize("text", ["abs(t-1/3)", "Min(t,1/2)", "Piecewise((t,t<1),(1,True))"])
+def test_text_functions_in_latex_are_refused_and_never_a_product(text: str) -> None:
+    report = run(r"\dot{x}^2", {"x": text}, format="latex")
+    assert report.status is Status.PARSE_ERROR and "in LaTeX" in report.message
+
+
+@pytest.mark.parametrize(
+    ("bounds", "words"),
+    [
+        ({"lower": None, "upper": None}, "give lower and upper"),
+        ({"upper": None}, "give upper"),
+        ({"upper": "oo"}, "infinite interval"),
+        ({"upper": r"\infty", "format": "latex"}, "infinite interval"),
+        ({"upper": "T"}, "needed for: T"),
+    ],
+)
+def test_missing_and_infinite_bounds_say_what_to_give(bounds: dict[str, Any], words: str) -> None:
+    integrand = r"\dot{x}^2" if bounds.get("format") == "latex" else KINETIC
+    report = run(integrand, {"x": "t"}, **bounds)
+    assert report.evaluation is None and words in report.message
