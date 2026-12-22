@@ -327,6 +327,10 @@ class TurnDebug(BaseModel):
     # Replies the disclosure guard acted on (`scope.py`): re-asked once, replaced by a fixed sentence, or dropped
     # (text before a tool call). A count only: the matched text is never kept.
     disclosure_guard: int = 0
+    # The second look at the draft (`second_look.py`): empty when there was none, else `kept`, `revised` or `tools`
+    # (it called tools and the turn went on), and how many things the server had found in the draft.
+    second_look: str = ""
+    second_look_findings: int = 0
     max_tool_calls: int = 0
     events: list[dict[str, Any]] = Field(default_factory=list)  # tracing.py event records, in order
     events_dropped: int = 0

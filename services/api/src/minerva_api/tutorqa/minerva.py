@@ -697,7 +697,12 @@ def inprocess_ollama(
         llm,
         ctx,
         label=label,
-        limits=AgentLimits(max_steps=8, max_seconds=max_seconds, max_tool_calls=12),
+        limits=AgentLimits(
+            max_steps=8,
+            max_seconds=max_seconds,
+            max_tool_calls=12,
+            second_look=bool(params.think),
+        ),
         params=params,
         identity=identity,
     )

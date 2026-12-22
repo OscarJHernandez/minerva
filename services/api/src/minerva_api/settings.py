@@ -129,6 +129,9 @@ class Settings(BaseSettings):
     # One model call may reason for at most this long before it writes or calls a tool; then it is asked again
     # with thinking off (tutor QA 2026-12-07: calls that thought past ~230 s never answered).
     agent_max_thinking_seconds: float = Field(default=180.0, gt=0, le=900)
+    # In a turn with thinking on the operator's model host, the model reads a draft that states mathematics once
+    # more, with what the server found in it, before the user sees it. Replies take longer.
+    agent_second_look: bool = True
     # What the agent writes to the server log per request: "off" nothing beyond the request lines,
     # "summary" one `agent.completed` event, "all" every trace event. Events never hold content
     # (expressions, tool arguments or results, model text); see docs/observability.md.

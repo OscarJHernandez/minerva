@@ -1469,6 +1469,9 @@ async def send_message(
         ),
         max_tool_calls=settings.agent_max_tool_calls,
         max_thinking_seconds=settings.agent_max_thinking_seconds,
+        second_look=(
+            settings.agent_second_look and bool(params.think) and provider_label == "ollama"
+        ),
     )
     trace_id = (
         uuid.uuid4().hex

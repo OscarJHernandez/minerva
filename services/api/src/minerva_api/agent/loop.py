@@ -34,6 +34,7 @@ from minerva_engine.sandbox import cancel_event
 from minerva_knowledge.problems import disclosure_markers
 
 from ..logging import error_fields
+from . import second_look
 from .arguments import repair_arguments
 from .budget import estimate_tokens, fit_history_shortening, message_chars, request_chars
 from .card_equations import result_formula, result_restrictions
@@ -206,6 +207,9 @@ class AgentLimits:
     # of the turn's last model call (at most a quarter of the turn): after PR 312 a call started with 73 s left,
     # after calls of 77 s and 90 s, and ran into the limit.
     wrap_up_reserve_seconds: float = 90.0
+    # Before a reply that states mathematics is shown, the model reads its draft once more with what the
+    # server found in it (`second_look.py`). Off here; the chat route switches it on (`agent_second_look`).
+    second_look: bool = False
 
 
 @dataclass
@@ -1119,6 +1123,10 @@ async def _run_turn(
         getattr(llm, "with_schema", None)
     )
     constrained_used = 0
+    draft: str | None = None  # the reply the model is taking a second look at (`second_look.py`)
+    looked = False  # one second look per turn
+    look_now = False  # the next model call is the second look
+    max_steps = limits.max_steps
     step = 0
 
     def remaining() -> float:
@@ -1320,7 +1328,7 @@ async def _run_turn(
                 active = grow(active, [needed] if needed else [])
                 if needed:
                     causes.setdefault(needed, "route")
-        while not restated and step < limits.max_steps:
+        while not restated and step < max_steps:
             last_call = debug.llm_calls[-1].ms / 1000 if debug.llm_calls else 0.0
             if remaining() <= 0 or (step > 0 and remaining() <= _reserve(limits, last_call)):
                 stop = StopReason.TIME_LIMIT
@@ -1391,6 +1399,14 @@ async def _run_turn(
             # With an exploration problem in the conversation the reply is held back until it was checked
             # against the problem's disclosure markers (below); nothing of it reaches the client before.
             hold_now = routed_now is None and bool(exploration_now().active)
+            # The second look needs the draft before the user sees it.
+            hold_draft = (
+                routed_now is None
+                and not hold_now
+                and limits.second_look
+                and (draft is not None or not looked)
+            )
+            looking, look_now = look_now, False
             result = _Step()
             if (
                 routed_now is not None
@@ -1425,8 +1441,10 @@ async def _run_turn(
                     # request has no tools. Leave a tool-capable retry time inside the turn.
                     retry_seconds = min(THINKING_MIN_SECONDS, call_seconds / 3)
                     cap = min(cap, call_seconds - retry_seconds)
+                if looking and cap is not None:
+                    cap = min(cap, second_look.MAX_THINKING_SECONDS)
                 async for ev in _model_step(
-                    client, messages, tools_now, call_seconds, cap, hold=hold_now
+                    client, messages, tools_now, call_seconds, cap, hold=hold_now or hold_draft
                 ):
                     if ev["event"] == "_step":
                         result = ev["data"]
@@ -1449,7 +1467,11 @@ async def _run_turn(
                         request_sha=sent_sha,
                         groups=list(active),
                         tools_offered=len(tools_now),
-                        purpose="step" if client is llm else "no_thinking",
+                        purpose="second_look"
+                        if looking
+                        else "step"
+                        if client is llm
+                        else "no_thinking",
                         **_thinking_fields(result),
                         **breakdown,
                     )
@@ -1476,6 +1498,74 @@ async def _run_turn(
                         text = ev["data"]
                     else:
                         yield ev
+            if draft is not None and not calls:
+                # The second look ended: the draft stands unless a complete new reply was written.
+                usable = (
+                    text.strip()
+                    and _finish(result) == "stop"
+                    and not looks_like_tool_call(text)
+                    and not second_look.keeps(text)
+                )
+                debug.second_look = "revised" if usable else "kept"
+                text = text if usable else draft
+                yield {"event": "text", "data": {"delta": text}}
+                full_text.append(text)
+                order.append(text)
+                draft = None
+                break
+            if (
+                hold_draft
+                and not looked
+                and text
+                and not calls
+                and _finish(result) == "stop"
+                and not looks_like_tool_call(text)
+                and remaining() > max(second_look.MIN_SECONDS, _reserve(limits, 0.0))
+                and second_look.wants_look(text)
+            ):
+                looked = True
+                yield {"event": "phase", "data": {"phase": "checking"}}
+                draft_block = Block(
+                    kind="text",
+                    segments=split_segments(text, known_formulas(outputs) | prior_known),
+                )
+                await _check_claims_in_budget(
+                    [draft_block],
+                    ctx,
+                    trace,
+                    min(second_look.CLAIM_SECONDS, remaining()),
+                    prior_relations,
+                    prior_assumptions,
+                    prior_matrices,
+                    prior_evidence,
+                    prior_vectors,
+                    scalar_names,
+                )
+                found = second_look.findings(
+                    text,
+                    trace,
+                    [
+                        s.value
+                        for s in draft_block.segments
+                        if s.differs or s.status == "contradicted"
+                    ],
+                    user_messages,
+                )
+                draft, look_now = text, True
+                debug.second_look_findings = len(found)
+                max_steps += 1  # the second look is not one of the turn's steps
+                tracer.emit(AgentRetry, step, reason=RetryReason.SECOND_LOOK, attempt=1)
+                messages += [
+                    {"role": "assistant", "content": text},
+                    {"role": "user", "content": second_look.notice(found)},
+                ]
+                continue
+            if hold_draft and draft is None and text and not looks_like_tool_call(text):
+                yield {"event": "text", "data": {"delta": text}}
+            elif draft is not None and calls:
+                # Tool calls of the second look: words before them speak about the draft, not to the user.
+                debug.second_look = "tools"
+                text = ""
 
             if result.timed_out:
                 stop = StopReason.TIME_LIMIT
@@ -2331,6 +2421,15 @@ async def _run_turn(
             info.snapshot.record(trace, result_ids, debug, tracer)
             yield {"event": "card", "data": redisplayed.model_dump(mode="json")}
             yield {"event": "text", "data": {"delta": recovered}}
+        if draft is not None:
+            # The second look called tools and the turn ended before a new reply was written: the draft is
+            # an answer, so it is shown, and the turn is not reported as cut.
+            yield {"event": "text", "data": {"delta": draft}}
+            full_text.append(draft)
+            order.append(draft)
+            draft = None
+            debug.second_look = "kept"
+            stop, stop_trigger, failure_category = StopReason.COMPLETED, None, None
         # A turn cut by the time limit gets the closing call too, with a short grace period beyond the limit
         # (`AgentLimits.wrap_up_grace_seconds`), unless the cut came while the model was already writing its
         # answer. Without it such a turn ended with no answer at all (tutor QA, 2026-12-07: 17 turns).

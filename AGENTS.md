@@ -349,6 +349,13 @@ Local ports: web 3000, site 3001, API 8100 (8000 is left free for other projects
   read as `real` for each (a shown normalization, only in that tool). An inequality sent to `check_identity` is answered with
   "inequality, use check_inequality with a domain"; an equation sent to `expectation` or `sums`, a `sums` index over a set
   (`\sum_{x}`) and `\prod`, `\sum` or `\mid` in `check_identity` get a fixed hint (`tools._relation_hints`), never a rewrite.
+- Second look (`agent/second_look.py`, `MINERVA_AGENT_SECOND_LOOK`, default on; thinking turns on the operator's Ollama host only,
+  because it costs one more model call): a finished draft that states a relation or a decimal is held back, claim-checked, and
+  given to the model once with what the server found (a contradicted equation, a decimal within 3% of a tool's decimal that is
+  not its rounding, the last checked result missing from the draft, no accepted tool result in the turn). The model answers
+  `KEEP`, calls a tool, or writes the reply again. **A draft is never lost**: an error, a cut, an empty or malformed answer
+  shows it. It is one extra step per turn, `debug.second_look` says `kept`, `revised` or `tools`, and only counts reach events.
+  The findings are the server's, never a verdict of the model, and the shown reply goes through the ordinary claim check.
 - Constrained tool arguments (`agent/constrained.py`, `MINERVA_LLM_CONSTRAINED_TOOLS`, default off, Ollama only): an unusable call (arguments not a JSON object, or a call written as prose) of a registered tool is re-asked ONCE for just its arguments with the tool's schema as `format` (no tools, thinking off), put into a call of the same name and run through the normal pipeline; `RetryReason.CONSTRAINED_ARGUMENTS`, counters only. `docs/agent-reliability.md`.
 - Typed diagnostics: a refused input carries `diagnostic` (`InputDiagnostic`: closed `code`, `field`, the user's
   `symbols`, `suggestions`, `recoverable`) on its report, shown to the model as one `diagnostic: {...}` JSON line, and
