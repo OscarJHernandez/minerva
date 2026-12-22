@@ -1,5 +1,5 @@
 """A point mass released from rest on a frictionless curve the USER proposes, in a conservative potential and a
-metric the USER gives.
+metric the USER gives. The potential is the potential energy PER UNIT MASS, unless the user also gives the mass.
 
 Nothing here knows a named problem. The speed along the curve is fixed by energy conservation,
 `v = sqrt(2 (V(q_start) - V(q)))`, and the length element by the metric, `ds^2 = g_ij dq^i dq^j`. With
@@ -138,7 +138,9 @@ class CurveMotionInput(BaseModel):
     metric: list[list[str]] | None = None
     parameter: str | None = Field(default=None, max_length=40)
     curve: dict[str, str] | None = None
+    # Potential energy per unit mass, or the potential energy itself when `mass` is given.
     potential: str | None = Field(default=None, max_length=4000)
+    mass: str | None = Field(default=None, max_length=200)
     start: str | None = Field(default=None, max_length=200)
     end: str | None = Field(default=None, max_length=200)
     starts: list[str] = Field(default_factory=list, max_length=MAX_STARTS)
@@ -189,6 +191,8 @@ class CurveMotionResult(InputAware):
 
 
 PARAMETER_NOTE = "parameter read as "
+MASS_NOTE = "potential read as "
+MASS_NAMES = ("m", "M", "mass")
 EUCLIDEAN_NOTE = "Euclidean metric in Cartesian coordinates (no metric given)"
 
 
@@ -217,6 +221,7 @@ class _Context:
     metric: list[list[sp.Expr]] | None
     potential: sp.Expr | None
     values: dict[str, sp.Expr]
+    mass: sp.Expr | None = None  # as given; `potential` is already divided by it
     notes: list[str] = field(default_factory=list)
     premises: list[str] = field(default_factory=list)  # e.g. the speed kept through a corner
 
@@ -350,7 +355,51 @@ def _context(data: CurveMotionInput, limits: Limits, deadline: float) -> _Contex
         ctx.metric = [[_read(ctx, entry) for entry in row] for row in data.metric]
     if data.potential is not None:
         ctx.potential = _read(ctx, data.potential)
+        _per_unit_mass(ctx)
     return ctx
+
+
+def _per_unit_mass(ctx: _Context) -> None:
+    """`ctx.potential` brought to a potential per unit mass: `v = sqrt(2 (V0 - V)/mass)`.
+
+    Without a mass the documented reading stands, and a potential that seems to hold one (`m g y`) says so: that
+    reading would otherwise give a time that is wrong by a factor sqrt(m) with nothing to see."""
+    data = ctx.data
+    if ctx.potential is None:
+        return
+    if data.mass is None:
+        named = {s.name for s in ctx.potential.free_symbols} | set(ctx.values)
+        if found := [n for n in MASS_NAMES if n in named]:
+            ctx.notes.append(
+                f"{MASS_NOTE}potential energy per unit mass, and {found[0]} appears: if V is the potential "
+                f"energy itself (such as m g y), divide it by the mass or give `mass`"
+            )
+        return
+    name = _bare(data.mass.strip())
+    if name.isidentifier() and name not in ctx.coords:
+        # A mass is positive by what the word means; the potential was read before this was known.
+        ctx.assumptions.setdefault(name, ["positive"])
+        ctx.potential = _read(ctx, data.potential or "")
+    mass = _read(ctx, data.mass)
+    moving = {*ctx.coords, data.parameter, *(c.parameter for c in data.curves)}
+    if any(s.name in moving for s in mass.free_symbols):
+        raise _Stop(
+            Status.PARSE_ERROR,
+            "unreadable_input",
+            "the mass must be a constant: it may not contain a coordinate or the curve's parameter",
+        )
+    if _by_name(mass, ctx.values).is_positive is not True:
+        raise _Stop(
+            Status.CONDITIONS_NOT_SATISFIED,
+            "value_missing",
+            "the mass must be positive: give a positive number, or declare its symbols positive",
+        )
+    ctx.mass = mass
+    ctx.potential = ctx.potential / mass
+    ctx.notes.append(
+        f"{MASS_NOTE}the potential energy of the mass {to_latex(mass)}: the speed is "
+        "sqrt(2 (V(start) - V)/mass)"
+    )
 
 
 def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
@@ -363,6 +412,8 @@ def _infer_parameter(ctx: _Context, curve: dict[str, str]) -> str:
     if set(curve) != set(ctx.coords):
         return ""  # reported as curve_incomplete by the caller
     used: set[str] = set(ctx.values) | set(ctx.coords)
+    if ctx.mass is not None:
+        used |= {s.name for s in ctx.mass.free_symbols}
     if ctx.potential is not None:
         used |= {s.name for s in ctx.potential.free_symbols}
     if ctx.metric is not None:
@@ -464,7 +515,8 @@ def _build(
         raise _Stop(
             Status.PARSE_ERROR,
             "input_incomplete",
-            "the potential V (per unit mass) is the user's and has no default",
+            "the potential V (per unit mass, or the potential energy together with `mass`) is the "
+            "user's and has no default",
         )
     p = sp.Symbol(parameter, **{a: True for a in ctx.assumptions.get(parameter, ["real"])})
     # assumptions given as lists of names; rebuild the symbol the parser makes for the parameter
@@ -2001,6 +2053,6 @@ def curve_motion(data: CurveMotionInput, limits: Limits) -> CurveMotionResult:
             message=str(exc),
         )
     if ctx is not None:
-        result.notes = [n for n in ctx.notes if n.startswith(PARAMETER_NOTE)]
+        result.notes = [n for n in ctx.notes if n.startswith((PARAMETER_NOTE, MASS_NOTE))]
     result.duration_ms = int((time.monotonic() - started) * 1000)
     return result

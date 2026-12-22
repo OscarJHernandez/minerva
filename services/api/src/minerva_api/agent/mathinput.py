@@ -286,7 +286,7 @@ def curve_syntax(arguments: dict[str, Any]) -> Literal["latex", "text"]:
             for v in value:
                 yield from texts(v)
 
-    fields = ("potential", "curve", "start", "end", "metric", "starts", "start_range")
+    fields = ("potential", "mass", "curve", "start", "end", "metric", "starts", "start_range")
     parts = [t for f in fields for t in texts(arguments.get(f))]
     for item in _listed(arguments.get("curves")):
         if isinstance(item, dict):

@@ -92,6 +92,12 @@ class CurveMotionArgs(BaseModel):
         description="The potential V(coordinates) of the force the user states (gravity: V = g*y with y "
         "upward). The USER's: never invent, never default; ask. Needed by every action except arc_length.",
     )
+    mass: str | None = Field(
+        default=None,
+        max_length=200,
+        description="The mass (m, or a number), when the user's V is a potential energy that contains it, "
+        "V = m*g*y. Without it V is read per unit mass.",
+    )
     parameter: str | None = Field(
         default=None,
         max_length=40,
@@ -160,6 +166,8 @@ def curve_provenance(args: CurveMotionArgs, ctx: ToolContext) -> tuple[str, list
         return "user", []
     numbers = [(f"{k} = {v}", str(v)) for k, v in args.values.items()]
     numbers += [(f"{side} = {v}", v) for side, v in (("start", args.start), ("end", args.end)) if v]
+    if args.mass and any(c.isdigit() for c in args.mass):
+        numbers.append((f"mass = {args.mass}", args.mass))
     numbers += [(f"start = {v}", v) for v in args.starts]
     numbers += [(f"range of starts: {v}", v) for v in args.start_range]
     for side, point in (("start", args.start_point), ("end", args.end_point)):

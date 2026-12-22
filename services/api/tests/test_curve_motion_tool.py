@@ -234,3 +234,13 @@ def test_the_direct_route(authed: TestClient) -> None:
 
 def test_the_direct_route_requires_authentication(client: TestClient) -> None:
     assert client.post("/v1/compute/curve-motion", json=BODY).status_code == 401
+
+
+def test_a_potential_energy_takes_the_users_mass_and_a_silent_reading_is_noted(
+    ctx: ToolContext,
+) -> None:
+    energy = {**INCLINE, "action": "time", "potential": "m*g*y", "values": {"g": 1, "m": 4}}
+    with_mass = execute("curve_motion", {**energy, "mass": "m"}, ctx)
+    assert with_mass.status == "ok" and "2.0" in with_mass.for_model
+    without = execute("curve_motion", energy, ctx)
+    assert "per unit mass" in without.for_model and "`mass`" in without.for_model

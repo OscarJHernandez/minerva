@@ -787,3 +787,41 @@ def test_time_with_a_symbolic_end_is_still_refused():
         end="b",
     )
     assert r.status != Status.OK
+
+
+# --- the mass: V is per unit mass unless the user gives the mass --------------------------------
+def test_a_potential_energy_with_its_mass_gives_the_time_of_the_potential_per_unit_mass():
+    energy = {**INCLINE, "potential": "m*g*y", "values": {"g": 1, "m": 3}}
+    r = run(action="time", mass="m", **energy)
+    assert r.status is Status.OK, r.message
+    assert seconds(r) == pytest.approx(2, rel=1e-12)  # the mass drops out: the incline above
+    assert any("potential energy of the mass" in n for n in r.notes)
+    # A spring does not lose its mass: V = k y^2/2 released at y = -1... the quarter period is (pi/2) sqrt(m/k).
+    spring = dict(
+        coordinates=["y"], parameter="u", curve={"y": "u"}, potential="k*y^2/2", start="1", end="0"
+    )
+    r = run(action="time", mass="m", values={"k": 2, "m": 18}, **spring)
+    assert seconds(r) == pytest.approx(float(mpmath.pi) / 2 * 3, rel=1e-10)
+
+
+def test_a_mass_in_the_potential_without_a_mass_is_said_and_never_silent():
+    """The wrong twin: V = m g y read per unit mass gives a time wrong by sqrt(3)."""
+    r = run(action="time", **{**INCLINE, "potential": "m*g*y", "values": {"g": 1, "m": 3}})
+    assert seconds(r) == pytest.approx(2 / 3**0.5, rel=1e-10)
+    assert any("per unit mass" in n and "`mass`" in n for n in r.notes)
+    assert run(action="time", **INCLINE).notes == []
+
+
+def test_the_formulation_with_a_mass_is_the_speed_of_that_mass():
+    r = run(action="time_integral", mass="m", **{**INCLINE, "potential": "m*g*y", "values": {}})
+    assert r.status is Status.OK, r.message
+    assert "m" not in r.representation_latex.replace("\\sqrt", "")
+
+
+@pytest.mark.parametrize(
+    ("mass", "status"),
+    [("0", "conditions_not_satisfied"), ("-2", "conditions_not_satisfied"), ("y", "parse_error")],
+)
+def test_a_mass_that_is_not_a_positive_constant_is_refused(mass, status):
+    r = run(action="time", mass=mass, **INCLINE)
+    assert r.status.value == status and not r.times
