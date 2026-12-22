@@ -66,7 +66,7 @@ jobs:
           code='^(packages/|services/|scripts/|pyproject\.toml$|uv\.lock$|AGENTS\.md$|CLAUDE\.md$|\.agents/|\.claude/|\.github/|apps/|package\.json$|pnpm-|\.prettier)'
           {
             echo "tree=$(git rev-parse 'HEAD^{tree}')"
-            out python "$code"
+            out python "$code|^docs/(benchmarks/progress\.json|progress\.md|media/progress-)"
             out web "$code"
             out chart '^(deploy/|scripts/|\.github/)'
             # A pull request builds the images only when what goes into them changes shape: the Dockerfiles and
@@ -116,6 +116,8 @@ jobs:
         # About ten seconds: it re-runs the adversarial corpus through the numerical verifier and compares
         # the counts with docs/benchmarks/verification-summary.json. A false accept or a false reject fails here.
         run: uv run python scripts/verification_report.py --check
+      - name: The progress chart and table match docs/benchmarks/progress.json
+        run: uv run python scripts/progress_chart.py --check
       - name: Migrations apply and match the models (PostgreSQL)
         if: ${{ !startsWith(env.MINERVA_TEST_DATABASE_URL, 'sqlite') }}
         working-directory: services/api

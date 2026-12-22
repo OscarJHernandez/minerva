@@ -1,0 +1,18 @@
+{
+  "suite": {
+    "name": "hidden set 1",
+    "problems": 30,
+    "turns": 60,
+    "subjects": {
+      "maths": 8,
+      "physics": 20,
+      "statistics": 14,
+      "probability": 10,
+      "ml": 8
+    },
+    "model": "qwen4:35b-a3b",
+    "digest": "2590105c1e3f"
+  },
+  "scoring": "Each problem has two user turns. Each turn is judged right, partial or wrong against a fixed answer key. A score is the share of turns judged right; partial counts as 0 and is reported separately.",
+  "runs": []
+}
