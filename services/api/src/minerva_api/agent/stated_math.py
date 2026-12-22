@@ -3,7 +3,7 @@
 A label only: nothing here is computed, shown as a result or sent to the engine, and no expression is evaluated
 (SymPy is not used; this runs in the API process, so a text such as `9^{9^9}` must stay a text). Both sides are
 read by one small grammar into a normal form in which the spellings of one formula agree (`exp(-t)` and `e^{-t}`,
-`t²` and `t^{2}`, `\\frac{\\pi t}{2}` and `\\pi t/2`, `cos(ω t)` and `\\cos(\\omega t)`), and a formula counts as
+`t²` and `t^{2}`, `v0` and `v_0`, `\\frac{\\pi t}{2}` and `\\pi t/2`, `cos(ω t)` and `\\cos(\\omega t)`), and a formula counts as
 stated only if it is one whole formula of a message: `t^2` is not stated by `2 t^2`, `t^3` or `5 \\sin t^2`.
 What the grammar does not read (cases, Piecewise) is compared as text with the same whole-formula rule.
 Two closed readings go further: the user's own curve with another parameter (`reads_user_curve`, compared by floats at
@@ -70,7 +70,7 @@ def _spelled(text: str) -> str:
     """Unicode, spacing and sizing commands brought to one spelling; a known word becomes its command."""
     text = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+", lambda m: "^{" + m.group().translate(_SUPERSCRIPT) + "}", text)
     for a, b in _UNICODE.items():
-        text = text.replace(a, f"\\{b} ")
+        text = re.sub(rf"{a}(?=\d)", rf"\\{b}", text).replace(a, f"\\{b} ")
     for a, b in (("−", "-"), ("·", "*"), ("×", "*"), ("**", "^"), ("½", "(1/2)")):  # noqa: RUF001
         text = text.replace(a, b)
     text = re.sub(r"\\(?:left|right|displaystyle|[bB]igg?[lr]?)(?![A-Za-z])\.?", " ", text)
@@ -181,10 +181,19 @@ class _Reader:
                 else:
                     self.tokens.extend(("word", letter) for letter in token)
             else:
+                if self._is_index(token, text[max(at - 1, 0) : at]):
+                    self.tokens.append(("op", "_"))
                 self.tokens.append((kind, token))
             at = match.end()
         self.at = 0
         self.depth = 0
+
+    def _is_index(self, token: str, before: str) -> bool:
+        """Digits written directly after a name are its index: `v0` is `v_0` (nobody writes 2v as `v2`)."""
+        if not (token.isdigit() and before.isalpha()) or self.tokens[-1][0] != "word":
+            return False
+        plain = self.tokens[-1][1] not in {*_FUNCTIONS, "frac", "e", "pi"}
+        return plain and self.tokens[-2:-1] != [("op", "_")]
 
     def peek(self) -> str:
         return self.tokens[self.at][1] if self.at < len(self.tokens) else ""

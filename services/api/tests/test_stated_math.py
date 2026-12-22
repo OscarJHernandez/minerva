@@ -38,6 +38,9 @@ CASES = r"\begin{cases} t & t < 1/2 \\ 1-t & \text{otherwise} \end{cases}"
         ("t", "compare t and t^3"),
         ("m*g*y", "V = mgy"),
         (r"\pi/2", "from 0 to pi/2"),
+        (r"v_0 t - \frac{1}{2} g t^2", "try x = v0 t - 1/2 g t^2, g=9.8"),
+        ("v0 t", "$x = v_{0} t$"),
+        (r"\theta_0 \cos(\omega_0 t)", "try θ(t)=θ0 cos(ω0 t)"),
         (CASES, f"use $x = {CASES}$ please"),
     ],
 )
@@ -49,6 +52,10 @@ def test_one_formula_in_two_spellings_is_stated(entry: str, message: str) -> Non
     ("entry", "message"),
     [
         ("t^2", "x = 2 t^2"),
+        ("v_0 t", "x = v1 t"),
+        ("v_0 t", "x = v t"),
+        ("t^2", "x = t2"),
+        ("2 v t", "x = v2 t"),
         ("t^2", "x = 3*t^2"),
         ("t^2", "x = a t^2"),
         ("t^2", "x = -  t^2"),

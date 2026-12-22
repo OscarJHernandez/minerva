@@ -57,6 +57,14 @@ def test_it_sits_in_a_group_of_its_own() -> None:
         "Compare the action of these paths",
         "Here is a trial trajectory; is it a solution of the equations of motion?",
         "I have q(t) = a sin t and p(t) = m a cos t",
+        "Check that x(t)=A cos(wt) is a solution for L = 1/2 m xdot^2 - 1/2 k x^2",
+        "What is the action S along x(t)=vt for a free particle, L=m xdot^2/2, from t=0 to T?",
+        "Is r=R, phi=Omega t an allowed motion for the Kepler Lagrangian?",
+        r"Substitute $x(t)=e^{-bt/2}\cos(\omega t)$ into $L=e^{bt}(\frac12\dot x^2-\frac12x^2)$. Does it work?",
+        "Evaluate the phase-space action of q=cos t, p=-sin t with H=(p^2+q^2)/2",
+        r"$H=\frac{p^2}{2m}$. I claim $x(t)=x_0+p_0t/m$. Correct?",
+        "Does θ(t)=θ0 cos(√(g/l) t) satisfy the full pendulum equation?",
+        "x(t) = v t with L = ½mẋ²: right?",
     ],
 )
 def test_a_proposed_path_loads_the_group(text: str) -> None:
@@ -73,6 +81,14 @@ def test_a_proposed_path_loads_the_group(text: str) -> None:
         "Try to factor x^2 - 1.",
         "Solve the equations of motion of the harmonic oscillator numerically.",
         "Find the stationary path of this action numerically.",
+        "Simulate L = m xdot^2/2 - k x^2/2 from x(0) = 1 for 10 s.",
+        "Derive the equations of motion for L = m xdot^2/2 - m g x. What is x(t) = ?",
+        "L = m xdot^2/2 + x f(t) with the drive f(t) = F cos(w t): derive the equation of motion.",
+        "A rod of length L = 2 m swings with x(t) = 0.1 cos(3t); how fast is its tip?",
+        "h = 10 and y(t) = h - g t^2/2: when does it land?",
+        "Does y(t) = e^{-t} satisfy the differential equation y' = -y?",
+        "Solve the pendulum equation numerically with theta(0) = 0.1.",
+        "Find the general solution of the harmonic oscillator.",
     ],
 )
 def test_other_questions_do_not(text: str) -> None:

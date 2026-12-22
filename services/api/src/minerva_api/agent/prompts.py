@@ -1174,7 +1174,19 @@ _PROPOSED = (
     r"(?:(?<!stationary )\bpaths?\b(?![- ]integral|[- ]length)|\btrajector(?:y|ies)\b|\btrial\b|\bansatz\b|"
     r"\b(?:try|tried|guess|guessed)\b)"
 )
+# The same without those words: a coordinate written as a function of t beside a written-out L (with a velocity) or
+# H (with a momentum). `L = 2` is a length and `f(t) = ...` a force, so neither counts.
+_COORDINATE = r"(?:\b[xyzrqsu]|[θφϕψ]|\\?\b(?:var)?(?:theta|phi|psi))(?:_\{?\w+\}?)?"
+_OF_T = rf"{_COORDINATE}\s*(?:\\left)?\(\s*t\s*(?:\\right)?\)\s*=\s*[^\s?]"
+_FORMULA = (
+    r"(?:\bl\s*=[^,;?!=]{0,200}(?:dot|[ẋẏżṙ\u0307]|\bv(?:_\w)?\s*(?:\^|²)|[a-z]'\s*(?:\^|²))|"
+    r"\bh\s*=[^,;?!=]{0,200}\bp(?:_\{?\w+\}?)?\s*(?:\^|²))"
+)
 _TRAJECTORY = (
+    rf"{_OF_T}[^?!]{{0,250}}(?:{_FORMULA}|{_SYSTEM})|(?:{_FORMULA}|{_SYSTEM})[^?!]{{0,250}}{_OF_T}|"
+    rf"{_OF_T}[^?!]{{0,150}}\b(?:satisf\w*|solves?|obeys?)\b[^.?!]{{0,30}}\b(?:pendulum|oscillator|kepler|newton)|"
+    rf"\b(?:allowed|possible|actual|real|true|valid) (?:motion|solution)\b[^.?!]{{0,60}}(?:{_FORMULA}|{_SYSTEM})|"
+    r"phase[- ]space action(?![- ]angle)|"
     rf"{_SYSTEM}[^?!]{{0,250}}{_PROPOSED}|{_PROPOSED}[^?!]{{0,250}}{_SYSTEM}|"
     rf"\b(?:satisf\w*|solves|obeys?|fulfil\w*)\b[^.?!]{{0,40}}{_SYSTEM}|"
     r"\bq(?:_\w)?\s*\(t\)\s*=[^?!]{0,200}\bp(?:_\w)?\s*\(t\)\s*="
